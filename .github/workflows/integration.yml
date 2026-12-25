@@ -104,7 +104,9 @@ jobs:
         id: demo
         if: ${{ !cancelled() && matrix.dir == 'web' }}
         run: |
-          if jq -e 'length > 0' web/dist/books/index/manifest.json >/dev/null 2>&1; then echo "NCERT books built; no demo"; exit 0; fi
+          if jq -e 'length > 0' web/dist/books/index/manifest.json >/dev/null 2>&1; then
+            echo "NCERT books built; no demo"; exit 0
+          fi
           KHOJ_BOOKS_DEMO=1 KHOJ_WEB_REBUILD=1 bash -eu web/ci-prebuild.sh
           tar -cf testonly-web-books.tar web/dist/books && echo "made=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
@@ -217,7 +219,8 @@ jobs:
             done
             echo "khoj-browser $(sed -n 2p browser-version.txt | awk '{print $2}')"
             if jq -e 'length > 0' web/dist/books/index/manifest.json >/dev/null 2>&1; then
-              if [ -f web/dist/books/.demo ] || grep -q demo web/dist/books/index/manifest.json; then echo "books: demo"; else echo "books: ncert"; fi
+              if [ -f web/dist/books/.demo ] || grep -q demo web/dist/books/index/manifest.json; then echo "books: demo"
+              else echo "books: ncert"; fi
             else echo "books: none"; fi
           } | tee components.txt
       - name: Build the image (recipes/khoj-os.yaml)
