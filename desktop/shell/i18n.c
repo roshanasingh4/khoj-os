@@ -39,8 +39,9 @@ static const Str strings[] = {
   { "time_left_short", "%s left", "%s बाकी" },
   { "exam", "Exam mode", "परीक्षा मोड" },
   { "power", "Power", "पावर" },
-  { "power_title", "Turn off the computer?", "कंप्यूटर बंद करें?" },
-  { "power_body", "Save your work first. Open apps will close.", "पहले अपना काम सहेज लें। खुले ऐप बंद हो जाएँगे।" },
+  { "power_title", "Save your work first", "पहले अपना काम सहेज लें" },
+  { "power_body", "Shutting down or restarting closes your apps. Locking keeps them open.",
+    "बंद करने या फिर से चालू करने पर ऐप बंद हो जाते हैं। लॉक करने पर वे खुले रहते हैं।" },
   { "poweroff", "Shut down", "बंद करें" },
   { "reboot", "Restart", "फिर से चालू करें" },
   { "power_failed", "The computer could not be turned off", "कंप्यूटर बंद नहीं हो पाया" },
@@ -64,6 +65,9 @@ static const Str strings[] = {
   { "now", "Now", "अभी" },
   { "min_ago", "%d min ago", "%d मिनट पहले" },
   { "night_light", "Night light", "नाइट लाइट" },
+  { "bluetooth", "Bluetooth", "ब्लूटूथ" },
+  { "bt_connected", "%d connected", "%d जुड़े हैं" },
+  { "night_none", "Not on this screen", "इस स्क्रीन पर नहीं" },
   { "dark_theme", "Dark theme", "डार्क थीम" },
   { "on", "On", "चालू" },
   { "off", "Off", "बंद" },
@@ -126,9 +130,9 @@ char *fmt_minutes(int m) {
 /* The taskbar's short form: "1 h 20 min" / "1 घं 20 मि". */
 char *fmt_minutes_short(int m) {
   if (strcmp(lang, "hi")) return fmt_minutes(m);
-  if (m < 60) return g_strdup_printf("%d मि", m);
-  if (m % 60 == 0) return g_strdup_printf("%d घं", m / 60);
-  return g_strdup_printf("%d घं %d मि", m / 60, m % 60);
+  /* The taskbar's two lines: "1:20 घंटे" over "आज बाकी" (Devanagari abbreviations read as broken words). */
+  if (m < 60) return g_strdup_printf("%d मिनट", m);
+  return g_strdup_printf("%d:%02d घंटे", m / 60, m % 60);
 }
 
 static const char *days_en[] = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };

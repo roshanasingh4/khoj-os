@@ -1,7 +1,7 @@
 {
   "state": {
     "onboarded": true, "mode": "home", "language": "en", "linked": true, "dashboard_url": null,
-    "device_id": "ci-test", "device_name": "Class 7 · Khoj PC",
+    "device_id": "ci-test", "device_name": "Class 7, Khoj PC",
     "policy": {"version": 1, "daily_limit_minutes": 120, "exam_mode": false},
     "now_allowed": true, "next_change": null, "time_left_minutes": 80, "used_minutes_today": 40,
     "shutdown_at": null

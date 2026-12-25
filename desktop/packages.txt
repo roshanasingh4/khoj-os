@@ -8,3 +8,4 @@ librsvg2-2
 librsvg2-common
 libasound2t64
 adwaita-icon-theme
+dbus-user-session

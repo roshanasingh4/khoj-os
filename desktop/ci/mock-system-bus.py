@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Stand-ins for NetworkManager, UPower and logind on a private system bus, for the headless screenshots in CI
+"""Stand-ins for NetworkManager, UPower, logind and BlueZ on a private system bus, for the headless screenshots in CI
 (desktop/ci/headless-test.sh). Only what khoj-shell reads: a Wi-Fi device connected to "School-WiFi" with a few
-other networks in range, a battery at 78 %, and logind's CanPowerOff/CanReboot. Nothing here is real."""
+other networks in range, a battery at 78 %, logind's CanPowerOff/CanReboot, and one Bluetooth adapter (on). Nothing here is real."""
 import dbus
 import dbus.service
 from dbus.mainloop.glib import DBusGMainLoop
@@ -10,6 +10,7 @@ from gi.repository import GLib
 NM = "org.freedesktop.NetworkManager"
 UP = "org.freedesktop.UPower"
 LD = "org.freedesktop.login1"
+BZ = "org.bluez"
 PROPS = "org.freedesktop.DBus.Properties"
 
 
@@ -29,6 +30,11 @@ class Obj(dbus.service.Object):
     @dbus.service.method(PROPS, in_signature="s", out_signature="a{sv}")
     def GetAll(self, iface):
         return dbus.Dictionary(self.props.get(iface, {}), signature="sv")
+
+    @dbus.service.method(PROPS, in_signature="ssv")
+    def Set(self, iface, name, value):
+        self.props.setdefault(iface, {})[name] = value
+        self.PropertiesChanged(iface, {name: value}, [])
 
     @dbus.service.signal(PROPS, signature="sa{sv}as")
     def PropertiesChanged(self, iface, changed, invalidated):
@@ -92,10 +98,20 @@ class Session(Obj):
             f.write(str(value))
 
 
+class BluezRoot(dbus.service.Object):
+    def __init__(self, bus, objs):
+        super().__init__(bus, "/")
+        self.objs = objs
+
+    @dbus.service.method("org.freedesktop.DBus.ObjectManager", out_signature="a{oa{sa{sv}}}")
+    def GetManagedObjects(self):
+        return {dbus.ObjectPath(o.__dbus_object_path__): o.props for o in self.objs}
+
+
 def main():
     DBusGMainLoop(set_as_default=True)
     bus = dbus.SystemBus()
-    names = [dbus.service.BusName(n, bus) for n in (NM, UP, LD)]
+    names = [dbus.service.BusName(n, bus) for n in (NM, UP, LD, BZ)]
     base = "/org/freedesktop/NetworkManager"
     nets = [("School-WiFi", 82, 0x10), ("Library", 64, 0x10), ("Home-5G", 40, 0x10), ("Guest", 28, 0)]
     aps = []
@@ -116,6 +132,8 @@ def main():
         "State": dbus.UInt32(2), "TimeToEmpty": dbus.Int64(4 * 3600 + 10 * 60)}})
     Manager(bus, "/org/freedesktop/login1", {})
     Session(bus, "/org/freedesktop/login1/session/auto", {})
+    hci = Obj(bus, "/org/bluez/hci0", {BZ + ".Adapter1": {"Powered": dbus.Boolean(True), "Name": "khoj-pc"}})
+    BluezRoot(bus, [hci])
     print("mock-system-bus: ready", flush=True)
     del names[:0]
     GLib.MainLoop().run()

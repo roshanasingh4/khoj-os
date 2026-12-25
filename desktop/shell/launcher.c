@@ -1,4 +1,4 @@
-/* Start (Abhrak): search, the pinned apps in a 6-column grid, and the student with today's time left and the power
+/* Start (Abhrak): search, the apps in a 6-column grid (a short last row is centred), and the student with today's time left and the power
  * button. Opens from the needle on the taskbar or the Super key. */
 #include "panel.h"
 #include <string.h>
@@ -6,6 +6,8 @@
 static Panel *panel;
 static GtkWidget *search, *grid, *empty, *title, *all_btn, *all_lbl, *who_n, *who_s, *avatar_l, *meter, *meter_l, *meter_bar;
 static GtkWidget *power_btn;
+static GPtrArray *tiles;   /* the app buttons (we hold a reference), laid out into rows by relayout() */
+static guint cols = 6;
 static char *built;
 static gboolean show_all;
 
@@ -14,10 +16,7 @@ static void on_tile(GtkButton *b, gpointer d) {
   apps_launch(d);
 }
 
-static gboolean filter(GtkFlowBoxChild *child, gpointer d) {
-  (void)d;
-  KApp *a = g_object_get_data(G_OBJECT(child), "app");
-  if (!a) return TRUE;   /* GtkFlowBox filters a child as it is added, before its app is set */
+static gboolean matches(KApp *a) {
   const char *q = gtk_editable_get_text(GTK_EDITABLE(search));
   if (!q || !*q) return show_all || a->pinned;
   g_autofree char *ql = g_utf8_casefold(q, -1);
@@ -30,11 +29,36 @@ static gboolean filter(GtkFlowBoxChild *child, gpointer d) {
   return FALSE;
 }
 
+/* Rows of `cols` tiles of one width; a short last row sits in the middle, as on a phone's home screen. */
+static gboolean relayout(void) {
+  for (guint i = 0; tiles && i < tiles->len; i++) {
+    GtkWidget *t = tiles->pdata[i], *row = gtk_widget_get_parent(t);
+    if (row) gtk_box_remove(GTK_BOX(row), t);
+  }
+  GtkWidget *c;
+  while ((c = gtk_widget_get_first_child(grid))) gtk_box_remove(GTK_BOX(grid), c);
+  GtkWidget *row = NULL;
+  guint n = 0;
+  for (guint i = 0; tiles && i < tiles->len; i++) {
+    GtkWidget *t = tiles->pdata[i];
+    if (!matches(g_object_get_data(G_OBJECT(t), "app"))) continue;
+    if (n % cols == 0) {
+      row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+      gtk_widget_set_halign(row, GTK_ALIGN_CENTER);
+      gtk_box_append(GTK_BOX(grid), row);
+    }
+    gtk_box_append(GTK_BOX(row), t);
+    n++;
+  }
+  /* A full first row fills the width; a short one (a search) starts at the left, under the search field. */
+  GtkWidget *first = gtk_widget_get_first_child(grid);
+  const char *q = gtk_editable_get_text(GTK_EDITABLE(search));
+  if (first && q && *q) gtk_widget_set_halign(first, GTK_ALIGN_START);
+  return n > 0;
+}
+
 static void refilter(void) {
-  gtk_flow_box_invalidate_filter(GTK_FLOW_BOX(grid));
-  gboolean any = FALSE;
-  for (GtkWidget *c = gtk_widget_get_first_child(grid); c; c = gtk_widget_get_next_sibling(c))
-    if (filter(GTK_FLOW_BOX_CHILD(c), NULL)) { any = TRUE; break; }
+  gboolean any = relayout();
   gtk_widget_set_visible(empty, !any);
   const char *q = gtk_editable_get_text(GTK_EDITABLE(search));
   gtk_widget_set_visible(all_btn, !q || !*q);
@@ -46,8 +70,10 @@ static void on_search(GtkSearchEntry *e, gpointer d) { (void)e; (void)d; refilte
 
 static void on_activate(GtkSearchEntry *e, gpointer d) {
   (void)e; (void)d;
-  for (GtkWidget *c = gtk_widget_get_first_child(grid); c; c = gtk_widget_get_next_sibling(c))
-    if (filter(GTK_FLOW_BOX_CHILD(c), NULL)) { apps_launch(g_object_get_data(G_OBJECT(c), "app")); return; }
+  for (guint i = 0; tiles && i < tiles->len; i++) {
+    KApp *a = g_object_get_data(G_OBJECT(tiles->pdata[i]), "app");
+    if (matches(a)) { apps_launch(a); return; }
+  }
 }
 
 static void on_all(GtkButton *b, gpointer d) { (void)b; (void)d; show_all = !show_all; refilter(); }
@@ -62,12 +88,21 @@ static void build(void) {
   if (!g_strcmp0(built, shell_lang())) return;
   g_free(built);
   built = g_strdup(shell_lang());
-  gtk_flow_box_remove_all(GTK_FLOW_BOX(grid));
+  if (tiles) {
+    for (guint i = 0; i < tiles->len; i++) {
+      GtkWidget *t = tiles->pdata[i], *row = gtk_widget_get_parent(t);
+      if (row) gtk_box_remove(GTK_BOX(row), t);
+    }
+    g_ptr_array_unref(tiles);
+  }
+  tiles = g_ptr_array_new_with_free_func(g_object_unref);
+  int tw = shell_token("start_tile_width", 97);
   GPtrArray *all = apps_all();
   for (guint i = 0; all && i < all->len; i++) {
     KApp *a = all->pdata[i];
     GtkWidget *b = gtk_button_new();
     gtk_widget_add_css_class(b, "app");
+    gtk_widget_set_size_request(b, tw, -1);
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     g_autofree char *icon = g_strdup_printf("tile-%s", a->icon);
     GtkWidget *ic = k_icon_new(icon, shell_token("start_tile", 36));
@@ -79,11 +114,10 @@ static void build(void) {
     gtk_box_append(GTK_BOX(box), l);
     gtk_button_set_child(GTK_BUTTON(b), box);
     g_signal_connect(b, "clicked", G_CALLBACK(on_tile), a);
-    gtk_flow_box_append(GTK_FLOW_BOX(grid), b);
-    GtkWidget *child = gtk_widget_get_parent(b);
-    g_object_set_data(G_OBJECT(child), "app", a);
-    gtk_widget_set_focusable(child, FALSE);
+    g_object_set_data(G_OBJECT(b), "app", a);
+    g_ptr_array_add(tiles, g_object_ref_sink(b));
   }
+  relayout();
   gtk_label_set_text(GTK_LABEL(empty), tr("no_results"));
   gtk_search_entry_set_placeholder_text(GTK_SEARCH_ENTRY(search), tr("search"));
   gtk_widget_set_tooltip_text(power_btn, tr("power"));
@@ -92,7 +126,13 @@ static void build(void) {
 static void update_foot(void) {
   const PolicyState *p = policy();
   gtk_label_set_text(GTK_LABEL(who_n), tr("student"));
-  gtk_label_set_text(GTK_LABEL(who_s), p->device_name && *p->device_name ? p->device_name : tr("khoj_os"));
+  /* A school may name the computer "Class 7 · Lab PC": a list reads with a comma, in English and Hindi alike. */
+  g_autofree char *dev = NULL;
+  if (p->device_name && *p->device_name) {
+    g_auto(GStrv) parts = g_strsplit(p->device_name, " · ", -1);
+    dev = g_strjoinv(", ", parts);
+  }
+  gtk_label_set_text(GTK_LABEL(who_s), dev ? dev : tr("khoj_os"));
   gtk_widget_set_visible(who_s, TRUE);
   g_autofree char *initial = g_utf8_substring(tr("student"), 0, 1);
   gtk_label_set_text(GTK_LABEL(avatar_l), initial);
@@ -150,14 +190,8 @@ void launcher_init(void) {
   gtk_button_set_child(GTK_BUTTON(all_btn), ab);
   g_signal_connect(all_btn, "clicked", G_CALLBACK(on_all), NULL);
   gtk_box_append(GTK_BOX(sec), sec_head(&title, all_btn));
-  grid = gtk_flow_box_new();
-  gtk_flow_box_set_selection_mode(GTK_FLOW_BOX(grid), GTK_SELECTION_NONE);
-  gtk_flow_box_set_homogeneous(GTK_FLOW_BOX(grid), TRUE);
-  gtk_flow_box_set_row_spacing(GTK_FLOW_BOX(grid), 4);
-  guint cols = (guint)shell_token("start_columns", 6);
-  gtk_flow_box_set_min_children_per_line(GTK_FLOW_BOX(grid), cols);
-  gtk_flow_box_set_max_children_per_line(GTK_FLOW_BOX(grid), cols);
-  gtk_flow_box_set_filter_func(GTK_FLOW_BOX(grid), filter, NULL, NULL);
+  grid = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+  cols = (guint)MAX(1, shell_token("start_columns", 6));
   gtk_box_append(GTK_BOX(sec), grid);
   empty = gtk_label_new(NULL);
   gtk_widget_add_css_class(empty, "start-empty");

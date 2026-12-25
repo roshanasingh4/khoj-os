@@ -34,17 +34,18 @@ echo "== theme from $TOKENS"
 [ -f "$TOKENS" ] || fail "no design tokens at $TOKENS"
 python3 -I theme/gen-theme.py "$TOKENS" .work/theme || fail "theme generation failed"
 mv .work/theme/themes dist/themes
-cp .work/theme/shell-light.css .work/theme/shell-dark.css .work/theme/tokens.json dist/share/
+cp .work/theme/shell-*.css .work/theme/tokens.json dist/share/
 rm -rf .work/theme
 
 echo "== drawn assets from $DESIGN"
 [ -f "$DESIGN/os.js" ] || fail "no identity assets at $DESIGN/os.js"
 node theme/extract-assets.mjs "$DESIGN" dist/share || fail "asset extraction failed"
-for f in icons/tile-browser.svg icons/needle-light.svg icons/wifi.svg wallpaper-light.svg wallpaper-dark.svg; do
+for f in icons/tile-browser.svg icons/needle-light.svg icons/wifi.svg wallpaper-light.svg wallpaper-dark.svg lock-light.svg lock-dark.svg; do
   [ -s "dist/share/$f" ] || fail "asset extraction left out $f"
 done
 
-cp theme/theme.ini session/apps.json dist/share/
+cp theme/theme.ini session/apps.json session/fonts.conf dist/share/
+python3 -I theme/gen-desktop-entries.py session/apps.json dist/share/icons dist || fail "desktop entries failed"
 mkdir -p dist/share/labwc
 cp labwc/rc.xml labwc/menu.xml labwc/autostart labwc/environment dist/share/labwc/
 

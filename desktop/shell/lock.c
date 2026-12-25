@@ -31,7 +31,7 @@ static void set_mode(void) {
 
 void lock_update(void) {
   if (!win || !active) return;
-  GdkPaintable *p = wallpaper_paintable();
+  GdkPaintable *p = lock_wallpaper_paintable();
   if (p && gtk_picture_get_paintable(GTK_PICTURE(pic)) != p) gtk_picture_set_paintable(GTK_PICTURE(pic), p);
   GDateTime *now = g_date_time_new_now_local();
   int h = g_date_time_get_hour(now);
@@ -274,7 +274,7 @@ void lock_init(void) {
   gtk_widget_add_css_class(go, "pin-go");
   gtk_widget_set_halign(go, GTK_ALIGN_END);
   gtk_widget_set_valign(go, GTK_ALIGN_CENTER);
-  gtk_widget_set_margin_end(go, 5);
+  gtk_widget_set_margin_end(go, 4);
   gtk_button_set_child(GTK_BUTTON(go), k_icon_new("send", 15));
   g_signal_connect(go, "clicked", G_CALLBACK(on_pin_go), NULL);
   gtk_overlay_add_overlay(GTK_OVERLAY(pin_ov), go);

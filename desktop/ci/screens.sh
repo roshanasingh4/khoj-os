@@ -6,6 +6,13 @@ set -uo pipefail
 export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 WLR_HEADLESS_OUTPUTS=1
 export KHOJ_BROWSER=/usr/local/bin/khoj-test-browser KHOJ_BACKLIGHT_DIR=/tmp/khoj-backlight KHOJ_DESKTOP_FIRST_APP=
 export XDG_CONFIG_HOME=$HOME/.config
+# The session's fonts: Noto for every family, DejaVu never (desktop/session/fonts.conf).
+fc() { FONTCONFIG_FILE=/usr/share/khoj-os/desktop/fonts.conf fc-match -f '%{family[0]}:%{style[0]}' "$1"; }
+for q in sans-serif system-ui "Noto Sans:weight=600" "Segoe UI"; do
+  got=$(fc "$q"); echo "font $q -> $got"
+  case $got in Noto*) ;; *) echo "font $q is not Noto"; exit 1 ;; esac
+done
+if FONTCONFIG_FILE=/usr/share/khoj-os/desktop/fonts.conf fc-list | grep -qi dejavu; then echo "DejaVu is visible to the session"; exit 1; fi
 /usr/lib/khoj-os/desktop/khoj-desktop-session > "$OUT/session.log" 2>&1 &
 session=$!
 for _ in $(seq 60); do [ -S "$XDG_RUNTIME_DIR/khoj-shell.sock" ] && break; sleep 0.5; done
@@ -62,7 +69,8 @@ cmd start; shot start-hi-light; cmd close
 cmd quick; shot quick-settings-hi-light; cmd close
 cmd lang:en
 alive
-grep -E 'window: |policyd: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
+grep -E 'window: |policyd: |portal: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
+ls /usr/share/applications/khoj-desktop-*.desktop
 kill $session 2>/dev/null
 sleep 1
 echo "screens: $fails failures"

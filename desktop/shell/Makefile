@@ -10,9 +10,11 @@ LDFLAGS += -Wl,-z,relro,-z,now -Wl,--as-needed
 LIBS = $(shell pkg-config --libs $(PKGS_LS)) $(shell pkg-config --libs $(PKGS)) -lm
 
 PROTO = protocol/wlr-foreign-toplevel-management-unstable-v1.xml
+GAMMA = protocol/wlr-gamma-control-unstable-v1.xml
+HDRS = build/wlr-foreign-toplevel-management-unstable-v1-client-protocol.h build/wlr-gamma-control-unstable-v1-client-protocol.h
 SRC = main.c i18n.c icon.c http.c apps.c policy.c system.c audio.c toplevels.c panel.c background.c bar.c \
-      launcher.c quick.c notify.c power.c lock.c
-OBJ = $(SRC:%.c=build/%.o) build/foreign-toplevel.o
+      launcher.c quick.c notify.c power.c lock.c nightlight.c portal.c
+OBJ = $(SRC:%.c=build/%.o) build/foreign-toplevel.o build/gamma-control.o
 
 build/khoj-shell: $(OBJ)
 	$(CC) $(LDFLAGS) -o $@ $(OBJ) $(LIBS)
@@ -28,7 +30,18 @@ build/foreign-toplevel.c: $(PROTO)
 build/foreign-toplevel.o: build/foreign-toplevel.c
 	$(CC) $(CFLAGS) -c -o $@ $<
 
-build/%.o: %.c shell.h panel.h build/wlr-foreign-toplevel-management-unstable-v1-client-protocol.h
+build/wlr-gamma-control-unstable-v1-client-protocol.h: $(GAMMA)
+	@mkdir -p build
+	wayland-scanner client-header $< $@
+
+build/gamma-control.c: $(GAMMA)
+	@mkdir -p build
+	wayland-scanner private-code $< $@
+
+build/gamma-control.o: build/gamma-control.c
+	$(CC) $(CFLAGS) -c -o $@ $<
+
+build/%.o: %.c shell.h panel.h $(HDRS)
 	@mkdir -p build
 	$(CC) $(CFLAGS) -c -o $@ $<
 

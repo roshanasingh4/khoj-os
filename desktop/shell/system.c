@@ -14,6 +14,7 @@
 #define NM_PATH "/org/freedesktop/NetworkManager"
 #define UP "org.freedesktop.UPower"
 #define LD "org.freedesktop.login1"
+#define BZ "org.bluez"
 
 static GDBusConnection *bus;
 static SysState cur = { .net_state = "unavailable", .strength = -1, .bat_minutes = -1, .backlight = -1 };
@@ -30,6 +31,7 @@ static void wifinet_free(gpointer p) {
 
 static void state_clear(SysState *s) {
   g_clear_pointer(&s->ssid, g_free);
+  g_clear_pointer(&s->bt_adapter, g_free);
   if (s->nets) g_ptr_array_unref(s->nets);
   s->nets = NULL;
 }
@@ -188,6 +190,49 @@ static void read_battery(SysState *s) {
   if (tte) g_variant_unref(tte);
 }
 
+/* Bluetooth: the first BlueZ adapter, whether it is on, and how many devices are connected. */
+static void read_bluetooth(SysState *s) {
+  GVariant *r = g_dbus_connection_call_sync(bus, BZ, "/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects",
+                                            NULL, G_VARIANT_TYPE("(a{oa{sa{sv}}})"), G_DBUS_CALL_FLAGS_NONE, 2000,
+                                            NULL, NULL);
+  if (!r) return;
+  GVariant *objs = g_variant_get_child_value(r, 0);
+  GVariantIter it;
+  const char *path;
+  GVariant *ifaces;
+  g_variant_iter_init(&it, objs);
+  while (g_variant_iter_next(&it, "{&o@a{sa{sv}}}", &path, &ifaces)) {
+    GVariant *ad = g_variant_lookup_value(ifaces, BZ ".Adapter1", G_VARIANT_TYPE("a{sv}"));
+    GVariant *dev = g_variant_lookup_value(ifaces, BZ ".Device1", G_VARIANT_TYPE("a{sv}"));
+    if (ad && !s->bt_adapter) {
+      s->bt_adapter = g_strdup(path);
+      gboolean on = FALSE;
+      g_variant_lookup(ad, "Powered", "b", &on);
+      s->bt_powered = on;
+    }
+    if (dev) {
+      gboolean conn = FALSE;
+      g_variant_lookup(dev, "Connected", "b", &conn);
+      if (conn) s->bt_connected++;
+    }
+    if (ad) g_variant_unref(ad);
+    if (dev) g_variant_unref(dev);
+    g_variant_unref(ifaces);
+  }
+  g_variant_unref(objs);
+  g_variant_unref(r);
+  if (!s->bt_powered) s->bt_connected = 0;
+}
+
+void system_set_bluetooth(gboolean on) {
+  if (!bus || !cur.bt_adapter) return;
+  g_dbus_connection_call(bus, BZ, cur.bt_adapter, "org.freedesktop.DBus.Properties", "Set",
+                         g_variant_new("(ssv)", BZ ".Adapter1", "Powered", g_variant_new_boolean(on)), NULL,
+                         G_DBUS_CALL_FLAGS_NONE, 4000, NULL, NULL, NULL);
+  cur.bt_powered = on;   /* shown at once; PropertiesChanged confirms it, or the next read puts it back */
+  shell_changed();
+}
+
 static void read_power(SysState *s) {
   g_autofree char *off = call_s(LD, "/org/freedesktop/login1", LD ".Manager", "CanPowerOff");
   g_autofree char *reb = call_s(LD, "/org/freedesktop/login1", LD ".Manager", "CanReboot");
@@ -249,6 +294,7 @@ static void read_all(GTask *task, gpointer src, gpointer data, GCancellable *c) 
     read_network(s);
     read_battery(s);
     read_power(s);
+    read_bluetooth(s);
   }
   g_task_return_pointer(task, s, NULL);
 }
@@ -299,7 +345,7 @@ void system_init(void) {
     g_warning("system bus: %s", err->message);
     g_error_free(err);
   } else {
-    const char *names[] = { NM, UP, NULL };
+    const char *names[] = { NM, UP, BZ, NULL };
     for (int i = 0; names[i]; i++)
       g_dbus_connection_signal_subscribe(bus, names[i], NULL, NULL, NULL, NULL, G_DBUS_SIGNAL_FLAGS_NONE, on_signal,
                                          NULL, NULL);

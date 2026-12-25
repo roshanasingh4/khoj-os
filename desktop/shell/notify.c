@@ -245,15 +245,16 @@ void notify_init(void) {
   pop = layer_window("khoj-toast", GTK_LAYER_SHELL_LAYER_OVERLAY, FALSE);
   gtk_layer_set_anchor(pop, GTK_LAYER_SHELL_EDGE_BOTTOM, TRUE);
   gtk_layer_set_anchor(pop, GTK_LAYER_SHELL_EDGE_RIGHT, TRUE);
-  gtk_layer_set_margin(pop, GTK_LAYER_SHELL_EDGE_BOTTOM, shell_token("start_bottom", 10));
-  gtk_layer_set_margin(pop, GTK_LAYER_SHELL_EDGE_RIGHT, shell_token("fly_margin", 12));
   pop_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_add_css_class(pop_box, "sheet");
   gtk_widget_add_css_class(pop_box, "toast-pop");
-  /* room for the sheet's shadow inside the surface */
+  /* The surface is the sheet plus room for its whole shadow (14 px blur, 4 px down), so the shadow fades out
+   * inside it instead of stopping at a hard edge. */
   GtkWidget *pad = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
-  gtk_widget_set_margin_start(pad, 40);
-  gtk_widget_set_margin_top(pad, 40);
+  gtk_widget_set_margin_start(pop_box, 18);
+  gtk_widget_set_margin_top(pop_box, 14);
+  gtk_widget_set_margin_end(pop_box, 16);
+  gtk_widget_set_margin_bottom(pop_box, 18);
   gtk_box_append(GTK_BOX(pad), pop_box);
   gtk_window_set_child(pop, pad);
   GtkGesture *g = gtk_gesture_click_new();

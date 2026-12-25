@@ -5,6 +5,15 @@
 set -eu
 data=${KHOJ_DESKTOP_DATA:-/usr/share/khoj-os/desktop}
 : "${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR must be set}"
+# A session bus: the user's (systemd --user), else one for this session. The shell answers the settings portal's
+# color-scheme on it, which the app windows follow.
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+  if [ -S "$XDG_RUNTIME_DIR/bus" ]; then
+    export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+  elif command -v dbus-run-session >/dev/null 2>&1; then
+    exec dbus-run-session -- "$0" "$@"
+  fi
+fi
 # labwc runs from a copy of its config in the (private, tmpfs) runtime dir, so khoj-shell can switch the window
 # theme between light and dark. Nothing is written outside the runtime dir.
 cfg=$XDG_RUNTIME_DIR/khoj-labwc
@@ -14,6 +23,9 @@ theme=$(sed -n 's/^theme=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/khoj-desktop/se
 if [ -n "${KHOJ_DESKTOP_THEME:-}" ]; then theme=$KHOJ_DESKTOP_THEME; fi
 if [ "$theme" = dark ]; then sed -i 's|<name>Khoj-Light</name>|<name>Khoj-Dark</name>|' "$cfg/rc.xml"; fi
 export KHOJ_LABWC_CONFIG="$cfg"
+# Noto Sans and Noto Sans Devanagari for everything in the session (the shell, labwc's titles, the apps), never
+# DejaVu; greyscale antialiasing with slight hinting.
+if [ -f "$data/fonts.conf" ]; then export FONTCONFIG_FILE="$data/fonts.conf"; fi
 export XDG_CURRENT_DESKTOP=Khoj:wlroots XDG_SESSION_DESKTOP=khoj XDG_SESSION_TYPE=wayland
 # GTK and the browser look up the theme, icons and cursors here.
 export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"

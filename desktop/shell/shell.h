@@ -81,6 +81,8 @@ typedef struct {
   gboolean battery; int bat_percent; gboolean charging, plugged; int bat_minutes; /* -1 unknown */
   gboolean can_poweroff, can_reboot;
   int backlight;               /* 0..100, -1 = no backlight */
+  char *bt_adapter;            /* BlueZ adapter object path, NULL = no Bluetooth */
+  gboolean bt_powered; int bt_connected; /* devices connected */
 } SysState;
 void system_init(void);
 const SysState *sys(void);
@@ -89,6 +91,16 @@ void system_wifi_scan(void);
 void system_wifi_connect(const char *ssid, const char *password);
 void system_power(const char *action);    /* "poweroff" | "reboot" */
 void system_set_backlight(int percent);
+void system_set_bluetooth(gboolean on);
+
+/* ---- night light: a warm gamma ramp on every output (nightlight.c, wlr-gamma-control) ---- */
+/* ---- the session theme for the apps (portal.c, org.freedesktop.portal.Settings color-scheme) ---- */
+void portal_init(void);
+void portal_theme_changed(void);
+void nightlight_init(void);
+gboolean nightlight_available(void);   /* the compositor gives gamma control of at least one screen */
+gboolean nightlight_on(void);
+void nightlight_set(gboolean on);
 
 /* ---- volume over ALSA (audio.c) ---- */
 void audio_init(void);
@@ -118,6 +130,7 @@ void toplevel_close(KTop *t);
 void background_init(void);
 void background_reload(void);
 GdkPaintable *wallpaper_paintable(void);
+GdkPaintable *lock_wallpaper_paintable(void);
 void bar_init(void);
 void bar_update(void);
 void launcher_init(void);

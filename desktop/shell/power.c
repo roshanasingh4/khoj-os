@@ -1,4 +1,4 @@
-/* The power menu: lock, restart or shut down, over a dim scrim. Power goes through khoj-web (system.c). */
+/* The power menu: shut down, restart or lock as one row of labelled buttons, over a dim scrim. Power goes through khoj-web (system.c). */
 #include "panel.h"
 
 static Panel *panel;
@@ -9,15 +9,23 @@ static void on_reboot(GtkButton *b, gpointer d) { (void)b; (void)d; power_show(F
 static void on_lock(GtkButton *b, gpointer d) { (void)b; (void)d; power_show(FALSE); lock_show(FALSE); }
 static void on_cancel(GtkButton *b, gpointer d) { (void)b; (void)d; power_show(FALSE); }
 
+/* One of three labelled round buttons in a row: the icon on a neutral disc, the action's name under it. */
 static GtkWidget *choice(const char *icon, GtkWidget **label, GCallback cb) {
   GtkWidget *b = gtk_button_new();
   gtk_widget_add_css_class(b, "power-choice");
-  GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
-  gtk_box_append(GTK_BOX(row), k_icon_new(icon, 18));
+  gtk_widget_set_hexpand(b, TRUE);
+  GtkWidget *col = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+  GtkWidget *disc = gtk_center_box_new();
+  gtk_widget_add_css_class(disc, "disc");
+  gtk_widget_set_halign(disc, GTK_ALIGN_CENTER);
+  gtk_center_box_set_center_widget(GTK_CENTER_BOX(disc), k_icon_new(icon, 20));
+  gtk_box_append(GTK_BOX(col), disc);
   *label = gtk_label_new(NULL);
-  gtk_label_set_xalign(GTK_LABEL(*label), 0);
-  gtk_box_append(GTK_BOX(row), *label);
-  gtk_button_set_child(GTK_BUTTON(b), row);
+  gtk_label_set_justify(GTK_LABEL(*label), GTK_JUSTIFY_CENTER);
+  gtk_label_set_wrap(GTK_LABEL(*label), TRUE);
+  gtk_label_set_max_width_chars(GTK_LABEL(*label), 12);
+  gtk_box_append(GTK_BOX(col), *label);
+  gtk_button_set_child(GTK_BUTTON(b), col);
   g_signal_connect(b, "clicked", cb, NULL);
   return b;
 }
@@ -46,11 +54,15 @@ void power_init(void) {
   gtk_widget_add_css_class(b_cancel, "btn");
   gtk_widget_add_css_class(b_cancel, "big");
   gtk_widget_set_halign(b_cancel, GTK_ALIGN_END);
-  gtk_widget_set_margin_top(b_cancel, 8);
+  
   g_signal_connect(b_cancel, "clicked", G_CALLBACK(on_cancel), NULL);
-  gtk_box_append(GTK_BOX(card), b_off);
-  gtk_box_append(GTK_BOX(card), b_reboot);
-  gtk_box_append(GTK_BOX(card), b_lock);
+  GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+  gtk_box_set_homogeneous(GTK_BOX(row), TRUE);
+  gtk_widget_add_css_class(row, "power-row");
+  gtk_box_append(GTK_BOX(row), b_off);
+  gtk_box_append(GTK_BOX(row), b_reboot);
+  gtk_box_append(GTK_BOX(row), b_lock);
+  gtk_box_append(GTK_BOX(card), row);
   gtk_box_append(GTK_BOX(card), b_cancel);
   panel = panel_new("khoj-power", card, GTK_ALIGN_CENTER, GTK_ALIGN_CENTER, TRUE);
   gtk_widget_add_css_class(GTK_WIDGET(panel_window(panel)), "k-scrim");

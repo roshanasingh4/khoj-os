@@ -12,6 +12,27 @@ static gboolean tex_dark;
 
 GdkPaintable *wallpaper_paintable(void) { return tex ? GDK_PAINTABLE(tex) : NULL; }
 
+/* The lock screen's scene: the same, with the compass rings and ticks kept faint (lock-<theme>.svg); the desktop's
+ * has none. Rendered at the desktop's size when the lock screen first needs it. */
+static GdkTexture *lock_tex;
+static int lock_w, lock_h;
+static gboolean lock_dark;
+GdkPaintable *lock_wallpaper_paintable(void) {
+  if (!tex) return NULL;
+  if (!lock_tex || lock_w != tex_w || lock_h != tex_h || lock_dark != shell_dark()) {
+    g_autofree char *file = g_strdup_printf("lock-%s.svg", shell_dark() ? "dark" : "light");
+    g_autofree char *path = g_build_filename(shell_data_dir(), file, NULL);
+    GdkTexture *t = svg_texture(path, tex_w, tex_h);
+    if (!t) return GDK_PAINTABLE(tex);
+    g_clear_object(&lock_tex);
+    lock_tex = t;
+    lock_w = tex_w;
+    lock_h = tex_h;
+    lock_dark = shell_dark();
+  }
+  return GDK_PAINTABLE(lock_tex);
+}
+
 static void render_for(int w, int h) {
   if (w <= 0 || h <= 0) return;
   int scale = gtk_widget_get_scale_factor(GTK_WIDGET(win));

@@ -55,10 +55,12 @@ void shell_close_panels(void) {
   power_show(FALSE);
 }
 
+static void load_css(void);
 static guint changed_id;
 static gboolean changed_cb(gpointer d) {
   (void)d;
   changed_id = 0;
+  load_css();   /* Hindi has its own type sizes (the identity's :root:lang(hi)) */
   bar_update();
   quick_update();
   lock_update();
@@ -73,14 +75,19 @@ static char *settings_path(void) {
   return g_build_filename(g_get_user_config_dir(), "khoj-desktop", "settings.ini", NULL);
 }
 
+static char *css_loaded;
 static void load_css(void) {
+  g_autofree char *file = g_strdup_printf("shell-%s%s.css", dark ? "dark" : "light",
+                                          !strcmp(shell_lang(), "hi") ? "-hi" : "");
+  if (!g_strcmp0(file, css_loaded)) return;
+  g_free(css_loaded);
+  css_loaded = g_strdup(file);
   if (!css) {
     css = gtk_css_provider_new();
     /* Above the GTK theme and any user stylesheet, so the look is always the Khoj one. */
     gtk_style_context_add_provider_for_display(gdk_display_get_default(), GTK_STYLE_PROVIDER(css),
                                                GTK_STYLE_PROVIDER_PRIORITY_USER + 10);
   }
-  g_autofree char *file = g_strdup_printf("shell-%s.css", dark ? "dark" : "light");
   g_autofree char *path = g_build_filename(data_dir, file, NULL);
   gtk_css_provider_load_from_path(css, path);
   g_object_set(gtk_settings_get_default(), "gtk-application-prefer-dark-theme", dark, NULL);
@@ -109,6 +116,7 @@ void shell_set_dark(gboolean d) {
   load_css();
   background_reload();
   labwc_theme();
+  portal_theme_changed();
   GKeyFile *k = g_key_file_new();
   g_autofree char *path = settings_path();
   g_key_file_load_from_file(k, path, G_KEY_FILE_KEEP_COMMENTS, NULL);
@@ -222,6 +230,11 @@ static void activate(GtkApplication *app, gpointer d) {
     g_autofree char *f = g_strdup_printf("%s %d", font, shell_token("font_size", 10));
     g_object_set(gtk_settings_get_default(), "gtk-font-name", f, NULL);
   }
+  /* Text as the identity's mockups draw it: greyscale antialiasing, slight hinting, unhinted metrics (no glyphs
+   * snapped to whole pixels, which makes Noto Sans look heavy and uneven at 12-14 px). */
+  g_object_set(gtk_settings_get_default(), "gtk-font-rendering", GTK_FONT_RENDERING_MANUAL,
+               "gtk-hint-font-metrics", FALSE, "gtk-xft-antialias", 1, "gtk-xft-hinting", 1,
+               "gtk-xft-hintstyle", "hintslight", "gtk-xft-rgba", "none", NULL);
 
   g_autofree char *apps = g_build_filename(data_dir, "apps.json", NULL);
   apps_load(apps);
@@ -248,6 +261,8 @@ static void activate(GtkApplication *app, gpointer d) {
   power_init();
   lock_init();
   toplevels_init();
+  nightlight_init();
+  portal_init();
   audio_init();
   system_init();
   policy_init();

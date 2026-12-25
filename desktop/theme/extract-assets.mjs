@@ -31,6 +31,16 @@ for (const [name, body] of Object.entries(I)) {
     `<svg ${xmlns} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${b}</svg>\n`);
 }
 
+// Icons the mockups have no use for but the shell does, drawn on the same grid and stroke.
+const extra = {
+  bluetooth: '<path d="M7 7.6l9.6 8.6L12 20.4V3.6l4.6 4.2L7 16.4"/>',
+};
+for (const [name, b] of Object.entries(extra)) {
+  if (I[name]) continue;
+  fs.writeFileSync(path.join(icons, `${name}.svg`),
+    `<svg ${xmlns} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${b}</svg>\n`);
+}
+
 // Chevrons up and down (the calendar), turned from "right" so they match it exactly.
 for (const [name, deg] of [['up', -90], ['down', 90]]) {
   if (I[name] || !I.right) continue;
@@ -43,6 +53,10 @@ const defs = sprite.match(/<defs>[\s\S]*?<\/defs>/)[0];
 for (const m of sprite.matchAll(/<symbol id="t-([a-z]+)" viewBox="0 0 48 48">([\s\S]*?)<\/symbol>/g)) {
   fs.writeFileSync(path.join(icons, `tile-${m[1]}.svg`), `<svg ${xmlns} viewBox="0 0 48 48">${defs}${m[2]}</svg>\n`);
 }
+
+// The browser's tile is the Khoj browser's own logo (the brand file, never a redrawing of it).
+const brand = path.join(path.dirname(new URL(import.meta.url).pathname), 'brand', 'khoj-logo.svg');
+fs.copyFileSync(brand, path.join(icons, 'tile-browser.svg'));
 
 // The launcher needle, light and dark (it uses --accent and --surface).
 const tokens = JSON.parse(fs.readFileSync(path.join(outDir, 'tokens.json'), 'utf8'));
@@ -60,6 +74,16 @@ const wp = wallpaper().replace('<svg ', `<svg ${xmlns} `).replace(/ class="wallp
 for (const theme of ['light', 'dark']) {
   const other = theme === 'light' ? 'dark' : 'light';
   const svg = wp.replace(new RegExp(`<g class="wp-${other}">[\\s\\S]*?</g>(?=<g class="wp-|</svg>)`), '');
-  fs.writeFileSync(path.join(outDir, `wallpaper-${theme}.svg`), svg + '\n');
+  // The compass rings and ticks around the sun or moon: none on the desktop (they read as stray marks behind
+  // windows), faint on the lock screen, where the clock sits above them.
+  const ring = /<circle cx="[\d.]+" cy="[\d.]+" r="[\d.]+" fill="none" stroke="[^"]+" stroke-opacity="([\d.]+)" stroke-width="1.2"\/>/g;
+  const tick = /<rect x="[\d.]+" y="[\d.]+" width="3.2" height="16" rx="1.6" fill="[^"]+" fill-opacity="([\d.]+)" transform="rotate\([^)]*\)"\/>/g;
+  const rings = (svg.match(ring) || []).length, ticks = (svg.match(tick) || []).length;
+  if (rings !== 4 || ticks !== 4) throw new Error(`wallpaper ${theme}: expected 4 rings and 4 ticks, found ${rings} and ${ticks}`);
+  fs.writeFileSync(path.join(outDir, `wallpaper-${theme}.svg`), svg.replace(ring, '').replace(tick, '') + '\n');
+  const lock = svg
+    .replace(ring, (m, o) => m.replace(`stroke-opacity="${o}"`, `stroke-opacity="${(Math.min(0.25, o * 0.65)).toFixed(3)}"`))
+    .replace(tick, (m, o) => m.replace(`fill-opacity="${o}"`, 'fill-opacity="0.22"'));
+  fs.writeFileSync(path.join(outDir, `lock-${theme}.svg`), lock + '\n');
 }
-console.log(`assets: ${Object.keys(I).length} icons, ${fs.readdirSync(icons).filter((f) => f.startsWith('tile-')).length} tiles, 2 wallpapers`);
+console.log(`assets: ${Object.keys(I).length} icons, ${fs.readdirSync(icons).filter((f) => f.startsWith('tile-')).length} tiles, 2 wallpapers and 2 lock screens`);

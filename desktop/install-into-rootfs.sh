@@ -81,6 +81,16 @@ for t in Khoj-Light Khoj-Dark; do
   rm -rf "$R/usr/share/themes/$t"
   cp -R "$DIST/themes/$t" "$R/usr/share/themes/$t"
 done
+# Title-bar icons: desktop entries per app window (StartupWMClass = the window's app id) and the tiles as icons.
+install -d -m 0755 "$R/usr/share/applications" "$R/usr/share/icons/hicolor/scalable/apps"
+rm -f "$R"/usr/share/applications/khoj-desktop-*.desktop
+for f in "$DIST"/applications/*.desktop; do
+  install -m 0644 "$f" "$R/usr/share/applications/khoj-desktop-$(basename "$f" | sed 's/^khoj-//')"
+done
+install -m 0644 "$DIST"/icons/hicolor/scalable/apps/*.svg "$R/usr/share/icons/hicolor/scalable/apps/"
+if [ -x "$R/usr/bin/gtk-update-icon-cache" ] && [ -f "$R/usr/share/icons/hicolor/index.theme" ]; then
+  inroot gtk-update-icon-cache -q -f /usr/share/icons/hicolor || true
+fi
 chmod -R u+rwX,go+rX,go-w "$SHARE" "$R/usr/share/themes/Khoj-Light" "$R/usr/share/themes/Khoj-Dark"
 install -m 0644 "$HERE/session/khoj-desktop.service" "$UNITS/khoj-desktop.service"
 install -d -m 0755 "$UNITS/khoj-kiosk.service.d"

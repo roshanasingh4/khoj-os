@@ -1,16 +1,16 @@
 # labwc window decorations for Khoj OS, generated from the identity's tokens by gen-theme.py.
-# Abhrak: a 40 px mica titlebar, semibold title, 46 px caption buttons with 10 px glyphs (see design/desktop/).
+# Abhrak: a 40 px mica titlebar, semibold title, round 32 px caption buttons with 12 px glyphs, 1.5 px strokes.
 # Keys that an older labwc does not know are ignored, so both the old and new names are set.
 
 border.width: 1
-padding.width: 0
-padding.height: 0
-window.titlebar.padding.width: 0
-window.titlebar.padding.height: 0
-window.button.width: 46
-window.button.height: 40
-window.button.spacing: 0
-window.button.hover.bg.corner-radius: 0
+padding.width: 6
+padding.height: 4
+window.titlebar.padding.width: 6
+window.titlebar.padding.height: 4
+window.button.width: 32
+window.button.height: 32
+window.button.spacing: 14
+window.button.hover.bg.corner-radius: 16
 
 window.active.border.color: {{line-2|over:mica}}
 window.inactive.border.color: {{line-2|over:mica-inactive}}

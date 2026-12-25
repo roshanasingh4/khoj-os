@@ -13,7 +13,7 @@ OUT=$SRC/desktop/.work/shots
 rm -rf "$OUT" && mkdir -p "$OUT"
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends ca-certificates curl dbus dbus-daemon python3 python3-dbus python3-gi \
-  grim wlr-randr chromium alsa-utils fonts-noto-core fonts-noto-ui-core procps psmisc >/dev/null
+  grim wlr-randr chromium alsa-utils fonts-noto-core fonts-noto-ui-core fontconfig procps psmisc >/dev/null
 KHOJ_STRICT=1 ROOTDIR=/ sh -eu desktop/install-into-rootfs.sh
 khoj-shell --version
 labwc --version | head -1

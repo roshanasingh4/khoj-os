@@ -22,26 +22,27 @@ permissions:
 
 jobs:
   protocol:
-    name: Foreign toplevel protocol matches upstream
+    name: Wayland protocols match upstream
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - name: Compare with wlr-protocols
         run: |
-          url=https://gitlab.freedesktop.org/wlroots/wlr-protocols/-/raw/master/unstable/wlr-foreign-toplevel-management-unstable-v1.xml
-          if ! curl -fsSL --retry 3 -o "$RUNNER_TEMP/upstream.xml" "$url"; then
-            echo "::warning::could not fetch the upstream protocol"; exit 0
-          fi
           sudo apt-get install -y -qq libwayland-bin >/dev/null
-          mine=desktop/shell/protocol/wlr-foreign-toplevel-management-unstable-v1.xml
-          wayland-scanner client-header "$mine" "$RUNNER_TEMP/mine.h"
-          wayland-scanner client-header "$RUNNER_TEMP/upstream.xml" "$RUNNER_TEMP/upstream.h"
           # Only the generated interface (opcodes, signatures) matters, not comments or descriptions.
           api() { grep -E '^(#define|static inline|struct|[[:space:]]+void \(\*|extern)' "$1" | grep -v '_SINCE_VERSION'; }
-          if ! diff <(api "$RUNNER_TEMP/mine.h") <(api "$RUNNER_TEMP/upstream.h"); then
-            echo "::warning::desktop/shell/protocol differs from upstream wlr-foreign-toplevel-management"
-          fi
+          for p in wlr-foreign-toplevel-management-unstable-v1 wlr-gamma-control-unstable-v1; do
+            url=https://gitlab.freedesktop.org/wlroots/wlr-protocols/-/raw/master/unstable/$p.xml
+            if ! curl -fsSL --retry 3 -o "$RUNNER_TEMP/$p.xml" "$url"; then
+              echo "::warning::could not fetch the upstream $p"; continue
+            fi
+            wayland-scanner client-header "desktop/shell/protocol/$p.xml" "$RUNNER_TEMP/mine.h"
+            wayland-scanner client-header "$RUNNER_TEMP/$p.xml" "$RUNNER_TEMP/upstream.h"
+            if ! diff <(api "$RUNNER_TEMP/mine.h") <(api "$RUNNER_TEMP/upstream.h"); then
+              echo "::warning::desktop/shell/protocol/$p.xml differs from upstream"
+            fi
+          done
 
   session:
     name: Build, install and screenshots (headless)
@@ -59,7 +60,8 @@ jobs:
         run: |
           bash -n desktop/ci-prebuild.sh desktop/ci/trixie-prebuild.sh desktop/ci/headless-test.sh desktop/ci/screens.sh
           sh -n desktop/install-into-rootfs.sh desktop/session/khoj-desktop-session desktop/session/khoj-desktop-autostart
-          python3 -m py_compile desktop/theme/gen-theme.py desktop/ci/mock-policyd.py desktop/ci/mock-system-bus.py
+          python3 -m py_compile desktop/theme/gen-theme.py desktop/theme/gen-desktop-entries.py \
+            desktop/ci/mock-policyd.py desktop/ci/mock-system-bus.py
           python3 -I -c 'import json,sys; [json.load(open(f)) for f in sys.argv[1:]]' \
             desktop/session/apps.json desktop/ci/policy-state.json
           python3 -I -c 'import sys, xml.etree.ElementTree as E; [E.parse(f) for f in sys.argv[1:]]' \

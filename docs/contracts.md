@@ -1282,7 +1282,24 @@ for the local apps).
   assets are generated at prebuild from the shared design system: the top-level `:root` and `:root[data-theme="dark"]`
   `--k-*` custom properties in `web/www/shared/khoj-os.css`, and the wallpaper, app tiles and icons in
   `design/desktop/2-abhrak/os.js`. A change there reaches the desktop at the next image build; renaming or removing a
-  token the desktop uses fails `desktop.yml`.
+  token the desktop uses fails `desktop.yml`. The `:root:lang(hi)` block gives the Hindi stylesheets. The browser's tile
+  is the Khoj logo (`branding/`'s `khoj-logo.svg`, copied into `desktop/theme/brand/`).
+- **App windows.** Each app in `desktop/session/apps.json` lists its windows' Wayland app ids (`"wmclass"`, Chromium's
+  `chrome-<host>__<path>-Default`); the install adds a hidden desktop entry per id (`khoj-desktop-*.desktop`,
+  `StartupWMClass`) and the tiles as hicolor icons (`khoj-tile-<name>`), which give the title bar its icon. The title
+  is the page's `document.title`. App windows open with `?khoj-session=desktop`, so the Khoj pages draw no system bar.
+- **Light and dark for the apps.** `khoj-shell` answers `org.freedesktop.portal.Settings` on the session bus
+  (`org.freedesktop.appearance` `color-scheme`, 1 dark and 2 light) and signals each change, so Chromium's
+  `prefers-color-scheme` follows the shell's theme in open windows. Khoj OS installs no xdg-desktop-portal; if one is
+  added later, it owns the name and the shell steps aside. The desktop passes no `khoj-theme`, so the Khoj pages follow
+  `prefers-color-scheme`.
+- **Quick settings.** Wi-Fi, Bluetooth (BlueZ `org.bluez.Adapter1.Powered`; the tile is hidden without an adapter), dark
+  theme, night light (a warm gamma ramp through `wlr-gamma-control-unstable-v1`, kept in
+  `~/.config/khoj-shell/night-light`; "Not on this screen" when the output has no gamma tables) and language;
+  brightness and volume sliders. Other components that add quick settings (the a11y toggles, Settings) ask here: the
+  tiles are three to a row, icon, name and state inside, the accent fill when on.
+- **Fonts.** `FONTCONFIG_FILE=/usr/share/khoj-os/desktop/fonts.conf` for the whole session: Noto Sans and Noto Sans
+  Devanagari for every generic family, DejaVu rejected, greyscale antialiasing with slight hinting.
 - **khoj-policyd.** Every app start asks `GET /v1/apps/allowed?app=<policy id>` first (ids: `khoj-browser`, `khoj-books`,
   `khoj-tutor`, `khoj-wiki`, `khoj-coding`). The shell polls `GET /v1/state` and shows its lock screen while
   `now_allowed` is false; the guardian PIN there calls `POST /v1/extend` (time over) or `POST /v1/pin/check`.

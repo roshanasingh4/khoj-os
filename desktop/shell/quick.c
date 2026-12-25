@@ -1,4 +1,5 @@
-/* Quick settings (Abhrak): tiles for Wi-Fi, dark theme and language; brightness and volume sliders; the time-left
+/* Quick settings (Abhrak): tiles for Wi-Fi, Bluetooth, dark theme, night light and language (icon, name and state
+ * inside each tile, filled with the accent when on); brightness and volume sliders; the time-left
  * card; battery, Settings and power. The Wi-Fi tile's arrow opens the list of networks, where a network is joined
  * through khoj-web (see system.c). Only controls that work on Khoj OS are shown. */
 #include "panel.h"
@@ -6,6 +7,8 @@
 
 static Panel *panel;
 static GtkWidget *stack, *t_wifi, *t_wifi_sub, *t_dark, *t_dark_sub, *t_lang, *t_lang_sub;
+static GtkWidget *t_bt, *t_bt_sub, *t_night, *t_night_sub, *tile_grid;
+static char *tiles_sig;
 static GtkWidget *row_bright, *s_bright, *v_bright, *row_vol, *s_vol, *v_vol, *vol_icon;
 static GtkWidget *time_card, *time_ring, *time_b, *time_s, *bat_box, *bat_icon, *bat_l;
 static GtkWidget *net_list, *net_note;
@@ -20,8 +23,26 @@ static GtkWidget *tile(const char *icon, gboolean split, GtkWidget **qt, GtkWidg
   gtk_widget_add_css_class(face, "face");
   gtk_widget_set_overflow(face, GTK_OVERFLOW_HIDDEN);
   GtkWidget *mb = gtk_button_new();
+  gtk_widget_add_css_class(mb, "main");
   gtk_widget_set_hexpand(mb, TRUE);
-  gtk_button_set_child(GTK_BUTTON(mb), k_icon_new(icon, 18));
+  GtkWidget *col = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+  gtk_widget_set_valign(col, GTK_ALIGN_CENTER);
+  GtkWidget *ic = k_icon_new(icon, 18);
+  gtk_widget_set_halign(ic, GTK_ALIGN_START);
+  gtk_widget_set_margin_bottom(ic, 6);
+  gtk_box_append(GTK_BOX(col), ic);
+  *label = gtk_label_new(NULL);
+  gtk_widget_add_css_class(*label, "qlabel");
+  gtk_label_set_xalign(GTK_LABEL(*label), 0);
+  gtk_label_set_ellipsize(GTK_LABEL(*label), PANGO_ELLIPSIZE_END);
+  gtk_box_append(GTK_BOX(col), *label);
+  *sub = gtk_label_new(NULL);
+  gtk_widget_add_css_class(*sub, "qsub");
+  gtk_label_set_xalign(GTK_LABEL(*sub), 0);
+  gtk_label_set_ellipsize(GTK_LABEL(*sub), PANGO_ELLIPSIZE_END);
+  gtk_label_set_max_width_chars(GTK_LABEL(*sub), 12);
+  gtk_box_append(GTK_BOX(col), *sub);
+  gtk_button_set_child(GTK_BUTTON(mb), col);
   g_signal_connect(mb, "clicked", main_cb, NULL);
   gtk_box_append(GTK_BOX(face), mb);
   if (split) {
@@ -32,15 +53,32 @@ static GtkWidget *tile(const char *icon, gboolean split, GtkWidget **qt, GtkWidg
     gtk_box_append(GTK_BOX(face), sb);
   }
   gtk_box_append(GTK_BOX(*qt), face);
-  *label = gtk_label_new(NULL);
-  gtk_widget_add_css_class(*label, "qlabel");
-  gtk_box_append(GTK_BOX(*qt), *label);
-  *sub = gtk_label_new(NULL);
-  gtk_widget_add_css_class(*sub, "qsub");
-  gtk_label_set_ellipsize(GTK_LABEL(*sub), PANGO_ELLIPSIZE_END);
-  gtk_label_set_max_width_chars(GTK_LABEL(*sub), 14);
-  gtk_box_append(GTK_BOX(*qt), *sub);
+  g_object_set_data(G_OBJECT(*qt), "label", *label);
+  g_object_set_data(G_OBJECT(*qt), "main", mb);
   return *qt;
+}
+
+static void set_tile(GtkWidget *qt, gboolean on, const char *name) {
+  if (on) gtk_widget_add_css_class(qt, "on"); else gtk_widget_remove_css_class(qt, "on");
+  gtk_label_set_text(GTK_LABEL(g_object_get_data(G_OBJECT(qt), "label")), name);
+  GtkWidget *mb = g_object_get_data(G_OBJECT(qt), "main");
+  gtk_accessible_update_state(GTK_ACCESSIBLE(mb), GTK_ACCESSIBLE_STATE_PRESSED,
+                              on ? GTK_ACCESSIBLE_TRISTATE_TRUE : GTK_ACCESSIBLE_TRISTATE_FALSE, -1);
+}
+
+/* Three to a row, in a fixed order; a tile whose hardware is missing (Bluetooth) leaves no hole. */
+static void lay_tiles(void) {
+  GtkWidget *all[] = { t_wifi, t_bt, t_dark, t_night, t_lang };
+  GString *sig = g_string_new(NULL);
+  for (guint i = 0; i < G_N_ELEMENTS(all); i++) g_string_append_c(sig, gtk_widget_get_visible(all[i]) ? '1' : '0');
+  if (!g_strcmp0(sig->str, tiles_sig)) { g_string_free(sig, TRUE); return; }
+  g_free(tiles_sig);
+  tiles_sig = g_string_free(sig, FALSE);
+  int n = 0;   /* quick_init holds a reference on every tile, so one out of the grid lives on */
+  for (guint i = 0; i < G_N_ELEMENTS(all); i++) {
+    if (gtk_widget_get_parent(all[i])) gtk_grid_remove(GTK_GRID(tile_grid), all[i]);
+    if (tiles_sig[i] == '1') { gtk_grid_attach(GTK_GRID(tile_grid), all[i], n % 3, n / 3, 1, 1); n++; }
+  }
 }
 
 static void open_wifi(GtkButton *b, gpointer d) {
@@ -55,6 +93,11 @@ static void back(GtkButton *b, gpointer d) {
   gtk_stack_set_visible_child_name(GTK_STACK(stack), "main");
 }
 static void toggle_dark(GtkButton *b, gpointer d) { (void)b; (void)d; shell_set_dark(!shell_dark()); }
+static void toggle_bt(GtkButton *b, gpointer d) { (void)b; (void)d; system_set_bluetooth(!sys()->bt_powered); }
+static void toggle_night(GtkButton *b, gpointer d) {
+  (void)b; (void)d;
+  if (nightlight_available()) nightlight_set(!nightlight_on());
+}
 static void toggle_lang(GtkButton *b, gpointer d) {
   (void)b; (void)d;
   shell_set_lang(!strcmp(shell_lang(), "hi") ? "en" : "hi");
@@ -218,15 +261,22 @@ void quick_update(void) {
   const PolicyState *p = policy();
   updating = TRUE;
   gboolean wifi_on = s->nm && s->net_kind && !strcmp(s->net_kind, "wifi");
-  if (wifi_on) gtk_widget_add_css_class(t_wifi, "on"); else gtk_widget_remove_css_class(t_wifi, "on");
-  GtkWidget *wl = gtk_widget_get_next_sibling(gtk_widget_get_first_child(t_wifi));
-  gtk_label_set_text(GTK_LABEL(wl), s->net_kind && !strcmp(s->net_kind, "ethernet") ? tr("ethernet") : tr("wifi"));
+  set_tile(t_wifi, wifi_on, s->net_kind && !strcmp(s->net_kind, "ethernet") ? tr("ethernet") : tr("wifi"));
   gtk_label_set_text(GTK_LABEL(t_wifi_sub), wifi_on && s->ssid ? s->ssid : tr(s->nm ? s->net_state : "unavailable"));
-  if (shell_dark()) gtk_widget_add_css_class(t_dark, "on"); else gtk_widget_remove_css_class(t_dark, "on");
-  gtk_label_set_text(GTK_LABEL(gtk_widget_get_next_sibling(gtk_widget_get_first_child(t_dark))), tr("dark_theme"));
+  gtk_widget_set_visible(t_bt, s->bt_adapter != NULL);
+  set_tile(t_bt, s->bt_powered, tr("bluetooth"));
+  g_autofree char *btc = s->bt_connected > 0 ? g_strdup_printf(tr("bt_connected"), s->bt_connected) : NULL;
+  gtk_label_set_text(GTK_LABEL(t_bt_sub), btc ? btc : tr(s->bt_powered ? "on" : "off"));
+  set_tile(t_dark, shell_dark(), tr("dark_theme"));
   gtk_label_set_text(GTK_LABEL(t_dark_sub), tr(shell_dark() ? "on" : "off"));
-  gtk_label_set_text(GTK_LABEL(gtk_widget_get_next_sibling(gtk_widget_get_first_child(t_lang))), tr("language"));
+  gboolean nl = nightlight_available();
+  set_tile(t_night, nl && nightlight_on(), tr("night_light"));
+  gtk_label_set_text(GTK_LABEL(t_night_sub), !nl ? tr("night_none") : tr(nightlight_on() ? "on" : "off"));
+  if (nl) gtk_widget_remove_css_class(t_night, "off"); else gtk_widget_add_css_class(t_night, "off");
+  gtk_widget_set_sensitive(t_night, nl);
+  set_tile(t_lang, FALSE, tr("language"));
   gtk_label_set_text(GTK_LABEL(t_lang_sub), tr("lang_name"));
+  lay_tiles();
 
   gtk_widget_set_visible(row_bright, s->backlight >= 0);
   if (s->backlight >= 0) {
@@ -293,16 +343,22 @@ void quick_init(void) {
 
   /* main page */
   GtkWidget *page = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
-  GtkWidget *tiles = gtk_grid_new();
-  gtk_grid_set_column_spacing(GTK_GRID(tiles), 12);
-  gtk_grid_set_row_spacing(GTK_GRID(tiles), 10);
-  gtk_grid_set_column_homogeneous(GTK_GRID(tiles), TRUE);
+  tile_grid = gtk_grid_new();
+  gtk_widget_add_css_class(tile_grid, "qs-tiles");
+  gtk_grid_set_column_spacing(GTK_GRID(tile_grid), 10);
+  gtk_grid_set_row_spacing(GTK_GRID(tile_grid), 10);
+  gtk_grid_set_column_homogeneous(GTK_GRID(tile_grid), TRUE);
   GtkWidget *l;
-  gtk_grid_attach(GTK_GRID(tiles), tile("wifi", TRUE, &t_wifi, &l, &t_wifi_sub, G_CALLBACK(open_wifi),
-                                        G_CALLBACK(open_wifi)), 0, 0, 1, 1);
-  gtk_grid_attach(GTK_GRID(tiles), tile("moon", FALSE, &t_dark, &l, &t_dark_sub, G_CALLBACK(toggle_dark), NULL), 1, 0, 1, 1);
-  gtk_grid_attach(GTK_GRID(tiles), tile("globe", FALSE, &t_lang, &l, &t_lang_sub, G_CALLBACK(toggle_lang), NULL), 2, 0, 1, 1);
-  gtk_box_append(GTK_BOX(page), tiles);
+  tile("wifi", TRUE, &t_wifi, &l, &t_wifi_sub, G_CALLBACK(open_wifi), G_CALLBACK(open_wifi));
+  tile("bluetooth", FALSE, &t_bt, &l, &t_bt_sub, G_CALLBACK(toggle_bt), NULL);
+  tile("moon", FALSE, &t_dark, &l, &t_dark_sub, G_CALLBACK(toggle_dark), NULL);
+  tile("night", FALSE, &t_night, &l, &t_night_sub, G_CALLBACK(toggle_night), NULL);
+  tile("globe", FALSE, &t_lang, &l, &t_lang_sub, G_CALLBACK(toggle_lang), NULL);
+  GtkWidget *own[] = { t_wifi, t_bt, t_dark, t_night, t_lang };
+  for (guint i = 0; i < G_N_ELEMENTS(own); i++) g_object_ref_sink(own[i]);
+  gtk_widget_set_visible(t_bt, FALSE);
+  lay_tiles();
+  gtk_box_append(GTK_BOX(page), tile_grid);
   gtk_box_append(GTK_BOX(page), slider("sun", &row_bright, &s_bright, &v_bright, G_CALLBACK(on_bright), NULL, NULL));
   gtk_box_append(GTK_BOX(page), slider("volume", &row_vol, &s_vol, &v_vol, G_CALLBACK(on_vol), &vol_icon,
                                        G_CALLBACK(on_mute)));
