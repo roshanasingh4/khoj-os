@@ -27,7 +27,7 @@ SETS=${KHOJ_WIKI_SETS:-default}
 ZIMDIR=${KHOJ_WIKI_CACHE:-$HERE/zim}
 
 KIWIX_TOOLS_VERSION=3.8.2
-KIWIX_TOOLS_SHA256=unpinned
+KIWIX_TOOLS_SHA256=b0ae98dd344aa0469a15ab42feff6d5aafb79541a82fb4e2647c74b073123815
 KIWIX_TOOLS_URL=https://download.kiwix.org/release/kiwix-tools/kiwix-tools_linux-x86_64-$KIWIX_TOOLS_VERSION.tar.gz
 
 ZIM_BASE=https://download.kiwix.org/zim/wikipedia
