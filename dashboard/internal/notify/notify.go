@@ -55,11 +55,12 @@ const (
 )
 
 // Prefs are the kinds a guardian can turn on or off, in the order the
-// settings page lists them. "time" (5 minutes left, time over) and
-// "update" have no source yet: the computer's events endpoint was retired
-// (docs/contracts.md, C14), so they are left off the page until a contract
-// gives them one; their kinds and texts are kept.
-var Prefs = []string{"time_request", "install_request", "site_request", "link", "safety", "weekly", "clock"}
+// settings page lists them. "time" is "time is over", from the usage
+// report's time_over; "5 minutes left" and "update" have no source yet
+// (the computer's events endpoint was retired, docs/contracts.md, C14),
+// so "update" is left off the page until a contract gives it one; their
+// kinds and texts are kept.
+var Prefs = []string{"time", "time_request", "install_request", "site_request", "link", "safety", "weekly", "clock"}
 
 // prefOf maps an event (and, for requests, the request kind) to its pref.
 func prefOf(kind, reqKind string) string {

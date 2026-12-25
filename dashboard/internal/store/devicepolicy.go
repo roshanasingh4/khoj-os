@@ -89,6 +89,10 @@ type UsageDay struct {
 	Minutes      int
 	SafetyAlerts int // times the student asked for help that day
 	ClockChanges int // times the computer's clock was changed that day
+	// TimeOver is set when the daily limit was reached that day. It is
+	// not stored: it only triggers the guardian's "time is over"
+	// notification, once per computer and date.
+	TimeOver bool
 }
 
 // AppUsage is one app's minutes on one day.

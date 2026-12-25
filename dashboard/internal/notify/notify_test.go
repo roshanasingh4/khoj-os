@@ -412,3 +412,44 @@ func TestSafetyFromUsageReport(t *testing.T) {
 		}
 	}
 }
+
+// A usage report day marked time_over is pushed once per computer and
+// date; an old day is not pushed at all.
+func TestTimeOverFromUsageReport(t *testing.T) {
+	f := setup(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	b := f.push.newBrowser("asha")
+	f.subscribe(t, f.asha, b, "en")
+	f.svc.Start(ctx)
+	reports := [][]store.UsageDay{
+		{{Date: "2026-12-20", Minutes: 60, TimeOver: true}},
+		{{Date: "2026-12-22", Minutes: 60}, {Date: "2026-12-23", Minutes: 59}},
+		{{Date: "2026-12-23", Minutes: 60, TimeOver: true}},
+		{{Date: "2026-12-23", Minutes: 61, TimeOver: true}},
+	}
+	for _, r := range reports {
+		if err := f.obs.ReplaceUsage(ctx, f.device.ID, r, f.now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	count := func() (n int) {
+		for _, p := range f.push.received(b) {
+			if p.Kind == notify.KindTimeOver {
+				n++
+				if p.Body != "Computer time is over for today." {
+					t.Errorf("time over text %q", p.Body)
+				}
+			}
+		}
+		return n
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for count() == 0 && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+	}
+	time.Sleep(200 * time.Millisecond)
+	if n := count(); n != 1 {
+		t.Fatalf("%d time over notifications, want 1", n)
+	}
+}

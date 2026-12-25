@@ -58,7 +58,10 @@ func (o *observedStore) EraseOSDevice(ctx context.Context, id string) error {
 // ReplaceUsage is the computer's usage report. A day whose help count
 // (safety_alerts) or clock-change count went up since the last report is
 // pushed as a safety alert or a clock change: counts only, never a time
-// or what happened (docs/contracts.md, "Guardian notifications").
+// or what happened (docs/contracts.md, "Guardian notifications"). A day
+// marked time_over is pushed as "time is over", once per computer and
+// date, and only for a date near today (a late report of an old day says
+// nothing about today).
 func (o *observedStore) ReplaceUsage(ctx context.Context, deviceID string, days []store.UsageDay, now time.Time) error {
 	before := map[string]store.UsageDay{}
 	if len(days) > 0 {
@@ -88,5 +91,35 @@ func (o *observedStore) ReplaceUsage(ctx context.Context, deviceID string, days 
 	if clock {
 		o.svc.Notify(Event{Kind: KindClock, DeviceID: deviceID})
 	}
+	if o.svc.Enabled() {
+		o.timeOver(ctx, deviceID, days)
+	}
 	return nil
+}
+
+// timeOver pushes "time is over" for the newest day marked time_over
+// that is within a day of today in the service's time zone.
+func (o *observedStore) timeOver(ctx context.Context, deviceID string, days []store.UsageDay) {
+	today := o.svc.Now().In(o.svc.Location)
+	near := map[string]bool{}
+	for _, n := range []int{-1, 0, 1} {
+		near[today.AddDate(0, 0, n).Format(time.DateOnly)] = true
+	}
+	date := ""
+	for _, d := range days {
+		if d.TimeOver && near[d.Date] && d.Date > date {
+			date = d.Date
+		}
+	}
+	if date == "" {
+		return
+	}
+	fresh, err := o.Store.ClaimNotifyOnce(ctx, deviceID, KindTimeOver+"@"+date, o.svc.Now())
+	if err != nil {
+		o.svc.Log.Error("notify: time over", "err", err)
+		return
+	}
+	if fresh {
+		o.svc.Notify(Event{Kind: KindTimeOver, DeviceID: deviceID})
+	}
 }

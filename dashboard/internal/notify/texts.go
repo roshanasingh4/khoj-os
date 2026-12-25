@@ -15,7 +15,7 @@ var texts = map[string]map[string]string{
 		"time_warning.t": "{name}: 5 minutes left",
 		"time_warning.b": "Computer time ends soon today.",
 		"time_over.t":    "{name}: time is over",
-		"time_over.b":    "Computer time for today has ended.",
+		"time_over.b":    "Computer time is over for today.",
 
 		"more_time.t":    "More time asked on {name}",
 		"more_time.b":    "{minutes} more minutes. Give them, or say no.",
