@@ -74,11 +74,11 @@
   (stored only in scrambled form, never the PIN itself). Websites, searches, questions to the tutor and files stay
   here. Khoj never sends them anywhere. [Only when a mobile number was given:] Your mobile number, if you gave one, is
   kept here only to help you recover the PIN.
-- **Sent to your dashboard, only if you link one.** Daily totals only: the computer's name, the minutes used each day
-  (in all and per app), how many times your child asked for help, and how many times the clock was changed. Never
-  which websites, and never the screen, typing or questions.
-- **Your rights.** You can see this data, correct it, delete it, and withdraw your consent at any time: in Parent and
-  teacher settings on this computer ("Delete my child's data"), or on your dashboard.
+- **Sent to your dashboard, only if you link one.** Daily totals only: the minutes used each day (in all and per app),
+  how many times your child asked for help, and how many times the clock was changed. The computer's name. Never which
+  websites, and never the screen, typing or questions.
+- **Your rights.** You can see this data, correct it, delete it and withdraw your consent at any time. In Parent and
+  teacher settings on this computer (Delete my child's data), or on your dashboard.
 
 Home: [ ] I am this child's parent or legal guardian, and I agree.
 School: [ ] I am setting up this computer for the school. The school collects the parents' consent itself. I agree.
