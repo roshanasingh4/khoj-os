@@ -203,6 +203,9 @@ func (s *Service) context(ctx context.Context, deviceID string, c Context, now t
 func (s *Service) Create(ctx context.Context, dev Device, a Ask) (Request, bool, error) {
 	now := s.o.Now()
 	local := now.In(s.o.Location)
+	// What the server knows (the computer's mode) comes first, so a computer
+	// that sends no context is still checked and routed.
+	a.Context = s.context(ctx, dev.ID, a.Context, now)
 	if err := a.Normalize(local); err != nil {
 		return Request{}, false, err
 	}
@@ -211,7 +214,6 @@ func (s *Service) Create(ctx context.Context, dev Device, a Ask) (Request, bool,
 	} else if !errors.Is(err, ErrNoRow) {
 		return Request{}, false, err
 	}
-	a.Context = s.context(ctx, dev.ID, a.Context, now)
 	role, err := Route(a.Kind, a.Context)
 	if err != nil {
 		if errors.Is(err, ErrExamMode) {

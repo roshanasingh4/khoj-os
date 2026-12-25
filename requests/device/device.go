@@ -236,7 +236,7 @@ func (s *Service) Ask(ctx context.Context, b AskBody) (*Local, bool, error) {
 	for _, r := range s.reqs {
 		s.expireLocked(r, now)
 		if r.State == requests.Pending && r.Subject() == a.Subject() && r.Profile == a.Profile {
-			return r, false, nil
+			return snap(r), false, nil
 		}
 		if r.Kind == a.Kind && now.Sub(r.CreatedAt) < time.Hour {
 			n++
@@ -260,7 +260,7 @@ func (s *Service) Ask(ctx context.Context, b AskBody) (*Local, bool, error) {
 	s.reqs = append(s.reqs, r)
 	s.saveLocked()
 	s.wake()
-	return r, true, nil
+	return snap(r), true, nil
 }
 
 func (s *Service) expireLocked(r *Local, now time.Time) bool {
@@ -315,7 +315,7 @@ func (s *Service) Cancel(id string) (*Local, error) {
 		return nil, requests.ErrNotFound
 	}
 	if r.State != requests.Pending {
-		return r, requests.ErrAlreadyDecided
+		return snap(r), requests.ErrAlreadyDecided
 	}
 	r.State, r.DecidedAt = requests.Cancelled, s.cfg.Now().UTC()
 	if r.Relay == RelaySent {
@@ -323,7 +323,7 @@ func (s *Service) Cancel(id string) (*Local, error) {
 	}
 	s.saveLocked()
 	s.wake()
-	return r, nil
+	return snap(r), nil
 }
 
 // DecideHere is the offline fallback: a guardian (or the school admin)
@@ -359,7 +359,7 @@ func (s *Service) DecideHere(ctx context.Context, id string, approve bool, pin s
 	defer s.mu.Unlock()
 	r = s.findLocked(id)
 	if r == nil || r.State != requests.Pending {
-		return r, requests.ErrAlreadyDecided
+		return snap(r), requests.ErrAlreadyDecided
 	}
 	r.State = requests.Denied
 	if approve {
@@ -373,7 +373,7 @@ func (s *Service) DecideHere(ctx context.Context, id string, approve bool, pin s
 	}
 	s.saveLocked()
 	s.wake()
-	return r, nil
+	return snap(r), nil
 }
 
 // MarkApplied is the store reporting that it installed (or failed to
@@ -389,14 +389,14 @@ func (s *Service) MarkApplied(id, result, code string) (*Local, error) {
 		return nil, requests.ErrNotFound
 	}
 	if r.State != requests.Approved {
-		return r, requests.ErrAlreadyDecided
+		return snap(r), requests.ErrAlreadyDecided
 	}
 	if r.Applied != requests.AppliedDone {
 		r.Applied, r.ApplyError, r.AppliedReported = result, code, false
 		s.saveLocked()
 		s.wake()
 	}
-	return r, nil
+	return snap(r), nil
 }
 
 // Run does the background work until ctx ends: expiry, sending requests,
@@ -504,6 +504,20 @@ func (s *Service) links(ctx context.Context) Links {
 	}
 	l, _ := s.cfg.Policyd.Links(ctx)
 	return l
+}
+
+// snap copies r (taken under the lock) so callers read it without the lock.
+func snap(r *Local) *Local {
+	if r == nil {
+		return nil
+	}
+	c := *r
+	if r.DecidedBy != nil {
+		d := *r.DecidedBy
+		c.DecidedBy = &d
+	}
+	c.AppTags = append([]string(nil), r.AppTags...)
+	return &c
 }
 
 // update changes the stored copy of r under the lock.
