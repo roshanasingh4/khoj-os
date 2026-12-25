@@ -38,8 +38,39 @@ env:
   RELEASE_TAG: v0.0.1-dev
 
 jobs:
+  # The 30-minute cron does nothing when main has not moved since the last finished run (same commit, any result).
+  # A red run on the same commit is re-run by hand ("Re-run failed jobs") rather than by the cron.
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - id: check
+        name: Skip a scheduled run when main has not changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          run=true
+          if [ "$EVENT" = schedule ]; then
+            # A failed API call means "run", never "skip".
+            last=$(gh api "repos/$REPO/actions/workflows/integration.yml/runs?branch=main&status=completed&per_page=30" \
+              --jq "[.workflow_runs[] | select(.id != $RUN_ID and .conclusion != \"cancelled\")] | first | .head_sha // \"\"" \
+              ) || last=""
+            if [ "$last" = "$SHA" ]; then
+              run=false
+              echo "::notice::main is still at ${SHA:0:7}, already tested by the last integration run: skipping."
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
   discover:
-    if: ${{ !inputs.from_run }}
+    needs: gate
+    if: ${{ !inputs.from_run && needs.gate.outputs.run == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -140,7 +171,8 @@ jobs:
           retention-days: 1
 
   rootfs:
-    if: ${{ !inputs.from_run }}
+    needs: gate
+    if: ${{ !inputs.from_run && needs.gate.outputs.run == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
