@@ -62,6 +62,15 @@ jobs:
       # code but missing from en or hi. Writes the coverage table for the other six languages to the job summary.
       - name: Check catalogs (coverage in the job summary)
         run: node i18n/tools/check.mjs
+      # One Hindi term for the PIN: "माता-पिता या टीचर का पिन", and "माता-पिता या टीचर" elsewhere (never अभिभावक). Legal
+      # text says "माता-पिता या कानूनी संरक्षक" and is not in the catalogs.
+      - name: Hindi PIN and parent terms
+        run: |
+          bad=$(git ls-files '*/i18n/hi.json' 'docs/guides/hi/*' | xargs grep -n -e 'अभिभावक' -e 'या शिक्षक का पिन' || true)
+          if [ -n "$bad" ]; then
+            echo "$bad"
+            echo "::error::Hindi: use माता-पिता या टीचर (का पिन), not अभिभावक or शिक्षक का पिन"; exit 1
+          fi
   c:
     name: C loader (json-glib)
     runs-on: ubuntu-24.04

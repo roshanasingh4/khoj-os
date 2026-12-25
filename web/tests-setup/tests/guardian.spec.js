@@ -164,6 +164,6 @@ test("forgot the PIN on a school computer points to the admin recovery code", as
   await page.goto("/guardian/");
   await page.getByTestId("forgot").click();
   const d = page.getByTestId("forgot-dialog");
-  await expect(d).toContainText("अपने माता-पिता या शिक्षक से पूछें।");
+  await expect(d).toContainText("अपने माता-पिता या टीचर से पूछें।");
   await expect(d).toContainText("एडमिन रिकवरी कोड");
 });

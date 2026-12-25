@@ -77,8 +77,8 @@ test("locked by a parent or teacher: no countdown, PIN unlock", async ({ page, r
 test("locked in Hindi", async ({ page, request }, testInfo) => {
   await reset(request, { onboarded: true, pin: PIN, language: "hi", now_allowed: false, locked: true, blocked_reason: "locked", shutdown_at: null });
   await page.goto("/blocked");
-  await expect(page.getByRole("heading", { level: 1, name: "आपके माता-पिता या शिक्षक ने लॉक किया है" })).toBeVisible();
-  await expect(page.getByTestId("unlock")).toHaveText("माता-पिता या शिक्षक के लिए: अनलॉक करें");
+  await expect(page.getByRole("heading", { level: 1, name: "आपके माता-पिता या टीचर ने लॉक किया है" })).toBeVisible();
+  await expect(page.getByTestId("unlock")).toHaveText("माता-पिता या टीचर के लिए: अनलॉक करें");
   await shot(page, testInfo, "blocked-05-locked-hi");
 });
 

@@ -144,7 +144,7 @@
   "cert.level.3": "तेज़",
   "cert.level.4": "निपुण",
   "cert.issuer": "Khoj OS टाइपिंग ट्यूटर, इसी कंप्यूटर पर",
-  "cert.sign": "शिक्षक या अभिभावक",
+  "cert.sign": "माता-पिता या टीचर",
   "cert.office": "{n, plural, one {पूरे किए ऑफ़िस काम: {total} में से #} other {पूरे किए ऑफ़िस काम: {total} में से #}}",
   "lang.hi": "हिंदी",
   "lang.mr": "मराठी",
