@@ -359,9 +359,21 @@ jobs:
             echo "::warning::$wf is not in the repo yet; the update channel was not published"; exit 0
           fi
           has() { yq -e ".on.workflow_dispatch.inputs | has(\"$1\")" "$wf" >/dev/null 2>&1; }
+          offers() { yq -e ".on.workflow_dispatch.inputs.channel.options | contains([\"$1\"])" "$wf" >/dev/null 2>&1; }
+          # The image release's SHA256SUMS lists every asset; the publish job must check only the image's lines.
+          if ! grep -q -- '--ignore-missing' updates/publish/publish.sh 2>/dev/null; then
+            echo "::warning::updates/publish/publish.sh checks the whole SHA256SUMS (no --ignore-missing yet);" \
+              "not publishing the update channel (docs/contracts.md, Releases and licences)"
+            exit 0
+          fi
           args=(-f publish=true -f "image_tag=$TAG")
           if has test; then args+=(-f test=false); fi
-          if has channel; then args+=(-f "channel=$CHANNEL")
+          if has channel; then
+            # The update channel for release channel dev is canary while updates/ calls it that.
+            ota=$CHANNEL
+            if ! offers "$ota" && [ "$ota" = dev ] && offers canary; then ota=canary; fi
+            offers "$ota" || { echo "::warning::updates.yml has no channel $ota; not publishing"; exit 0; }
+            args+=(-f "channel=$ota")
           elif [ "$CHANNEL" != stable ]; then
             echo "::warning::updates.yml takes no channel input yet; not publishing a $CHANNEL build to the stable ref"
             exit 0

@@ -1683,11 +1683,13 @@ See `release/README.md` and `docs/releasing.md`. What other components can rely 
   not only the image: check the image with `sha256sum -c --ignore-missing SHA256SUMS`.
 - **Update channel (`updates/`).** After the release is published, `release.yml` runs `updates.yml` by
   `workflow_dispatch` with `publish=true`, `test=false`, `image_tag=<tag>`, and, when `updates.yml` declares them,
-  `channel=<dev|beta|stable>`, `mode=image` and `version=<IMAGE_VERSION>`. Asked of `updates/`: accept `channel` and
-  `version` inputs, and use `version` as the signed commit's `version` metadata so a computer shows the same version
-  as `/usr/lib/os-release`; use `--ignore-missing` when checking an image release's `SHA256SUMS`; publish the
-  unversioned `v0.0.1-dev` integration build to `dev` only, never to `stable`. Until `updates.yml` takes a `channel`
-  input, `release.yml` publishes only stable releases to the update channel.
+  `channel=<the release channel>` (release channel `dev` goes to update channel `canary` while `updates.yml` offers
+  no `dev`), `mode=image` and `version=<IMAGE_VERSION>`. Asked of `updates/`: (1) check an image release's `SHA256SUMS`
+  with `sha256sum -c --ignore-missing` (and that the image's lines are there), because it lists every asset;
+  `release.yml` does not start the publish until `publish.sh` does this; (2) accept a `version` input and use it as the
+  signed commit's `version` metadata, so a computer shows the same version as `/usr/lib/os-release` (`IMAGE_VERSION`);
+  (3) either name the first channel `dev` like the releases, or keep `canary` and say so here; (4) publish the
+  unversioned `v0.0.1-dev` integration build to the first channel only, never to `beta` or `stable`.
 - **Release guards** (`release/guard.py`, on the mounted release image). A release fails if the image has NCERT
   content (the page notice, reprint lines, the sha256 of a file in `books-manifest.json`, NCERT file names, a books
   index), a non-commercial voice, a test hook (`/usr/lib/khoj-os-test`, remote debugging, socket forwards), a
