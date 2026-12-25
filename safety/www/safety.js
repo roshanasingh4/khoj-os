@@ -68,7 +68,7 @@ addStrings({
     'c.v.lookalike': 'Not official, but it copies an official name',
     'c.v.lookalike.body': 'It uses “{word}” in its name, but it is not a gov.in or nic.in site or one of the official sites below. Fake scholarship and exam sites do this. Don’t pay or share details here.',
     'c.v.unknown': 'Not on the list of official sites',
-    'c.v.unknown.body': 'We can’t tell if this site is real. Don’t type an OTP, UPI PIN, Aadhaar or bank details here unless a grown-up says it is OK.',
+    'c.v.unknown.body': 'This computer can’t tell if this site is real. Don’t type an OTP, UPI PIN, Aadhaar or bank details here unless a grown-up says it is OK.',
     'c.rules': 'Real scholarships',
     'c.rule1': 'are listed on scholarships.gov.in, the National Scholarship Portal.',
     'c.rule2': 'never ask for a fee to apply or to release the money.',
@@ -77,7 +77,7 @@ addStrings({
 
     // Help
     'h.title': 'Help is one call away',
-    'h.lede': 'These numbers are free and work from any phone, at any time. Ask a grown-up to call from their phone.',
+    'h.lede': 'These numbers are free and work from any phone, at any time. You can call yourself, or ask a grown-up you trust to call with you.',
     'h.1930.name': 'Cyber crime helpline',
     'h.1930.when': 'Money was taken online, or someone is threatening or blackmailing you. Call at once: the sooner you call, the more money can be stopped. You can also report at cybercrime.gov.in.',
     'h.14416.name': 'Tele-MANAS',
@@ -163,7 +163,7 @@ addStrings({
     'c.v.lookalike': 'सरकारी (ऑफ़िशियल) नहीं, पर किसी सरकारी नाम की नकल करती है',
     'c.v.lookalike.body': 'इसके नाम में “{word}” है, पर यह gov.in या nic.in साइट नहीं है, और नीचे दी गई सरकारी (ऑफ़िशियल) साइटों में भी नहीं है। नकली छात्रवृत्ति और परीक्षा साइटें ऐसा करती हैं। यहाँ पैसे न दें और जानकारी न डालें।',
     'c.v.unknown': 'सरकारी (ऑफ़िशियल) साइटों की सूची में नहीं',
-    'c.v.unknown.body': 'हम नहीं बता सकते कि यह साइट असली है या नहीं। किसी बड़े के कहे बिना यहाँ OTP, UPI पिन, आधार या बैंक की जानकारी न डालें।',
+    'c.v.unknown.body': 'यह कंप्यूटर नहीं बता सकता कि यह साइट असली है या नहीं। किसी बड़े के कहे बिना यहाँ OTP, UPI पिन, आधार या बैंक की जानकारी न डालें।',
     'c.rules': 'असली छात्रवृत्तियाँ',
     'c.rule1': 'scholarships.gov.in यानी राष्ट्रीय छात्रवृत्ति पोर्टल पर होती हैं।',
     'c.rule2': 'आवेदन करने या पैसा जारी करने के लिए कभी फ़ीस नहीं माँगतीं।',
@@ -171,7 +171,7 @@ addStrings({
     'c.list': 'सरकारी (ऑफ़िशियल) साइटें',
 
     'h.title': 'मदद बस एक कॉल दूर है',
-    'h.lede': 'ये नंबर मुफ़्त हैं और किसी भी फ़ोन से, किसी भी समय लगते हैं। किसी बड़े से उनके फ़ोन से कॉल करने को कहें।',
+    'h.lede': 'ये नंबर मुफ़्त हैं और किसी भी फ़ोन से, किसी भी समय लगते हैं। आप खुद कॉल कर सकते हैं, या किसी भरोसेमंद बड़े से साथ में कॉल करने को कह सकते हैं।',
     'h.1930.name': 'साइबर अपराध हेल्पलाइन',
     'h.1930.when': 'ऑनलाइन पैसे चले गए, या कोई आपको धमका या ब्लैकमेल कर रहा है। तुरंत कॉल करें: जितनी जल्दी कॉल करेंगे, उतना ज़्यादा पैसा रोका जा सकता है। आप cybercrime.gov.in पर भी शिकायत कर सकते हैं।',
     'h.14416.name': 'टेली-मानस',
