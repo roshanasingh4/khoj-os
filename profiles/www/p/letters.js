@@ -3,7 +3,7 @@
 // Works with no internet.
 import { esc, onLang, t } from '/shared/khoj-os.js';
 import { LANGUAGES } from '/shared/i18n/i18n.js';
-import { ready, speak, hasVoice, uiLang } from '/p/common.js';
+import { ready, call, speak, hasVoice, uiLang } from '/p/common.js';
 import { wirePage } from '/p/page.js';
 import { LETTERS } from '/p/letters-data.js';
 
@@ -14,8 +14,14 @@ const $ = (s) => document.querySelector(s);
 const KEY = 'khoj.parent.letters';
 const SET_KEYS = { vowels: 'lt.vowels', consonants: 'lt.consonants', letters: 'lt.letters', numbers: 'lt.numbers' };
 
+// The first language shown: the one picked here before, else the computer's language (set at setup, from
+// khoj-policyd), else the screen's language, else Hindi. English is always one chip away.
 let lang = localStorage.getItem(KEY);
-if (!LETTERS[lang]) lang = LETTERS[uiLang()] && uiLang() !== 'en' ? uiLang() : 'hi';
+if (!LETTERS[lang]) {
+  const r = await call('/profiles', { timeout: 4000 });
+  const device = r.ok ? r.data?.device?.language : null;
+  lang = [device, uiLang()].find(l => l && LETTERS[l]) || 'hi';
+}
 let set = Object.keys(LETTERS[lang])[0];
 let cur = LETTERS[lang][set][0];
 
