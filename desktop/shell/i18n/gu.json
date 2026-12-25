@@ -157,7 +157,7 @@
   "mshort.9": "ઑક્ટો",
   "mshort.10": "નવે",
   "mshort.11": "ડિસે",
-  "typing": "હિન્દી ટાઇપિંગ",
+  "typing.native": "{lang} ટાઇપિંગ",
   "typing_phonetic": "ઉચ્ચાર પ્રમાણે",
   "typing_inscript": "InScript",
   "open_again_today": "તમે આજે {0}થી ફરી કમ્પ્યુટર વાપરી શકશો.",

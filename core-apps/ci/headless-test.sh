@@ -17,7 +17,7 @@ rm -rf "$OUT" && mkdir -p "$OUT"
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends ca-certificates curl dbus dbus-daemon python3 python3-dbus python3-gi \
   gir1.2-glib-2.0 grim wlr-randr alsa-utils locales procps psmisc librsvg2-bin gstreamer1.0-tools \
-  gstreamer1.0-plugins-base gstreamer1.0-plugins-good >/dev/null
+  gstreamer1.0-plugins-base gstreamer1.0-plugins-good vorbis-tools >/dev/null
 sed -i -e 's/^# *\(en_IN UTF-8\)/\1/' -e 's/^# *\(hi_IN UTF-8\)/\1/' -e 's/^# *\(en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen
 locale-gen >/dev/null
 locale -a
@@ -48,8 +48,9 @@ rsvg-convert -w 1600 -h 1000 core-apps/ci/sample-photo.svg -o "$H/Pictures/Scien
 gst-launch-1.0 -q videotestsrc num-buffers=240 pattern=smpte ! video/x-raw,width=1280,height=720,framerate=24/1 ! \
   vp8enc deadline=1 ! webmmux ! filesink location="$H/Videos/Class 7 - Light and shadow.webm"
 gst-launch-1.0 -q audiotestsrc num-buffers=400 freq=330 ! audioconvert ! \
-  taginject tags='title="Vande Mataram (instrumental)",artist="School choir",album="Assembly"' ! \
-  vorbisenc ! oggmux ! filesink location="$H/Music/Vande Mataram.ogg"
+  vorbisenc ! oggmux ! filesink location="$H/Music/Morning assembly.ogg"
+vorbiscomment -w -t "TITLE=Morning assembly (instrumental)" -t "ARTIST=School choir" -t "ALBUM=Assembly" \
+  "$H/Music/Morning assembly.ogg"
 chown -R student "$H"
 ls -la "$H"/*
 

@@ -96,8 +96,8 @@ static void back(GtkButton *b, gpointer d) {
   gtk_stack_set_visible_child_name(GTK_STACK(stack), "main");
 }
 static void toggle_dark(GtkButton *b, gpointer d) { (void)b; (void)d; shell_set_dark(!shell_dark()); }
-/* Hindi typing (lang/'s Fcitx5): the tile switches English and Hindi, as Ctrl+Space does; its arrow opens Settings'
- * Language & typing page (phonetic or InScript). */
+/* Typing in the desktop's language (lang/'s Fcitx5, main.c): the tile switches English and that language, as
+ * Ctrl+Space does; its arrow opens Settings' Language & typing page (by sound or InScript). */
 static char *typing_now(void) {
   char *out = NULL;
   const char *q[] = { "fcitx5-remote", "-n", NULL };
@@ -364,10 +364,11 @@ void quick_update(void) {
   if (quick_visible()) {
     g_autofree char *im = typing_now();
     gtk_widget_set_visible(t_ty, im != NULL);
-    gboolean hindi = im && strcmp(im, "keyboard-us");
-    set_tile(t_ty, hindi, tr("typing"));
-    gtk_label_set_text(GTK_LABEL(t_ty_sub), hindi ? tr(!strcmp(im, "keyboard-in") ? "typing_inscript" : "typing_phonetic")
-                                                  : tr("off"));
+    gboolean native = im && strcmp(im, "keyboard-us");
+    g_autofree char *label = shell_typing_label();
+    set_tile(t_ty, native, label);
+    gtk_label_set_text(GTK_LABEL(t_ty_sub), native ? tr(shell_typing_is_inscript(im) ? "typing_inscript" : "typing_phonetic")
+                                                   : tr("off"));
   }
   gtk_widget_set_visible(t_osk, osk_installed());
   set_tile(t_osk, osk_auto(), tr("osk"));
@@ -606,6 +607,6 @@ static void toggle_typing(GtkButton *b, gpointer d) {
   (void)b; (void)d;
   g_autofree char *im = typing_now();
   if (!im) return;
-  shell_typing("toggle");   /* knows the student's Hindi method */
+  shell_typing("toggle");   /* English, or the desktop language's method */
   g_timeout_add(400, typing_redraw, NULL);
 }

@@ -56,6 +56,9 @@ debs() {
         printf '%s\t%s\t%s\n' "$(dpkg-deb -f "$d" Package)" "$(dpkg-deb -f "$d" Version)" "$(sha256sum "$d" | cut -d' ' -f1)"
       done; } > manifest.tsv) || return 1
   echo "debs: $(find "$OUT" -name '*.deb' | wc -l) packages, $(du -sh "$OUT" | cut -f1)"
+  # Which packages bring a portal (Khoj OS wants none: khoj-shell answers the Settings portal itself)
+  awk '$1 == "Package:" {p = $2} $1 == "Depends:" && /xdg-desktop-portal/ {print "portal wanted by " p ": " $0}' \
+    "$OUT/Packages" || true
 }
 if debs; then echo "DEBS=ok"; else rm -f "${OUT:?}"/*; echo "DEBS=failed"; fi
 

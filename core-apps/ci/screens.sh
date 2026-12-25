@@ -44,7 +44,7 @@ apps() { # <suffix>
   cmd "open:documents|$D/Science - Light and shadows.pdf"; shot "app-documents-$x" 4; stop_apps
   cmd "open:photos|$P/Science fair.png";                shot "app-photos-$x" 4;     stop_apps
   cmd launch:camera;                                    shot "app-camera-$x" 5;     stop_apps
-  cmd "open:music|$HOME/Music/Vande Mataram.ogg";       shot "app-music-$x" 4;      stop_apps
+  cmd "open:music|$HOME/Music/Morning assembly.ogg";       shot "app-music-$x" 4;      stop_apps
   cmd "open:videos|$HOME/Videos/Class 7 - Light and shadow.webm"; shot "app-videos-$x" 5; stop_apps
   alive
 }
@@ -83,6 +83,13 @@ cmd launch:calc; shot app-calculator-hi-light 3; stop_apps
 cmd "open:videos|$HOME/Videos/Class 7 - Light and shadow.webm"; shot app-videos-hi-light 5; stop_apps
 settings_pages hi hi-light
 cmd start; shot start-hi-light; cmd close
+# Tamil: typing follows the computer's language (Tamil by sound or InScript, the quick settings tile).
+cmd lang:ta
+sleep 1
+khoj-settings --lang=ta --page=language > /dev/null 2>&1 &
+shot settings-language-ta-light 4
+stop_apps
+cmd quick; shot quick-settings-ta-light; cmd close
 cmd lang:en
 
 # School mode, then exam mode: the family page becomes School, and Camera is refused.

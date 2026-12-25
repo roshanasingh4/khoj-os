@@ -5,7 +5,7 @@
  *                                    volume:up|down|mute | lang:<code> (en hi mr bn ta te gu kn) | theme:light|dark|toggle |
  *                                    toast:<title>|<body> | settings:<page> | open:<app-id>|<file> |
  *                                    night:on|off|toggle | contrast:on|off|toggle | text:large|normal|toggle |
- *                                    bt:on|off|toggle | reader:on|off|toggle | typing:<fcitx5 method>|toggle |
+ *                                    bt:on|off|toggle | reader:on|off|toggle | typing:toggle|english|native|phonetic|inscript|<fcitx5 method> |
  *                                    osk (the on-screen keyboard's state changed: osk.c)
  * The socket is $XDG_RUNTIME_DIR/khoj-shell.sock (the runtime dir is private to the student). */
 #include "shell.h"
@@ -109,25 +109,79 @@ static gboolean switch_arg(const char *v, gboolean cur, const char *on_word, con
   return !strcmp(v, "on") || (on_word && !strcmp(v, on_word)) ? TRUE : (!strcmp(v, "off") || (off_word && !strcmp(v, off_word))) ? FALSE : cur;
 }
 
-/* Hindi typing (lang/'s Fcitx5): typing:<method> switches to it, typing:toggle between English and the Hindi method
- * the student picked in Settings (settings.ini "typing_hindi", default the phonetic "hi"). */
+/* Indian-language typing (lang/'s Fcitx5) follows the computer's language: a Tamil desktop types Tamil, by sound
+ * (GoVarnam, named by the language code) or InScript, as the student picked (settings.ini "typing_style": phonetic
+ * or inscript). An English desktop types Hindi. Ctrl+Space switches English and that language: Fcitx5's default
+ * input method is set to it whenever the language changes (fcitx5-remote -s, then -c when English was on). */
+static const struct { const char *code, *inscript, *english; } TYPING[] = {
+  { "hi", "keyboard-in", "Hindi" },         { "mr", "keyboard-in-marathi", "Marathi" },
+  { "gu", "keyboard-in-guj", "Gujarati" },  { "bn", "keyboard-in-ben_inscript", "Bengali" },
+  { "kn", "keyboard-in-kan", "Kannada" },   { "ta", "keyboard-in-tam", "Tamil" },
+  { "te", "keyboard-in-tel", "Telugu" },
+};
+static guint typing_index(void) {
+  for (guint i = 0; i < G_N_ELEMENTS(TYPING); i++)
+    if (!strcmp(TYPING[i].code, shell_lang())) return i;
+  return 0;   /* English: Hindi */
+}
+static gboolean typing_inscript(void) {
+  g_autofree char *s = ini_get("typing_style");
+  if (s && *s) return !strcmp(s, "inscript");
+  g_autofree char *old = ini_get("typing_hindi");   /* the Hindi-only setting before */
+  return old && g_str_has_prefix(old, "keyboard-in");
+}
+const char *shell_typing_method(void) {
+  guint i = typing_index();
+  return typing_inscript() ? TYPING[i].inscript : TYPING[i].code;
+}
+gboolean shell_typing_is_inscript(const char *im) { return im && g_str_has_prefix(im, "keyboard-in"); }
+char *shell_typing_label(void) {   /* "{lang} typing", the language in the desktop's language */
+  guint i = typing_index();
+  const char *name = !strcmp(shell_lang(), "en") ? TYPING[i].english : lang_display_name(TYPING[i].code);
+  g_auto(GStrv) parts = g_strsplit(tr("typing.native"), "{lang}", -1);
+  return g_strjoinv(name, parts);
+}
+static char *fcitx_current(void) {
+  char *out = NULL;
+  const char *q[] = { "fcitx5-remote", "-n", NULL };
+  if (!g_spawn_sync(NULL, (char **)q, NULL, G_SPAWN_SEARCH_PATH | G_SPAWN_STDERR_TO_DEV_NULL, NULL, NULL, &out, NULL,
+                    NULL, NULL)) return NULL;
+  if (out) g_strstrip(out);
+  if (out && !*out) g_clear_pointer(&out, g_free);
+  return out;
+}
+static void fcitx(const char *a1, const char *a2) {
+  const char *argv[] = { "fcitx5-remote", a1, a2, NULL };
+  g_spawn_sync(NULL, (char **)argv, NULL, G_SPAWN_SEARCH_PATH | G_SPAWN_STDOUT_TO_DEV_NULL | G_SPAWN_STDERR_TO_DEV_NULL,
+               NULL, NULL, NULL, NULL, NULL, NULL);
+}
+/* Make the language's method Fcitx5's default (Ctrl+Space), keeping English on if it was. */
+void shell_typing_follow(void) {
+  g_autofree char *cur = fcitx_current();
+  const char *want = shell_typing_method();
+  if (!cur || !strcmp(cur, want)) return;
+  gboolean english = !strcmp(cur, "keyboard-us");
+  fcitx("-s", want);
+  if (english) fcitx("-c", NULL);
+}
+static gboolean typing_follow_once(gpointer d) { (void)d; shell_typing_follow(); return G_SOURCE_REMOVE; }
+
+/* typing:toggle (English or the language), english, native, phonetic, inscript, or an Fcitx5 method name. */
 void shell_typing(const char *v) {
-  g_autofree char *pref = ini_get("typing_hindi");
-  const char *hindi = pref && *pref ? pref : "hi";
-  const char *im = v;
-  if (!strcmp(v, "toggle")) {
-    g_autofree char *out = NULL;
-    const char *q[] = { "fcitx5-remote", "-n", NULL };
-    g_spawn_sync(NULL, (char **)q, NULL, G_SPAWN_SEARCH_PATH | G_SPAWN_STDERR_TO_DEV_NULL, NULL, NULL, &out, NULL,
-                 NULL, NULL);
-    im = out && g_str_has_prefix(out, "keyboard-us") ? hindi : "keyboard-us";
-    const char *argv[] = { "fcitx5-remote", "-s", im, NULL };
-    g_spawn_async(NULL, (char **)argv, NULL, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, NULL);
+  if (!strcmp(v, "phonetic") || !strcmp(v, "inscript")) {
+    ini_set("typing_style", v);
+    v = "native";
+  } else if (strcmp(v, "toggle") && strcmp(v, "english") && strcmp(v, "native") && strcmp(v, "keyboard-us")) {
+    ini_set("typing_style", shell_typing_is_inscript(v) ? "inscript" : "phonetic");
+    fcitx("-s", v);
     return;
   }
-  if (strcmp(v, "keyboard-us")) ini_set("typing_hindi", v);
-  const char *argv[] = { "fcitx5-remote", "-s", im, NULL };
-  g_spawn_async(NULL, (char **)argv, NULL, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, NULL);
+  if (!strcmp(v, "toggle")) {
+    g_autofree char *cur = fcitx_current();
+    v = !cur || !strcmp(cur, "keyboard-us") ? "native" : "english";
+  }
+  if (!strcmp(v, "native")) fcitx("-s", shell_typing_method());
+  else fcitx("-c", NULL);
 }
 
 static char *css_loaded;
@@ -350,6 +404,7 @@ static void activate(GtkApplication *app, gpointer d) {
   labwc_theme();
   g_autofree char *saved_lang = ini_get("lang");   /* the student's language (Settings), over policyd's */
   if (saved_lang && *saved_lang) shell_set_lang(saved_lang);
+  g_timeout_add_seconds(6, typing_follow_once, NULL);   /* Fcitx5 (khoj-ime) starts with the session */
   shell_changed();
   g_print("khoj-shell: ready\n");
 }

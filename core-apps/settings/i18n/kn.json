@@ -20,5 +20,12 @@
  "common.cancel": "ರದ್ದುಮಾಡಿ",
  "common.saved": "ಉಳಿಸಲಾಗಿದೆ",
  "lang.title": "ಭಾಷೆ",
- "lang.changed": "ಭಾಷೆ ಬದಲಾಗಿದೆ. ತೆರೆದ ಆ್ಯಪ್‌ಗಳು ಮತ್ತೆ ತೆರೆದಾಗ ಬದಲಾಗುತ್ತವೆ."
+ "lang.changed": "ಭಾಷೆ ಬದಲಾಗಿದೆ. ತೆರೆದ ಆ್ಯಪ್‌ಗಳು ಮತ್ತೆ ತೆರೆದಾಗ ಬದಲಾಗುತ್ತವೆ.",
+ "typing.native": "{lang} ಟೈಪಿಂಗ್",
+ "typing.native_desc": "ಕೀಬೋರ್ಡ್ {lang} ಅನ್ನು ಹೇಗೆ ಟೈಪ್ ಮಾಡುತ್ತದೆ. ಇಂಗ್ಲಿಷ್ ಮತ್ತು {lang} ನಡುವೆ ಬದಲಿಸಲು Ctrl ಮತ್ತು Space ಒಟ್ಟಿಗೆ ಒತ್ತಿ.",
+ "typing.native_phonetic": "ಉಚ್ಚಾರದಂತೆ {lang}",
+ "typing.native_phonetic_sub": "namaste ಎಂದು ಟೈಪ್ ಮಾಡಿ, {word} ಪಡೆಯಿರಿ",
+ "typing.native_inscript": "{lang} InScript",
+ "typing.native_keys": "Ctrl + Space ಇಂಗ್ಲಿಷ್ ಮತ್ತು {lang} ಬದಲಿಸುತ್ತದೆ",
+ "typing.native_missing": "ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ {lang} ಟೈಪಿಂಗ್ ಇನ್‌ಸ್ಟಾಲ್ ಆಗಿಲ್ಲ."
 }

@@ -20,5 +20,12 @@
  "common.cancel": "বাতিল",
  "common.saved": "সেভ হয়েছে",
  "lang.title": "ভাষা",
- "lang.changed": "ভাষা বদলেছে। খোলা অ্যাপ আবার খুললে বদলাবে।"
+ "lang.changed": "ভাষা বদলেছে। খোলা অ্যাপ আবার খুললে বদলাবে।",
+ "typing.native": "{lang} টাইপিং",
+ "typing.native_desc": "কীবোর্ড কীভাবে {lang} লেখে। ইংরেজি আর {lang}-এর মধ্যে বদলাতে Ctrl আর Space একসঙ্গে টিপুন।",
+ "typing.native_phonetic": "উচ্চারণ অনুযায়ী {lang}",
+ "typing.native_phonetic_sub": "namaste লিখুন, {word} পান",
+ "typing.native_inscript": "{lang} InScript",
+ "typing.native_keys": "Ctrl + Space ইংরেজি আর {lang} বদলায়",
+ "typing.native_missing": "এই কম্পিউটারে {lang} টাইপিং ইনস্টল করা নেই।"
 }

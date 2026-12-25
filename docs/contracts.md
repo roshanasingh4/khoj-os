@@ -1534,10 +1534,16 @@ for the local apps).
   Settings use it): `start`, `quick`, `notify`, `power`, `lock`, `close`, `refresh`, `launch:<id>`, `open:<id>|<file>`
   (the app with one file), `settings:<page>` (Khoj Settings at a page), `volume:up|down|mute`, `lang:<code>` (the eight),
   `theme:light|dark|toggle`, `toast:<title>|<body>`, `night:`, `contrast:`, `bt:`, `reader:` (each `on|off|toggle`),
-  `text:large|normal|toggle`, `typing:<Fcitx5 method>|toggle`. Student settings are kept in
+  `text:large|normal|toggle`, `typing:toggle|english|native|phonetic|inscript|<Fcitx5 method>`. Student settings are kept in
   `~/.config/khoj-desktop/settings.ini`, section `[desktop]`: `theme`, `lang` (set by `lang:`; once set it wins over
-  policyd's `language`, so the student's choice in Settings stays) and `typing_hindi` (`hi` or `keyboard-in`, the
-  Hindi method `typing:toggle`, Ctrl+Space's twin on the quick settings tile, switches to).
+  policyd's `language`, so the student's choice in Settings stays) and `typing_style` (`phonetic` or `inscript`).
+- **Typing follows the language.** Indian-language typing is the desktop language's (an English desktop types Hindi):
+  by sound, the GoVarnam method named by the language code, or its InScript layout (`keyboard-in`,
+  `keyboard-in-marathi`, `-guj`, `-ben_inscript`, `-kan`, `-tam`, `-tel`), as `typing_style` says. Whenever the
+  language changes (and once after the session starts) the shell makes that method Fcitx5's default with
+  `fcitx5-remote -s`, then `-c` if English was on, so **Ctrl+Space** switches English and that language. The quick
+  settings tile ("{lang} typing", `typing.native`) and `typing:toggle` do the same; Settings, Language & typing, picks
+  English, by sound or InScript. khoj-osk follows the input method (`InputMethodChanged`).
 - **High contrast and large text for the GTK apps.** The shell also writes GNOME's `text-scaling-factor` (1.25) and
   `org.gnome.desktop.a11y.interface high-contrast`, so the core apps follow the same switch.
 - **Extra apps (`/usr/share/khoj-os/desktop.d`).** Other components add apps to Start and the taskbar without editing

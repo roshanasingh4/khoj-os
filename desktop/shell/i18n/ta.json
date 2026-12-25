@@ -153,7 +153,7 @@
   "mshort.9": "அக்",
   "mshort.10": "நவ",
   "mshort.11": "டிச",
-  "typing": "இந்தி தட்டச்சு",
+  "typing.native": "{lang} தட்டச்சு",
   "typing_phonetic": "ஒலிப்படி",
   "typing_inscript": "InScript",
   "open_again_today": "இன்று {0} முதல் மீண்டும் கணினியைப் பயன்படுத்தலாம்.",

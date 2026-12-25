@@ -153,7 +153,7 @@
   "mshort.9": "అక్టో",
   "mshort.10": "నవం",
   "mshort.11": "డిసెం",
-  "typing": "హిందీ టైపింగ్",
+  "typing.native": "{lang} టైపింగ్",
   "typing_phonetic": "ఉచ్చారణ ప్రకారం",
   "typing_inscript": "InScript",
   "open_again_today": "ఈరోజు {0} నుండి మళ్ళీ కంప్యూటర్ వాడవచ్చు.",

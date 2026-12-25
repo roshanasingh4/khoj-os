@@ -70,7 +70,11 @@ void apps_exam_changed(gboolean exam);      /* policy.c: closes the exam_off app
 /* Other components' apps and icons (docs/contracts.md, "Desktop session"): <dir>/apps/*.json, <dir>/icons/ */
 #define KHOJ_DESKTOP_EXTRA_DEFAULT "/usr/share/khoj-os/desktop.d"
 const char *shell_extra_dir(void);
-void shell_typing(const char *method);      /* typing:<method>|toggle (Fcitx5), main.c */
+void shell_typing(const char *method);      /* typing:<method>|toggle|english|native|phonetic|inscript, main.c */
+void shell_typing_follow(void);             /* Ctrl+Space goes to the desktop language's method (Fcitx5) */
+const char *shell_typing_method(void);      /* that method: the language code, or its InScript layout */
+gboolean shell_typing_is_inscript(const char *im);
+char *shell_typing_label(void);             /* "Tamil typing", in the desktop's language */
 gboolean shell_lang_saved(void);            /* the student chose a language (settings.ini "lang"): it wins over policyd's */
 
 /* ---- policyd state (policy.c) ---- */
