@@ -12,9 +12,12 @@ for q in sans-serif system-ui "Noto Sans:weight=600" "Segoe UI"; do
   got=$(fc "$q"); echo "font $q -> $got"
   case $got in Noto*) ;; *) echo "font $q is not Noto"; exit 1 ;; esac
 done
-for s in hi:Devanagari bn:Bengali ta:Tamil te:Telugu gu:Gujarati kn:Kannada; do
-  got=$(fc "sans-serif:lang=${s%%:*}"); echo "font ${s%%:*} -> $got"
-  case $got in "Noto Sans ${s#*:}"*) ;; *) echo "no Noto Sans ${s#*:} for ${s%%:*}"; exit 1 ;; esac
+# Text is drawn per character from the sans-serif fallback list, so ask which face draws a letter of each script
+# (ka in Devanagari, Bengali, Tamil, Telugu, Gujarati and Kannada).
+for s in hi:Devanagari:0915 bn:Bengali:0995 ta:Tamil:0b95 te:Telugu:0c15 gu:Gujarati:0a95 kn:Kannada:0c95; do
+  l=${s%%:*}; r=${s#*:}; name=${r%%:*}; cp=${r#*:}
+  got=$(fc "sans-serif:lang=$l:charset=$cp"); echo "font $l (U+$cp) -> $got"
+  case $got in "Noto Sans $name"*) ;; *) echo "no Noto Sans $name for $l"; exit 1 ;; esac
 done
 if FONTCONFIG_FILE=/usr/share/khoj-os/desktop/fonts.conf fc-list | grep -qi dejavu; then echo "DejaVu is visible to the session"; exit 1; fi
 python3 -I "$SRC/desktop/ci/mock-agents.py" > "$OUT/mock-agents.log" 2>&1 &
