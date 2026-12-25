@@ -1,6 +1,6 @@
 // Send feedback: four steps (what, words, picture, check and send). Nothing leaves the computer until the person
 // has seen the whole report on the last step and pressed Send; Save to a USB stick writes the same report as a file.
-import { addCatalog, t, applyI18n, api, esc, getLang, onLang, toast, icon } from '/shared/khoj-os.js';
+import { addCatalog, t, applyI18n, api, esc, getLang, onLang, toast, icon, LANGUAGES } from '/shared/khoj-os.js';
 
 const ICONS = '/img/beta-icons.svg';
 const ic = (n, cls = '') => `<svg class="k-icon ${cls}" aria-hidden="true" focusable="false"><use href="${ICONS}#${n}"></use></svg>`;
@@ -9,6 +9,15 @@ const MAX_PX = 1600;           // pictures are made at most this wide or high be
 const MAX_BYTES = 2_500_000;   // then saved as JPEG if the PNG is bigger than this
 
 await addCatalog('/i18n/');
+
+// The language Ctrl+Space types in is the computer's language (Hindi on an English computer, as the shell does),
+// named in the screen's language: "Typing in Hindi", "मराठी मध्ये टायपिंग".
+function typingLang() {
+  const ui = getLang(), code = ui === 'en' ? 'hi' : ui;
+  const l = LANGUAGES.find(x => x.code === code) || LANGUAGES[1];
+  return ui === 'en' ? l.english : l.name;
+}
+const catLabel = c => t('cat.' + c, { lang: typingLang() });
 
 const $ = (s, root = document) => root.querySelector(s);
 const view = $('#view');
@@ -55,7 +64,7 @@ function renderWhat() {
       <h2 class="b-label">${esc(t('fb.what'))}</h2>
       <div class="b-tiles">
         ${CATS.map(c => `<button type="button" class="b-tile" data-cat="${c}" aria-pressed="${S.category === c}">
-          ${ic(c)}<span class="b-tile-name">${esc(t('cat.' + c))}</span></button>`).join('')}
+          ${ic(c)}<span class="b-tile-name">${esc(catLabel(c))}</span></button>`).join('')}
       </div>
     </section>
     <div class="b-actions"><button type="button" class="k-btn k-btn--quiet" id="open-saved">${ic('usb', 'b-icon-sm')}
@@ -84,7 +93,7 @@ function renderWords() {
         <textarea id="words" class="b-textarea k-selectable" maxlength="2000" spellcheck="false"
           placeholder="${esc(t('hint.' + S.category))}">${esc(S.description)}</textarea>
         <span class="k-field-hint" style="display:flex;justify-content:space-between;gap:1rem">
-          <span>${esc(t('fb.words.note'))}</span><span class="b-count" id="count"></span></span>
+          <span>${esc(t('fb.words.note', { lang: typingLang() }))}</span><span class="b-count" id="count"></span></span>
       </label>
     </section>
     ${idea ? '' : `<section class="b-section">
@@ -323,7 +332,7 @@ function drawCheck(p, { canToggle, id, bytes, saved = false }) {
   const shot = p.screenshot ? `<figure class="b-shot" style="margin:1rem 0 0"><img alt="${esc(t('fb.shot'))}"
     src="data:${esc(p.screenshot.type)};base64,${p.screenshot.data}"></figure>` : '';
   const facts = [
-    [t('fb.step1'), t('cat.' + p.category)],
+    [t('fb.step1'), catLabel(p.category)],
     p.how_often ? [t('fb.often'), t('often.' + p.how_often)] : null,
     p.role ? [t('fb.who'), t('fb.role.' + p.role)] : null,
   ].filter(Boolean).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');

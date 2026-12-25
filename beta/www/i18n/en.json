@@ -13,7 +13,9 @@
     "ch.canary": "Channel name. Canary, Beta and Stable are names, but translate them if your language has a usual word.",
     "err.pin_locked": "Also used on the Software updates screen after too many wrong PINs.",
     "ago.today": "{t} is a time of day already formatted for the language.",
-    "ago.date": "{d} is a date and {t} a time, both already formatted."
+    "ago.date": "{d} is a date and {t} a time, both already formatted.",
+    "cat.typing": "{lang} is the language Ctrl+Space types in: the computer's language, named in that language (Hindi on an English computer, named \"Hindi\").",
+    "fb.words.note": "{lang}: as in cat.typing."
   },
   "fb.title": "Send feedback",
   "fb.lede": "Tell the Khoj OS team what went wrong, or what would make the computer better. You will see everything before it is sent.",
@@ -36,7 +38,7 @@
   "cat.updates": "Updates",
   "cat.rules": "Time and rules",
   "cat.linking": "Linking a phone",
-  "cat.typing": "Typing in Hindi",
+  "cat.typing": "Typing in {lang}",
   "cat.idea": "An idea",
   "cat.other": "Something else",
   "fb.saved.link": "Send a report saved on a USB stick",
@@ -54,7 +56,7 @@
   "hint.typing": "Which keys did you press, and what came out?",
   "hint.idea": "What should the computer do?",
   "hint.other": "Tell us in a few words.",
-  "fb.words.note": "Do not write names, phone numbers or passwords. Ctrl+Space types in Hindi.",
+  "fb.words.note": "Do not write names, phone numbers or passwords. Ctrl+Space types in {lang}.",
   "fb.often": "How often?",
   "often.once": "Once",
   "often.sometimes": "Sometimes",
