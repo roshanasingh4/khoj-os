@@ -21,10 +21,10 @@ still covers), **Low** (defence in depth).
 | # | Severity | Area | Finding | Status |
 |---|---|---|---|---|
 | I1 | Critical | image | GRUB menu and kernel command line can be edited | Open (patch below) |
-| I2 | High | image | Browser starts with no baseline lockdown policy (DevTools, `file://`, internal pages) | Mostly covered by the P1 fix (policyd writes the lockdown in every mode); open until the image ships a fallback |
+| I2 | High | image | Browser starts with no baseline lockdown policy (DevTools, `file://`, internal pages) | Fixed: P1 (`dbd06ff`) plus the image's own `khoj-os-kiosk.json` (`a9d991e`) |
 | I3 | High | image, policyd | Run hours trust the wall clock, which the firmware setup screen can change | Open |
 | I4 | High | image | Booting another OS from USB reads and rewrites everything; data is not encrypted | Open |
-| I5 | Medium | image | Cage is started with VT switching on; gettys and SysRq are on | In progress (image owner is dropping `-s`); `NAutoVTs=0` and SysRq still open |
+| I5 | Medium | image | Cage is started with VT switching on; gettys and SysRq are on | Mostly fixed in `a9d991e` (no `-s`, `NAutoVTs=0`, gettys masked); `kernel.sysrq=0` still open |
 | I6 | Medium | image | The browser package and the debos container are not pinned | Open |
 | I7 | Medium | image | OSTree commits are not signed (matters once USB/LAN updates land, M7) | Open |
 | I8 | Low | image | The student account is in the `input` group and has a login shell | Open |
@@ -38,7 +38,7 @@ still covers), **Low** (defence in depth).
 | P6 | Low | policyd | Claim token can end up in the journal through HTTP client errors | Fixed in `dbd06ff` |
 | P7 | Low | policyd | PIN rules: 4 digits accepted server-side, weak PINs only refused in the UI | Fixed in `dbd06ff` (`weak_pin`) |
 | P8 | Medium | policyd, web | App blocks name only `127.0.0.1`; the same apps answer on `localhost` | Fixed in `9cb29a5`; add `0.0.0.0` too (on Linux it reaches services bound to 127.0.0.1) |
-| S1 | Medium | image, browser | School labs share one browser profile: one child's sign-ins, history and saved passwords are left for the next | Open |
+| S1 | Medium | image, browser | School labs share one browser profile: one child's sign-ins, history and saved passwords are left for the next | Partly fixed in `a9d991e` (password manager, autofill and sign-in off); per-session profile in school mode still open |
 | S2 | Low | policyd, docs | The family DNS filter sends every site name the child visits to Cloudflare; the README and setup don't say so | Open |
 | W1 | Medium | web | `khoj-web` must check `Host` and pass `Origin` through on `/api/policyd/*` | Fixed in `34a8905` (khoj-web landed with both) |
 | W2 | Low | web | Wi-Fi password is passed to `busctl` on the command line | Open |
