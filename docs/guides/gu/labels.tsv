@@ -4,45 +4,45 @@
 # {n}, {q}, {lang} and {shown} are filled in by the page: keep them as they are.
 #
 # The guides' own labels (sections, statuses, notes, steps).
-# section.parents	For parents
-# section.parents.intro	Link your child's computer, set its rules and see its time.
-# section.teachers	For teachers
-# section.teachers.intro	Use Khoj OS in a classroom: the hub for phones and exam mode.
-# section.admins	For lab admins
-# section.admins.intro	Install Khoj OS on lab computers, keep them updated and set them up again.
-# section.troubleshooting	Fix a problem
-# section.troubleshooting.intro	Short checks for the most common problems. These guides are also on every Khoj OS computer, for when there is no internet.
-# section.students	For students
-# section.students.intro	How to use your Khoj OS computer.
+section.parents	વાલી માટે
+section.parents.intro	તમારા બાળકનું કમ્પ્યુટર જોડો, તેના નિયમો નક્કી કરો અને તેનો સમય જુઓ.
+section.teachers	શિક્ષકો માટે
+section.teachers.intro	વર્ગમાં Khoj OS વાપરો: ફોન માટે હબ અને પરીક્ષા મોડ.
+section.admins	લૅબ ઍડમિન માટે
+section.admins.intro	લૅબનાં કમ્પ્યુટર પર Khoj OS ઇન્સ્ટોલ કરો, તેને અપડેટ રાખો અને ફરી સેટ કરો.
+section.troubleshooting	મુશ્કેલી ઉકેલો
+section.troubleshooting.intro	સામાન્ય મુશ્કેલીઓ માટે નાની તપાસ. ઇન્ટરનેટ ન હોય ત્યારે પણ કામ આવે તે માટે આ માર્ગદર્શિકાઓ દરેક Khoj OS કમ્પ્યુટર પર પણ છે.
+section.students	વિદ્યાર્થીઓ માટે
+section.students.intro	તમારું Khoj OS કમ્પ્યુટર કેવી રીતે વાપરવું.
 # status.ready	
-# status.early	Early version
-# status.planned	Coming later
-# status.early.long	This works in the current development builds of Khoj OS. Some parts may change.
-# status.planned.long	This is not in Khoj OS yet. This guide says what you can do today.
-# callout.tip	Tip
-# callout.note	Good to know
-# callout.warning	Careful
-# shot.missing	Picture coming soon
-# steps	{n} steps
-# steps.1	1 step
-# fallback	This guide is not in {lang} yet, so it is shown in {shown}.
+status.early	શરૂઆતની આવૃત્તિ
+status.planned	થોડા સમયમાં આવશે
+status.early.long	આ Khoj OS ના હાલના ડેવલપમેન્ટ બિલ્ડમાં ચાલે છે. કેટલાક ભાગ બદલાઈ શકે છે.
+status.planned.long	આ હજી Khoj OS માં નથી. આજે તમે શું કરી શકો તે આ માર્ગદર્શિકા કહે છે.
+callout.tip	ટિપ
+callout.note	આ જાણવા જેવું
+callout.warning	સાવધાન
+shot.missing	ચિત્ર થોડા સમયમાં આવશે
+steps	{n} પગલાં
+steps.1	1 પગલું
+fallback	આ માર્ગદર્શિકા હજી {lang} માં નથી, એટલે તે {shown} માં બતાવી છે.
 #
 # Language names, for the note on guides not translated yet (lang.<code>).
-# lang.en	
-# lang.hi	
-# lang.gu	
+lang.en	અંગ્રેજી
+lang.hi	હિન્દી
+lang.gu	ગુજરાતી
 #
 # The Help app on the computer (os.<key>).
-# os.title	Help
-# os.intro	Short guides for using this computer, and fixes for common problems. They work without internet.
-# os.search	Search help
-# os.placeholder	Search, for example books or Wi-Fi
-# os.none	No guides match “{q}”.
-# os.hint	Try one word, like books, sound or PIN.
-# os.count	{n} guides found
-# os.count1	1 guide found
-# os.results	Search results
-# os.all	All help
-# os.onpage	On this page
-# os.more	More guides
-# os.online	Parents and teachers can find more guides on their dashboard, under Help.
+os.title	મદદ
+os.intro	આ કમ્પ્યુટર વાપરવા માટે ટૂંકી માર્ગદર્શિકાઓ, અને સામાન્ય તકલીફોના ઉપાય. તે ઇન્ટરનેટ વગર ચાલે છે.
+os.search	મદદમાં શોધો
+os.placeholder	શોધો, ઉદાહરણ: પુસ્તકો કે વાઇ-ફાઇ
+os.none	“{q}” સાથે મળતી કોઈ માર્ગદર્શિકા નથી.
+os.hint	એક જ શબ્દ વાપરી જુઓ, જેમ કે પુસ્તકો, અવાજ કે PIN.
+os.count	{n} માર્ગદર્શિકાઓ મળી
+os.count1	1 માર્ગદર્શિકા મળી
+os.results	શોધનાં પરિણામો
+os.all	બધી મદદ
+os.onpage	આ પાના પર
+os.more	વધુ માર્ગદર્શિકાઓ
+os.online	વાલી અને શિક્ષકોને તેમના ડેશબોર્ડ પર ‘મદદ’ વિભાગમાં વધુ માર્ગદર્શિકાઓ મળશે.
