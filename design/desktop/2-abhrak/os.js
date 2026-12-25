@@ -339,7 +339,7 @@
   // ---------- Boards ----------
   function components() {
     const sw = [['Khoj Neel', '#1446A0 / #8DB2FF', 'var(--accent)'], ['Sui teal', '#0D9488 / #2DD4BF', 'var(--needle)'], ['Haldi', '#E9A21F / #F5B841', 'var(--haldi)'], ['Sindoor', '#C4314B / #FF8A9B', 'var(--sindoor)'], ['Abhrak', '#EDF1F7 / #1B2132', 'var(--mica)'], ['Surface', '#FFFFFF / #232A3A', 'var(--surface)'], ['Ink', '#141820 / #EEF1F6', 'var(--ink)'], ['Ink 2', '#465063 / #B5BDCB', 'var(--ink-2)']];
-    const allApps = ['khoj', 'browser', 'books', 'ask', 'wiki', 'python', 'blocks', 'files', 'settings', 'calc', 'notes', 'atlas', 'typing', 'guard', 'update'];
+    const allApps = ['khoj', 'browser', 'books', 'ask', 'wiki', 'python', 'blocks', 'files', 'settings', 'calc', 'notes', 'atlas', 'typing', 'store', 'guard', 'update'];
     const glyphs = ['wifi', 'wifi-2', 'wifi-off', 'bluetooth', 'volume', 'volume-low', 'volume-mute', 'battery-70', 'bolt', 'bell', 'language', 'sun', 'moon', 'night', 'focus', 'hourglass', 'clock', 'lock', 'unlock', 'shield', 'exam', 'power', 'restart', 'update', 'search', 'gear', 'grid', 'user', 'access', 'keyboard', 'textsize', 'book', 'ask', 'globe', 'code', 'home', 'copy', 'save', 'edit', 'bookmark', 'download', 'history', 'filter', 'send', 'back', 'forward', 'chevron-left', 'chevron-right', 'chevron-down', 'chevron-up', 'close', 'minimize', 'maximize', 'check', 'plus', 'minus', 'info', 'alert', 'eye', 'more', 'khoj'];
     const st = (lbl, h) => `<div class="cell">${h}<small>${lbl}</small></div>`;
     const tb = (inner) => `<div style="position:relative;height:48px;width:48px;background:var(--task-solid);border-radius:8px;display:grid;place-items:center">${inner}</div>`;
