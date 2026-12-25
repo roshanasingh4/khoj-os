@@ -17,6 +17,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	sqlitedrv "modernc.org/sqlite"
@@ -31,6 +32,9 @@ var migrationFS embed.FS
 // DB is a SQLite-backed store.Store.
 type DB struct {
 	db *sql.DB
+	// live is each Khoj OS computer's last poll (device id to time.Time),
+	// in memory only; see TouchOSDevice.
+	live sync.Map
 }
 
 var _ store.Store = (*DB)(nil)
@@ -408,6 +412,15 @@ func (s *DB) Device(ctx context.Context, id string) (store.Device, error) {
 // DeleteDevice removes a device and, by cascade, all its data.
 func (s *DB) DeleteDevice(ctx context.Context, id string) error {
 	return affected(s.db.ExecContext(ctx, `DELETE FROM devices WHERE id = ?`, id))
+}
+
+// PurgeAudit deletes audit entries older than before.
+func (s *DB) PurgeAudit(ctx context.Context, before time.Time) (int64, error) {
+	res, err := s.db.ExecContext(ctx, `DELETE FROM audit_log WHERE at < ?`, unix(before))
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
 }
 
 // AddAudit appends an audit log entry.

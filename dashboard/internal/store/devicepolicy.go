@@ -69,7 +69,11 @@ type OSDevice struct {
 	Revision   int64
 	UpdatedBy  string // email of the guardian who saved the policy, "" for the default
 	UpdatedAt  time.Time
-	LastSeenAt time.Time // last policy fetch; zero if never
+	// LastSeenAt is the hour of the last policy fetch or poll (rounded
+	// down, no history; zero if never). LiveAt is the exact time of the
+	// last one, kept in memory only (zero after a restart), for "online".
+	LastSeenAt time.Time
+	LiveAt     time.Time
 
 	// The guardian's consent, recorded when the link was approved: their
 	// email, the time and the notice version. Empty for computers linked
@@ -84,15 +88,7 @@ type UsageDay struct {
 	Date         string // YYYY-MM-DD in the computer's time zone
 	Minutes      int
 	SafetyAlerts int // times the student asked for help that day
-}
-
-// Event kinds a computer reports for its guardian.
-const EventClockChanged = "clock_changed"
-
-// OSEvent is one event a computer reported: its kind and time, nothing else.
-type OSEvent struct {
-	Kind string
-	At   time.Time
+	ClockChanges int // times the computer's clock was changed that day
 }
 
 // AppUsage is one app's minutes on one day.
@@ -180,7 +176,8 @@ type DevicePolicyStore interface {
 	// ifRevision is not 0 and the stored revision differs, it returns
 	// ErrConflict and changes nothing.
 	SaveDevicePolicy(ctx context.Context, deviceID string, policy []byte, ifRevision int64, by string, now time.Time) (int64, error)
-	// TouchOSDevice records a policy fetch.
+	// TouchOSDevice records a policy fetch or poll: the hour in the
+	// database, the exact time in memory.
 	TouchOSDevice(ctx context.Context, deviceID string, now time.Time) error
 	// ReplaceUsage stores each day, replacing what is held for that device
 	// and date, and records the report time.
@@ -204,11 +201,6 @@ type DevicePolicyStore interface {
 	// AppUsage returns the device's per-app minutes from from to to
 	// (inclusive), by date then app.
 	AppUsage(ctx context.Context, deviceID, from, to string) ([]AppUsage, error)
-	// AddOSEvents stores events, each once (a repeat is ignored).
-	AddOSEvents(ctx context.Context, deviceID string, events []OSEvent) error
-	// OSEvents returns a computer's events since a time, newest first.
-	OSEvents(ctx context.Context, deviceID string, since time.Time) ([]OSEvent, error)
-
 	// CreateOSCommand stores c. If c.RequestID is not empty and the same
 	// guardian already made a command with it for the device, that command
 	// is returned with created false and nothing is stored.

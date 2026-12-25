@@ -100,6 +100,14 @@ borders, Noto Sans and Noto Sans Devanagari, and light and dark themes. `layout.
   Keep the pragma in the server's DSN when merging.
 - The pairing-code page in `server/` should show the same notice and tick before it makes a code.
 
+## Privacy decisions (compliance/DATA-MAP.md C1, C4, C13, C14)
+
+- `os_devices.last_seen_at` holds the hour of the last check-in only; the exact time is in memory (`OSDevice.LiveAt`)
+  and drives "online" for remote lock. Do not store it.
+- Audit entries are deleted after one year (`store.AuditRetention`, `PurgeAudit` in the retention job).
+- The usage report carries `safety_alerts` and `clock_changes` per day; `safety_events` is refused.
+  `POST /api/devices/events` is retired and migration `0008_os_clock_counts.sql` drops `os_events`.
+
 ## Design decisions to keep
 
 - **A Khoj OS computer is a row in `devices`** (platform `khoj-os`, `khoj_version` empty) plus a row in `os_devices`.

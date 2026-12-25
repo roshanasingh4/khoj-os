@@ -148,11 +148,9 @@ func seedDemo(ctx context.Context, st *sqlite.DB, cfg server.Config, out string)
 	if len(days) > 1 {
 		days[1].SafetyAlerts = 1
 	}
+	// The computer's clock was changed once today (a count, never the time).
+	days[0].ClockChanges = 1
 	if err := st.ReplaceUsage(ctx, d.ID, days, now); err != nil {
-		return err
-	}
-	// The computer's clock was changed this morning.
-	if err := st.AddOSEvents(ctx, d.ID, []store.OSEvent{{Kind: store.EventClockChanged, At: now.Add(-5 * time.Hour).Truncate(time.Minute)}}); err != nil {
 		return err
 	}
 	// Minutes per app over the last week (whole minutes per app id only).

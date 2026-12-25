@@ -171,7 +171,13 @@ func Retention(ctx context.Context, st store.Store, log *slog.Logger, now time.T
 	if err != nil {
 		return err
 	}
-	log.Info("retention job finished", "retention_days", s.RetentionDays, "claims_deleted", claims, "os_usage_deleted", usage)
+	// The audit log is kept for one year, whatever the retention setting.
+	audit, err := st.PurgeAudit(ctx, now.Add(-store.AuditRetention))
+	if err != nil {
+		return err
+	}
+	log.Info("retention job finished", "retention_days", s.RetentionDays, "claims_deleted", claims, "os_usage_deleted", usage,
+		"audit_deleted", audit)
 	return nil
 }
 

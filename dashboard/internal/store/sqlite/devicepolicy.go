@@ -108,7 +108,7 @@ func (s *DB) CollectDeviceClaim(ctx context.Context, claimHash, tokenHash []byte
 	if _, err := tx.ExecContext(ctx, `UPDATE device_claims SET device_id = ? WHERE id = ?`, id, claimID); err != nil {
 		return store.OSDevice{}, err
 	}
-	d, err := scanOSDevice(tx.QueryRowContext(ctx, osDeviceSelect+` WHERE d.id = ?`, id))
+	d, err := s.scanOSDevice(tx.QueryRowContext(ctx, osDeviceSelect+` WHERE d.id = ?`, id))
 	if err != nil {
 		return d, err
 	}
@@ -120,7 +120,7 @@ const osDeviceSelect = `SELECT d.id, d.group_id, d.nickname, d.device_name, d.pl
 	COALESCE(o.last_seen_at, 0), o.consent_by, COALESCE(o.consent_at, 0), o.consent_notice
 	FROM devices d JOIN os_devices o ON o.device_id = d.id JOIN groups g ON g.id = d.group_id`
 
-func scanOSDevice(r scanner) (store.OSDevice, error) {
+func (s *DB) scanOSDevice(r scanner) (store.OSDevice, error) {
 	var d store.OSDevice
 	var created, report, updated, seen, consentAt int64
 	var pol string
@@ -140,12 +140,15 @@ func scanOSDevice(r scanner) (store.OSDevice, error) {
 	if seen != 0 {
 		d.LastSeenAt = fromUnix(seen)
 	}
+	if v, ok := s.live.Load(d.ID); ok {
+		d.LiveAt = v.(time.Time)
+	}
 	return d, nil
 }
 
 // OSDevice returns one Khoj OS computer.
 func (s *DB) OSDevice(ctx context.Context, id string) (store.OSDevice, error) {
-	return scanOSDevice(s.db.QueryRowContext(ctx, osDeviceSelect+` WHERE d.id = ?`, id))
+	return s.scanOSDevice(s.db.QueryRowContext(ctx, osDeviceSelect+` WHERE d.id = ?`, id))
 }
 
 // ListOSDevices lists Khoj OS computers, all (userID 0) or one account's.
@@ -162,7 +165,7 @@ func (s *DB) ListOSDevices(ctx context.Context, userID int64) ([]store.OSDevice,
 	defer rows.Close()
 	var out []store.OSDevice
 	for rows.Next() {
-		d, err := scanOSDevice(rows)
+		d, err := s.scanOSDevice(rows)
 		if err != nil {
 			return nil, err
 		}
@@ -193,9 +196,17 @@ func (s *DB) SaveDevicePolicy(ctx context.Context, id string, policy []byte, ifR
 	return rev, tx.Commit()
 }
 
-// TouchOSDevice records that the computer fetched its policy.
+// TouchOSDevice records that the computer fetched its policy or polled.
+// The database keeps one value, the hour (rounded down), so it holds no
+// record of when the child was at the computer (compliance/DATA-MAP.md C1);
+// the exact time stays in memory for "online now".
 func (s *DB) TouchOSDevice(ctx context.Context, id string, now time.Time) error {
-	return affected(s.db.ExecContext(ctx, `UPDATE os_devices SET last_seen_at = ? WHERE device_id = ?`, unix(now), id))
+	if err := affected(s.db.ExecContext(ctx, `UPDATE os_devices SET last_seen_at = ? WHERE device_id = ?`,
+		unix(now.UTC().Truncate(time.Hour)), id)); err != nil {
+		return err
+	}
+	s.live.Store(id, now)
+	return nil
 }
 
 // ReplaceUsage stores reported days, replacing earlier reports for the same dates.
@@ -209,9 +220,10 @@ func (s *DB) ReplaceUsage(ctx context.Context, id string, days []store.UsageDay,
 		return err
 	}
 	for _, d := range days {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO os_usage(device_id, date, minutes, safety_alerts) VALUES (?, ?, ?, ?)
-			ON CONFLICT(device_id, date) DO UPDATE SET minutes = excluded.minutes, safety_alerts = excluded.safety_alerts`,
-			id, d.Date, d.Minutes, d.SafetyAlerts); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO os_usage(device_id, date, minutes, safety_alerts, clock_changes) VALUES (?, ?, ?, ?, ?)
+			ON CONFLICT(device_id, date) DO UPDATE SET minutes = excluded.minutes, safety_alerts = excluded.safety_alerts,
+			clock_changes = excluded.clock_changes`,
+			id, d.Date, d.Minutes, d.SafetyAlerts, d.ClockChanges); err != nil {
 			return err
 		}
 	}
@@ -220,7 +232,7 @@ func (s *DB) ReplaceUsage(ctx context.Context, id string, days []store.UsageDay,
 
 // Usage returns reported days in a date range, oldest first.
 func (s *DB) Usage(ctx context.Context, id, from, to string) ([]store.UsageDay, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT date, minutes, safety_alerts FROM os_usage
+	rows, err := s.db.QueryContext(ctx, `SELECT date, minutes, safety_alerts, clock_changes FROM os_usage
 		WHERE device_id = ? AND date >= ? AND date <= ? ORDER BY date`, id, from, to)
 	if err != nil {
 		return nil, err
@@ -229,7 +241,7 @@ func (s *DB) Usage(ctx context.Context, id, from, to string) ([]store.UsageDay, 
 	var out []store.UsageDay
 	for rows.Next() {
 		var d store.UsageDay
-		if err := rows.Scan(&d.Date, &d.Minutes, &d.SafetyAlerts); err != nil {
+		if err := rows.Scan(&d.Date, &d.Minutes, &d.SafetyAlerts, &d.ClockChanges); err != nil {
 			return nil, err
 		}
 		out = append(out, d)
@@ -274,6 +286,7 @@ func (s *DB) EraseOSDevice(ctx context.Context, id string) error {
 	if err := tx.Commit(); err != nil {
 		return err
 	}
+	s.live.Delete(id)
 	_, _ = s.db.ExecContext(ctx, `PRAGMA wal_checkpoint(TRUNCATE)`)
 	return nil
 }

@@ -6,8 +6,10 @@ package server
 
 import (
 	"context"
-	"fmt"
+	"database/sql"
 	"html"
+	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
@@ -15,6 +17,7 @@ import (
 	"time"
 
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/policy"
+	"github.com/roshanasingh4/khoj-os/dashboard/internal/store"
 )
 
 func TestSafetyAlerts(t *testing.T) {
@@ -58,50 +61,95 @@ func TestSafetyAlerts(t *testing.T) {
 	}
 }
 
-func TestDeviceEvents(t *testing.T) {
+func TestClockChanges(t *testing.T) {
 	e := newEnv(t)
 	c, _, id, tok := e.guardianComputer("g@example.com", "machine-0001")
-	post := func(body string, hdr ...string) resp {
-		return e.do(nil, http.MethodPost, "/api/devices/events", body, hdr...)
-	}
-	at := e.clock().Add(-2 * time.Hour).Truncate(time.Minute).UTC().Format(time.RFC3339)
-	body := `{"schema":1,"events":[{"kind":"clock_changed","at":"` + at + `"}]}`
-	r := post(body, bearer(tok)...)
-	e.want(r, 200, "events")
-	if !strings.Contains(r.body, `"accepted":1`) {
-		t.Fatalf("reply %s", r.body)
-	}
-	e.want(post(body, bearer(tok)...), 200, "the same event again")
-	got, err := e.st.OSEvents(context.Background(), id, e.clock().AddDate(0, 0, -1))
-	if err != nil || len(got) != 1 || got[0].Kind != "clock_changed" {
-		t.Fatalf("stored %+v %v", got, err)
+	post := func(body string) resp { return e.do(nil, http.MethodPost, "/api/devices/usage", body, bearer(tok)...) }
+	today := e.clock().Format(time.DateOnly)
+	e.want(post(`{"days":[{"date":"`+today+`","minutes":30,"clock_changes":2}]}`), 200, "clock changes")
+	u, err := e.st.Usage(context.Background(), id, today, today)
+	if err != nil || len(u) != 1 || u[0].ClockChanges != 2 {
+		t.Fatalf("stored %+v %v", u, err)
 	}
 	page := html.UnescapeString(e.do(c, http.MethodGet, "/computers/"+id, "").body)
-	if !strings.Contains(page, "The computer's clock was changed (") {
-		t.Fatal("the event is not shown")
+	if !strings.Contains(page, "The computer's clock was changed on ") || !strings.Contains(page, "(2 times)") {
+		t.Fatalf("no clock notice: %.300s", page)
 	}
-
-	many := make([]string, 21)
-	for i := range many {
-		many[i] = fmt.Sprintf(`{"kind":"clock_changed","at":"%s"}`, e.clock().Add(-time.Duration(i+1)*time.Minute).Truncate(time.Minute).UTC().Format(time.RFC3339))
-	}
-	for name, b := range map[string]string{
-		"no events":    `{"events":[]}`,
-		"21 events":    `{"events":[` + strings.Join(many, ",") + `]}`,
-		"link_lost":    `{"events":[{"kind":"link_lost","at":"` + at + `"}]}`,
-		"seconds":      `{"events":[{"kind":"clock_changed","at":"` + strings.Replace(at, ":00Z", ":30Z", 1) + `"}]}`,
-		"not UTC":      `{"events":[{"kind":"clock_changed","at":"2026-12-18T15:30:00+05:30"}]}`,
-		"next week":    `{"events":[{"kind":"clock_changed","at":"` + e.clock().AddDate(0, 0, 7).Truncate(time.Minute).UTC().Format(time.RFC3339) + `"}]}`,
-		"extra field":  `{"events":[{"kind":"clock_changed","at":"` + at + `","detail":"x"}]}`,
-		"bad schema":   `{"schema":2,"events":[{"kind":"clock_changed","at":"` + at + `"}]}`,
-		"not a number": `{"events":[{"kind":"clock_changed","at":12}]}`,
+	for name, body := range map[string]string{
+		"21 changes": `{"days":[{"date":"` + today + `","minutes":1,"clock_changes":21}]}`,
+		"negative":   `{"days":[{"date":"` + today + `","minutes":1,"clock_changes":-1}]}`,
 	} {
-		if r := post(b, bearer(tok)...); r.code != http.StatusBadRequest {
+		if r := post(body); r.code != http.StatusBadRequest {
 			t.Errorf("%s: %d %s", name, r.code, r.body)
 		}
 	}
-	e.want(post(body), http.StatusUnauthorized, "no token")
-	e.want(e.do(nil, http.MethodGet, "/api/devices/events", "", bearer(tok)...), http.StatusMethodNotAllowed, "GET")
+	// The old events endpoint, with a time for each change, is gone; a
+	// computer that gets 404 stops sending them.
+	at := e.clock().Truncate(time.Minute).UTC().Format(time.RFC3339)
+	e.want(e.do(nil, http.MethodPost, "/api/devices/events", `{"schema":1,"events":[{"kind":"clock_changed","at":"`+at+`"}]}`,
+		bearer(tok)...), http.StatusNotFound, "events endpoint")
+}
+
+// TestLastSeenHourOnly: the database keeps the hour of the last check-in,
+// one value with no history; "online" uses the exact time held in memory.
+func TestLastSeenHourOnly(t *testing.T) {
+	e := newEnv(t)
+	_, _, id, tok := e.guardianComputer("g@example.com", "machine-0001")
+	e.advance(37*time.Minute + 12*time.Second)
+	e.want(e.do(nil, http.MethodGet, "/api/devices/policy", "", bearer(tok)...), 200, "policy")
+	d, err := e.st.OSDevice(context.Background(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := e.clock()
+	if !d.LastSeenAt.Equal(now.UTC().Truncate(time.Hour)) || !d.LiveAt.Equal(now) {
+		t.Fatalf("last seen %v, live %v, now %v", d.LastSeenAt, d.LiveAt, now)
+	}
+	db, err := sql.Open("sqlite", e.dbp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var seen int64
+	if err := db.QueryRow(`SELECT last_seen_at FROM os_devices WHERE device_id = ?`, id).Scan(&seen); err != nil {
+		t.Fatal(err)
+	}
+	if seen%3600 != 0 {
+		t.Fatalf("last_seen_at %d is not a whole hour", seen)
+	}
+}
+
+// TestAuditRetention: audit entries go after one year, whatever the data
+// retention setting.
+func TestAuditRetention(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	now := e.clock()
+	for _, x := range []struct {
+		age    time.Duration
+		detail string
+	}{{400 * 24 * time.Hour, "old entry"}, {300 * 24 * time.Hour, "recent entry"}} {
+		if err := e.st.AddAudit(ctx, store.AuditEntry{At: now.Add(-x.age), Actor: "g@example.com", Action: "device.approve",
+			Detail: x.detail}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := Retention(ctx, e.st, slog.New(slog.NewTextHandler(io.Discard, nil)), now); err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", e.dbp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var old, recent int
+	if err := db.QueryRow(`SELECT COUNT(*) FILTER (WHERE detail = 'old entry'), COUNT(*) FILTER (WHERE detail = 'recent entry')
+		FROM audit_log`).Scan(&old, &recent); err != nil {
+		t.Fatal(err)
+	}
+	if old != 0 || recent != 1 {
+		t.Fatalf("after retention: %d old, %d recent entries", old, recent)
+	}
 }
 
 func TestPolicyHubAndApps(t *testing.T) {

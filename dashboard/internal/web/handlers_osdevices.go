@@ -407,6 +407,11 @@ type computerStatus struct {
 func (w *Web) statusOf(r *http.Request, lang string, d store.OSDevice) (computerStatus, error) {
 	now := w.localNow()
 	s := computerStatus{TodayUsed: -1, LastSeenAt: d.LastSeenAt, Waiting: d.LastSeenAt.IsZero()}
+	// The database keeps only the hour; while the server has seen the
+	// computer since it started, show the exact time (never stored).
+	if !d.LiveAt.IsZero() {
+		s.LastSeenAt = d.LiveAt
+	}
 	p, err := policy.Parse(d.Policy)
 	if err != nil {
 		s.Bad = true
@@ -900,8 +905,8 @@ func (c computerData) HasAlert() bool {
 // noticeDays is how far back help alerts and events are shown.
 const noticeDays = 7
 
-// noticesOf lists help alerts (newest day first) and the computer's events
-// of the last noticeDays days.
+// noticesOf lists help alerts, then clock changes (newest day first), of
+// the last noticeDays days.
 func (w *Web) noticesOf(r *http.Request, lang string, d store.OSDevice) ([]notice, error) {
 	now := w.localNow()
 	today := now.Format(time.DateOnly)
@@ -909,9 +914,12 @@ func (w *Web) noticesOf(r *http.Request, lang string, d store.OSDevice) ([]notic
 	if err != nil {
 		return nil, err
 	}
-	var out []notice
+	var out, clock []notice
 	for i := len(days) - 1; i >= 0; i-- {
 		u := days[i]
+		if u.ClockChanges > 0 {
+			clock = append(clock, notice{Text: T(lang, "os.notice.clock.day", formatDate(lang, u.Date), u.ClockChanges)})
+		}
 		switch {
 		case u.SafetyAlerts == 0:
 		case u.Date == today:
@@ -920,16 +928,7 @@ func (w *Web) noticesOf(r *http.Request, lang string, d store.OSDevice) ([]notic
 			out = append(out, notice{Text: T(lang, "os.notice.help.day", formatDate(lang, u.Date)), Alert: true})
 		}
 	}
-	events, err := w.st.OSEvents(r.Context(), d.ID, w.Now().AddDate(0, 0, -noticeDays))
-	if err != nil {
-		return nil, err
-	}
-	for _, e := range events {
-		if e.Kind == store.EventClockChanged {
-			out = append(out, notice{Text: T(lang, "os.notice.clock", formatDateTime(lang, e.At))})
-		}
-	}
-	return out, nil
+	return append(out, clock...), nil
 }
 
 func (w *Web) usageRows(r *http.Request, d store.OSDevice, limit int) ([]usageRow, int, int, error) {
@@ -1310,7 +1309,7 @@ func (w *Web) remoteOf(r *http.Request, d store.OSDevice) (remoteView, error) {
 		return remoteView{}, err
 	}
 	return remoteView{
-		Online:   !d.LastSeenAt.IsZero() && w.Now().Sub(d.LastSeenAt) < osOnlineWindow,
+		Online:   !d.LiveAt.IsZero() && w.Now().Sub(d.LiveAt) < osOnlineWindow,
 		Locked:   st.Locked,
 		Paused:   st.InternetPaused,
 		Reported: !st.At.IsZero(),

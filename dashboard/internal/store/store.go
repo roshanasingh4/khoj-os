@@ -82,6 +82,10 @@ type Device struct {
 	LastReportAt time.Time // zero if the device has never reported
 }
 
+// AuditRetention is how long audit entries are kept: one year, whatever
+// the data retention setting (compliance/DATA-MAP.md C4).
+const AuditRetention = 365 * 24 * time.Hour
+
 // AuditEntry records an action taken on the dashboard.
 type AuditEntry struct {
 	ID     int64
@@ -126,6 +130,8 @@ type Store interface {
 	DeleteDevice(ctx context.Context, id string) error
 
 	AddAudit(ctx context.Context, e AuditEntry) error
+	// PurgeAudit deletes audit entries older than before (see AuditRetention).
+	PurgeAudit(ctx context.Context, before time.Time) (int64, error)
 
 	DevicePolicyStore
 }

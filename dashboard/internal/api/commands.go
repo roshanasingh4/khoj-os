@@ -529,10 +529,11 @@ func (a *API) Remote(ctx context.Context, d store.OSDevice) (RemoteBody, error) 
 	}
 	b := RemoteBody{Locked: st.Locked, InternetPaused: st.InternetPaused}
 	if !d.LastSeenAt.IsZero() {
-		s := d.LastSeenAt.UTC().Format(time.RFC3339)
+		s := d.LastSeenAt.UTC().Format(time.RFC3339) // the hour only
 		b.SeenAt = &s
-		b.Online = a.Now().Sub(d.LastSeenAt) < OnlineWindow
 	}
+	// Online comes from the live poll, kept in memory only.
+	b.Online = !d.LiveAt.IsZero() && a.Now().Sub(d.LiveAt) < OnlineWindow
 	if !st.At.IsZero() {
 		s := st.At.UTC().Format(time.RFC3339)
 		b.StateAt = &s
