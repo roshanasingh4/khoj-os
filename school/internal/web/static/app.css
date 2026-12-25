@@ -372,5 +372,6 @@ details.help summary, details summary { cursor: pointer; color: var(--k-primary)
   .setting > .set { position: static; }
   .inline-form > label, .inline-form > .grow { flex: 1 1 100%; }
   .foot { padding: var(--k-s4); }
+  .btn { white-space: normal; max-width: 100%; text-align: center; line-height: 1.3; padding-block: var(--k-s2); }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }

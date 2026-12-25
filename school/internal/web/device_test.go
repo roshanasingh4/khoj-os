@@ -291,19 +291,21 @@ func TestConfigCascade(t *testing.T) {
 	if p["allowed_sites_only"] != false || p["lab_mode"] != true || p["app_rules"] != nil {
 		t.Fatalf("after period: %v", p)
 	}
+	// The device page shows each rule's source.
+	if code, body := admin.get("/devices/" + itoa(f.device)); !strings.Contains(body, "Lab: Lab 1") || !strings.Contains(body, "Computer: PC 01") {
+		i := strings.Index(body, "<tbody>")
+		if i < 0 {
+			i = 0
+		}
+		t.Fatalf("sources missing on the device page (%d): %.3000s", code, stripTags(body[i:]))
+	}
 	// Thursday 09:30 is period 3 again, but the class is booked on Wednesdays only.
 	e.clock.Set(wed0930.AddDate(0, 0, 1))
 	if p, _ = pol(); p["allowed_sites_only"] != false {
 		t.Fatalf("Thursday: %v", p)
 	}
-	// The device page shows each rule's source.
-	if _, body := admin.get("/devices/" + itoa(f.device)); !strings.Contains(body, "Lab: Lab 1") || !strings.Contains(body, "Computer: PC 01") {
-		i := strings.Index(body, "<tbody>")
-		if i < 0 {
-			i = 0
-		}
-		t.Fatalf("sources missing on the device page: %.3000s", stripTags(body[i:]))
-	}
+	admin = e.browser() // the session ended after 12 hours
+	admin.login(f.emails["admin"])
 	// Updates: a lab in ring 2 waits until ring 2 opens; pause holds it.
 	admin.post("/updates/labs/"+itoa(f.lab), url.Values{"channel": {"beta"}, "ring": {"2"}})
 	admin.post("/updates/ring", url.Values{"ring": {"1"}})

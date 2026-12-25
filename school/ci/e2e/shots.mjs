@@ -94,7 +94,11 @@ for (const view of Object.keys(views)) {
             const w = window.innerWidth, out = [];
             for (const el of document.querySelectorAll('body *')) {
               const r = el.getBoundingClientRect();
-              if (r.right > w + 1 && !(el.parentElement && el.parentElement.getBoundingClientRect().right > w + 1)) {
+              let clipped = false;
+              for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+                if (getComputedStyle(a).overflowX !== 'visible') { clipped = true; break; }
+              }
+              if (!clipped && r.right > w + 1 && !(el.parentElement && el.parentElement.getBoundingClientRect().right > w + 1)) {
                 out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} (${Math.round(r.right)}px)`);
               }
             }
