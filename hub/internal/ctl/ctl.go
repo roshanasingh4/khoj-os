@@ -516,6 +516,17 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-cache")
 		_, _ = io.WriteString(w, "// no classroom hook in the teacher view\nexport {};\n")
+	case strings.HasPrefix(p, "/reader-mode/") && s.cfg.Shared != "":
+		// The reading layer (contrast and text size), beside the design system as khoj-web serves it; without it,
+		// theme.js is an empty module, which every shared screen imports.
+		dir, rel := filepath.Join(filepath.Dir(filepath.Clean(s.cfg.Shared)), "reader-mode"), strings.TrimPrefix(p, "/reader-mode/")
+		if st, err := os.Stat(filepath.Join(dir, "theme.js")); rel == "theme.js" && (err != nil || !st.Mode().IsRegular()) {
+			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-cache")
+			_, _ = io.WriteString(w, "// the reading layer is not installed\nexport {};\n")
+			return
+		}
+		s.file(w, r, dir, rel, pageTypes)
 	case len(p) > 1 && !strings.Contains(p[1:], "/"):
 		s.file(w, r, s.cfg.WWW, p[1:], pageTypes)
 	default:

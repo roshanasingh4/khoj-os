@@ -218,3 +218,22 @@ func TestTeacherCatalogs(t *testing.T) {
 		}
 	}
 }
+
+// The teacher view's shared screens import /reader-mode/theme.js: an empty module without the reading layer,
+// its own file from beside the design system with it.
+func TestReaderModeTheme(t *testing.T) {
+	s, _, _ := setup(t)
+	if w, _ := call(s, "GET", "/reader-mode/theme.js", "", nil); w.Code != 200 || !strings.Contains(w.Body.String(), "export {}") ||
+		!strings.HasPrefix(w.Header().Get("Content-Type"), "text/javascript") {
+		t.Fatalf("without the reading layer = %d %q", w.Code, w.Body.String())
+	}
+	rm := filepath.Join(filepath.Dir(filepath.Clean(s.cfg.Shared)), "reader-mode")
+	_ = os.MkdirAll(rm, 0o755)
+	_ = os.WriteFile(filepath.Join(rm, "theme.js"), []byte("export const on = 1;\n"), 0o644)
+	if w, _ := call(s, "GET", "/reader-mode/theme.js", "", nil); w.Code != 200 || !strings.Contains(w.Body.String(), "on = 1") {
+		t.Fatalf("with the reading layer = %d %q", w.Code, w.Body.String())
+	}
+	if w, _ := call(s, "GET", "/reader-mode/../state/x.json", "", nil); w.Code == 200 {
+		t.Fatal("left the reading layer's folder")
+	}
+}

@@ -85,12 +85,32 @@ func booksUIAllowed(rel string) bool {
 
 // emptyHook answers /classroom/hook.js when the classroom server isn't there: every shared screen imports it,
 // and khoj-web answers the same way on the computer.
-func emptyHook(w http.ResponseWriter) {
+func emptyHook(w http.ResponseWriter) { emptyModule(w, "the classroom server is not running") }
+
+// emptyModule answers an optional module the shared runtime imports on every screen when it is not installed.
+func emptyModule(w http.ResponseWriter, why string) {
 	h := w.Header()
 	h.Set("Content-Type", "text/javascript; charset=utf-8")
 	h.Set("Cache-Control", "no-cache")
 	h.Set("Content-Security-Policy", csp)
-	_, _ = io.WriteString(w, "// the classroom server is not running\nexport {};\n")
+	_, _ = io.WriteString(w, "// "+why+"\nexport {};\n")
+}
+
+// readerDir is the reading layer's folder: reader-mode/ beside the design system's shared/ ("" without one).
+func readerDir(shared string) string {
+	if shared == "" {
+		return ""
+	}
+	return filepath.Join(filepath.Dir(filepath.Clean(shared)), "reader-mode")
+}
+
+// exists reports whether dir/rel is a regular file.
+func exists(dir, rel string) bool {
+	if dir == "" {
+		return false
+	}
+	st, err := os.Stat(filepath.Join(dir, filepath.FromSlash(rel)))
+	return err == nil && st.Mode().IsRegular()
 }
 
 // Book data phones may load. The search model and transformers.js stay on the computer: phones search by words,
@@ -360,6 +380,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/classroom/", http.StatusMovedPermanently)
 	case p == "/classroom/hook.js":
 		emptyHook(w)
+	case strings.HasPrefix(p, "/reader-mode/"):
+		// The reading layer (contrast and text size on every shared screen), installed beside the design system
+		// as khoj-web serves it; without it, theme.js is an empty module so the phone pages load cleanly.
+		dir, rel := readerDir(s.cfg.SharedDir), strings.TrimPrefix(p, "/reader-mode/")
+		if rel == "theme.js" && !exists(dir, rel) {
+			emptyModule(w, "the reading layer is not installed")
+			return
+		}
+		s.file(w, r, dir, rel, "no-cache")
 	case p == "/tutor/v1/status":
 		s.tutor.ServeHTTP(w, r)
 	case p == "/favicon.ico":

@@ -363,3 +363,36 @@ func TestHubTimeProxy(t *testing.T) {
 		t.Errorf("GET /v1/status: %d, want 403 (the teacher view is never reachable)", w.Code)
 	}
 }
+
+// Every shared screen imports /classroom/hook.js and /reader-mode/theme.js: empty modules when they are not
+// installed, and the reading layer's own files from beside the design system when it is.
+func TestOptionalModules(t *testing.T) {
+	f := setup(t)
+	get := func(p string) *httptest.ResponseRecorder { return f.do("GET", "khoj.lan", p, "", "10.42.0.70") }
+	for _, p := range []string{"/classroom/hook.js", "/reader-mode/theme.js"} {
+		if w := get(p); w.Code != 200 || !strings.HasPrefix(w.Header().Get("Content-Type"), "text/javascript") ||
+			!strings.Contains(w.Body.String(), "export {}") {
+			t.Fatalf("%s = %d %q", p, w.Code, w.Body.String())
+		}
+	}
+	if w := get("/reader-mode/reader-mode.js"); w.Code != 404 {
+		t.Fatalf("other reading-layer files without it = %d, want 404", w.Code)
+	}
+	rm := filepath.Join(filepath.Dir(f.srv.cfg.SharedDir), "reader-mode")
+	if err := os.MkdirAll(filepath.Join(rm, "theme"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.WriteFile(filepath.Join(rm, "theme.js"), []byte("export const on = 1;\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(rm, "theme", "a.css"), []byte("body{}"), 0o644)
+	if w := get("/reader-mode/theme.js"); w.Code != 200 || !strings.Contains(w.Body.String(), "on = 1") {
+		t.Fatalf("installed reading layer = %d %q", w.Code, w.Body.String())
+	}
+	if w := get("/reader-mode/theme/a.css"); w.Code != 200 {
+		t.Fatalf("reading layer's styles = %d", w.Code)
+	}
+	for _, p := range []string{"/reader-mode/../shared/khoj-os.css", "/reader-mode/%2e%2e/phone/index.html"} {
+		if w := get(p); w.Code == 200 {
+			t.Fatalf("%s left the reading layer's folder", p)
+		}
+	}
+}
