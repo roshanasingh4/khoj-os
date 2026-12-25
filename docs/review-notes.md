@@ -59,6 +59,9 @@ the time-over screen waiting for `now_allowed` (setup UI); `time_left_minutes` (
 - **Font cache rebuilt on every boot.** `scripts/ostree-prepare-tree.sh` empties `/var`, which removes
   `/var/cache/fontconfig`. The first browser start on each boot rescans all of `fonts-noto-core`, seconds on an old HDD.
   Run `fc-cache` at build time into a cache directory under `/usr` with a `<cachedir>` entry in the fontconfig config.
+  fontconfig checks each font folder's mtime against its cache, and OSTree checks files out with mtime 0, so set the font
+  folders' mtimes to 0 (`find /usr/share/fonts -type d -exec touch -h -d @0 {} +`) before `fc-cache -s`, as Flatpak
+  runtimes do. Check it in the boot report (no `fc-cache`/font scan time in `systemd-analyze` or the browser start).
 - **`fonts-noto-core` is large** (`recipes/rootfs.yaml:49`): it brings every script. Latin and Devanagari Noto families are
   enough for English, Hindi and Hinglish, and cut image size and font-scan time.
 - **Always-on app servers.** `apps/wiki/systemd/khoj-wiki.service:50` and `apps/coding/systemd/khoj-coding.service:46` start
@@ -80,8 +83,6 @@ the time-over screen waiting for `now_allowed` (setup UI); `time_left_minutes` (
 - **Tutor polls policyd every 5 s for ever** (`tutor/internal/tutor/server.go:81`), even with no model loaded. Poll only
   while a model is loaded or a request is running.
 - **Tutor ships both models** (`tutor/install-into-rootfs.sh`): about 1.5 GB, though 4 GB PCs never use the 1.7B model.
-- `policyd/internal/enforce/enforce.go:261`: `SessionActive` forks `systemctl is-active` every 15 s, all day. Read
-  `ActiveState` over D-Bus instead.
 - `policyd/internal/pin/pin.go:27`: 600,000 PBKDF2-SHA256 iterations is roughly 0.5 to 1.5 s per check on an old
   Celeron, and checks are serialised. Measure on the boot-test VM and note it in the README.
 
@@ -91,7 +92,8 @@ the time-over screen waiting for `now_allowed` (setup UI); `time_left_minutes` (
   rebuilds llama.cpp, and `actions/cache` saves only on success, so a failed test throws away a 20-minute build. Split it
   into a build cache (llama.cpp tag + `build-llama.sh`) and per-model caches, save with `cache/save` and `if: always()`
   right after the prebuild, and add ccache. The AVX2, baseline and 1.7B runs could be a matrix.
-- `.github/workflows/build.yml` and `integration.yml` re-run `tutor/ci-prebuild.sh` with no cache: two llama.cpp builds
-  and a 1.5 GB download per image build. Restore the same caches as `tutor.yml`.
+- `.github/workflows/integration.yml` re-runs `tutor/ci-prebuild.sh` in its prebuild matrix with only `.work`/`zim`
+  cached: two llama.cpp builds and a 1.5 GB download per run. `build.yml` now restores `tutor.yml`'s cache (same paths,
+  `restore-keys: tutor-<hash>`); do the same in the integration prebuild job for `matrix.dir == 'tutor'`.
 - `.github/workflows/integration.yml`: runs on a 30-minute cron even when `main` has not changed. Skip when the last
   successful run was for the same commit.
