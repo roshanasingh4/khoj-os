@@ -24,6 +24,13 @@ chroot "$DEP" grub-install --target=x86_64-efi --efi-directory=/boot/efi --boot-
 chroot "$DEP" grub-install --target=i386-pc --boot-directory=/boot "$IMAGE"
 # grub.cfg from the Boot Loader Spec entries OSTree wrote (paths in them are relative to /boot on the root partition).
 CFG="$M/boot/grub/grub.cfg"
+THEME_CFG="$DEP/usr/share/khoj-os/branding/grub-theme.cfg"
+if [ -f "$THEME_CFG" ] && [ -f "$DEP/usr/share/grub/themes/khoj/theme.txt" ]; then
+  # GRUB reads the theme from /boot, which is not in the OSTree deployment.
+  mkdir -p "$M/boot/grub/themes"
+  rm -rf "$M/boot/grub/themes/khoj"
+  cp -R "$DEP/usr/share/grub/themes/khoj" "$M/boot/grub/themes/khoj"
+fi
 {
   echo 'insmod part_gpt'
   echo 'insmod ext2'
@@ -37,7 +44,15 @@ CFG="$M/boot/grub/grub.cfg"
   echo 'set superusers="khoj"'
   echo 'serial --unit=0 --speed=115200'
   echo 'terminal_input console serial'
-  echo 'terminal_output console serial'
+  # The Khoj GRUB look (branding/grub/grub-theme.cfg, docs/contracts.md "Branding and boot"), when branding/ is in the
+  # image: its lines except its own terminal_output and timeouts, which stay ours (gfxterm and the serial console for the
+  # boot test; the hidden menu below). Built-in commands of Debian's signed GRUB only (secureboot/README.md).
+  if [ -f "$THEME_CFG" ] && [ -f "$DEP/usr/share/grub/themes/khoj/theme.txt" ]; then
+    grep -Ev '^[[:space:]]*(#|$|terminal_output|set timeout)' "$THEME_CFG"
+    echo 'terminal_output gfxterm serial'
+  else
+    echo 'terminal_output console serial'
+  fi
   # Hidden menu: boot at once, unless Shift is held.
   echo 'set timeout_style=hidden'
   echo 'set timeout=0'
