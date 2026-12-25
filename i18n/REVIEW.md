@@ -26,6 +26,10 @@ agreement a reader will notice; **P3** word choice and tone.
 - [ ] **P2** `tutor.companion_phrases`: after U7, no phrase that also names a school essay topic ("my friend").
 - [ ] **P2** Books, home and the shell: any count shown with 1 (`books.ready`, `get.imported`): singular forms once
       the source has plural messages (round 3, S4).
+- [ ] **P1** `safety/www/i18n/<l>.json`: read the whole safety flow (warning, blocked, "Is this site real?",
+      help, the uncomfortable button) as a child would. Calm, never scolding; "not your fault" kept; numbers exact.
+- [ ] **P1** safety `h.1098.when` (Childline): must say "hurting", not only "bothering" (F1); `h.14416.when` must
+      say sad or low, not tired or bored (F2, F3).
 
 ## Marathi (mr)
 
