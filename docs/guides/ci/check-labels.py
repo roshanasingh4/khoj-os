@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# Every [[button]] in the guides should be a string some screen really shows (catalogs and string tables of the
-# dashboard, setup, shell, books, installer, profiles, safety, hub, classroom, beta and the apps). A label that no
+# Every [[button]] in the guides should be a string some screen really shows: every component's i18n catalogs, plus
+# the dashboard templates and the web code's string tables. A label that no
 # screen has any more is a warning: the screen's words changed, so requote the guide. Run from the repo root.
 import glob
 import os
@@ -8,6 +8,8 @@ import re
 import sys
 
 SOURCES = [
+    # Every component's catalogs (safety/www/i18n, hub/www/teacher/i18n, core-apps/settings/i18n, ...), not only code.
+    '**/i18n/*.json', '**/i18n/*.po',
     'dashboard/i18n/*.json', 'dashboard/internal/web/templates/*.html', 'web/www/**/*.js', 'web/www/**/i18n/*.json',
     'web/www/**/*.html', 'installer/**/*.js', 'installer/**/*.json', 'profiles/www/**/*.json', 'safety/www/**/*.js',
     'apps/**/i18n/*.json', 'apps/**/www/**/*.js', 'classroom/www/**/*.js', 'classroom/www/**/*.json',
@@ -16,7 +18,7 @@ SOURCES = [
 values = set()
 for pat in SOURCES:
     for f in glob.glob(pat, recursive=True):
-        if not os.path.isfile(f):
+        if not os.path.isfile(f) or 'node_modules' in f or '/testdata/' in f:
             continue
         text = open(f, encoding='utf-8', errors='ignore').read()
         for m in re.findall(r'"((?:[^"\\\n]|\\.)*)"|\'((?:[^\'\\\n]|\\.)*)\'|>([^<>{}\n]+)<', text):
