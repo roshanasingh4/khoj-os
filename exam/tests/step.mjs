@@ -4,11 +4,12 @@
 //
 // It opens the exam page (http://127.0.0.1:8760/) in Chromium with a profile that survives between steps (and
 // between power cuts), does the action, saves a screenshot OUT/<name>.png, prints one JSON line and exits.
+import os from 'node:os';
 import { chromium } from 'playwright';
 
 const [out, action, ...args] = process.argv.slice(2);
 const PAGE = 'http://127.0.0.1:8760/';
-const ctx = await chromium.launchPersistentContext('/home/pwuser/exam-profile', {
+const ctx = await chromium.launchPersistentContext(`${os.homedir()}/exam-profile`, {
   viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1, locale: 'en-IN', timezoneId: 'Asia/Kolkata',
 });
 const page = ctx.pages()[0] || await ctx.newPage();

@@ -46,7 +46,7 @@ function docker(...args) {
 }
 const dockerOK = (...args) => spawnSync('docker', args, { encoding: 'utf8' });
 const sh = (pc, cmd) => dockerOK('exec', pc, 'sh', '-c', cmd);
-const student = (pc, ...args) => dockerOK('exec', '-u', 'pwuser', '-e', 'HOME=/home/pwuser', pc, ...args);
+const student = (pc, ...args) => dockerOK('exec', '-u', 'pwuser', pc, ...args);
 
 // A student action in the browser on one lab PC.
 function step(pc, ...args) {
@@ -401,7 +401,7 @@ async function reports(a, b) {
   check('school API creates a scheduled exam', made.status === 201, await made.text());
   const ssum = await (await sch(`/api/exam/v1/admin/exams/${a}/summary`)).json();
   check('school API summary has class figures only', ssum.students === 3 && ssum.submitted === 3 && Object.values(ssum.bands).reduce((x, y) => x + y, 0) === 3 && !JSON.stringify(ssum).includes('1001'), ssum);
-  check('dashboard summary: read-only, no names or roll numbers', Array.isArray(sum.exams) && !JSON.stringify(sum).includes('1001') && !JSON.stringify(sum).includes('Anjali'), sum);
+  check('dashboard summary: read-only, no names or roll numbers', Array.isArray(sum.exams) && !JSON.stringify(sum).includes('1001') && !JSON.stringify(sum).includes('Student One'), sum);
 }
 
 // ---------- Run ----------

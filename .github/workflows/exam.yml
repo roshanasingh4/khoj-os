@@ -122,7 +122,12 @@ jobs:
           chmod +x exam/bin/khoj-exam
           node exam/tests/e2e.mjs 2>&1 | tee "$RUNNER_TEMP/e2e.log"
           status=${PIPESTATUS[0]}
-          { echo '### Exam mode end-to-end'; echo '```'; grep -E '^(PASS|FAIL)|passed,' "$RUNNER_TEMP/e2e.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo '### Exam mode end-to-end'
+            echo '```'
+            grep -E '^(PASS|FAIL)|passed,' "$RUNNER_TEMP/e2e.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()

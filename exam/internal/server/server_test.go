@@ -154,7 +154,7 @@ func setupExam(r *rig, prof model.Profile) string {
 	if !strings.Contains(w.Body.String(), `"added":3`) {
 		r.t.Fatalf("import: %s", w.Body.String())
 	}
-	r.do("POST", "/api/v1/seatplans/lab/import?name=Lab", "seat,row,col,device,roll,name,extra_minutes\nA1,1,1,lab-01,1001,Asha,0\nA2,1,2,lab-02,1002,Ravi,10\n", 200)
+	r.do("POST", "/api/v1/seatplans/lab/import?name=Lab", "seat,row,col,device,roll,name,extra_minutes\nA1,1,1,lab-01,1001,Student One,0\nA2,1,2,lab-02,1002,Student Two,10\n", 200)
 	r.do("PUT", "/api/v1/papers/p1", map[string]any{"title": map[string]string{"en": "Unit test"}, "profile_id": prof.ID, "question_ids": []string{"q1", "q2", "q3"}}, 200)
 	w = r.do("POST", "/api/v1/exams", map[string]any{"id": "e1", "paper_id": "p1", "seat_plan_id": "lab"}, 200)
 	return "e1"
