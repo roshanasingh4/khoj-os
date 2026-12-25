@@ -11,7 +11,6 @@ dashboard/i18n	dashboard/internal/web/messages.go:messages dashboard/internal/we
 classroom/www/i18n	classroom/www/hook.js:addStrings classroom/www/pc.js:addStrings classroom/www/join/join.js:addStrings classroom/www/quiz/quiz.js:addStrings classroom/www/lib/seats.js:addStrings classroom/www/print/print.js:addStrings classroom/www/remote/remote.js:addStrings classroom/www/display/display.js:addStrings
 release/about/i18n	release/about/about.js:addStrings
 safety/www/i18n	safety/www/safety.js:addStrings
-profiles/www/i18n	profiles/www/p/common.js:addStrings profiles/www/p/resume.js:H
 installer/www/i18n	installer/www/installer.js:addStrings
 apps/reader-mode/www/i18n	apps/reader-mode/www/lib/i18n.js
 apps/welcome-tour/www/i18n	apps/welcome-tour/www/lib/strings.js apps/welcome-tour/www/tour.js:addStrings

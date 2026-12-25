@@ -1,7 +1,9 @@
 // The profile picker: the kiosk shows it between sessions. Pick a profile, type its PIN if it has one, and the
 // computer opens as that profile.
 import { t, esc, onLang, applyI18n } from '/shared/khoj-os.js';
-import { call, avatar, displayName, statusLine, hm } from '/p/common.js';
+import { ready, call, avatar, displayName, statusLine, hm } from '/p/common.js';
+
+await ready; // the strings (i18n catalogs)
 
 const $ = (s, r = document) => r.querySelector(s);
 let data = null;

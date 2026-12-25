@@ -1,63 +1,72 @@
-// Learn letters: Hindi vowels and consonants, English letters and numbers, each with a word and (if the computer
-// has an offline voice) its sound. Works with no internet.
+// Learn letters: the vowels, consonants and numbers of the eight Khoj languages (English: letters and numbers), each
+// with a word and, when this computer can read the language aloud (khoj-tts: Piper, or eSpeak NG), its sound.
+// Works with no internet.
 import { esc, onLang, t } from '/shared/khoj-os.js';
-import { speak, hasVoice } from '/p/common.js';
+import { LANGUAGES } from '/shared/i18n/i18n.js';
+import { ready, speak, hasVoice, uiLang } from '/p/common.js';
 import { wirePage } from '/p/page.js';
+import { LETTERS } from '/p/letters-data.js';
+
+await ready; // the strings (i18n catalogs)
 
 wirePage();
 const $ = (s) => document.querySelector(s);
+const KEY = 'khoj.parent.letters';
+const SET_KEYS = { vowels: 'lt.vowels', consonants: 'lt.consonants', letters: 'lt.letters', numbers: 'lt.numbers' };
 
-// [letter, word, how it sounds in Latin letters]
-const SETS = {
-  'lt.hindi': ['hi', [['अ', 'अनार', 'anaar'], ['आ', 'आम', 'aam'], ['इ', 'इमली', 'imli'], ['ई', 'ईख', 'eekh'], ['उ', 'उल्लू', 'ullu'],
-    ['ऊ', 'ऊन', 'oon'], ['ऋ', 'ऋषि', 'rishi'], ['ए', 'एड़ी', 'edi'], ['ऐ', 'ऐनक', 'ainak'], ['ओ', 'ओखली', 'okhli'], ['औ', 'औरत', 'aurat'],
-    ['अं', 'अंगूर', 'angoor']]],
-  'lt.hindiC': ['hi', [['क', 'कमल', 'kamal'], ['ख', 'खरगोश', 'khargosh'], ['ग', 'गमला', 'gamla'], ['घ', 'घर', 'ghar'], ['च', 'चम्मच', 'chammach'],
-    ['छ', 'छतरी', 'chhatri'], ['ज', 'जहाज़', 'jahaaz'], ['झ', 'झंडा', 'jhanda'], ['ट', 'टमाटर', 'tamatar'], ['ठ', 'ठठेरा', 'thathera'],
-    ['ड', 'डमरू', 'damroo'], ['ढ', 'ढोल', 'dhol'], ['ण', 'बाण', 'baan'], ['त', 'तरबूज़', 'tarbooz'], ['थ', 'थाली', 'thaali'], ['द', 'दवात', 'davaat'],
-    ['ध', 'धनुष', 'dhanush'], ['न', 'नल', 'nal'], ['प', 'पतंग', 'patang'], ['फ', 'फल', 'phal'], ['ब', 'बतख', 'batakh'], ['भ', 'भालू', 'bhaalu'],
-    ['म', 'मछली', 'machhli'], ['य', 'यान', 'yaan'], ['र', 'रथ', 'rath'], ['ल', 'लट्टू', 'lattu'], ['व', 'वन', 'van'], ['श', 'शलगम', 'shalgam'],
-    ['ष', 'षट्कोण', 'shatkon'], ['स', 'सेब', 'seb'], ['ह', 'हाथी', 'haathi'], ['क्ष', 'क्षत्रिय', 'kshatriya'], ['त्र', 'त्रिशूल', 'trishool'], ['ज्ञ', 'ज्ञानी', 'gyaani']]],
-  'lt.english': ['en', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((c, i) => [c, ['Apple', 'Ball', 'Cat', 'Dog', 'Egg', 'Fish', 'Goat', 'Hat',
-    'Ink', 'Jug', 'Kite', 'Lamp', 'Mango', 'Nest', 'Orange', 'Pen', 'Queen', 'Rose', 'Sun', 'Tree', 'Umbrella', 'Van', 'Water', 'X-ray', 'Yak', 'Zebra'][i], ''])],
-  'lt.numbers': ['hi', [['१', 'एक', '1 one'], ['२', 'दो', '2 two'], ['३', 'तीन', '3 three'], ['४', 'चार', '4 four'], ['५', 'पाँच', '5 five'],
-    ['६', 'छह', '6 six'], ['७', 'सात', '7 seven'], ['८', 'आठ', '8 eight'], ['९', 'नौ', '9 nine'], ['१०', 'दस', '10 ten']]],
-};
-let set = 'lt.hindi';
-let cur = SETS[set][1][0];
+let lang = localStorage.getItem(KEY);
+if (!LETTERS[lang]) lang = LETTERS[uiLang()] && uiLang() !== 'en' ? uiLang() : 'hi';
+let set = Object.keys(LETTERS[lang])[0];
+let cur = LETTERS[lang][set][0];
 
-function show(item, lang) {
+function show(item) {
   cur = item;
+  for (const id of ['glyph', 'word']) $('#' + id).lang = lang;
   $('#glyph').textContent = item[0];
-  $('#glyph').lang = lang;
   $('#word').textContent = item[1];
-  $('#word').lang = lang;
   $('#hint').textContent = item[2];
-  document.querySelectorAll('#grid button').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === item[0])));
+  $('#hint').hidden = !item[2];
+  document.querySelectorAll('#grid button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.i === String(LETTERS[lang][set].indexOf(item)))));
 }
 
-function render() {
-  $('#sets').innerHTML = Object.keys(SETS).map(k => `<button type="button" role="radio" aria-checked="${k === set}" data-set="${k}">${esc(t(k))}</button>`).join('');
-  const [lang, items] = SETS[set];
+async function render() {
+  $('#langs').innerHTML = LANGUAGES.filter(l => LETTERS[l.code]).map(l =>
+    `<button type="button" role="radio" class="k-chip" lang="${l.code}" aria-checked="${l.code === lang}" data-lang="${l.code}" data-testid="lt-${l.code}">${esc(l.name)}</button>`).join('');
+  $('#sets').innerHTML = Object.keys(LETTERS[lang]).map(k =>
+    `<button type="button" role="radio" aria-checked="${k === set}" data-set="${k}">${esc(t(SET_KEYS[k]))}</button>`).join('');
+  const items = LETTERS[lang][set];
   $('#grid').innerHTML = items.map((it, i) => `<button type="button" lang="${lang}" data-i="${i}" aria-pressed="false">${esc(it[0])}</button>`).join('');
-  show(items.includes(cur) ? cur : items[0], lang);
+  show(items.includes(cur) ? cur : items[0]);
+  const want = lang;
+  const ok = await hasVoice(lang);
+  if (want === lang) $('#listen').hidden = !ok;
 }
 
+const say = (item) => speak(`${item[0]}. ${item[1]}`, lang);
+
+$('#langs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-lang]');
+  if (!b || b.dataset.lang === lang) return;
+  lang = b.dataset.lang;
+  localStorage.setItem(KEY, lang);
+  set = Object.keys(LETTERS[lang])[0];
+  cur = LETTERS[lang][set][0];
+  render();
+});
 $('#sets').addEventListener('click', (e) => {
   const b = e.target.closest('[data-set]');
   if (!b) return;
   set = b.dataset.set;
-  cur = SETS[set][1][0];
+  cur = LETTERS[lang][set][0];
   render();
 });
 $('#grid').addEventListener('click', (e) => {
   const b = e.target.closest('[data-i]');
   if (!b) return;
-  const [lang, items] = SETS[set];
-  show(items[+b.dataset.i], lang);
-  speak(`${items[+b.dataset.i][0]}. ${items[+b.dataset.i][1]}`, lang);
+  const item = LETTERS[lang][set][+b.dataset.i];
+  show(item);
+  say(item);
 });
-$('#listen').addEventListener('click', () => speak(`${cur[0]}. ${cur[1]}`, SETS[set][0]));
-Promise.all([hasVoice('hi'), hasVoice('en')]).then(([h, e]) => { $('#listen').hidden = !(h || e); });
+$('#listen').addEventListener('click', () => say(cur));
 onLang(render);
 render();

@@ -53,7 +53,7 @@
   "pc.schemes": "Government schemes",
   "pc.schemes.body": "Official portals for schemes, documents and jobs.",
   "pc.letters": "Learn letters",
-  "pc.letters.body": "Hindi and English letters and numbers, with sound.",
+  "pc.letters.body8": "Letters and numbers in eight languages, with sound.",
   "pc.resume": "Make a resume",
   "pc.resume.body": "Fill in your details and print a neat resume.",
   "pc.books": "Children's books",
@@ -76,9 +76,11 @@
   "sc.home": "Housing and food",
   "lt.title": "Learn letters",
   "lt.lede": "Tap a letter to see a word and hear it.",
-  "lt.hindi": "Hindi vowels",
-  "lt.hindiC": "Hindi consonants",
-  "lt.english": "English letters",
+  "lt.lang": "Language",
+  "lt.set": "Which letters",
+  "lt.vowels": "Vowels",
+  "lt.consonants": "Consonants",
+  "lt.letters": "Letters",
   "lt.numbers": "Numbers",
   "lt.more": "More learning: ULLAS, the government adult literacy programme",
   "lt.listen": "Listen",
@@ -202,5 +204,10 @@
   "edu": "Education",
   "langs": "Languages",
   "phone": "Phone",
-  "email": "Email"
+  "email": "Email",
+  "@notes": {
+    "lt.lang": "Learn letters: label of the row of language buttons (each button shows a language name in its own script).",
+    "lt.set": "Learn letters: label of the Vowels / Consonants / Numbers buttons.",
+    "pc.letters.body8": "Parent corner tile under \"Learn letters\". The eight Khoj languages."
+  }
 }

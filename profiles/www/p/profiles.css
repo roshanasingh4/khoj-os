@@ -305,3 +305,12 @@ html.kp-dark, html.kp-dark body { background: var(--kp-night); color: var(--kp-n
 /* Pages a child or a new reader taps (picker, PIN pad, Parent corner, switch): every control is at least 44 px.
    The shared kit's controls are desktop-sized (36 px), so these pages make them bigger. The guardian's manager keeps them. */
 .kp-touch :is(main, .kp-pad) :is(.k-btn, .k-input, .k-chip, .k-seg button) { min-height: 44px; }
+
+/* Learn letters: one chip per language, each named in its own script. */
+.kp-lt-langs { display: flex; flex-wrap: wrap; gap: var(--k-s2); margin-bottom: var(--k-s4); }
+.kp-lt-langs .k-chip[aria-checked="true"] { background: var(--k-primary); color: var(--k-on-primary); border-color: var(--k-primary); }
+:lang(bn) { font-family: "Noto Sans Bengali", var(--k-font); }
+:lang(ta) { font-family: "Noto Sans Tamil", var(--k-font); }
+:lang(te) { font-family: "Noto Sans Telugu", var(--k-font); }
+:lang(gu) { font-family: "Noto Sans Gujarati", var(--k-font); }
+:lang(kn) { font-family: "Noto Sans Kannada", var(--k-font); }

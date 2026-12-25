@@ -1,7 +1,9 @@
 // Parent corner home: big tiles with read-aloud, a SafeSearch web search, and the children's time today.
 import { t, esc, onLang, formatDuration } from '/shared/khoj-os.js';
-import { call, avatar, displayName } from '/p/common.js';
+import { ready, call, avatar, displayName } from '/p/common.js';
 import { wirePage } from '/p/page.js';
+
+await ready; // the strings (i18n catalogs)
 
 wirePage();
 const $ = (s) => document.querySelector(s);

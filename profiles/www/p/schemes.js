@@ -1,6 +1,9 @@
 // Government schemes: links to official government portals only (gov.in / nic.in), grouped by need.
 import { esc, getLang, onLang, t } from '/shared/khoj-os.js';
 import { wirePage } from '/p/page.js';
+import { ready } from '/p/common.js';
+
+await ready; // the strings (i18n catalogs)
 
 wirePage();
 

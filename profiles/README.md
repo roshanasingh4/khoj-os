@@ -15,7 +15,7 @@ The API and the policy fields are in [docs/contracts.md](../docs/contracts.md) (
 | Sessions | The desktop (`khoj-desktop.service`) or the kiosk (`khoj-kiosk.service`) runs as the chosen profile's user. Between sessions the kiosk runs the picker as `khoj-greeter`, a user with no profile data. |
 | Per-profile rules | Daily limit, run hours and allowed apps per child. A rule left unset follows the device policy. When a child's time or hours are over, the session ends and the picker comes back, saying why. |
 | Fair turns (rota) | The guardian splits an evening window equally between children, in 5-minute steps. The order turns by one each day, so no child always goes first or last. With "strict" on, only the child whose turn it is can start. |
-| Parent corner | PIN-gated: its own PIN, or the guardian PIN. A voice-and-icon home in Hindi and English: web search (SafeSearch), government schemes (official portals only, checked in CI), learning letters, a resume maker, and the children's books. Its time is never counted against the children. |
+| Parent corner | PIN-gated: its own PIN, or the guardian PIN. A voice-and-icon home in Hindi and English: web search (SafeSearch), government schemes (official portals only, checked in CI), learning letters in all eight Khoj languages (read aloud with khoj-tts: Piper or eSpeak NG), a resume maker, and the children's books. Its time is never counted against the children. |
 | Guardian | `/manage/` (guardian PIN): add, change and remove profiles, give 30 more minutes, set fair turns. |
 | Apps | Apps a child may not use are blocked for that child's user with nftables (`inet khoj_profiles`, `meta skuid`), on their local ports (tutor 8733, wiki 8734, coding 8735). |
 

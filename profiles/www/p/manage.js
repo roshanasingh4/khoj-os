@@ -1,8 +1,10 @@
 // The guardian's profile manager: add, change and remove profiles, give extra time, and set fair turns.
 // Every change sends the guardian PIN, which khoj-profiles checks with khoj-policyd.
 import { t, esc, confirm, onLang, applyI18n, formatDuration } from '/shared/khoj-os.js';
-import { call, avatar, displayName, DAYS, APPS, hm } from '/p/common.js';
+import { ready, call, avatar, displayName, DAYS, APPS, hm } from '/p/common.js';
 import { wirePage } from '/p/page.js';
+
+await ready; // the strings (i18n catalogs)
 
 wirePage();
 const $ = (s, r = document) => r.querySelector(s);

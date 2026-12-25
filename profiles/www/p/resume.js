@@ -1,15 +1,20 @@
 // Resume maker: a form and a live, printable page. What is typed stays in this profile's browser storage only.
 import { esc, t, confirm, onLang } from '/shared/khoj-os.js';
 import { wirePage } from '/p/page.js';
+import { ready, stringsFor } from '/p/common.js';
+
+await ready; // the strings (i18n catalogs)
 
 wirePage();
 const KEY = 'khoj.parent.resume';
 const form = document.getElementById('form');
 const paper = document.getElementById('paper');
-const H = {
-  en: { goal: 'Looking for', skills: 'Skills', work: 'Work experience', edu: 'Education', langs: 'Languages', phone: 'Phone', email: 'Email' },
-  hi: { goal: 'काम की तलाश', skills: 'हुनर', work: 'काम का अनुभव', edu: 'पढ़ाई', langs: 'भाषाएँ', phone: 'फ़ोन', email: 'ईमेल' },
-};
+// The resume's own headings are in the resume's language (English or Hindi), not the screen's.
+const [hEn, hHi] = await Promise.all([stringsFor('en'), stringsFor('hi')]);
+const H = {};
+for (const [l, tr] of [['en', hEn], ['hi', hHi]]) {
+  H[l] = Object.fromEntries(['goal', 'skills', 'work', 'edu', 'langs', 'phone', 'email'].map(k => [k, tr(k)]));
+}
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { saved = {}; }
 for (const el of form.elements) if (el.name && typeof saved[el.name] === 'string') el.value = saved[el.name];

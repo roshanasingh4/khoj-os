@@ -102,9 +102,19 @@ for (const lang of ['en', 'hi']) {
   await shoot(lang, vp, '11-schemes', goto('/parent/schemes.html'), { full: true });
   await shoot(lang, vp, '12-letters', async (page) => {
     await goto('/parent/letters.html')(page);
-    await page.click('[data-set="lt.hindiC"]');
+    await page.click('[data-set="consonants"]');
     await page.click('#grid [data-i="3"]');
   });
+  // Every language's letter sets: the chip switches the script, the sets and the grid (review the screenshots for tofu).
+  for (const code of ['mr', 'gu', 'bn', 'ta', 'te', 'kn', 'en']) {
+    await shoot(lang, vp, `12-letters-${code}`, async (page) => {
+      await goto('/parent/letters.html')(page);
+      await page.click(`[data-testid="lt-${code}"]`);
+      await page.click('#grid [data-i="2"]');
+      const r = await page.evaluate(() => ({ glyph: document.getElementById('glyph').textContent, sets: document.querySelectorAll('#sets [data-set]').length, n: document.querySelectorAll('#grid button').length }));
+      if (!r.glyph || r.n < 10 || r.sets < 2) problems.push(`12-letters-${code}-${lang}: ${JSON.stringify(r)}`);
+    });
+  }
   await shoot(lang, vp, '13-resume', async (page) => {
     await goto('/parent/resume.html')(page);
     await page.fill('#f-name', lang === 'hi' ? 'सुनीता देवी' : 'Sunita Devi');

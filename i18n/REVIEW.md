@@ -106,3 +106,26 @@ agreement a reader will notice; **P3** word choice and tone.
 - [ ] **P2** setup `privacy.sent2`: grammar of the "never sent" list (K3).
 - [ ] **P3** setup `link.code.hint`: "ಕೋಡ್ ರಚಿಸಿ" (not "ಕೋಡ್ ಮಾಡಿ", which reads as coding).
 - [ ] **P2** welcome tour `o.time.*`: "ವೃತ್ತ" for the progress ring, not ಉಂಗುರ (K5).
+
+## Parent corner "Learn letters" (`profiles/www/p/letters-data.js`)
+
+The letter sets are content, not catalog strings: one block per language in `LETTERS`, each item
+`[letter, example word, the word in English letters]`. They were written without a native speaker. A reviewer (ideally
+someone who teaches first letters to adults or children in that state) should check, for their language:
+the list of letters (a primer's order, nothing missing that a primer teaches, nothing it skips), that each example
+word is everyday, easy to picture, spelt as a primer spells it and fit for adults, and the English-letter spelling.
+Letters that never start a word use a word that has them (ण in बाण, ঙ in ব্যাঙ, ழ in பழம்); say if a primer uses a
+better one. The words are read aloud with khoj-tts (Piper for hi, mr, gu, en; eSpeak NG for bn, ta, te, kn), so also
+listen: a word eSpeak NG says badly may be worth swapping for one it says well.
+
+- [ ] **P3** `hi`: vowels, consonants (क्ष, त्र, ज्ञ included) and १ to १० (moved from the old page unchanged).
+- [ ] **P2** `mr`: ई ईडलिंबू, ळ बाळ, ज्ञ ज्ञान (`dnyan`), ष षटकोन, भ भोवरा; Marathi number words (दोन, पाच, सहा, नऊ, दहा).
+- [ ] **P2** `gu`: ખ ખડિયો, ઠ ઠળિયો, ભ ભમરડો, ળ વાળ, જ્ઞ જ્ઞાન (`gnaan`), ઓ ઓશીકું; ૧ to ૧૦.
+- [ ] **P2** `bn`: ঊ ঊষা, ঐ ঐরাবত, ষ ষাঁড়, য যব; ঞ, ৎ, ং, ঃ and ঁ are left out (say if a primer's first page
+      has them); ড় and য় are included. Romanised spelling follows Bengali sounds (`ojogor`, `shap`).
+- [ ] **P2** `ta`: consonants are shown with their inherent `a` (க, not க்), with ங ஞ ட ண ழ ள ற ன in words that
+      have them; ஃ is left out. Numbers are 1 to 10 in international digits, as schools teach (not ௧ to ௰): confirm.
+- [ ] **P2** `te`: ఝ ఝరి, ఢ ఢంకా, ఠ కంఠం, ళ కళ్ళు; ఱ, ఞ and ఙ are left out; ౧ to ౧౦ (or 1 to 10?).
+- [ ] **P2** `kn`: ಓ ಓಲೆ, ಢ ಢಕ್ಕೆ, ಝ ಝರಿ, ಭ ಭರಣಿ, ಟ ಟಗರು; ಙ and ಞ are left out; ೧ to ೧೦ (or 1 to 10?).
+- [ ] **P3** profiles catalogs `lt.lang`, `lt.set`, `lt.vowels`, `lt.consonants`, `lt.letters`, `pc.letters.body8`
+      in `mr` and `gu` (new keys; bn, ta, te and kn have no profiles catalog yet and show English).
