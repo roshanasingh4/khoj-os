@@ -240,11 +240,12 @@ func ParseCitations(text string, n int) []int {
 
 var sentence = regexp.MustCompile(`[^.!?।\n]*[.!?।]+[ \t]*|[^.!?।\n]+|\n`)
 
-// dropRefusalSentences removes the sentences of text that are refusals.
+// dropRefusalSentences removes the sentences of text that are refusals. A sentence that cites
+// a passage is content, never a refusal, so it always stays.
 func dropRefusalSentences(text string) string {
 	var b strings.Builder
 	for _, s := range sentence.FindAllString(text, -1) {
-		if s != "\n" && IsRefusal(s) {
+		if s != "\n" && !bracket.MatchString(s) && IsRefusal(s) {
 			continue
 		}
 		b.WriteString(s)
@@ -252,8 +253,9 @@ func dropRefusalSentences(text string) string {
 	return strings.TrimSpace(b.String())
 }
 
-// IsRefusal reports whether the model's answer is a refusal.
-// Markers match whole words, so a sentence such as "पानी नहीं मिलता" is not a refusal.
+// IsRefusal reports whether the model's answer is a refusal. Markers are whole refusal
+// templates (the wording of tutor.refusal, which the model is told to copy), matched as whole
+// words, never common phrases such as "नहीं मिला" that appear in correct answers.
 func IsRefusal(text string) bool { return containsPhrase(normalize(text), currentPhrases().refusal) }
 
 // Citation ties an answer to a passage.

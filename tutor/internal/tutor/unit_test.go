@@ -274,7 +274,7 @@ func TestCatalogs(t *testing.T) {
 	if Refusal(LangHinglish, 6) == Refusal(LangHI, 6) || !strings.Contains(Refusal(LangHinglish, 6), "nahi mila") {
 		t.Errorf("Hinglish refusal %q", Refusal(LangHinglish, 6))
 	}
-	if Refusal("ta-Latn", 6) != Refusal(LangTA, 6) || Refusal("mr-Latn", 6) != Refusal(LangHinglish, 6) {
+	if Refusal("ta-Latn", 6) != Refusal(LangTA, 6) || Refusal("bn-Latn", 6) != Refusal(LangBN, 6) || !strings.Contains(Refusal("mr-Latn", 6), "sapadle nahi") {
 		t.Error("romanised fallbacks")
 	}
 	if !strings.Contains(languageRule("ta-Latn"), "Tamil using English letters") || languageRule(LangTE) != "Write in simple Telugu, in Telugu script." ||
