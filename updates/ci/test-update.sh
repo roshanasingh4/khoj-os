@@ -169,6 +169,13 @@ if [ -n "$root" ] && sudo mount -o ro,noload "$root" "$OUT/root"; then
     if grep -q -- "$want" "$OUT/boot-log"; then echo "OK   boot-log has '$want'"; else echo "FAIL boot-log lacks '$want'"; FAILED=1; fi
   done
   sudo cat "$OUT/root/ostree/deploy/khoj/var/lib/khoj-update/last-check-result" || true
+  # 32-bit UEFI (secureboot/): once the deployment carries the ia32 chain, the ESP must have BOOTIA32.EFI too.
+  if sudo sh -c "ls '$OUT'/root/ostree/deploy/khoj/deploy/*.0/usr/lib/khoj-os/secureboot/shimia32.efi" >/dev/null 2>&1; then
+    if [ -n "$esp" ] && sudo mount -o ro "$esp" "$OUT/esp"; then
+      if [ -s "$OUT/esp/EFI/BOOT/BOOTIA32.EFI" ]; then echo "OK   EFI/BOOT/BOOTIA32.EFI"; else echo "FAIL no BOOTIA32.EFI"; FAILED=1; fi
+      sudo umount "$OUT/esp"
+    fi
+  fi
   sudo umount "$OUT/root"
 else
   echo "FAIL could not mount the root partition"; FAILED=1

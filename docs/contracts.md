@@ -2055,6 +2055,11 @@ See `updates/README.md`. What other components can rely on, and what they are as
   (`linux /boot<path> <options>`, newest first), and adds a boot-counting block between `# >>> khoj-update` and
   `# <<< khoj-update`. If `install-bootloader.sh` changes its header, nothing here needs to change; if it changes the entry
   form, change `khoj-grub-cfg` too. `install-bootloader.sh` may call `khoj-grub-cfg --boot "$M/boot"` instead of its loop.
+- **32-bit UEFI (Atom laptops), for `secureboot/` and the installer:** `updates/` needs no change. It runs
+  `install-esp.sh` after each confirmed boot, so whatever that script writes (for example `EFI/BOOT/BOOTIA32.EFI`,
+  the ia32 shim, and `grubia32.efi` from `grub-efi-ia32-signed`, next to the x64 files) is kept current on every
+  computer, with firmware variables read-only. The updates CI test checks the ESP after updating; it will also require
+  `BOOTIA32.EFI` once the deployment carries `/usr/lib/khoj-os/secureboot/shimia32.efi`.
 - **EFI system partition:** after each new version's boot is confirmed (never before: the ESP has no A/B copy, so a
   version that fails to boot must not have touched it), `khoj-update boot` runs
   `/usr/lib/khoj-os/secureboot/install-esp.sh / <ESP>` from the running tree, once per version (`khoj-update esp` by
