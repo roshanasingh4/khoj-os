@@ -249,8 +249,15 @@ func (s *System) applyDNS(ctx context.Context, on bool) error {
 	return nil
 }
 
-// SessionActive implements Enforcer.
+// SessionActive implements Enforcer. systemd keeps an invocation link in
+// /run/systemd/units for each running unit, so no process is started each
+// tick; systemctl is the fallback where that directory is missing.
 func (s *System) SessionActive(ctx context.Context) bool {
+	units := s.path("run/systemd/units")
+	if _, err := os.Stat(units); err == nil {
+		_, err := os.Lstat(filepath.Join(units, "invocation:"+KioskUnit))
+		return err == nil
+	}
 	return s.Run(ctx, "systemctl", "is-active", "--quiet", KioskUnit) == nil
 }
 

@@ -12,6 +12,8 @@ device policy below the browser. The API and policy format are in [docs/contract
   written atomically (temporary file, fsync, rename, fsync of the directory).
 - **Guardian PIN:** 4 to 64 characters, stored as a salted PBKDF2-HMAC-SHA256 hash (600,000 iterations), compared in
   constant time. After 5 wrong PINs the next try waits 30 seconds, doubling up to an hour; this survives restarts.
+  Checks run one at a time. The CI step "PIN hash time" prints how long one hash takes on the runner; an old 2-core
+  PC is slower (roughly 0.5 to 1.5 s), which is paid once per guardian action.
 
 ## Linking
 
@@ -30,8 +32,8 @@ The daemon checks the policy every 15 seconds (and at once after a change). Time
 
 | Policy | How |
 |---|---|
-| Run hours, daily limit | Outside the allowed time it writes `/run/khoj/kiosk.env` (`KHOJ_START_URL=http://127.0.0.1:8730/blocked`, read by a `khoj-kiosk.service` drop-in), locks the browser to that page with `URLBlocklist`, and runs `systemctl try-restart khoj-kiosk.service`. After 5 minutes it runs `systemctl poweroff`. Each boot gets a new 5 minutes, so a guardian can add time with the PIN (`POST /v1/extend`). Time counts only while `khoj-kiosk.service` is active and the computer is allowed. |
-| Browser | `/etc/khoj/policies/managed/khoj-os.json`: `URLBlocklist`/`URLAllowlist` for `blocked_sites`, `allowed_sites_only` and exam mode; `ForceGoogleSafeSearch`, `ForceBingSafeSearch`, `ForceYouTubeRestrict` (moderate); family DNS over HTTPS. Exam mode allows only the exam sites and turns off developer tools, downloads, private and guest windows. |
+| Run hours, daily limit | Outside the allowed time it writes `/run/khoj/kiosk.env` (`KHOJ_START_URL=http://127.0.0.1:8730/blocked`, read by a `khoj-kiosk.service` drop-in), locks the browser to that page with `URLBlocklist`, and runs `systemctl try-restart khoj-kiosk.service`. After 5 minutes it runs `systemctl poweroff`. Each boot gets a new 5 minutes, so a guardian can add time with the PIN (`POST /v1/extend`). Time counts only while `khoj-kiosk.service` is active (read from `/run/systemd/units`, no process per tick) and the computer is allowed. |
+| Browser | `/etc/khoj/policies/managed/khoj-os.json`: `URLBlocklist`/`URLAllowlist` for `blocked_sites`, `allowed_sites_only` and exam mode; `ForceGoogleSafeSearch`, `ForceBingSafeSearch`, `ForceYouTubeRestrict` (moderate); family DNS over HTTPS. Exam mode allows only the exam sites and Khoj's own pages, and turns off developer tools, downloads, private and guest windows. |
 | Install lock | `/etc/polkit-1/rules.d/49-khoj-policyd.rules` denies Flatpak and PackageKit actions (except AppStream and metadata refresh) when `install_allowed` is false, and allows them for the local active user when true. `/usr/share/polkit-1/rules.d/60-khoj-install-lock.rules` denies them if the daemon's rule is missing. |
 | Allowed apps | `GET /v1/apps/allowed?app=<id>` for the session launcher. In exam mode only `khoj-browser` may start; outside the allowed time nothing may. |
 | DNS filter | `family_filter` (default on): a systemd-resolved drop-in sending all DNS to Cloudflare for Families (1.1.1.3, as the browser's ADR 0005), and an nftables table `inet khoj_policyd` rejecting DNS (ports 53 and 853) to any other server. |

@@ -30,6 +30,8 @@ const (
 	MaxClaimTime          = 30 * time.Minute
 	MaxReportDays         = 31
 	MaxExtraMinutesPerDay = 240
+	MinExtendMinutes      = 1
+	MaxExtendMinutes      = 240
 )
 
 // Config configures a Daemon. Zero durations take the defaults.

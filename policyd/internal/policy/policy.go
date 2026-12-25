@@ -54,7 +54,7 @@ type Policy struct {
 }
 
 // DefaultApps are the apps allowed by the default policy.
-var DefaultApps = []string{"khoj-browser", "khoj-books", "khoj-tutor", "khoj-coding"}
+var DefaultApps = []string{"khoj-browser", "khoj-books", "khoj-tutor", "khoj-coding", "khoj-wiki"}
 
 // Default is the policy of a new device: any time, no daily limit, no new
 // apps, SafeSearch and the family DNS filter on.

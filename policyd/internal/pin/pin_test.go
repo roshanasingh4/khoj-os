@@ -41,10 +41,12 @@ func TestDefaultIterationsVerify(t *testing.T) {
 	if testing.Short() {
 		t.Skip("slow")
 	}
+	start := time.Now()
 	h, err := Hash("135790")
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Logf("one PBKDF2-SHA256 hash with %d iterations took %v", DefaultIterations, time.Since(start))
 	if !strings.HasPrefix(h, "pbkdf2-sha256$600000$") {
 		t.Errorf("default iterations not used: %s", h)
 	}

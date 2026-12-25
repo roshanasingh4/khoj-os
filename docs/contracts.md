@@ -129,19 +129,32 @@ exits 0 without installing it, so the image still builds. `KHOJ_STRICT=1` makes 
   `{ "onboarded": bool, "mode": "home"|"school", "language": "en"|"hi", "linked": bool, "dashboard_url": string|null, "device_id": string, "device_name": string, "policy": Policy, "now_allowed": bool, "next_change": RFC3339|null, "time_left_minutes"?: int|null }`
   (`time_left_minutes`, optional: minutes left today under `daily_limit_minutes`; null or absent when there is no limit.
   The UI shows time left and the 10, 5 and 1 minute warnings from it and from `next_change`.)
+  khoj-policyd also returns `"server_name": string|null` (the linked dashboard's name),
+  `"blocked_reason": "run_hours"|"daily_limit"|null` and `"used_minutes_today": int`. Before onboarding `now_allowed` is
+  always true. `next_change` is the next moment `now_allowed` may change.
 - `POST /v1/onboarding` with `{ "mode", "language", "device_name", "guardian_pin" }` marks the device onboarded. The PIN is
   stored only as a salted PBKDF2-SHA256 hash.
 - `POST /v1/link/start` with `{ "dashboard_url" }` returns `{ "qr_payload": string, "pairing_hint": string, "expires_at" }`.
   This is the QR flow: the parent scans the QR code on a phone, signs in to their dashboard and approves the device.
-  `GET /v1/link/status` returns `{ "state": "waiting"|"linked"|"expired"|"error" }`.
+  `GET /v1/link/status` returns `{ "state": "idle"|"waiting"|"linked"|"expired"|"error" }` (`idle`: no link and no QR flow
+  running). `pairing_hint` is the dashboard's host name, so the parent can check that the phone opened the right dashboard.
+  The device asks the dashboard every 3 seconds, for at most 30 minutes.
 - `POST /v1/link/code` with `{ "dashboard_url", "pairing_code" }` is the code flow. The code is made on the dashboard and typed
   on the device. It uses the browser's existing pairing protocol (`docs/dashboard-protocol.md` in khoj-browser).
-- `POST /v1/unlink` with `{ "guardian_pin" }` unlinks the device.
+- `POST /v1/unlink` with `{ "guardian_pin" }` unlinks the device. It works offline; the device also calls
+  `POST /api/v1/unenroll` on the dashboard (for both link flows) without waiting for it. The last policy stays. A `401` from
+  the dashboard unlinks the device the same way.
 - `PUT /v1/policy` with `{ "guardian_pin", "policy" }` sets the policy locally. This is only allowed when the device is not linked.
 - `POST /v1/pin/check` with `{ "guardian_pin" }` returns `204` if the PIN is right. The guardian screen uses it to unlock, and
   it counts towards the same wrong-PIN limit as every other write.
 - `POST /v1/extend` with `{ "guardian_pin", "minutes" }` (1 to 240; the time-over screen sends 30) allows the computer for that
-  many more minutes today, cancels a pending shutdown and returns the new `/v1/state` body.
+  many more minutes today, cancels a pending shutdown and returns the new `/v1/state` body. Extra time adds up to at most
+  240 minutes a day (`409 extend_limit`).
+- `POST /v1/pin` with `{ "guardian_pin", "new_pin" }` changes the PIN. On the admin socket `guardian_pin` is not needed, so
+  root can reset a forgotten PIN (`khoj-policyd ctl POST /v1/pin '{"new_pin":"..."}'`). PINs are 4 to 64 characters.
+- `GET /v1/apps/allowed?app=<id>` (no PIN, for the session launcher) returns
+  `{ "app": string, "allowed": bool, "reason": "not_listed"|"exam_mode"|"time_over"|null }`. In exam mode only `khoj-browser`
+  may start; outside the allowed time nothing may.
 - `GET /v1/state` also returns `"shutdown_at": RFC3339|null`: when the computer will power off during the 5-minute grace
   period, otherwise `null`. The time-over screen counts down to it.
 - Every write except onboarding needs `{ "guardian_pin" }`, or must come from the admin socket. That includes
@@ -152,6 +165,10 @@ exits 0 without installing it, so the image still builds. `KHOJ_STRICT=1` makes 
   - `404 code_invalid` for an unknown, used or expired pairing code;
   - `502 dashboard_unreachable` when the dashboard cannot be reached;
   - `409 already_onboarded`, `409 linked` (for `PUT /v1/policy` on a linked device), `409 not_linked`, `400 bad_request`.
+  - also `401 pin_required`, `409 not_onboarded`, `400 bad_policy`, `400 bad_dashboard_url`, `400 bad_pairing_code`,
+    `400 bad_minutes`, `400 bad_pin`, `502 dashboard_unsupported` (the dashboard has no such endpoint).
+- Requests must have a loopback `Host`; a browser `Origin`, if sent, must be `http://127.0.0.1:8730` (or `localhost`), and
+  writes must be `Content-Type: application/json` (`403 forbidden_host`, `403 forbidden_origin`, `415`).
 
 ### Policy (device policy, set on the dashboard or locally behind the PIN)
 
@@ -167,6 +184,18 @@ exits 0 without installing it, so the image still builds. `KHOJ_STRICT=1` makes 
   "exam_mode": false
 }
 ```
+
+Optional fields, with their defaults when missing:
+- `"allowed_sites": []`: the only sites that open when `allowed_sites_only` is true (Khoj's own pages always open).
+- `"exam_sites": []`: the sites that open in exam mode. Exam mode also keeps Khoj's own pages (home, books) open and turns off
+  developer tools, downloads, private and guest windows.
+- `"family_filter": true`: the family DNS filter (Cloudflare for Families, as the browser's ADR 0005).
+
+Rules: site patterns are `example.com` (that host only) or `*.example.com` (the host and its subdomains), lower-case ASCII
+(punycode). `run_hours` times are wall-clock times in the device's zone (Asia/Kolkata); `end` may be `24:00`, and an `end`
+at or before `start` runs past midnight into the next day. An empty `run_hours` allows any time. `daily_limit_minutes` is
+1 to 1440 or `null`; time counts only while the kiosk session runs and the computer is allowed, and starts again at local
+midnight. Unknown fields are ignored and missing fields take the defaults.
 
 `khoj-policyd` enforces the policy below the browser:
 - **Run hours and daily limit:** outside the allowed hours it shows `khoj-web` `/blocked`, and after a 5-minute grace period it
@@ -228,6 +257,11 @@ All under the existing dashboard base URL. Device requests use the device token 
   every 5 minutes and keeps working offline with the last policy it received.
 - `PUT /api/devices/{id}/policy` (guardian session) sets the policy.
 - `POST /api/devices/usage` (device) sends daily totals only (minutes per day), as in the browser's ADR 0010. Nothing else is sent.
+  Body: `{ "schema": 1, "days": [ { "date": "YYYY-MM-DD", "minutes": 0..1440 } ] }`, 1 to 31 days in the device's local time:
+  today and every day since the last successful report, at most once an hour. Each day replaces what the dashboard holds
+  for that device and date. Reply `200` or `204`; a `404` means the dashboard does not take usage, and is not an error.
+- Linking with a pairing code uses the browser protocol's `POST /api/v1/enroll` with `"platform": "linux"`; its
+  `device_token` is used for the endpoints above too.
 
 ## Privacy rules (all components)
 

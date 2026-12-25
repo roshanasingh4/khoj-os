@@ -38,6 +38,9 @@ jobs:
       - name: go test -race
         working-directory: policyd
         run: go test -race -count=1 ./...
+      - name: PIN hash time (without -race)
+        working-directory: policyd
+        run: go test -count=1 -v -run TestDefaultIterationsVerify ./internal/pin | grep -E 'took|ok|FAIL'
       - name: Build for the image (ci-prebuild.sh)
         run: |
           ./policyd/ci-prebuild.sh

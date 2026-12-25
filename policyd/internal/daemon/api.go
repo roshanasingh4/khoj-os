@@ -39,11 +39,16 @@ var allowedOrigins = map[string]bool{
 type apiError struct {
 	status int
 	code   string
+	// extra fields for the error body, such as retry_after.
+	extra map[string]any
 }
 
 func (e *apiError) Error() string { return e.code }
 
-func fail(status int, code string) *apiError { return &apiError{status, code} }
+func fail(status int, code string) *apiError { return &apiError{status: status, code: code} }
+
+// noContent is returned by handlers that answer 204.
+type noContent struct{}
 
 // Handler serves the v1 API on the loopback TCP address. Writes need the
 // guardian PIN.
@@ -76,15 +81,23 @@ func (d *Daemon) routes(admin bool) http.Handler {
 			}
 			out, err := h(w, r, admin)
 			if err != nil {
-				if after, ok := retryAfter(err); ok {
-					w.Header().Set("Retry-After", after)
-				}
 				var ae *apiError
 				if !errors.As(err, &ae) {
 					d.cfg.Log.Error("api", "path", path, "err", err)
 					ae = fail(http.StatusInternalServerError, "internal_error")
 				}
-				writeJSON(w, ae.status, map[string]string{"error": ae.code})
+				body := map[string]any{"error": ae.code}
+				for k, v := range ae.extra {
+					body[k] = v
+				}
+				if ra, ok := ae.extra["retry_after"].(int); ok {
+					w.Header().Set("Retry-After", strconv.Itoa(ra))
+				}
+				writeJSON(w, ae.status, body)
+				return
+			}
+			if _, ok := out.(noContent); ok {
+				w.WriteHeader(http.StatusNoContent)
 				return
 			}
 			writeJSON(w, http.StatusOK, out)
@@ -99,6 +112,7 @@ func (d *Daemon) routes(admin bool) http.Handler {
 	route("/v1/policy", http.MethodPut, d.putPolicy)
 	route("/v1/extend", http.MethodPost, d.postExtend)
 	route("/v1/pin", http.MethodPost, d.postPIN)
+	route("/v1/pin/check", http.MethodPost, d.postPINCheck)
 	route("/v1/apps/allowed", http.MethodGet, d.getAppAllowed)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not_found"})
@@ -164,8 +178,8 @@ type StateResponse struct {
 	NextChange       *string       `json:"next_change"`
 	BlockedReason    *string       `json:"blocked_reason"`
 	UsedMinutesToday int           `json:"used_minutes_today"`
-	MinutesLeftToday *int          `json:"minutes_left_today"`
-	PowerOffAt       *string       `json:"power_off_at"`
+	TimeLeftMinutes  *int          `json:"time_left_minutes"`
+	ShutdownAt       *string       `json:"shutdown_at"`
 }
 
 func strPtr(s string) *string {
@@ -205,10 +219,10 @@ func (d *Daemon) stateLocked() StateResponse {
 	}
 	if d.st.Onboarded && s.MinutesLeft >= 0 {
 		m := s.MinutesLeft
-		resp.MinutesLeftToday = &m
+		resp.TimeLeftMinutes = &m
 	}
 	if !s.Allowed && !d.blockedSince.IsZero() {
-		resp.PowerOffAt = timePtr(d.blockedSince.Add(d.cfg.Grace), d.cfg.Location)
+		resp.ShutdownAt = timePtr(d.blockedSince.Add(d.cfg.Grace), d.cfg.Location)
 	}
 	return resp
 }
@@ -236,7 +250,7 @@ func (d *Daemon) checkPIN(admin bool, p string) error {
 		return fail(http.StatusConflict, "not_onboarded")
 	}
 	if wait > 0 {
-		return &retryError{fail(http.StatusTooManyRequests, "pin_locked"), wait}
+		return lockedError(wait)
 	}
 	if p == "" {
 		return fail(http.StatusUnauthorized, "pin_required")
@@ -251,17 +265,23 @@ func (d *Daemon) checkPIN(admin bool, p string) error {
 		}
 		return nil
 	}
-	d.st.PINLockout.Fail(d.cfg.Now())
+	now := d.cfg.Now()
+	d.st.PINLockout.Fail(now)
 	d.saveLocked()
-	return fail(http.StatusForbidden, "pin_wrong")
+	e := fail(http.StatusForbidden, "pin_wrong")
+	e.extra = map[string]any{"attempts_left": max(0, pin.FreeTries-d.st.PINLockout.Failures)}
+	if wait := d.st.PINLockout.Wait(now); wait > 0 {
+		e.extra["retry_after"] = int((wait + time.Second - 1) / time.Second)
+	}
+	return e
 }
 
-type retryError struct {
-	*apiError
-	after time.Duration
+// lockedError is the answer while wrong PINs make the next try wait.
+func lockedError(wait time.Duration) error {
+	e := fail(http.StatusTooManyRequests, "rate_limited")
+	e.extra = map[string]any{"retry_after": int((wait + time.Second - 1) / time.Second)}
+	return e
 }
-
-func (e *retryError) Unwrap() error { return e.apiError }
 
 func validName(s string) bool {
 	n := utf8.RuneCountInString(s)
@@ -545,7 +565,7 @@ func (d *Daemon) postExtend(_ http.ResponseWriter, r *http.Request, admin bool) 
 	if err := d.checkPIN(admin, req.GuardianPIN); err != nil {
 		return nil, err
 	}
-	if req.Minutes < 1 || req.Minutes > MaxExtraMinutesPerDay {
+	if req.Minutes < MinExtendMinutes || req.Minutes > MaxExtendMinutes {
 		return nil, fail(http.StatusBadRequest, "bad_minutes")
 	}
 	now := d.cfg.Now()
@@ -603,6 +623,19 @@ func (d *Daemon) postPIN(_ http.ResponseWriter, r *http.Request, admin bool) (an
 	return d.stateLocked(), nil
 }
 
+// postPINCheck answers 204 for the right PIN; the guardian screen uses it
+// to unlock. It shares the wrong-PIN limit with every other write.
+func (d *Daemon) postPINCheck(_ http.ResponseWriter, r *http.Request, admin bool) (any, error) {
+	var req pinRequest
+	if err := decode(r, &req); err != nil {
+		return nil, err
+	}
+	if err := d.checkPIN(admin, req.GuardianPIN); err != nil {
+		return nil, err
+	}
+	return noContent{}, nil
+}
+
 // AppResponse is GET /v1/apps/allowed.
 type AppResponse struct {
 	App     string  `json:"app"`
@@ -624,11 +657,3 @@ func (d *Daemon) getAppAllowed(_ http.ResponseWriter, r *http.Request, _ bool) (
 	return AppResponse{App: app, Allowed: ok, Reason: strPtr(reason)}, nil
 }
 
-// retryAfter returns the Retry-After seconds of a pin_locked error.
-func retryAfter(err error) (string, bool) {
-	var re *retryError
-	if errors.As(err, &re) {
-		return strconv.Itoa(int(re.after/time.Second) + 1), true
-	}
-	return "", false
-}

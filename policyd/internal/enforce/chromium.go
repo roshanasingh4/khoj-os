@@ -41,7 +41,9 @@ func ChromiumPolicy(p policy.Policy, blocked bool) map[string]any {
 		out["URLAllowlist"] = []string{BlockedPage, LocalAPI}
 		lockDown(out)
 	case p.ExamMode:
-		allow := []string{BlockedPage, LocalAPI, "khoj://newtab"}
+		// Khoj's own pages (home, books) stay open; the tutor is off
+		// through the allowed apps.
+		allow := []string{LocalPages, "khoj://newtab"}
 		allow = append(allow, chromiumPatterns(p.ExamSites)...)
 		out["URLBlocklist"] = []string{"*"}
 		out["URLAllowlist"] = allow
