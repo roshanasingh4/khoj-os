@@ -9,7 +9,7 @@
   "home.afternoon": "નમસ્તે!",
   "home.evening": "શુભ સાંજ!",
   "home.device": "આ {name} છે",
-  "home.left": "આજે કમ્પ્યુટરનો {t} સમય બાકી",
+  "home.left": "આજે કમ્પ્યુટરનો સમય {t} બાકી",
   "home.ends": "કમ્પ્યુટરનો સમય {time} વાગ્યે પૂરો થશે",
   "home.limit": "રોજનો કમ્પ્યુટર સમય: {t}",
   "app.books": "પુસ્તકો",
