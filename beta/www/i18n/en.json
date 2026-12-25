@@ -160,7 +160,7 @@
   "fb.file.lede": "Choose a report file from a USB stick. Its name starts with khoj-feedback-. You will see it before it is sent.",
   "fb.file.choose": "Choose a report file",
   "fb.file.bad": "This is not a Khoj OS feedback file, or it was changed after it was saved.",
-  "fb.minutes": "{n} min",
+  "fb.minutes": "{n, plural, other {# min}}",
   "fb.hours": "{h} h {m} min",
   "fb.shot.warn": "Check the picture has no names, faces or messages. Black them out.",
   "fb.where": "Reports are kept by the Khoj OS team on GitHub, a service that stores them on computers outside India.",
