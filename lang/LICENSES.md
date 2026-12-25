@@ -98,6 +98,8 @@ less clear than Dakshina's). Dakshina also has the romanizations, which a freque
 | ONNX Runtime (Debian `python3-onnxruntime`) | trixie | MIT | Runs the voice models. |
 | NumPy (Debian `python3-numpy`) | trixie | BSD-3-Clause | |
 | eSpeak NG (Debian `espeak-ng`, `espeak-ng-data`) | trixie | GPL-3.0-or-later | khoj-tts reads a language with it when the image has no Piper voice for it (bn, kn, ta, te by default). |
+| PipeWire, pipewire-pulse, pipewire-alsa (Debian) | trixie | MIT (some parts LGPL-2.1-or-later) | The sound server in the user session; plays read-aloud to the speakers. |
+| WirePlumber (Debian) | trixie | MIT | PipeWire's session manager; applies ALSA UCM profiles. |
 | speech-dispatcher (Debian) | trixie | GPL-2.0-or-later, LGPL-2.1-or-later | Lets Orca use the same voices through the `khoj-piper` module. |
 | Fcitx5 (Debian `fcitx5`, `fcitx5-modules`) | trixie | LGPL-2.1-or-later | The input method framework. |
 | fcitx5-varnam (Debian) | trixie | GPL-3.0-or-later | Fcitx5 engine for GoVarnam. |

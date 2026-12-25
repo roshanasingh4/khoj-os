@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks GoVarnam's phonetic suggestions: each Latin word must give the expected word among the first three
 suggestions, as Fcitx5 shows them: libgovarnam's varnam_transliterate (the library fcitx5-varnam uses), with
-fcitx5-varnam 0.0.2's settings (dictionary 4, pattern dictionary 3, tokenizer 10, not strictly following the scheme)
+fcitx5-varnam's settings as Khoj OS sets them (lang/ime/fcitx5/conf/varnam.conf over fcitx5-varnam 0.0.2's defaults)
 and its list as it is, duplicates included.
 
 usage: varnam-top3.py <scheme.vst> <learnings file> <pattern=word>...
@@ -11,11 +11,25 @@ The learnings file is opened read-write by libgovarnam (it may add its WAL files
 import ctypes
 import ctypes.util
 import glob
+import os
 import sys
 
 VARNAM_SUCCESS = 0
-# c-shared.h, and the values fcitx5-varnam 0.0.2 sets (varnam_engine.cpp, varnam_config.h defaults).
-FCITX5_CONFIG = {107: 0, 104: 4, 105: 3, 106: 10}
+# c-shared.h's keys, and fcitx5-varnam 0.0.2's options for them (varnam_engine.cpp) with their defaults.
+OPTIONS = {"Strictly Follow Scheme": (107, 0), "Dictionary Suggestions Limit": (104, 4),
+           "Pattern Dictionary Suggestions Limit": (105, 3), "Tokenizer Suggestions Limit": (106, 10)}
+CONF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ime", "fcitx5", "conf", "varnam.conf")
+
+
+def fcitx5_config(path=CONF):
+    values = {key: default for key, default in OPTIONS.values()}
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            name, _, value = line.partition("=")
+            if name.strip() in OPTIONS:
+                v = value.strip()
+                values[OPTIONS[name.strip()][0]] = 1 if v == "True" else 0 if v == "False" else int(v)
+    return values
 
 
 class Suggestion(ctypes.Structure):
@@ -51,7 +65,7 @@ class Varnam:
         if self.lib.varnam_init(vst.encode(), learnings.encode(), ctypes.byref(self.handle)) != VARNAM_SUCCESS:
             err = self.lib.varnam_get_last_error(self.handle.value)
             sys.exit(f"varnam_init {vst} {learnings}: {err.decode() if err else 'failed'}")
-        for key, value in FCITX5_CONFIG.items():
+        for key, value in fcitx5_config().items():
             self.lib.varnam_config(self.handle.value, key, value)
 
     def suggestions(self, pattern):

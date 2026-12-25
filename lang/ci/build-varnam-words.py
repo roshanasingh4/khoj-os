@@ -199,7 +199,7 @@ def pattern_pairs(lang, dakshina, extra):
                         word, roman = sanitize(fields[0].strip()), fields[1].strip().lower()
                         if roman.isascii() and roman.isalpha() and is_word(word, lang):
                             pairs.add((roman, word))
-    lexicon = len(pairs)
+    lexicon, pairs = sorted(pairs), set()
     for path in extra:
         with open(path, encoding="utf-8") as f:
             for line in f:
@@ -208,8 +208,40 @@ def pattern_pairs(lang, dakshina, extra):
                     if not is_word(line[1], lang):
                         sys.exit(f"{path}: {line[1]} is not a {lang} word")
                     pairs.add((line[0].lower(), line[1]))
-    print(f"{lang}: {lexicon} pattern pairs from the Dakshina lexicons, {len(pairs) - lexicon} from {extra or 'no file'}")
-    return sorted(pairs)
+    print(f"{lang}: {len(lexicon)} pattern pairs from the Dakshina lexicons, {len(pairs)} from {extra or 'no file'}")
+    return lexicon, sorted(pairs)
+
+
+# Pruning, in worker processes (spawned, not forked: libgovarnam is a Go library). A lexicon pair is kept only if the
+# dictionary does not already give its word among the first three suggestions: GoVarnam lists the longest patterns
+# first, so every pattern that is not needed crowds out shorter ones (with a pattern for "schools", "school" is
+# pushed down).
+_worker = None
+
+
+def _worker_init(vst, db):
+    global _worker
+    sys.path.insert(0, os.path.dirname(TOP3))
+    top3 = __import__("varnam-top3")
+    copy = os.path.join(tempfile.mkdtemp(), os.path.basename(db))
+    shutil.copy(db, copy)
+    _worker = top3.Varnam(vst, copy)
+
+
+def _needed(chunk):
+    return [(p, w) for p, w in chunk if w not in _worker.suggestions(p)[:3]]
+
+
+def prune(vst, db, pairs, lang):
+    import multiprocessing
+    start = time.monotonic()
+    chunks = [pairs[i:i + 500] for i in range(0, len(pairs), 500)]
+    ctx = multiprocessing.get_context("spawn")
+    with ctx.Pool(os.cpu_count() or 2, initializer=_worker_init, initargs=(vst, db)) as pool:
+        needed = [pair for part in pool.imap(_needed, chunks) for pair in part]
+    print(f"{lang}: {len(needed)} of {len(pairs)} lexicon pairs needed (the others the dictionary already finds), "
+          f"{time.monotonic() - start:.0f} s")
+    return needed
 
 
 def build(a):
@@ -219,7 +251,7 @@ def build(a):
     report = os.path.join(work, "report.txt")
     n = frequency_report(a.lang, os.path.join(a.dakshina, a.lang, wiki_name(a.lang)), a.max_words, a.min_count,
                          report)
-    pairs = pattern_pairs(a.lang, a.dakshina, a.patterns)
+    lexicon, hand = pattern_pairs(a.lang, a.dakshina, a.patterns)
     db = os.path.join(work, os.path.basename(a.out))
 
     # The database is created and the report learned by libgovarnam itself (its schema, migrations, weights).
@@ -233,12 +265,17 @@ def build(a):
         sys.exit(f"{a.lang}: varnam_learn_from_file failed: {err.decode() if err else '?'}")
     v.close()
 
-    # Pattern pairs in one transaction, as varnam_train would add them (a new word gets the learnt minimum weight).
+    # The pairs' words first (a word not in the report gets the learnt minimum weight, as varnam_train gives it), then
+    # only the pattern pairs the dictionary needs, in one transaction each.
     con = sqlite3.connect(db)
     now = int(time.time())
     with con:
         con.executemany("INSERT OR IGNORE INTO words(word, weight, learned_on) VALUES (?, ?, ?)",
-                        ((w, LEARNT_MIN_WEIGHT, now) for _, w in pairs))
+                        ((w, LEARNT_MIN_WEIGHT, now) for _, w in lexicon + hand))
+    con.close()
+    pairs = sorted(set(prune(a.vst, db, lexicon, a.lang)) | set(hand))
+    con = sqlite3.connect(db)
+    with con:
         con.executemany("INSERT OR IGNORE INTO patterns(pattern, word_id) SELECT ?, id FROM words WHERE word = ?",
                         pairs)
         seed = hashlib.sha256()

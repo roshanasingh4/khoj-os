@@ -18,6 +18,14 @@ python3-numpy
 python3-onnxruntime
 speech-dispatcher
 alsa-utils
+# Sound server: PipeWire with WirePlumber, which applies the ALSA UCM profiles that newer Intel (SOF) and AMD (ACP)
+# laptops need for their speakers (hardware/TARGETS.md). pipewire-pulse serves Chromium (the Khoj browser plays the
+# read-aloud WAVs), pipewire-alsa routes ALSA's default device through PipeWire (aplay: Orca's khoj-piper voices).
+# They run in the student's own user session (logind, from khoj-kiosk.service's PAMName=login).
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
 # eSpeak NG: khoj-tts reads a language with it when no Piper voice for it is in the image (bn kn ta te by default)
 espeak-ng
 

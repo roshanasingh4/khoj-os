@@ -91,6 +91,17 @@ if [ $patched_cage = yes ]; then
     *) echo "lang: the installed cage is '$cage_ver', not the +khoj1 build" >&2; exit 1 ;;
   esac
 fi
+# PipeWire runs in each user's session: its user units must be enabled for every user (Debian's postinsts do it with
+# deb-systemd-helper --user, into /etc/systemd/user). If a package did not, enable them under /usr (OSTree keeps /usr).
+for spec in sockets.target:pipewire.socket sockets.target:pipewire-pulse.socket pipewire.service:wireplumber.service; do
+  target=${spec%%:*} unit=${spec#*:}
+  if [ -z "$(find "$R/etc/systemd/user" "$R/usr/lib/systemd/user" -path "*.wants/$unit" 2>/dev/null | head -n 1)" ]; then
+    [ -f "$R/usr/lib/systemd/user/$unit" ] || { echo "lang: $unit missing after the install" >&2; exit 1; }
+    install -d -m 0755 "$R/usr/lib/systemd/user/$target.wants"
+    ln -sf "../$unit" "$R/usr/lib/systemd/user/$target.wants/$unit"
+    echo "lang: enabled the user unit $unit"
+  fi
+done
 rm -rf "$R$REPO"
 if [ -n "$R" ]; then
   # apt state from this install that the image does not keep (the package database itself stays).
@@ -230,7 +241,7 @@ CONF
     conf=$R/etc/speech-dispatcher/speechd.conf
     if [ -f "$conf" ]; then
       grep -Eq '^[[:space:]]*AudioOutputMethod' "$conf" ||
-        printf '\n# Khoj OS (lang/): the image has ALSA and no sound server.\nAudioOutputMethod "alsa"\n' >> "$conf"
+        printf '\n# Khoj OS (lang/): ALSA, whose default device is PipeWire in a session (pipewire-alsa).\nAudioOutputMethod "alsa"\n' >> "$conf"
       grep -Eq '^[[:space:]]*DefaultModule' "$conf" ||
         printf '# Khoj OS (lang/): Piper voices (eSpeak NG for languages without one) for Orca.\nDefaultModule khoj-piper\n' >> "$conf"
     fi

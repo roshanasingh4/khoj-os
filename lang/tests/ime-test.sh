@@ -157,7 +157,7 @@ if [ "$EXPECT" = ime ]; then
   done
   grep 'varnam-seed' "$OUT/fcitx5.log" || true
   # A second start finds the lists in place.
-  python3 -I -B /usr/lib/khoj-os/lang/varnam-seed | grep -q 'up to date' || { echo "FAIL seed: not idempotent"; fail=1; }
+  grep -q 'up to date' <<<"$(python3 -I -B /usr/lib/khoj-os/lang/varnam-seed)" || { echo "FAIL seed: not idempotent"; fail=1; }
   # 6. Back to English: the letters arrive unchanged.
   fcitx5-remote -s keyboard-us; sleep 0.5
   clear_field; type_text "school 2"

@@ -437,7 +437,8 @@ no input method support, so without the patch no input method reaches the browse
 installs these packages with apt, offline, and replaces the image's cage with the patched one. The packages are Fcitx5
 with GoVarnam (`fcitx5`, `fcitx5-modules`, `fcitx5-varnam`, `libgovarnam1`, `varnam-schemes-hi`,
 `varnam-schemes-ta`), the read-aloud runtime (`python3`, `python3-numpy`, `python3-onnxruntime`, `speech-dispatcher`,
-`alsa-utils`, `espeak-ng`), `fonts-noto-core`, `fonts-noto-ui-core` and `locales`. `recipes/` may move them into
+`alsa-utils`, `espeak-ng`), the sound server (`pipewire`, `pipewire-pulse`, `pipewire-alsa`, `wireplumber`),
+`fonts-noto-core`, `fonts-noto-ui-core` and `locales`. `recipes/` may move them into
 `rootfs.yaml`; the install then has nothing left to do. The GoVarnam schemes Debian does not package (`mr`, `gu`,
 `bn`, `kn`, `te`) are installed from the varnamproject release packs into `/usr/share/varnam/schemes/`. The eight
 Khoj locales, `en_IN`, `hi_IN`, `mr_IN`, `bn_IN`, `ta_IN`, `te_IN`, `gu_IN` and `kn_IN` (all `.UTF-8`, see
@@ -522,6 +523,16 @@ unused. It runs as a hardened `DynamicUser` service with loopback-only IP access
 - **Screen reader.** speech-dispatcher has a `khoj-piper` output module, `sd_khoj-piper` in its module directory, which
   speaks through `khoj-tts say` (the default module). Orca (when the image gets it) can use it in all eight
   languages.
+- **Sound.** PipeWire with WirePlumber is the sound server (`hardware/`'s request: WirePlumber applies the ALSA UCM
+  profiles that Intel SOF and AMD ACP laptops need for their speakers). It runs in each user's session: the user units
+  `pipewire.socket`, `pipewire-pulse.socket` and `wireplumber.service` are enabled for every user, and the kiosk and
+  desktop sessions get a user manager from logind (`PAMName=login`). khoj-tts itself plays nothing: it returns WAV.
+  The browser plays it through `pipewire-pulse`; `khoj-tts say --play` (speech-dispatcher, Orca) uses `aplay`, whose
+  ALSA default device is PipeWire (`pipewire-alsa`). A system service that opens ALSA's default device gets nothing
+  (no PipeWire outside a session); one that needs sound must play in the student's session. lang.yml's `sound` job
+  records all three paths from a null sink. **Asked of `web/`:** the volume control runs `amixer -c 0` on the card;
+  with PipeWire, set the volume in the student's session (`wpctl set-volume @DEFAULT_AUDIO_SINK@ 50%`, or the
+  session's PulseAudio API), or a UCM laptop's PipeWire volume and the card mixer disagree.
 
 ## Life skills and My Documents (`apps/life-skills/`)
 

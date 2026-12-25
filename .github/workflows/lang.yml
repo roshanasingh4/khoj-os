@@ -31,7 +31,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Shell syntax
         run: |
-          bash -n lang/ci-prebuild.sh lang/ci/trixie-prebuild.sh lang/tests/ime-test.sh lang/tests/tts-smoke.sh
+          bash -n lang/ci-prebuild.sh lang/ci/trixie-prebuild.sh lang/ci/varnam-words.sh lang/tests/ime-test.sh \
+            lang/tests/tts-smoke.sh lang/tests/sound-test.sh
           sh -n lang/install-into-rootfs.sh lang/ime/khoj-ime
           python3 -m py_compile lang/tts/khoj-tts lang/tests/cdp.py lang/tests/wavcheck.py lang/tests/varnam-top3.py \
             lang/ci/build-varnam-words.py lang/ime/varnam-seed
@@ -125,6 +126,47 @@ jobs:
         with:
           name: tts-audio
           path: tts-out/
+
+  sound:
+    # Read-aloud through PipeWire (the session's sound server, for laptops that need ALSA UCM): aplay, speech-dispatcher
+    # and the Khoj browser in Cage, recorded from a null sink that stands in for the speakers.
+    needs: prebuild
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: debian:trixie
+      options: --shm-size=1g
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: lang-out
+      - name: Install into this container (ROOTDIR=/)
+        run: |
+          tar -C lang -xf lang-out.tar
+          ROOTDIR=/ KHOJ_STRICT=1 sh lang/install-into-rootfs.sh
+          dpkg-query -W pipewire pipewire-pulse pipewire-alsa wireplumber
+          ls /etc/systemd/user/*.wants/ /usr/lib/systemd/user/*.wants/ 2>/dev/null | grep -E 'pipewire|wireplumber'
+      - name: Test tools and the Khoj browser (latest release, sha256 checked)
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends curl ca-certificates pulseaudio-utils python3-websocket \
+            dbus dbus-user-session procps >/dev/null
+          base=https://github.com/roshanasingh4/khoj-browser/releases/latest/download
+          curl -fsSL --retry 3 -o /tmp/khoj.deb "$base/khoj-linux-x64.deb"
+          curl -fsSL --retry 3 -o /tmp/SHA256SUMS.txt "$base/SHA256SUMS.txt"
+          want=$(awk '$2 == "khoj-linux-x64.deb" {print $1}' /tmp/SHA256SUMS.txt)
+          echo "$want  /tmp/khoj.deb" | sha256sum -c -
+          apt-get install -y -qq --no-install-recommends /tmp/khoj.deb >/dev/null
+          useradd -m -u 1000 student
+          install -d -o student -g student sound-out
+      - name: Read-aloud plays through PipeWire (as the student)
+        run: runuser -u student -- env HOME=/home/student dbus-run-session -- bash lang/tests/sound-test.sh sound-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sound
+          path: sound-out/
 
   ime:
     needs: prebuild
