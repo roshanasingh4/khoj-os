@@ -250,16 +250,19 @@ jobs:
           dpkg-deb -f debs/khoj.deb Package Version | tee browser-version.txt
           echo "ROOTFS_KEY=rootfs-v1-$(cat recipes/rootfs.yaml debs/khoj.deb | sha256sum | cut -c1-24)" >> "$GITHUB_ENV"
       - name: Restore the cached rootfs
+        id: rootfs
         uses: actions/cache/restore@v4
         with:
           path: out/rootfs.tar.gz
           key: ${{ env.ROOTFS_KEY }}
-          fail-on-cache-miss: true
       - name: Host tools
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends ostree qemu-system-x86 ovmf imagemagick socat
           docker pull -q "$DEBOS_IMAGE"
+      - name: Build the rootfs here (the cache entry was evicted since the rootfs job looked it up)
+        if: steps.rootfs.outputs.cache-hit != 'true'
+        run: ./scripts/debos.sh recipes/rootfs.yaml && ls -lh out
       - name: Test hooks (integration test hook + perf probe)
         env:
           EXTRA_FLAGS: ${{ inputs.chromium_flags || '' }}
