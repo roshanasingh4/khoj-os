@@ -96,6 +96,7 @@ agreement a reader will notice; **P3** word choice and tone.
 - [ ] **P1** tutor `tutor.*.latn` (Telugu typed in English letters): `distress.latn` recall (atmahatya / chanipovalani /
       chachipotha / bathakalani ledu and other spellings children use), `helpline.latn` warmth and numbers,
       `refusal_markers.latn` matching only the refusal sentence. [NR]
+- [ ] **P3** welcome tour `s.h.14416`: "ఆందోళనలు" (worries) vs "బాధలు" (E17).
 
 ## Bengali (bn)
 
@@ -135,3 +136,5 @@ listen: a word eSpeak NG says badly may be worth swapping for one it says well.
 - [ ] **P2** `kn`: ಓ ಓಲೆ, ಢ ಢಕ್ಕೆ, ಝ ಝರಿ, ಭ ಭರಣಿ, ಟ ಟಗರು; ಙ and ಞ are left out; ೧ to ೧೦ (or 1 to 10?).
 - [ ] **P3** profiles catalogs `lt.lang`, `lt.set`, `lt.vowels`, `lt.consonants`, `lt.letters`, `pc.letters.body8`
       in `mr` and `gu` (new keys; bn, ta, te and kn have no profiles catalog yet and show English).
+- [ ] **P2** critic L1: the क्ष/ક્ષ example "क्षत्रिय" is a caste name; suggest कक्षा / ક્ષિતિજ (hi, mr, gu).
+- [ ] **P3** critic L2: kn ಷ example spelling "ಷಟ್ಕೋಣ" vs "ಷಟ್ಕೋನ".
