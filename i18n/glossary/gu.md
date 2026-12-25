@@ -13,6 +13,9 @@ every catalog that uses it.
 - Use ઍ for the English "a" in app and ઑ for "o" in August and lock: ઍપ, ઑગસ્ટ, લૉક.
 - **Child screens** (time over, blocked app, lock screen, home): short and warm, never commanding. Use the polite
   તમે, as Hindi uses आप. Give a reason or a kind next step (આંખોને આરામ આપો, વાલીને કહો), not a bare order.
+- **Postpositions attach to a placeholder** with no space: {date}ના રોજ, {name}માં, {b}માંથી {a}, {from}થી {to}.
+  After a Latin product name keep a space (Khoj નાં). સાથે, માટે, સુધી are separate words.
+- A weekday from a placeholder takes ના રોજ: "{day}ના રોજ {time} વાગ્યે".
 - Write digits as 0-9. Keep PIN, QR, NCERT, SafeSearch, NGO, Khoj and Khoj OS in Latin.
 - Keep helpline numbers exactly as they are (1098, 112, 1930, 14416). Translate only the text around them.
 
@@ -24,7 +27,7 @@ every catalog that uses it.
 | app, apps | ઍપ | Feminine, and the same in the plural: આ ઍપ, બધી ઍપ. |
 | guardian | વાલી | Covers parent and guardian. "Guardian PIN" is વાલી PIN. "Guardian settings" is વાલી સેટિંગ્સ. |
 | parent, parents | વાલી; માતા-પિતા when both are meant | |
-| legal guardian | કાયદેસર વાલી | |
+| legal guardian | કાયદેસર વાલી | In consent text say "બાળકની માતા, પિતા કે કાયદેસર વાલી". Never "બાળકનો માતા-પિતા": માતા-પિતા is plural. |
 | teacher | શિક્ષક | |
 | student | વિદ્યાર્થી | |
 | child, your child | બાળક, તમારું બાળક | |
@@ -44,7 +47,8 @@ every catalog that uses it.
 | rules | નિયમો | |
 | settings | સેટિંગ્સ | "Quick settings" is ઝડપી સેટિંગ્સ. |
 | dashboard | ડેશબોર્ડ | |
-| link (a device) / linked / unlink | જોડો / જોડાયેલું / અલગ કરો | |
+| Computers (dashboard menu) | કમ્પ્યુટર | Setup's hint quotes it: 'કમ્પ્યુટર' માં. |
+| link (a device) / linked / unlink | જોડો / જોડાયેલું / ડેશબોર્ડથી અલગ કરો | "અલગ કરો" alone reads as physically detaching. |
 | pairing code | પેરિંગ કોડ | |
 | website, site | વેબસાઇટ, સાઇટ | Unchanged in the plural. |
 | block (a site) / blocked | બંધ કરો / બંધ | Not બ્લૉક. |
