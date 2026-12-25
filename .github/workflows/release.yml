@@ -28,6 +28,10 @@ on:
         description: Attach a copy of every Debian source package (large; recommended for stable)
         type: boolean
         default: false
+      override_gate:
+        description: 'beta and stable: promote even if the health gate says "wait" (never when it says "do not promote")'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -74,6 +78,22 @@ jobs:
             echo "::error::$tag already exists"; exit 1
           fi
           { echo "### Khoj OS release plan"; echo; sed 's/^/- /' version.txt; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Health gate (beta promotes dev, stable promotes beta; beta/release-gate.py)
+        if: inputs.channel != 'dev'
+        env:
+          CHANNEL: ${{ inputs.channel }}
+          FORCE: ${{ inputs.override_gate }}
+          KHOJ_HEALTH_URL: ${{ vars.KHOJ_HEALTH_URL }}
+        run: |
+          from=dev; if [ "$CHANNEL" = stable ]; then from=beta; fi
+          last=$(python3 release/version.py previous "$from")
+          if [ -z "$last" ]; then
+            if [ "$CHANNEL" = stable ] && [ "$FORCE" != true ]; then
+              echo "::error::there is no beta release to promote; release beta first, or set override_gate"; exit 1
+            fi
+            echo "::warning::no $from release yet; no health gate"; exit 0
+          fi
+          bash release/ci/promote-gate.sh "$from" "${last#v}" "$FORCE"
 
   integration:
     needs: plan
@@ -248,6 +268,25 @@ jobs:
           tar -C /mnt/khoj -cf - debian-sources | split -b 1900M -d -a 3 - dist/debian-sources.tar.part-
           rm -rf /mnt/khoj/debian-sources
           ls -lh dist/debian-sources.tar.part-*
+      - name: Copyleft sources every release carries (piper-tts, and release/copyleft-sources.txt from Debian)
+        env:
+          DRY: ${{ inputs.dry_run }}
+        run: |
+          python3 release/sources.py fetch --manifest dist/source-manifest.tsv --only release/copyleft-sources.txt \
+            --out /mnt/khoj/copyleft-debian-sources
+          tar -C /mnt/khoj -cf dist/sources/copyleft-debian-sources.tar copyleft-debian-sources
+          rm -rf /mnt/khoj/copyleft-debian-sources
+          # GPL-3.0 section 6: piper-tts (with the espeak-ng it bundles) goes out with its source, not a link.
+          if grep -qx lang /mnt/khoj/rel/components.txt && ! compgen -G 'dist/sources/piper_tts-*.tar.gz' >/dev/null; then
+            if [ "$DRY" = true ]; then echo "::warning::no piper-tts source archive (lang/out/piper/)"
+            else echo "::error::the image has lang/ (piper-tts, GPL-3.0) but no piper-tts source archive"; exit 1; fi
+          fi
+          ls -l dist/sources
+      - name: NOTICE.txt (all notices, the component licence notes included)
+        run: |
+          python3 release/notice.py --repo . --third-party dist/third-party.tsv --version "$VERSION" --tag "$TAG" \
+            --commit "$GITHUB_SHA" --sources-dir dist/sources > dist/NOTICE.txt
+          wc -l dist/NOTICE.txt
       - name: Changelog and release notes
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -269,7 +308,8 @@ jobs:
           fi
           cp /mnt/khoj/rel/components.txt CHANGELOG.md "$a/"
           cp dist/khoj-os.spdx.json dist/source-manifest.tsv dist/source-manifest.json dist/SOURCES.md \
-            dist/WRITTEN-OFFER.txt dist/licence-flags.md dist/guard-report.md dist/third-party.tsv dist/os-release "$a/"
+            dist/WRITTEN-OFFER.txt dist/licence-flags.md dist/guard-report.md dist/third-party.tsv dist/os-release \
+            dist/NOTICE.txt "$a/"
           [ ! -f dist/khoj-browser-build-info.json ] || cp dist/khoj-browser-build-info.json "$a/"
           cp dist/sources/* "$a/" 2>/dev/null || true
           for p in dist/debian-sources.tar.part-*; do [ ! -f "$p" ] || mv "$p" "$a/"; done

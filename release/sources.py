@@ -284,7 +284,19 @@ def sha1(path):
 
 
 def fetch(a):
-    wanted = sorted({(r["source"], r["source_version"]) for r in read_tsv(a.manifest) if r.get("origin") == "debian"})
+    rows = [r for r in read_tsv(a.manifest) if r.get("origin") == "debian"]
+    if a.only:
+        names = set()
+        with open(a.only, encoding="utf-8") as f:
+            for line in f:
+                line = line.split("#", 1)[0].strip()
+                if line:
+                    names.add(line)
+        rows = [r for r in rows if r["source"] in names or r["package"] in names]
+        missing = names - {r["source"] for r in rows} - {r["package"] for r in rows}
+        for n in sorted(missing):
+            print(f"::warning::sources: {n} (from {a.only}) is not in this image")
+    wanted = sorted({(r["source"], r["source_version"]) for r in rows})
     print(f"sources: fetching {len(wanted)} Debian source packages", file=sys.stderr)
     failed = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
@@ -313,6 +325,7 @@ def main():
     f = sub.add_parser("fetch")
     f.add_argument("--manifest", required=True)
     f.add_argument("--out", required=True)
+    f.add_argument("--only", help="fetch only these source (or binary) packages, one per line")
     a = ap.parse_args()
     sys.exit(manifest(a) if a.cmd == "manifest" else fetch(a))
 

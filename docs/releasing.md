@@ -30,7 +30,10 @@ Do these once, in this order. Each item says what breaks without it.
 7. **Optional: a contact for source requests.** The written offer tells people to open an issue titled "Source
    request". If you also want to give a postal or email address, set the repository **variable** (not secret)
    `KHOJ_SOURCE_OFFER_CONTACT`; it is added to each release's notes and never committed to the repo.
-8. **Nothing to do for image signing.** Images are signed with cosign keyless (GitHub OIDC and Sigstore), so there is
+8. **Optional: the health gate.** Once the beta feedback receiver runs (`beta/`), set the repository **variable**
+   `KHOJ_HEALTH_URL` to its https base URL. Beta and stable releases then check the opt-in health counts of the
+   release they promote (`beta/release-gate.py`). Without it there is no gate, only a warning.
+9. **Nothing to do for image signing.** Images are signed with cosign keyless (GitHub OIDC and Sigstore), so there is
    no signing key or secret. Build provenance uses GitHub artifact attestations, which need no setup in a public repo.
 
 Secrets and variables, all of them:
@@ -40,6 +43,7 @@ Secrets and variables, all of them:
 | `KHOJ_UPDATES_GPG_KEY` | secret | `updates.yml` (publish) | the owner, once (step 5) |
 | `PRIVACY_DENYLIST` | secret | `lint.yml` (privacy scan) | the owner (already in use) |
 | `KHOJ_SOURCE_OFFER_CONTACT` | variable, optional | `release.yml` | the owner (step 7) |
+| `KHOJ_HEALTH_URL` | variable, optional | `release.yml`, `release/ci/promote-gate.sh` | the owner (step 8) |
 
 ## Publishing a release
 
@@ -64,6 +68,8 @@ found in the release image; or the image does not carry the release's version.
   fine-tuned tutor) needs its licence checked and a row in `release/third-party.tsv`.
 - Make sure `updates/keys/` has the public key, and that the beta updated a test computer from the previous stable.
 - Run with **attach_debian_sources**.
+- Look at the health gate in the plan job's summary. Use `override_gate` only for "wait", and only if you know why
+  there is too little data; "do not promote" cannot be overridden.
 - Keep every release's assets for at least three years after the last copy is distributed (the written offer). Do
   not delete old releases; mark them as superseded in their notes instead.
 

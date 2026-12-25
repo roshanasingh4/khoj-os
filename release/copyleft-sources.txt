@@ -1,0 +1,7 @@
+# Debian source packages whose source every release attaches (copyleft-debian-sources.tar), not only offers. These are
+# the copyleft parts other components asked for by name (lang/LICENSES.md); the rest of Debian's sources are in the
+# source manifest (snapshot.debian.org) and, with attach_debian_sources, attached in full. Source or binary names.
+espeak-ng
+govarnam
+fcitx5-varnam
+speech-dispatcher

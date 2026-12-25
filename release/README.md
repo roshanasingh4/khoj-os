@@ -29,6 +29,11 @@ owner's one-time setup is in [`docs/releasing.md`](../docs/releasing.md).
 ## The release workflow (`.github/workflows/release.yml`, run by hand)
 
 1. **plan**: works out the next version and tag (`version.py`); stable needs `confirm_stable` = `publish stable`.
+   A beta release promotes dev and a stable release promotes beta, so for those the **health gate** runs first
+   (`ci/promote-gate.sh`, which runs `beta/release-gate.py` on the last release of the channel below, when the
+   variable `KHOJ_HEALTH_URL` is set): "do not promote" always stops the release; "wait" (too little data, or no
+   answer from the receiver) stops it unless `override_gate` is set. A stable release with no beta before it needs
+   `override_gate` too.
 2. **integration**: calls `integration.yml` with the version, so the release is exactly the image that was built and
    tested there: every component prebuild (strict downloads), the release image, its boot test under QEMU/KVM, and the
    end-to-end checks on the test image. If any of it fails, nothing is released.
@@ -42,8 +47,12 @@ owner's one-time setup is in [`docs/releasing.md`](../docs/releasing.md).
    - writes the **source manifest** and **SOURCES.md**, the **written offer** and the **licence flags** (`sources.py`);
    - makes the **SBOM** with syft (SPDX 2.3 JSON: Debian packages, Go modules, Python and npm packages) and adds our
      components and the non-Debian parts (`sbom.py`);
-   - attaches the GPL source that is not kept elsewhere (piper-tts, kiwix-tools, `*/out/sources/`), optionally every
-     Debian source package;
+   - attaches the GPL source that is not kept elsewhere (piper-tts, kiwix-tools, `*/out/sources/`; a release with
+     `lang/` fails without the piper-tts source), the Debian sources of the copyleft parts named in
+     `copyleft-sources.txt` (eSpeak NG, GoVarnam, fcitx5-varnam, speech-dispatcher) in every release, and optionally
+     every Debian source package;
+   - writes **NOTICE.txt** (`notice.py`): every non-Debian part with its licence and source, the attached source
+     archives, and each component's `LICENSES.md` verbatim (the voice notices, the firmware terms);
    - writes `SHA256SUMS` over every asset and **signs it with cosign, keyless** (below), adds **build provenance**
      (`actions/attest-build-provenance`), publishes the GitHub release and commits `CHANGELOG.md` to main.
 4. **update-channel**: runs `updates.yml` (job `publish`) to sign the OSTree commit inside the released image onto
@@ -84,8 +93,10 @@ gh attestation verify khoj-os.img.zst --repo roshanasingh4/khoj-os
 | `source-manifest.tsv`, `.json` | every binary package, its source package and version, and the snapshot.debian.org URL |
 | `SOURCES.md`, `WRITTEN-OFFER.txt` | how to get every source; the written offer |
 | `third-party.tsv`, `licence-flags.md` | the non-Debian parts with their licences; what needs attention |
+| `NOTICE.txt` | all notices in one file (third-party parts, attached sources, each component's `LICENSES.md`) |
 | `guard-report.md`, `os-release`, `components.txt`, `CHANGELOG.md` | the guard results, the version, the components |
 | `piper_tts-*.tar.gz`, `kiwix-tools-*.tar.xz`, ... | GPL source not kept by Debian |
+| `copyleft-debian-sources.tar` | the Debian sources of `copyleft-sources.txt` (every release) |
 | `debian-sources.tar.part-NNN` | every Debian source package (only with `attach_debian_sources`) |
 | `khoj-browser-build-info.json` | the browser's build information (its Chromium version) |
 
@@ -116,4 +127,7 @@ public image; add a check to `guard.py` for it as well.
 | `sources.py` | source manifest, SOURCES.md, written offer, licence flags; fetching every Debian source |
 | `sbom.py` | adds our components to syft's SBOM |
 | `notes.py` | the release notes |
+| `notice.py` | NOTICE.txt |
+| `copyleft-sources.txt` | Debian source packages attached to every release |
+| `ci/promote-gate.sh` | the health gate before a promotion (`beta/release-gate.py`) |
 | `ci/selftest.sh` | the tests (`.github/workflows/release-tools.yml`) |

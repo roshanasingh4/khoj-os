@@ -72,6 +72,23 @@ python3 release/sbom.py --in "$T/syft.json" --third-party "$L/third-party.tsv" -
   --version 2026.12.0 --tag v2026.12.0-beta --commit "$(git rev-parse HEAD)" --out "$T/sbom.json"
 jq -e '[.packages[].name] | index("khoj-os-web") and index("llama.cpp llama-server (built from source in CI)")' \
   "$T/sbom.json" >/dev/null || fail "SBOM lacks our components"
+
+echo "== notice.py"
+mkdir -p "$T/src" && : > "$T/src/piper_tts-1.9.2.tar.gz"
+python3 release/notice.py --repo . --third-party "$L/third-party.tsv" --version 2026.12.0 --tag v2026.12.0-beta \
+  --commit "$(git rev-parse HEAD)" --sources-dir "$T/src" > "$T/NOTICE.txt"
+grep -q 'piper_tts-1.9.2.tar.gz' "$T/NOTICE.txt" || fail "NOTICE lacks the attached sources"
+grep -q 'lang/LICENSES.md' "$T/NOTICE.txt" || fail "NOTICE lacks lang/LICENSES.md"
+grep -q 'IIT Madras' "$T/NOTICE.txt" || fail "NOTICE lacks the voice notices"
+if grep -q 'NCERT-All-Rights' "$T/NOTICE.txt"; then fail "NOTICE lists a restricted part as included"; fi
+
+echo "== promote-gate.sh"
+KHOJ_HEALTH_URL='' bash release/ci/promote-gate.sh beta 2026.12.0-beta || fail "no URL must not block"
+# Port 9 (discard) refuses: release-gate.py exits 3 ("could not ask"), which blocks unless overridden.
+if KHOJ_HEALTH_URL=http://127.0.0.1:9 bash release/ci/promote-gate.sh beta 2026.12.0-beta; then
+  fail "an unreachable receiver must block"
+fi
+KHOJ_HEALTH_URL=http://127.0.0.1:9 bash release/ci/promote-gate.sh dev 2026.12.0-dev true || fail "override must pass"
 rm -rf release/out
 
 echo "== guard.py: a clean tree passes"

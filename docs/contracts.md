@@ -2384,6 +2384,13 @@ See `release/README.md` and `docs/releasing.md`. What other components can rely 
   - **Source that we must ship ourselves** (GPL code not kept by Debian): put the archive in
     `<folder>/out/sources/` from `ci-prebuild.sh`; every release attaches it. `lang/out/piper/*.tar.gz` is collected
     too. Asked of `lang/`: also put the source package of the rebuilt cage (`.dsc`, `.debian.tar.*`, the patch) there.
+  - **Copyleft Debian packages whose source every release attaches** (not only offers): list them in
+    `release/copyleft-sources.txt` (source or binary names; now eSpeak NG, GoVarnam, fcitx5-varnam,
+    speech-dispatcher). They go out as `copyleft-debian-sources.tar`. A release with `lang/` fails without the
+    piper-tts source.
+  - **Notices.** Every release has `NOTICE.txt`: each non-Debian part, the attached sources, and every
+    `<folder>/LICENSES.md` and `NOTICE*` verbatim. Notices that must travel with a file (the voice notices in
+    `lang/LICENSES.md`) belong in those files.
 - **About page.** `release/` installs `/usr/share/khoj-os/www/about/` (khoj-web serves it at `/about/`): the version
   from os-release and every licence, in English and Hindi, from a copy of `LICENSES/` in `/about/licences/`. Asked of
   `web/`: link "About this computer" (`/about/`) from Settings or the guardian screen. khoj-web may later serve
@@ -2753,6 +2760,11 @@ with fewer than 5 reports. `beta/release-gate.py` turns them into a promote / do
 - `release/` (with `updates/`): before `promote` to `stable` (and, if wanted, `beta`), run
   `beta/release-gate.py --channel <from> --version <V>` when the repository variable `KHOJ_HEALTH_URL` is set; stop on
   exit 1, and on exit 2 unless the run has `force`.
+  Done in `release.yml` (plan job, for beta and stable releases, with input `override_gate`) through
+  `release/ci/promote-gate.sh <from-channel> <IMAGE_VERSION> [force]` (dev is mapped to canary; exit 1 always stops;
+  2 and 3 stop unless force; no `KHOJ_HEALTH_URL` means no gate). Asked of `updates/`: in `updates.yml` mode
+  `promote`, run `bash release/ci/promote-gate.sh <from> <version of the from channel's commit> "${{ inputs.force }}"`
+  before moving the ref.
 - `compliance/`: add `beta/www/*` to `WEB_GLOBS`, and the rows for feedback reports and health counts to
   `DATA-MAP.md` (proposed in the beta commit; see below).
 - `docs/guides/`: a short guide "Send feedback" (English and Hindi), linking `docs/beta/what-we-collect.md`.

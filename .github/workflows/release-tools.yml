@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - release/**
+      - beta/release-gate.py
       - .github/workflows/release.yml
       - .github/workflows/release-tools.yml
   workflow_dispatch:
