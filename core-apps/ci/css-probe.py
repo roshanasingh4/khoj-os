@@ -11,10 +11,12 @@ from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
 CSS = """
 :root { --probe-fg: rgb(from var(--window-fg-color) r g b);
         --probe-min: rgb(from var(--window-fg-color) calc(255 * min(r, 1)) 0 0);
-        --probe-raw: rgb(from var(--window-fg-color) r 0 0); }
+        --probe-raw: rgb(from var(--window-fg-color) r 0 0);
+        --probe-div: rgb(from var(--window-fg-color) calc(10 + 200 * r / 255) 0 0); }
 label.fg { color: var(--probe-fg); }
 label.min { color: var(--probe-min); }
 label.raw { color: var(--probe-raw); }
+label.div { color: var(--probe-div); }
 label.bg { color: var(--window-bg-color); }
 """
 
@@ -36,7 +38,7 @@ def main():
         win = Adw.ApplicationWindow(application=a)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         labels = {}
-        for n in ("fg", "min", "raw", "bg"):
+        for n in ("fg", "min", "raw", "div", "bg"):
             lab = Gtk.Label(label=n)
             lab.add_css_class(n)
             box.append(lab)

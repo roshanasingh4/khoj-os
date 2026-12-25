@@ -10,9 +10,9 @@ file sets at user priority. GTK 4.18 has no @media (prefers-color-scheme), and a
 each colour carries both palettes and picks one from the theme libadwaita is showing right now: its own
 --window-fg-color is black in light (r = 0) and white in dark (r = 255), so
 
-    rgb(from var(--window-fg-color) calc(L + (D - L) * min(r, 1)) ...)
+    rgb(from var(--window-fg-color) calc(L + (D - L) * r / 255) ...)
 
-is the light token L in light and the dark token D in dark, live, without restarting the app. The foreground
+is the light token L in light (r = 0) and the dark token D in dark (r = 255), live, without restarting the app. The foreground
 colours stay libadwaita's (near-black and white), which is what makes this work. Radii, title weights and the
 header bar height come from the same tokens (Shape, Type)."""
 import json
@@ -126,7 +126,7 @@ def rgba(v):
 
 def both(light, dark):
     """One CSS colour: the light value in light, the dark value in dark (see the module comment)."""
-    f = "min(r, 1)"
+    f = "r / 255"   # not min(r, 1): GTK 4.18 gives 0 for min() of a channel (core-apps CI, css-probe.py)
     ch = [f"calc({lc} + {dc - lc} * {f})" for lc, dc in zip(light[:3], dark[:3])]
     la, da = round(light[3], 3), round(dark[3], 3)
     alpha = f"{la}" if la == da else f"calc({la} + {round(da - la, 3)} * {f})"
