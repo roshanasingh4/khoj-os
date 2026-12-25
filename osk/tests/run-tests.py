@@ -749,6 +749,9 @@ def main():
         web.clear()
         for p in Planner("hi-easy").plan("नमस्ते", kstate(state())):
             osk(f"press:{p}")
+        time.sleep(0.6)
+        got = web.text()
+        record("browser:shot-text", got == "नमस्ते", f"{got!r} [{' '.join(f'U+{ord(c):04X}' for c in got)}]")
         shot("osk-browser-light", 1.0)
         shell("theme:dark")
         osk("set:theme=auto")

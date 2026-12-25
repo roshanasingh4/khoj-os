@@ -470,6 +470,25 @@ static void show_page(const char *id) {
 }
 
 /* ---------------------------------------------------------------- toolbar */
+/* A sign named on its own in the hint (the halant in "press ् to join") is drawn on a dotted circle, as on the
+ * keys, and in the layout's script: a Hindi hint over the Tamil keyboard names Tamil's pulli. */
+static char *hint_marks(const char *hint) {
+  GString *o = g_string_new(NULL);
+  gunichar prev = ' ';
+  for (const char *p = hint; *p; p = g_utf8_next_char(p)) {
+    gunichar c = g_utf8_get_char(p);
+    if (g_unichar_ismark(c) && (prev == ' ' || p == hint)) {
+      g_string_append_unichar(o, 0x25CC);
+      if (lay && lay->halant && *lay->halant && c >= 0x094D && c <= 0x0D4D && (c & 0x7F) == 0x4D) g_string_append(o, lay->halant);
+      else g_string_append_unichar(o, c);
+    } else {
+      g_string_append_unichar(o, c);
+    }
+    prev = c;
+  }
+  return g_string_free(o, FALSE);
+}
+
 static void update_bar(void) {
   if (!bar) return;
   gboolean keys = !strcmp(visible_page_name(), "keys");
@@ -491,7 +510,8 @@ static void update_bar(void) {
   const char *hint = "";
   if (easy() && tstate == ST_CONS) hint = tr("hint.cons");
   else if (easy() && tstate == ST_JOIN) hint = tr("hint.join");
-  gtk_label_set_text(GTK_LABEL(b_hint), hint);
+  g_autofree char *shown_hint = hint_marks(hint);
+  gtk_label_set_text(GTK_LABEL(b_hint), shown_hint);
   gtk_accessible_update_property(GTK_ACCESSIBLE(b_lang), GTK_ACCESSIBLE_PROPERTY_LABEL, tr("bar.language"), -1);
 }
 
@@ -643,7 +663,14 @@ static GtkWidget *seg_row(const SetRow *r, gboolean sensitive) {
     } else {
       gtk_label_set_text(GTK_LABEL(bl), tr(r->labels[i]));
     }
+    /* Long choices ("Resting the pointer", Hindi and Tamil words) wrap onto a second line rather than being cut. */
+    gtk_label_set_wrap(GTK_LABEL(bl), TRUE);
+    gtk_label_set_wrap_mode(GTK_LABEL(bl), PANGO_WRAP_WORD_CHAR);
+    gtk_label_set_justify(GTK_LABEL(bl), GTK_JUSTIFY_CENTER);
+    gtk_label_set_lines(GTK_LABEL(bl), 2);
     gtk_label_set_ellipsize(GTK_LABEL(bl), PANGO_ELLIPSIZE_END);
+    gtk_label_set_width_chars(GTK_LABEL(bl), 4);
+    gtk_label_set_max_width_chars(GTK_LABEL(bl), 14);
     gtk_button_set_child(GTK_BUTTON(b), bl);
     set_class(b, "on", !strcmp(cur, r->values[i]));
     gtk_widget_set_sensitive(b, sensitive);
