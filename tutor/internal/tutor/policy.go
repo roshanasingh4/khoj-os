@@ -10,24 +10,39 @@ import (
 	"time"
 )
 
-// PolicyClient reads exam mode and the allowed apps from khoj-policyd (GET /v1/state).
+// PolicyClient asks khoj-policyd whether the tutor may run
+// (GET /v1/apps/allowed?app=khoj-tutor, which combines allowed apps, exam mode and run hours).
 type PolicyClient struct {
 	URL  string
 	HTTP *http.Client
 }
 
-// PolicyStatus is what the tutor needs from the device policy.
+// PolicyStatus is policyd's answer for khoj-tutor.
 type PolicyStatus struct {
-	ExamMode bool
-	// Allowed is false when the policy lists allowed apps and khoj-tutor is not one of them.
 	Allowed bool
+	// Reason is "not_listed", "exam_mode" or "time_over" when not allowed.
+	Reason string
 }
 
-// Check asks policyd for the current state. Callers fail closed on error.
+// ExamMode reports whether exam mode is why the tutor is off.
+func (p PolicyStatus) ExamMode() bool { return !p.Allowed && p.Reason == "exam_mode" }
+
+// ErrorCode is the tutor's error code for a refusal by policy.
+func (p PolicyStatus) ErrorCode() string {
+	switch p.Reason {
+	case "exam_mode":
+		return "exam_mode"
+	case "time_over":
+		return "time_over"
+	}
+	return "not_allowed"
+}
+
+// Check asks policyd. Callers fail closed on error.
 func (c *PolicyClient) Check(ctx context.Context) (PolicyStatus, error) {
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(c.URL, "/")+"/v1/state", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(c.URL, "/")+"/v1/apps/allowed?app=khoj-tutor", nil)
 	if err != nil {
 		return PolicyStatus{}, err
 	}
@@ -44,25 +59,18 @@ func (c *PolicyClient) Check(ctx context.Context) (PolicyStatus, error) {
 		return PolicyStatus{}, fmt.Errorf("policyd: HTTP %d", resp.StatusCode)
 	}
 	var st struct {
-		Policy *struct {
-			ExamMode    bool      `json:"exam_mode"`
-			AllowedApps *[]string `json:"allowed_apps"`
-		} `json:"policy"`
+		Allowed *bool   `json:"allowed"`
+		Reason  *string `json:"reason"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&st); err != nil {
 		return PolicyStatus{}, fmt.Errorf("policyd: %w", err)
 	}
-	out := PolicyStatus{Allowed: true}
-	if st.Policy != nil {
-		out.ExamMode = st.Policy.ExamMode
-		if st.Policy.AllowedApps != nil {
-			out.Allowed = false
-			for _, a := range *st.Policy.AllowedApps {
-				if a == "khoj-tutor" {
-					out.Allowed = true
-				}
-			}
-		}
+	if st.Allowed == nil {
+		return PolicyStatus{}, fmt.Errorf("policyd: no allowed field")
+	}
+	out := PolicyStatus{Allowed: *st.Allowed}
+	if st.Reason != nil {
+		out.Reason = *st.Reason
 	}
 	return out, nil
 }

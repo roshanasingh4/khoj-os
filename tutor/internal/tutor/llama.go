@@ -119,6 +119,31 @@ func StreamChat(ctx context.Context, client *http.Client, msgs []ChatMessage, op
 	return full.String(), timings, nil
 }
 
+// CountTokens asks llama-server how many tokens a text is (POST /tokenize).
+func CountTokens(ctx context.Context, client *http.Client, text string) (int, error) {
+	b, _ := json.Marshal(map[string]any{"content": text})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "http://llama/tokenize", bytes.NewReader(b))
+	if err != nil {
+		return 0, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := client.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return 0, fmt.Errorf("llama-server tokenize: HTTP %d", resp.StatusCode)
+	}
+	var out struct {
+		Tokens []json.RawMessage `json:"tokens"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return 0, err
+	}
+	return len(out.Tokens), nil
+}
+
 // thinkFilter hides <think>...</think> blocks while streaming, in case a model emits them.
 type thinkFilter struct {
 	full strings.Builder

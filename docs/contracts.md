@@ -226,27 +226,30 @@ Requests must have `Host` 127.0.0.1 or localhost. Browser requests are allowed o
 - `POST /v1/ask` with
   `{ "class": 1-12, "question": string, "language": "en"|"hi", "passages": [ { "id": string, "text": string, "book": string, "chapter": string|number, "page": string|number } ] }`.
   At most 8 passages and 16,000 bytes of passage text. Passages are numbered `[1]`, `[2]`... in the order sent.
-  - Before streaming, errors are `{ "error": code }`: `400 bad_request`, `403 exam_mode`, `403 not_allowed` (the policy's
-    `allowed_apps` does not list `khoj-tutor`), `429 busy`, or `503 policy_unavailable`. The tutor asks
-    `GET http://127.0.0.1:8731/v1/state` on every question and refuses if policyd cannot be reached.
+  - Before streaming, errors are `{ "error": code }`: `400 bad_request`, `403 exam_mode`, `403 time_over`, `403 not_allowed`
+    (`allowed_apps` does not list `khoj-tutor`), `429 busy`, or `503 policy_unavailable`. The tutor asks policyd
+    `GET http://127.0.0.1:8731/v1/apps/allowed?app=khoj-tutor` on every question and refuses if policyd cannot be reached.
   - Otherwise the answer streams as `application/x-ndjson`, with one JSON object per line:
     - `{ "type": "start", "language": "en"|"hi"|"hinglish", "maths": bool, "helpline"?: string }` comes first.
       `helpline` is the Tele-MANAS (14416) text, present when the question has words of distress. Show it above the answer.
     - `{ "type": "status", "state": "queued"|"loading" }` is sent while waiting for the model.
     - `{ "type": "delta", "text": string }` is a piece of the answer as it is written.
-    - `{ "type": "done", "answer": string, "refused": bool, "reason"?: string, "citations": [ { "index": int, "id": string, "book": string, "chapter": string, "page": string, "inferred"?: bool } ], "helpline"?: string, "model"?: string, "timings"?: { "load_ms", "prompt_tokens", "prompt_ms", "prompt_tokens_per_second", "tokens", "generation_ms", "tokens_per_second", "total_ms" } }`
+    - `{ "type": "done", "answer": string, "refused": bool, "reason"?: string, "citations": [ { "index": int, "id": string, "book": string, "chapter": string, "page": string, "inferred"?: bool } ], "helpline"?: string, "model"?: string, "passages_used": int, "timings"?: { "load_ms", "prompt_tokens", "prompt_ms", "prompt_tokens_per_second", "tokens", "generation_ms", "tokens_per_second", "total_ms" } }`
       is the final answer and replaces the streamed text. `index` is the `[n]` in the answer text, and `id` is the passage id
       that was sent. When `refused` is true, `answer` is a refusal in the student's language. `reason` is one of:
       `companion`, `no_passages`, `off_topic`, `not_in_passages`, `no_citation`, `ungrounded` or `empty`.
-    - `{ "type": "error", "error": "model_unavailable"|"model_failed"|"exam_mode" }` ends a stream that failed. Exam mode
-      starting during an answer stops it.
+      `passages_used` is how many passages fitted in the model's context. The tutor counts tokens and drops passages from
+      the end, so send the best passage first.
+    - `{ "type": "error", "error": "model_unavailable"|"model_failed"|"timeout"|"exam_mode"|"time_over"|"not_allowed" }`
+      ends a stream that failed. Exam mode or time over during an answer stops it.
 - Rules the tutor enforces:
   - It answers only from the passages and cites the passage it used.
   - If the passages do not hold the answer, it refuses in the student's language.
   - For maths, it gives hints and steps, not just the final answer.
   - It does not act as a companion or chat about other topics.
   - An answer with no citation, or one that shares too few words with the passage it cites, is replaced with a refusal.
-- In exam mode, the tutor refuses every question and unloads the model within 5 seconds.
+- In exam mode and outside the allowed hours, the tutor refuses every question. While a model is loaded it checks policyd
+  every 2 seconds, and kills the model at once when the tutor is no longer allowed.
 - Questions and answers are never logged or sent anywhere. Only counts and speeds are logged.
 
 ## Dashboard device-policy endpoints (added to the self-hosted dashboard)

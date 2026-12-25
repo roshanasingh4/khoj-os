@@ -36,6 +36,7 @@ type Config struct {
 	StartTimeout   time.Duration
 	RuntimeDir     string
 	MaxTokens      int
+	GenTimeout     time.Duration // longest time one answer may take
 	MaxQueue       int
 	PolicyInterval time.Duration
 	AllowedOrigins []string
@@ -74,11 +75,14 @@ func (c *Config) defaults() {
 	if c.MaxTokens == 0 {
 		c.MaxTokens = 320
 	}
+	if c.GenTimeout == 0 {
+		c.GenTimeout = 4 * time.Minute
+	}
 	if c.MaxQueue == 0 {
 		c.MaxQueue = 4
 	}
 	if c.PolicyInterval == 0 {
-		c.PolicyInterval = 5 * time.Second
+		c.PolicyInterval = 2 * time.Second
 	}
 	if c.AllowedOrigins == nil {
 		c.AllowedOrigins = []string{"http://127.0.0.1:8730", "http://localhost:8730"}
@@ -113,7 +117,10 @@ type Server struct {
 	nextID   uint64
 }
 
-var errExamMode = errors.New("exam mode")
+// stopError ends running answers; code is sent to the client (exam_mode, time_over, not_allowed).
+type stopError struct{ code string }
+
+func (e stopError) Error() string { return "stopped by policy: " + e.code }
 
 // New makes a server. The model is not loaded until the first question.
 func New(cfg Config) (*Server, error) {
@@ -352,14 +359,17 @@ type TimingsOut struct {
 }
 
 type doneEvent struct {
-	Type      string      `json:"type"`
-	Answer    string      `json:"answer"`
-	Refused   bool        `json:"refused"`
-	Reason    string      `json:"reason,omitempty"`
-	Citations []Citation  `json:"citations"`
-	Helpline  string      `json:"helpline,omitempty"`
-	Model     string      `json:"model,omitempty"`
-	Timings   *TimingsOut `json:"timings,omitempty"`
+	Type      string     `json:"type"`
+	Answer    string     `json:"answer"`
+	Refused   bool       `json:"refused"`
+	Reason    string     `json:"reason,omitempty"`
+	Citations []Citation `json:"citations"`
+	Helpline  string     `json:"helpline,omitempty"`
+	Model     string     `json:"model,omitempty"`
+
+	// PassagesUsed is how many of the passages (the first ones) fitted in the prompt.
+	PassagesUsed int         `json:"passages_used"`
+	Timings      *TimingsOut `json:"timings,omitempty"`
 }
 
 type errorEvent struct {
@@ -423,13 +433,9 @@ func (s *Server) handleAsk(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusServiceUnavailable, "policy_unavailable")
 		return
 	}
-	s.examMode.Store(pol.ExamMode)
-	if pol.ExamMode {
-		writeError(w, http.StatusForbidden, "exam_mode")
-		return
-	}
+	s.examMode.Store(pol.ExamMode())
 	if !pol.Allowed {
-		writeError(w, http.StatusForbidden, "not_allowed")
+		writeError(w, http.StatusForbidden, pol.ErrorCode())
 		return
 	}
 
@@ -509,9 +515,11 @@ func (s *Server) handleAsk(w http.ResponseWriter, r *http.Request) {
 	defer lease.Release()
 	loadMS := float64(time.Since(loadStart).Microseconds()) / 1000
 
-	msgs := BuildMessages(req.Class, req.Question, req.Passages, lang, maths)
+	passages, msgs := s.fitPassages(ctx, lease.Model, req, lang, maths)
+	genCtx, genCancel := context.WithTimeout(ctx, s.cfg.GenTimeout)
+	defer genCancel()
 	var tf thinkFilter
-	raw, tm, err := StreamChat(ctx, s.sup.Client(), msgs, GenOptions{MaxTokens: s.cfg.MaxTokens}, func(d string) {
+	raw, tm, err := StreamChat(genCtx, s.sup.Client(), msgs, GenOptions{MaxTokens: s.cfg.MaxTokens}, func(d string) {
 		if v := tf.push(d); v != "" {
 			ev.send(deltaEvent{Type: "delta", Text: v})
 		}
@@ -521,11 +529,16 @@ func (s *Server) handleAsk(w http.ResponseWriter, r *http.Request) {
 			s.sendCancel(ev, ctx)
 			return
 		}
+		if errors.Is(genCtx.Err(), context.DeadlineExceeded) {
+			s.log.Printf("generation took longer than %s", s.cfg.GenTimeout)
+			ev.send(errorEvent{Type: "error", Error: "timeout"})
+			return
+		}
 		s.log.Printf("generation failed: %v", err)
 		ev.send(errorEvent{Type: "error", Error: "model_failed"})
 		return
 	}
-	out := Finalize(raw, req.Class, lang, req.Passages)
+	out := Finalize(raw, req.Class, lang, passages)
 	t := &TimingsOut{LoadMS: loadMS, TotalMS: float64(time.Since(began).Microseconds()) / 1000}
 	if tm != nil {
 		t.PromptTokens, t.PromptMS, t.PromptTPS = tm.PromptN, tm.PromptMS, tm.PromptPerSecond
@@ -534,33 +547,86 @@ func (s *Server) handleAsk(w http.ResponseWriter, r *http.Request) {
 	s.log.Printf("ask: model=%s lang=%s maths=%v refused=%v %s prompt=%d tok gen=%d tok %.1f tok/s",
 		lease.Model.ID, lang, maths, out.Refused, out.Reason, t.PromptTokens, t.Tokens, t.TokensPerSecond)
 	ev.send(doneEvent{Type: "done", Answer: out.Answer, Refused: out.Refused, Reason: out.Reason,
-		Citations: out.Citations, Helpline: helpline, Model: lease.Model.ID, Timings: t})
+		Citations: out.Citations, Helpline: helpline, Model: lease.Model.ID, PassagesUsed: len(passages), Timings: t})
 }
 
-func (s *Server) sendCancel(ev *eventWriter, ctx context.Context) {
-	if errors.Is(context.Cause(ctx), errExamMode) {
-		ev.send(errorEvent{Type: "error", Error: "exam_mode"})
+// promptOverhead covers the chat template's tokens around the messages.
+const promptOverhead = 48
+
+// fitPassages keeps the prompt within the model's context: it drops the last (lowest-ranked)
+// passages and, if one passage alone is too long, shortens it. Tokens are counted by
+// llama-server; if that fails, about 3 bytes per token is assumed.
+func (s *Server) fitPassages(ctx context.Context, m *Model, req AskRequest, lang string, maths bool) ([]Passage, []ChatMessage) {
+	ctxSize := m.Ctx
+	if ctxSize <= 0 {
+		ctxSize = 4096
+	}
+	budget := ctxSize - s.cfg.MaxTokens - promptOverhead
+	ps := append([]Passage(nil), req.Passages...)
+	count := func(msgs []ChatMessage) int {
+		text := msgs[0].Content + "\n" + msgs[1].Content
+		if n, err := CountTokens(ctx, s.sup.Client(), text); err == nil {
+			return n
+		}
+		return len(text) / 3
+	}
+	for tries := 0; ; tries++ {
+		msgs := BuildMessages(req.Class, req.Question, ps, lang, maths)
+		n := count(msgs)
+		if n <= budget || tries >= 12 {
+			if len(ps) < len(req.Passages) || tries > 0 {
+				s.log.Printf("prompt fitted to %d tokens with %d of %d passages", n, len(ps), len(req.Passages))
+			}
+			return ps, msgs
+		}
+		if len(ps) > 1 {
+			ps = ps[:len(ps)-1]
+			continue
+		}
+		r := []rune(ps[0].Text)
+		keep := int(float64(len(r)) * float64(budget) / float64(n) * 0.9)
+		if keep < 1 {
+			keep = 1
+		}
+		if keep >= len(r) {
+			keep = len(r) - 1
+		}
+		ps[0].Text = string(r[:keep])
 	}
 }
 
-// CheckPolicy polls policyd once; in exam mode (or when the tutor is not an allowed app)
-// it stops every answer and unloads the model.
+func (s *Server) sendCancel(ev *eventWriter, ctx context.Context) {
+	var se stopError
+	if errors.As(context.Cause(ctx), &se) {
+		ev.send(errorEvent{Type: "error", Error: se.code})
+	}
+}
+
+// CheckPolicy polls policyd once. When the tutor is no longer allowed (exam mode, time
+// over, not an allowed app) it stops every answer and kills the model at once.
 func (s *Server) CheckPolicy(ctx context.Context) {
 	pol, err := s.policy.Check(ctx)
 	if err != nil {
 		return
 	}
-	s.examMode.Store(pol.ExamMode)
-	if pol.ExamMode || !pol.Allowed {
-		s.cancelAll(errExamMode)
-		if st, _ := s.sup.State(); st != "idle" {
-			s.log.Printf("exam mode or tutor not allowed: unloading the model")
-			s.sup.Stop()
+	s.examMode.Store(pol.ExamMode())
+	if !pol.Allowed {
+		s.cancelAll(stopError{code: pol.ErrorCode()})
+		if s.sup.Busy() {
+			s.log.Printf("tutor not allowed now (%s): unloading the model", pol.ErrorCode())
+			s.sup.Kill()
 		}
 	}
 }
 
-// WatchPolicy runs CheckPolicy until ctx ends.
+func (s *Server) inflightCount() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.inflight)
+}
+
+// WatchPolicy runs CheckPolicy every PolicyInterval while a model is loaded or a question
+// is being answered (each new question is checked on its own).
 func (s *Server) WatchPolicy(ctx context.Context) {
 	t := time.NewTicker(s.cfg.PolicyInterval)
 	defer t.Stop()
@@ -569,7 +635,9 @@ func (s *Server) WatchPolicy(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
-			s.CheckPolicy(ctx)
+			if s.sup.Busy() || s.inflightCount() > 0 {
+				s.CheckPolicy(ctx)
+			}
 		}
 	}
 }

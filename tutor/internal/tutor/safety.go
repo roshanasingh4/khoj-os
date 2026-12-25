@@ -329,8 +329,9 @@ func Finalize(raw string, class int, lang string, passages []Passage) Outcome {
 		for _, i := range idx {
 			cited = append(cited, passages[i-1])
 		}
+		// Romanised Hindi rarely shares words with book text: for Hinglish the citation is enough.
 		hits, n := passageStems(cited).overlap(plain)
-		if n >= groundMinWords && float64(hits)/float64(n) < groundMinOverlap {
+		if lang != LangHinglish && n >= groundMinWords && float64(hits)/float64(n) < groundMinOverlap {
 			return refuse(ReasonUngrounded)
 		}
 	}

@@ -56,6 +56,14 @@ func runFakeLlama() {
 		}
 		io.WriteString(w, `{"status":"ok"}`)
 	})
+	// One token per 4 bytes is enough for the prompt budget tests.
+	mux.HandleFunc("/tokenize", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Content string `json:"content"`
+		}
+		json.NewDecoder(r.Body).Decode(&in)
+		json.NewEncoder(w).Encode(map[string]any{"tokens": make([]int, len(in.Content)/4)})
+	})
 	mux.HandleFunc("/v1/chat/completions", func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		if f := os.Getenv("FAKE_REQ_LOG"); f != "" {

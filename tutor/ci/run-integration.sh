@@ -13,9 +13,9 @@ OUT=${OUT:-$PWD/tutor-out}
 mkdir -p "$OUT"
 EXAM=$OUT/exam
 echo 0 > "$EXAM"
-if ! curl -fs http://127.0.0.1:8731/v1/state >/dev/null; then
+if ! curl -fs http://127.0.0.1:8731/v1/apps/allowed >/dev/null; then
   nohup python3 tutor/ci/fake_policyd.py "$EXAM" > "$OUT/policyd.log" 2>&1 &
-  for _ in $(seq 50); do curl -fs http://127.0.0.1:8731/v1/state >/dev/null && break; sleep 0.1; done
+  for _ in $(seq 50); do curl -fs http://127.0.0.1:8731/v1/apps/allowed >/dev/null && break; sleep 0.1; done
 fi
 sudo ROOTDIR=/ KHOJ_TUTOR_REQUIRED=1 tutor/install-into-rootfs.sh
 sudo mkdir -p /run/systemd/system/khoj-tutor.service.d

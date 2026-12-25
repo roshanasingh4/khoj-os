@@ -49,19 +49,30 @@ jobs:
         run: |
           nproc; grep -m1 'model name' /proc/cpuinfo
           grep -m1 -o -w -E 'avx2|avx512f' /proc/cpuinfo | sort -u | tr '\n' ' '; echo
-      - name: Cache llama.cpp builds and models
-        uses: actions/cache@v4
+      # One cache for the llama.cpp builds and both models. build.yml restores it by this key and these exact paths.
+      # It is saved right after the prebuild, so a failing test does not throw away the 10-minute build.
+      - name: Restore llama.cpp builds and models
+        id: cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             tutor/bin/llama-server-*
             tutor/bin/llama.stamp
             tutor/models
           key: tutor-${{ hashFiles('tutor/models.json', 'tutor/ci/build-llama.sh') }}
-      - name: Prebuild (llama.cpp AVX2 + baseline, Go, Qwen3-0.6B)
+      - name: Prebuild (llama.cpp AVX2 + baseline, Go, both models)
         env:
           KHOJ_TUTOR_STRICT: "1"
-          KHOJ_TUTOR_MODELS: qwen3-0.6b
         run: tutor/ci-prebuild.sh
+      - name: Save llama.cpp builds and models
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            tutor/bin/llama-server-*
+            tutor/bin/llama.stamp
+            tutor/models
+          key: tutor-${{ hashFiles('tutor/models.json', 'tutor/ci/build-llama.sh') }}
       - name: Check the unit file
         run: |
           R=$(mktemp -d)
@@ -69,17 +80,11 @@ jobs:
           find "$R" -maxdepth 6 | sort
           systemd-analyze verify --root="$R" "$R/usr/lib/systemd/system/khoj-tutor.service" || true
       - name: Questions, Qwen3-0.6B, AVX2 build, 2 threads
-        run: tutor/ci/run-integration.sh avx2 0.6b-avx2
+        run: tutor/ci/run-integration.sh avx2 0.6b-avx2 --model qwen3-0.6b
       - name: Speed, Qwen3-0.6B, baseline build, 2 threads
-        run: tutor/ci/run-integration.sh baseline 0.6b-baseline --quick
-      - name: Speed, Qwen3-1.7B, AVX2 build, 2 threads
-        continue-on-error: true
-        env:
-          KHOJ_TUTOR_STRICT: "1"
-          KHOJ_TUTOR_MODELS: qwen3-0.6b qwen3-1.7b
-        run: |
-          tutor/ci-prebuild.sh
-          tutor/ci/run-integration.sh avx2 1.7b-avx2 --quick --model qwen3-1.7b
+        run: tutor/ci/run-integration.sh baseline 0.6b-baseline --quick --model qwen3-0.6b
+      - name: Questions, Qwen3-1.7B, AVX2 build, 2 threads
+        run: tutor/ci/run-integration.sh avx2 1.7b-avx2 --model qwen3-1.7b
       - name: Systemd hardening score
         if: always()
         run: systemd-analyze security khoj-tutor.service --no-pager | tail -n 5 || true

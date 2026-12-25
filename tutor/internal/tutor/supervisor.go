@@ -250,8 +250,13 @@ func (s *Supervisor) onIdle() {
 	s.kill(p)
 }
 
-// Stop unloads the model now, even if requests are using it.
-func (s *Supervisor) Stop() {
+// Stop unloads the model now, even if requests are using it (SIGTERM, then SIGKILL after 5 s).
+func (s *Supervisor) Stop() { s.stop(false) }
+
+// Kill unloads the model at once with SIGKILL (exam mode).
+func (s *Supervisor) Kill() { s.stop(true) }
+
+func (s *Supervisor) stop(now bool) {
 	s.mu.Lock()
 	if s.idle != nil {
 		s.idle.Stop()
@@ -260,9 +265,22 @@ func (s *Supervisor) Stop() {
 	p := s.proc
 	s.proc = nil
 	s.mu.Unlock()
-	if p != nil {
-		s.kill(p)
+	if p == nil {
+		return
 	}
+	if now {
+		signalGroup(p.cmd, syscall.SIGKILL)
+		<-p.exited
+		return
+	}
+	s.kill(p)
+}
+
+// Busy reports whether llama-server is running or a request holds it.
+func (s *Supervisor) Busy() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.proc != nil || s.active > 0
 }
 
 func (s *Supervisor) kill(p *proc) {

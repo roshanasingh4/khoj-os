@@ -22,6 +22,7 @@ type harness struct {
 	url      string
 	dir      string
 	exam     atomic.Bool
+	timeOver atomic.Bool
 	policyUp atomic.Bool
 }
 
@@ -40,8 +41,18 @@ func newHarness(t *testing.T, idle time.Duration, env ...string) *harness {
 			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
-		json.NewEncoder(w).Encode(map[string]any{"onboarded": true, "policy": map[string]any{
-			"exam_mode": h.exam.Load(), "allowed_apps": []string{"khoj-browser", "khoj-tutor"}}})
+		if r.URL.Path != "/v1/apps/allowed" || r.URL.Query().Get("app") != "khoj-tutor" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		var reason any
+		switch {
+		case h.exam.Load():
+			reason = "exam_mode"
+		case h.timeOver.Load():
+			reason = "time_over"
+		}
+		json.NewEncoder(w).Encode(map[string]any{"app": "khoj-tutor", "allowed": reason == nil, "reason": reason})
 	}))
 	t.Cleanup(pol.Close)
 
@@ -244,6 +255,37 @@ func TestExamModeRefusesAndUnloads(t *testing.T) {
 	}
 	if n := h.s.Supervisor().Starts(); n != 1 {
 		t.Fatalf("starts %d", n)
+	}
+}
+
+func TestTimeOverRefuses(t *testing.T) {
+	h := newHarness(t, time.Hour)
+	h.timeOver.Store(true)
+	r := h.ask(AskRequest{Class: 7, Question: "How do plants make food?", Passages: photosynthesis})
+	if r.status != http.StatusForbidden || r.events[0]["error"] != "time_over" {
+		t.Fatalf("%d %v", r.status, r.events)
+	}
+}
+
+func TestLongPassagesFitTheContext(t *testing.T) {
+	h := newHarness(t, time.Minute)
+	h.reply("Green plants make their own food by photosynthesis [1].")
+	long := strings.Repeat("Green plants make their own food by photosynthesis using sunlight. ", 70) // ~4,700 bytes
+	ps := []Passage{{ID: "a", Text: long}, {ID: "b", Text: long}, {ID: "c", Text: long}}
+	r := h.ask(AskRequest{Class: 7, Question: "How do plants make food?", Passages: ps})
+	// ctx 2048 - 320 answer - 48 overhead = 1680 tokens; the fake counts 4 bytes a token.
+	if r.done["refused"] != false || r.done["passages_used"].(float64) != 1 {
+		t.Fatalf("done %v", r.done)
+	}
+	body, _ := os.ReadFile(filepath.Join(h.dir, "req.json"))
+	if strings.Contains(string(body), "[2] (") {
+		t.Fatalf("dropped passage still sent")
+	}
+	huge := strings.Repeat("Green plants make their own food. ", 170) // ~5,800 bytes, one passage
+	r = h.ask(AskRequest{Class: 7, Question: "How do plants make food?", Passages: []Passage{{ID: "a", Text: huge}}})
+	body, _ = os.ReadFile(filepath.Join(h.dir, "req.json"))
+	if r.done["refused"] != false || len(body) > 1680*4+2000 {
+		t.Fatalf("single passage not shortened: %d bytes sent, done %v", len(body), r.done)
 	}
 }
 
