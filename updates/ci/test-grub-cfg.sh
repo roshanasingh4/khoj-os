@@ -41,4 +41,17 @@ grep -qx 'set timeout=0' "$t/boot/grub/grub.cfg" || fail "upgrade: the old heade
 # 4. A header that already has the lock (the image's own) does not get a second one.
 sh "$gen" --boot "$t/boot" >/dev/null
 check "rerun"
+# 5. A theme in /boot: its lines replace the header's theme lines, once.
+mkdir -p "$t/boot/grub/themes/khoj"
+printf 'loadfont ($root)/boot/grub/themes/khoj/a.pf2\nset theme=($root)/boot/grub/themes/khoj/theme.txt\nset khoj_theme_version=v2\n' \
+  > "$t/boot/grub/themes/khoj/grub-theme.cfg"
+printf "insmod part_gpt\nloadfont old.pf2\nset theme=old.txt\nset timeout=0\nmenuentry 'old' {\n  linux /boot/x\n}\n" > "$t/boot/grub/grub.cfg"
+sh "$gen" --boot "$t/boot" >/dev/null
+check "theme"
+cfg=$t/boot/grub/grub.cfg
+! grep -q 'old.pf2\|old.txt' "$cfg" || fail "theme: the old theme lines are still there"
+[ "$(grep -c '^set khoj_theme_version=v2$' "$cfg")" = 1 ] || fail "theme: want the theme lines once"
+sh "$gen" --boot "$t/boot" >/dev/null
+[ "$(grep -c '^set khoj_theme_version=v2$' "$cfg")" = 1 ] || fail "theme: repeated after a second run"
+sh "$gen" --boot "$t/boot" --check || fail "theme: a third run would change grub.cfg"
 echo "khoj-grub-cfg: ok"

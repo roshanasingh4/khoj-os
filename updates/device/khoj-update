@@ -14,9 +14,11 @@
 #                           boot good once the kiosk runs (boot counting). Runs from khoj-update-boot.service.
 #   khoj-update status      Print the update state as JSON.
 #   khoj-update grub        Rewrite grub.cfg from the OSTree boot entries (the post-deploy hook).
-#   khoj-update esp         Update the EFI partition (shim, GRUB, stubs) from the running version, with
-#                           secureboot/install-esp.sh. `boot` does this once for each new version, after its boot is
-#                           confirmed. Never writes firmware variables.
+#   khoj-update boot-files [--restore]
+#                           Update the EFI partition (shim, GRUB, stubs; secureboot/install-esp.sh) and the GRUB theme
+#                           in /boot from the running version. `boot` does this once for each new version, after its
+#                           boot is confirmed. --restore puts back the copies kept until the next confirmed boot.
+#                           Never writes firmware variables.
 #   khoj-update idle-watch  Note when the keyboard, mouse or touch screen was last used (khoj-update-idle.service).
 #                           Only the time of the last event is kept; never what was typed.
 #   khoj-update mirror-sync Keep /var/lib/khoj-update/mirror, a LAN mirror served by khoj-update-serve (hubs), and
@@ -207,11 +209,19 @@ grub_refresh() {
   fi
 }
 
-# The EFI system partition: shim, GRUB and the grub.cfg stubs (secureboot/install-esp.sh owns the layout). The ESP has
-# no A/B copy, so it is only ever written from a deployment that has booted and been confirmed good. Firmware variables
-# are hidden read-only from the tool, so nothing here can write a boot entry or a key.
+# Boot files outside the OSTree deployments, which have no A/B copy: the EFI system partition (shim, GRUB, the grub.cfg
+# stubs; secureboot/install-esp.sh owns the layout) and the GRUB theme in /boot/grub/themes/khoj (branding/). They are
+# only ever written from a version whose boot was confirmed, never from one that might still be rolled back:
+#   - install-esp.sh writes into a scratch folder first (with firmware variables hidden read-only, so nothing can write
+#     a boot entry or a key); only files that changed are copied to the ESP, each as <name>.khoj-new, flushed, checked
+#     against the scratch copy and renamed over the old one, with shim (BOOTX64.EFI, BOOTIA32.EFI) last;
+#   - the old files are kept in EFI/khoj-previous/ (and /boot/grub/themes/khoj.previous) until the next boot is
+#     confirmed, for a technician (khoj-update boot-files --restore).
 ESP_TOOL=/usr/lib/khoj-os/secureboot/install-esp.sh
 ESP_TYPE=c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+THEME_SRC=/usr/share/grub/themes/khoj
+THEME_CFG_SRC=/usr/share/khoj-os/branding/grub-theme.cfg
+THEMES=/boot/grub/themes
 esp_device() {
   local src disk
   src=$(findmnt -no SOURCE /sysroot 2>/dev/null || findmnt -no SOURCE / 2>/dev/null || true)
@@ -221,42 +231,133 @@ esp_device() {
   [ -n "$disk" ] || return 1
   lsblk -rno PATH,PARTTYPE "/dev/$disk" 2>/dev/null | awk -v t="$ESP_TYPE" 'tolower($2) == t { print $1; exit }' | grep .
 }
-esp_refresh() { # [force]
-  local dev
-  [ -f "$ESP_TOOL" ] || { log "no $ESP_TOOL in this version; the EFI partition is left as it is"; return 0; }
-  if [ "${1:-}" != force ] && [ "$(cat "$STATE/esp-commit" 2>/dev/null)" = "$BOOTED" ]; then return 0; fi
-  dev=$(esp_device) || { log "no EFI system partition found; nothing to update"; return 0; }
-  # shellcheck disable=SC2016  # expanded by the inner sh
-  if timeout 300 unshare -m sh -c '
-      set -e
-      mount --make-rprivate /
-      v=/sys/firmware/efi/efivars
-      if [ -d "$v" ]; then
-        if mount --bind "$v" "$v" && mount -o remount,bind,ro "$v"; then :; else mount -t tmpfs -o ro,mode=0555 none "$v"; fi
-      fi
-      m=$(mktemp -d /run/khoj-update/esp.XXXXXX)
-      mount -t vfat -o rw,nosuid,nodev,noexec,flush "$1" "$m"
-      rc=0; sh "$2" / "$m" >/dev/null || rc=$?
-      sync; umount "$m"; rmdir "$m"; exit $rc' sh "$dev" "$ESP_TOOL" >"$RUN/esp.log" 2>&1; then
-    echo "$BOOTED" > "$STATE/esp-commit"
-    say "esp updated from $BOOTED ($dev)"
-  else
-    say "warning: could not update the EFI partition: $(tail -1 "$RUN/esp.log")"
+
+# Runs in a private mount namespace: $1 = ESP device, $2 = install-esp.sh, $3 = mode (update|forget|restore).
+# Prints "changed N" or "same".
+# shellcheck disable=SC2016  # the script is expanded by the inner bash
+ESP_SCRIPT='
+set -euo pipefail
+dev=$1 tool=$2 mode=$3
+mount --make-rprivate /
+v=/sys/firmware/efi/efivars
+if [ -d "$v" ]; then
+  if mount --bind "$v" "$v" && mount -o remount,bind,ro "$v"; then :; else mount -t tmpfs -o ro,mode=0555 none "$v"; fi
+fi
+m=$(mktemp -d /run/khoj-update/esp.XXXXXX)
+mount -t vfat -o rw,nosuid,nodev,noexec "$dev" "$m"
+trap "sync; umount \"$m\"; rmdir \"$m\"" EXIT
+prev=$m/EFI/khoj-previous
+case $mode in
+  forget) rm -rf "$prev"; sync; echo same; exit 0 ;;
+  restore)
+    [ -d "$prev" ] || { echo "no previous boot files" >&2; exit 1; }
+    (cd "$prev" && find . -type f) | while IFS= read -r f; do
+      f=${f#./}; mkdir -p "$m/$(dirname "$f")"
+      cp "$prev/$f" "$m/$f.khoj-new"; sync "$m/$f.khoj-new"; mv -f "$m/$f.khoj-new" "$m/$f"
+    done
+    sync; echo "changed restored"; exit 0 ;;
+esac
+stage=$(mktemp -d /run/khoj-update/esp-stage.XXXXXX)
+trap "rm -rf \"$stage\"; sync; umount \"$m\"; rmdir \"$m\"" EXIT
+sh "$tool" / "$stage" >&2
+[ -d "$stage/EFI" ] || { echo same; exit 0; }
+# Files that differ; shim last, so that a power cut leaves the old shim with a newer signed GRUB at worst.
+list=$( (cd "$stage" && find EFI -type f) | while IFS= read -r f; do
+  cmp -s "$stage/$f" "$m/$f" || echo "$f"; done | awk "{ print (/BOOT(X64|IA32)\.EFI\$/ ? 1 : 0), \$0 }" | sort -k1,1n | cut -d" " -f2-)
+for f in EFI/BOOT/fbx64.efi EFI/BOOT/fbia32.efi EFI/BOOT/BOOTX64.CSV; do
+  if [ -e "$m/$f" ]; then list="$list
+$f.remove"; fi
+done
+list=$(printf "%s\n" "$list" | grep . || true)
+[ -n "$list" ] || { echo same; exit 0; }
+rm -rf "$prev"; mkdir -p "$prev"
+n=0
+while IFS= read -r f; do
+  if [ "${f%.remove}" != "$f" ]; then
+    f=${f%.remove}; mkdir -p "$prev/$(dirname "$f")"; mv -f "$m/$f" "$prev/$f"; continue
   fi
+  if [ -e "$m/$f" ]; then mkdir -p "$prev/$(dirname "$f")"; cp "$m/$f" "$prev/$f"; fi
+  mkdir -p "$m/$(dirname "$f")"
+  cp "$stage/$f" "$m/$f.khoj-new"
+  sync "$m/$f.khoj-new"
+  cmp -s "$stage/$f" "$m/$f.khoj-new" || { rm -f "$m/$f.khoj-new"; echo "copy of $f did not verify" >&2; exit 1; }
+  mv -f "$m/$f.khoj-new" "$m/$f"
+  n=$((n + 1))
+done <<EOF2
+$list
+EOF2
+sync
+echo "changed $n"
+'
+
+esp_run() { # MODE: run ESP_SCRIPT against this computer's ESP
+  local dev
+  dev=$(esp_device) || { log "no EFI system partition found"; return 2; }
+  timeout 300 unshare -m bash -c "$ESP_SCRIPT" bash "$dev" "$ESP_TOOL" "$1" 2>"$RUN/esp.log"
 }
 
-# The outcome of a finished check, for Settings ("Last checked 20 minutes ago: up to date"):
-# up_to_date | staged | no_source | metered | paused | error
-check_done() { echo "$(date -u +%s) $1" > "$STATE/last-check-result.new" && mv "$STATE/last-check-result.new" "$STATE/last-check-result"; }
+theme_refresh() { # copy this version's GRUB theme into /boot; prints "changed" or "same"
+  if [ ! -d "$THEME_SRC" ] || [ ! -f "$THEME_CFG_SRC" ]; then echo same; return 0; fi
+  local cur=$THEMES/khoj
+  if [ -d "$cur" ] && diff -rq -x grub-theme.cfg "$THEME_SRC" "$cur" >/dev/null 2>&1 &&
+      cmp -s "$THEME_CFG_SRC" "$cur/grub-theme.cfg"; then
+    echo same; return 0
+  fi
+  # shellcheck disable=SC2016  # expanded by the inner sh
+  in_rw sh -c '
+    set -e
+    t=$1; rm -rf "$t/.khoj-new"; mkdir -p "$t"
+    cp -R "$2" "$t/.khoj-new"; cp "$3" "$t/.khoj-new/grub-theme.cfg"
+    find "$t/.khoj-new" -type f -exec sync {} +
+    rm -rf "$t/khoj.previous"
+    if [ -d "$t/khoj" ]; then mv "$t/khoj" "$t/khoj.previous"; fi
+    mv "$t/.khoj-new" "$t/khoj"; sync' sh "$THEMES" "$THEME_SRC" "$THEME_CFG_SRC" >&2
+  echo changed
+}
 
-# /var/lib/khoj-update/boot-log: "<RFC3339> <boot|good|trial|rollback> <version> <channel>", the last 400 lines.
-boot_log() { # EVENT CHECKSUM
-  local f=$STATE/boot-log v
-  v=$(commit_version "$2"); [ -n "$v" ] || v=${2:0:12}
-  [ -n "$v" ] || v=unknown
-  printf '%s %s %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$v" "$CHANNEL" >> "$f"
-  if [ "$(wc -l < "$f")" -gt 400 ]; then tail -n 400 "$f" > "$f.new" && mv "$f.new" "$f"; fi
-  chmod 0644 "$f"
+# After a confirmed boot: forget the previous boot files if they were kept for this boot, then bring the ESP and the
+# theme up to the running version (once per version).
+boot_files_refresh() { # [force]
+  local out pend=$STATE/boot-files-pending
+  if [ -f "$pend" ] && [ "$(cat "$pend")" != "$(cat /proc/sys/kernel/random/boot_id)" ]; then
+    if [ -f "$ESP_TOOL" ]; then esp_run forget >/dev/null || true; fi
+    in_rw rm -rf "$THEMES/khoj.previous" || true
+    rm -f "$pend"
+    say "boot files: this boot is confirmed, removed the previous copies"
+  fi
+  if [ "${1:-}" != force ] && [ "$(cat "$STATE/esp-commit" 2>/dev/null)" = "$BOOTED" ]; then return 0; fi
+  local changed=0
+  if [ -f "$ESP_TOOL" ]; then
+    local rc=0
+    out=$(esp_run update) || rc=$?
+    if [ $rc = 0 ]; then
+      case $out in changed*) changed=1; say "esp updated from $BOOTED (${out#changed } files)" ;;
+        *) say "esp updated from $BOOTED (already current)" ;; esac
+    elif [ $rc != 2 ]; then
+      say "warning: could not update the EFI partition: $(tail -1 "$RUN/esp.log")"
+      return 0
+    fi
+  else
+    log "no $ESP_TOOL in this version; the EFI partition is left as it is"
+  fi
+  if out=$(theme_refresh) && [ "$out" = changed ]; then
+    changed=1
+    say "grub theme updated from $BOOTED"
+    grub_refresh
+  fi
+  echo "$BOOTED" > "$STATE/esp-commit"
+  if [ $changed = 1 ]; then cat /proc/sys/kernel/random/boot_id > "$pend"; fi
+}
+
+boot_files_restore() {
+  if [ -f "$ESP_TOOL" ]; then esp_run restore || say "warning: no previous EFI files to restore"; fi
+  if [ -d "$THEMES/khoj.previous" ]; then
+    # shellcheck disable=SC2016  # expanded by the inner sh
+    in_rw sh -c 'rm -rf "$1/khoj" && mv "$1/khoj.previous" "$1/khoj" && sync' sh "$THEMES"
+    grub_refresh
+  fi
+  rm -f "$STATE/boot-files-pending" "$STATE/esp-commit"
+  say "boot files: restored the previous copies"
 }
 
 is_bad() { [ -n "${1:-}" ] && grep -qx "$1" "$STATE/bad-commits" 2>/dev/null; }
@@ -673,7 +774,7 @@ cmd_boot() {
   : > "$RUN/boot-ok"
   boot_log good "$BOOTED"
   say "boot ok $BOOTED version=$(commit_version "$BOOTED")"
-  esp_refresh
+  boot_files_refresh
   set_status idle ""
 }
 
@@ -777,7 +878,9 @@ main() {
     boot) cmd_boot ;;
     status) cmd_status ;;
     grub) grub_refresh ;;
-    esp) lock 300; read_deployments || exit 1; esp_refresh force ;;
+    esp|boot-files)
+      lock 300; read_deployments || exit 1
+      if [ "${1:-}" = --restore ]; then boot_files_restore; else boot_files_refresh force; fi ;;
     idle-watch) cmd_idle_watch ;;
     mirror-sync) cmd_mirror_sync ;;
     wait-boot-ok) cmd_wait_boot_ok "$@" ;;

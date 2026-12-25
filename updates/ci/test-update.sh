@@ -109,7 +109,8 @@ wait_for "khoj-update: staged $V2 (version 2.0-ci) from internet" 900 "$AT" || r
 grep -c 'GET /repo/deltas/' "$OUT/internet-http.log" | sed 's/^/static delta requests to the internet server: /'
 wait_for "khoj-update: restarting into $V2" 300 "$AT" || report
 wait_for "khoj-update: boot ok $V2" 900 "$AT" || report
-wait_for "khoj-update: esp updated from $V2" 120 "$AT" || report
+wait_for "khoj-update: esp updated from $V2 (" 120 "$AT" || report
+wait_for "khoj-update: grub theme updated from $V2" 60 "$AT" || report
 shot 2-v2
 # 4. The USB stick with v3.
 qmp '{"execute":"blockdev-add","arguments":{"driver":"raw","node-name":"stick","file":{"driver":"file","filename":"'"$PWD/$OUT/stick.img"'"}}}'
@@ -118,7 +119,9 @@ wait_for "khoj-update: update stick found" 300 "$AT" || report
 wait_for "khoj-update: staged $V3 (version 3.0-ci) from usb" 1800 "$AT" || report
 wait_for "khoj-update: restarting into $V3" 300 "$AT" || report
 wait_for "khoj-update: boot ok $V3" 900 "$AT" || report
+wait_for "khoj-update: boot files: this boot is confirmed, removed the previous copies" 120 "$AT" || report
 wait_for "khoj-update: esp updated from $V3" 120 "$AT" || report
+wait_for "khoj-update: grub theme updated from $V3" 60 "$AT" || report
 shot 3-v3
 qmp '{"execute":"device_del","arguments":{"id":"stick0"}}'
 # 5. The LAN mirror offers the broken v4.
@@ -153,6 +156,9 @@ if [ -n "$esp" ] && sudo mount -o ro "$esp" "$OUT/esp"; then
   if [ "$m" = "$(printf 'khoj-update-ci-chain\tv3')" ]; then echo "OK   the ESP holds v3's boot chain"
   else echo "FAIL the ESP should hold v3's boot chain"; FAILED=1; fi
   if [ -e "$OUT/esp/EFI/BOOT/fbx64.efi" ]; then echo "FAIL fbx64.efi on the ESP"; FAILED=1; fi
+  # Kept until the next confirmed boot: v3's last boot (after the rollback) was confirmed, so they are gone.
+  if [ -e "$OUT/esp/EFI/khoj-previous" ]; then echo "FAIL EFI/khoj-previous is still there"; FAILED=1; fi
+  if find "$OUT/esp/EFI" -name '*.khoj-new' | grep -q .; then echo "FAIL a half-written file on the ESP"; FAILED=1; fi
   for f in EFI/BOOT/BOOTX64.EFI EFI/BOOT/grubx64.efi EFI/debian/grub.cfg; do
     if [ -s "$OUT/esp/$f" ]; then echo "OK   $f"; else echo "FAIL no $f"; FAILED=1; fi
   done
@@ -169,6 +175,14 @@ if [ -n "$root" ] && sudo mount -o ro,noload "$root" "$OUT/root"; then
     if grep -q -- "$want" "$OUT/boot-log"; then echo "OK   boot-log has '$want'"; else echo "FAIL boot-log lacks '$want'"; FAILED=1; fi
   done
   sudo cat "$OUT/root/ostree/deploy/khoj/var/lib/khoj-update/last-check-result" || true
+  # The GRUB theme in /boot is v3's, and grub.cfg loads its grub-theme.cfg.
+  if [ "$(sudo cat "$OUT/root/boot/grub/themes/khoj/version" 2>/dev/null)" = v3 ]; then echo "OK   /boot has v3's GRUB theme"
+  else echo "FAIL /boot/grub/themes/khoj is not v3's"; FAILED=1; fi
+  if sudo grep -qx 'set khoj_theme_version=v3' "$OUT/root/boot/grub/grub.cfg"; then echo "OK   grub.cfg uses v3's theme lines"
+  else echo "FAIL grub.cfg lacks v3's theme lines"; FAILED=1; fi
+  if [ "$(sudo grep -c '^set khoj_theme_version=' "$OUT/root/boot/grub/grub.cfg")" = 1 ]; then echo "OK   one set of theme lines"
+  else echo "FAIL theme lines repeated in grub.cfg"; FAILED=1; fi
+  if sudo test -e "$OUT/root/boot/grub/themes/khoj.previous"; then echo "FAIL khoj.previous is still there"; FAILED=1; fi
   # 32-bit UEFI (secureboot/): once the deployment carries the ia32 chain, the ESP must have BOOTIA32.EFI too.
   if sudo sh -c "ls '$OUT'/root/ostree/deploy/khoj/deploy/*.0/usr/lib/khoj-os/secureboot/shimia32.efi" >/dev/null 2>&1; then
     if [ -n "$esp" ] && sudo mount -o ro "$esp" "$OUT/esp"; then

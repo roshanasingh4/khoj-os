@@ -2280,14 +2280,24 @@ See `updates/README.md`. What other components can rely on, and what they are as
   the ia32 shim, and `grubia32.efi` from `grub-efi-ia32-signed`, next to the x64 files) is kept current on every
   computer, with firmware variables read-only. The updates CI test checks the ESP after updating; it will also require
   `BOOTIA32.EFI` once the deployment carries `/usr/lib/khoj-os/secureboot/shimia32.efi`.
-- **EFI system partition:** after each new version's boot is confirmed (never before: the ESP has no A/B copy, so a
-  version that fails to boot must not have touched it), `khoj-update boot` runs
-  `/usr/lib/khoj-os/secureboot/install-esp.sh / <ESP>` from the running tree, once per version (`khoj-update esp` by
-  hand). The ESP is found by partition type on the root disk and mounted in a private namespace, with
-  `/sys/firmware/efi/efivars` remounted read-only there, so the update path cannot write firmware variables. Without the
-  script it changes nothing. **Asked of `secureboot/`:** install `install-esp.sh` at
-  `/usr/lib/khoj-os/secureboot/install-esp.sh` (mode 0755) from `secureboot/install-into-rootfs.sh`; keep its
-  `<deployment> <esp>` arguments, its atomic replace of `BOOTX64.EFI`, and that it writes no firmware variables.
+- **Boot files (ESP and GRUB theme):** after each new version's boot is confirmed (never before: these have no A/B
+  copy, so a version that might still be rolled back must not touch them), `khoj-update boot` brings them up to the
+  running version, once per version (`khoj-update boot-files` by hand):
+  - ESP: `/usr/lib/khoj-os/secureboot/install-esp.sh / <scratch>` writes into a scratch folder in a private mount
+    namespace where `/sys/firmware/efi/efivars` is read-only (the update path cannot write firmware variables). Only
+    changed files are copied to the ESP (found by partition type on the root disk), each as `<name>.khoj-new`, flushed,
+    compared with the scratch copy and renamed, `BOOTX64.EFI`/`BOOTIA32.EFI` last. `fbx64.efi`, `fbia32.efi` and
+    `BOOTX64.CSV` are removed.
+  - Theme: `/usr/share/grub/themes/khoj` and `/usr/share/khoj-os/branding/grub-theme.cfg` are copied (flushed, then
+    renamed) to `/boot/grub/themes/khoj/` (with `grub-theme.cfg` inside). `khoj-grub-cfg` then puts that file's lines
+    in a `# >>> khoj-update theme` block after the header and drops the header's own theme lines (`loadfont`,
+    `set theme=`, `insmod gfxterm`, `insmod png`, `terminal_output gfxterm`, `set gfxmode=`, `set menu_color_*`).
+  - The old files stay in `EFI/khoj-previous/` and `/boot/grub/themes/khoj.previous/` until the next boot is
+    confirmed; `khoj-update boot-files --restore` puts them back.
+  - **Asked of `secureboot/`:** install `install-esp.sh` at `/usr/lib/khoj-os/secureboot/install-esp.sh` from
+    `secureboot/install-into-rootfs.sh`, and keep its `<deployment> <esp>` arguments and that it writes nothing but
+    files under `<esp>/EFI` (it may be given an empty folder). **Asked of `branding/`:** keep `grub-theme.cfg` to plain
+    commands that are safe to run twice.
 - **Esc window:** `khoj-grub-cfg` ends its block with `if [ "${timeout}" = "0" ]; then set timeout_style=hidden;
   set timeout=1; fi`, after the header (so after `grub-theme.cfg`): every boot waits 1 second in which Esc, F4 or F8
   opens the menu, because many UEFI firmwares never report Shift. A held Shift (`timeout=-1`) still wins.

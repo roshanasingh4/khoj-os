@@ -21,6 +21,9 @@ marker() { # DIR TEXT VERSION: a marker file, and the stand-in boot chain's mani
   mkdir -p "$1/usr/lib/khoj-os/updates" "$1/usr/lib/khoj-os/secureboot"
   echo "$2" > "$1/usr/lib/khoj-os/updates/test-release"
   printf 'khoj-update-ci-chain\t%s\n' "$3" > "$1/usr/lib/khoj-os/secureboot/manifest.tsv"
+  mkdir -p "$1/usr/share/grub/themes/khoj" "$1/usr/share/khoj-os/branding"
+  echo "$3" > "$1/usr/share/grub/themes/khoj/version"
+  printf 'set menu_color_normal=light-gray/black\nset khoj_theme_version=%s\n' "$3" > "$1/usr/share/khoj-os/branding/grub-theme.cfg"
 }
 
 marker "$OUT/ov2" "Khoj OS updates CI test: v2" v2

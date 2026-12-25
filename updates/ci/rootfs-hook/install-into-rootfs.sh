@@ -11,6 +11,7 @@
 #     Debian's signed one (prefix /EFI/debian), as shimx64/grubx64/mmx64.efi, plus manifest.tsv naming the version.
 #     The real chain needs the secureboot/ prebuild, which this test leaves out. It tests the ESP update path, and
 #     UEFI boots go through it.
+#   - a stand-in GRUB theme (/usr/share/grub/themes/khoj/version, grub-theme.cfg), to test the theme copy into /boot
 set -eu
 : "${ROOTDIR:?ROOTDIR must be set to the image root}"
 here=$(cd "$(dirname "$0")" && pwd)
@@ -73,4 +74,10 @@ if [ ! -s "$SB/shimx64.efi" ]; then
   cp "$SB/grubx64.efi" "$SB/mmx64.efi"
   printf 'khoj-update-ci-chain\tv1\n' > "$SB/manifest.tsv"
 fi
-echo "zz-updates-test: test key, short timers, the test agent and a stand-in boot chain installed"
+# A stand-in GRUB theme (branding/ is left out of this test): a version file and a grub-theme.cfg of plain commands.
+if [ ! -d "$ROOTDIR/usr/share/grub/themes/khoj" ]; then
+  mkdir -p "$ROOTDIR/usr/share/grub/themes/khoj" "$ROOTDIR/usr/share/khoj-os/branding"
+  echo v1 > "$ROOTDIR/usr/share/grub/themes/khoj/version"
+  printf 'set menu_color_normal=light-gray/black\nset khoj_theme_version=v1\n' > "$ROOTDIR/usr/share/khoj-os/branding/grub-theme.cfg"
+fi
+echo "zz-updates-test: test key, short timers, the test agent, a stand-in boot chain and theme installed"

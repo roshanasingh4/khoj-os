@@ -60,14 +60,27 @@ default_header() {
   echo 'set gfxpayload=keep'
 }
 
-new=$CFG.khoj-new
-{
+# The GRUB theme that is in /boot (khoj-update copies a confirmed version's theme there, with the grub-theme.cfg that
+# goes with it). When it is there, its lines replace the theme lines the image's header was built with.
+THEME_CFG=$BOOT/grub/themes/khoj/grub-theme.cfg
+header() {
   if [ -f "$CFG" ] && grep -q '^menuentry ' "$CFG"; then
-    # The header of the current file, without an older khoj-update block.
+    # The header of the current file, without the older khoj-update blocks.
     sed -n '/^menuentry /q; p' "$CFG" | sed '/^# >>> khoj-update/,/^# <<< khoj-update/d' |
       grep -v '^[[:space:]]*set superusers=' || true
   else
     default_header
+  fi
+}
+new=$CFG.khoj-new
+{
+  if [ -s "$THEME_CFG" ]; then
+    header | grep -Ev '^[[:space:]]*(loadfont |set theme=|insmod gfxterm|insmod png|terminal_output gfxterm|set gfxmode=|set menu_color_)' || true
+    echo '# >>> khoj-update theme (from /boot/grub/themes/khoj/grub-theme.cfg; do not edit)'
+    grep -v '^[[:space:]]*#' "$THEME_CFG" | grep -v '^[[:space:]]*$' || true
+    echo '# <<< khoj-update theme'
+  else
+    header
   fi
   echo 'set superusers="khoj"'
   cat <<'GRUB'
