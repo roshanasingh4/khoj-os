@@ -84,6 +84,9 @@ agreement a reader will notice; **P3** word choice and tone.
 - [ ] **P1** tutor `tutor.*.latn` (Tamil typed in English letters): `distress.latn` recall (common romanised spellings
       such as tharkolai / saaganum / sethu poga / vaazha pidikkala, and how teenagers really type them), `helpline.latn`
       warmth and numbers, `refusal_markers.latn` matching only the refusal sentence. [NR]
+- [ ] **P3** shell `h_min`, `bar_time`: "{0} மணி {1} நிமி" for a duration left (could read as a clock time?); short
+      weekdays and months (`dshort.*`, `mshort.*`, requests `day.*`). [NR]
+- [ ] **P3** books `subject.*`: Tamil Nadu board names (கணக்குப்பதிவியல், வணிகவியல், மனையியல், தகவல் தொழில்நுட்பப் பயிற்சிகள்). [NR]
 
 ## Telugu (te)
 
@@ -98,6 +101,9 @@ agreement a reader will notice; **P3** word choice and tone.
 - [ ] **P1** tutor `tutor.*.latn` (Telugu typed in English letters): `distress.latn` recall (atmahatya / chanipovalani /
       chachipotha / bathakalani ledu and other spellings children use), `helpline.latn` warmth and numbers,
       `refusal_markers.latn` matching only the refusal sentence. [NR]
+- [ ] **P3** shell `h`, `h_min`: "గం" / "నిమి" abbreviations; short weekdays and months. [NR]
+- [ ] **P3** books `subject.*`: board names (విజ్ఞాన శాస్త్రం, సమాజ శాస్త్రం for Sociology, పరిసరాల విజ్ఞానం, అకౌంటెన్సీ). [NR]
+- [ ] **P3** requests: టీచర్ there against ఉపాధ్యాయులు elsewhere; `inbox.state.*` "approved by: {by}" form. [NR]
 - [ ] **P3** welcome tour `s.h.14416`: "ఆందోళనలు" (worries) vs "బాధలు" (E17).
 
 ## Bengali (bn)
