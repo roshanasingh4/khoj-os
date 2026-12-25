@@ -67,8 +67,9 @@ root_disk() { # the whole disk holding the sysroot, e.g. /dev/sda
   local p; p=$(lsblk -no PKNAME "$(root_dev)" 2>/dev/null | head -1)
   [ -n "$p" ] && echo "/dev/$p"
 }
-boot_dir() {
+boot_dir() { # KL_BOOT (a /boot to use instead, for grub-block at image build time) wins
   local d
+  if [ -n "${KL_BOOT:-}" ]; then echo "$KL_BOOT"; return 0; fi
   for d in /boot /sysroot/boot; do
     if [ -d "$d/loader/entries" ] || [ -f "$d/grub/grub.cfg" ]; then echo "$d"; return 0; fi
   done

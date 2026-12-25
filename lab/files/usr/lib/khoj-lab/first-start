@@ -21,5 +21,10 @@ for v in "$m"/ostree/deploy/*/var; do
   install -d -m 0755 "$v/lib/khoj-lab"
   echo khoj-factory-reset-v1 > "$v/lib/khoj-lab/factory-reset"
 done
+# The Khoj recovery entries in its boot menu from its very first start (the image's grub.cfg may not have them).
+g=$m/boot/grub/grub.cfg
+if [ -f "$g" ] && ! grep -q '^### BEGIN khoj-lab ###$' "$g" && blk=$(/usr/sbin/khoj-lab grub-block "$m/boot" 2>/dev/null); then
+  printf '%s\n' "$blk" >> "$g" && echo "first-start: Khoj recovery entries added to the boot menu"
+fi
 sync; umount "$m"; rmdir "$m"
 echo "first-start: $part prepared"

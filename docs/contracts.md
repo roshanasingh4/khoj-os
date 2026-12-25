@@ -2636,8 +2636,14 @@ policyd also has `echo "$pin" | khoj-policyd pin-check [-state-dir dir]` (root o
 1 `pin_wrong attempts_left=N` (`retry_after=S` once the next try must wait), 3 `state_error`, 4 `rate_limited
 retry_after=S`, 5 `not_set_up` (no state file, or setup never finished), 2 usage or not root. Only for when the daemon
 does not answer, since the daemon keeps its own copy of the lockout.
-**Asked of `updates/`:** in `khoj-grub-cfg`, keep the `khoj-lab` block (from its BEGIN to its END line) at the end of the
-file when rewriting it, so grub.cfg is not written twice at every boot; and leave `khoj_next` in grubenv alone.
+**Asked of `updates/`:** in `khoj-grub-cfg`, after the entries, append the output of `/usr/sbin/khoj-lab grub-block "$BOOT"`
+when that file is executable (it prints the whole block, BEGIN to END, from the BLS entries in `$BOOT/loader/entries`;
+every entry is `--unrestricted`, so the menu-lock check still holds), so the recovery entries survive every rewrite
+without khoj-lab writing grub.cfg a second time; and leave `khoj_next` in grubenv alone.
+**Asked of the image build (`scripts/install-bootloader.sh`):** the same at build time, so the recovery entries are in
+the very first boot menu: `chroot "$DEP" /usr/sbin/khoj-lab grub-block /boot >> "$CFG"` (with `/boot` of the image
+mounted in `$DEP`, as for grub-install). Until both are done, `khoj-lab-grub.service` adds the block during the first
+start, so it is in the menu from the second start on, and again after each rewrite.
 
 **Factory reset** erases `/var` early in the next start, except `var-keep.conf`: books and Wikipedia files added after the
 image belong in `/var/lib/khoj-os/books/` and `/var/lib/khoj-os/wiki/`, which are kept. Components must recreate their

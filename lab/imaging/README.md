@@ -22,7 +22,7 @@ whole lab, one PC after another; with several sticks, several PCs at once.
 On each lab PC:
 
 1. Start it from the stick (the boot menu key is usually F12, F11, F9 or Esc).
-2. Hold Shift while it starts, to see the GRUB menu, and choose **Khoj recovery**.
+2. Press Esc as it starts (or hold Shift) to see the start-up menu, and choose **Khoj recovery**.
 3. Press Ctrl+K then Ctrl+R (the stick was never set up, so it has no parent or teacher PIN), choose **3**, choose the
    image on `KHOJ-IMAGE`, then choose the disk by number from the list ("1  Inside this computer, 240 GB, has
    Windows"). The next screen says what will be lost; type YES. The signature and the checksum are checked before

@@ -72,8 +72,8 @@ the OSTree boot entries and added again whenever they change (at start, at shutd
 | Khoj recovery | `systemd.unit=khoj-recovery.target` on the default deployment (and "Khoj recovery: previous version"). |
 | Khoj OS: check and repair the disk | `fsck.mode=force fsck.repair=yes`. |
 
-All entries are `--unrestricted` (the menu is locked against editing, but every entry boots). Hold Shift at power-on to
-see the menu. `khoj-lab boot-once rollback|recovery|repair` picks an entry for the next start only (`khoj_next` in
+All entries are `--unrestricted` (the menu is locked against editing, but every entry boots). Press Esc right after power-on (or hold Shift)
+to see the menu. `khoj-lab boot-once rollback|recovery|repair` picks an entry for the next start only (`khoj_next` in
 `grubenv`, cleared once the system is up); `rollback` picks entry 1, the previous deployment.
 
 Khoj recovery is a text console on the PC screen (and the serial port). It asks for the **parent or teacher PIN** (khoj-policyd's guardian PIN, set when the PC was first started), checked by

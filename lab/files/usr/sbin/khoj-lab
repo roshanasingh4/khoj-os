@@ -23,6 +23,7 @@ khoj-lab factory-reset --yes         erase /var (settings, files, Wi-Fi, parent 
 khoj-lab lan-update URL              install a newer signed Khoj OS from a LAN mirror (khoj-update's checks; khoj-lab-imaging serve)
 khoj-lab grub-update                 add the Khoj recovery entries to grub.cfg (after the khoj-update entries)
 khoj-lab fs-health                   check the disk; schedule a repair start if it has errors
+khoj-lab grub-block [BOOTDIR]        print the Khoj recovery block for the end of grub.cfg
 khoj-lab wipe                        reset the student home now (lab sign-out; khoj-lab-wipe.service)
 Used by units: boot, etc-reset --boot, factory-reset-run, usb-sync <dev>, hub-sync
 EOF
@@ -425,6 +426,12 @@ case ${1:-help} in
     case ${2:-} in off|usb|hub) conf_set MY_WORK "$2"; say "My work: $2" ;; *) die "my-work off|usb|hub" ;; esac ;;
   boot) cmd_boot ;;
   wipe) cmd_wipe ;;
+  grub-block)
+    # Print the Khoj recovery block for the end of grub.cfg (for khoj-grub-cfg and the image's bootloader step).
+    if [ -n "${2:-}" ]; then export KL_BOOT=$2; fi
+    mapfile -t e < <(bls_entries)
+    [ ${#e[@]} -gt 0 ] || die "no OSTree boot entries"
+    grub_block "${e[0]}" "${e[1]:-}" ;;
   etc-reset) cmd_etc_reset "${2:-}" ;;
   etc-diff) etc_reset lab --dry-run ;;
   factory-reset) cmd_factory_reset "${2:-}" ;;
