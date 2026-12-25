@@ -57,6 +57,7 @@ type fakeSchool struct {
 	fileAdmin  string // admin_pin_hash in enrolment files
 	enrolled   []map[string]any
 	unenrols   int
+	updates    []map[string]any // update-status reports
 }
 
 func newFakeSchool(t *testing.T) *fakeSchool {
@@ -165,6 +166,15 @@ func (f *fakeSchool) serve(w http.ResponseWriter, r *http.Request) {
 		reply(200, out)
 	case "POST /api/school/v1/devices/unenrol":
 		f.unenrols++
+		w.WriteHeader(204)
+	case "POST /api/school/v1/devices/update-status":
+		if !authed {
+			reply(401, map[string]string{"error": "unauthorized"})
+			return
+		}
+		var m map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&m)
+		f.updates = append(f.updates, m)
 		w.WriteHeader(204)
 	default:
 		reply(404, map[string]string{"error": "not_found"})
@@ -873,5 +883,20 @@ func TestOldGuardianPhoneDeletedAtStart(t *testing.T) {
 	}
 	if r := e.state(); r.body["onboarded"] != true {
 		t.Errorf("state %s", r.raw)
+	}
+}
+
+// A school computer sends its update report, with checked_at, to the school.
+func TestUpdateReportToTheSchool(t *testing.T) {
+	useUpdateStatus(t, `{"state":"idle","updated_at":"2026-12-25T10:00:00Z","booted":"abc","booted_version":"2026.12.1",`+
+		`"staged_version":null,"channel":"stable","checked_at":"2026-12-25T09:58:00Z"}`)
+	m := newModesEnv(t)
+	f := newFakeSchool(t)
+	m.want(m.enrolCode(f, "school_lab"), 200, "")
+	m.poll()
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.updates) != 1 || f.updates[0]["checked_at"] != "2026-12-25T09:58:00Z" || f.updates[0]["version"] != "2026.12.1" {
+		t.Errorf("school update reports %v", f.updates)
 	}
 }

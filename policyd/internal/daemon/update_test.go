@@ -5,9 +5,16 @@
 package daemon
 
 import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/roshanasingh4/khoj-os/policyd/internal/pin"
@@ -146,5 +153,89 @@ func TestUpdateLastCheck(t *testing.T) {
 	useUpdateStatus(t, `{"state":"idle","checked_at":"yesterday","check_result":"<b>"}`)
 	if r := e.do("GET", "/v1/update", nil); r.body["checked_at"] != nil || r.body["check_result"] != nil {
 		t.Errorf("bad values passed on: %s", r.raw)
+	}
+}
+
+// updateDashboard takes update reports; strict refuses checked_at as the
+// parent dashboard does today.
+type updateDashboard struct {
+	mu      sync.Mutex
+	strict  bool
+	reports []map[string]any
+}
+
+func (u *updateDashboard) serve(w http.ResponseWriter, r *http.Request) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	switch r.URL.Path {
+	case "/api/devices/policy":
+		w.Header().Set("ETag", `"p"`)
+		_, _ = io.WriteString(w, `{"version":1}`)
+	case "/api/devices/update-status", "/api/school/v1/devices/update-status":
+		var m map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&m)
+		u.reports = append(u.reports, m)
+		if _, has := m["checked_at"]; has && u.strict {
+			w.WriteHeader(400)
+			_, _ = io.WriteString(w, `{"error":"bad_request"}`)
+			return
+		}
+		w.WriteHeader(204)
+	default:
+		w.WriteHeader(404)
+	}
+}
+
+func (u *updateDashboard) got() []map[string]any {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return slices.Clone(u.reports)
+}
+
+// The update report carries status.json's checked_at; a dashboard that
+// refuses it gets the report without it. It is sent again only when the
+// status changes (after 15 minutes) or after a day.
+func TestUpdateReportCarriesCheckedAt(t *testing.T) {
+	for _, strict := range []bool{false, true} {
+		useUpdateStatus(t, `{"state":"idle","message":null,"updated_at":"2026-12-25T10:00:00Z","booted":"ABC123",`+
+			`"booted_version":"2026.12.1","staged":null,"staged_version":null,"source":null,"reboot_approved":false,`+
+			`"channel":"beta","paused":false,"checked_at":"2026-12-25T15:20:00+05:30","check_result":"up_to_date"}`)
+		e := newEnv(t)
+		e.onboard()
+		u := &updateDashboard{strict: strict}
+		srv := httptest.NewServer(http.HandlerFunc(u.serve))
+		defer srv.Close()
+		e.linkTo(srv.URL)
+		if err := e.d.Poll(context.Background()); err != nil {
+			t.Fatalf("strict=%v: %v", strict, err)
+		}
+		reps := u.got()
+		if len(reps) != map[bool]int{false: 1, true: 2}[strict] {
+			t.Fatalf("strict=%v: reports %v", strict, reps)
+		}
+		last := reps[len(reps)-1]
+		if last["schema"] != 1.0 || last["channel"] != "beta" || last["commit"] != "abc123" || last["version"] != "2026.12.1" ||
+			last["state"] != "idle" || last["updated_at"] != "2026-12-25T10:00:00Z" || len(last) > 8 {
+			t.Errorf("strict=%v: report %v", strict, last)
+		}
+		if got, has := last["checked_at"]; strict == has || (!strict && got != "2026-12-25T09:50:00Z") {
+			t.Errorf("strict=%v: checked_at %v", strict, last)
+		}
+		// Not again while nothing changed, nor within 15 minutes of a change.
+		_ = e.d.Poll(context.Background())
+		useUpdateStatus(t, `{"state":"staged","updated_at":"2026-12-25T10:05:00Z","booted":"abc123","staged_version":"2026.12.2","channel":"beta","checked_at":null}`)
+		_ = e.d.Poll(context.Background())
+		if n := len(u.got()); n != len(reps) {
+			t.Errorf("strict=%v: sent again too soon (%d)", strict, n)
+		}
+		e.clock.Advance(UpdateReportGap)
+		_ = e.d.Poll(context.Background())
+		reps2 := u.got()
+		if len(reps2) != len(reps)+1 || reps2[len(reps2)-1]["state"] != "staged" || reps2[len(reps2)-1]["staged_version"] != "2026.12.2" {
+			t.Errorf("strict=%v: after the change %v", strict, reps2)
+		}
+		if _, has := reps2[len(reps2)-1]["checked_at"]; has {
+			t.Errorf("strict=%v: null checked_at sent", strict)
+		}
 	}
 }

@@ -2663,6 +2663,14 @@ for a guardian or an admin.
   `404` means the dashboard does not take it, and is not an error. At most 120 an hour.
 - The dashboard shows each device's version, channel and update state ("up to date", "update ready, restarts when idle",
   "paused", "rolled back"), from the last report, with its time.
+- **Done in `policyd/`:** khoj-policyd sends it with each poll when due (status.json changed and 15 minutes since the
+  last one, or a day since), to the linked dashboard and, on a school computer, to the school
+  (`POST /api/school/v1/devices/update-status`). `version` is `booted_version`, `commit` is `booted` (lower-case hex),
+  `channel` is status.json's (else the policy's); values the dashboards would refuse are left out or `null`, and
+  nothing is sent without a usable `status.json`. It also carries `"checked_at"` (status.json's, in UTC) when known, as
+  the school takes it. A dashboard that answers `400` to it gets the report without `checked_at`, until khoj-policyd
+  restarts. **Asked of `dashboard/`:** accept the optional `checked_at` too (today `decodeStrict` refuses it, so the
+  parent dashboard gets reports without it).
 
 ### Signing (shared by `updates/` and `release/`)
 

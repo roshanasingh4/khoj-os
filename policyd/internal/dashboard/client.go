@@ -295,6 +295,26 @@ type Practice struct {
 	SkillsMastered int `json:"skills_mastered"`
 }
 
+// UpdateStatus is POST /api/devices/update-status (docs/contracts.md,
+// "Update status on the dashboard"); the school's device endpoint takes the
+// same body. CheckedAt is status.json's checked_at, left out when unknown.
+type UpdateStatus struct {
+	Schema        int     `json:"schema"`
+	Channel       string  `json:"channel"`
+	Version       *string `json:"version"`
+	Commit        string  `json:"commit"`
+	State         string  `json:"state"`
+	StagedVersion *string `json:"staged_version"`
+	UpdatedAt     string  `json:"updated_at"`
+	CheckedAt     *string `json:"checked_at,omitempty"`
+}
+
+// ReportUpdateStatus sends the computer's OS version and update state.
+func (c *Client) ReportUpdateStatus(ctx context.Context, base, token string, u UpdateStatus) error {
+	_, err := c.do(ctx, http.MethodPost, base+"/api/devices/update-status", token, "", u, nil)
+	return err
+}
+
 // ProfileUsage is one family profile's minutes per day (optional in the
 // report; docs/contracts.md, "Family profiles").
 type ProfileUsage struct {

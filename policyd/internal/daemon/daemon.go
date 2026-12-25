@@ -175,6 +175,8 @@ type Daemon struct {
 	exam      examRuntime
 	// lastUpdateCheck is when "Update now" last ran (boot clock).
 	lastUpdateCheck time.Duration
+	// updReport: the update report last sent to each dashboard.
+	updReport updateReportRuntime
 }
 
 // New loads the state and returns a Daemon. A state file that could not be
@@ -520,7 +522,7 @@ func (d *Daemon) pollLoop(ctx context.Context) {
 // parent's policy from a linked dashboard.
 func (d *Daemon) Poll(ctx context.Context) error {
 	d.flushErases(ctx)
-	return errors.Join(d.pollSchool(ctx), d.pollDashboard(ctx))
+	return errors.Join(d.pollSchool(ctx), d.pollDashboard(ctx), d.reportUpdates(ctx))
 }
 
 // pollDashboard fetches the policy from the linked dashboard (with its ETag)

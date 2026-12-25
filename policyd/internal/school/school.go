@@ -449,6 +449,13 @@ func (c *Client) FetchConfig(ctx context.Context, base, token, etag, key string)
 	return &ConfigReply{Config: cfg, ETag: hdr.Get("ETag")}, nil
 }
 
+// ReportUpdateStatus sends the computer's OS version and update state
+// (POST /api/school/v1/devices/update-status, the dashboard's body).
+func (c *Client) ReportUpdateStatus(ctx context.Context, base, token string, body any) error {
+	_, _, err := c.do(ctx, http.MethodPost, base+"/api/school/v1/devices/update-status", token, "", body, nil)
+	return err
+}
+
 // Unenrol tells the school to forget the device.
 func (c *Client) Unenrol(ctx context.Context, base, token string) error {
 	_, _, err := c.do(ctx, http.MethodPost, base+"/api/school/v1/devices/unenrol", token, "", struct{}{}, nil)
