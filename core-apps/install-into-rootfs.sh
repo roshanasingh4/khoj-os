@@ -12,7 +12,7 @@
 #              /usr/lib/khoj-os/desktop/session.d
 #   Settings   /usr/bin/khoj-settings with /usr/share/khoj-os/core-apps/settings (i18n, stylesheet)
 #   tools      /usr/bin/khoj-screenshot, /usr/lib/khoj-os/core-apps/khoj-videos (Videos with VA-API decoding), khoj-camera (No camera found)
-#   system     a polkit rule (the student may start khoj-update.service)
+#   system     the package list and sizes in /usr/share/doc/khoj-os-core-apps
 # With no prebuild output nothing is installed (exit 0), unless KHOJ_STRICT=1. ROOTDIR=/ installs into the running
 # system (the CI container).
 set -eu
@@ -133,8 +133,8 @@ install -m 0755 "$HERE/apps/khoj-camera" "$R/usr/lib/khoj-os/core-apps/khoj-came
 install -m 0644 "$HERE/LICENSES.md" "$SHARE/LICENSES.md"
 
 # ---------------------------------------------------------------- system
-install -d -m 0755 "$R/usr/share/polkit-1/rules.d"
-install -m 0644 "$HERE/theme/50-khoj-core-apps.rules" "$R/usr/share/polkit-1/rules.d/50-khoj-core-apps.rules"
+# No polkit rule: "Check for updates" asks policyd (POST /v1/update/check), which keeps the pause and the rate limit.
+rm -f "$R/usr/share/polkit-1/rules.d/50-khoj-core-apps.rules"
 install -d -m 0755 "$R/usr/share/doc/khoj-os-core-apps"
 install -m 0644 "$DIST/debs/manifest.tsv" "$R/usr/share/doc/khoj-os-core-apps/packages.tsv"
 [ ! -f "$DIST/sizes.tsv" ] || install -m 0644 "$DIST/sizes.tsv" "$R/usr/share/doc/khoj-os-core-apps/sizes.tsv"

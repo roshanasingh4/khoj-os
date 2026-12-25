@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs as "student" inside dbus-run-session, started by headless-test.sh: the desktop session on labwc's headless
 # backend at 1366x768 with the core apps installed. Each app is opened through khoj-shell (as from Start), shot with
-# grim, and closed; then every Settings page, in light and dark, English and Hindi. Shots go to $OUT/*.png.
+# grim, and closed; then every Settings page, in light and dark, English and Hindi. Then "Check for updates" and its
+# answers, and every Settings text field at 1024x600 with the on-screen keyboard open. Shots go to $OUT/*.png.
 set -uo pipefail
 : "${OUT:?}" "${SRC:?}"
 export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 WLR_HEADLESS_OUTPUTS=1
@@ -116,6 +117,82 @@ cmd launch:screenshot
 shot screenshot-toast-light 2
 ls -l "$HOME/Pictures/Screenshots/" || { echo "no screenshot was saved"; fails=$((fails + 1)); }
 cmd start; shot start-light; cmd close
+
+# Settings' app actions on the session bus (org.gtk.Actions): act <action> <parameter list>.
+act() {
+  gdbus call --session --dest in.khoj.Settings --object-path /in/khoj/Settings --method org.gtk.Actions.Activate \
+    "$1" "$2" '{}' > /dev/null || { echo "action $1 failed"; fails=$((fails + 1)); }
+}
+expect() { # <log> <text> <what>
+  if grep -qF -- "$2" "$1"; then echo "ok: $3"; else echo "FAILED: $3 (no \"$2\" in $1)"; fails=$((fails + 1)); fi
+}
+
+# Software updates: "Check for updates" is POST /v1/update/check on policyd (the stand-in answers as policyd does),
+# each answer in plain words, and "Last checked ..." from GET /v1/update's checked_at.
+U=$OUT/settings-updates-check.log
+state 'import datetime; d["update"]["checked_at"]=(datetime.datetime.now(datetime.timezone.utc)-datetime.timedelta(minutes=20)).isoformat(timespec="seconds"); d["check_fail"]=True'
+khoj-settings --lang=en --page=updates > "$U" 2>&1 &
+shot settings-updates-last-checked-light 4
+expect "$U" "Last checked 20 minutes ago" "updates: says when it last checked, from checked_at"
+act check-updates '[]'
+shot settings-updates-unavailable-light 1
+expect "$U" "updates: check answered 503 update_unavailable" "updates: 503 from policyd"
+expect "$U" "updates: said Can't check right now. Try again later." "updates: 503 in plain words"
+state 'd["check_fail"]=False'
+act check-updates '[]'
+shot settings-updates-checking-light 0.8
+expect "$U" "updates: check answered 202" "updates: 202 from policyd"
+expect "$U" "updates: Checking for updates…" "updates: shows Checking while the check runs"
+sleep 8   # the stand-in's check takes 3 s; the page refreshes every 4 s
+expect "$U" "updates: Khoj OS is up to date | Last checked just now" "updates: Last checked just now once it finished"
+shot settings-updates-checked-now-light 0.5
+act check-updates '[]'
+shot settings-updates-wait-light 1
+expect "$U" "updates: check answered 429 rate_limited" "updates: 429 within a minute"
+expect "$U" "updates: said You just checked. Try again in a minute." "updates: 429 in plain words"
+state 's["policy"]["updates_paused"]=True'
+act check-updates '[]'
+shot settings-updates-paused-light 1
+expect "$U" "updates: check answered 409 updates_paused" "updates: 409 while paused"
+expect "$U" "updates: said Updates are paused" "updates: 409 in plain words"
+stop_apps
+state 's["policy"]["updates_paused"]=False'
+grep -E "updates: |CRITICAL|WARNING" "$U" | head -40
+khoj-settings --lang=hi --page=updates > /dev/null 2>&1 &
+shot settings-updates-checked-hi-light 4
+stop_apps
+
+# The on-screen keyboard at 1024x600: the bottom 330 px are kept for it (the shell's stand-in keyboard, an exclusive
+# zone as osk/ has). Settings opens maximized there, so the window gets shorter; every text field it has must then be
+# fully in view, above the keyboard, in its scroll and in the window (inview.c logs where it put it).
+wlr-randr --output "$out" --custom-mode 1024x600 || echo "wlr-randr failed"
+sleep 2
+osk_field() { # <name> <page> <focus> [PIN]
+  local name=$1 log=$OUT/settings-osk-$1.log line
+  KHOJ_SETTINGS_PIN=${4:-} khoj-settings --lang=en --page="$2" > "$log" 2>&1 &
+  sleep 4
+  act focus "[<'$3'>]"
+  sleep 1.5
+  cmd test-osk:330
+  shot "settings-osk-$name-1024x600" 2.5
+  line=$(grep "settings: focus at" "$log" | tail -1)
+  echo "keyboard ($name): ${line:-$(grep 'settings: no ' "$log" | tail -1)}"
+  set -- $(printf '%s\n' "$line" | sed -n 's/.*focus at \(-*[0-9]*\)-\(-*[0-9]*\) of \([0-9]*\) px in its scroll, \(-*[0-9]*\)-\(-*[0-9]*\) of the \([0-9]*\) px window.*/\1 \2 \3 \4 \5 \6/p')
+  if [ $# = 6 ] && [ "$1" -ge 0 ] && [ "$2" -le "$3" ] && [ "$4" -ge 0 ] && [ "$5" -le "$6" ] && [ "$6" -le 270 ]; then
+    echo "ok: keyboard ($name): the field is fully in view above the keyboard"
+  else
+    echo "FAILED: keyboard ($name): the focused field is not fully in view above the keyboard"; fails=$((fails + 1))
+  fi
+  cmd test-osk:0
+  stop_apps
+}
+osk_field wifi-password network "wifi-password:School-Lab"
+osk_field pin-card family pin
+osk_field pin-dialog updates pin-dialog
+osk_field new-pin family new-pin 2468
+osk_field typing-try language typing-try
+wlr-randr --output "$out" --custom-mode 1366x768 || echo "wlr-randr failed"
+sleep 1
 
 alive
 grep -E 'window: |command: |start: |CRITICAL|WARNING|error' "$OUT/session.log" | head -120

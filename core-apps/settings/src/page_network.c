@@ -100,18 +100,22 @@ static void pw_ok(GtkWidget *extra, gpointer d) {
   g_free(ssid);
 }
 
-static void on_net(AdwActionRow *row, gpointer d) {
-  (void)d;
-  const char *ssid = g_object_get_data(G_OBJECT(row), "ssid");
-  gboolean secure = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(row), "secure"));
-  if (GPOINTER_TO_INT(g_object_get_data(G_OBJECT(row), "active"))) return;
-  if (!secure) { join(ssid, ""); return; }
+void network_ask_password(const char *ssid) {
   GtkWidget *e = gtk_password_entry_new();
   gtk_password_entry_set_show_peek_icon(GTK_PASSWORD_ENTRY(e), TRUE);
   g_object_set(e, "placeholder-text", T("net.password"), "activates-default", TRUE, NULL);
   gtk_accessible_update_property(GTK_ACCESSIBLE(e), GTK_ACCESSIBLE_PROPERTY_LABEL, T("net.password"), -1);
   g_autofree char *h = TF("net.join_title", "ssid", ssid, NULL);
   ks_confirm(h, T("net.join_body"), T("net.connect"), FALSE, e, pw_ok, g_strdup(ssid));
+}
+
+static void on_net(AdwActionRow *row, gpointer d) {
+  (void)d;
+  const char *ssid = g_object_get_data(G_OBJECT(row), "ssid");
+  gboolean secure = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(row), "secure"));
+  if (GPOINTER_TO_INT(g_object_get_data(G_OBJECT(row), "active"))) return;
+  if (!secure) { join(ssid, ""); return; }
+  network_ask_password(ssid);
 }
 
 /* Forget a saved network: khoj-web deletes its saved connection (docs/contracts.md, POST /api/system/wifi/forget). */

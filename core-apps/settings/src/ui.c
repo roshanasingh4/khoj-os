@@ -173,6 +173,8 @@ void ks_confirm(const char *heading, const char *body, const char *ok_label, gbo
   c->extra = extra;
   g_signal_connect(dlg, "response", G_CALLBACK(confirm_response), c);
   adw_dialog_present(dlg, GTK_WIDGET(ks_window()));
+  GtkWidget *f = ks_first_field(extra);   /* a dialog that asks for a password or PIN starts in that field */
+  if (f) adw_dialog_set_focus(dlg, f);
 }
 
 /* ---- errors ---- */
@@ -308,6 +310,7 @@ GtkWidget *ks_pin_gate(const char *why, void (*done)(void)) {
   gtk_password_entry_set_show_peek_icon(GTK_PASSWORD_ENTRY(g->entry), TRUE);
   g_object_set(g->entry, "placeholder-text", T("pin.placeholder"), NULL);
   gtk_widget_add_css_class(g->entry, "ks-pin");
+  gtk_widget_set_name(g->entry, "pin");   /* the app action focus:pin */
   gtk_widget_set_hexpand(g->entry, TRUE);
   gtk_accessible_update_property(GTK_ACCESSIBLE(g->entry), GTK_ACCESSIBLE_PROPERTY_LABEL, T("pin.title"), -1);
   g_signal_connect(g->entry, "activate", G_CALLBACK(gate_go), g);

@@ -282,7 +282,19 @@ static void build_window(GtkApplication *app) {
   GtkWidget *win = adw_application_window_new(app);
   ks_main_window = GTK_WINDOW(win);
   gtk_window_set_default_size(GTK_WINDOW(win), 980, 640);
-  gtk_widget_set_size_request(win, 360, 400);
+  /* Short enough for the space the on-screen keyboard leaves on a 1024x600 screen (about 220 px). */
+  gtk_widget_set_size_request(win, 360, 200);
+  /* On a small screen the window is maximized, so the keyboard's exclusive zone makes it shorter (labwc resizes only
+   * maximized windows) and the focused field can be scrolled into view above it (inview.c). */
+  GListModel *mons = gdk_display_get_monitors(gdk_display_get_default());
+  GdkMonitor *mon = g_list_model_get_n_items(mons) ? g_list_model_get_item(mons, 0) : NULL;
+  if (mon) {
+    GdkRectangle geo;
+    gdk_monitor_get_geometry(mon, &geo);
+    if (geo.height < 720 || geo.width < 1100) gtk_window_maximize(GTK_WINDOW(win));
+    g_object_unref(mon);
+  }
+  ks_keep_field_in_view(GTK_WINDOW(win));
   gtk_window_set_icon_name(GTK_WINDOW(win), "in.khoj.Settings");
   GtkWidget *sv = adw_navigation_split_view_new();
   split = ADW_NAVIGATION_SPLIT_VIEW(sv);
@@ -319,6 +331,26 @@ static const char *choose_lang(const char *arg) {
   if (!l || !*l) l = g_getenv("LANG");
   if (l && *l) { g_strlcpy(buf, l, 3); return buf; }
   return "en";
+}
+
+/* App actions on the session bus (org.gtk.Actions at /in/khoj/Settings), for the shell and for CI:
+ *   check-updates   the Software updates page, and "Check for updates" on it
+ *   focus <what>    wifi-password:<ssid> (the Join dialog), pin-dialog (the PIN dialog), new-pin (Change the PIN,
+ *                   with the PIN), or a field's name: pin (the PIN card), typing-try (Language & typing) */
+static void act_check(GSimpleAction *a, GVariant *v, gpointer d) {
+  (void)a; (void)v; (void)d;
+  if (!ks_main_window) return;
+  ks_show_page("updates");
+  updates_check();
+}
+static void act_focus(GSimpleAction *a, GVariant *v, gpointer d) {
+  (void)a; (void)d;
+  if (!ks_main_window) return;
+  const char *what = g_variant_get_string(v, NULL);
+  if (g_str_has_prefix(what, "wifi-password:")) { ks_show_page("network"); network_ask_password(what + 14); }
+  else if (!strcmp(what, "pin-dialog")) ks_pin_ask(NULL);
+  else if (!strcmp(what, "new-pin")) family_change_pin();
+  else ks_focus_named(what);
 }
 
 static int on_command_line(GApplication *app, GApplicationCommandLine *cl, gpointer d) {
@@ -358,6 +390,11 @@ int main(int argc, char **argv) {
   /* The same renderer choice as khoj-shell: predictable on PCs without a working GPU driver. */
   g_setenv("GSK_RENDERER", g_getenv("KHOJ_SETTINGS_RENDERER") ? g_getenv("KHOJ_SETTINGS_RENDERER") : "cairo", FALSE);
   AdwApplication *app = adw_application_new("in.khoj.Settings", G_APPLICATION_HANDLES_COMMAND_LINE);
+  static const GActionEntry actions[] = {
+    { .name = "check-updates", .activate = act_check },
+    { .name = "focus", .activate = act_focus, .parameter_type = "s" },
+  };
+  g_action_map_add_action_entries(G_ACTION_MAP(app), actions, G_N_ELEMENTS(actions), NULL);
   g_signal_connect(app, "command-line", G_CALLBACK(on_command_line), NULL);
   int r = g_application_run(G_APPLICATION(app), argc, argv);
   g_object_unref(app);

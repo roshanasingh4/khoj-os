@@ -175,8 +175,7 @@ static void pin_ok(GtkWidget *extra, gpointer d) {
   g_autofree char *bs = ks_pin_body(x);
   ks_http("POST", PORT_POLICYD, "/v1/pin", bs, pin_changed, NULL);
 }
-static void on_change_pin(GtkButton *btn, gpointer d) {
-  (void)btn; (void)d;
+void family_change_pin(void) {
   GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
   const char *keys[] = { "fam.pin_new", "fam.pin_again" };
   for (int i = 0; i < 2; i++) {
@@ -189,6 +188,7 @@ static void on_change_pin(GtkButton *btn, gpointer d) {
   }
   ks_confirm(T("fam.pin_change"), T("fam.pin_rules"), T("fam.pin_save"), FALSE, box, pin_ok, NULL);
 }
+static void on_change_pin(GtkButton *btn, gpointer d) { (void)btn; (void)d; family_change_pin(); }
 
 /* ---- the page ---- */
 static GtkWidget *add_box(void) {

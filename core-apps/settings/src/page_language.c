@@ -108,6 +108,7 @@ GtkWidget *language_build(void) {
   g_object_set(try, "placeholder-text", T("typing.try_placeholder"), NULL);
   gtk_accessible_update_property(GTK_ACCESSIBLE(try), GTK_ACCESSIBLE_PROPERTY_LABEL, T("typing.try"), -1);
   gtk_widget_add_css_class(try, "ks-try");
+  gtk_widget_set_name(try, "typing-try");   /* the app action focus:typing-try */
   g_autofree char *keys_line = TL("typing.native_keys");
   GtkWidget *tg = ks_group(p->box, "typing.try", NULL);
   adw_preferences_group_set_description(ADW_PREFERENCES_GROUP(tg), keys_line);

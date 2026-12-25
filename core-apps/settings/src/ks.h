@@ -7,7 +7,8 @@
  *
  * It holds no state of its own. Everything is read from and written to the services that own it:
  *   khoj-web   127.0.0.1:8730  /api/system/... (Wi-Fi, volume, power, a11y)
- *   policyd    127.0.0.1:8731  /v1/state, /v1/pin/check, /v1/policy, /v1/pin, /v1/update (guardian PIN for writes)
+ *   policyd    127.0.0.1:8731  /v1/state, /v1/pin/check, /v1/policy, /v1/pin, /v1/update (guardian PIN for writes),
+ *                             POST /v1/update/check (no PIN)
  *   profiles   127.0.0.1:8740  /v1/profiles, /v1/session/end
  *   khoj-shell --cmd ...       theme, language, night light, large text, contrast, typing, Bluetooth power, reader
  *   BlueZ (system bus) for devices, logind for brightness, fcitx5-remote for typing, GSettings for the GTK apps.
@@ -80,6 +81,12 @@ void ks_set_visible_rows(GtkWidget *group, gboolean visible);
 void ks_confirm(const char *heading, const char *body, const char *ok_label, gboolean destructive, GtkWidget *extra,
                 void (*on_ok)(GtkWidget *extra, gpointer d), gpointer d);
 
+/* ---- the on-screen keyboard (inview.c) ---- */
+/* When the keyboard makes the window shorter, scroll the focused text field back into view. */
+void ks_keep_field_in_view(GtkWindow *w);
+void ks_focus_named(const char *name);     /* focus the shown widget with that name (gtk_widget_set_name), within 5 s */
+GtkWidget *ks_first_field(GtkWidget *w);   /* the first text field in w, or NULL */
+
 /* ---- guardian PIN (ui.c): asked once, kept for 5 minutes in memory only ---- */
 const char *ks_pin(void);
 void ks_pin_forget(void);
@@ -108,5 +115,8 @@ GtkWidget *updates_build(void);  void updates_refresh(void);
 GtkWidget *family_build(void);   void family_refresh(void);
 GtkWidget *profiles_build(void); void profiles_refresh(void);
 GtkWidget *about_build(void);    void about_refresh(void);
+void network_ask_password(const char *ssid);   /* the "Join <ssid>" dialog with its password field */
+void family_change_pin(void);              /* the "Change the PIN" dialog (needs the PIN) */
+void updates_check(void);                  /* "Check for updates": POST /v1/update/check */
 void ks_show_page(const char *id);         /* main.c */
 void ks_rebuild(void);                     /* main.c: after a language change */

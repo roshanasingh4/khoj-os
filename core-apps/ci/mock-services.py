@@ -4,7 +4,10 @@
     mock-services.py <state.json>
 
   127.0.0.1:8731  khoj-policyd: /v1/state, /v1/apps/allowed, /v1/pin/check, /v1/policy, /v1/extend, /v1/pin,
-                  /v1/update (and /v1/update/check), as in docs/contracts.md. The guardian PIN is 2468.
+                  /v1/update (with checked_at, check_result) and /v1/update/check, as in docs/contracts.md:
+                  202 {"started": true} (the stand-in check finishes 3 s later: up to date), 409 updates_paused,
+                  429 rate_limited within a minute, 503 update_unavailable while state.json's "check_fail" is
+                  true. The guardian PIN is 2468.
   127.0.0.1:8730  khoj-web's /api/system/*: status, wifi (three networks), wifi/connect, wifi/forget, volume, power, a11y
   127.0.0.1:8740  khoj-profiles: /v1/profiles, /v1/active, /v1/session/end
 
@@ -13,6 +16,8 @@ device to school mode or exam mode between screenshots."""
 import json
 import sys
 import threading
+import time
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -68,8 +73,25 @@ class Base(BaseHTTPRequestHandler):
             self.route("PUT", b)
 
 
+def utc(rfc3339):
+    """checked_at as policyd answers it: RFC 3339 in UTC, or None."""
+    try:
+        return datetime.fromisoformat(rfc3339).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except (TypeError, ValueError):
+        return None
+
+
+def check_done():
+    with LOCK:
+        d = load()
+        d["update"].update({"state": "idle", "check_result": "up_to_date",
+                            "checked_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
+        save(d)
+
+
 class Policyd(Base):
     name = "mock-policyd"
+    last_check = 0.0
 
     def pin_ok(self, b):
         if b.get("guardian_pin") == PIN:
@@ -94,11 +116,25 @@ class Policyd(Base):
             return self.send(200, {"app": app, "allowed": True, "reason": None})
         if m == "GET" and p == "/v1/update":
             pol = s["policy"]
+            st = d["update"]
             return self.send(200, {"channel": pol.get("update_channel", "stable"),
                                    "paused": pol.get("updates_paused", False),
-                                   "night_only": pol.get("update_night_only", False), "status": d["update"]})
+                                   "night_only": pol.get("update_night_only", False),
+                                   "checked_at": utc(st.get("checked_at")), "check_result": st.get("check_result"),
+                                   "status": st})
         if m == "POST" and p == "/v1/update/check":
-            return self.send(202, {"ok": True})
+            if s["policy"].get("updates_paused"):
+                return self.send(409, {"error": "updates_paused"})
+            wait = 60 - (time.monotonic() - Policyd.last_check)
+            if Policyd.last_check and wait > 0:
+                return self.send(429, {"error": "rate_limited", "retry_after": int(wait) + 1})
+            if d.get("check_fail"):
+                return self.send(503, {"error": "update_unavailable"})
+            Policyd.last_check = time.monotonic()
+            d["update"]["state"] = "checking"
+            save(d)
+            threading.Timer(3, check_done).start()
+            return self.send(202, {"started": True})
         if m == "POST" and p == "/v1/pin/check":
             return self.send(204) if self.pin_ok(b) else None
         if not self.pin_ok(b):

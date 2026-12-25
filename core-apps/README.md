@@ -18,7 +18,7 @@ GNOME/GTK 4 apps and makes them look like part of Khoj OS (Abhrak). The only app
 
 - `packages.txt`: what is installed, offline, without Recommends.
 - `theme/`: `gen-gtk-css.py` (libadwaita colours from the shared tokens, light and dark live), GSettings defaults,
-  the GTK settings and a polkit rule.
+  the GTK settings.
 - `icons/gen-icons.py`: the Khoj icon theme (app tiles in Abhrak's dog-ear squircle, Neel folders) and the shell tiles.
 - `apps/`: `core-apps.json` (Start and taskbar entries in 8 languages, read by khoj-shell from desktop.d),
   `gen-desktop.py` (plain-named .desktop files), `khoj-videos`.

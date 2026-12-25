@@ -17,7 +17,8 @@
  "update": {
   "state": "idle", "message": null, "updated_at": "2026-12-25T06:10:00+05:30", "booted": "khoj-os/stable/x86_64",
   "booted_version": "2026.12.1", "staged": null, "staged_version": null, "source": "internet",
-  "reboot_approved": false, "channel": "stable", "paused": false
+  "reboot_approved": false, "channel": "stable", "paused": false,
+  "checked_at": "2026-12-25T06:10:00+05:30", "check_result": "up_to_date"
  },
  "web": {
   "network": {"state": "connected", "kind": "wifi", "ssid": "Sharma Home", "strength": 78},

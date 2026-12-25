@@ -1,14 +1,17 @@
-/* Software updates: what khoj-update is doing, the version, and (behind the guardian PIN) the channel, pausing and
- * night-only downloads. Reads GET /v1/update from khoj-policyd; until policyd has it, /run/khoj-update/status.json
- * and the policy in /v1/state. "Check for updates now" asks policyd (POST /v1/update/check) or starts
- * khoj-update.service, which a polkit rule from core-apps/ allows for the active session's user. */
+/* Software updates: what khoj-update is doing, the version, when it last checked, and (behind the guardian PIN) the
+ * channel, pausing and night-only downloads. Reads GET /v1/update from khoj-policyd (with checked_at, the last
+ * finished check, in UTC); until policyd has it, /run/khoj-update/status.json and the policy in /v1/state.
+ * "Check for updates" is POST /v1/update/check on policyd (no PIN): 202 started, 409 updates_paused, 429
+ * rate_limited (within a minute of the last check), 503 update_unavailable (docs/contracts.md, "Core apps"). */
 #include "ks.h"
 #include <string.h>
 
 static KsPage *pg;
 static GtkWidget *r_version, *r_checked, *r_channel, *r_pause, *r_night, *g_rules, *change_btn;
 static gboolean updating, have_api = TRUE;
-static char *state_now;
+static char *state_now, *checked_now, *hero_now;
+static gint64 asked_at;       /* when a check started here was accepted (monotonic), 0 when none is waiting */
+static char *asked_checked;   /* checked_at then: the check is done when it changes */
 
 static const char *CHANNELS[] = { "stable", "beta", "canary", NULL };
 
@@ -24,24 +27,60 @@ static JsonObject *read_status_file(void) {
   return o;
 }
 
+/* How long ago an RFC 3339 time was; -1 when it is not one. A time a little ahead (clocks) counts as just now. */
+static GTimeSpan ago(const char *rfc3339, GDateTime **local) {
+  GDateTime *t = rfc3339 ? g_date_time_new_from_iso8601(rfc3339, NULL) : NULL;
+  if (!t) return -1;
+  GDateTime *now = g_date_time_new_now_utc();
+  GTimeSpan a = MAX(0, g_date_time_difference(now, t));
+  if (local) *local = g_date_time_to_local(t);
+  g_date_time_unref(t);
+  g_date_time_unref(now);
+  return a;
+}
+
+/* The row's short form: "20 minutes ago", or the date. */
 static char *when(const char *rfc3339) {
-  if (!rfc3339) return NULL;
-  GDateTime *t = g_date_time_new_from_iso8601(rfc3339, NULL);
-  if (!t) return NULL;
-  GDateTime *l = g_date_time_to_local(t);
-  GDateTime *now = g_date_time_new_now_local();
-  GTimeSpan ago = g_date_time_difference(now, l);
+  GDateTime *l = NULL;
+  GTimeSpan a = ago(rfc3339, &l);
+  if (a < 0) return NULL;
+  g_autofree char *n = NULL;
   char *out;
-  if (ago < 2 * G_TIME_SPAN_MINUTE) out = g_strdup(T("time.just_now"));
-  else if (ago < G_TIME_SPAN_HOUR) {
-    g_autofree char *m = g_strdup_printf("%d", (int)(ago / G_TIME_SPAN_MINUTE));
-    out = TF("time.min_ago", "n", m, NULL);
-  } else if (ago < G_TIME_SPAN_DAY) {
-    g_autofree char *h = g_strdup_printf("%d", (int)(ago / G_TIME_SPAN_HOUR));
-    out = TF("time.h_ago", "n", h, NULL);
-  } else out = g_date_time_format(l, "%d-%m-%Y");
-  g_date_time_unref(t); g_date_time_unref(l); g_date_time_unref(now);
+  if (a < 2 * G_TIME_SPAN_MINUTE) out = g_strdup(T("time.just_now"));
+  else if (a < G_TIME_SPAN_HOUR) { n = g_strdup_printf("%d", (int)(a / G_TIME_SPAN_MINUTE)); out = TF("time.min_ago", "n", n, NULL); }
+  else if (a < G_TIME_SPAN_DAY) { n = g_strdup_printf("%d", (int)(a / G_TIME_SPAN_HOUR)); out = TF("time.h_ago", "n", n, NULL); }
+  else out = g_date_time_format(l, "%d-%m-%Y");
+  g_date_time_unref(l);
   return out;
+}
+
+/* The hero's sentence: "Last checked 20 minutes ago", whole in each language (docs/i18n.md). */
+static char *checked_line(const char *rfc3339) {
+  GDateTime *l = NULL;
+  GTimeSpan a = ago(rfc3339, &l);
+  if (a < 0) return g_strdup(T("upd.checked_never"));
+  g_autofree char *n = NULL;
+  char *out;
+  if (a < 2 * G_TIME_SPAN_MINUTE) out = g_strdup(T("upd.checked_now"));
+  else if (a < G_TIME_SPAN_HOUR) { n = g_strdup_printf("%d", (int)(a / G_TIME_SPAN_MINUTE)); out = TF("upd.checked_min", "n", n, NULL); }
+  else if (a < G_TIME_SPAN_DAY) { n = g_strdup_printf("%d", (int)(a / G_TIME_SPAN_HOUR)); out = TF("upd.checked_h", "n", n, NULL); }
+  else if (a < 7 * G_TIME_SPAN_DAY) { n = g_strdup_printf("%d", (int)(a / G_TIME_SPAN_DAY)); out = TF("upd.checked_d", "n", n, NULL); }
+  else {
+    g_autofree char *d = g_date_time_format(l, "%d-%m-%Y");
+    out = TF("upd.checked_on", "date", d, NULL);
+  }
+  g_date_time_unref(l);
+  return out;
+}
+
+static void hero(const char *title, const char *sub, const char *button) {
+  ks_hero_set(pg, "update", title, sub, button);
+  g_autofree char *now = g_strdup_printf("%s | %s | %s", title, sub ? sub : "", button ? button : "");
+  if (g_strcmp0(now, hero_now)) {   /* logged when it changes: core-apps.yml reads it */
+    g_message("updates: %s", now);
+    g_free(hero_now);
+    hero_now = g_strdup(now);
+  }
 }
 
 static void show(JsonObject *u, JsonObject *st) {
@@ -49,28 +88,34 @@ static void show(JsonObject *u, JsonObject *st) {
   const char *state = jstr(st, "state", "idle");
   const char *ver = jstr(st, "booted_version", NULL);
   const char *staged = jstr(st, "staged_version", NULL);
+  const char *checked = jstr(u, "checked_at", jstr(st, "checked_at", NULL));
   gboolean paused = jbool(u, "paused", jbool(st, "paused", FALSE));
   g_free(state_now);
   state_now = g_strdup(state);
-  g_autofree char *checked = when(jstr(st, "updated_at", NULL));
+  g_free(checked_now);
+  checked_now = g_strdup(checked);
+  /* A check asked for here shows as checking from the 202 until it finished (checked_at changed), khoj-update moved
+   * on (downloading...), or two minutes passed. */
+  if (asked_at && (g_strcmp0(checked, asked_checked) || g_get_monotonic_time() - asked_at > 2 * G_TIME_SPAN_MINUTE ||
+                   (strcmp(state, "idle") && strcmp(state, "checking"))))
+    asked_at = 0;
+  g_autofree char *ago_short = when(checked);
+  g_autofree char *line = checked_line(checked);
   g_autofree char *ver_line = ver ? TF("upd.version_line", "v", ver, NULL) : NULL;
-  if (!st) ks_hero_set(pg, "update", T("upd.unknown"), T("upd.unknown_sub"), T("upd.check"));
-  else if (paused || !strcmp(state, "paused")) ks_hero_set(pg, "update", T("upd.paused"), T("upd.paused_sub"), NULL);
-  else if (!strcmp(state, "checking")) ks_hero_set(pg, "update", T("upd.checking"), ver_line, NULL);
-  else if (!strcmp(state, "downloading")) ks_hero_set(pg, "update", T("upd.downloading"), T("upd.keep_working"), NULL);
-  else if (!strcmp(state, "staging")) ks_hero_set(pg, "update", T("upd.staging"), T("upd.keep_working"), NULL);
+  if (!st && !asked_at) hero(T("upd.unknown"), T("upd.unknown_sub"), T("upd.check"));
+  else if (paused || !strcmp(state, "paused")) hero(T("upd.paused"), T("upd.paused_sub"), NULL);
+  else if (asked_at || !strcmp(state, "checking")) hero(T("upd.checking"), ver_line, NULL);
+  else if (!strcmp(state, "downloading")) hero(T("upd.downloading"), T("upd.keep_working"), NULL);
+  else if (!strcmp(state, "staging")) hero(T("upd.staging"), T("upd.keep_working"), NULL);
   else if (!strcmp(state, "staged")) {
     g_autofree char *s = TF("upd.staged_sub", "v", staged ? staged : "", NULL);
-    ks_hero_set(pg, "update", T("upd.staged"), s, T("upd.restart"));
-  } else if (!strcmp(state, "rebooting")) ks_hero_set(pg, "update", T("upd.rebooting"), NULL, NULL);
-  else if (!strcmp(state, "rolled_back")) ks_hero_set(pg, "update", T("upd.rolled_back"), T("upd.rolled_back_sub"), T("upd.check"));
-  else if (!strcmp(state, "error")) ks_hero_set(pg, "update", T("upd.error"), T("upd.error_sub"), T("upd.check"));
-  else {
-    g_autofree char *s = checked ? TF("upd.uptodate_sub", "when", checked, NULL) : g_strdup(ver_line);
-    ks_hero_set(pg, "update", T("upd.uptodate"), s, T("upd.check"));
-  }
+    hero(T("upd.staged"), s, T("upd.restart"));
+  } else if (!strcmp(state, "rebooting")) hero(T("upd.rebooting"), NULL, NULL);
+  else if (!strcmp(state, "rolled_back")) hero(T("upd.rolled_back"), T("upd.rolled_back_sub"), T("upd.check"));
+  else if (!strcmp(state, "error")) hero(T("upd.error"), T("upd.error_sub"), T("upd.check"));
+  else hero(T("upd.uptodate"), line, T("upd.check"));
   adw_action_row_set_subtitle(ADW_ACTION_ROW(r_version), ver ? ver : T("upd.version_unknown"));
-  adw_action_row_set_subtitle(ADW_ACTION_ROW(r_checked), checked ? checked : T("upd.never"));
+  adw_action_row_set_subtitle(ADW_ACTION_ROW(r_checked), ago_short ? ago_short : T("upd.never"));
 
   const char *ch = jstr(u, "channel", jstr(st, "channel", "stable"));
   updating = TRUE;
@@ -172,28 +217,26 @@ static void on_change(GtkButton *b, gpointer d) {
   ks_pin_ask(unlocked);
 }
 
-static gboolean refresh_once(gpointer d) { (void)d; updates_refresh(); return G_SOURCE_REMOVE; }
-
-static void check_done(GObject *src, GAsyncResult *res, gpointer d) {
-  (void)d;
-  GError *err = NULL;
-  GVariant *r = g_dbus_connection_call_finish(G_DBUS_CONNECTION(src), res, &err);
-  if (r) { g_variant_unref(r); ks_toast(T("upd.checking")); }
-  else { g_message("start khoj-update: %s", err->message); g_error_free(err); ks_toast(T("upd.check_failed")); }
-  g_timeout_add_seconds(3, refresh_once, NULL);
-}
-
+/* The answer to "Check for updates", in plain words. */
 static void asked(int status, JsonObject *o, gpointer d) {
-  (void)o; (void)d;
-  if (status == 202 || status == 200 || status == 204) { ks_toast(T("upd.checking")); reload(); return; }
-  GDBusConnection *bus = g_bus_get_sync(G_BUS_TYPE_SYSTEM, NULL, NULL);
-  if (!bus) { ks_toast(T("upd.check_failed")); return; }
-  g_dbus_connection_call(bus, "org.freedesktop.systemd1", "/org/freedesktop/systemd1",
-                         "org.freedesktop.systemd1.Manager", "StartUnit",
-                         g_variant_new("(ss)", "khoj-update.service", "replace"), G_VARIANT_TYPE("(o)"),
-                         G_DBUS_CALL_FLAGS_ALLOW_INTERACTIVE_AUTHORIZATION, 10000, NULL, check_done, NULL);
-  g_object_unref(bus);
+  (void)d;
+  const char *code = jstr(o, "error", "");
+  g_message("updates: check answered %d %s", status, code);
+  if (status == 202) {
+    asked_at = g_get_monotonic_time();
+    g_free(asked_checked);
+    asked_checked = g_strdup(checked_now);
+  } else {
+    const char *say = status == 409 && !strcmp(code, "updates_paused") ? T("upd.paused")
+                    : status == 429 ? T("upd.check_wait")
+                    : T("upd.check_unavailable");   /* 503 update_unavailable, policyd not answering, anything else */
+    g_message("updates: said %s", say);
+    ks_toast(say);
+  }
+  reload();
 }
+
+void updates_check(void) { ks_http("POST", PORT_POLICYD, "/v1/update/check", "{}", asked, NULL); }
 
 static void restart_ok(GtkWidget *extra, gpointer d) {
   (void)extra; (void)d;
@@ -206,7 +249,7 @@ static void on_hero(GtkButton *b, gpointer d) {
     ks_confirm(T("upd.restart_title"), T("upd.restart_body"), T("upd.restart"), FALSE, NULL, restart_ok, NULL);
     return;
   }
-  ks_http("POST", PORT_POLICYD, "/v1/update/check", "{}", asked, NULL);
+  updates_check();
 }
 
 /* beta/'s pages on 127.0.0.1:8756 (docs/contracts.md, "Beta programme"): the full update page (channel, health
