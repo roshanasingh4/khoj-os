@@ -101,7 +101,7 @@ jobs:
           test "$(locale -a | grep -Eci '^(hi_IN|en_IN)\.utf-?8$')" = 2
           apt-get install -y -qq --no-install-recommends fontconfig >/dev/null
           fc-match -s 'sans-serif:lang=hi' | head -3
-          fc-match 'sans-serif:lang=hi' | grep -q 'Devanagari'
+          grep -q Devanagari <<<"$(fc-match 'sans-serif:lang=hi')"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

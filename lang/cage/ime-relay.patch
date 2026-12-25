@@ -37,10 +37,10 @@ index 26ab9ef..9268789 100644
  	struct wlr_xwayland *xwayland = wlr_xwayland_create(server.wl_display, compositor, true);
 diff --git a/ime.c b/ime.c
 new file mode 100644
-index 0000000..66e0163
+index 0000000..d67daa6
 --- /dev/null
 +++ b/ime.c
-@@ -0,0 +1,737 @@
+@@ -0,0 +1,738 @@
 +/*
 + * Cage: A Wayland kiosk.
 + *
@@ -60,6 +60,7 @@ index 0000000..66e0163
 +#include <stdlib.h>
 +#include <string.h>
 +#include <wlr/types/wlr_scene.h>
++#include <wlr/util/log.h>
 +
 +static struct cg_text_input *
 +relay_get_focusable_text_input(struct cg_ime_relay *relay)

@@ -38,6 +38,7 @@ EOF
 chmod +x "$HOME/browser.sh"
 
 pids=()
+# shellcheck disable=SC2329 # run by the EXIT trap
 cleanup() {
   for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; done
   wait 2>/dev/null || true
@@ -88,7 +89,7 @@ echo "input method at start: $(im)"
 
 fail=0
 check() { # name got want-regex
-  if printf '%s' "$2" | grep -Pq -- "$3"; then echo "PASS $1: '$2'"; else echo "FAIL $1: '$2' (wanted /$3/)"; fail=1; fi
+  if grep -Pq -- "$3" <<<"$2"; then echo "PASS $1: '$2'"; else echo "FAIL $1: '$2' (wanted /$3/)"; fail=1; fi
 }
 
 # 1. Ctrl+Space turns on the default input method (Hinglish, "hi"), as a student would.
