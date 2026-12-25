@@ -48,6 +48,8 @@ agreement a reader will notice; **P3** word choice and tone.
       mazyashi gappa); no "माझा मित्र" essay topic, no "prem karte" (it appears in essays about family).
 - [ ] **P3** tutor `tutor.refusal.latn`, `tutor.companion.latn`, `tutor.chit_chat.latn`: romanised spelling.
 - [ ] **P3** shared `time.warn`, shell `time_left`: "कॉम्प्युटरचा वेळ आणखी {n} मिनिटे बाकी".
+- [ ] **P3** help `intro`/`none`/`count`: "माहितीपुस्तिका" vs "मार्गदर्शक" for guide (M14).
+- [ ] **P3** profiles: "पालकांचा कोपरा" for Parent corner (M15).
 
 ## Gujarati (gu)
 
@@ -65,6 +67,7 @@ agreement a reader will notice; **P3** word choice and tone.
       mari sathe vaat kar); no "મારો મિત્ર" essay topic.
 - [ ] **P3** tutor `tutor.refusal.latn`, `tutor.companion.latn`, `tutor.chit_chat.latn`: romanised spelling.
 - [ ] **P3** shared `time.warn`, shell `time_left`: "કમ્પ્યુટરનો સમય હજી {n} મિનિટ બાકી".
+- [ ] **P3** profiles: "વાલીનો ખૂણો" for Parent corner (G10).
 
 ## Tamil (ta)
 
@@ -74,6 +77,7 @@ agreement a reader will notice; **P3** word choice and tone.
 - [ ] **P3** `time.am` / `time.pm`: முற்பகல் / பிற்பகல் as a pair.
 - [ ] **P3** `குழந்தை` for a teenager (Class 9 to 12); `பிள்ளை`?
 - [ ] **P2** shared `time.warn`: "நிமிடங்கள் உள்ளன" (plural verb).
+- [ ] **P2** safety `h.1930.when`: blackmail wording and length (F4).
 
 ## Telugu (te)
 
