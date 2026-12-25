@@ -1,13 +1,18 @@
-# Khoj classroom hub switch and teacher view, on 127.0.0.1:8736. Always on; khoj-hub.service itself is off
-# until the teacher (with the guardian PIN) or the policy turns it on.
+# Khoj classroom hub switch and teacher view, on 127.0.0.1:8736. khoj-hub.service itself is off until the teacher
+# (with the guardian PIN) or the policy turns it on. Started on demand: by khoj-hub-ctl.socket (the teacher view, the
+# hub's /time/v1), by khoj-policyd while the policy has the hub "on", and by khoj-hub-ctl.path at boot while the
+# teacher's switch is on. It exits after 10 idle minutes, never while the hub runs, the switch is on or the policy
+# has the hub on.
 [Unit]
 Description=Khoj classroom hub switch and teacher view
-After=network.target dbus.service khoj-policyd.service
+Requires=khoj-hub-ctl.socket
+After=khoj-hub-ctl.socket network.target dbus.service khoj-policyd.service
 Wants=dbus.service
 
 [Service]
 Type=exec
 ExecStart=/usr/lib/khoj-os/hub/khoj-hub ctl
+# The idle exit is status 0; a crash restarts.
 Restart=on-failure
 RestartSec=2
 # Starts and stops khoj-hub.service through systemd's D-Bus API; allowed for this user, and for that unit
@@ -46,4 +51,4 @@ SystemCallFilter=~@privileged @resources
 UMask=0077
 
 [Install]
-WantedBy=multi-user.target
+Also=khoj-hub-ctl.socket khoj-hub-ctl.path

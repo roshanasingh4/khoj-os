@@ -1,0 +1,11 @@
+# The teacher's switch is kept in a file only while it is on: at boot (or when it is turned on) this starts
+# khoj-hub-ctl.service, which turns the hub on. khoj-policyd starts it for a policy of hub "on".
+[Unit]
+Description=Start the classroom hub switch while the teacher's switch is on
+
+[Path]
+PathExists=/var/lib/khoj-hub-ctl/switch
+Unit=khoj-hub-ctl.service
+
+[Install]
+WantedBy=multi-user.target

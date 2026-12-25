@@ -1,0 +1,11 @@
+# The teacher view and the hub switch: khoj-hub-ctl.service starts on the first connection to 127.0.0.1:8736.
+[Unit]
+Description=Khoj classroom hub switch and teacher view (socket)
+
+[Socket]
+ListenStream=127.0.0.1:8736
+BindIPv6Only=default
+NoDelay=yes
+
+[Install]
+WantedBy=sockets.target

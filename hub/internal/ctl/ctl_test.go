@@ -237,3 +237,71 @@ func TestReaderModeTheme(t *testing.T) {
 		t.Fatal("left the reading layer's folder")
 	}
 }
+
+// The service may exit when idle (socket activation) only while nothing needs it: not while the hub runs, the
+// teacher's switch is on, the policy has the hub "on" (even paused by exam mode) or policyd did not answer.
+func TestMayExit(t *testing.T) {
+	ctx := context.Background()
+	s, pd, uf := setup(t)
+	if s.MayExit(ctx) {
+		t.Fatal("may exit before the first policy check")
+	}
+	s.Reconcile(ctx)
+	if !s.MayExit(ctx) {
+		t.Fatal("hub off, switch off, policy teacher: should be able to exit")
+	}
+	sw := filepath.Join(s.cfg.StateDir, "switch")
+	if w, _ := call(s, "POST", "/v1/start", `{"guardian_pin":"4826"}`, nil); w.Code != 200 {
+		t.Fatalf("start = %d", w.Code)
+	}
+	if s.MayExit(ctx) {
+		t.Fatal("may exit with the switch on and the hub running")
+	}
+	if _, err := os.Stat(sw); err != nil {
+		t.Fatalf("switch file while on: %v", err)
+	}
+	// The switch on with the hub stopped (it failed, or exam mode stopped it): still needed.
+	_ = os.WriteFile(uf, []byte("failed"), 0o644)
+	if s.MayExit(ctx) {
+		t.Fatal("may exit with the switch on")
+	}
+	if w, _ := call(s, "POST", "/v1/stop", `{"guardian_pin":"4826"}`, nil); w.Code != 200 {
+		t.Fatalf("stop = %d", w.Code)
+	}
+	if _, err := os.Stat(sw); !os.IsNotExist(err) {
+		t.Fatalf("switch file kept while off: %v", err)
+	}
+	if !s.MayExit(ctx) {
+		t.Fatal("may not exit after the teacher stopped the hub")
+	}
+	// The hub still stopping: not yet.
+	_ = os.WriteFile(uf, []byte("deactivating"), 0o644)
+	if s.MayExit(ctx) {
+		t.Fatal("may exit while the hub is stopping")
+	}
+	_ = os.WriteFile(uf, []byte("inactive"), 0o644)
+
+	pd.set(map[string]any{"hub": "on", "exam_mode": true})
+	s.Reconcile(ctx)
+	if unit(t, uf) != "inactive" || s.MayExit(ctx) {
+		t.Fatalf("policy on in exam mode: unit %s, may exit %v", unit(t, uf), s.MayExit(ctx))
+	}
+	pd.set(map[string]any{"hub": "off"})
+	s.Reconcile(ctx)
+	if !s.MayExit(ctx) {
+		t.Fatal("policy off: should be able to exit")
+	}
+}
+
+// An "off" switch file from an older version is removed, so khoj-hub-ctl.path does not start the service for it.
+func TestOldSwitchFileOff(t *testing.T) {
+	s, _, _ := setup(t)
+	sw := filepath.Join(s.cfg.StateDir, "switch")
+	_ = os.WriteFile(sw, []byte("off\n"), 0o600)
+	if _, err := New(s.cfg); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(sw); !os.IsNotExist(err) {
+		t.Fatalf("old off file kept: %v", err)
+	}
+}

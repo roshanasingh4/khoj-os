@@ -1658,7 +1658,7 @@ with no internet. Phones can't reach anything else on the PC.
 
 | Unit | What it does |
 |---|---|
-| `khoj-hub-ctl.service` | Always on (multi-user). The switch and the teacher view on `127.0.0.1:8736`. It starts and stops `khoj-hub.service` (polkit rule `50-khoj-hub.rules`: this dynamic user, this unit, start/stop only). |
+| `khoj-hub-ctl.service` | On demand: `khoj-hub-ctl.socket` (`127.0.0.1:8736`), `khoj-hub-ctl.path` at boot while the teacher's switch is on, and khoj-policyd while the policy in force has `hub` `"on"`. It exits (status 0) after 10 minutes without a request (`-idle-exit`), but never while `khoj-hub.service` runs or is starting or stopping, the switch is on, the policy has `hub` `"on"` or policyd did not answer the last check. The switch and the teacher view on `127.0.0.1:8736`. It starts and stops `khoj-hub.service` (polkit rule `50-khoj-hub.rules`: this dynamic user, this unit, start/stop only). |
 | `khoj-hub.service` | Off by default. The LAN proxy for phones on `<hub address>:80`. Starting it pulls in the three below; stopping it stops them (`PartOf`). |
 | `khoj-hub-net.service` | Oneshot, root: picks the interface, brings up the hotspot with NetworkManager (a runtime profile in `/run/NetworkManager/system-connections/`, never `/etc`), adds the `inet khoj_hub` nftables table, writes `/run/khoj-hub/hub.env`. |
 | `khoj-hub-dns.service` | dnsmasq: DHCP (10.42.0.10 to .250, router and DNS = the hub) and DNS that answers every name with the hub's address. Nothing is forwarded upstream. |
@@ -1667,7 +1667,8 @@ with no internet. Phones can't reach anything else on the PC.
 **The switch.** The hub runs when the policy's `hub` is `"on"`, or it is `"teacher"` (the default) and a teacher started it
 in the teacher view with the guardian PIN. It is off in exam mode, when `hub` is `"off"`, and when khoj-policyd can't be
 reached (fail closed). khoj-hub-ctl checks `GET /v1/state` every 10 s and starts or stops `khoj-hub.service` to match. The
-teacher's choice is kept in `/var/lib/khoj-hub-ctl/switch`, so it survives a restart.
+teacher's choice is kept in `/var/lib/khoj-hub-ctl/switch`, so it survives a restart. The file is there only while
+the switch is on (an `off` file from an older version is removed), so `khoj-hub-ctl.path` starts the switch at boot.
 
 **Network.** A USB Wi-Fi adapter that can run an access point is preferred; onboard Wi-Fi (Pi, Intel) is used only when
 there is none, with at most 10 phones, because those cards manage about 8 to 12. A separate access point on an Ethernet

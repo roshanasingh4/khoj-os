@@ -46,7 +46,7 @@ func main() {
 	}
 }
 
-func serve(ctx context.Context, ln net.Listener, h http.Handler, writeTimeout time.Duration) {
+func httpServe(ctx context.Context, ln net.Listener, h http.Handler, writeTimeout time.Duration) {
 	srv := &http.Server{Handler: h, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second,
 		WriteTimeout: writeTimeout, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10}
 	go func() {
@@ -124,7 +124,7 @@ func runProxy(ctx context.Context, args []string) {
 	}()
 	log.Printf("khoj-hub proxy on http://%s/ (http://%s/)", addr, *host)
 	// No write timeout: tutor answers stream for as long as the model writes.
-	serve(ctx, proxy.LimitListener(ln, *maxConns, *perClient), srv, 0)
+	httpServe(ctx, proxy.LimitListener(ln, *maxConns, *perClient), srv, 0)
 }
 
 // runApps shares the export-usb folder read-only with the lab computers (docs/contracts.md, "Khoj Apps").
@@ -169,7 +169,7 @@ func runApps(ctx context.Context, args []string) {
 	}
 	srv := apps.New(cfg)
 	log.Printf("khoj-hub apps on %s/apps/ (folder now: %q)", *listen, srv.Folder())
-	serve(ctx, ln, srv, 10*time.Minute)
+	httpServe(ctx, ln, srv, 10*time.Minute)
 }
 
 func runCtl(ctx context.Context, args []string) {
@@ -187,6 +187,8 @@ func runCtl(ctx context.Context, args []string) {
 	fs.StringVar(&c.Hostname, "hostname", "khoj.lan", "the hub's name on the classroom network")
 	fs.StringVar(&c.ARP, "arp", "/proc/net/arp", "the kernel's ARP table (only the number of entries is used)")
 	fs.DurationVar(&c.Every, "every", 10*time.Second, "how often to check the policy")
+	idleExit := fs.Duration("idle-exit", 10*time.Minute,
+		"with socket activation, exit after this long without a request while the hub is off and nothing needs it (0: never)")
 	_ = fs.Parse(args)
 	if err := ctl.CheckListen(c.Listen); err != nil {
 		log.Fatal(err)
@@ -195,13 +197,31 @@ func runCtl(ctx context.Context, args []string) {
 	if err != nil {
 		log.Fatal(err)
 	}
-	ln, err := net.Listen("tcp", c.Listen)
+	// khoj-hub-ctl.socket's socket, or -listen. khoj-policyd starts the service while the policy has the hub on, and
+	// khoj-hub-ctl.path at boot while the teacher's switch is on; it exits when idle only while ctl.MayExit.
+	ln, activated, err := listen(c.Listen)
 	if err != nil {
 		log.Fatal(err)
 	}
-	go srv.Run(ctx)
-	log.Printf("khoj-hub teacher view on http://%s/", c.Listen)
-	serve(ctx, ln, srv, 30*time.Second)
+	if err := ctl.CheckListen(ln.Addr().String()); err != nil {
+		log.Fatal(err)
+	}
+	runCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	go srv.Run(runCtx)
+	idleBusy = func() bool { return !srv.MayExit(runCtx) }
+	hs := &http.Server{Handler: srv, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second,
+		WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10}
+	go func() {
+		<-ctx.Done()
+		sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = hs.Shutdown(sctx)
+	}()
+	log.Printf("khoj-hub teacher view on http://%s/ (socket activated: %v)", ln.Addr(), activated)
+	if err := serve(hs, ln, activated, *idleExit); err != nil && err != http.ErrServerClosed {
+		log.Fatal(err)
+	}
 }
 
 func readEnv(p string) (map[string]string, error) {

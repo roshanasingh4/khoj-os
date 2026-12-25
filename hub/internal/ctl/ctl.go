@@ -135,6 +135,13 @@ func New(cfg Config) (*Server, error) {
 	if s.timePriv, err = s.timeKey(); err != nil {
 		return nil, err
 	}
+	// The switch file is there only while the switch is on (khoj-hub-ctl.path starts this service at boot when it
+	// is); an "off" file from an older version is removed.
+	if !s.switchOn() {
+		if err := os.Remove(filepath.Join(cfg.StateDir, "switch")); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return nil, err
+		}
+	}
 	return s, nil
 }
 
@@ -196,13 +203,17 @@ func (s *Server) switchOn() bool {
 	return err == nil && strings.TrimSpace(string(b)) == "on"
 }
 
+// setSwitch keeps the switch file only while the switch is on, so khoj-hub-ctl.path (PathExists=) starts this
+// service at boot exactly when the teacher left the hub on.
 func (s *Server) setSwitch(on bool) error {
-	v := "off\n"
-	if on {
-		v = "on\n"
-	}
 	p := filepath.Join(s.cfg.StateDir, "switch")
-	if err := os.WriteFile(p+".tmp", []byte(v), 0o600); err != nil {
+	if !on {
+		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		return nil
+	}
+	if err := os.WriteFile(p+".tmp", []byte("on\n"), 0o600); err != nil {
 		return err
 	}
 	return os.Rename(p+".tmp", p)
@@ -317,6 +328,23 @@ func (s *Server) do(ctx context.Context, verb string) {
 	}
 	s.last.lastAction = verb
 	log.Printf("hub %s", verb)
+}
+
+// MayExit reports whether the service may exit for being idle (socket activation): only while nothing needs it to
+// run. Not while the hub unit runs or is starting or stopping, the teacher's switch is on, the last policy check
+// failed (it may be on), or the policy turns the hub on (khoj-policyd starts this service again for that, but it
+// must not stop and start every few minutes). Exam mode pauses a policy of "on"; it is still "on" here.
+func (s *Server) MayExit(ctx context.Context) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.switchOn() || !s.last.reachable || s.last.policy == nil || s.last.policy.hubPolicy() == "on" {
+		return false
+	}
+	switch s.unitState(ctx) {
+	case "inactive", "failed":
+		return true
+	}
+	return false
 }
 
 // Run reconciles until ctx ends.

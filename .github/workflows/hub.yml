@@ -67,7 +67,12 @@ jobs:
           find "$root" | sort
           outside=$(find "$root" -mindepth 1 -maxdepth 1 ! -name usr)
           if [ -n "$outside" ]; then echo "wrote outside /usr: $outside"; exit 1; fi
-          test -L "$root/usr/lib/systemd/system/multi-user.target.wants/khoj-hub-ctl.service"
+          # The switch starts on demand: its socket and its path unit are enabled, the service itself is not.
+          test -L "$root/usr/lib/systemd/system/sockets.target.wants/khoj-hub-ctl.socket"
+          test -L "$root/usr/lib/systemd/system/multi-user.target.wants/khoj-hub-ctl.path"
+          if [ -n "$(find "$root/usr/lib/systemd/system" -path '*.wants/khoj-hub-ctl.service')" ]; then
+            echo "khoj-hub-ctl.service is enabled (it starts on demand)"; exit 1
+          fi
           # The hub itself must not be enabled: it starts only when a teacher or the policy asks.
           if [ -n "$(find "$root/usr/lib/systemd/system" -path '*.wants/khoj-hub.service')" ]; then
             echo "khoj-hub.service is enabled"; exit 1
@@ -75,7 +80,7 @@ jobs:
       - name: systemd-analyze (units and their sandboxing)
         run: |
           root=$RUNNER_TEMP/root
-          for u in "$root"/usr/lib/systemd/system/khoj-hub*.service; do
+          for u in "$root"/usr/lib/systemd/system/khoj-hub*.service "$root"/usr/lib/systemd/system/khoj-hub-ctl.{socket,path}; do
             echo "== $(basename "$u")"
             # Missing binaries in the scratch root are expected; syntax errors are not.
             out=$(systemd-analyze verify --root="$root" "$u" 2>&1 || true)
@@ -166,6 +171,45 @@ jobs:
           node screens.mjs 127.0.0.1:8090 http://127.0.0.1:8736 out exam
           test "$(cat "$FAKE_UNIT_STATE")" = inactive
           curl -fsS http://127.0.0.1:8736/v1/status; echo
+      - name: Socket activation (khoj-hub-ctl.socket); the switch exits when idle only once the switch and the policy are off
+        run: |
+          if ! command -v systemd-socket-activate >/dev/null; then
+            echo "::warning::systemd-socket-activate is not on this runner; socket activation not tested"; exit 0
+          fi
+          S=$RUNNER_TEMP/activated
+          mkdir -p "$S/ctl"
+          state=$RUNNER_TEMP/fakes/state.json
+          # Exam mode is still on from the step above, so the hub itself stays off; first the policy has hub "on".
+          python3 -I - "$state" <<'PY'
+          import json, sys
+          st = json.load(open(sys.argv[1])); st["policy"]["hub"] = "on"; json.dump(st, open(sys.argv[1], "w"))
+          PY
+          systemd-socket-activate -l 127.0.0.1:18736 -E "FAKE_UNIT_STATE=$S/unit" hub/bin/khoj-hub ctl \
+            -listen 127.0.0.1:18736 -www hub/www/teacher -shared web/www/shared -state "$S/ctl" -run "$RUNNER_TEMP/run" \
+            -arp "$RUNNER_TEMP/arp" -systemctl "$PWD/hub/tests/systemctl-fake" -every 1s -idle-exit 3s \
+            > "$S/ctl.log" 2>&1 &
+          pid=$!
+          sleep 1
+          curl -fsS -o /dev/null http://127.0.0.1:18736/v1/status
+          alive() { sleep 7; kill -0 "$pid" 2>/dev/null || { cat "$S/ctl.log"; echo "exited: $1"; exit 1; }; }
+          alive 'the policy has hub "on"'
+          grep -q 'socket activated: true' "$S/ctl.log"
+          # The teacher's switch on (as left before a restart), the policy back to "teacher": still needed.
+          echo on > "$S/ctl/switch"
+          python3 -I - "$state" <<'PY'
+          import json, sys
+          st = json.load(open(sys.argv[1])); st["policy"].pop("hub"); json.dump(st, open(sys.argv[1], "w"))
+          PY
+          alive "the teacher's switch is on"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+            -H 'Origin: http://127.0.0.1:18736' -d '{"guardian_pin":"4826"}' http://127.0.0.1:18736/v1/stop)
+          test "$code" = 200
+          test ! -e "$S/ctl/switch"
+          for _ in $(seq 40); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+          if kill -0 "$pid" 2>/dev/null; then cat "$S/ctl.log"; echo "still running with all three off"; exit 1; fi
+          wait "$pid" || { cat "$S/ctl.log"; echo "the idle exit was not status 0"; exit 1; }
+          cat "$S/ctl.log"
+          grep -q 'no request for 3s' "$S/ctl.log"
       - name: Logs
         if: always()
         run: tail -n 50 "$RUNNER_TEMP"/proxy.log "$RUNNER_TEMP"/ctl.log "$RUNNER_TEMP"/fakes.log

@@ -180,8 +180,12 @@ cores; an old Celeron is slower (`cpu_quota` input to try).
     request to `127.0.0.1:8736`); then hub-ctl can take the same socket and idle exit as the others, with its idle
     exit held while the hub runs or the teacher's switch is on (a version of this was written and set aside for this).
     **Done in `policyd/`:** `applyHub` starts `khoj-hub-ctl.service` (`systemctl start --no-block`) while the hub in
-    force is `"on"` and it is not running, at most once a minute; never for `"teacher"`, `"off"` or exam mode. hub-ctl's
-    own socket and idle exit are `hub/`'s part.
+    force is `"on"` and it is not running, at most once a minute; never for `"teacher"`, `"off"` or exam mode.
+    **Done in `hub/`:** `khoj-hub-ctl.socket` (8736) and `khoj-hub-ctl.path` (the switch file, kept only while the
+    teacher's switch is on) start it; the service is no longer in multi-user. It exits after 10 idle minutes only while
+    `ctl.MayExit`: the hub is inactive or failed, the switch is off, policyd answered and its `hub` is not `"on"`. Hub CI
+    (`phones`) checks it under `systemd-socket-activate`: it stays up with the switch on and with the policy `"on"`,
+    and exits with status 0 once both are off.
   - `updates/`: `khoj-update-idle.service` (6.8 MiB, `khoj-update idle-watch`, `Restart=always`) and
     `khoj-update-boot.service` (4.6 MiB) are resident at idle. The idle watch could be a timer (or a logind idle hint
     check from the existing `khoj-update.timer`), and the boot unit could exit once its check is done.
