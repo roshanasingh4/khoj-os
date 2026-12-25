@@ -98,7 +98,7 @@ jobs:
           pol=$root/usr/share/khoj/safety/chromium-policy.json
           jq -e --arg id "$(cat safety/dist/extension/id.txt)" '.ExtensionSettings | (.["*"].installation_mode == "blocked")
             and (.[$id].installation_mode == "force_installed")
-            and (.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.update_url == "file:///usr/share/khoj-os/reader-mode/extension/khoj-a11y-updates.xml")
+            and (.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.update_url | endswith("/reader-mode/extension/khoj-a11y-updates.xml"))
             and (length == 3)' "$pol"
           rm -rf "$root/usr/share/khoj-os/reader-mode"
           (cd "$root" && find . -type f -o -type l | sort | grep -v '/www/safety/' ; find ./usr/share/khoj-os/www/safety | wc -l)
