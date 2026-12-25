@@ -17,7 +17,7 @@ permissions:
 
 concurrency:
   # A running run finishes (other apps' pushes touch shared/ too); only the newest push waits, older waiting runs drop.
-  group: reading-coach-${{ github.ref }}
+  group: reading-coach-${{ github.event_name }}-${{ github.ref }}  # a manual run is not dropped by pushes
   cancel-in-progress: false
 
 env:
