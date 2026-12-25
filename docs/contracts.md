@@ -100,34 +100,34 @@ only in GitHub Actions.
 | `khoj-web` static UI and books | `http://127.0.0.1:8730/` | `web/` |
 | `khoj-policyd` HTTP API (for local UI) | `http://127.0.0.1:8731/` | `policyd/` |
 | `khoj-policyd` admin socket | `/run/khoj/policyd.sock` | `policyd/` |
-| `khoj-tutor` HTTP API | `http://127.0.0.1:8733/` | `tutor/` |
-| Offline Wikipedia (`khoj-wiki.service`, kiwix-serve) | `http://127.0.0.1:8734/` | `apps/wiki/` |
-| Offline coding (`khoj-coding.service`, static files) | `http://127.0.0.1:8735/` | `apps/coding/` |
+| `khoj-tutor` HTTP API (`khoj-tutor.socket`) | `http://127.0.0.1:8733/` | `tutor/` |
+| Offline Wikipedia (`khoj-wiki.socket`: `khoj-wiki-proxy.service` in front of kiwix-serve, `khoj-wiki.service`) | `http://127.0.0.1:8734/` | `apps/wiki/` |
+| Offline coding (`khoj-coding.socket`, static files) | `http://127.0.0.1:8735/` | `apps/coding/` |
 | Classroom hub switch and teacher view (`khoj-hub-ctl.service`) | `http://127.0.0.1:8736/` | `hub/` |
 | Wikipedia for phones (`khoj-hub-wiki.service`, kiwix-serve rooted at `/wiki`) | `http://127.0.0.1:8737/wiki/` | `hub/` |
 | Read-aloud (`khoj-tts.socket`, Piper voices) | `http://127.0.0.1:8738/` | `lang/` |
-| Life skills and My Documents (`khoj-lifeskills.service`) | `http://127.0.0.1:8739/` | `apps/life-skills/` |
-| Typing and office skills (`khoj-skills.service`) | `http://127.0.0.1:8741/` | `apps/skills-typing/` |
+| Life skills and My Documents (`khoj-lifeskills.socket`) | `http://127.0.0.1:8739/` | `apps/life-skills/` |
+| Typing and office skills (`khoj-skills.socket`) | `http://127.0.0.1:8741/` | `apps/skills-typing/` |
 | Learning reports, read-only page and API (`khoj-impact.service`, hub or school server, once the school opts in) | `http://127.0.0.1:8752/` | `impact/` |
 | Lab report agent (`khoj-fleet-agent.service`) | `http://127.0.0.1:8764/` | `fleet/` |
 | Lab report collector, lab API and announcement (`khoj-fleet-collect.service`, LAN, TCP and UDP) | `:8762` | `fleet/` |
 | Lab report collector, teacher's page | `http://127.0.0.1:8763/` | `fleet/` |
 | Family profiles: API, profile picker, Parent corner (`khoj-profiles.service`) | `http://127.0.0.1:8740/` | `profiles/` |
-| Classroom agent, the kiosk's API (`khoj-classroom-agent.service`; khoj-web proxies `/api/classroom/`) | `http://127.0.0.1:8742/` | `classroom/` |
+| Classroom agent, the kiosk's API (`khoj-classroom-agent.socket`; khoj-web proxies `/api/classroom/`) | `http://127.0.0.1:8742/` | `classroom/` |
 | Classroom agent, signed commands from the class's teacher server (LAN) | `:8743` | `classroom/` |
 | Classroom teacher server, for phones and lab PCs (`khoj-classroom-teacher.service`, LAN) | `:8744` | `classroom/` |
 | Classroom teacher screen (QR code for the phone, desks, live quiz) | `http://127.0.0.1:8745/` | `classroom/` |
 | School dashboard (`khoj-school.service`; on a school hub, LAN, see "School dashboard") | `:8753` | `school/` |
 | `khoj-profiles` admin socket (root only, no PIN) | `/run/khoj/profiles.sock` | `profiles/` |
 | Installer screens and API (`khoj-installer.service`, live USB session only) | `http://127.0.0.1:8746/` | `installer/` |
-| Khoj Apps, the app store: pages and API (`khoj-store.service`, user `khoj-store`) | `http://127.0.0.1:8747/` | `store/` |
+| Khoj Apps, the app store: pages and API (`khoj-store.socket`, user `khoj-store`) | `http://127.0.0.1:8747/` | `store/` |
 | Hub apps: the apps folder lab computers install from without internet (on a school hub, LAN only, see "Khoj Apps") | `:8765` (`/apps/`) | `hub/` |
-| Children's requests: more time, apps, sites, extra hours (`khoj-requests.service`; khoj-web proxies `/api/requests/`) | `http://127.0.0.1:8748/` | `requests/` |
-| Reading coach: pages, on-device speech recognition and fluency records (`khoj-reading.service`) | `http://127.0.0.1:8749/` | `apps/reading-coach/` |
+| Children's requests: more time, apps, sites, extra hours (`khoj-requests.socket`; khoj-web proxies `/api/requests/`) | `http://127.0.0.1:8748/` | `requests/` |
+| Reading coach: pages, on-device speech recognition and fluency records (`khoj-reading.socket`) | `http://127.0.0.1:8749/` | `apps/reading-coach/` |
 | Screen reader switch (`khoj-a11y-ctl.socket`, a user unit, one per session) | `http://127.0.0.1:8751/` | `a11y/` |
 | Exam page and agent (`khoj-exam-agent.service`, lab PCs) | `http://127.0.0.1:8760/` | `exam/` |
 | Exam server and console (`khoj-exam-server.service`, off by default; LAN, see "School lab exam mode") | `:8761` | `exam/` |
-| Send feedback and Software updates (`khoj-beta.service`, app id `khoj-feedback`) | `http://127.0.0.1:8756/` | `beta/` |
+| Send feedback and Software updates (`khoj-beta.socket`, app id `khoj-feedback`) | `http://127.0.0.1:8756/` | `beta/` |
 
 The exceptions to loopback-only are hub mode's proxy (`khoj-hub.service`), which listens on the classroom network's
 own address (`10.42.0.1:80`) while the hub is on (see "Classroom hub mode" below), and the classroom tools' two LAN
@@ -254,8 +254,10 @@ For this the browser policy must allow `ncert.nic.in` (download fallback), and t
 ## Offline apps (`apps/`)
 
 Both apps are local services that the shell opens (in a full-screen view or an iframe). Both bind to 127.0.0.1 only,
-run as hardened systemd units (`DynamicUser`, read-only system, loopback-only IP access, no capabilities) enabled for
-`multi-user.target`, and work with no network.
+run as hardened systemd units (`DynamicUser`, read-only system, loopback-only IP access, no capabilities) and work with
+no network. They start on first use: a `.socket` unit holds the port and starts the service on the first request, and
+the service exits after 10 minutes without one. kiwix-serve listens on `127.0.0.1:8774` in its own network namespace,
+behind `systemd-socket-proxyd` (`khoj-wiki-proxy.service`), so only the port on 8734 reaches it.
 
 **Offline Wikipedia, `http://127.0.0.1:8734/`** (app id `khoj-wiki`)
 - kiwix-serve from the official kiwix-tools static release, pinned by version and sha256: `/usr/lib/khoj-os/wiki/kiwix-serve`.
@@ -1727,7 +1729,7 @@ and reads the weekly class summary for the head teacher.
 
 | Unit | What it does |
 |---|---|
-| `khoj-classroom-agent.service` | Enabled on every PC. The kiosk API on `127.0.0.1:8742`, signed commands on `:8743`. State in `/var/lib/khoj-classroom/agent/` (the device key, the pairing, the class list). Does nothing until the PC joins a class, and joining needs school mode. |
+| `khoj-classroom-agent.service` | Started by `khoj-classroom-agent.socket` on the kiosk's first API call, and at boot by `khoj-classroom-agent.path` while the PC is in a class (`/var/lib/khoj-classroom/agent/paired`); in no class it exits after 10 minutes without a kiosk call. The kiosk API on `127.0.0.1:8742`, signed commands on `:8743`. State in `/var/lib/khoj-classroom/agent/` (the device key, the pairing, the class list). Does nothing until the PC joins a class, and joining needs school mode. |
 | `khoj-classroom-teacher.service` | Installed, not enabled (preset `disable`). Runs on the teacher PC or the hub PC. Serves phones and lab PCs on `:8744` and the teacher screen on `127.0.0.1:8745`. State in `/var/lib/khoj-classroom/teacher/` (the class key, paired PCs and phones, quizzes, register). Options: `-class-name`, `-advertise-ip`, `-public-url` (on a hub, `http://khoj.lan`). |
 
 **Discovery and pairing.** The teacher server advertises `_khoj-class._tcp.local.` by mDNS (TXT `v=1`, `id=<class id>`,
@@ -2185,7 +2187,7 @@ read-only) from two remotes, and only apps in `/usr/share/khoj-os/store/catalog.
 
 - **Filters:** each remote has a Flatpak filter (`/usr/share/khoj-os/store/filters/<remote>.filter`, `deny *` then
   `allow app/<id>` for its catalog apps and the runtimes they need), so even Flatpak itself can't see other apps.
-  `khoj-store setup` (root, `ExecStartPre=+` of `khoj-store.service`) adds or repairs both remotes on every start; a
+  `khoj-store setup` (root, `khoj-store-setup.service`, once per boot before the store's first start) adds or repairs both remotes; a
   remote whose signing key is missing is not added. Made by Khoj uses the OS key (`updates/keys/khoj-os-updates.asc`,
   fingerprint `045FF61667843CFC000808F7ADC1AA63D3C5B87F`), so it is on in every image.
 - **Who may change Flatpak apps:** `/usr/share/polkit-1/rules.d/40-khoj-store.rules` (read before policyd's
@@ -2276,7 +2278,7 @@ today to 14 days ahead, with an optional reason of up to 80 characters the child
 "Ask for more time", "Ask guardian" and "ask to unblock" pieces: the store, the time-over screen, the 5-minute warning and
 the blocked-site screen all ask through it. `requests/README.md` has the overview.
 
-**Parts.** On the computer, `khoj-requests.service` (root, sandboxed, `127.0.0.1:8748`, state in `/var/lib/khoj-requests`)
+**Parts.** On the computer, `khoj-requests.service` (root, sandboxed, `127.0.0.1:8748` from `khoj-requests.socket`, exits when idle with nothing pending, state in `/var/lib/khoj-requests`)
 takes the asks, sends them to the right dashboard, long-polls for the answer and carries it out. On the servers, the Go
 package `github.com/roshanasingh4/khoj-os/requests` holds the model, routing, limits, expiry, automatic answers, the audit
 log, both APIs and the approver pages; `dashboard/` mounts it (`dashboard/internal/requestsint`), and `school/` mounts the
@@ -3342,8 +3344,8 @@ smaller); looser values are refused. Removing the file stops all releases.
 ## School lab exam mode (`exam/`)
 
 One computer runs the exam server (`khoj-exam-server.service`, port 8761, off until a school admin enables it): the
-teacher's PC or the classroom hub. Every lab PC runs the exam agent (`khoj-exam-agent.service`, root, always on; idle until
-`SERVER=` in `/etc/khoj/exam.conf` names the server). Details, formats and roles are in `exam/README.md`.
+teacher's PC or the classroom hub. Every lab PC runs the exam agent (`khoj-exam-agent.service`, root; it runs once
+`/etc/khoj/exam.conf` exists or the PC has tried a server (`/var/lib/khoj-exam/attempt.json`), started by `khoj-exam-agent.path` when it appears, and `SERVER=` there names the server). Details, formats and roles are in `exam/README.md`.
 
 - **LAN only.** The server answers private and link-local addresses only (403 otherwise), never connects out
   (`IPAddressDeny=any` except private ranges), and serves the console only to addresses in `-admin-from` (default
@@ -3544,7 +3546,7 @@ See `beta/README.md` and `docs/beta/`. Three update channels, **canary**, **beta
 the release channel `dev` is canary, and `dev` in a policy or status is read as `canary`). Testers are families and
 pilot schools who choose Beta; Canary is for spare test machines only.
 
-**`khoj-beta.service`** (`http://127.0.0.1:8756/`, DynamicUser `khoj-beta`, group `systemd-journal`) serves:
+**`khoj-beta.service`** (`http://127.0.0.1:8756/`, started by `khoj-beta.socket` and hourly by `khoj-beta-health.timer`, exits when idle; DynamicUser `khoj-beta`, group `systemd-journal`) serves:
 
 - `/feedback/`: **Send feedback** (launcher `khoj-feedback`, `/usr/share/khoj-os/apps.d/khoj-feedback.json`,
   `khoj-feedback.desktop`, `/usr/lib/khoj-os/beta/khoj-beta-open [feedback|updates]`). A category, the person's words,
