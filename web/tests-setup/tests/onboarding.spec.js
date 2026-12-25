@@ -81,7 +81,7 @@ test("the link step asks first, and \"No, continue\" is the main button", async 
 
 test("setup has eight steps and no Wi-Fi step; the consent line follows home or school", async ({ page }) => {
   await page.goto("/setup/");
-  await expect(page.locator(".step")).toHaveCount(9); // eight steps and "already set up"
+  await expect(page.locator(".step")).toHaveCount(10); // eight steps, the recovery code (only when given) and "already set up"
   await expect(page.locator('.step[data-step="wifi"]')).toHaveCount(0);
   await page.getByTestId("lang-en").click();
   await submitStep(page, "welcome");
