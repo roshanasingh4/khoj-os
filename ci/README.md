@@ -8,13 +8,13 @@ file types that don't exist yet, so new components (`policyd/`, `web/`, `dashboa
 |---|---|---|
 | Privacy scan | `privacy-scan.py`, gitleaks with [`.gitleaks.toml`](../.gitleaks.toml) | Yes, always |
 | Large files, documents and book data | `check-files.py` | Yes, always |
-| shellcheck | `shellcheck.sh` | Warnings until `STRICT_SHELLCHECK` is `"1"` |
-| yamllint | `yamllint.sh`, `yamllint.yml`, `yaml_detemplate.py` | Warnings until `STRICT_YAMLLINT` is `"1"` |
-| actionlint | `actionlint.sh`, `actionlint.yaml` | Warnings until `STRICT_ACTIONLINT` is `"1"` |
-| gofmt and go vet | `go-modules.sh`, `go-check.sh` | Warnings until `STRICT_GO` is `"1"` |
+| shellcheck | `shellcheck.sh` | Yes (`STRICT_SHELLCHECK` is `"1"`) |
+| yamllint | `yamllint.sh`, `yamllint.yml`, `yaml_detemplate.py` | Yes (`STRICT_YAMLLINT` is `"1"`) |
+| actionlint | `actionlint.sh`, `actionlint.yaml` | Yes (`STRICT_ACTIONLINT` is `"1"`) |
+| gofmt and go vet | `go-modules.sh`, `go-check.sh` | Yes (`STRICT_GO` is `"1"`) |
 
-The style checks start as warnings, because several components are being written at the same time. When the warnings for
-a check are gone on `main`, set its `STRICT_*` value in `lint.yml` to `"1"` so it fails from then on.
+The style checks started as warnings while the components were first written. Main is clean now, so every `STRICT_*` value
+in `lint.yml` is `"1"` and findings fail the run. Set one back to `"0"` only for a short time, with a reason in the commit.
 
 Tool versions and SHA-256 checksums are pinned in `install-tools.sh` and the tools are cached between runs. Actions are
 pinned to commit SHAs. To update a tool, change the version and checksum together (the checksum is on the release page).

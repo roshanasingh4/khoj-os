@@ -14,11 +14,11 @@ concurrency:
   group: lint-${{ github.sha }}
   cancel-in-progress: false
 env:
-  # Style checks start as warnings. Set to "1" once main is clean for that check (see ci/README.md).
-  STRICT_SHELLCHECK: "0"
-  STRICT_YAMLLINT: "0"
-  STRICT_ACTIONLINT: "0"
-  STRICT_GO: "0"
+  # Style checks fail the run ("1"). "0" turns one back into warnings (see ci/README.md).
+  STRICT_SHELLCHECK: "1"
+  STRICT_YAMLLINT: "1"
+  STRICT_ACTIONLINT: "1"
+  STRICT_GO: "1"
 jobs:
   privacy:
     name: Privacy scan (fails hard)
