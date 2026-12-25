@@ -129,3 +129,22 @@ func TestUpdateCheck(t *testing.T) {
 		t.Errorf("checks %d", e.fake.Updates())
 	}
 }
+
+// The last check's time and result come from status.json, checked.
+func TestUpdateLastCheck(t *testing.T) {
+	useUpdateStatus(t, "")
+	e := newEnv(t)
+	e.onboard()
+	if r := e.do("GET", "/v1/update", nil); r.body["checked_at"] != nil || r.body["check_result"] != nil {
+		t.Errorf("no status: %s", r.raw)
+	}
+	useUpdateStatus(t, `{"state":"idle","checked_at":"2026-12-25T15:40:00+05:30","check_result":"up_to_date"}`)
+	r := e.do("GET", "/v1/update", nil)
+	if r.body["checked_at"] != "2026-12-25T10:10:00Z" || r.body["check_result"] != "up_to_date" {
+		t.Errorf("last check %s", r.raw)
+	}
+	useUpdateStatus(t, `{"state":"idle","checked_at":"yesterday","check_result":"<b>"}`)
+	if r := e.do("GET", "/v1/update", nil); r.body["checked_at"] != nil || r.body["check_result"] != nil {
+		t.Errorf("bad values passed on: %s", r.raw)
+	}
+}

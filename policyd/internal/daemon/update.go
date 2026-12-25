@@ -11,6 +11,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/roshanasingh4/khoj-os/policyd/internal/policy"
 )
@@ -24,10 +25,39 @@ const maxUpdateStatus = 64 << 10
 
 // UpdateResponse is GET and PUT /v1/update.
 type UpdateResponse struct {
-	Channel   string          `json:"channel"`
-	Paused    bool            `json:"paused"`
-	NightOnly bool            `json:"night_only"`
-	Status    json.RawMessage `json:"status"`
+	Channel   string `json:"channel"`
+	Paused    bool   `json:"paused"`
+	NightOnly bool   `json:"night_only"`
+	// CheckedAt and CheckResult are the last finished check, from
+	// status.json, so Settings can say "Last checked 20 minutes ago: up to
+	// date"; null when khoj-update has not said.
+	CheckedAt   *string         `json:"checked_at"`
+	CheckResult *string         `json:"check_result"`
+	Status      json.RawMessage `json:"status"`
+}
+
+// checkResults are status.json's check_result values.
+var checkResults = []string{"up_to_date", "staged", "no_source", "metered", "paused", "error"}
+
+// setStatus fills Status, CheckedAt and CheckResult from status.json.
+func (u *UpdateResponse) setStatus() {
+	u.Status = updateStatus()
+	var s struct {
+		CheckedAt   *string `json:"checked_at"`
+		CheckResult *string `json:"check_result"`
+	}
+	if json.Unmarshal(u.Status, &s) != nil {
+		return
+	}
+	if s.CheckedAt != nil {
+		if t, err := time.Parse(time.RFC3339, *s.CheckedAt); err == nil {
+			v := t.UTC().Format(time.RFC3339)
+			u.CheckedAt = &v
+		}
+	}
+	if s.CheckResult != nil && slices.Contains(checkResults, *s.CheckResult) {
+		u.CheckResult = s.CheckResult
+	}
 }
 
 func (d *Daemon) updateRoutes(route func(path, method string, h handler)) {
@@ -80,7 +110,7 @@ func (d *Daemon) getUpdate(_ http.ResponseWriter, _ *http.Request, _ bool) (any,
 	d.mu.Lock()
 	out := d.updateResponseLocked()
 	d.mu.Unlock()
-	out.Status = updateStatus()
+	out.setStatus()
 	return out, nil
 }
 
@@ -137,7 +167,7 @@ func (d *Daemon) putUpdate(_ http.ResponseWriter, r *http.Request, admin bool) (
 	}
 	signal(d.kick)
 	out := d.updateResponseLocked()
-	out.Status = updateStatus()
+	out.setStatus()
 	return out, nil
 }
 

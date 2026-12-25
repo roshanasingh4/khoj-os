@@ -2634,6 +2634,8 @@ switch it. **Asked of `policyd/`:**
   none is stored), at home the guardian PIN; no PIN on the admin socket. `"dev"` is read as `"canary"`; any other value
   or field is `400 invalid_update`; `409 linked` while linked (the dashboard sets them in the policy). The PIN rules and
   wrong-PIN waits are those of the guardian PIN. `status` is `null` when the file is missing or not a JSON object.
+  Both also answer `"checked_at"` (RFC3339 in UTC) and `"check_result"` (one of status.json's values) from
+  status.json, each `null` when missing or not valid, so Settings can say "Last checked 20 minutes ago: up to date".
   `POST /v1/update/check` is done (see "Core apps").
 
 **Asked of `dashboard/`:** a per-lab (device group) `update_channel` for school admins, applied to every device in the lab
