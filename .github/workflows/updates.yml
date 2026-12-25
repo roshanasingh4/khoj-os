@@ -35,6 +35,10 @@ on:
         description: Image release to sign (mode image)
         type: string
         default: v0.0.1-dev
+      version:
+        description: "Version of the image (its os-release IMAGE_VERSION; from release.yml). Empty: read it from the image"
+        type: string
+        default: ""
       percent:
         description: Rollout percent for the channel (0-100)
         type: string
@@ -270,6 +274,8 @@ jobs:
           PERCENT: ${{ inputs.percent || '100' }}
           HALT: ${{ inputs.halt || false }}
           FORCE: ${{ inputs.force || false }}
+          VERSION: ${{ inputs.version || '' }}
+          KHOJ_HEALTH_URL: ${{ vars.KHOJ_HEALTH_URL }}
           PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
           WORK: /mnt/khoj
         run: updates/publish/publish.sh release

@@ -19,7 +19,8 @@
 #       HALT for the channel's rollout line. Uploads the full repo as a GitHub release (image and promote) and
 #       writes the Pages site to $WORK/site. Writes "published=true|false" to $GITHUB_OUTPUT.
 #
-# Environment: GNUPGHOME and GPG_KEY_ID (the signing key), COLLECTION_ID; for `release` also PAGES_URL,
+# Environment: GNUPGHOME and GPG_KEY_ID (the signing key), COLLECTION_ID; for `release` also PAGES_URL, VERSION
+# (optional: the image's IMAGE_VERSION, from release.yml), KHOJ_HEALTH_URL (optional: the promotion gate),
 # GITHUB_REPOSITORY, GH_TOKEN, WORK.
 set -euo pipefail
 COLLECTION_ID=${COLLECTION_ID:-io.github.roshanasingh4.KhojOS}
@@ -150,7 +151,10 @@ rollout_line() { # FILE CHANNEL COMMIT PERCENT HALT: replace the channel's line
 
 cmd_release() {
   : "${PAGES_URL:?}" "${GITHUB_REPOSITORY:?}" "${WORK:?}"
-  local mode=${MODE:-image} channel=${CHANNEL:-canary} out=${GITHUB_OUTPUT:-/dev/null}
+  local mode=${MODE:-image} channel=${CHANNEL:-canary}
+  # The releases call the first channel "dev" (os-release KHOJ_CHANNEL); its update channel is canary.
+  if [ "$channel" = dev ]; then channel=canary; fi
+  if [ "${FROM_CHANNEL:-}" = dev ]; then FROM_CHANNEL=canary; fi out=${GITHUB_OUTPUT:-/dev/null}
   local img=$WORK/image repo=$WORK/repo site=$WORK/site prev_tag="" image_sum=""
   local percent=${PERCENT:-100} halt=0
   [ "${HALT:-false}" = true ] && halt=1
@@ -168,7 +172,11 @@ cmd_release() {
 
   if [ "$mode" = image ]; then
     : "${IMAGE_TAG:?}"
+    # The unversioned integration build only ever goes to the first channel.
+    if [ "$IMAGE_TAG" = v0.0.1-dev ] && [ "$channel" != canary ]; then die "v0.0.1-dev is published to canary only"; fi
     gh release download "$IMAGE_TAG" -R "$GITHUB_REPOSITORY" -p SHA256SUMS -D "$img" --clobber
+    grep -Eq '[[:space:]]\*?khoj-os\.img\.zst(\.part-[0-9]+)?$' "$img/SHA256SUMS" ||
+      die "$IMAGE_TAG's SHA256SUMS has no line for the image"
     image_sum=$(sha256sum "$img/SHA256SUMS" | cut -c1-64)
     if [ "${FORCE:-false}" != true ] && grep -qx "image_sha256_$channel=$image_sum" "$WORK/latest.txt" 2>/dev/null; then
       say "this image is already published on $channel"; return 0
@@ -193,7 +201,8 @@ cmd_release() {
   case $mode in
     image)
       gh release download "$IMAGE_TAG" -R "$GITHUB_REPOSITORY" -p 'khoj-os.img.zst*' -D "$img" --clobber
-      (cd "$img" && sha256sum -c SHA256SUMS)
+      # SHA256SUMS lists every asset of the release; only the image was downloaded.
+      (cd "$img" && sha256sum -c --ignore-missing SHA256SUMS)
       if [ -f "$img/khoj-os.img.zst" ]; then zstd -d --sparse "$img/khoj-os.img.zst" -o "$img/khoj-os.img"
       else cat "$img"/khoj-os.img.zst.part-* | zstd -d --sparse -o "$img/khoj-os.img"; fi
       rm -f "$img"/khoj-os.img.zst*
@@ -211,6 +220,8 @@ cmd_release() {
       local iv
       iv=$(ostree cat --repo="$repo" "$base" /usr/lib/os-release 2>/dev/null | sed -n 's/^IMAGE_VERSION=//p' | tr -d '"' | head -1 || true)
       if [ -n "$iv" ]; then version=$iv; fi
+      # The release workflow passes the version it wrote to os-release; it wins.
+      if [ -n "${VERSION:-}" ]; then version=$VERSION; fi
       # Keep the last two image commits: PCs installed from those images get deltas from them.
       local prev_image; prev_image=$(rev "$repo" khoj-publish/image/current)
       ostree refs --repo="$repo" --delete khoj-publish/image/previous 2>/dev/null || true
@@ -223,6 +234,13 @@ cmd_release() {
       [ -n "$base" ] || die "nothing published on ${FROM_CHANNEL} yet"
       [ "$base" != "$prev" ] || { say "$channel is already at $base"; return 0; }
       version=$(ostree show --repo="$repo" --print-metadata-key=version "$base" | tr -d "'")
+      # The beta programme's health gate (release/ci/promote-gate.sh; no gate without KHOJ_HEALTH_URL).
+      if [ -x "$HERE/../../release/ci/promote-gate.sh" ] || [ -f "$HERE/../../release/ci/promote-gate.sh" ]; then
+        (cd "$HERE/../.." && bash release/ci/promote-gate.sh "$FROM_CHANNEL" "$version" "${FORCE:-false}") ||
+          die "the release gate stopped promoting $FROM_CHANNEL $version to $channel"
+      else
+        echo "::warning::publish: release/ci/promote-gate.sh is missing; promoting without the health gate"
+      fi
       ;;
     rollout) ;;
     *) die "MODE must be image, promote or rollout" ;;

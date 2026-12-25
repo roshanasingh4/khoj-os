@@ -2059,6 +2059,14 @@ sends it.
 
 See `updates/README.md`. What other components can rely on, and what they are asked to do:
 
+- **From `release.yml`** ("Releases and licences"): `updates.yml` takes `mode`, `channel`, `image_tag`, `version`
+  (the image's `IMAGE_VERSION`, used as the signed commit's `version`; without it `publish.sh` reads `IMAGE_VERSION`
+  from the image's `/usr/lib/os-release`, else `YYYY.MM.DD.<run>`), `percent`, `halt` and `force`. `publish.sh` checks
+  the image with `sha256sum -c --ignore-missing SHA256SUMS` and fails if `SHA256SUMS` has no line for the image. The
+  first update channel stays **`canary`**: release channel `dev` (`KHOJ_CHANNEL=dev`) maps to it, and `publish.sh` also
+  takes `dev` as `canary`. `v0.0.1-dev` is published to `canary` only (`publish.sh` refuses other channels).
+  `mode=promote` runs `release/ci/promote-gate.sh <from> <version> <force>` first (with `vars.KHOJ_HEALTH_URL`) and
+  stops when it fails.
 - **Channels:** `canary`, `beta`, `stable`: OSTree refs `khoj-os/amd64/<channel>` in collection
   `io.github.roshanasingh4.KhojOS`, remote `khoj` in the system repo. Each image is signed once onto `canary`, bound to all
   three refs; promotion moves `beta` or `stable` to that same signed commit. Commit metadata: `version`
