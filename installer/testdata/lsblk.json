@@ -1,57 +1,373 @@
 {
-  "blockdevices": [
-    {"name": "sda", "kname": "sda", "path": "/dev/sda", "type": "disk", "size": 31914983424, "model": "Ultra", "vendor": "SanDisk ",
-     "serial": "4C530001230825117062", "wwn": null, "tran": "usb", "rm": true, "ro": false, "hotplug": true, "mountpoints": [null],
-     "fstype": null, "label": null, "uuid": null, "partlabel": null, "parttype": null, "pkname": null,
-     "children": [
-       {"name": "sda1", "kname": "sda1", "path": "/dev/sda1", "type": "part", "size": 1048576, "rm": true, "ro": false, "hotplug": true,
-        "mountpoints": [null], "fstype": null, "label": null, "partlabel": "BIOS", "parttype": "21686148-6449-6e6f-744e-656564454649", "pkname": "sda"},
-       {"name": "sda2", "kname": "sda2", "path": "/dev/sda2", "type": "part", "size": 268435456, "rm": true, "ro": false, "hotplug": true,
-        "mountpoints": [null], "fstype": "vfat", "label": null, "uuid": "1A2B-3C4D", "partlabel": "EFI",
-        "parttype": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b", "pkname": "sda"},
-       {"name": "sda3", "kname": "sda3", "path": "/dev/sda3", "type": "part", "size": 31644450816, "rm": true, "ro": false, "hotplug": true,
-        "mountpoints": ["/sysroot", "/usr", "/etc", "/"], "fstype": "ext4", "label": "khoj-live", "uuid": "6f1c0d2e-live",
-        "partlabel": "root", "parttype": "0fc63daf-8483-4772-8e79-3d69d8477de4", "pkname": "sda"}
-     ]},
-    {"name": "nvme0n1", "kname": "nvme0n1", "path": "/dev/nvme0n1", "type": "disk", "size": 500107862016, "model": "Samsung SSD 980 500GB",
-     "vendor": null, "serial": "S64DNF0R812345A", "wwn": "eui.002538b811b2c1d4", "tran": "nvme", "rm": false, "ro": false, "hotplug": false,
-     "mountpoints": [null], "fstype": null, "label": null, "partlabel": null, "parttype": null, "pkname": null,
-     "children": [
-       {"name": "nvme0n1p1", "kname": "nvme0n1p1", "path": "/dev/nvme0n1p1", "type": "part", "size": 104857600, "mountpoints": [null],
-        "fstype": "vfat", "label": "SYSTEM", "uuid": "B0C1-77E2", "partlabel": "EFI system partition",
-        "parttype": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b", "pkname": "nvme0n1"},
-       {"name": "nvme0n1p2", "kname": "nvme0n1p2", "path": "/dev/nvme0n1p2", "type": "part", "size": 16777216, "mountpoints": [null],
-        "fstype": null, "label": null, "partlabel": "Microsoft reserved partition",
-        "parttype": "e3c9e316-0b5c-4db8-817d-f92df00215ae", "pkname": "nvme0n1"},
-       {"name": "nvme0n1p3", "kname": "nvme0n1p3", "path": "/dev/nvme0n1p3", "type": "part", "size": 499269427200, "mountpoints": [null],
-        "fstype": "ntfs", "label": "Windows", "uuid": "4A2C61E12C61CA5F", "partlabel": "Basic data partition",
-        "parttype": "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7", "pkname": "nvme0n1"},
-       {"name": "nvme0n1p4", "kname": "nvme0n1p4", "path": "/dev/nvme0n1p4", "type": "part", "size": 716177408, "mountpoints": [null],
-        "fstype": "ntfs", "label": "Recovery", "uuid": "D2B6C1D8B6C1BC8B", "partlabel": null,
-        "parttype": "de94bba4-06d1-4d40-a16a-bfd50179d6ac", "pkname": "nvme0n1"}
-     ]},
-    {"name": "sdb", "kname": "sdb", "path": "/dev/sdb", "type": "disk", "size": 1000204886016, "model": "WDC WD10EZEX-08WN4A0",
-     "vendor": "ATA     ", "serial": "WD-WCC6Y4KJ0123", "wwn": "0x50014ee2b6c1f00d", "tran": "sata", "rm": "0", "ro": "0", "hotplug": "0",
-     "mountpoints": [null], "fstype": null, "label": null, "pkname": null,
-     "children": [
-       {"name": "sdb1", "kname": "sdb1", "path": "/dev/sdb1", "type": "part", "size": 991614885888, "mountpoints": [null],
-        "fstype": "ext4", "label": null, "uuid": "0e3f6a52-0a7e-4b1e-9bd1-8b7d4f7c2d11", "partlabel": null,
-        "parttype": "0x83", "pkname": "sdb"},
-       {"name": "sdb2", "kname": "sdb2", "path": "/dev/sdb2", "type": "part", "size": 8589934592, "mountpoints": [null],
-        "fstype": "swap", "label": null, "uuid": "c6a1b9a0-4d0c-44d5-8e8c-5f1d4bd9e2a1", "partlabel": null,
-        "parttype": "0x82", "pkname": "sdb"}
-     ]},
-    {"name": "sdc", "kname": "sdc", "path": "/dev/sdc", "type": "disk", "size": 61530439680, "model": "Cruzer Blade", "vendor": "SanDisk",
-     "serial": "20060775311D8F2165AB", "tran": "usb", "rm": true, "ro": false, "hotplug": true, "mountpoints": [null],
-     "children": [
-       {"name": "sdc1", "kname": "sdc1", "path": "/dev/sdc1", "type": "part", "size": 61529391104,
-        "mountpoints": ["/run/media/student/PHOTOS"], "fstype": "vfat", "label": "PHOTOS", "uuid": "62A4-11F0",
-        "parttype": "0xc", "pkname": "sdc"}
-     ]},
-    {"name": "mmcblk0", "kname": "mmcblk0", "path": "/dev/mmcblk0", "type": "disk", "size": 7818182656, "model": null,
-     "serial": "0x8c1f0a33", "tran": null, "rm": false, "ro": false, "hotplug": false, "mountpoints": [null]},
-    {"name": "vda", "kname": "vda", "path": "/dev/vda", "type": "disk", "size": 21474836480, "model": null, "vendor": "0x1af4",
-     "serial": "KHOJTEST01", "tran": "virtio", "rm": false, "ro": false, "hotplug": false, "mountpoints": [null]},
-    {"name": "zram0", "kname": "zram0", "path": "/dev/zram0", "type": "disk", "size": 2061533184, "mountpoints": ["[SWAP]"]}
-  ]
+ "blockdevices": [
+  {
+   "name": "sda",
+   "kname": "sda",
+   "path": "/dev/sda",
+   "type": "disk",
+   "size": 31914983424,
+   "model": "Ultra",
+   "vendor": "SanDisk ",
+   "serial": "4C530001230825117062",
+   "wwn": null,
+   "tran": "usb",
+   "rm": true,
+   "ro": false,
+   "hotplug": true,
+   "mountpoints": [
+    null
+   ],
+   "fstype": null,
+   "label": null,
+   "uuid": null,
+   "partlabel": null,
+   "parttype": null,
+   "pkname": null,
+   "children": [
+    {
+     "name": "sda1",
+     "kname": "sda1",
+     "path": "/dev/sda1",
+     "type": "part",
+     "size": 1048576,
+     "rm": true,
+     "ro": false,
+     "hotplug": true,
+     "mountpoints": [
+      null
+     ],
+     "fstype": null,
+     "label": null,
+     "partlabel": "BIOS",
+     "parttype": "21686148-6449-6e6f-744e-656564454649",
+     "pkname": "sda"
+    },
+    {
+     "name": "sda2",
+     "kname": "sda2",
+     "path": "/dev/sda2",
+     "type": "part",
+     "size": 268435456,
+     "rm": true,
+     "ro": false,
+     "hotplug": true,
+     "mountpoints": [
+      null
+     ],
+     "fstype": "vfat",
+     "label": null,
+     "uuid": "1A2B-3C4D",
+     "partlabel": "EFI",
+     "parttype": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b",
+     "pkname": "sda"
+    },
+    {
+     "name": "sda3",
+     "kname": "sda3",
+     "path": "/dev/sda3",
+     "type": "part",
+     "size": 31644450816,
+     "rm": true,
+     "ro": false,
+     "hotplug": true,
+     "mountpoints": [
+      "/sysroot",
+      "/usr",
+      "/etc",
+      "/"
+     ],
+     "fstype": "ext4",
+     "label": "khoj-live",
+     "uuid": "6f1c0d2e-live",
+     "partlabel": "root",
+     "parttype": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+     "pkname": "sda"
+    }
+   ]
+  },
+  {
+   "name": "nvme0n1",
+   "kname": "nvme0n1",
+   "path": "/dev/nvme0n1",
+   "type": "disk",
+   "size": 500107862016,
+   "model": "Samsung SSD 980 500GB",
+   "vendor": null,
+   "serial": "S64DNF0R812345A",
+   "wwn": "eui.002538b811b2c1d4",
+   "tran": "nvme",
+   "rm": false,
+   "ro": false,
+   "hotplug": false,
+   "mountpoints": [
+    null
+   ],
+   "fstype": null,
+   "label": null,
+   "partlabel": null,
+   "parttype": null,
+   "pkname": null,
+   "children": [
+    {
+     "name": "nvme0n1p1",
+     "kname": "nvme0n1p1",
+     "path": "/dev/nvme0n1p1",
+     "type": "part",
+     "size": 104857600,
+     "mountpoints": [
+      null
+     ],
+     "fstype": "vfat",
+     "label": "SYSTEM",
+     "uuid": "B0C1-77E2",
+     "partlabel": "EFI system partition",
+     "parttype": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b",
+     "pkname": "nvme0n1"
+    },
+    {
+     "name": "nvme0n1p2",
+     "kname": "nvme0n1p2",
+     "path": "/dev/nvme0n1p2",
+     "type": "part",
+     "size": 16777216,
+     "mountpoints": [
+      null
+     ],
+     "fstype": null,
+     "label": null,
+     "partlabel": "Microsoft reserved partition",
+     "parttype": "e3c9e316-0b5c-4db8-817d-f92df00215ae",
+     "pkname": "nvme0n1"
+    },
+    {
+     "name": "nvme0n1p3",
+     "kname": "nvme0n1p3",
+     "path": "/dev/nvme0n1p3",
+     "type": "part",
+     "size": 499269427200,
+     "mountpoints": [
+      null
+     ],
+     "fstype": "ntfs",
+     "label": "Windows",
+     "uuid": "4A2C61E12C61CA5F",
+     "partlabel": "Basic data partition",
+     "parttype": "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7",
+     "pkname": "nvme0n1"
+    },
+    {
+     "name": "nvme0n1p4",
+     "kname": "nvme0n1p4",
+     "path": "/dev/nvme0n1p4",
+     "type": "part",
+     "size": 716177408,
+     "mountpoints": [
+      null
+     ],
+     "fstype": "ntfs",
+     "label": "Recovery",
+     "uuid": "D2B6C1D8B6C1BC8B",
+     "partlabel": null,
+     "parttype": "de94bba4-06d1-4d40-a16a-bfd50179d6ac",
+     "pkname": "nvme0n1"
+    }
+   ]
+  },
+  {
+   "name": "sdb",
+   "kname": "sdb",
+   "path": "/dev/sdb",
+   "type": "disk",
+   "size": 1000204886016,
+   "model": "WDC WD10EZEX-08WN4A0",
+   "vendor": "ATA     ",
+   "serial": "WD-WCC6Y4KJ0123",
+   "wwn": "0x50014ee2b6c1f00d",
+   "tran": "sata",
+   "rm": "0",
+   "ro": "0",
+   "hotplug": "0",
+   "mountpoints": [
+    null
+   ],
+   "fstype": null,
+   "label": null,
+   "pkname": null,
+   "children": [
+    {
+     "name": "sdb1",
+     "kname": "sdb1",
+     "path": "/dev/sdb1",
+     "type": "part",
+     "size": 991614885888,
+     "mountpoints": [
+      null
+     ],
+     "fstype": "ext4",
+     "label": null,
+     "uuid": "0e3f6a52-0a7e-4b1e-9bd1-8b7d4f7c2d11",
+     "partlabel": null,
+     "parttype": "0x83",
+     "pkname": "sdb"
+    },
+    {
+     "name": "sdb2",
+     "kname": "sdb2",
+     "path": "/dev/sdb2",
+     "type": "part",
+     "size": 8589934592,
+     "mountpoints": [
+      null
+     ],
+     "fstype": "swap",
+     "label": null,
+     "uuid": "c6a1b9a0-4d0c-44d5-8e8c-5f1d4bd9e2a1",
+     "partlabel": null,
+     "parttype": "0x82",
+     "pkname": "sdb"
+    }
+   ]
+  },
+  {
+   "name": "sdc",
+   "kname": "sdc",
+   "path": "/dev/sdc",
+   "type": "disk",
+   "size": 61530439680,
+   "model": "Cruzer Blade",
+   "vendor": "SanDisk",
+   "serial": "20060775311D8F2165AB",
+   "tran": "usb",
+   "rm": true,
+   "ro": false,
+   "hotplug": true,
+   "mountpoints": [
+    null
+   ],
+   "children": [
+    {
+     "name": "sdc1",
+     "kname": "sdc1",
+     "path": "/dev/sdc1",
+     "type": "part",
+     "size": 61529391104,
+     "mountpoints": [
+      "/run/media/student/PHOTOS"
+     ],
+     "fstype": "vfat",
+     "label": "PHOTOS",
+     "uuid": "62A4-11F0",
+     "parttype": "0xc",
+     "pkname": "sdc"
+    }
+   ]
+  },
+  {
+   "name": "sdd",
+   "kname": "sdd",
+   "path": "/dev/sdd",
+   "type": "disk",
+   "size": 240057409536,
+   "model": "CT240BX500SSD1",
+   "vendor": "ATA     ",
+   "serial": "2129E5A1B2C3",
+   "tran": "sata",
+   "rm": false,
+   "ro": false,
+   "hotplug": false,
+   "mountpoints": [
+    null
+   ],
+   "children": [
+    {
+     "name": "sdd1",
+     "kname": "sdd1",
+     "path": "/dev/sdd1",
+     "type": "part",
+     "size": 1048576,
+     "mountpoints": [
+      null
+     ],
+     "partlabel": "BIOS",
+     "parttype": "21686148-6449-6e6f-744e-656564454649",
+     "pkname": "sdd"
+    },
+    {
+     "name": "sdd2",
+     "kname": "sdd2",
+     "path": "/dev/sdd2",
+     "type": "part",
+     "size": 268435456,
+     "mountpoints": [
+      null
+     ],
+     "fstype": "vfat",
+     "label": "EFI",
+     "uuid": "7A1C-2B3D",
+     "partlabel": "EFI",
+     "parttype": "c12a7328-f81f-11d2-ba4b-00a0c93ec93b",
+     "pkname": "sdd"
+    },
+    {
+     "name": "sdd3",
+     "kname": "sdd3",
+     "path": "/dev/sdd3",
+     "type": "part",
+     "size": 239786876928,
+     "mountpoints": [
+      null
+     ],
+     "fstype": "ext4",
+     "label": "khoj-root",
+     "uuid": "b1d2c3e4-0000-4a5b-9c8d-112233445566",
+     "partlabel": "khoj-root",
+     "parttype": "0fc63daf-8483-4772-8e79-3d69d8477de4",
+     "pkname": "sdd"
+    }
+   ]
+  },
+  {
+   "name": "mmcblk0",
+   "kname": "mmcblk0",
+   "path": "/dev/mmcblk0",
+   "type": "disk",
+   "size": 7818182656,
+   "model": null,
+   "serial": "0x8c1f0a33",
+   "tran": null,
+   "rm": false,
+   "ro": false,
+   "hotplug": false,
+   "mountpoints": [
+    null
+   ]
+  },
+  {
+   "name": "vda",
+   "kname": "vda",
+   "path": "/dev/vda",
+   "type": "disk",
+   "size": 21474836480,
+   "model": null,
+   "vendor": "0x1af4",
+   "serial": "KHOJTEST01",
+   "tran": "virtio",
+   "rm": false,
+   "ro": false,
+   "hotplug": false,
+   "mountpoints": [
+    null
+   ]
+  },
+  {
+   "name": "zram0",
+   "kname": "zram0",
+   "path": "/dev/zram0",
+   "type": "disk",
+   "size": 2061533184,
+   "mountpoints": [
+    "[SWAP]"
+   ]
+  }
+ ]
 }

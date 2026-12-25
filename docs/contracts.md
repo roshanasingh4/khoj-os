@@ -1759,17 +1759,25 @@ so the stick and an installed PC run the same OSTree commit. Details: `installer
   disk searches for `khoj-root`, so the stick's label must never be `khoj-root`). Installed layout, the same as the
   image: GPT with BIOS boot (1 MiB), `EFI` (256 MiB, FAT32) and `khoj-root` (ext4, the rest).
 - **`khoj.live`** on the kernel command line marks the live session (with `khoj.session=kiosk`, so the stick shows
-  the installer even in an image whose default session is the desktop). `installer/install-into-rootfs.sh` puts the
-  installer into every image, but its units (`khoj-installer.service`, `khoj-live-overlay.service`) have
-  `ConditionKernelCommandLine=khoj.live`, so they never run on an installed PC. In the live session:
+  the installer even in an image whose default session is the desktop). **The installer never runs on an installed
+  PC** (security review N1): `installer/install-into-rootfs.sh` puts the binary and plain copies of its units in
+  `/usr/share/khoj-os/installer/units/` (not a systemd unit directory, no preset). Only the stick's build
+  (`installer/ci/live-finish.sh`) activates them, in the stick's own deployment `/etc/systemd/system/`, which is not
+  in the OSTree commit; an install deploys a fresh `/etc` from the commit. The units also need `khoj.live` and
+  `/dev/disk/by-label/khoj-live`, and the binary refuses to run (except `-dry-run`) unless `/sysroot` is the
+  `khoj-live` partition. In the live session:
   - `/var` is an overlay on tmpfs (`/run/khoj-live/var`): nothing written there survives a restart.
   - `khoj-installer.service` writes `/run/khoj-live/kiosk.env` (`KHOJ_START_URL=http://127.0.0.1:8746/`) and a
     drop-in, `khoj-kiosk.service.d/50-khoj-live.conf`, reads it, so the kiosk opens the installer. "Try Khoj OS"
     goes to `http://127.0.0.1:8730/` as usual.
-- **`khoj.installer.test=<serial>:<en|hi>`** (CI only): the installer screens walk themselves through an install
-  onto the disk with that serial and announce each screen on the serial port as `khoj-installer: screen <name>`.
-- **Kernel arguments.** An installed PC gets the stick's arguments minus `khoj.live`, `khoj.session`, `khoj.installer.*`, `root=`,
-  `ostree=` and `BOOT_IMAGE=`, plus `root=UUID=<its root>`. So a change to the image's `append-kernel-cmdline`
+- **Unattended test** (CI only): `khoj.installer.test` on the command line is honoured only with a signed answer file,
+  `/khoj-installer-answer.json` on the stick's root: `{"answer": base64(JSON {serial, lang, not_after}), "sig":
+  base64(ed25519)}`, checked against `main.testPubKey`. Release builds have no key, so they never accept one;
+  `installer.yml` makes a one-off key per run, signs two answers for serial `KHOJTEST01` valid three days, and
+  destroys the private key. The screens then walk themselves through an install onto that disk and announce each
+  screen on the serial port as `khoj-installer: screen <name>`.
+- **Kernel arguments.** An installed PC gets the stick's arguments minus `khoj.live`, `khoj.session`,
+  `khoj.installer.*`, `root=`, `ostree=` and `BOOT_IMAGE=`, plus `root=UUID=<its root>`. So a change to the image's `append-kernel-cmdline`
   reaches installed PCs.
 - **Bootloader.** The installer runs the image's `scripts/install-bootloader.sh` unchanged against the new disk
   (`IMAGEMNTDIR` = the new root, `IMAGE` = the disk), so that script must keep working on a disk other than the

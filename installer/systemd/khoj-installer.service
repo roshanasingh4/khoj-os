@@ -4,6 +4,8 @@
 [Unit]
 Description=Khoj OS installer (live USB only)
 ConditionKernelCommandLine=khoj.live
+# Only on the stick itself (its root is labelled khoj-live); see security review N1.
+ConditionPathExists=/dev/disk/by-label/khoj-live
 After=local-fs.target systemd-udevd.service khoj-live-overlay.service
 Before=khoj-kiosk.service
 

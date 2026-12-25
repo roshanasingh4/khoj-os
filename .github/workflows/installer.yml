@@ -59,13 +59,29 @@ jobs:
           outside=$(find "$root" -mindepth 1 -maxdepth 1 ! -name usr)
           if [ -n "$outside" ]; then echo "wrote outside /usr: $outside"; exit 1; fi
           cmp scripts/install-bootloader.sh "$root/usr/lib/khoj-os/installer/install-bootloader.sh"
+          # Security review N1: nothing the installer ships is a loadable unit in the commit every PC runs.
+          loadable=$(find "$root/usr/lib/systemd" "$root/usr/lib/systemd/system-preset" -path '*khoj-installer*' \
+            -o -path '*khoj-live*' 2>/dev/null || true)
+          if [ -n "$loadable" ]; then echo "N1: installer units in the commit: $loadable"; exit 1; fi
           for u in khoj-installer khoj-live-overlay; do
-            grep -q '^ConditionKernelCommandLine=khoj.live$' "$root/usr/lib/systemd/system/$u.service"
+            grep -q '^ConditionPathExists=/dev/disk/by-label/khoj-live$' "$root/usr/share/khoj-os/installer/units/$u.service"
           done
+      - name: live-finish.sh activates the units only in the stick's deployment /etc (N1)
+        run: |
+          m=$RUNNER_TEMP/stick
+          dep=$m/ostree/deploy/khoj/deploy/abc.0
+          mkdir -p "$m/boot/grub" "$dep/etc" "$dep/usr"
+          cp -R "$RUNNER_TEMP/root/usr/share" "$dep/usr/"
+          printf '%s\n' 'search --no-floppy --label khoj-root --set root' "menuentry 'Khoj OS' --unrestricted {" \
+            '  linux /boot/ostree/x/vmlinuz root=UUID=1 rw khoj.live khoj.session=kiosk' '}' > "$m/boot/grub/grub.cfg"
+          IMAGEMNTDIR=$m sh installer/ci/live-finish.sh
+          test -L "$dep/etc/systemd/system/multi-user.target.wants/khoj-installer.service"
+          test -f "$dep/etc/systemd/system/khoj-kiosk.service.d/50-khoj-live.conf"
+          grep -q -- '--label khoj-live' "$m/boot/grub/grub.cfg"
       - name: systemd-analyze (units)
         run: |
           root=$RUNNER_TEMP/root
-          for u in "$root"/usr/lib/systemd/system/khoj-*.service; do
+          for u in "$root"/usr/share/khoj-os/installer/units/khoj-*.service; do
             echo "== $(basename "$u")"
             out=$(systemd-analyze verify --root="$root" "$u" 2>&1 || true)
             echo "$out"
@@ -165,6 +181,12 @@ jobs:
             lang-work-${{ hashFiles('lang/voices.tsv', 'lang/packages.txt', 'lang/ci-prebuild.sh', 'lang/ci/**',
             'lang/cage/**') }}
           restore-keys: lang-work-
+      - name: A one-off key for the unattended install test (its private half is destroyed after signing)
+        run: |
+          k=$RUNNER_TEMP/answer-key.pem
+          openssl genpkey -algorithm ed25519 -out "$k"
+          pub=$(openssl pkey -in "$k" -pubout -outform DER | tail -c 32 | base64 -w0)
+          echo "KHOJ_INSTALLER_TEST_PUBKEY=$pub" >> "$GITHUB_ENV"
       - name: Component prebuild hooks (*/ci-prebuild.sh)
         env:
           # NCERT textbooks may not be redistributed, and this image is uploaded as an artifact: no books in it
@@ -224,6 +246,24 @@ jobs:
           ./scripts/debos.sh installer/live.yaml
           rm -rf out/repo
           ls -lhs out
+      - name: Sign the two answer files (disk serial KHOJTEST01 only, valid 3 days), then destroy the key
+        run: |
+          k=$RUNNER_TEMP/answer-key.pem
+          mkdir -p answers
+          for lang in en hi; do
+            printf '{"serial":"KHOJTEST01","lang":"%s","not_after":"%s"}' "$lang" "$(date -u -d '+3 days' +%Y-%m-%dT%H:%M:%SZ)" \
+              > "$RUNNER_TEMP/a.json"
+            openssl pkeyutl -sign -inkey "$k" -rawin -in "$RUNNER_TEMP/a.json" -out "$RUNNER_TEMP/a.sig"
+            printf '{"answer":"%s","sig":"%s"}\n' "$(base64 -w0 "$RUNNER_TEMP/a.json")" "$(base64 -w0 "$RUNNER_TEMP/a.sig")" \
+              > "answers/answer-$lang.json"
+          done
+          shred -u "$k"
+          cat answers/*.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-test-answers
+          path: answers/
+          retention-days: 3
       - name: Compress the USB image
         run: zstd -T0 -10 --sparse out/khoj-os-live.img -o khoj-os-live-usb.img.zst && ls -lh khoj-os-live-usb.img.zst
       - uses: actions/upload-artifact@v4
@@ -258,10 +298,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: khoj-os-live-usb
+      - uses: actions/download-artifact@v4
+        with: {name: installer-test-answers, path: answers}
       - name: Install from the stick, then boot the installed disk (${{ matrix.mode }}, ${{ matrix.lang }})
         run: |
           zstd -d --sparse khoj-os-live-usb.img.zst -o live.img && rm khoj-os-live-usb.img.zst
-          installer/ci/vm-install-test.sh live.img ${{ matrix.mode }} ${{ matrix.lang }} test-out/install-${{ matrix.mode }}
+          installer/ci/vm-install-test.sh live.img ${{ matrix.mode }} answers/answer-${{ matrix.lang }}.json \
+            test-out/install-${{ matrix.mode }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

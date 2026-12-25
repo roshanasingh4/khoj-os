@@ -3,6 +3,8 @@
 [Unit]
 Description=Khoj OS live USB: keep changes in memory
 ConditionKernelCommandLine=khoj.live
+# Only on the stick itself (its root is labelled khoj-live); see security review N1.
+ConditionPathExists=/dev/disk/by-label/khoj-live
 DefaultDependencies=no
 RequiresMountsFor=/var
 After=ostree-remount.service systemd-remount-fs.service var.mount

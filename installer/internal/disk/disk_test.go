@@ -31,6 +31,7 @@ func TestEvaluateFixture(t *testing.T) {
 		"/dev/sdc":     {RefuseMounted, "files"},
 		"/dev/mmcblk0": {RefuseTooSmall, "empty"},
 		"/dev/vda":     {"", "empty"},
+		"/dev/sdd":     {"", "khoj"},
 	}
 	if len(disks) != len(want) {
 		t.Fatalf("got %d disks, want %d (zram must be left out): %+v", len(disks), len(want), disks)

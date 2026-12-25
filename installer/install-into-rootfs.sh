@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install the Khoj OS installer into the image root ($ROOTDIR). Runs during the image build, after
-# installer/ci-prebuild.sh. Writes only under $ROOTDIR/usr. Everything here stays dormant unless the kernel command
-# line has khoj.live (the live USB stick, built by installer/ci/live-recipe.sh), so an installed PC is unchanged.
+# installer/ci-prebuild.sh. Writes only under $ROOTDIR/usr. Nothing here runs on an installed computer: the units
+# are only activated on the live USB stick (installer/ci/live-finish.sh), outside the OSTree commit.
 set -euo pipefail
 : "${ROOTDIR:?ROOTDIR must be set to the image root}"
 INS=$(cd "$(dirname "$0")" && pwd)
@@ -15,7 +15,6 @@ if [ ! -x "$INS/bin/khoj-installer" ]; then
 fi
 
 LIB=$ROOTDIR/usr/lib/khoj-os/installer
-UNITS=$ROOTDIR/usr/lib/systemd/system
 install -Dm755 "$INS/bin/khoj-installer" "$LIB/khoj-installer"
 install -Dm755 "$INS/sbin/khoj-live-overlay" "$LIB/khoj-live-overlay"
 # The image's own GRUB script, unchanged: the installer runs it against the new disk, as the image build does.
@@ -24,16 +23,11 @@ install -Dm755 "$INS/../scripts/install-bootloader.sh" "$LIB/install-bootloader.
 if [ -f "$INS/../secureboot/install-esp.sh" ]; then
   install -Dm755 "$INS/../secureboot/install-esp.sh" "$LIB/install-esp.sh"
 fi
-install -Dm644 "$INS/systemd/khoj-installer.service" "$UNITS/khoj-installer.service"
-install -Dm644 "$INS/systemd/khoj-live-overlay.service" "$UNITS/khoj-live-overlay.service"
-install -Dm644 "$INS/systemd/khoj-kiosk.service.d/50-khoj-live.conf" "$UNITS/khoj-kiosk.service.d/50-khoj-live.conf"
-
-# Enabled without touching /etc (wants links in /usr, plus presets). Both units skip themselves without khoj.live.
-mkdir -p "$UNITS/multi-user.target.wants" "$UNITS/local-fs.target.wants"
-ln -sf ../khoj-installer.service "$UNITS/multi-user.target.wants/khoj-installer.service"
-ln -sf ../khoj-live-overlay.service "$UNITS/local-fs.target.wants/khoj-live-overlay.service"
-install -Dm644 /dev/stdin "$ROOTDIR/usr/lib/systemd/system-preset/80-khoj-installer.preset" <<'PRESET'
-enable khoj-installer.service
-enable khoj-live-overlay.service
-PRESET
+# The units are NOT installed where systemd loads them (security review N1): they sit in /usr/share as plain files,
+# and only the live stick's build (installer/ci/live-finish.sh) activates them, in the stick's own deployment /etc,
+# which is not part of the OSTree commit. So an installed computer has no installer service at all.
+SHARE=$ROOTDIR/usr/share/khoj-os/installer/units
+install -Dm644 "$INS/systemd/khoj-installer.service" "$SHARE/khoj-installer.service"
+install -Dm644 "$INS/systemd/khoj-live-overlay.service" "$SHARE/khoj-live-overlay.service"
+install -Dm644 "$INS/systemd/khoj-kiosk.service.d/50-khoj-live.conf" "$SHARE/khoj-kiosk.service.d/50-khoj-live.conf"
 echo "khoj-installer installed ($(du -h "$LIB/khoj-installer" | cut -f1))"

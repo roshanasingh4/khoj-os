@@ -37,6 +37,7 @@ addStrings({
     'erase.lede': 'Everything on this disk will be deleted, and it can’t be brought back.',
     'erase.has': 'On this disk now',
     'erase.empty': 'The disk looks empty.',
+    'erase.khoj': 'This disk has Khoj OS on it, maybe with a guardian’s settings and a student’s files. They will be erased too.',
     'erase.nofs': 'no file system',
     'erase.other': 'Other disks are not touched.',
     'erase.hold': 'Hold to erase and install',
@@ -96,6 +97,7 @@ addStrings({
     'erase.lede': 'इस डिस्क पर सब कुछ मिट जाएगा, और वापस नहीं आएगा।',
     'erase.has': 'अभी इस डिस्क पर',
     'erase.empty': 'डिस्क खाली लगती है।',
+    'erase.khoj': 'इस डिस्क पर Khoj OS है, शायद अभिभावक की सेटिंग और विद्यार्थी की फ़ाइलों के साथ। वे भी मिट जाएँगी।',
     'erase.nofs': 'कोई फ़ाइल सिस्टम नहीं',
     'erase.other': 'दूसरी डिस्क को छुआ नहीं जाएगा।',
     'erase.hold': 'मिटाकर इंस्टॉल करने के लिए दबाए रखें',
@@ -243,9 +245,10 @@ function renderErase() {
   const rows = d.parts.map(p => `<tr><td>${esc(p.label || p.partlabel || p.path.replace('/dev/', ''))}</td><td>${esc(fsName(p))}</td>
     <td class="k-num">${esc(size(p.size))}</td></tr>`).join('');
   const what = d.oses.filter(o => o !== 'empty' && o !== 'unknown').map(o => t(`os.${o}`)).join(', ');
-  $('#loss').innerHTML = d.parts.length
+  const khoj = d.oses.includes('khoj') ? `<p class="ins-khoj">${esc(t('erase.khoj'))}</p>` : '';
+  $('#loss').innerHTML = khoj + (d.parts.length
     ? `<h2>${esc(t('erase.has'))}${what ? `: ${esc(what)}` : ''}</h2><table>${rows}</table>`
-    : `<h2>${esc(t('erase.empty'))}</h2>`;
+    : `<h2>${esc(t('erase.empty'))}</h2>`);
   if (!holding && !installing) setHoldText(t('erase.hold'));
 }
 

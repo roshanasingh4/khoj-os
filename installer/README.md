@@ -60,10 +60,15 @@ All of it is in `internal/job/job.go`, on the one disk the person chose:
 - `khoj-installer -dry-run` never writes anything: it says what it would do and pretends to copy.
   `-lsblk-json installer/testdata/lsblk.json` gives it a made-up set of disks (the stick, Windows, Linux, a mounted
   stick, a small card, a blank disk). `-dry-run-fail-at copy` pretends a step fails, for the error screen.
-- `khoj.installer.test=<serial>:<en|hi>` on the stick's kernel command line makes the screens walk themselves
-  through every step in that language, choosing only the disk with that serial number, and announce each screen on
-  the serial port (`khoj-installer: screen <name>`). The server checks everything exactly as for a person. Only
-  the CI sets it.
+- `-dry-run -test <serial>:<en|hi>` walks the screens unattended against the made-up disks.
+- On a real stick, `khoj.installer.test` on the kernel command line does nothing without a signed answer file
+  (`/khoj-installer-answer.json` on the stick, naming the disk serial and language, with an expiry) that matches
+  the public key built into that binary. Release builds have no key. The CI makes a one-off key per run, signs
+  answers for its virtual disk `KHOJTEST01` only, and destroys the key. The screens then walk themselves through
+  every step, choosing only that disk, and announce each screen on the serial port. The server checks everything
+  exactly as for a person.
+- The installer never runs on an installed PC: its units are activated only in the stick's own `/etc` (see
+  `docs/contracts.md`), and the binary refuses to run unless the system booted from the `khoj-live` partition.
 
 ## Files
 

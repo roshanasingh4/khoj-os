@@ -45,7 +45,7 @@ still covers), **Low** (defence in depth).
 | L1 | High | lab | Recovery console falls back to a public key combination whenever policyd does not answer, then offers factory reset | Open |
 | L2 | High | lab | Recovery's network install skips the OSTree signature, downgrade and bad-commit checks | Open |
 | L3 | Medium | lab | Recovery's USB re-image writes any GPT disk image; its checksum is optional and comes from the same stick | Open |
-| N1 | High | installer | The installer ships enabled in every image and starts on any disk whose kernel command line has `khoj.live` (with `/var` on a tmpfs, so no policy), and `khoj.installer.test` erases a disk with no confirmation | Open (the GRUB lock, I1, blocks the command line today) |
+| N1 | High | installer | The installer ships enabled in every image and starts on any disk whose kernel command line has `khoj.live` (with `/var` on a tmpfs, so no policy), and `khoj.installer.test` erases a disk with no confirmation | Fixed: the units exist only in the stick's own `/etc` (not in the commit), need `/dev/disk/by-label/khoj-live`, and the binary refuses to run unless `/sysroot` is `khoj-live`; the unattended test needs a signed, expiring answer file and release builds have no key; CI boots an installed disk with `khoj.live khoj.installer.test` and a valid answer and checks the installer never runs |
 | W1 | Medium | web | `khoj-web` must check `Host` and pass `Origin` through on `/api/policyd/*` | Fixed in `34a8905` (khoj-web landed with both) |
 | W2 | Low | web | Wi-Fi password is passed to `busctl` on the command line | Fixed in `bee5021` |
 | W3 | Low | web | Book downloads: no size cap, any `source` URL (also `http://` and LAN), and the network now reaches the process that holds power and Wi-Fi rights | Open |
@@ -607,6 +607,20 @@ Fix:
 - When the chosen disk already has a `khoj-root` partition, say "This disk has Khoj OS with a guardian's settings" on
   the erase screen. Asking for that computer's PIN is optional (anyone with the stick can wipe the disk with any other
   tool), but saying it stops a mistaken wipe of a lab PC.
+
+Status: **fixed**.
+- `installer/install-into-rootfs.sh` installs the units only as plain files in `/usr/share/khoj-os/installer/units/`.
+  `installer/ci/live-finish.sh` enables them in the stick's deployment `/etc`, which an install never copies. Both
+  units also have `ConditionPathExists=/dev/disk/by-label/khoj-live`.
+- `installer/live.go` `checkLiveStick`: outside `-dry-run`, the binary exits unless `/run/ostree-booted` exists and
+  `/sysroot` is the partition labelled `khoj-live`.
+- `khoj.installer.test` needs a signed answer file (ed25519, serial, language, expiry; `readAnswer`). Release builds
+  have no public key, so they accept none. `installer.yml` makes a one-off key per run and destroys it after signing.
+- The erase screen says when the disk already has Khoj OS ("maybe with a guardian's settings and a student's files").
+- Tests: `installer/live_test.go` (no key, wrong key, changed answer, expired, no expiry, no file); the `go` job fails
+  if any installer unit is in a systemd directory of the commit; `installer/ci/vm-install-test.sh` phase 3 boots the
+  installed disk with `khoj.live khoj.session=kiosk khoj.installer.test` and a valid answer file on it, and fails if
+  the installer prints anything.
 
 ## Wiping or replacing the OS (R1), reviewed at `27cd1ae`
 

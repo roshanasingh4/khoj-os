@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # CI only (GitHub Actions, ubuntu-24.04 with KVM). Install Khoj OS from the live USB image onto a blank virtual disk,
 # unattended, then boot the installed disk on its own in UEFI and in BIOS mode.
-#   installer/ci/vm-install-test.sh <live.img> <uefi|bios> <en|hi> [out dir]
+#   installer/ci/vm-install-test.sh <live.img> <uefi|bios> <answer.json> [out dir]
 # Phase 1: the stick is a USB mass-storage device on an xHCI controller, the target a blank 20 GB virtio disk with a
-#          known serial. The stick's GRUB line (in a throwaway copy) gets khoj.installer.test=<serial>:<lang>, and the
-#          installer screens walk themselves through every step, saying on the serial port which screen is showing;
+#          known serial. A throwaway copy of the stick gets the signed answer file (made by installer.yml's USB build;
+#          it names the disk serial and the language) and khoj.installer.test on its GRUB line, and the installer
+#          screens walk themselves through every step, saying on the serial port which screen is showing;
 #          each one is screenshotted (QMP screendump). The guest reboots when done; QEMU runs with -no-reboot, so it exits.
 # Phase 2: the image's own scripts/boot-test.sh boots the installed disk alone, in both firmware modes.
+# Phase 3 (security review N1): the installed disk, with khoj.live and khoj.installer.test added to its kernel command
+#          line, must still start the normal kiosk and never the installer.
 set -euo pipefail
-LIVE=$1; MODE=$2; LANG_IN=$3; OUT=${4:-test-out/install-$MODE}
+LIVE=$1; MODE=$2; ANSWER=$3; OUT=${4:-test-out/install-$MODE}
 SERIAL=KHOJTEST01
 mkdir -p "$OUT"
 log=$OUT/serial-live.log
@@ -18,9 +21,10 @@ cp --sparse=always "$LIVE" "$OUT/usb.img"
 loop=$(sudo losetup --find --show --partscan "$OUT/usb.img")
 mnt=$(mktemp -d)
 sudo mount "${loop}p3" "$mnt"
-sudo sed -i "s|^\(  linux .*khoj\.live\)|\1 khoj.installer.test=$SERIAL:$LANG_IN|" "$mnt/boot/grub/grub.cfg"
+sudo sed -i "s|^\(  linux .*khoj\.live\)|\1 khoj.installer.test|" "$mnt/boot/grub/grub.cfg"
+sudo install -m 0644 "$ANSWER" "$mnt/khoj-installer-answer.json"
 sudo grep -n 'linux \|search' "$mnt/boot/grub/grub.cfg"
-grub_ok=0; sudo grep -q "khoj.installer.test=$SERIAL" "$mnt/boot/grub/grub.cfg" && grub_ok=1
+grub_ok=0; sudo grep -q "khoj.installer.test" "$mnt/boot/grub/grub.cfg" && grub_ok=1
 sudo umount "$mnt"; sudo losetup -d "$loop"; rmdir "$mnt"
 [ $grub_ok = 1 ] || { echo "could not add the test flag to the stick's grub.cfg"; exit 1; }
 
@@ -76,6 +80,8 @@ tr -d '\r' < "$log" | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' | tail -80
 fail=0
 want() { if has "$1"; then echo "OK   $2"; else echo "MISS $2 ($1)"; fail=1; fi; }
 want "khoj-os: kiosk starting" "the live session started the kiosk"
+want "khoj-installer: running from the live stick" "the installer checked it runs from the stick"
+want "khoj-installer: unattended test accepted for disk serial $SERIAL" "the signed answer file was accepted"
 if grep -qaE "khoj-installer: disk /dev/sd[a-z]+ serial=[^ ]* installer_media" "$log"; then
   echo "OK   the USB stick is refused (installer_media)"
 else
@@ -102,5 +108,19 @@ for m in "$MODE" "$other"; do
   [ $ok = 1 ] || fail=1
   if [ $ok = 1 ]; then echo "installed disk, $m boot: passed"; else echo "installed disk, $m boot: FAILED"; fi
 done
+echo "== phase 3 (N1): the installed disk with khoj.live and khoj.installer.test on its command line"
+loop=$(sudo losetup --find --show --partscan "$OUT/target.img")
+mnt=$(mktemp -d)
+sudo mount "${loop}p3" "$mnt"
+sudo sed -i 's|^\(  linux .*\)$|\1 khoj.live khoj.session=kiosk khoj.installer.test|' "$mnt/boot/grub/grub.cfg"
+sudo install -m 0644 "$ANSWER" "$mnt/khoj-installer-answer.json"   # even with a valid answer file on the disk
+sudo grep -n '  linux ' "$mnt/boot/grub/grub.cfg"
+sudo umount "$mnt"; sudo losetup -d "$loop"; rmdir "$mnt"
+rm -rf "test-out/$MODE"
+ok=1; ./scripts/boot-test.sh "$OUT/target.img" "$MODE" || ok=0
+rm -rf "$OUT/n1-$MODE"; mv "test-out/$MODE" "$OUT/n1-$MODE"
+if grep -qa "khoj-installer:" "$OUT/n1-$MODE/serial.log"; then echo "FAIL N1: the installer ran on the installed disk"; ok=0; fi
+if [ $ok = 1 ]; then echo "N1: the installed disk ignores the live arguments: passed"; else echo "N1: FAILED"; fail=1; fi
+
 rm -f "$OUT/target.img" "$OUT/vars.fd"
 if [ $fail = 0 ]; then echo "INSTALL TEST $MODE: passed"; else echo "INSTALL TEST $MODE: failed"; exit 1; fi

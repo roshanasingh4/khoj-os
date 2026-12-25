@@ -90,14 +90,14 @@ async function walk(lang, { viewport, theme, suffix = '', disk = '/dev/nvme0n1',
     await shot(p, n('8-done'));
     const j2 = await (await fetch(`${ins.base}/api/job`)).json();
     check(j2.state === 'done' && j2.disk.path === disk, `[${lang}] job ${j2.state} on ${j2.disk?.path}`);
-    check(!j2.log.some(l => /\/dev\/(sd[abc]|mmcblk0)\b/.test(l) && !l.includes(disk)), `[${lang}] the log mentions another disk`);
+    check(!j2.log.some(l => /\/dev\/(sd[abcd]|mmcblk0)\b/.test(l) && !l.includes(disk)), `[${lang}] the log mentions another disk`);
   } finally { ins.stop(); }
 }
 
 for (const lang of ['en', 'hi']) await run(`walk ${lang}`, () => walk(lang));
 await run('netbook', () => walk('en', { viewport: { width: 1024, height: 600 }, suffix: '-1024', full: false }));
 await run('netbook hi', () => walk('hi', { viewport: { width: 1024, height: 600 }, suffix: '-1024', full: false }));
-await run('dark', () => walk('en', { theme: 'dark', suffix: '-dark', disk: '/dev/sdb' }));
+await run('dark', () => walk('en', { theme: 'dark', suffix: '-dark', disk: '/dev/sdd' }));
 
 // The error screen (a pretend failure while copying) and the power-off question.
 await run('error', async () => {
