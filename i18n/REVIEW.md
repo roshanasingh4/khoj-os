@@ -30,6 +30,7 @@ agreement a reader will notice; **P3** word choice and tone.
       help, the uncomfortable button) as a child would. Calm, never scolding; "not your fault" kept; numbers exact.
 - [ ] **P1** safety `h.1098.when` (Childline): must say "hurting", not only "bothering" (F1); `h.14416.when` must
       say sad or low, not tired or bored (F2, F3).
+- [ ] **P1** welcome tour `s.tell.ok`: "never in trouble for telling" means never blamed or scolded, not "no difficulty" or "no danger" (W1; mr, gu, bn, kn, and check ta, te).
 
 ## Marathi (mr)
 
@@ -96,6 +97,7 @@ agreement a reader will notice; **P3** word choice and tone.
       right for Bengali.
 - [ ] **P1** setup `privacy.more1`: who is responsible for the dashboard's data (honorifics তাঁরা / তাঁদের, B3).
 - [ ] **P3** setup `privacy.consent`, `privacy.agree`: "আমি রাজি" or "আমি সম্মতি দিচ্ছি" for legal consent.
+- [ ] **P2** welcome tour `o.time.*`: "বৃত্ত" or "গোল দাগ" for the progress ring, not আংটি (B7).
 
 ## Kannada (kn)
 
@@ -103,3 +105,4 @@ agreement a reader will notice; **P3** word choice and tone.
 - [ ] **P1** setup `privacy.consent`: is "ಕಾನೂನುಬದ್ಧ ಪೋಷಕ" neutral for a woman guardian (K4)?
 - [ ] **P2** setup `privacy.sent2`: grammar of the "never sent" list (K3).
 - [ ] **P3** setup `link.code.hint`: "ಕೋಡ್ ರಚಿಸಿ" (not "ಕೋಡ್ ಮಾಡಿ", which reads as coding).
+- [ ] **P2** welcome tour `o.time.*`: "ವೃತ್ತ" for the progress ring, not ಉಂಗುರ (K5).
