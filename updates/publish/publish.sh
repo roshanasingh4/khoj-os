@@ -16,7 +16,8 @@
 #   publish.sh release
 #       The publish job. Env: MODE = image (sign the commit inside the image release $IMAGE_TAG onto $CHANNEL),
 #       promote (move $CHANNEL to the signed head of $FROM_CHANNEL) or rollout (only the rollout); PERCENT and
-#       HALT for the channel's rollout line. Uploads the full repo as a GitHub release (image and promote) and
+#       HALT for the channel's rollout line; site: only rebuild the Pages site (for example after a new Made by Khoj
+#       release, served at apps/repo/). Uploads the full repo as a GitHub release (image and promote) and
 #       writes the Pages site to $WORK/site. Writes "published=true|false" to $GITHUB_OUTPUT.
 #
 # Environment: GNUPGHOME and GPG_KEY_ID (the signing key), COLLECTION_ID; for `release` also PAGES_URL, VERSION
@@ -141,6 +142,29 @@ cmd_site() {
 
 # ---------------------------------------------------------------- the publish job
 
+fetch_apps() { # DIR: download and unpack the newest made-by-khoj-* release into DIR/repo; 1 if there is none
+  local dir=$1 tag
+  tag=$(gh release list -R "$GITHUB_REPOSITORY" -L 100 --json tagName,createdAt -q '.[] | "\(.createdAt) \(.tagName)"' |
+    { grep ' made-by-khoj-' || true; } | sort -r | head -1 | cut -d' ' -f2)
+  [ -n "$tag" ] || { say "no Made by Khoj release yet"; return 1; }
+  rm -rf "$dir"; mkdir -p "$dir/dl" "$dir/x"
+  gh release download "$tag" -R "$GITHUB_REPOSITORY" -p made-by-khoj-repo.tar.zst -p SHA256SUMS -D "$dir/dl" --clobber
+  grep -q ' made-by-khoj-repo\.tar\.zst$' "$dir/dl/SHA256SUMS" || die "$tag: SHA256SUMS has no line for the repository"
+  (cd "$dir/dl" && sha256sum -c --ignore-missing SHA256SUMS) || die "$tag: the download does not match SHA256SUMS"
+  # Only repo/ and plain files and folders inside it.
+  if zstd -dc "$dir/dl/made-by-khoj-repo.tar.zst" | tar -tv | grep -Ev '^[d-]' | grep -q .; then
+    die "$tag: the archive holds links or devices"
+  fi
+  if zstd -dc "$dir/dl/made-by-khoj-repo.tar.zst" | tar -t | grep -Ev '^(\./)?repo(/|$)' | grep -q .; then
+    die "$tag: the archive holds files outside repo/"
+  fi
+  zstd -dc "$dir/dl/made-by-khoj-repo.tar.zst" | tar -x --no-same-owner --no-same-permissions -C "$dir/x"
+  [ -f "$dir/x/repo/config" ] || die "$tag: no repo/config in the archive"
+  chmod -R u+rwX,go+rX,go-w "$dir/x/repo"
+  mv "$dir/x/repo" "$dir/repo"; rm -rf "$dir/dl" "$dir/x"
+  echo "$tag" > "$dir/tag"
+}
+
 rollout_line() { # FILE CHANNEL COMMIT PERCENT HALT: replace the channel's line
   local file=$1 channel=$2 commit=$3 pct=$4 halt=$5
   case $pct in ''|*[!0-9]*) die "rollout percent must be 0-100" ;; esac
@@ -242,8 +266,8 @@ cmd_release() {
         echo "::warning::publish: release/ci/promote-gate.sh is missing; promoting without the health gate"
       fi
       ;;
-    rollout) ;;
-    *) die "MODE must be image, promote or rollout" ;;
+    rollout|site) [ -n "$prev_tag" ] || die "nothing published yet" ;;
+    *) die "MODE must be image, promote, rollout or site" ;;
   esac
 
   if [ -n "$base" ]; then
@@ -274,20 +298,20 @@ cmd_release() {
       if ! grep -qx "${name#*-}" <<<"$hs"; then ostree static-delta delete --repo="$repo" "$name"; fi
     done < <(ostree static-delta list --repo="$repo" | grep -E '^[0-9a-f]{64}' || true)
     rollout_line "$WORK/rollout.conf" "$channel" "$head" "$percent" "$halt"
-  else
+  elif [ "$mode" = rollout ]; then
     head=$(rev "$repo" "$ref")
     [ -n "$head" ] || die "nothing published on $channel yet"
     rollout_line "$WORK/rollout.conf" "$channel" "$head" "$percent" "$halt"
   fi
   say "rollout:"; cat "$WORK/rollout.conf" >&2
-  cmd_rollout "$repo" "$WORK/rollout.conf" >/dev/null
+  if [ "$mode" != site ]; then cmd_rollout "$repo" "$WORK/rollout.conf" >/dev/null; fi
   ostree prune --repo="$repo" --refs-only --depth=1
   # shellcheck disable=SC2046
   ostree summary --repo="$repo" --update $(gpg_args)
 
   # The full repo as release assets: for update sticks, LAN mirrors and the next run.
   local tag=$prev_tag
-  if [ "$mode" != rollout ]; then
+  if [ "$mode" = image ] || [ "$mode" = promote ]; then
     tag=updates-$version-$channel
     local rel=$WORK/release
     rm -rf "$rel"; mkdir -p "$rel"
@@ -300,7 +324,21 @@ channel, for update sticks (updates/stick/khoj-update-stick) and LAN mirrors. Co
 deltas from $PAGES_URL/repo instead." "$rel"/*
   fi
 
-  cmd_site "$repo" "$site"
+  # Made by Khoj (store/): the newest made-by-khoj-* release's Flatpak repository at apps/repo/, inside the same
+  # Pages budget. Computers check its signatures with the OS key; this only places the files.
+  local apps_mb=0
+  rm -rf "$site/apps"
+  if fetch_apps "$WORK/apps"; then
+    apps_mb=$(du -sm "$WORK/apps/repo" | cut -f1)
+    if [ "$apps_mb" -gt 400 ]; then
+      echo "::warning::publish: the Made by Khoj repository is ${apps_mb} MB, over its 400 MB share of Pages; not served"
+      apps_mb=0
+    else
+      mkdir -p "$site/apps"; mv "$WORK/apps/repo" "$site/apps/repo"
+      say "apps/repo: ${apps_mb} MB from $(cat "$WORK/apps/tag")"
+    fi
+  fi
+  cmd_site "$repo" "$site" $((950 - apps_mb))
   mkdir -p "$site/keys"; cp "$HERE"/../keys/*.asc "$site/keys/" 2>/dev/null || true
   # Made by Khoj, Khoj's own apps (store/made-by-khoj/), at apps/repo/: the latest made-by-khoj-* release.
   if [ -x "$HERE/../../store/made-by-khoj/site.sh" ]; then

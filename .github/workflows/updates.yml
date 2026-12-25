@@ -22,9 +22,9 @@ on:
         type: boolean
         default: false
       mode:
-        description: "image: sign an image onto the channel; promote: move the channel to the one below; rollout: percent/halt"
+        description: "image: sign an image; promote: move the channel to the one below; rollout: percent/halt; site: Pages only"
         type: choice
-        options: [image, promote, rollout]
+        options: [image, promote, rollout, site]
         default: image
       channel:
         description: Channel to publish to
@@ -52,7 +52,8 @@ on:
         type: boolean
         default: false
   workflow_run:
-    workflows: ["Integration (all components, boot, end-to-end)"]
+    # Integration: sign the tested image onto canary. Store: a new Made by Khoj release goes to apps/repo/ (mode site).
+    workflows: ["Integration (all components, boot, end-to-end)", "store (Khoj Apps)"]
     types: [completed]
 permissions:
   contents: read
@@ -220,7 +221,8 @@ jobs:
   publish:
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.publish) ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       (github.event.workflow_run.name != 'store (Khoj Apps)' || github.event.workflow_run.event == 'workflow_dispatch'))
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     concurrency:
@@ -267,7 +269,7 @@ jobs:
         if: steps.key.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          MODE: ${{ inputs.mode || 'image' }}
+          MODE: ${{ inputs.mode || (github.event.workflow_run.name == 'store (Khoj Apps)' && 'site') || 'image' }}
           CHANNEL: ${{ inputs.channel || 'canary' }}
           FROM_CHANNEL: ${{ inputs.channel == 'stable' && 'beta' || 'canary' }}
           IMAGE_TAG: ${{ inputs.image_tag || 'v0.0.1-dev' }}

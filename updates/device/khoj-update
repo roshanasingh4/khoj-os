@@ -577,21 +577,37 @@ stage() { # CHECKSUM KIND VERSION
   return 0
 }
 
+STORE_CATALOG=/usr/share/khoj-os/store/catalog.json
+store_install() { # APP STICK: POST /v1/install to khoj-store (127.0.0.1:8747); prints the HTTP status
+  local body
+  body=$(printf '{"app":"%s","source":{"kind":"usb","path":"%s"}}' "$1" "$2")
+  # shellcheck disable=SC2016  # expanded by the inner bash
+  timeout 1900 bash -c 'exec 3<>/dev/tcp/127.0.0.1/8747 || exit 1
+    printf "POST /v1/install HTTP/1.0\r\nHost: 127.0.0.1:8747\r\nContent-Type: application/json\r\nContent-Length: %s\r\n\r\n%s" \
+      "${#1}" "$1" >&3
+    head -1 <&3' bash "$body" | awk '{ print $2 }'
+}
+
 flatpak_sideload() { # MOUNT: update Flatpak apps from a stick made with `flatpak create-usb`
   local m=$1
   command -v flatpak >/dev/null 2>&1 || return 0
   [ -d "$m/.ostree/repo" ] || return 0
   log "flatpak: updating apps from $m"
   timeout 1800 flatpak update --system --noninteractive --sideload-repo="$m/.ostree/repo" >&2 || log "flatpak update failed"
-  # New apps only when the guardian's policy allows installs.
-  if [ -f "$m/khoj-update/flatpaks.list" ] && grep -q '"install_allowed": *true' <<<"$POLICY_JSON"; then
-    local remote app
-    while read -r remote app; do
-      case $remote in ''|'#'*) continue ;; esac
-      timeout 1800 flatpak install --system --noninteractive --sideload-repo="$m/.ostree/repo" "$remote" "$app" >&2 ||
-        log "flatpak install $app failed"
-    done < "$m/khoj-update/flatpaks.list"
-  fi
+  # New apps only through Khoj Apps (store/): it installs catalog apps only, and checks install_allowed, the requests
+  # and exam mode itself. khoj-update never installs an app directly.
+  [ -f "$m/khoj-update/flatpaks.list" ] || return 0
+  local remote app code
+  while read -r remote app; do
+    case $remote in ''|'#'*) continue ;; esac
+    case $app in *[!A-Za-z0-9._-]*|'') log "flatpak: skipping '$app' (not an app id)"; continue ;; esac
+    if [ ! -f "$STORE_CATALOG" ] || ! grep -qF "\"$app\"" "$STORE_CATALOG"; then
+      log "flatpak: $app is not in the Khoj Apps catalog; not installed"; continue
+    fi
+    code=$(store_install "$app" "$m") || code=""
+    case $code in 2??) say "flatpak: Khoj Apps installed $app from the stick" ;;
+      *) log "flatpak: Khoj Apps did not install $app (${code:-no answer})" ;; esac
+  done < "$m/khoj-update/flatpaks.list"
 }
 
 cmd_check() {

@@ -2553,6 +2553,16 @@ for a guardian or an admin.
   the new key), then switch the secret.
 - How to create the key: `updates/README.md`, "The signing key".
 
+**Made by Khoj on Pages** (for `store/`): every publish puts the newest `made-by-khoj-*` release's
+`made-by-khoj-repo.tar.zst` (checked with its `SHA256SUMS`, plain files under `repo/` only) at `apps/repo/`, within
+400 MB of the Pages budget (the OS deltas get the rest). `updates.yml` runs in `mode=site` after a successful
+`store (Khoj Apps)` run that was started by hand (the one that makes a release), so a new release is served without a
+new OS version. **USB sticks:** apps in `<stick>/khoj-update/flatpaks.list` are installed only through Khoj Apps
+(`POST http://127.0.0.1:8747/v1/install` with `{ "app", "source": { "kind": "usb", "path": <stick mount> } }`, only for
+ids in `/usr/share/khoj-os/store/catalog.json`); khoj-update keeps the stick mounted until that call answers (asked of
+`store/`: answer when the install has finished or failed). Installed apps are still updated from the stick with
+`flatpak update --sideload-repo`.
+
 **Publishing:** GitHub release `updates-<version>-<channel>` holds the full repo with every channel
 (`khoj-os-repo.tar.part-*`, `SHA256SUMS`, the public key); Pages holds `repo/` (deltas, commits, signatures, the rollout,
 the summary), `latest.txt` (`tag=<release>`, `<channel>=<version> <commit>`), `rollout.conf` (a readable copy) and `keys/`.
