@@ -185,7 +185,7 @@ void bar_update(void) {
   gtk_widget_set_opacity(vol_icon, audio_muted() ? 0.45 : 1.0);
   gtk_widget_set_visible(bat_icon, s->battery);
   k_icon_set_name(K_ICON(bat_icon), battery_icon(s));
-  k_icon_set_name(K_ICON(launcher_icon), "khoj-os-symbol-small");
+  k_icon_set_name(K_ICON(launcher_icon), shell_dark() ? "khoj-os-symbol-white" : "khoj-os-symbol-black");
 
   const PolicyState *p = policy();
   gboolean limit = p->known && p->time_left >= 0;
@@ -271,7 +271,7 @@ void bar_init(void) {
   /* centre: the needle, then the apps */
   GtkWidget *center = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
   gtk_widget_add_css_class(center, "tb-center");
-  launcher_icon = k_icon_new("khoj-os-symbol-small", shell_token("launcher_icon", 26));   /* the Khoj OS symbol (branding/logo) */
+  launcher_icon = k_icon_new(shell_dark() ? "khoj-os-symbol-white" : "khoj-os-symbol-black", shell_token("launcher_icon", 26));   /* the one-colour Khoj OS symbol (branding/logo), a system button unlike the Browser tile */
   launcher_btn = tb_button(launcher_icon, FALSE);
   gtk_widget_add_css_class(launcher_btn, "launcher");
   g_signal_connect(launcher_btn, "clicked", G_CALLBACK(on_launcher), NULL);

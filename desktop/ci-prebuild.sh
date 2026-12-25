@@ -44,10 +44,13 @@ for f in icons/tile-browser.svg icons/tile-khoj.svg icons/wifi.svg wallpaper-lig
   [ -s "dist/share/$f" ] || fail "asset extraction left out $f"
 done
 
-# The Start button is the Khoj OS symbol from branding/ (branding/logo/khoj-os-symbol-small.svg, the Khoj logo).
+# The Start button is the one-colour Khoj OS symbol from branding/ (black in light mode, white in dark); the Browser
+# keeps the full-colour logo.
 LOGO=${KHOJ_BRANDING_LOGO:-../branding/logo}
-[ -s "$LOGO/khoj-os-symbol-small.svg" ] || fail "no Khoj OS symbol at $LOGO/khoj-os-symbol-small.svg"
-cp "$LOGO/khoj-os-symbol-small.svg" dist/share/icons/khoj-os-symbol-small.svg
+for v in black white; do
+  [ -s "$LOGO/khoj-os-symbol-$v.svg" ] || fail "no Khoj OS symbol at $LOGO/khoj-os-symbol-$v.svg"
+  cp "$LOGO/khoj-os-symbol-$v.svg" "dist/share/icons/khoj-os-symbol-$v.svg"
+done
 
 cp theme/theme.ini session/apps.json session/fonts.conf dist/share/
 python3 -I theme/gen-desktop-entries.py session/apps.json dist/share/icons dist || fail "desktop entries failed"
