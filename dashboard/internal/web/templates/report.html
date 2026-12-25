@@ -17,20 +17,18 @@
   </section>
   {{with .Data.Week.Practice}}
   <section class="card practice-card" id="sec-practice" aria-labelledby="practice-h">
-    <h2 id="practice-h" class="sublabel">{{$.T "rp.practice.h"}}</h2>
     {{if .Days}}
-    <p class="practice-say">{{if eq .Days 1}}{{$.T "rp.practice.days.one"}}{{else}}{{$.T "rp.practice.days" .Days}}{{end}}</p>
+    <h2 id="practice-h" class="practice-say">{{if eq .Days 1}}{{$.T "rp.practice.days.one"}}{{else}}{{$.T "rp.practice.days" .Days}}{{end}}</h2>
     <p class="muted">{{$.T "rp.practice.time" ($.Minutes .Minutes)}} {{if eq .Skills 1}}{{$.T "rp.practice.skills.one"}}{{else if .Skills}}{{$.T "rp.practice.skills" .Skills}}{{end}}</p>
     {{else}}
-    <p class="practice-say">{{$.T "rp.practice.none"}}</p>
+    <h2 id="practice-h" class="practice-say">{{$.T "rp.practice.none"}}</h2>
     {{end}}
     <p class="hint">{{$.T "rp.practice.hint"}}</p>
   </section>
   {{end}}
   {{with .Data.Week.Reading}}
   <section class="card practice-card" id="sec-reading" aria-labelledby="reading-h">
-    <h2 id="reading-h" class="sublabel">{{$.T "rp.reading.h"}}</h2>
-    <p class="practice-say">{{if eq .Days 1}}{{$.T "rp.reading.days.one"}}{{else}}{{$.T "rp.reading.days" .Days}}{{end}}</p>
+    <h2 id="reading-h" class="practice-say">{{if eq .Days 1}}{{$.T "rp.reading.days.one"}}{{else}}{{$.T "rp.reading.days" .Days}}{{end}}</h2>
     <p class="muted">{{$.T "rp.reading.detail" ($.Minutes .Minutes) .Words}}</p>
     <p class="hint">{{$.T "rp.reading.hint"}}</p>
   </section>
