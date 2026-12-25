@@ -90,7 +90,7 @@
   "link.url.label": "Dashboard address",
   "link.url.hint": "Your family or school gives you this address. It starts with https://",
   "link.url.err.empty": "Type the dashboard address.",
-  "link.url.err.invalid": "This doesn't look like a web address. Example: https://dashboard.myschool.in",
+  "link.url.err.invalid": "This doesn't look like a web address. Example: https://dashboard.school.example",
   "link.url.err.insecure": "The address must start with https:// so the link stays private.",
   "link.tabs": "How do you want to link?",
   "link.tab.qr": "Scan a QR code",

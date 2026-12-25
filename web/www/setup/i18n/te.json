@@ -90,7 +90,7 @@
   "link.url.label": "డాష్‌బోర్డ్ చిరునామా",
   "link.url.hint": "ఈ చిరునామాను మీ కుటుంబం లేదా పాఠశాల ఇస్తుంది. ఇది https://తో మొదలవుతుంది",
   "link.url.err.empty": "డాష్‌బోర్డ్ చిరునామా టైప్ చేయండి.",
-  "link.url.err.invalid": "ఇది వెబ్ చిరునామాలా లేదు. ఉదాహరణ: https://dashboard.myschool.in",
+  "link.url.err.invalid": "ఇది వెబ్ చిరునామాలా లేదు. ఉదాహరణ: https://dashboard.school.example",
   "link.url.err.insecure": "లింక్ ప్రైవేట్‌గా ఉండాలంటే చిరునామా https://తో మొదలవ్వాలి.",
   "link.tabs": "ఎలా లింక్ చేయాలనుకుంటున్నారు?",
   "link.tab.qr": "QR కోడ్ స్కాన్ చేయండి",

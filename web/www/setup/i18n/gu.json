@@ -94,7 +94,7 @@
   "link.url.label": "ડેશબોર્ડનું સરનામું",
   "link.url.hint": "આ સરનામું તમારું કુટુંબ કે શાળા આપે છે. તે https:// થી શરૂ થાય છે",
   "link.url.err.empty": "ડેશબોર્ડનું સરનામું ટાઇપ કરો.",
-  "link.url.err.invalid": "આ વેબ સરનામું લાગતું નથી. ઉદાહરણ: https://dashboard.myschool.in",
+  "link.url.err.invalid": "આ વેબ સરનામું લાગતું નથી. ઉદાહરણ: https://dashboard.school.example",
   "link.url.err.insecure": "જોડાણ ખાનગી રહે તે માટે સરનામું https:// થી શરૂ થવું જોઈએ.",
   "link.tabs": "તમે કેવી રીતે જોડવા માગો છો?",
   "link.tab.qr": "QR કોડ સ્કૅન કરો",

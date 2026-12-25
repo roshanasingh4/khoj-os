@@ -94,7 +94,7 @@
   "link.url.label": "डॅशबोर्डचा पत्ता",
   "link.url.hint": "हा पत्ता तुमचे कुटुंब किंवा शाळा देते. तो https:// ने सुरू होतो",
   "link.url.err.empty": "डॅशबोर्डचा पत्ता टाइप करा.",
-  "link.url.err.invalid": "हा वेब पत्ता वाटत नाही. उदाहरण: https://dashboard.myschool.in",
+  "link.url.err.invalid": "हा वेब पत्ता वाटत नाही. उदाहरण: https://dashboard.school.example",
   "link.url.err.insecure": "जोडणी खाजगी राहावी म्हणून पत्ता https:// ने सुरू व्हायला हवा.",
   "link.tabs": "तुम्हाला कसे जोडायचे आहे?",
   "link.tab.qr": "QR कोड स्कॅन करा",

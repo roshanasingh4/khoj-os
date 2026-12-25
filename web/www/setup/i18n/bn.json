@@ -94,7 +94,7 @@
   "link.url.label": "ড্যাশবোর্ডের ঠিকানা",
   "link.url.hint": "এই ঠিকানা আপনার পরিবার বা স্কুল দেবে। এটা https:// দিয়ে শুরু হয়",
   "link.url.err.empty": "ড্যাশবোর্ডের ঠিকানা লিখুন।",
-  "link.url.err.invalid": "এটা ওয়েব ঠিকানা বলে মনে হচ্ছে না। যেমন: https://dashboard.myschool.in",
+  "link.url.err.invalid": "এটা ওয়েব ঠিকানা বলে মনে হচ্ছে না। যেমন: https://dashboard.school.example",
   "link.url.err.insecure": "ঠিকানা https:// দিয়ে শুরু হতে হবে, যাতে সংযোগ গোপন থাকে।",
   "link.tabs": "কীভাবে যুক্ত করতে চান?",
   "link.tab.qr": "QR কোড স্ক্যান করুন",

@@ -2,5 +2,4 @@
 # Checks: telemetry, third-party, csp. Globs use fnmatch: * also matches "/".
 # Keep this short. Every entry needs a reason, and anything that sends data must also be in compliance/DATA-MAP.md.
 
-# The setup screen's hint shows an example dashboard address as text. Nothing is loaded from it.
-third-party web/www/setup/common/i18n.js dashboard.myschool.in
+# Example addresses in UI text use reserved names (*.example, example.org), which the scan allows; they need no entry.

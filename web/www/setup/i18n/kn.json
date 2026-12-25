@@ -94,7 +94,7 @@
   "link.url.label": "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ವಿಳಾಸ",
   "link.url.hint": "ಈ ವಿಳಾಸವನ್ನು ನಿಮ್ಮ ಕುಟುಂಬ ಅಥವಾ ಶಾಲೆ ಕೊಡುತ್ತದೆ. ಇದು https:// ನಿಂದ ಶುರುವಾಗುತ್ತದೆ",
   "link.url.err.empty": "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ವಿಳಾಸ ಬರೆಯಿರಿ.",
-  "link.url.err.invalid": "ಇದು ವೆಬ್ ವಿಳಾಸದಂತೆ ಕಾಣುತ್ತಿಲ್ಲ. ಉದಾಹರಣೆ: https://dashboard.myschool.in",
+  "link.url.err.invalid": "ಇದು ವೆಬ್ ವಿಳಾಸದಂತೆ ಕಾಣುತ್ತಿಲ್ಲ. ಉದಾಹರಣೆ: https://dashboard.school.example",
   "link.url.err.insecure": "ಸಂಪರ್ಕ ಗುಟ್ಟಾಗಿರಲು ವಿಳಾಸ https:// ನಿಂದ ಶುರುವಾಗಬೇಕು.",
   "link.tabs": "ಹೇಗೆ ಜೋಡಿಸಲು ಬಯಸುತ್ತೀರಿ?",
   "link.tab.qr": "QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ",
