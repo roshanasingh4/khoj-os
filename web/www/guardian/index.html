@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Khoj OS</title>
+<link rel="stylesheet" href="/setup/common/tokens.css">
+<link rel="stylesheet" href="/setup/common/base.css">
+<link rel="stylesheet" href="/setup/setup.css">
+<link rel="stylesheet" href="/guardian/guardian.css">
+<script type="module" src="/guardian/guardian.js"></script>
+</head>
+<body>
+<div class="g-shell">
+  <header class="oobe-top">
+    <div class="brand" aria-hidden="true"><span class="brand-mark">खोज</span><span class="brand-name" data-i18n="g.title"></span></div>
+    <div class="g-top-actions">
+      <button type="button" class="btn btn-quiet lang-switch" id="lang-switch" data-i18n="lang.switch" data-i18n-attr="aria-label:lang.switchLabel"></button>
+      <button type="button" class="btn" id="lock" hidden data-i18n="g.lock.again"></button>
+      <button type="button" class="btn" id="home" data-i18n="common.home"></button>
+    </div>
+  </header>
+
+  <main class="g-main" id="main">
+    <!-- Locked -->
+    <form class="g-lock" id="lock-form" novalidate>
+      <h1 tabindex="-1" data-i18n="g.lock.title"></h1>
+      <p class="lead" data-i18n="g.lock.body"></p>
+      <div class="msg msg-ok" role="status" id="lock-note"></div>
+      <div class="field">
+        <label for="pin" data-i18n="g.lock.label"></label>
+        <input id="pin" class="input input-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="lock-err" data-testid="guardian-pin">
+      </div>
+      <div class="msg msg-error" role="alert" id="lock-err" data-testid="lock-error"></div>
+      <div class="row">
+        <button type="submit" class="btn btn-primary" id="unlock" data-i18n="g.lock.submit"></button>
+        <button type="button" class="btn btn-quiet" id="pin-show" aria-pressed="false"></button>
+      </div>
+    </form>
+
+    <!-- Unlocked -->
+    <div class="g-panel" id="panel" hidden>
+      <h1 tabindex="-1" id="panel-title" data-i18n="g.title"></h1>
+      <div class="msg msg-ok" role="status" id="panel-ok"></div>
+      <div class="msg msg-error" role="alert" id="panel-err"></div>
+
+      <section class="g-section" aria-labelledby="sec-link">
+        <h2 id="sec-link" data-i18n="g.link.title"></h2>
+        <p id="link-status" data-testid="link-status"></p>
+        <div class="row">
+          <button type="button" class="btn" id="unlink" hidden data-i18n="g.link.unlink"></button>
+          <button type="button" class="btn btn-primary" id="link-open" hidden data-i18n="g.link.start"></button>
+        </div>
+        <div id="link-widget" class="link-widget" hidden></div>
+      </section>
+
+      <section class="g-section" aria-labelledby="sec-exam">
+        <h2 id="sec-exam" data-i18n="g.exam.title"></h2>
+        <p data-i18n="g.exam.body"></p>
+        <p id="exam-status" class="g-strong" data-testid="exam-status"></p>
+        <p id="exam-linked" class="muted" hidden data-i18n="g.exam.linked"></p>
+        <button type="button" class="btn" id="exam-toggle" data-testid="exam-toggle"></button>
+      </section>
+
+      <section class="g-section" aria-labelledby="sec-rules">
+        <h2 id="sec-rules"></h2>
+        <dl class="rules" id="rules-read" hidden></dl>
+        <form id="rules-form" novalidate hidden>
+          <fieldset class="g-fieldset">
+            <legend data-i18n="g.hours.title"></legend>
+            <div id="hours-list"></div>
+            <button type="button" class="btn" id="hours-add" data-i18n="g.hours.add"></button>
+          </fieldset>
+          <div class="field">
+            <label for="limit" data-i18n="g.limit.title"></label>
+            <select id="limit" class="input" data-testid="limit"></select>
+          </div>
+          <label class="check"><input type="checkbox" id="installs" data-testid="installs"><span data-i18n="g.installs.label"></span></label>
+          <fieldset class="g-fieldset">
+            <legend data-i18n="g.apps.title"></legend>
+            <div id="apps-list"></div>
+          </fieldset>
+          <fieldset class="g-fieldset">
+            <legend data-i18n="g.sites.title"></legend>
+            <label class="check"><input type="checkbox" id="safe" data-testid="safe"><span data-i18n="g.sites.safe"></span></label>
+            <div class="field">
+              <label for="sites" data-i18n="g.sites.label"></label>
+              <textarea id="sites" class="input" rows="4" spellcheck="false" autocapitalize="off" aria-describedby="sites-hint sites-err" data-testid="sites"></textarea>
+              <span class="hint" id="sites-hint" data-i18n="g.sites.hint"></span>
+              <span class="field-error" id="sites-err" aria-live="polite"></span>
+            </div>
+          </fieldset>
+          <div class="msg msg-error" role="alert" id="rules-err"></div>
+          <div class="msg msg-ok" role="status" id="rules-ok"></div>
+          <div class="actions">
+            <span></span>
+            <button type="submit" class="btn btn-primary" id="save" data-testid="save" data-i18n="g.save"></button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+</div>
+
+<dialog id="unlink-dialog" aria-labelledby="ud-title">
+  <form method="dialog">
+    <h2 id="ud-title" data-i18n="g.link.confirmTitle"></h2>
+    <p data-i18n="g.link.confirmBody"></p>
+    <div class="row g-dialog-actions">
+      <button type="submit" class="btn" value="cancel" autofocus data-i18n="common.cancel"></button>
+      <button type="submit" class="btn btn-danger" value="ok" data-testid="unlink-confirm" data-i18n="g.link.unlink"></button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

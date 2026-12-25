@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" class="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Khoj OS</title>
+<link rel="stylesheet" href="/setup/common/tokens.css">
+<link rel="stylesheet" href="/setup/common/base.css">
+<link rel="stylesheet" href="/blocked/blocked.css">
+<script type="module" src="/blocked/blocked.js"></script>
+</head>
+<body>
+<div class="b-shell">
+  <header class="b-top">
+    <span class="brand-mark" aria-hidden="true">खोज</span>
+    <button type="button" class="btn btn-quiet lang-switch" id="lang-switch" data-i18n="lang.switch" data-i18n-attr="aria-label:lang.switchLabel"></button>
+  </header>
+  <main class="b-main">
+    <h1 tabindex="-1" data-i18n="b.title"></h1>
+    <p class="b-next" id="next" data-testid="next-change"></p>
+    <p class="b-rest" data-i18n="b.rest"></p>
+    <div class="b-grace" id="grace" hidden data-testid="grace">
+      <p class="b-grace-label" id="grace-label" data-i18n="b.grace"></p>
+      <p class="b-count" id="count" role="timer" aria-labelledby="grace-label" data-testid="countdown"></p>
+      <p class="b-grace-note" id="grace-note" data-i18n="b.graceNote"></p>
+    </div>
+    <p class="msg msg-ok" role="status" id="added" data-testid="added"></p>
+  </main>
+  <footer class="b-foot">
+    <button type="button" class="btn" id="extend" data-testid="extend" data-i18n="b.extend"></button>
+  </footer>
+</div>
+
+<dialog id="pin-dialog" aria-labelledby="pd-title">
+  <form id="pin-form" novalidate>
+    <h2 id="pd-title" data-i18n="b.dialog.title"></h2>
+    <p data-i18n="b.dialog.body"></p>
+    <div class="field">
+      <label for="pin" data-i18n="g.lock.label"></label>
+      <input id="pin" class="input input-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="pin-err" data-testid="extend-pin">
+    </div>
+    <div class="msg msg-error" role="alert" id="pin-err" data-testid="extend-error"></div>
+    <div class="row b-dialog-actions">
+      <button type="button" class="btn" id="pin-cancel" data-i18n="common.cancel"></button>
+      <button type="submit" class="btn btn-primary" id="pin-go" data-i18n="b.dialog.submit"></button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

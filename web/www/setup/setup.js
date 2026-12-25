@@ -1,0 +1,226 @@
+// First-boot setup: one page, one step at a time, with view transitions.
+import { api, getState, hostOf } from "./common/api.js";
+import { t, setLang, getLang, initialLang, applyI18n } from "./common/i18n.js";
+import { installOsShell, transition } from "./common/os-shell.js";
+import { showError, clearError, renderRules, wirePinToggle, digitsOnly } from "./common/ui.js";
+import { mountLink } from "./common/link.js";
+
+installOsShell();
+
+const STEPS = ["language", "welcome", "place", "wifi", "name", "pin", "privacy", "link", "ready"];
+const NO_BACK = new Set(["language", "link", "ready", "done"]);
+
+const state = { step: "language", mode: null, name: "", pin: "", linkedHost: null, server: null, onboardedHere: false };
+const $ = (sel, root = document) => root.querySelector(sel);
+const stepEl = (id) => $(`.step[data-step="${id}"]`);
+let linkWidget = null;
+let pinSync = null;
+
+function refreshText() {
+  applyI18n();
+  const mode = state.mode || "home";
+  $("#link-title").textContent = t("link.title." + mode);
+  $("#name-hint").textContent = t("name.example." + mode);
+  $("#device-name").placeholder = t("name.example." + mode).replace(/^[^:]*:\s*/, "");
+  if (pinSync) pinSync();
+  if (linkWidget) linkWidget.relabel();
+  renderProgress();
+  if (state.step === "ready") renderReady();
+  document.title = t("app.name");
+}
+
+function renderProgress() {
+  const i = STEPS.indexOf(state.step);
+  const prog = $("#progress");
+  const show = i > 0;
+  prog.hidden = !show;
+  $("#lang-switch").hidden = state.step === "language";
+  if (!show) return;
+  $("#progress-text").textContent = t("common.stepOf", { n: i + 1, total: STEPS.length });
+  $("#progress-fill").style.width = `${((i + 1) / STEPS.length) * 100}%`;
+}
+
+async function go(step, { back = false } = {}) {
+  document.documentElement.dataset.dir = back ? "back" : "forward";
+  await transition(() => {
+    document.querySelectorAll(".step").forEach((el) => { el.hidden = el.dataset.step !== step; });
+    state.step = step;
+    $("#oobe").dataset.step = step;
+    stepEl(step).querySelectorAll("[data-back]").forEach((b) => { b.hidden = NO_BACK.has(step); });
+    renderProgress();
+    if (step === "link") ensureLinkWidget();
+    if (step === "ready") renderReady();
+  });
+  const h = $("h1", stepEl(step));
+  h.focus({ preventScroll: true });
+  $("#main").scrollTop = 0;
+}
+
+const next = () => go(STEPS[STEPS.indexOf(state.step) + 1]);
+const prev = () => go(STEPS[STEPS.indexOf(state.step) - 1], { back: true });
+
+document.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", prev));
+document.addEventListener("keydown", (e) => {
+  // Alt+Left goes back a step, like an OS setup assistant.
+  if (e.altKey && e.key === "ArrowLeft" && !NO_BACK.has(state.step) && STEPS.indexOf(state.step) > 0) { e.preventDefault(); prev(); }
+});
+
+$("#lang-switch").addEventListener("click", () => {
+  setLang(getLang() === "en" ? "hi" : "en");
+  refreshText();
+});
+
+// 1. Language
+document.querySelectorAll(".lang-choice").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    setLang(btn.dataset.lang);
+    refreshText();
+    document.querySelectorAll(".lang-choice").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+    next();
+  });
+});
+stepEl("language").addEventListener("submit", (e) => e.preventDefault());
+
+// 2. Welcome, 4. Internet
+["welcome", "wifi"].forEach((id) => stepEl(id).addEventListener("submit", (e) => { e.preventDefault(); next(); }));
+
+// 3. Home or school
+stepEl("place").addEventListener("change", (e) => {
+  if (e.target.name === "mode") { state.mode = e.target.value; $("#place-err").textContent = ""; refreshText(); }
+});
+stepEl("place").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const v = $('input[name="mode"]:checked');
+  if (!v) { $("#place-err").textContent = t("place.required"); $('input[name="mode"]').focus(); return; }
+  state.mode = v.value;
+  refreshText();
+  next();
+});
+
+// 5. Name
+stepEl("name").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const input = $("#device-name");
+  const v = input.value.trim().replace(/\s+/g, " ");
+  const err = $("#name-err");
+  let msg = "";
+  if (!v) msg = t("name.err.empty");
+  else if ([...v].length > 64) msg = t("name.err.long");
+  err.textContent = msg;
+  input.toggleAttribute("aria-invalid", !!msg);
+  if (msg) { input.focus(); return; }
+  input.value = v;
+  state.name = v;
+  next();
+});
+
+// 6. PIN
+const pin1 = $("#pin1"), pin2 = $("#pin2");
+digitsOnly(pin1); digitsOnly(pin2);
+pinSync = wirePinToggle($("#pin-show"), [pin1, pin2]);
+
+export function weakPin(p) {
+  if (/^(\d)\1+$/.test(p)) return true;
+  const up = "01234567890", down = "09876543210";
+  return up.includes(p) || down.includes(p);
+}
+
+stepEl("pin").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const a = pin1.value, b = pin2.value;
+  const err = $("#pin-err");
+  let msg = "", bad = pin1;
+  if (!/^\d{4,6}$/.test(a)) msg = t("pin.err.format");
+  else if (weakPin(a)) msg = t("pin.err.weak");
+  else if (a !== b) { msg = t("pin.err.mismatch"); bad = pin2; }
+  err.textContent = msg;
+  pin1.toggleAttribute("aria-invalid", !!msg && bad === pin1);
+  pin2.toggleAttribute("aria-invalid", !!msg && bad === pin2);
+  if (msg) {
+    if (bad === pin2) pin2.value = "";
+    bad.focus();
+    return;
+  }
+  state.pin = a;
+  next();
+});
+
+// 7. Privacy: this is where the device is marked onboarded.
+stepEl("privacy").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = $("#privacy-go");
+  const errBox = $("#privacy-err");
+  if (btn.disabled) return;
+  clearError(errBox);
+  btn.disabled = true;
+  btn.textContent = t("privacy.saving");
+  const r = await api("POST", "/v1/onboarding", {
+    mode: state.mode || "home",
+    language: getLang(),
+    device_name: state.name,
+    guardian_pin: state.pin,
+  });
+  btn.disabled = false;
+  btn.textContent = t("privacy.agree");
+  if (!r.ok && r.kind !== "already_onboarded") {
+    showError(errBox, r);
+    btn.focus();
+    return;
+  }
+  state.onboardedHere = true;
+  next();
+});
+
+// 8. Link
+function ensureLinkWidget() {
+  if (linkWidget) return;
+  linkWidget = mountLink($("#link-widget"), {
+    getPin: () => state.pin,
+    defaultUrl: state.server && state.server.dashboard_url,
+    onBusy: (b) => { $("#link-skip").disabled = b; },
+    onLinked: (host) => {
+      state.linkedHost = host;
+      $("#announce").textContent = t("link.done", { host });
+      $("#link-skip").disabled = false;
+      setTimeout(() => go("ready"), 1200);
+    },
+  });
+}
+stepEl("link").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (linkWidget) linkWidget.destroy();
+  go("ready");
+});
+
+// 9. Ready
+async function renderReady() {
+  const r = await getState();
+  if (r.ok && r.data) state.server = r.data;
+  const s = state.server || {};
+  const host = state.linkedHost || (s.linked && hostOf(s.dashboard_url)) || null;
+  const name = state.name || s.device_name || "";
+  $("#ready-lead").textContent = host ? t("ready.lead.linked", { name, host }) : t("ready.lead.local", { name });
+  renderRules($("#ready-rules"), s.policy);
+}
+stepEl("ready").addEventListener("submit", (e) => { e.preventDefault(); location.assign("/"); });
+$("#open-guardian").addEventListener("click", () => location.assign("/guardian/"));
+stepEl("done").addEventListener("submit", (e) => { e.preventDefault(); location.assign("/"); });
+
+// Start
+(async function start() {
+  const r = await getState();
+  if (r.ok && r.data) state.server = r.data;
+  setLang(initialLang(state.server && state.server.language));
+  refreshText();
+  if (state.server && state.server.onboarded) {
+    document.querySelectorAll(".step").forEach((el) => { el.hidden = el.dataset.step !== "done"; });
+    state.step = "done";
+    $("#oobe").dataset.step = "done";
+    renderProgress();
+    $("#progress").hidden = true;
+    $("h1", stepEl("done")).focus();
+    return;
+  }
+  $("h1", stepEl("language")).focus();
+  document.documentElement.classList.add("ready");
+})();

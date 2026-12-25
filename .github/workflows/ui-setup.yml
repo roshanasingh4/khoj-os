@@ -1,0 +1,63 @@
+name: ui-setup
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/www/setup/**"
+      - "web/www/guardian/**"
+      - "web/www/blocked/**"
+      - "web/www/shared/**"
+      - "web/tests-setup/**"
+      - ".github/workflows/ui-setup.yml"
+  pull_request:
+    paths:
+      - "web/www/setup/**"
+      - "web/www/guardian/**"
+      - "web/www/blocked/**"
+      - "web/tests-setup/**"
+      - ".github/workflows/ui-setup.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-setup-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  playwright:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: web/tests-setup
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fonts used on the device (Noto, Latin and Devanagari)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-ui-core
+      - name: Install test tools
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run UI tests
+        run: npx playwright test
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: setup-screenshots
+          path: web/tests-setup/screenshots/
+          if-no-files-found: warn
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: setup-playwright-report
+          path: |
+            web/tests-setup/playwright-report/
+            web/tests-setup/test-results/

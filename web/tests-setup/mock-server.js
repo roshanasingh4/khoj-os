@@ -1,0 +1,198 @@
+// Mock khoj-policyd API (docs/contracts.md) plus a static server for
+// web/www, for the setup/guardian/blocked UI tests. Same origin, like khoj-web:
+// the UI calls /api/policyd/v1/*. Test-only controls live under /__mock/*.
+"use strict";
+
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+
+const PORT = Number(process.env.PORT || 8730);
+const WWW = path.resolve(__dirname, "..", "www");
+
+const DEFAULT_POLICY = () => ({
+  version: 1,
+  install_allowed: false,
+  run_hours: [{ days: ["mon", "tue", "wed", "thu", "fri"], start: "06:00", end: "21:00" }],
+  daily_limit_minutes: null,
+  allowed_apps: ["khoj-browser", "khoj-books", "khoj-tutor", "khoj-coding"],
+  blocked_sites: [],
+  allowed_sites_only: false,
+  safe_search: true,
+  exam_mode: false,
+});
+
+let S;
+function reset(over = {}) {
+  S = {
+    onboarded: false, mode: "home", language: "en", linked: false, dashboard_url: null,
+    device_id: "a1b2c3d4-0000-4000-8000-000000000001", device_name: "", pin: null,
+    policy: DEFAULT_POLICY(), now_allowed: true, next_change: null, shutdown_at: null,
+    // controls
+    rateAfter: 3, retryAfter: 30, linkTtlSec: 600, validCode: "TEST2345", wrong: 0, lockedUntil: 0,
+    link: null, log: [],
+  };
+  const { shutdownInSec, nextChangeInSec, omitShutdownAt, ...rest } = over;
+  Object.assign(S, rest);
+  if (over.policy) S.policy = { ...DEFAULT_POLICY(), ...over.policy };
+  if (shutdownInSec !== undefined) S.shutdown_at = new Date(Date.now() + shutdownInSec * 1000).toISOString();
+  if (nextChangeInSec !== undefined) S.next_change = new Date(Date.now() + nextChangeInSec * 1000).toISOString();
+  S.omitShutdownAt = !!omitShutdownAt;
+}
+reset();
+
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".json": "application/json" };
+
+function send(res, status, body, headers = {}) {
+  const data = body === undefined ? "" : JSON.stringify(body);
+  res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store", ...headers });
+  res.end(data);
+}
+
+function readBody(req) {
+  return new Promise((resolve) => {
+    let s = "";
+    req.on("data", (c) => { s += c; });
+    req.on("end", () => { try { resolve(s ? JSON.parse(s) : {}); } catch (_) { resolve(null); } });
+  });
+}
+
+// Returns true if the PIN is fine; otherwise sends the error.
+function checkPin(res, pin) {
+  const now = Date.now();
+  if (S.lockedUntil > now) {
+    const retry = Math.ceil((S.lockedUntil - now) / 1000);
+    send(res, 429, { error: "rate_limited", retry_after: retry }, { "Retry-After": String(retry) });
+    return false;
+  }
+  if (typeof pin === "string" && pin === S.pin) { S.wrong = 0; return true; }
+  S.wrong++;
+  if (S.wrong >= S.rateAfter) {
+    S.wrong = 0;
+    S.lockedUntil = now + S.retryAfter * 1000;
+    send(res, 429, { error: "rate_limited", retry_after: S.retryAfter }, { "Retry-After": String(S.retryAfter) });
+    return false;
+  }
+  send(res, 403, { error: "pin_wrong", attempts_left: S.rateAfter - S.wrong });
+  return false;
+}
+
+function validUrl(u) {
+  try {
+    const x = new URL(u);
+    return x.protocol === "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(x.hostname);
+  } catch (_) { return false; }
+}
+
+function stateBody() {
+  const b = {
+    onboarded: S.onboarded, mode: S.mode, language: S.language, linked: S.linked, dashboard_url: S.dashboard_url,
+    device_id: S.device_id, device_name: S.device_name, policy: S.policy, now_allowed: S.now_allowed, next_change: S.next_change,
+  };
+  if (!S.omitShutdownAt) b.shutdown_at = S.shutdown_at;
+  return b;
+}
+
+async function apiRoute(req, res, p) {
+  const body = ["POST", "PUT"].includes(req.method) ? await readBody(req) : {};
+  if (body === null) return send(res, 400, { error: "bad_request" });
+  S.log.push({ method: req.method, path: p, body });
+  const key = req.method + " " + p;
+  switch (key) {
+    case "GET /v1/state":
+      return send(res, 200, stateBody());
+    case "POST /v1/onboarding": {
+      if (S.onboarded) return send(res, 409, { error: "already_onboarded" });
+      const { mode, language, device_name, guardian_pin } = body;
+      if (!["home", "school"].includes(mode) || !["en", "hi"].includes(language) ||
+          typeof device_name !== "string" || !device_name.trim() || [...device_name].length > 64 ||
+          !/^\d{4,6}$/.test(guardian_pin || "")) return send(res, 400, { error: "bad_request" });
+      Object.assign(S, { onboarded: true, mode, language, device_name, pin: guardian_pin });
+      return send(res, 200, stateBody());
+    }
+    case "POST /v1/pin/check":
+      if (!checkPin(res, body.guardian_pin)) return;
+      return send(res, 204);
+    case "POST /v1/link/start": {
+      if (!checkPin(res, body.guardian_pin)) return;
+      if (!validUrl(body.dashboard_url)) return send(res, 400, { error: "bad_request" });
+      if (/unreachable/.test(body.dashboard_url)) return send(res, 502, { error: "dashboard_unreachable" });
+      const token = crypto.randomBytes(32).toString("base64url");
+      S.link = { url: body.dashboard_url, token, state: "waiting", expires: Date.now() + S.linkTtlSec * 1000, hint: String(crypto.randomInt(1000, 10000)) };
+      return send(res, 200, { qr_payload: `${body.dashboard_url}/link?c=${token}`, pairing_hint: S.link.hint, expires_at: new Date(S.link.expires).toISOString() });
+    }
+    case "GET /v1/link/status": {
+      if (!S.link) return send(res, 200, { state: S.linked ? "linked" : "error" });
+      if (S.link.state === "waiting" && Date.now() > S.link.expires) S.link.state = "expired";
+      return send(res, 200, { state: S.link.state });
+    }
+    case "POST /v1/link/code": {
+      if (!checkPin(res, body.guardian_pin)) return;
+      if (!validUrl(body.dashboard_url)) return send(res, 400, { error: "bad_request" });
+      if (/unreachable/.test(body.dashboard_url)) return send(res, 502, { error: "dashboard_unreachable" });
+      const code = String(body.pairing_code || "").toUpperCase().replace(/[\s-]/g, "");
+      if (code !== S.validCode) return send(res, 404, { error: "code_invalid" });
+      Object.assign(S, { linked: true, dashboard_url: body.dashboard_url });
+      return send(res, 200, { state: "linked" });
+    }
+    case "POST /v1/unlink":
+      if (!checkPin(res, body.guardian_pin)) return;
+      if (!S.linked) return send(res, 409, { error: "not_linked" });
+      Object.assign(S, { linked: false, link: null });
+      return send(res, 200, stateBody());
+    case "PUT /v1/policy": {
+      if (!checkPin(res, body.guardian_pin)) return;
+      if (S.linked) return send(res, 409, { error: "linked" });
+      const pol = body.policy;
+      if (!pol || typeof pol !== "object" || !Array.isArray(pol.run_hours) || !Array.isArray(pol.allowed_apps) || !Array.isArray(pol.blocked_sites))
+        return send(res, 400, { error: "bad_request" });
+      S.policy = { ...DEFAULT_POLICY(), ...pol };
+      return send(res, 200, stateBody());
+    }
+    case "POST /v1/extend": {
+      if (!checkPin(res, body.guardian_pin)) return;
+      const m = Number(body.minutes);
+      if (!Number.isInteger(m) || m < 5 || m > 120) return send(res, 400, { error: "bad_request" });
+      Object.assign(S, { now_allowed: true, shutdown_at: null, next_change: new Date(Date.now() + m * 60000).toISOString() });
+      return send(res, 200, stateBody());
+    }
+    default:
+      return send(res, 404, { error: "not_found" });
+  }
+}
+
+async function mockRoute(req, res, p) {
+  if (p === "/__mock/reset" && req.method === "POST") { reset((await readBody(req)) || {}); return send(res, 200, { ok: true }); }
+  if (p === "/__mock/approve" && req.method === "POST") {
+    if (S.link) { S.link.state = "linked"; Object.assign(S, { linked: true, dashboard_url: S.link.url }); }
+    return send(res, 200, { ok: true });
+  }
+  if (p === "/__mock/fail-link" && req.method === "POST") { if (S.link) S.link.state = "error"; return send(res, 200, { ok: true }); }
+  if (p === "/__mock/state") return send(res, 200, { ...S, log: undefined });
+  if (p === "/__mock/log") return send(res, 200, S.log);
+  return send(res, 404, { error: "not_found" });
+}
+
+const HOME_STUB = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Khoj home</title></head><body><main><h1>Khoj home (test stub)</h1></main></body></html>`;
+
+function staticRoute(req, res, p) {
+  if (p === "/") { res.writeHead(200, { "Content-Type": MIME[".html"] }); return res.end(HOME_STUB); }
+  if (p === "/blocked") p = "/blocked/";
+  if (p.endsWith("/")) p += "index.html";
+  const file = path.normalize(path.join(WWW, p));
+  if (!file.startsWith(WWW + path.sep)) { res.writeHead(403); return res.end(); }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404, { "Content-Type": "text/plain" }); return res.end("not found"); }
+    res.writeHead(200, { "Content-Type": MIME[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-store" });
+    res.end(data);
+  });
+}
+
+http.createServer((req, res) => {
+  const u = new URL(req.url, "http://127.0.0.1");
+  const p = decodeURIComponent(u.pathname);
+  if (p.startsWith("/api/policyd/")) return apiRoute(req, res, p.slice("/api/policyd".length));
+  if (p.startsWith("/__mock/")) return mockRoute(req, res, p);
+  return staticRoute(req, res, p);
+}).listen(PORT, "127.0.0.1", () => console.log(`mock policyd + static on http://127.0.0.1:${PORT}`));

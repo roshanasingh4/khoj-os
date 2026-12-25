@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Khoj OS</title>
+<link rel="stylesheet" href="/setup/common/tokens.css">
+<link rel="stylesheet" href="/setup/common/base.css">
+<link rel="stylesheet" href="/setup/setup.css">
+<script type="module" src="/setup/setup.js"></script>
+</head>
+<body>
+<div class="oobe" id="oobe" data-step="language">
+  <header class="oobe-top">
+    <div class="brand" aria-hidden="true"><span class="brand-mark">खोज</span><span class="brand-name">Khoj OS</span></div>
+    <div class="progress" id="progress" hidden>
+      <span class="progress-text" id="progress-text"></span>
+      <span class="progress-track" aria-hidden="true"><span class="progress-fill" id="progress-fill"></span></span>
+    </div>
+    <button type="button" class="btn btn-quiet lang-switch" id="lang-switch" data-i18n="lang.switch" data-i18n-attr="aria-label:lang.switchLabel"></button>
+  </header>
+
+  <main class="oobe-main" id="main">
+
+    <!-- 1. Language -->
+    <form class="step step-hero" data-step="language" novalidate>
+      <div class="hero-mark" aria-hidden="true">खोज</div>
+      <h1 tabindex="-1" class="hero-title"><span lang="en">Choose your language</span><span lang="hi">अपनी भाषा चुनें</span></h1>
+      <div class="lang-choices" role="group" aria-label="Language / भाषा">
+        <button type="button" class="choice lang-choice" data-lang="en" lang="en" data-testid="lang-en">
+          <span class="choice-title lang-name">English</span><span class="choice-sub">Continue in English</span>
+        </button>
+        <button type="button" class="choice lang-choice" data-lang="hi" lang="hi" data-testid="lang-hi">
+          <span class="choice-title lang-name">हिन्दी</span><span class="choice-sub">हिन्दी में आगे बढ़ें</span>
+        </button>
+      </div>
+      <p class="muted"><span lang="en">You can change this later.</span> <span lang="hi">आप इसे बाद में बदल सकते हैं।</span></p>
+    </form>
+
+    <!-- 2. Welcome -->
+    <form class="step" data-step="welcome" hidden novalidate>
+      <h1 tabindex="-1" data-i18n="welcome.title"></h1>
+      <p class="lead" data-i18n="welcome.body"></p>
+      <ul class="points">
+        <li data-i18n="welcome.p1"></li>
+        <li data-i18n="welcome.p2"></li>
+        <li data-i18n="welcome.p3"></li>
+      </ul>
+      <p class="muted" data-i18n="welcome.time"></p>
+      <div class="actions">
+        <button type="button" class="btn" data-back data-i18n="common.back"></button>
+        <button type="submit" class="btn btn-primary" data-i18n="welcome.start"></button>
+      </div>
+    </form>
+
+    <!-- 3. Home or school -->
+    <form class="step" data-step="place" hidden novalidate>
+      <h1 tabindex="-1" id="place-title" data-i18n="place.title"></h1>
+      <div class="choices" role="radiogroup" aria-labelledby="place-title">
+        <label class="choice" data-testid="place-home">
+          <input type="radio" name="mode" value="home">
+          <span class="choice-title" data-i18n="place.home"></span>
+          <span class="choice-sub" data-i18n="place.home.sub"></span>
+        </label>
+        <label class="choice" data-testid="place-school">
+          <input type="radio" name="mode" value="school">
+          <span class="choice-title" data-i18n="place.school"></span>
+          <span class="choice-sub" data-i18n="place.school.sub"></span>
+        </label>
+      </div>
+      <p class="field-error" id="place-err" aria-live="polite"></p>
+      <div class="actions">
+        <button type="button" class="btn" data-back data-i18n="common.back"></button>
+        <button type="submit" class="btn btn-primary" data-i18n="common.continue"></button>
+      </div>
+    </form>
+
+    <!-- 4. Internet -->
+    <form class="step" data-step="wifi" hidden novalidate>
+      <h1 tabindex="-1" data-i18n="wifi.title"></h1>
+      <p class="lead" data-i18n="wifi.body"></p>
+      <p class="muted" data-i18n="wifi.note"></p>
+      <div class="actions">
+        <button type="button" class="btn" data-back data-i18n="common.back"></button>
+        <button type="submit" class="btn btn-primary" data-i18n="common.continue"></button>
+      </div>
+    </form>
+
+    <!-- 5. Name -->
+    <form class="step" data-step="name" hidden novalidate>
+      <h1 tabindex="-1" data-i18n="name.title"></h1>
+      <p class="lead" data-i18n="name.body"></p>
+      <div class="field">
+        <label for="device-name" data-i18n="name.label"></label>
+        <input id="device-name" class="input" type="text" maxlength="80" autocomplete="off" aria-describedby="name-hint name-err" data-testid="device-name">
+        <span class="hint" id="name-hint"></span>
+        <span class="field-error" id="name-err" aria-live="polite"></span>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" data-back data-i18n="common.back"></button>
+        <button type="submit" class="btn btn-primary" data-i18n="common.continue"></button>
+      </div>
+    </form>
+
+    <!-- 6. PIN -->
+    <form class="step" data-step="pin" hidden novalidate>
+      <h1 tabindex="-1" data-i18n="pin.title"></h1>
+      <p class="lead" data-i18n="pin.body"></p>
+      <div class="pin-pair">
+        <div class="field">
+          <label for="pin1" data-i18n="pin.label1"></label>
+          <input id="pin1" class="input input-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" data-testid="pin1">
+        </div>
+        <div class="field">
+          <label for="pin2" data-i18n="pin.label2"></label>
+          <input id="pin2" class="input input-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="pin-err" data-testid="pin2">
+        </div>
+      </div>
+      <p class="field-error" id="pin-err" aria-live="polite"></p>
+      <button type="button" class="btn btn-quiet" id="pin-show" aria-pressed="false"></button>
+      <div class="actions">
+        <button type="button" class="btn" data-back data-i18n="common.back"></button>
+        <button type="submit" class="btn btn-primary" data-i18n="common.continue"></button>
+      </div>
+    </form>
+
+    <!-- 7. Privacy, then POST /v1/onboarding -->
+    <form class="step" data-step="privacy" hidden novalidate>
+      <h1 tabindex="-1" data-i18n="privacy.title"></h1>
+      <p class="lead privacy-lead" data-i18n="privacy.lead"></p>
+      <div class="privacy-cols">
+        <section>
+          <h2 data-i18n="privacy.stays"></h2>
+          <ul class="points"><li data-i18n="privacy.stays1"></li><li data-i18n="privacy.stays2"></li></ul>
+        </section>
+        <section>
+          <h2 data-i18n="privacy.sent"></h2>
+          <ul class="points"><li data-i18n="privacy.sent1"></li></ul>
+        </section>
+      </div>
+      <p class="muted" data-i18n="privacy.nocloud"></p>
+      <div class="msg msg-error" role="alert" id="privacy-err"></div>
+      <div class="actions">
+        <button type="button" class="btn" data-back data-i18n="common.back"></button>
+        <button type="submit" class="btn btn-primary" id="privacy-go" data-i18n="privacy.agree"></button>
+      </div>
+    </form>
+
+    <!-- 8. Link -->
+    <form class="step" data-step="link" hidden novalidate>
+      <h1 tabindex="-1" id="link-title"></h1>
+      <p class="lead" data-i18n="link.lead"></p>
+      <div id="link-widget" class="link-widget"></div>
+      <div class="actions">
+        <p class="muted small skip-note" data-i18n="link.skipNote"></p>
+        <button type="submit" class="btn" id="link-skip" data-testid="link-skip" data-i18n="link.skip"></button>
+      </div>
+    </form>
+
+    <!-- 9. Ready -->
+    <form class="step" data-step="ready" hidden novalidate>
+      <div class="ready-mark" aria-hidden="true"></div>
+      <h1 tabindex="-1" data-i18n="ready.title"></h1>
+      <p class="lead" id="ready-lead"></p>
+      <dl class="rules" id="ready-rules" data-testid="ready-rules"></dl>
+      <div class="actions">
+        <span></span>
+        <button type="submit" class="btn btn-primary" data-testid="start" data-i18n="ready.start"></button>
+      </div>
+    </form>
+
+    <!-- Already set up -->
+    <form class="step" data-step="done" hidden novalidate>
+      <h1 tabindex="-1" data-i18n="ready.already.title"></h1>
+      <p class="lead" data-i18n="ready.already.body"></p>
+      <div class="actions">
+        <button type="button" class="btn" id="open-guardian" data-i18n="ready.guardian"></button>
+        <button type="submit" class="btn btn-primary" data-i18n="common.home"></button>
+      </div>
+    </form>
+
+  </main>
+  <p class="sr-only" aria-live="polite" id="announce"></p>
+</div>
+</body>
+</html>

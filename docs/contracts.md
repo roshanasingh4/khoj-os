@@ -72,8 +72,20 @@ stays same-origin.
   on the device. It uses the browser's existing pairing protocol (`docs/dashboard-protocol.md` in khoj-browser).
 - `POST /v1/unlink` with `{ "guardian_pin" }` unlinks the device.
 - `PUT /v1/policy` with `{ "guardian_pin", "policy" }` sets the policy locally. This is only allowed when the device is not linked.
-- Every write except onboarding needs `{ "guardian_pin" }`, or must come from the admin socket.
-- Errors are `{ "error": "<code>" }` with a matching HTTP status.
+- `POST /v1/pin/check` with `{ "guardian_pin" }` returns `204` if the PIN is right. The guardian screen uses it to unlock, and
+  it counts towards the same wrong-PIN limit as every other write.
+- `POST /v1/extend` with `{ "guardian_pin", "minutes" }` (5 to 120; the time-over screen sends 30) allows the computer for that
+  many more minutes today, cancels a pending shutdown and returns the new `/v1/state` body.
+- `GET /v1/state` also returns `"shutdown_at": RFC3339|null`: when the computer will power off during the 5-minute grace
+  period, otherwise `null`. The time-over screen counts down to it.
+- Every write except onboarding needs `{ "guardian_pin" }`, or must come from the admin socket. That includes
+  `/v1/link/start` and `/v1/link/code`.
+- Errors are `{ "error": "<code>" }` with a matching HTTP status. The UI relies on these codes:
+  - `403 pin_wrong`, optionally with `"attempts_left": int`;
+  - `429 rate_limited` with `"retry_after": seconds` (and a `Retry-After` header) after too many wrong PINs;
+  - `404 code_invalid` for an unknown, used or expired pairing code;
+  - `502 dashboard_unreachable` when the dashboard cannot be reached;
+  - `409 already_onboarded`, `409 linked` (for `PUT /v1/policy` on a linked device), `409 not_linked`, `400 bad_request`.
 
 ### Policy (device policy, set on the dashboard or locally behind the PIN)
 

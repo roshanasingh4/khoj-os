@@ -1,0 +1,130 @@
+const { test, expect } = require("@playwright/test");
+const { PIN, reset, mockState, mockLog, calm, shot, expectStep, submitStep, walkToLink, decodeQr, step } = require("./helpers");
+
+test.beforeEach(async ({ page, request }) => { await reset(request); await calm(page); });
+
+test("full onboarding in English, linked by QR code", async ({ page, request }, testInfo) => {
+  await walkToLink(page, { lang: "en", testInfo });
+
+  const log = await mockLog(request);
+  const onb = log.find((e) => e.path === "/v1/onboarding");
+  expect(onb.body).toEqual({ mode: "home", language: "en", device_name: "Aarav's computer", guardian_pin: PIN });
+
+  await expect(page.getByRole("heading", { level: 1, name: "Link with a parent dashboard" })).toBeVisible();
+  await page.getByTestId("dashboard-url").fill("https://dashboard.example.in");
+  await page.getByRole("button", { name: "Show QR code" }).click();
+  await expect(page.getByTestId("qr").locator("svg")).toBeVisible();
+  await expect(page.getByTestId("qr-status")).toHaveText("Waiting for approval on your phone…");
+  await expect(page.getByTestId("qr-expiry")).toContainText("This QR code works for");
+  const st = await mockState(request);
+  await expect(page.getByTestId("pairing-hint")).toHaveText(st.link.hint);
+  await shot(page, testInfo, "setup-en-09-link-qr");
+
+  const start = (await mockLog(request)).find((e) => e.path === "/v1/link/start");
+  expect(start.body).toEqual({ dashboard_url: "https://dashboard.example.in", guardian_pin: PIN });
+  expect(await decodeQr(page)).toBe(`https://dashboard.example.in/link?c=${st.link.token}`);
+
+  await request.post("/__mock/approve");
+  await expect(page.getByText("Linked to dashboard.example.in")).toBeVisible();
+  await expectStep(page, "ready");
+  await expect(page.locator("#ready-lead")).toContainText("is linked to dashboard.example.in");
+  const rules = page.getByTestId("ready-rules");
+  await expect(rules).toContainText("Mon to Fri, 6:00 AM to 9:00 PM");
+  await expect(rules).toContainText("Can't be installed");
+  await expect(rules).toContainText("SafeSearch on");
+  await shot(page, testInfo, "setup-en-10-ready");
+  await submitStep(page, "ready");
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("full onboarding in Hindi, school, linked by pairing code", async ({ page, request }, testInfo) => {
+  await walkToLink(page, { lang: "hi", mode: "school", name: "लैब PC 3", testInfo });
+  await expect(page.getByRole("heading", { level: 1, name: "अपने स्कूल के डैशबोर्ड से जोड़ें" })).toBeVisible();
+  await page.getByTestId("dashboard-url").fill("dashboard.school.example.in");
+  await page.getByRole("tab", { name: "पेयरिंग कोड लिखें" }).click();
+  await page.getByTestId("pairing-code").fill("test2345");
+  await expect(page.getByTestId("pairing-code")).toHaveValue("TEST-2345");
+  await shot(page, testInfo, "setup-hi-09-link-code");
+  await page.getByRole("button", { name: "यह कंप्यूटर जोड़ें" }).click();
+  await expectStep(page, "ready");
+  await expect(page.getByRole("heading", { level: 1, name: "सब तैयार है" })).toBeVisible();
+  await expect(page.getByTestId("ready-rules")).toContainText("सोम से शुक्र");
+  await shot(page, testInfo, "setup-hi-10-ready");
+
+  const log = await mockLog(request);
+  expect(log.find((e) => e.path === "/v1/onboarding").body).toEqual({ mode: "school", language: "hi", device_name: "लैब PC 3", guardian_pin: PIN });
+  expect(log.find((e) => e.path === "/v1/link/code").body).toEqual({ dashboard_url: "https://dashboard.school.example.in", pairing_code: "TEST-2345", guardian_pin: PIN });
+});
+
+test("skip linking shows the local rules", async ({ page }, testInfo) => {
+  await walkToLink(page);
+  await page.getByTestId("link-skip").click();
+  await expectStep(page, "ready");
+  await expect(page.locator("#ready-lead")).toContainText("A guardian can change them with the PIN");
+  await shot(page, testInfo, "setup-en-10-ready-local");
+});
+
+test("language can be switched mid-flow and every string changes", async ({ page }) => {
+  await page.goto("/setup/");
+  await page.getByTestId("lang-en").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Welcome to Khoj OS" })).toBeVisible();
+  await page.locator("#lang-switch").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Khoj OS में आपका स्वागत है" })).toBeVisible();
+  await expect(page.locator("#progress-text")).toHaveText("चरण 2 / 9");
+});
+
+test("setup validates name and PIN with clear messages", async ({ page }, testInfo) => {
+  await page.goto("/setup/");
+  await page.getByTestId("lang-en").click();
+  await submitStep(page, "welcome");
+  await submitStep(page, "place");
+  await expect(page.locator("#place-err")).toHaveText("Choose home or school to continue.");
+  await page.getByTestId("place-home").click();
+  await submitStep(page, "place");
+  await submitStep(page, "wifi");
+  await submitStep(page, "name");
+  await expect(page.locator("#name-err")).toHaveText("Please type a name.");
+  await page.getByTestId("device-name").fill("Aarav's computer");
+  await submitStep(page, "name");
+  await page.getByTestId("pin1").fill("1234");
+  await page.getByTestId("pin2").fill("1234");
+  await submitStep(page, "pin");
+  await expect(page.locator("#pin-err")).toHaveText("This PIN is easy to guess. Try different numbers.");
+  await page.getByTestId("pin1").fill("12");
+  await submitStep(page, "pin");
+  await expect(page.locator("#pin-err")).toHaveText("Use 4 to 6 numbers only.");
+  await page.getByTestId("pin1").fill("2580");
+  await page.getByTestId("pin2").fill("2581");
+  await submitStep(page, "pin");
+  await expect(page.locator("#pin-err")).toHaveText("The two PINs are different. Type them again.");
+  await expect(page.getByTestId("pin2")).toBeFocused();
+  await shot(page, testInfo, "setup-en-06-pin-error");
+});
+
+test("onboarding error is shown and can be retried", async ({ page, request }, testInfo) => {
+  await page.route("**/api/policyd/v1/onboarding", (route) => route.abort(), { times: 1 });
+  await page.goto("/setup/");
+  await page.getByTestId("lang-en").click();
+  await submitStep(page, "welcome");
+  await page.getByTestId("place-home").click();
+  await submitStep(page, "place");
+  await submitStep(page, "wifi");
+  await page.getByTestId("device-name").fill("Aarav's computer");
+  await submitStep(page, "name");
+  await page.getByTestId("pin1").fill(PIN);
+  await page.getByTestId("pin2").fill(PIN);
+  await submitStep(page, "pin");
+  await submitStep(page, "privacy");
+  await expect(page.locator("#privacy-err")).toContainText("couldn't reach its settings service");
+  await shot(page, testInfo, "setup-en-07-privacy-error");
+  await submitStep(page, "privacy");
+  await expectStep(page, "link");
+  expect((await mockState(request)).onboarded).toBe(true);
+});
+
+test("an onboarded device shows the already-set-up screen", async ({ page, request }, testInfo) => {
+  await reset(request, { onboarded: true, pin: PIN, device_name: "Lab PC 3" });
+  await page.goto("/setup/");
+  await expectStep(page, "done");
+  await shot(page, testInfo, "setup-en-11-already");
+});

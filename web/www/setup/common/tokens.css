@@ -1,0 +1,44 @@
+/*
+  Khoj OS screen tokens for setup, guardian and the time-over screen.
+  Placeholder values only: these names will be mapped onto
+  web/www/shared/khoj-os.css once the shared design system lands.
+  Components below read only these variables.
+*/
+:root {
+  --k-bg: #f4f6fa;
+  --k-surface: #ffffff;
+  --k-ink: #18213f;
+  --k-ink-2: #4a5470;
+  --k-line: #8791ad;
+  --k-line-soft: #dde2ee;
+  --k-accent: #2747c7;
+  --k-accent-ink: #ffffff;
+  --k-accent-soft: #e6ebfb;
+  --k-ok: #17703f;
+  --k-ok-soft: #e3f3e9;
+  --k-danger: #b3261e;
+  --k-danger-soft: #fbe9e7;
+  --k-focus: #f2b300;
+  --k-night: #1c2547;
+  --k-night-ink: #f4f6fa;
+
+  --k-font: "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  --k-font-display: "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  --k-text: 1.1875rem;   /* 19px */
+  --k-text-sm: 1rem;
+  --k-text-lg: 1.5rem;
+  --k-text-xl: 2.25rem;
+  --k-text-2xl: 3rem;
+  --k-leading: 1.55;
+  --k-leading-hi: 1.7;
+
+  --k-radius: 12px;
+  --k-radius-lg: 20px;
+  --k-target: 56px;
+  --k-gap: 16px;
+  --k-pad: 40px;
+  --k-dur: 220ms;
+}
+@media (max-height: 680px) {
+  :root { --k-text-xl: 1.875rem; --k-text-2xl: 2.25rem; --k-pad: 24px; --k-gap: 12px; --k-target: 52px; }
+}
