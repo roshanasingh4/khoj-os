@@ -160,7 +160,13 @@ func (s *Server) mirrorHub(ctx context.Context, hub, collectionID, app string) (
 		return "", err
 	}
 	appRef := "app/" + app + "/" + flatpakArch() + "/stable"
-	if _, err := ostree("pull", "--mirror", "hub", appRef); err != nil {
+	// A create-usb repository lists its refs only by collection, so plain "ostree pull hub <ref>" can't find them;
+	// find-remotes resolves (collection, ref) through the configured remote and pulls it.
+	pull := func(ref string) error {
+		_, err := ostree("find-remotes", "--finders=config", "--pull", "--mirror", collectionID, ref)
+		return err
+	}
+	if err := pull(appRef); err != nil {
 		return "", err
 	}
 	meta, err := ostree("cat", appRef, "/metadata")
@@ -171,7 +177,7 @@ func (s *Server) mirrorHub(ctx context.Context, hub, collectionID, app string) (
 	if rt == "" {
 		return "", errors.New("the app's metadata names no runtime")
 	}
-	if _, err := ostree("pull", "--mirror", "hub", "runtime/"+rt); err != nil {
+	if err := pull("runtime/" + rt); err != nil {
 		return "", err
 	}
 	return repo, nil

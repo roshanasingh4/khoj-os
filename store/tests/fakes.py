@@ -123,6 +123,14 @@ class Requests(Base):
                         save_requests(rs)
                         return self.send(200, r)
                 return self.send(404, {"error": "not_found"})
+            if self.path.startswith("/v1/requests/") and self.path.endswith("/applied"):
+                rid = self.path.split("/")[3]
+                for r in rs:
+                    if r["id"] == rid:
+                        r["applied"] = b.get("result")
+                        save_requests(rs)
+                        return self.send(200, r)
+                return self.send(404, {"error": "not_found"})
             if self.path == "/test/answer":
                 for r in rs:
                     if r["app"] == b.get("app") and r["state"] == "pending":
