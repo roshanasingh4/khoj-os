@@ -1,21 +1,38 @@
 #!/bin/sh
-# Boot the image in QEMU (CI only), wait for the kiosk, save serial log + screenshots. Fails if the kiosk never starts.
+# Boot the image in QEMU (CI only), wait for the kiosk, save serial log + screenshots.
+# Passes only if the serial console shows: the kiosk started, `ostree admin status` worked and the browser is running.
 set -u
 IMG=$1; MODE=$2; OUT=test-out/$MODE; mkdir -p "$OUT"
-cp "$IMG" "$OUT/disk.img"   # a throwaway copy, so the two boot modes don't share state
-FW=""; [ "$MODE" = uefi ] && FW="-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd"
-qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 4096 $FW \
+cp --sparse=always "$IMG" "$OUT/disk.img"   # a throwaway copy, so the two boot modes don't share state
+FW=""
+if [ "$MODE" = uefi ]; then
+  cp /usr/share/OVMF/OVMF_VARS_4M.fd "$OUT/vars.fd"
+  FW="-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=$OUT/vars.fd"
+fi
+qemu-system-x86_64 -machine q35 -enable-kvm -cpu host -smp 2 -m 4096 $FW \
   -drive file="$OUT/disk.img",format=raw,if=virtio -device virtio-vga -display none \
   -serial file:"$OUT/serial.log" -qmp unix:"$OUT/qmp.sock",server,nowait -nic user,model=virtio-net-pci &
 QPID=$!
-shot() { printf '{"execute":"qmp_capabilities"}\n{"execute":"screendump","arguments":{"filename":"%s"}}\n' "$PWD/$OUT/$1.ppm" | socat - UNIX-CONNECT:"$OUT/qmp.sock" >/dev/null 2>&1; sleep 1; convert "$OUT/$1.ppm" "$OUT/$1.png" 2>/dev/null && rm -f "$OUT/$1.ppm"; }
-ok=1
-for i in $(seq 1 36); do
-  sleep 5
-  if grep -q "khoj-os: kiosk starting" "$OUT/serial.log" 2>/dev/null; then ok=0; break; fi
+shot() {
+  printf '{"execute":"qmp_capabilities"}\n{"execute":"screendump","arguments":{"filename":"%s"}}\n' "$PWD/$OUT/$1.ppm" \
+    | socat - UNIX-CONNECT:"$OUT/qmp.sock" >/dev/null 2>&1
+  sleep 1; convert "$OUT/$1.ppm" "$OUT/$1.png" 2>/dev/null && rm -f "$OUT/$1.ppm"
+}
+has() { grep -qa "$1" "$OUT/serial.log" 2>/dev/null; }
+n=0
+while [ $n -lt 80 ]; do   # up to 400 s
+  sleep 5; n=$((n+1))
+  [ $n = 6 ] && shot early
+  if has "khoj-os: browser running" || has "khoj-os: browser NOT running"; then break; fi
+  kill -0 $QPID 2>/dev/null || break
 done
-sleep 25; shot screen-1; sleep 20; shot screen-2
+sleep 10; shot screen-1; sleep 20; shot screen-2
 kill $QPID 2>/dev/null; wait $QPID 2>/dev/null
-rm -f "$OUT/disk.img"
-tail -60 "$OUT/serial.log"
-[ $ok = 0 ] && echo "BOOT TEST $MODE: kiosk started" || { echo "BOOT TEST $MODE: kiosk did not start"; exit 1; }
+rm -f "$OUT/disk.img" "$OUT/vars.fd"
+echo "----- serial log ($MODE), last 150 lines"
+tail -150 "$OUT/serial.log" | tr -d '\r' | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g'
+fail=0
+for want in "khoj-os: kiosk starting" "khoj-os: ostree-status ok" "khoj-os: browser running"; do
+  if has "$want"; then echo "OK   $want"; else echo "MISS $want"; fail=1; fi
+done
+[ $fail = 0 ] && echo "BOOT TEST $MODE: passed" || { echo "BOOT TEST $MODE: failed"; exit 1; }

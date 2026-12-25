@@ -1,0 +1,17 @@
+# Prints a short boot report to the serial console (ttyS0): OSTree deployment status and whether the browser runs.
+# The CI boot test reads these lines. Nothing leaves the computer.
+[Unit]
+Description=Khoj OS boot report on the serial console
+After=khoj-kiosk.service ostree-remount.service
+ConditionPathExists=/dev/ttyS0
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/khoj-os/boot-report
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/ttyS0
+
+[Install]
+WantedBy=graphical.target

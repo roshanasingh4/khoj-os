@@ -1,19 +1,37 @@
 #!/bin/sh
 # Install GRUB for UEFI and BIOS from the deployed tree, and write grub.cfg from OSTree's boot entries.
-# Runs on the build host after ostree-deploy. $IMAGEMNTDIR = mounted root partition, $IMAGE = the disk.
+# Runs on the build host after ostree-deploy. $IMAGEMNTDIR = mounted root partition (with the ESP at boot/efi),
+# $IMAGE = the disk device.
 set -eux
 M="$IMAGEMNTDIR"
 DEP=$(ls -d "$M"/ostree/deploy/khoj/deploy/*.0 | head -1)
+cat "$DEP/etc/fstab"
+ls -la "$M/boot" "$M"/boot/loader/entries
+cat "$M"/boot/loader/entries/*.conf
 for d in dev proc sys; do mount --bind /$d "$DEP/$d"; done
 mount --bind "$M/boot" "$DEP/boot"
-mkdir -p "$DEP/boot/efi"; mountpoint -q "$DEP/boot/efi" || mount --bind "$M/boot/efi" "$DEP/boot/efi" || true
-chroot "$DEP" grub-install --target=x86_64-efi --efi-directory=/boot/efi --boot-directory=/boot --removable --no-nvram
+cleanup() {
+  umount "$DEP/boot/efi" 2>/dev/null || true
+  umount "$DEP/boot" 2>/dev/null || true
+  for d in sys proc dev; do umount "$DEP/$d" 2>/dev/null || true; done
+}
+trap cleanup EXIT
+mkdir -p "$DEP/boot/efi"
+mountpoint -q "$DEP/boot/efi" || mount --bind "$M/boot/efi" "$DEP/boot/efi"
+chroot "$DEP" grub-install --target=x86_64-efi --efi-directory=/boot/efi --boot-directory=/boot \
+  --removable --no-nvram --no-uefi-secure-boot
 chroot "$DEP" grub-install --target=i386-pc --boot-directory=/boot "$IMAGE"
-# grub.cfg from the Boot Loader Spec entries OSTree wrote (paths are relative to /boot on the root partition).
+# grub.cfg from the Boot Loader Spec entries OSTree wrote (paths in them are relative to /boot on the root partition).
 CFG="$M/boot/grub/grub.cfg"
 {
-  echo 'set timeout=2'
+  echo 'insmod part_gpt'
+  echo 'insmod ext2'
+  echo 'insmod all_video'
   echo 'search --no-floppy --label khoj-root --set root'
+  echo 'set timeout=2'
+  echo 'serial --unit=0 --speed=115200'
+  echo 'terminal_input console serial'
+  echo 'terminal_output console serial'
   for e in $(ls -r "$M"/boot/loader/entries/*.conf); do
     title=$(sed -n 's/^title //p' "$e"); linux=$(sed -n 's/^linux //p' "$e")
     initrd=$(sed -n 's/^initrd //p' "$e"); opts=$(sed -n 's/^options //p' "$e")
@@ -24,5 +42,4 @@ CFG="$M/boot/grub/grub.cfg"
   done
 } > "$CFG"
 cat "$CFG"
-umount "$DEP/boot/efi" 2>/dev/null || true
-umount "$DEP/boot"; for d in sys proc dev; do umount "$DEP/$d"; done
+ls -R "$M/boot/efi" | head -20
