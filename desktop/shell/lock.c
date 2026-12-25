@@ -11,6 +11,7 @@
 
 static GtkWindow *win;
 static GtkWidget *pic, *time_l, *date_l, *name_l, *cls_l, *msg_t, *msg_b, *unlock_btn, *unlock_l, *pin_box, *pin;
+static GtkWidget *avatar_l, *open_l, *power_l;
 static GtkWidget *err_l, *pill, *pill_ring, *pill_l, *guard_btn, *guard_l, *lang_l, *bat_box, *bat_l, *net_icon;
 static gboolean active, time_over, guardian_mode;
 static char *teacher_msg;        /* the class teacher's lock (classroom.c), NULL when none */
@@ -53,7 +54,28 @@ void lock_update(void) {
   g_date_time_unref(now);
   const PolicyState *ps = policy();
   gtk_label_set_text(GTK_LABEL(name_l), tr("student"));
-  gtk_label_set_text(GTK_LABEL(cls_l), ps->device_name && *ps->device_name ? ps->device_name : tr("khoj_os"));
+  g_autofree char *initial = first_grapheme(tr("student"));
+  gtk_label_set_text(GTK_LABEL(avatar_l), initial);
+  gtk_widget_set_visible(cls_l, FALSE);   /* the computer's name is not the student's subtitle */
+  /* Time over: when the computer opens again (policyd's next_change). */
+  g_autofree char *again = NULL;
+  if (time_over && ps->next_change) {
+    GDateTime *at = g_date_time_to_local(ps->next_change), *now2 = g_date_time_new_now_local();
+    g_autofree char *clock = fmt_clock(at);
+    int days = g_date_time_get_day_of_year(at) - g_date_time_get_day_of_year(now2) +
+               (g_date_time_get_year(at) - g_date_time_get_year(now2)) * 365;
+    if (days <= 0) again = trf("open_again_today", clock, NULL);
+    else if (days == 1) again = trf("open_again_tomorrow", clock, NULL);
+    else {
+      g_autofree char *day = fmt_date_long(at);
+      again = trf("open_again_on", day, clock, NULL);
+    }
+    g_date_time_unref(at);
+    g_date_time_unref(now2);
+  }
+  gtk_widget_set_visible(open_l, again != NULL && !teacher_msg);
+  if (again) gtk_label_set_text(GTK_LABEL(open_l), again);
+  gtk_label_set_text(GTK_LABEL(power_l), tr("poweroff"));
   gtk_label_set_text(GTK_LABEL(msg_t), tr("time_over_title"));
   if (teacher_msg) {
     gtk_label_set_text(GTK_LABEL(msg_t), tr("teacher_lock"));
@@ -75,7 +97,12 @@ void lock_update(void) {
   gtk_widget_set_visible(pill, limit);
   if (limit) {
     g_autofree char *m = fmt_minutes(ps->time_left);
-    g_autofree char *mk = g_markup_printf_escaped("%s <b>%s</b>", tr("lock_time_left"), m);
+    GDateTime *now3 = g_date_time_new_now_local(), *end = g_date_time_add_minutes(now3, ps->time_left);
+    g_autofree char *at = fmt_clock(end);
+    g_date_time_unref(now3);
+    g_date_time_unref(end);
+    g_autofree char *line = trf("lock_locks_at", at, NULL);
+    g_autofree char *mk = g_markup_printf_escaped("%s <span alpha=\"70%%\">(%s)</span>", line, m);
     gtk_label_set_markup(GTK_LABEL(pill_l), mk);
     k_ring_set(K_RING(pill_ring), policy_time_fraction());
   }
@@ -242,12 +269,14 @@ static GtkWidget *label(const char *css) {
   return l;
 }
 
-static GtkWidget *avatar(const char *letter) {
+static GtkWidget *avatar(const char *letter, GtkWidget **label) {
   GtkWidget *a = gtk_center_box_new();
   gtk_widget_add_css_class(a, "avatar");
   gtk_widget_set_halign(a, GTK_ALIGN_CENTER);
   gtk_widget_set_valign(a, GTK_ALIGN_CENTER);
-  gtk_center_box_set_center_widget(GTK_CENTER_BOX(a), gtk_label_new(letter));
+  GtkWidget *l = gtk_label_new(letter);
+  gtk_center_box_set_center_widget(GTK_CENTER_BOX(a), l);
+  if (label) *label = l;
   return a;
 }
 
@@ -280,7 +309,7 @@ void lock_init(void) {
   gtk_widget_set_valign(user, GTK_ALIGN_END);
   gtk_widget_set_halign(user, GTK_ALIGN_CENTER);
   gtk_widget_set_margin_bottom(user, 74);
-  gtk_box_append(GTK_BOX(user), avatar("S"));
+  gtk_box_append(GTK_BOX(user), avatar("S", &avatar_l));
   name_l = label("lock-name");
   cls_l = label("lock-cls");
   gtk_box_append(GTK_BOX(user), name_l);
@@ -292,21 +321,22 @@ void lock_init(void) {
   gtk_label_set_max_width_chars(GTK_LABEL(msg_b), 44);
   gtk_box_append(GTK_BOX(user), msg_t);
   gtk_box_append(GTK_BOX(user), msg_b);
+  open_l = label("lock-msg");
+  gtk_label_set_wrap(GTK_LABEL(open_l), TRUE);
+  gtk_label_set_justify(GTK_LABEL(open_l), GTK_JUSTIFY_CENTER);
+  gtk_label_set_max_width_chars(GTK_LABEL(open_l), 44);
+  gtk_widget_set_visible(open_l, FALSE);
+  gtk_box_append(GTK_BOX(user), open_l);
 
-  /* the student's unlock, styled like the PIN field */
+  /* the student's way back in: a filled 48 px button that says what it does, not a field */
   unlock_btn = gtk_button_new();
-  gtk_widget_add_css_class(unlock_btn, "pin");
+  gtk_widget_add_css_class(unlock_btn, "lock-go");
   gtk_widget_set_halign(unlock_btn, GTK_ALIGN_CENTER);
   GtkWidget *ur = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
-  gtk_box_append(GTK_BOX(ur), k_icon_new("unlock", 16));
+  gtk_widget_set_halign(ur, GTK_ALIGN_CENTER);
+  gtk_box_append(GTK_BOX(ur), k_icon_new("unlock", 18));
   unlock_l = gtk_label_new(NULL);
-  gtk_widget_set_hexpand(unlock_l, TRUE);
-  gtk_label_set_xalign(GTK_LABEL(unlock_l), 0);
   gtk_box_append(GTK_BOX(ur), unlock_l);
-  GtkWidget *go1 = gtk_center_box_new();
-  gtk_widget_add_css_class(go1, "pin-go");
-  gtk_center_box_set_center_widget(GTK_CENTER_BOX(go1), k_icon_new("send", 15));
-  gtk_box_append(GTK_BOX(ur), go1);
   gtk_button_set_child(GTK_BUTTON(unlock_btn), ur);
   g_signal_connect(unlock_btn, "clicked", G_CALLBACK(on_unlock), NULL);
   gtk_box_append(GTK_BOX(user), unlock_btn);
@@ -350,7 +380,7 @@ void lock_init(void) {
   gtk_widget_set_margin_bottom(other, 20);
   guard_btn = gtk_button_new();
   GtkWidget *gr = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-  gtk_box_append(GTK_BOX(gr), avatar("G"));
+  gtk_box_append(GTK_BOX(gr), avatar("G", NULL));
   guard_l = gtk_label_new(NULL);
   gtk_box_append(GTK_BOX(gr), guard_l);
   gtk_button_set_child(GTK_BUTTON(guard_btn), gr);
@@ -383,7 +413,11 @@ void lock_init(void) {
   gtk_widget_set_can_target(bat_box, FALSE);
   gtk_box_append(GTK_BOX(tray), bat_box);
   GtkWidget *pb = gtk_button_new();
-  gtk_button_set_child(GTK_BUTTON(pb), k_icon_new("power", 18));
+  GtkWidget *pr = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+  gtk_box_append(GTK_BOX(pr), k_icon_new("power", 18));
+  power_l = gtk_label_new(NULL);
+  gtk_box_append(GTK_BOX(pr), power_l);
+  gtk_button_set_child(GTK_BUTTON(pb), pr);
   g_signal_connect(pb, "clicked", G_CALLBACK(on_power), NULL);
   gtk_box_append(GTK_BOX(tray), pb);
   gtk_overlay_add_overlay(GTK_OVERLAY(ov), tray);

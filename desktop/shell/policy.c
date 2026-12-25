@@ -37,6 +37,9 @@ static void got_state(int status, const char *body, gpointer d) {
   st.used_today = (int)json_object_get_int_member_with_default(o, "used_minutes_today", 0);
   g_free(st.device_name);
   st.device_name = g_strdup(json_object_get_string_member_with_default(o, "device_name", ""));
+  g_clear_pointer(&st.next_change, g_date_time_unref);
+  if (json_object_has_member(o, "next_change") && !json_object_get_null_member(o, "next_change"))
+    st.next_change = g_date_time_new_from_iso8601(json_object_get_string_member(o, "next_change"), NULL);
   g_clear_pointer(&st.shutdown_at, g_date_time_unref);
   if (json_object_has_member(o, "shutdown_at") && !json_object_get_null_member(o, "shutdown_at"))
     st.shutdown_at = g_date_time_new_from_iso8601(json_object_get_string_member(o, "shutdown_at"), NULL);

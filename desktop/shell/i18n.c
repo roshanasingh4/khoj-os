@@ -132,6 +132,20 @@ char *trn(const char *key, int n) {
   return khoj_i18n_format(m, args);
 }
 
+/* The first user-perceived letter: a base character with its vowel signs, virama, nukta and joiners ("वि", not
+ * "व"; "क्ष" keeps the conjunct). For avatars. */
+char *first_grapheme(const char *s) {
+  if (!s || !*s) return g_strdup("");
+  const char *p = g_utf8_next_char(s);
+  while (*p) {
+    gunichar c = g_utf8_get_char(p), prev = g_utf8_get_char(g_utf8_prev_char(p));
+    gboolean virama_join = g_unichar_combining_class(prev) == 9 && g_unichar_isalpha(c);  /* a conjunct */
+    if (!g_unichar_ismark(c) && c != 0x200D && c != 0x200C && !virama_join) break;
+    p = g_utf8_next_char(p);
+  }
+  return g_strndup(s, p - s);
+}
+
 char *fmt_minutes(int m) {
   g_autofree char *a = g_strdup_printf("%d", m < 60 ? m : m / 60);
   if (m < 60) return trf("min", a, NULL);

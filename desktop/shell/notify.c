@@ -156,6 +156,14 @@ static void pop_click(GtkGestureClick *g, int n, double x, double y, gpointer d)
 
 void notify_full(const char *icon, const char *from, const char *title, const char *body, gboolean urgent) {
   g_message("notification: %s: %s%s%s", from, title, body ? " | " : "", body ? body : "");
+  /* The same message again (the same app blocked twice) replaces the earlier one instead of stacking. */
+  for (guint i = 0; i < notes->len; i++) {
+    Note *o = notes->pdata[i];
+    if (!g_strcmp0(o->title, title ? title : "") && !g_strcmp0(o->body, body) && !g_strcmp0(o->from, from)) {
+      g_ptr_array_remove_index(notes, i);
+      break;
+    }
+  }
   Note *n = g_new0(Note, 1);
   n->icon = g_strdup(icon ? icon : "guard");
   n->from = g_strdup(from ? from : tr("khoj_os"));

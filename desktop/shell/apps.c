@@ -240,7 +240,8 @@ static void allowed_answer(int status, const char *body, gpointer d) {
   } else {
     const char *why = "not_listed";
     if (reason && (!strcmp(reason, "exam_mode") || !strcmp(reason, "time_over"))) why = reason;
-    toast("lock", tr("not_allowed"), tr(why));
+    g_autofree char *t = trf("app_not_allowed", app_name(a), NULL);
+    toast("lock", t, tr(why));
   }
   g_object_unref(p);
 }

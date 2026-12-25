@@ -11,7 +11,8 @@
 /* ---- i18n (i18n.c) ---- */
 const char *tr(const char *key);           /* the string for the current language */
 char *trf(const char *key, ...);
-char *trn(const char *key, int n);           /* a count: {0} is n, and may be {0, plural, one {...} other {...}} */           /* tr() with {0}, {1}, ... filled from strings; NULL ends the list */
+char *trn(const char *key, int n);
+char *first_grapheme(const char *s);       /* "वि" from "विद्यार्थी", for avatars */           /* a count: {0} is n, and may be {0, plural, one {...} other {...}} */           /* tr() with {0}, {1}, ... filled from strings; NULL ends the list */
 const char *shell_lang(void);              /* "en", "hi", "mr", "bn", "ta", "te", "gu" or "kn" */
 gboolean shell_lang_indic(void);           /* an Indic script: the stylesheets' -hi sizes (larger type, line height) */
 typedef struct { const char *code, *name; } KLang;   /* name in its own script, as every picker shows it */
@@ -82,6 +83,7 @@ typedef struct {
   char lang[3];
   char *device_name;
   GDateTime *shutdown_at;
+  GDateTime *next_change;  /* when the computer may next be used (or stops being allowed) */
 } PolicyState;
 void policy_init(void);
 const PolicyState *policy(void);

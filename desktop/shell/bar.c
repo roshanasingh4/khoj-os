@@ -14,9 +14,16 @@ static char *signature;
 static void on_launcher(GtkButton *b, gpointer d) { (void)b; (void)d; launcher_toggle(); }
 static void on_tray(GtkButton *b, gpointer d) { (void)b; (void)d; quick_toggle(); }
 static void on_clock(GtkButton *b, gpointer d) { (void)b; (void)d; notify_toggle(); }
+/* The language the button switches to: English from any other language; from English, the computer's own
+ * language (policyd's, set in setup), else Hindi. The full list of eight is in quick settings. */
+static const char *lang_target(void) {
+  if (strcmp(shell_lang(), "en")) return "en";
+  const char *own = policy()->lang;
+  return own[0] && strcmp(own, "en") ? own : "hi";
+}
 static void on_lang(GtkButton *b, gpointer d) {
   (void)b; (void)d;
-  quick_show_lang();   /* the list of the eight languages */
+  shell_set_lang(lang_target());
 }
 
 /* ---- app buttons ---- */
@@ -187,16 +194,9 @@ void bar_update(void) {
     gtk_label_set_text(GTK_LABEL(tl2), tr("left_today"));
     k_ring_set(K_RING(tl_ring), policy_time_fraction());
   }
-  /* The language in its own script, short, over its code: "हि" over "HI", "த" over "TA". */
-  static const char *const abbr[][2] = { { "en", "EN" }, { "hi", "हि" }, { "mr", "म" }, { "bn", "বা" },
-                                         { "ta", "த" }, { "te", "తె" }, { "gu", "ગુ" }, { "kn", "ಕ" } };
-  const char *a1 = "EN";
-  for (guint i = 0; i < G_N_ELEMENTS(abbr); i++)
-    if (!strcmp(abbr[i][0], shell_lang())) a1 = abbr[i][1];
-  g_autofree char *code = g_ascii_strup(shell_lang(), -1);
-  gtk_label_set_text(GTK_LABEL(lang1), a1);
-  gtk_label_set_text(GTK_LABEL(lang2), code);
-  gtk_widget_set_visible(lang2, strcmp(shell_lang(), "en") != 0);
+  /* Only the language it switches to, in that language's own script. */
+  gtk_label_set_text(GTK_LABEL(lang1), lang_display_name(lang_target()));
+  gtk_widget_set_visible(lang2, FALSE);
   int n = notify_count();
   gtk_widget_set_visible(badge, n > 0);
   g_autofree char *ns = g_strdup_printf("%d", n);

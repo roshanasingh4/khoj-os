@@ -129,15 +129,9 @@ static void build(void) {
 static void update_foot(void) {
   const PolicyState *p = policy();
   gtk_label_set_text(GTK_LABEL(who_n), tr("student"));
-  /* A school may name the computer "Class 7 · Lab PC": a list reads with a comma, in English and Hindi alike. */
-  g_autofree char *dev = NULL;
-  if (p->device_name && *p->device_name) {
-    g_auto(GStrv) parts = g_strsplit(p->device_name, " · ", -1);
-    dev = g_strjoinv(", ", parts);
-  }
-  gtk_label_set_text(GTK_LABEL(who_s), dev ? dev : tr("khoj_os"));
-  gtk_widget_set_visible(who_s, TRUE);
-  g_autofree char *initial = g_utf8_substring(tr("student"), 0, 1);
+  /* No subtitle: the computer's name is not the student's (and stays in English); a profile's name would go here. */
+  gtk_widget_set_visible(who_s, FALSE);
+  g_autofree char *initial = first_grapheme(tr("student"));
   gtk_label_set_text(GTK_LABEL(avatar_l), initial);
   gboolean limit = p->known && p->time_left >= 0;
   gtk_widget_set_visible(meter, limit);

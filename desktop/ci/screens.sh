@@ -59,9 +59,9 @@ round() { # light|dark
   cmd notify;         shot "notifications-$t";  cmd close
   cmd power;          shot "power-$t";          cmd close
   cmd lock;           shot "lock-$t" 1.5;       cmd unlock
-  state 's["now_allowed"]=False; s["time_left_minutes"]=0; s["used_minutes_today"]=120'
+  state 's["now_allowed"]=False; s["time_left_minutes"]=0; s["used_minutes_today"]=120; import datetime as D; s["next_change"]=(D.datetime.now().astimezone().replace(hour=7, minute=0, second=0, microsecond=0) + D.timedelta(days=1)).isoformat()'
   shot "time-over-$t" 2.5
-  state 's["now_allowed"]=True; s["time_left_minutes"]=80; s["used_minutes_today"]=40'
+  state 's["now_allowed"]=True; s["time_left_minutes"]=80; s["used_minutes_today"]=40; s["next_change"]=None'
   sleep 2
   alive
 }
