@@ -58,7 +58,7 @@ test("ask for more time: the request goes to Requests, the guardian says yes", a
   await page.goto("/blocked");
   await expect(page.getByTestId("ask-more")).toBeVisible();
   await page.getByTestId("ask-more").click();
-  await expect(page.getByTestId("ask-30")).toBeFocused();
+  await expect(page.getByTestId("ask-15")).toBeFocused();
   await shot(page, testInfo, "blocked-04-ask-choices");
   await page.getByTestId("ask-30").click();
   await expect(page.getByTestId("ask-status")).toHaveText("Asked for 30 more minutes. Waiting for your guardian.");

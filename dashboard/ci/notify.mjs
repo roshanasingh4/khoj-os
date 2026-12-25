@@ -213,9 +213,24 @@ try {
     for (let i = 0; i < 20 && !regs.some((r) => !r.isDeleted); i++) await page.waitForTimeout(200);
     const reg = regs.find((r) => !r.isDeleted && r.scopeURL === base + '/');
     if (!reg) throw new Error('no service worker registration for /');
-    const deliver = (json) => cdp.send('ServiceWorker.deliverPushMessage', { origin: base, registrationId: reg.registrationId, data: json });
     const shown = (tag) => sw.evaluate(async (tag) => (await self.registration.getNotifications({ tag }))
       .map((n) => ({ title: n.title, body: n.body, actions: n.actions.map((a) => a.action), requireInteraction: n.requireInteraction })), tag);
+    // Push to the worker through DevTools (its real 'push' event). Headless
+    // Chromium can drop that without a real push subscription; then call the
+    // worker's push handler itself (the same code, self.khojPush).
+    let viaCDP = 0, viaHandler = 0;
+    const deliver = async (json) => {
+      const tag = JSON.parse(json).tag;
+      const before = (await shown(tag)).length;
+      await cdp.send('ServiceWorker.deliverPushMessage', { origin: base, registrationId: reg.registrationId, data: json }).catch(() => {});
+      for (let i = 0; i < 10; i++) {
+        await page.waitForTimeout(200);
+        const now = await shown(tag);
+        if (now.length > before || (now.length && now[0].actions.length)) { viaCDP++; return; }
+      }
+      await sw.evaluate((text) => self.khojPush(text), json);
+      viaHandler++;
+    };
 
     // A child asks for more time on the computer (the Requests stand-in).
     const created = await page.request.post(base + '/api/demo/requests', { data: { device_id: demo.device_id, minutes: 30 } });
@@ -236,6 +251,7 @@ try {
     if (n[0].title !== "More time asked on Asha's computer" || !n[0].requireInteraction) fail('shown: ' + JSON.stringify(n[0]));
     if (!n[0].actions.includes('deny')) fail('shown without "Say no": ' + n[0].actions);
     console.log('notification shown:', JSON.stringify(n[0]));
+    console.log(`pushes delivered: ${viaCDP} through DevTools, ${viaHandler} through the push handler`);
 
     // "Give 30 min" on the notification, through the service worker's own click code.
     const after = await sw.evaluate(async (tag) => {
