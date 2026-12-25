@@ -4,8 +4,6 @@
     "locale": "gu"
   },
   "bar.home": "હોમ",
-  "bar.lang": "English",
-  "bar.lang.label": "અંગ્રેજીમાં બદલો",
   "bar.wifi": "વાઇ-ફાઇ",
   "bar.volume": "અવાજ",
   "bar.battery": "બૅટરી",
@@ -48,7 +46,6 @@
   "close": "બંધ કરો",
   "dismiss": "કાઢો",
   "time.warn": "કમ્પ્યુટરનો સમય હજી {n} મિનિટ બાકી",
-  "time.warn1": "કમ્પ્યુટરનો સમય હજી 1 મિનિટ બાકી",
   "time.warn.body": "જે કરો છો તે સાચવી લો.",
   "lock.title": "કમ્પ્યુટરનો સમય પૂરો થયો",
   "lock.body": "તમે કમ્પ્યુટર ફરી {time} વાગ્યે વાપરી શકશો.",

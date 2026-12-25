@@ -90,7 +90,9 @@ import { KhojOS, t, addStrings, dialog, confirm, toast } from '/shared/khoj-os.j
 
 | Call | What it does |
 |---|---|
-| `addStrings({ en: {...}, hi: {...} })` | Add your screen's strings. Every label needs a Hindi string. |
+| `await addCatalog('/<screen>/i18n/')` | Load your screen's catalog (`<code>.json`, docs/i18n.md); reloaded when the language changes. Messages are ICU (`{n, plural, ...}`). |
+| `addStrings({ en: {...}, hi: {...} })` | Strings from code, for screens not yet moved to catalogs. |
+| `setLang(code)`, `getLang()`, `LANGUAGES` | Any of the eight languages; the bar's language button lists them, each in its own script. |
 | `t(key, vars)` | Translate, filling `{placeholders}`. |
 | `getLang()`, `setLang('hi')`, `onLang(fn)` | The current language (`en` or `hi`). It is remembered on the computer (`localStorage['khoj.lang']`); until someone picks one, policyd's `language` is used. |
 | `applyI18n(root)` | Fill `data-i18n="key"` (text) and `data-i18n-attr="placeholder:key,aria-label:key2"`. Runs on load and on every language change. |

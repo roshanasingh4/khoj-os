@@ -59,8 +59,10 @@
   --k-shadow-4: 0 3px 10px rgb(14 30 74 / .10), 0 22px 56px rgb(14 30 74 / .26);       /* windows */
   --k-shadow: var(--k-shadow-3);
 
-  /* Type: Noto Sans + Noto Sans Devanagari (fonts-noto-core). Regular and Semibold only. */
-  --k-font: "Noto Sans", "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif;
+  /* Type: Noto Sans and the Noto Sans family of each Indian script (fonts-noto-core). Regular and Semibold only.
+     html[lang] puts the page language's script first (below). */
+  --k-font: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu",
+    "Noto Sans Gujarati", "Noto Sans Kannada", "Nirmala UI", system-ui, sans-serif;
   --k-t-xs: .75rem;      /* 12 caption */
   --k-t-s: .8125rem;     /* 13 body small */
   --k-t-m: .875rem;      /* 14 body */
@@ -106,7 +108,7 @@
   --k-flyout: 200ms;     /* flyouts slide up 12px and fade */
   --k-window: 250ms;     /* windows scale from 96% and fade */
 }
-:root:lang(hi) {
+:root:lang(hi), :root:lang(mr), :root:lang(bn), :root:lang(ta), :root:lang(te), :root:lang(gu), :root:lang(kn) {
   --k-t-xs: .8125rem;    /* 13 */
   --k-t-s: .875rem;      /* 14 */
   --k-t-m: .9375rem;     /* 15 */
@@ -460,4 +462,10 @@ h1, h2, h3, p { margin: 0; }
 
 /* ---------- Tracking and Devanagari ---------- */
 .k-caption, small { letter-spacing: var(--k-ls-xs); }
-:lang(hi), :lang(mr), :lang(ne) { letter-spacing: 0 !important; }
+:lang(hi), :lang(mr), :lang(ne), :lang(bn), :lang(ta), :lang(te), :lang(gu), :lang(kn) { letter-spacing: 0 !important; }
+/* Each Indian script's own Noto family first, so shared glyphs (danda, digits) match the text around them. */
+:root:lang(bn) { --k-font: "Noto Sans Bengali", "Noto Sans", "Nirmala UI", system-ui, sans-serif; }
+:root:lang(ta) { --k-font: "Noto Sans Tamil", "Noto Sans", "Nirmala UI", system-ui, sans-serif; }
+:root:lang(te) { --k-font: "Noto Sans Telugu", "Noto Sans", "Nirmala UI", system-ui, sans-serif; }
+:root:lang(gu) { --k-font: "Noto Sans Gujarati", "Noto Sans", "Nirmala UI", system-ui, sans-serif; }
+:root:lang(kn) { --k-font: "Noto Sans Kannada", "Noto Sans", "Nirmala UI", system-ui, sans-serif; }

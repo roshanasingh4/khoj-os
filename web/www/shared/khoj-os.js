@@ -2,91 +2,77 @@
 // suppression. Every screen loads it:  <script type="module" src="/shared/khoj-os.js"></script>
 // It also sets window.KhojOS for plain scripts. API: see README.md.
 
+import { LANGUAGES, normalize, chain, format, messages } from '/shared/i18n/i18n.js';
+
 const ICONS = '/shared/icons.svg';
 const LANG_KEY = 'khoj.lang';
 
-const STRINGS = {
-  en: {
-    'bar.home': 'Home', 'bar.lang': 'हिन्दी', 'bar.lang.label': 'Switch to Hindi',
-    'bar.wifi': 'Wi-Fi', 'bar.volume': 'Volume', 'bar.battery': 'Battery', 'bar.power': 'Power',
-    'net.connected': 'Connected to {ssid}', 'net.cable': 'Connected by cable', 'net.limited': 'Connected, no internet',
-    'net.connecting': 'Connecting…', 'net.off': 'Not connected', 'net.unknown': 'Network status not available',
-    'net.offline_ok': 'Books work without internet.', 'net.none': 'No Wi-Fi networks found.', 'net.noadapter': 'This computer has no Wi-Fi.',
-    'net.loading': 'Looking for networks…', 'net.join': 'Join {ssid}', 'net.password': 'Wi-Fi password',
-    'net.show': 'Show password', 'net.connect': 'Connect', 'net.joining': 'Connecting to {ssid}…',
-    'net.joined': 'Connected to {ssid}', 'net.failed': 'Couldn\'t connect to {ssid}. Check the password and try again.',
-    'net.secure': 'Needs a password', 'net.open': 'Open network',
-    'vol.mute': 'Mute', 'vol.unmute': 'Turn sound on', 'vol.none': 'Volume control not available',
-    'bat.charging': '{n}%, charging', 'bat.left': '{n}%, about {h} left', 'bat.pct': '{n}%',
-    'power.title': 'Power', 'power.off': 'Shut down', 'power.restart': 'Restart', 'help': 'Help', 'on': 'On', 'off': 'Off', 'sr': 'Screen reader', 'sr.on': 'Screen reader on', 'sr.off': 'Screen reader off', 'sr.none': 'The screen reader is not available on this computer.',
-    'power.off.q': 'Shut down the computer?', 'power.restart.q': 'Restart the computer?',
-    'power.body': 'Anything open will close.', 'power.failed': 'Couldn\'t do that. Hold the computer\'s power button instead.',
-    'cancel': 'Cancel', 'ok': 'OK', 'close': 'Close', 'dismiss': 'Dismiss',
-    'time.warn': '{n} minutes of computer time left', 'time.warn1': '1 minute of computer time left',
-    'time.warn.body': 'Save what you\'re doing.',
-    'lock.title': 'Computer time is over', 'lock.body': 'You can use the computer again at {time}.',
-    'lock.body2': 'Ask a parent or teacher for more time.',
-    'ctx.cut': 'Cut', 'ctx.copy': 'Copy', 'ctx.all': 'Select all',
-    'hours': '{h} h {m} min', 'minutes': '{m} min',
-  },
-  hi: {
-    'bar.home': 'होम', 'bar.lang': 'English', 'bar.lang.label': 'अंग्रेज़ी में बदलें',
-    'bar.wifi': 'वाई-फ़ाई', 'bar.volume': 'आवाज़', 'bar.battery': 'बैटरी', 'bar.power': 'पावर',
-    'net.connected': '{ssid} से जुड़ा है', 'net.cable': 'तार से जुड़ा है', 'net.limited': 'जुड़ा है, पर इंटरनेट नहीं',
-    'net.connecting': 'जुड़ रहा है…', 'net.off': 'जुड़ा नहीं है', 'net.unknown': 'नेटवर्क की जानकारी नहीं मिली',
-    'net.offline_ok': 'किताबें बिना इंटरनेट के चलती हैं।', 'net.none': 'कोई वाई-फ़ाई नेटवर्क नहीं मिला।', 'net.noadapter': 'इस कंप्यूटर में वाई-फ़ाई नहीं है।',
-    'net.loading': 'नेटवर्क ढूँढ रहे हैं…', 'net.join': '{ssid} से जुड़ें', 'net.password': 'वाई-फ़ाई पासवर्ड',
-    'net.show': 'पासवर्ड दिखाएँ', 'net.connect': 'जोड़ें', 'net.joining': '{ssid} से जुड़ रहा है…',
-    'net.joined': '{ssid} से जुड़ गया', 'net.failed': '{ssid} से नहीं जुड़ पाया। पासवर्ड जाँचकर फिर कोशिश करें।',
-    'net.secure': 'पासवर्ड चाहिए', 'net.open': 'खुला नेटवर्क',
-    'vol.mute': 'आवाज़ बंद करें', 'vol.unmute': 'आवाज़ चालू करें', 'vol.none': 'आवाज़ बदलने की सुविधा नहीं है',
-    'bat.charging': '{n}%, चार्ज हो रही है', 'bat.left': '{n}%, लगभग {h} बाकी', 'bat.pct': '{n}%',
-    'power.title': 'पावर', 'power.off': 'बंद करें', 'power.restart': 'फिर से चालू करें', 'help': 'मदद', 'on': 'चालू', 'off': 'बंद', 'sr': 'स्क्रीन रीडर', 'sr.on': 'स्क्रीन रीडर चालू', 'sr.off': 'स्क्रीन रीडर बंद', 'sr.none': 'इस कंप्यूटर पर स्क्रीन रीडर नहीं है।',
-    'power.off.q': 'कंप्यूटर बंद करें?', 'power.restart.q': 'कंप्यूटर फिर से चालू करें?',
-    'power.body': 'जो कुछ खुला है, वह बंद हो जाएगा।', 'power.failed': 'यह नहीं हो पाया। कंप्यूटर का पावर बटन दबाकर रखें।',
-    'cancel': 'रहने दें', 'ok': 'ठीक है', 'close': 'बंद करें', 'dismiss': 'हटाएँ',
-    'time.warn': 'कंप्यूटर का {n} मिनट समय बचा है', 'time.warn1': 'कंप्यूटर का 1 मिनट समय बचा है',
-    'time.warn.body': 'अपना काम सहेज लें।',
-    'lock.title': 'कंप्यूटर का समय खत्म', 'lock.body': 'आप {time} बजे फिर से कंप्यूटर चला सकते हैं।',
-    'lock.body2': 'ज़्यादा समय के लिए माता-पिता या शिक्षक से पूछें।',
-    'ctx.cut': 'काटें', 'ctx.copy': 'कॉपी करें', 'ctx.all': 'सब चुनें',
-    'hours': '{h} घंटे {m} मिनट', 'minutes': '{m} मिनट',
-  },
-};
-
+// Strings: JSON catalogs, one file per language (docs/i18n.md). This file's own are in /shared/i18n/<code>.json;
+// screens add theirs with addCatalog('/books/i18n/'). Messages are ICU (plurals, numbers) via /shared/i18n/i18n.js.
+const DICTS = {};                         // code -> merged messages of every catalog loaded
+const BASES = ['/shared/i18n/'];          // catalogs to load for each language
+const loadedFiles = new Set();            // "<base><code>"
 const langListeners = new Set();
-let lang = localStorage.getItem(LANG_KEY);
-if (lang !== 'en' && lang !== 'hi') lang = null;
+let lang = normalize(localStorage.getItem(LANG_KEY));
+const fallbackSetting = () => localStorage.getItem('khoj.fallback') || undefined;
+const order = () => chain(getLang(), fallbackSetting());
 
-/** Add a screen's own strings: addStrings({ en: {...}, hi: {...} }). */
-export function addStrings(dict) {
-  for (const l of Object.keys(dict)) Object.assign(STRINGS[l] ||= {}, dict[l]);
+async function loadBase(base, l) {
+  await Promise.all(chain(l, fallbackSetting()).map(async code => {
+    const id = base + code;
+    if (loadedFiles.has(id)) return;
+    loadedFiles.add(id);
+    try {
+      const res = await fetch(`${base}${code}.json`, { cache: 'no-cache' });
+      if (res.ok) Object.assign(DICTS[code] ||= {}, messages(await res.json()));
+    } catch { loadedFiles.delete(id); }
+  }));
+}
+await loadBase(BASES[0], lang || 'en');
+
+/** Load a screen's catalog (<base><code>.json along the fallback chain); it is reloaded when the language changes. */
+export async function addCatalog(base) {
+  if (!BASES.includes(base)) BASES.push(base);
+  await loadBase(base, getLang());
   applyI18n();
 }
 
-/** Translate a key, filling {placeholders}. */
+/** Add strings from code: addStrings({ en: {...}, hi: {...} }) (screens not yet moved to catalogs). */
+export function addStrings(dict) {
+  for (const l of Object.keys(dict)) Object.assign(DICTS[l] ||= {}, dict[l]);
+  applyI18n();
+}
+
+/** Translate a key along the language's fallback chain; ICU MessageFormat ({name}, plurals, numbers). */
 export function t(key, vars = {}) {
-  const s = STRINGS[getLang()]?.[key] ?? STRINGS.en[key] ?? key;
-  return s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  for (const l of order()) {
+    const s = DICTS[l]?.[key];
+    if (s != null) return format(s, vars, l);
+  }
+  return key;
 }
 
 export function getLang() { return lang || 'en'; }
+export { LANGUAGES };
 
-/** Change the language for every screen; it is remembered on this computer. */
-export function setLang(l, remember = true) {
-  if (l !== 'en' && l !== 'hi') return;
+/** Change the language for every screen (any of the eight codes); it is remembered on this computer. */
+export async function setLang(l, remember = true) {
+  l = normalize(l);
+  if (!l) return;
   lang = l;
   if (remember) localStorage.setItem(LANG_KEY, l);
   document.documentElement.lang = l;
+  await Promise.all(BASES.map(b => loadBase(b, l)));
+  if (lang !== l) return;   // changed again meanwhile
   applyI18n();
   langListeners.forEach(fn => fn(l));
 }
 export function onLang(fn) { langListeners.add(fn); return () => langListeners.delete(fn); }
 
-const known = key => key in (STRINGS[getLang()] || {}) || key in STRINGS.en;
+const known = key => order().some(l => DICTS[l] && key in DICTS[l]);
 
-/** Fill [data-i18n] (text) and [data-i18n-attr="attr:key,attr:key"] elements. Keys this file does not know are left
- *  alone, so screens with their own strings (the setup screens) are not overwritten with raw keys. */
+/** Fill [data-i18n] (text) and [data-i18n-attr="attr:key,attr:key"] elements. Keys no catalog has are left alone,
+ *  so screens with their own strings are not overwritten with raw keys. */
 export function applyI18n(root = document) {
   root.querySelectorAll('[data-i18n]').forEach(el => { if (known(el.dataset.i18n)) el.textContent = t(el.dataset.i18n); });
   root.querySelectorAll('[data-i18n-attr]').forEach(el => {
@@ -249,7 +235,7 @@ export function lock({ title = t('lock.title'), body = '', iconName = 'lock' } =
 export function unlock() { lockEl?.remove(); lockEl = null; }
 
 /* ---------- Clock helpers ---------- */
-const locale = () => (getLang() === 'hi' ? 'hi-IN' : 'en-IN');
+const locale = () => (LANGUAGES.find(l => l.code === getLang())?.bcp47 || 'en-IN') + '-u-nu-latn';
 export function formatTime(d) { return d.toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' }); }
 export function formatDate(d, opts = { weekday: 'short', day: 'numeric', month: 'short' }) { return d.toLocaleDateString(locale(), opts); }
 export function formatDuration(min) {
@@ -303,7 +289,7 @@ async function pollState() {
     for (const n of [10, 5, 1]) {
       if (left <= n && left > n - 1.5 && !warned.has(n)) {
         warned.add(n);
-        toast({ kind: 'warn', title: n === 1 ? t('time.warn1') : t('time.warn', { n }), body: t('time.warn.body'), timeout: 15000 });
+        toast({ kind: 'warn', title: t('time.warn', { n }), body: t('time.warn.body'), timeout: 15000 });
       }
     }
     if (left > 11) warned.clear();
@@ -379,8 +365,10 @@ function renderBar(bar, repaint = false) {
       <span class="k-battery-level" style="width:${w}px"></span>${b.charging ? icon('bolt', 'k-battery-bolt') : ''}</span><span>${b.percent}%</span>`;
     bb.setAttribute('aria-label', `${t('bar.battery')}: ${batteryText(b)}`);
   }
-  bar.querySelector('[data-k="lang"]').textContent = t('bar.lang');
-  bar.querySelector('[data-k="lang"]').setAttribute('aria-label', t('bar.lang.label'));
+  const cur = LANGUAGES.find(l => l.code === getLang());
+  bar.querySelector('[data-k="lang"]').textContent = cur.name;
+  bar.querySelector('[data-k="lang"]').setAttribute('lang', cur.code);
+  bar.querySelector('[data-k="lang"]').setAttribute('aria-label', t('bar.lang.pick') + ': ' + cur.name);
   bar.querySelector('[data-k="home"] span').textContent = t('bar.home');
   bar.querySelector('[data-k="power"]').setAttribute('aria-label', t('bar.power'));
   if (openPop && repaint) openPop.render(openPop.el);
@@ -461,6 +449,14 @@ function volumePanel(el) {
   });
 }
 
+// The language picker: the eight languages, each named in its own script (never translated).
+function langPanel(el) {
+  el.innerHTML = `<p class="k-pop-title">${esc(t('bar.lang.pick'))}</p><ul class="k-menu" role="listbox">${LANGUAGES.map(l =>
+    `<li><button class="k-menu-item" role="option" lang="${l.code}" data-lang="${l.code}" aria-selected="${l.code === getLang()}">
+      <span>${esc(l.name)}</span>${l.code === getLang() ? icon('check', 'k-menu-end') : ''}</button></li>`).join('')}</ul>`;
+  el.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { closePop(); setLang(b.dataset.lang); }));
+}
+
 function batteryPanel(el) {
   const b = sys?.battery;
   el.innerHTML = b ? `<p class="k-pop-title">${esc(t('bar.battery'))}</p><p class="k-pop-note">${esc(batteryText(b))}</p>` : '';
@@ -504,7 +500,7 @@ function mountBar() {
     </div>`;
   document.body.prepend(bar);
   bar.querySelector('[data-k="home"]').addEventListener('click', () => go('/'));
-  bar.querySelector('[data-k="lang"]').addEventListener('click', () => setLang(getLang() === 'en' ? 'hi' : 'en'));
+  bar.querySelector('[data-k="lang"]').addEventListener('click', e => showPop(e.currentTarget, langPanel));
   const pops = { wifi: wifiPanel, volume: volumePanel, battery: batteryPanel, power: powerPanel };
   for (const [k, fn] of Object.entries(pops)) bar.querySelector(`[data-k="${k}"]`).addEventListener('click', e => showPop(e.currentTarget, fn));
   onLang(() => { renderBar(bar, true); tickClocks(); });

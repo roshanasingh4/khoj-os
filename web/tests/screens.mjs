@@ -79,6 +79,17 @@ for (const size of Object.keys(sizes)) {
       await p.click('[data-act="poweroff"]');
       await shot(p, `power-dialog-${lang}`);
       await p.keyboard.press('Escape');
+      if (lang === 'en') {
+        // The language picker: eight languages, each in its own script; then the home in Tamil.
+        await p.click('[data-k="lang"]');
+        await shot(p, 'lang-picker');
+        await p.click('[data-lang="ta"]');
+        await p.waitForFunction(() => document.documentElement.lang === 'ta');
+        await shot(p, 'home-ta');
+        await p.click('[data-k="lang"]');
+        await p.click('[data-lang="en"]');
+        await p.waitForFunction(() => document.documentElement.lang === 'en');
+      }
       await p.goto(base + '/ask/');
       await p.waitForSelector('#soon-title');
       await shot(p, `soon-${lang}`);

@@ -1,11 +1,4 @@
 {
-  "@staged": [
-    "books.ready",
-    "get.part",
-    "get.downloading",
-    "get.doneerr",
-    "get.imported"
-  ],
   "books.title": "Books",
   "books.sub": "Your NCERT textbooks, on this computer.",
   "books.english": "The books are in English for now, so type your search in English.",
@@ -71,5 +64,30 @@
   "get.ready": "Class {n} books are ready to search.",
   "get.none": "Choose at least one class.",
   "get.more": "Get more books",
-  "get.unavailable": "Getting books is not available on this computer."
+  "get.unavailable": "Getting books is not available on this computer.",
+  "subject.mathematics": "Mathematics",
+  "subject.science": "Science",
+  "subject.english": "English",
+  "subject.social_science": "Social Science",
+  "subject.arts": "Arts",
+  "subject.physical_education_and_well_being": "Physical Education and Well Being",
+  "subject.vocational_education": "Vocational Education",
+  "subject.the_world_around_us": "The World Around Us",
+  "subject.environmental_studies": "Environmental Studies",
+  "subject.history": "History",
+  "subject.geography": "Geography",
+  "subject.political_science": "Political Science",
+  "subject.economics": "Economics",
+  "subject.physics": "Physics",
+  "subject.chemistry": "Chemistry",
+  "subject.biology": "Biology",
+  "subject.accountancy": "Accountancy",
+  "subject.business_studies": "Business Studies",
+  "subject.sociology": "Sociology",
+  "subject.psychology": "Psychology",
+  "subject.computer_science": "Computer Science",
+  "subject.home_science": "Home Science",
+  "subject.health_and_physical_education": "Health and Physical Education",
+  "subject.fine_art": "Fine Art",
+  "subject.informatics_practices": "Informatics Practices"
 }

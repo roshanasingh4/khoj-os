@@ -1,37 +1,8 @@
 // The Khoj OS shell: one page holding the home, books, book reader and "coming soon" views.
 // Views switch without page loads (History API + View Transitions).
-import { KhojOS, t, addStrings, onLang, onState, minutesLeft, formatDate, formatDuration, setRouter, motionOK } from '/shared/khoj-os.js';
+import { KhojOS, t, addCatalog, onLang, onState, minutesLeft, formatDate, formatDuration, setRouter, motionOK } from '/shared/khoj-os.js';
 
-addStrings({
-  en: {
-    'home.apps': 'Apps', 'home.sub': 'What would you like to learn today?',
-    'home.morning': 'Good morning!', 'home.afternoon': 'Good afternoon!', 'home.evening': 'Good evening!',
-    'home.device': 'This is {name}', 'home.left': '{t} of computer time left today', 'home.ends': 'Computer time ends at {time}',
-    'home.limit': 'Daily computer time: {t}',
-    'app.books': 'Books', 'app.books.desc': 'Read your NCERT textbooks and search any topic. Works without internet.',
-    'app.ask': 'Ask a question', 'app.wiki': 'Wikipedia', 'app.coding': 'Coding',
-    'app.settings': 'Settings', 'app.settings.desc': 'For parents and teachers',
-    'app.help': 'Help', 'app.help.desc': 'Guides, fixes and helplines',
-    'soon': 'Coming soon', 'soon.home': 'Back to home',
-    'soon.ask.title': 'Ask a question is coming soon', 'soon.ask.body': 'You will be able to ask about your books and get an answer from the right page.',
-    'soon.wiki.title': 'Wikipedia is coming soon', 'soon.wiki.body': 'You will be able to read Wikipedia on this computer, even without internet.',
-    'soon.coding.title': 'Coding is coming soon', 'soon.coding.body': 'You will be able to learn to code and make your own programs.',
-  },
-  hi: {
-    'home.apps': 'ऐप', 'home.sub': 'आज आप क्या सीखना चाहेंगे?',
-    'home.morning': 'सुप्रभात!', 'home.afternoon': 'नमस्ते!', 'home.evening': 'शुभ संध्या!',
-    'home.device': 'यह {name} है', 'home.left': 'आज कंप्यूटर का {t} समय बचा है', 'home.ends': 'कंप्यूटर का समय {time} बजे खत्म होगा',
-    'home.limit': 'रोज़ का कंप्यूटर समय: {t}',
-    'app.books': 'किताबें', 'app.books.desc': 'अपनी NCERT किताबें पढ़ें और कोई भी विषय खोजें। बिना इंटरनेट के चलती हैं।',
-    'app.ask': 'सवाल पूछें', 'app.wiki': 'विकिपीडिया', 'app.coding': 'कोडिंग',
-    'app.settings': 'सेटिंग्स', 'app.settings.desc': 'माता-पिता और शिक्षकों के लिए',
-    'app.help': 'मदद', 'app.help.desc': 'गाइड, हल और हेल्पलाइन',
-    'soon': 'जल्द आ रहा है', 'soon.home': 'होम पर लौटें',
-    'soon.ask.title': '"सवाल पूछें" जल्द आ रहा है', 'soon.ask.body': 'आप अपनी किताबों के बारे में पूछ सकेंगे और सही पेज से जवाब पाएँगे।',
-    'soon.wiki.title': 'विकिपीडिया जल्द आ रहा है', 'soon.wiki.body': 'आप इस कंप्यूटर पर विकिपीडिया पढ़ सकेंगे, बिना इंटरनेट के भी।',
-    'soon.coding.title': 'कोडिंग जल्द आ रही है', 'soon.coding.body': 'आप कोडिंग सीख सकेंगे और अपने प्रोग्राम बना सकेंगे।',
-  },
-});
+await addCatalog('/i18n/');
 
 const $ = id => document.getElementById(id);
 const views = [...document.querySelectorAll('[data-view]')];

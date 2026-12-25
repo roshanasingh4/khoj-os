@@ -1,7 +1,5 @@
 {
   "bar.home": "होम",
-  "bar.lang": "English",
-  "bar.lang.label": "अंग्रेज़ी में बदलें",
   "bar.wifi": "वाई-फ़ाई",
   "bar.volume": "आवाज़",
   "bar.battery": "बैटरी",
@@ -50,7 +48,6 @@
   "close": "बंद करें",
   "dismiss": "हटाएँ",
   "time.warn": "कंप्यूटर का {n, plural, one {# मिनट} other {# मिनट}} समय बचा है",
-  "time.warn1": "कंप्यूटर का 1 मिनट समय बचा है",
   "time.warn.body": "अपना काम सहेज लें।",
   "lock.title": "कंप्यूटर का समय खत्म",
   "lock.body": "आप {time} बजे फिर से कंप्यूटर चला सकते हैं।",
@@ -64,5 +61,6 @@
   "time.afternoon": "दोपहर {t}",
   "time.evening": "शाम {t}",
   "time.night": "रात {t}",
-  "time.lateNight": "रात {t}"
+  "time.lateNight": "रात {t}",
+  "bar.lang.pick": "भाषा"
 }

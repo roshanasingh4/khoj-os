@@ -1,47 +1,8 @@
 // "Get books": download NCERT books on this computer's own connection, or import them from a USB stick, the
 // Downloads folder or a school copy. Then the background indexer prepares them for search.
-import { t, addStrings, esc, icon, api, toast, onLang } from '/shared/khoj-os.js';
+import { t, addCatalog, esc, icon, api, toast, onLang } from '/shared/khoj-os.js';
 
-addStrings({
-  en: {
-    'get.title': 'Get your books',
-    'get.why': 'NCERT books are not included with Khoj OS. Download them once from ncert.nic.in on your internet, or import a copy. After that they work without internet.',
-    'get.pick': 'Choose classes', 'get.class': 'Class {n}', 'get.size': 'about {mb} MB',
-    'get.have': 'On this computer', 'get.part': '{a} of {b} chapters here',
-    'get.download': 'Download', 'get.import': 'Import from USB or Downloads', 'get.cancel': 'Stop',
-    'get.downloading': 'Downloading {file}: {a} of {b} chapters', 'get.done': 'Download finished.',
-    'get.doneerr': 'Download finished, but {n} chapters could not be downloaded. Try again later.',
-    'get.offline': 'This computer is not connected to the internet. Connect to Wi-Fi, or import the books from a USB stick.',
-    'get.challenge': 'The NCERT website wants to check that a person is downloading. Open the website, download the class\'s books there, then import them from Downloads.',
-    'get.open': 'Open the NCERT website', 'get.error': 'The download didn\'t work. Try again later, or import the books.',
-    'get.cancelled': 'Download stopped. Press Download to go on from where it stopped.',
-    'get.importing': 'Importing {name}…', 'get.imported': 'Imported {n} chapters.',
-    'get.importnone': 'No NCERT chapters were found in {name}.',
-    'get.indexing': 'Getting your books ready for search: {a} done, {b} to go. You can keep using the computer.',
-    'get.ready': 'Class {n} books are ready to search.',
-    'get.none': 'Choose at least one class.', 'get.more': 'Get more books',
-    'get.unavailable': 'Getting books is not available on this computer.',
-  },
-  hi: {
-    'get.title': 'अपनी किताबें लाएँ',
-    'get.why': 'NCERT किताबें Khoj OS के साथ नहीं आतीं। इन्हें एक बार अपने इंटरनेट से ncert.nic.in से डाउनलोड करें, या कहीं से कॉपी लाएँ। उसके बाद ये बिना इंटरनेट के चलती हैं।',
-    'get.pick': 'कक्षाएँ चुनें', 'get.class': 'कक्षा {n}', 'get.size': 'लगभग {mb} MB',
-    'get.have': 'इस कंप्यूटर पर है', 'get.part': '{b} में से {a} अध्याय यहाँ हैं',
-    'get.download': 'डाउनलोड करें', 'get.import': 'USB या डाउनलोड फ़ोल्डर से लाएँ', 'get.cancel': 'रोकें',
-    'get.downloading': '{file} डाउनलोड हो रहा है: {b} में से {a} अध्याय', 'get.done': 'डाउनलोड पूरा हुआ।',
-    'get.doneerr': 'डाउनलोड पूरा हुआ, पर {n} अध्याय नहीं आ पाए। बाद में फिर कोशिश करें।',
-    'get.offline': 'यह कंप्यूटर इंटरनेट से नहीं जुड़ा है। वाई-फ़ाई से जोड़ें, या किताबें USB से लाएँ।',
-    'get.challenge': 'NCERT वेबसाइट जाँचना चाहती है कि डाउनलोड कोई व्यक्ति कर रहा है। वेबसाइट खोलें, वहाँ से कक्षा की किताबें डाउनलोड करें, फिर उन्हें डाउनलोड फ़ोल्डर से लाएँ।',
-    'get.open': 'NCERT वेबसाइट खोलें', 'get.error': 'डाउनलोड नहीं हो पाया। बाद में कोशिश करें, या किताबें कॉपी से लाएँ।',
-    'get.cancelled': 'डाउनलोड रुक गया। जहाँ रुका था वहीं से चलाने के लिए "डाउनलोड करें" दबाएँ।',
-    'get.importing': '{name} ला रहे हैं…', 'get.imported': '{n} अध्याय आ गए।',
-    'get.importnone': '{name} में कोई NCERT अध्याय नहीं मिला।',
-    'get.indexing': 'किताबें खोज के लिए तैयार हो रही हैं: {a} हो गए, {b} बाकी। आप कंप्यूटर चलाते रहें।',
-    'get.ready': 'कक्षा {n} की किताबें खोज के लिए तैयार हैं।',
-    'get.none': 'कम से कम एक कक्षा चुनें।', 'get.more': 'और किताबें लाएँ',
-    'get.unavailable': 'इस कंप्यूटर पर किताबें लाने की सुविधा नहीं है।',
-  },
-});
+await addCatalog('/books/i18n/');
 
 /* ---------- Background indexer (one per shell) ---------- */
 let worker = null;

@@ -2,66 +2,16 @@
 // Data is served by khoj-web under /books/data/ (built in CI by web/ci-prebuild.sh).
 import { ClassIndex, QUERY_PREFIX, tokens } from './search.js';
 import { mountGetBooks, onIndex } from './getbooks.js';
-import { t, addStrings, onLang, esc, icon, getLang, applyI18n } from '/shared/khoj-os.js';
+import { t, addCatalog, onLang, esc, icon, getLang, applyI18n } from '/shared/khoj-os.js';
 
 const DATA = '/books/data/';
 const NO_MATCH = 0.62;   // best page cosine below this: say the books don't seem to cover it
 const RESULTS = 5;
 
-addStrings({
-  en: {
-    'books.title': 'Books', 'books.sub': 'Your NCERT textbooks, on this computer.',
-    'books.english': 'The books are in English for now, so type your search in English.',
-    'books.class': 'Your class', 'books.class.n': 'Class {n}', 'books.subject': 'Subject', 'books.all': 'All subjects',
-    'books.search': 'Search your books', 'books.search.ph': 'For example: what is friction', 'books.go': 'Search',
-    'books.try': 'Try:', 'books.shelf': 'Your books', 'books.chapters': 'Chapters', 'books.chapter': 'Chapter {n}',
-    'books.appendix': 'Appendix', 'books.back.shelf': 'All books', 'books.pick': 'Pick your class to see your books.',
-    'books.opening': 'Opening your Class {n} books…', 'books.ready': 'Class {n}: {b} books.',
-    'books.nodata': 'The books are not installed on this computer yet.',
-    'books.failed': 'Couldn\'t open the Class {n} books. Pick the class again.',
-    'books.helper': 'Getting search ready (only the first time)…', 'books.looking': 'Looking through your books…',
-    'books.results': 'Pages that match "{q}"', 'books.nothing': 'Nothing found. Try other words, or choose All subjects.',
-    'books.far': 'These pages are the closest, but your books may not cover this. Check the class, or ask your teacher.',
-    'books.type': 'Type what you want to find, then press Search.',
-    'books.open': 'Open page {p}', 'books.openpdf': 'Open this page', 'books.where': '{book} ({subject}), {chapter}',
-    'books.page': 'page {p}', 'books.wordsonly': 'Searching by words only on this computer.',
-    'reader.back': 'Back', 'reader.prev': 'Previous page', 'reader.next': 'Next page', 'reader.page': 'Page {p} of {n}',
-    'reader.loading': 'Opening the page…', 'reader.failed': 'Couldn\'t open this book page.',
-    'reader.zoomin': 'Bigger', 'reader.zoomout': 'Smaller',
-  },
-  hi: {
-    'books.title': 'किताबें', 'books.sub': 'आपकी NCERT किताबें, इसी कंप्यूटर पर।',
-    'books.english': 'किताबें अभी अंग्रेज़ी में हैं, इसलिए खोज अंग्रेज़ी में लिखें।',
-    'books.class': 'आपकी कक्षा', 'books.class.n': 'कक्षा {n}', 'books.subject': 'विषय', 'books.all': 'सभी विषय',
-    'books.search': 'अपनी किताबों में खोजें', 'books.search.ph': 'जैसे: what is friction', 'books.go': 'खोजें',
-    'books.try': 'आज़माएँ:', 'books.shelf': 'आपकी किताबें', 'books.chapters': 'अध्याय', 'books.chapter': 'अध्याय {n}',
-    'books.appendix': 'परिशिष्ट', 'books.back.shelf': 'सभी किताबें', 'books.pick': 'अपनी किताबें देखने के लिए कक्षा चुनें।',
-    'books.opening': 'कक्षा {n} की किताबें खुल रही हैं…', 'books.ready': 'कक्षा {n}: {b} किताबें।',
-    'books.nodata': 'किताबें अभी इस कंप्यूटर पर नहीं हैं।',
-    'books.failed': 'कक्षा {n} की किताबें नहीं खुल पाईं। कक्षा फिर से चुनें।',
-    'books.helper': 'खोज तैयार हो रही है (सिर्फ़ पहली बार)…', 'books.looking': 'आपकी किताबों में ढूँढ रहे हैं…',
-    'books.results': '"{q}" से मिलते पेज', 'books.nothing': 'कुछ नहीं मिला। दूसरे शब्दों में लिखें, या "सभी विषय" चुनें।',
-    'books.far': 'ये सबसे पास के पेज हैं, पर शायद यह आपकी किताबों में नहीं है। कक्षा जाँचें, या शिक्षक से पूछें।',
-    'books.type': 'जो ढूँढना है वह लिखें, फिर "खोजें" दबाएँ।',
-    'books.open': 'पेज {p} खोलें', 'books.openpdf': 'यह पेज खोलें', 'books.where': '{book} ({subject}), {chapter}',
-    'books.page': 'पेज {p}', 'books.wordsonly': 'इस कंप्यूटर पर सिर्फ़ शब्दों से खोज हो रही है।',
-    'reader.back': 'वापस', 'reader.prev': 'पिछला पेज', 'reader.next': 'अगला पेज', 'reader.page': 'पेज {p} / {n}',
-    'reader.loading': 'पेज खुल रहा है…', 'reader.failed': 'यह पेज नहीं खुल पाया।',
-    'reader.zoomin': 'बड़ा करें', 'reader.zoomout': 'छोटा करें',
-  },
-});
+await addCatalog('/books/i18n/');
 
-// Subject names in Hindi (the books stay English medium).
-const SUBJECT_HI = {
-  'Mathematics': 'गणित', 'Science': 'विज्ञान', 'English': 'अंग्रेज़ी', 'Social Science': 'सामाजिक विज्ञान', 'Arts': 'कला',
-  'Physical Education and Well Being': 'शारीरिक शिक्षा और कल्याण', 'Vocational Education': 'व्यावसायिक शिक्षा',
-  'The World Around Us': 'हमारे आस-पास की दुनिया', 'Environmental Studies': 'पर्यावरण अध्ययन', 'History': 'इतिहास',
-  'Geography': 'भूगोल', 'Political Science': 'राजनीति विज्ञान', 'Economics': 'अर्थशास्त्र', 'Physics': 'भौतिकी',
-  'Chemistry': 'रसायन विज्ञान', 'Biology': 'जीव विज्ञान', 'Accountancy': 'लेखाशास्त्र', 'Business Studies': 'व्यवसाय अध्ययन',
-  'Sociology': 'समाजशास्त्र', 'Psychology': 'मनोविज्ञान', 'Computer Science': 'कंप्यूटर विज्ञान', 'Home Science': 'गृह विज्ञान',
-  'Health and Physical Education': 'स्वास्थ्य और शारीरिक शिक्षा', 'Fine Art': 'ललित कला', 'Informatics Practices': 'सूचना विज्ञान',
-};
-const subjectName = s => (getLang() === 'hi' && SUBJECT_HI[s]) || s;
+// Subject names are catalog keys: 'Social Science' -> subject.social_science (English if a language lacks it).
+const subjectName = s => { const k = 'subject.' + s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''); const v = t(k); return v === k ? s : v; };
 const chapterName = c => Number.isInteger(c.chapter) ? t('books.chapter', { n: c.chapter }) + (c.title || c.chapter_title ? `: ${c.title || c.chapter_title}` : '') : t('books.appendix');
 
 let ui = null;

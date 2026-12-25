@@ -4,12 +4,9 @@
     "time.afternoon",
     "time.evening",
     "time.night",
-    "time.lateNight",
-    "time.warn"
+    "time.lateNight"
   ],
   "bar.home": "Home",
-  "bar.lang": "हिन्दी",
-  "bar.lang.label": "Switch to Hindi",
   "bar.wifi": "Wi-Fi",
   "bar.volume": "Volume",
   "bar.battery": "Battery",
@@ -58,7 +55,6 @@
   "close": "Close",
   "dismiss": "Dismiss",
   "time.warn": "{n, plural, one {# minute} other {# minutes}} of computer time left",
-  "time.warn1": "1 minute of computer time left",
   "time.warn.body": "Save what you're doing.",
   "lock.title": "Computer time is over",
   "lock.body": "You can use the computer again at {time}.",
@@ -72,5 +68,9 @@
   "time.afternoon": "{t} PM",
   "time.evening": "{t} PM",
   "time.night": "{t} PM",
-  "time.lateNight": "{t} AM"
+  "time.lateNight": "{t} AM",
+  "bar.lang.pick": "Language",
+  "@notes": {
+    "bar.lang.pick": "Title of the language list in the system bar. The list shows each language in its own script."
+  }
 }

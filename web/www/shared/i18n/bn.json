@@ -4,8 +4,6 @@
     "locale": "bn"
   },
   "bar.home": "হোম",
-  "bar.lang": "English",
-  "bar.lang.label": "ইংরেজিতে বদলান",
   "bar.wifi": "ওয়াই-ফাই",
   "bar.volume": "আওয়াজ",
   "bar.battery": "ব্যাটারি",
@@ -54,7 +52,6 @@
   "close": "বন্ধ করুন",
   "dismiss": "সরান",
   "time.warn": "কম্পিউটারের সময় আর {n, plural, other {# মিনিট}} বাকি",
-  "time.warn1": "কম্পিউটারের সময় আর 1 মিনিট বাকি",
   "time.warn.body": "যা করছ, সেভ করে নাও।",
   "lock.title": "কম্পিউটারের সময় শেষ",
   "lock.body": "তুমি {time} থেকে আবার কম্পিউটার ব্যবহার করতে পারবে।",

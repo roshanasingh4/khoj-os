@@ -4,9 +4,6 @@
 # <file>[:NAME] where NAME is a variable (default STRINGS) or addStrings.
 web/www/setup/i18n	web/www/setup/common/i18n.js
 desktop/shell/i18n	desktop/shell/i18n.c
-web/www/shared/i18n	web/www/shared/khoj-os.js
-web/www/i18n	web/www/shell.js:addStrings
-web/www/books/i18n	web/www/books/books.js:addStrings web/www/books/getbooks.js:addStrings
 dashboard/i18n	dashboard/internal/web/messages.go:messages dashboard/internal/web/messages_osdevices.go:osDeviceMessages dashboard/internal/web/messages_help.go:helpMessages
 classroom/www/i18n	classroom/www/hook.js:addStrings classroom/www/pc.js:addStrings classroom/www/join/join.js:addStrings classroom/www/quiz/quiz.js:addStrings classroom/www/lib/seats.js:addStrings classroom/www/print/print.js:addStrings classroom/www/remote/remote.js:addStrings classroom/www/display/display.js:addStrings
 release/about/i18n	release/about/about.js:addStrings
