@@ -25,6 +25,9 @@ async function run({ lang, width, height, tag }) {
   page.on('console', m => {
     if (m.type() !== 'error') return;
     if (/Failed to load resource/.test(m.text()) && /pin\/check/.test(m.location().url)) return;   // the wrong-PIN test
+    // Optional modules of other components that the shared runtime loads when they are installed (not in this test).
+    if (/Failed to load resource/.test(m.text()) && !new URL(m.location().url || base, base).pathname.startsWith('/practice/') &&
+        !new URL(m.location().url || base, base).pathname.startsWith('/shared/')) return;
     fail(`${tag}: console: ${m.text()} (${m.location().url})`);
   });
   await page.route('**/*', route => (route.request().url().startsWith(base) ? route.continue() : (fail(`${tag}: external request ${route.request().url()}`), route.abort())));

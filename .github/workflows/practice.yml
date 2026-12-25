@@ -45,7 +45,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          node --test --test-reporter=spec tests/unit/ 2>&1 | tee unit.log | grep -v '^ *✔ generator' | tail -400
+          node --test --test-reporter=spec tests/unit/*.test.mjs 2>&1 | tee unit.log | grep -v '^ *✔ generator' | tail -400
       - name: Unit test summary
         if: always()
         working-directory: apps/practice
