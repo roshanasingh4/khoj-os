@@ -75,7 +75,7 @@ async function run({ lang, width, height, tag }) {
   await page.getByTestId('to-home').click();
   await page.getByTestId('home').waitFor();
   await shot('home-first');
-  const impactPosts = async () => (await (await fetch(`${base}/__test/impact`)).json()).filter(x => x.agent === agent);
+  const impactPosts = async () => (await (await fetch(`${base}/__test/impact`)).json()).filter(x => '/' + x.agent === agent);
   // Wait for a hand-off whose today matches; returns today's totals (the last of the 7 days).
   const waitToday = async (pred, why) => {
     let last = null;
