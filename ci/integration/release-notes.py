@@ -27,8 +27,13 @@ except (OSError, TypeError):
     pass
 names['books_search'] = ('Books search works (checked in a private test build with '
                          + ('NCERT books' if test_books == 'ncert' else 'a small made-up demo book') + ')')
-ok = [c for c in r['checks'] if c['ok']]
-bad = [c for c in r['checks'] if not c['ok']]
+# kiosk_cdp needs the kiosk's DevTools, which the browser policy turns off (as it should): not a product check.
+checks = [c for c in r['checks'] if c['name'] != 'kiosk_cdp']
+for c in checks:
+    if c['detail'].startswith('[runner browser]'):
+        names[c['name']] = names.get(c['name'], c['name']) + ' (opened from the CI runner through port forwarding)'
+ok = [c for c in checks if c['ok']]
+bad = [c for c in checks if not c['ok']]
 print(f"""Development pre-release of Khoj OS, built from `{sha[:12]}` and boot-tested in QEMU/KVM.
 **Not for real use.** It is an early build for testing.
 
@@ -37,6 +42,7 @@ Write `khoj-os.img` to a USB stick or disk after checking it: `sha256sum -c SHA2
 It is an 8 GB GPT disk image (UEFI and BIOS), Debian 13 with an OSTree root.
 
 ### What works (checked automatically on this build)
+- Boots under UEFI in QEMU/KVM; the kiosk starts Cage and the Khoj browser and shows first-boot setup
 """)
 for c in ok:
     print(f"- {names.get(c['name'], c['name'])}")

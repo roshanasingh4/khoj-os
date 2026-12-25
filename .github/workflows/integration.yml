@@ -9,6 +9,10 @@ on:
         description: Replace the v0.0.1-dev pre-release if it already exists
         type: boolean
         default: false
+      from_run:
+        description: Only publish, from the artifacts of this earlier run (its image, e2e and release boot test passed)
+        type: string
+        default: ''
   schedule:
     - cron: '*/30 * * * *'
 permissions:
@@ -24,6 +28,7 @@ env:
 
 jobs:
   discover:
+    if: ${{ !inputs.from_run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -120,6 +125,7 @@ jobs:
           retention-days: 1
 
   rootfs:
+    if: ${{ !inputs.from_run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -310,7 +316,7 @@ jobs:
 
   boot-release:
     needs: image
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.image.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -339,12 +345,32 @@ jobs:
 
   release:
     needs: [image, boot-release]
+    # Not success(): that also counts a failed prebuild further up, whose component then just is not in the image.
+    if: >-
+      ${{ !cancelled() && (inputs.from_run != '' && inputs.from_run != null
+      || needs.image.result == 'success' && needs.boot-release.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - name: Source run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM_RUN: ${{ inputs.from_run }}
+        run: |
+          src=${FROM_RUN:-$GITHUB_RUN_ID}; sha=$GITHUB_SHA
+          if [ -n "$FROM_RUN" ]; then
+            jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$src/jobs?per_page=100" \
+              -q '.jobs[] | select(.name | test("^(image \\(|boot-release)")) | "\(.name)=\(.conclusion)"')
+            echo "$jobs"
+            for j in "image (release)" "image (test)" "boot-release"; do
+              echo "$jobs" | grep -qx "$j=success" || { echo "run $src: $j did not pass" >&2; exit 1; }
+            done
+            sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$src" -q .head_sha)
+          fi
+          { echo "SRC_RUN=$src"; echo "SRC_SHA=$sha"; } >> "$GITHUB_ENV"
       - name: Already published?
         id: exists
         env:
@@ -364,18 +390,22 @@ jobs:
         with:
           name: image-release
           path: rel
+          run-id: ${{ env.SRC_RUN }}
+          github-token: ${{ github.token }}
       - uses: actions/download-artifact@v4
         if: steps.exists.outputs.publish == 'true'
         with:
           name: e2e-results
           path: e2e
+          run-id: ${{ env.SRC_RUN }}
+          github-token: ${{ github.token }}
       - name: Publish the pre-release
         if: steps.exists.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ env.SRC_RUN }}
         run: |
-          python3 ci/integration/release-notes.py e2e/results.json rel/components.txt "$GITHUB_SHA" "$RUN_URL" \
+          python3 ci/integration/release-notes.py e2e/results.json rel/components.txt "$SRC_SHA" "$RUN_URL" \
             e2e/components.txt > notes.md
           cat notes.md
           cd rel
@@ -386,6 +416,6 @@ jobs:
           fi
           [ -f khoj-os.img.zst ] || sha256sum khoj-os.img.zst.part-* >> SHA256SUMS
           cat SHA256SUMS
-          gh release create "$RELEASE_TAG" --prerelease --target "$GITHUB_SHA" \
+          gh release create "$RELEASE_TAG" --prerelease --target "$SRC_SHA" \
             --title "Khoj OS $RELEASE_TAG (development build)" --notes-file ../notes.md \
             khoj-os.img.zst* SHA256SUMS
