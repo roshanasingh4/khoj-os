@@ -71,6 +71,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `release/`, `.github/workflows/release.yml`, `release-tools.yml`, `CHANGELOG.md`, `docs/releasing.md` | Versions, the release workflow (signing, SBOM, provenance), the release guards, licence and source compliance, the About page (`/about/`) |
 | `branding/`, `.github/workflows/branding.yml` | The Khoj OS logo and app icon, boot splash (Plymouth), GRUB theme, sound theme, wallpaper pack and pointer settings (`branding/README.md`) |
 | `store/`, `.github/workflows/store.yml` | Khoj Apps, the curated app store: a filtered Flathub subset and Made by Khoj (Khoj's own apps) as Flatpaks, installs behind the policy and the guardian, USB and hub sideloading (`khoj-store`, Go) |
+| `impact/`, `.github/workflows/impact.yml` | Learning reports without tracking children: the impact day record, the hub aggregator (k-anonymity, differential privacy, signed term reports), the read-only report page, the method (`impact/METHOD.md`) |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
@@ -101,6 +102,7 @@ only in GitHub Actions.
 | Read-aloud (`khoj-tts.socket`, Piper voices) | `http://127.0.0.1:8738/` | `lang/` |
 | Life skills and My Documents (`khoj-lifeskills.service`) | `http://127.0.0.1:8739/` | `apps/life-skills/` |
 | Typing and office skills (`khoj-skills.service`) | `http://127.0.0.1:8741/` | `apps/skills-typing/` |
+| Learning reports, read-only page and API (`khoj-impact.service`, hub or school server, once the school opts in) | `http://127.0.0.1:8752/` | `impact/` |
 | Family profiles: API, profile picker, Parent corner (`khoj-profiles.service`) | `http://127.0.0.1:8740/` | `profiles/` |
 | Classroom agent, the kiosk's API (`khoj-classroom-agent.service`; khoj-web proxies `/api/classroom/`) | `http://127.0.0.1:8742/` | `classroom/` |
 | Classroom agent, signed commands from the class's teacher server (LAN) | `:8743` | `classroom/` |
@@ -1965,6 +1967,110 @@ renders them; modules use it with a `replace ... => ../docs/guides` line.
 - **Screenshots** are never committed. `docs/guides/shots.tsv` maps each screenshot id to a file in another workflow's
   artifact, and `guides.yml` pulls the latest ones from `main` into a rendered copy of the guides (artifact `guides-site`).
   Workflows that rename a screenshot should update `shots.tsv`.
+
+## Impact reports (`impact/`)
+
+Whether Khoj OS helps students learn, measured with group totals only. The method, privacy budget, consent and
+evaluation design are in `impact/METHOD.md`. Nothing that describes one child leaves the computer it was made on.
+
+**The impact day record** (one per lab computer per day; Go package `github.com/roshanasingh4/khoj-os/impact/record`).
+One JSON line `{"body":{...},"sig":"<base64>"}`. The body is compact JSON as `encoding/json` writes it. The signature is
+ed25519 over `khoj-impact/day/v1\n` + the body bytes, made with the computer's **fleet key** (the same key, device id
+and envelope as fleet day records). Body, schema 1:
+
+```json
+{ "schema": 1, "type": "impact-day", "device_id": "<fleet id>", "pubkey": "<base64>", "seq": 1, "prev": "",
+  "date": "YYYY-MM-DD", "tz": "Asia/Kolkata", "made_at": "RFC3339", "school": "<school code>",
+  "practice": [ { "grade": 6, "profiles": 4, "active": 2, "minutes": 50, "items": 120, "mastered": 1 } ],
+  "checkpoints": [ { "grade": 6, "area": "overall", "baseline": 3, "level": 4, "count": 1 } ],
+  "books": { "minutes": 20, "opened": 2 },
+  "lab": { "on_minutes": 300, "active_minutes": 200, "apps": { "books": 50 } } }
+```
+
+- `seq` counts 1, 2, 3... per computer. `prev` is the hex SHA-256 of the previous body (`""` for seq 1). One record per
+  local date, dates increasing. A day with no practice still sends its record (empty lists), so gaps mean something.
+- `practice`: one entry per class (`grade` 1 to 12) with counted profiles on this computer. `profiles` is the number
+  of counted practice profiles of that class; `active` is how many practised that day. `minutes` is the sum of each
+  profile's minutes **after capping each profile at 120 minutes per ISO week**. `items` is items answered;
+  `mastered` is skills newly mastered by practice.
+- `checkpoints`: the checkpoint tests finished that day, counted by (`grade`, `area`, `baseline`, `level`). Each
+  finished checkpoint adds one count to **each** of the five areas: `overall`, `number` (strands N, A, M),
+  `fractions` (F, D, P), `measure` (L, G), `algebra` (E, I, T, S). `level` is 0 to 8: overall, ⌊θ⌋ of the placement
+  test; per area, the highest class up to which every skill of the area is placed as mastered, from the test's answers
+  only. `baseline` is `null` for a profile's first checkpoint, otherwise that profile's baseline level in the same
+  area.
+- At most one checkpoint per profile per term is counted. The terms are fixed: T1 1 April to 31 July, T2 1 August
+  to 30 November, T3 1 December to 31 March (`impact/internal/period`).
+- `books`: NCERT books opened and minutes reading on this computer. `lab`: the fleet agent's day totals; `apps` keys
+  are the fleet categories only.
+- Unknown fields, out-of-range values and app keys other than the categories make the record invalid.
+
+**Delivery.** Records go to the school's hub or school server and no further. The fleet collector there writes each
+computer's lines to `/var/lib/khoj-impact/inbox/<device_id>.jsonl` (directory group `khoj-impact`, mode 2770).
+`khoj-impact release` removes records 400 days after their date and keeps a per-computer anchor
+(`/var/lib/khoj-impact/anchors.json`), so the rest of the chain still verifies.
+
+**Release.** `khoj-impact-release.timer` runs nightly and needs `/etc/khoj/impact.json`. Each term that ended at least
+14 days ago is released once, as `/var/lib/khoj-impact/reports/<term>.json` (for example `2026-27-T1.json`), and never
+rewritten. A group (per class: `paired`, `new`, `usage`) under k = 10 is left out and listed in `suppressed` without
+its size. Every count gets two-sided geometric noise with ε = 0.5 for each level distribution, 0.2 for each area's
+gains and 0.5 for practice minutes: 2.5 per term, capped at 7.5 per academic year. The report is signed with the
+hub's **fleet key**: `{"body":{...},"pubkey":"<base64>","sig":"<base64>"}`, ed25519 over
+`khoj-impact/report/v1\n` + the body bytes, with the body first in the file. The report's fields are exactly the
+`record.Report` type. `khoj-impact check` refuses anything else, any group under k, and any per-student key.
+
+**`/etc/khoj/impact.json`** (written by the school dashboard when the school opts in; overlays
+`/usr/lib/khoj-os/impact/impact.json`):
+
+```json
+{ "school": { "code": "...", "name": "...", "district": "...", "block": "..." },
+  "opt_in": { "by": "Head teacher", "at": "YYYY-MM-DD", "notice": "impact-2026-12-v1" },
+  "k": 10, "eps_levels": 0.5, "eps_gains": 0.2, "eps_usage": 0.5, "eps_year_cap": 7.5 }
+```
+
+`by` is a role, never a person's name. The privacy fields may only be stricter than the defaults (k larger, epsilons
+smaller); looser values are refused. Removing the file stops all releases.
+
+**Read-only API and page** (`khoj-impact serve`, `127.0.0.1:8752`; GET and HEAD only, 405 otherwise; 421 for another
+`Host` unless it is passed with `--allow-host`):
+
+- `GET /api/impact/v1/reports` returns
+  `[ { "id", "year", "term", "start", "end", "made_at", "test", "school" } ]`, newest first. Only reports whose
+  signature verifies are listed.
+- `GET /api/impact/v1/reports/<term>` returns the signed report file, byte for byte; add `?download=1` for an
+  attachment.
+- `GET /impact/` serves the page (`/usr/share/khoj-os/impact/www/`): index.html, impact.js and impact.css. It loads
+  `/shared/khoj-os.css` and has its own fallbacks. It is English and Hindi and follows `localStorage['khoj.lang']`.
+  It checks each report's signature in the browser (WebCrypto Ed25519) before drawing it. It exports CSV (columns
+  `school, period, section, class, area, group_n, bin, value, margin95`) and prints to an A4 PDF.
+
+**Asked of other components:**
+
+- **`apps/practice/`:**
+  - write the day totals above, per class, summed over the computer's profiles, with the weekly cap applied per
+    profile; leave out profiles marked "not counted";
+  - offer one checkpoint test per term, computed from the test's answers alone (a fresh placement, not practice
+    history), and keep each profile's baseline levels per area locally;
+  - give teachers a "not counted" switch per profile, behind the teacher or guardian PIN;
+  - drop a profile from totals when it is deleted or its guardian erases the child's data;
+  - hand each finished day to the fleet agent (for example `POST` to the agent's local API, or a file in a folder the
+    agent reads). The practice and fleet owners pick the hand-off and add it here.
+- **`fleet/`:**
+  - the agent adds `books` (from khoj-web) and `lab` (its own day totals), signs the record with the computer's key
+    under the domain above, and keeps the impact chain apart from the fleet chain;
+  - the collector writes received impact lines into the inbox above and keeps its signing key at
+    `/var/lib/khoj-fleet/collector.key`, which `khoj-impact-release.service` loads with `LoadCredential=` (fleet's
+    key file format);
+  - the district server may pin each school's hub key and run `khoj-impact verify --pubkey`.
+- **`school/` (the school dashboard):**
+  - an "Impact reports" setting for the school admin that shows the guardian notice (`impact/METHOD.md`, section 4),
+    records the opt-in as above, and writes or removes `/etc/khoj/impact.json` on the hub;
+  - a read-only "Learning report" page that serves `/usr/share/khoj-os/impact/www/` at `/impact/` behind the staff
+    login, and proxies `GET /api/impact/v1/*` to `127.0.0.1:8752` (or reads `/var/lib/khoj-impact/reports/` itself
+    with the same responses);
+  - no per-student or per-computer view of these records.
+- **`web/` (khoj-web):** count NCERT books opened and reading minutes per day for the fleet agent, as totals only.
+- **`compliance/`:** keep the data map rows for the day record and the reports (added with this contract).
 
 ## Privacy rules (all components)
 

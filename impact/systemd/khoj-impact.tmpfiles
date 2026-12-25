@@ -1,0 +1,5 @@
+# Day records from the lab computers arrive in inbox/ (written by the fleet collector, group khoj-impact);
+# released reports are kept in reports/. khoj-impact release removes inbox records after 400 days (METHOD.md, retention).
+d /var/lib/khoj-impact 0750 khoj-impact khoj-impact -
+d /var/lib/khoj-impact/inbox 2770 khoj-impact khoj-impact -
+d /var/lib/khoj-impact/reports 0755 khoj-impact khoj-impact -

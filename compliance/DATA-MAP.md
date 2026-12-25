@@ -58,6 +58,14 @@ goes only to the dashboard that the guardian linked, over HTTPS, and only throug
 | `khoj-hub-ctl` | Hub Wi-Fi password, teacher's on or off choice | `/var/lib/khoj-hub-ctl/` | No |
 | Boot report | OSTree status and whether the browser runs, on the serial console only | Not kept | No |
 
+### 1.4 Impact reports (`impact/`, only once the school opts in)
+
+| Field | Purpose | Stored in | Retention | Who can see it | Leaves the device? |
+|---|---|---|---|---|---|
+| Impact day record: per class on this computer, counted profiles, profiles that practised, capped practice minutes, items, skills mastered, checkpoint counts by area and level (with the baseline level); books opened and minutes; the computer's on and active minutes per app category | Measuring learning by group (`impact/METHOD.md`). No profile, name, answer or skill | Made by the practice app and the fleet agent each day | Sent the same day; not kept on the computer beyond the practice app's own data | Root | **Yes, to the school's own hub or school server only**, signed with the computer's fleet key. A class with one student on a computer sends that student's totals, so the hub shows nothing under 10 |
+| On the hub: the computers' day records | Input to the term reports | `/var/lib/khoj-impact/inbox/` (user `khoj-impact`) | 400 days after their date, then removed (an anchor per computer is kept) | `khoj-impact` only; never shown | No |
+| On the hub: released term reports | Learning levels, gains and use per class, k ≥ 10, differential privacy noise, signed | `/var/lib/khoj-impact/reports/` | Until the school deletes them | School staff on the school dashboard; whoever the school sends the PDF or CSV to | Only as the school chooses (PDF, CSV) |
+
 ## 2. On the dashboard (run by the family, school or NGO)
 
 SQLite database (`0001_init.sql`, `0004_os_devices.sql`). Secrets are stored only as SHA-256 hashes.

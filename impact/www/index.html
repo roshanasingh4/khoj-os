@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning report</title>
+<style>html{background:#EDF1F7}@media (prefers-color-scheme:dark){html:not([data-theme=light]){background:#131826}}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="./impact.css">
+<script type="module" src="./impact.js"></script>
+</head>
+<body>
+<main class="ir" id="main" aria-busy="true">
+  <div class="ir-bar" data-noprint>
+    <label class="ir-term"><span data-t="term"></span>
+      <select id="term"></select>
+    </label>
+    <div class="ir-actions">
+      <button type="button" class="ir-btn" id="lang" lang="hi">हिन्दी</button>
+      <button type="button" class="ir-btn" id="csv" data-t="csv"></button>
+      <button type="button" class="ir-btn ir-btn-primary" id="pdf" data-t="pdf"></button>
+    </div>
+  </div>
+  <div id="report"></div>
+</main>
+</body>
+</html>

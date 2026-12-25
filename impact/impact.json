@@ -1,0 +1,9 @@
+{
+  "k": 10,
+  "eps_levels": 0.5,
+  "eps_gains": 0.2,
+  "eps_usage": 0.5,
+  "eps_year_cap": 7.5,
+  "clip_week_minutes": 120,
+  "grace_days": 14
+}

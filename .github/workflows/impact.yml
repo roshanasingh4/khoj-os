@@ -1,0 +1,210 @@
+name: Impact (learning reports without tracking children)
+on:
+  push:
+    branches: [main]
+    paths:
+      - "impact/**"
+      - "web/www/shared/**"
+      - ".github/workflows/impact.yml"
+  workflow_dispatch:
+concurrency:
+  # Keyed on the commit, so pushes to main never cancel each other's runs.
+  group: impact-${{ github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: Go tests (records, noise, aggregation, simulated schools)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: impact/go.mod
+          cache: false
+      - name: gofmt, vet and tests
+        working-directory: impact
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
+          go vet ./...
+          go test -race -count=1 ./...
+
+  reports:
+    name: Simulated schools, privacy checks, signatures, report screenshots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: impact/go.mod
+          cache: false
+      - name: Build
+        run: impact/ci-prebuild.sh
+      - name: Simulate three schools of synthetic students and release their terms
+        run: |
+          set -eu
+          bin=impact/bin/khoj-impact
+          sim=impact/sim
+          "$bin" simulate --out "$sim" --seed 20251
+          for s in SIM-A SIM-B SIM-C; do
+            echo "== $s"
+            "$bin" release --config impact/impact.json --config "$sim/$s/impact.json" --inbox "$sim/$s/inbox" \
+              --state "$sim/$s/reports" --key "$sim/$s/hub.key" --now 2026-05-01 --test-seed 7 | tee "$sim/$s/release.txt"
+            test "$(grep -c released "$sim/$s/release.txt")" = 3
+          done
+      - name: Signatures verify, and a changed report does not
+        run: |
+          set -eu
+          bin=impact/bin/khoj-impact
+          for s in SIM-A SIM-B SIM-C; do "$bin" verify "impact/sim/$s/reports/"*.json; done
+          f=impact/sim/SIM-A/reports/2025-26-T3.json
+          sed 's/"k":10/"k":11/' "$f" > /tmp/changed.json
+          if "$bin" verify /tmp/changed.json; then echo "a changed report verified"; exit 1; fi
+          # Pinning the hub's key: another school's key is refused.
+          b=impact/sim/SIM-B/reports/2025-26-T3.json
+          other=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["pubkey"])' "$b")
+          if "$bin" verify --pubkey "$other" "$f"; then echo "the wrong key was accepted"; exit 1; fi
+      - name: Privacy check (fails on any group under k or any field outside the schema)
+        run: |
+          set -eu
+          bin=impact/bin/khoj-impact
+          "$bin" check --allow-test impact/sim/*/reports/*.json
+          # The checker itself must catch what it is for.
+          python3 - <<'EOF'
+          import json
+          r = json.load(open("impact/sim/SIM-A/reports/2025-26-T3.json"))["body"]
+          small = json.loads(json.dumps(r)); small["grades"][0]["paired"]["n"] = 9
+          json.dump(small, open("/tmp/small-group.json", "w"))
+          lowk = json.loads(json.dumps(r)); lowk["privacy"]["k"] = 5
+          json.dump(lowk, open("/tmp/low-k.json", "w"))
+          student = json.loads(json.dumps(r)); student["grades"][0]["students"] = [{"roll": 1, "level": 3}]
+          json.dump(student, open("/tmp/per-student.json", "w"))
+          nested = json.loads(json.dumps(r)); nested["usage"]["apps"]["device_id"] = 1
+          json.dump(nested, open("/tmp/nested.json", "w"))
+          EOF
+          for f in small-group low-k per-student nested; do
+            if "$bin" check --unsigned --allow-test "/tmp/$f.json"; then echo "the check passed /tmp/$f.json"; exit 1; fi
+          done
+          # Simulation reports are marked as tests and are refused without --allow-test.
+          if "$bin" check impact/sim/SIM-A/reports/2025-26-T3.json; then echo "a test report passed"; exit 1; fi
+      - name: Aggregates are right within the noise bounds; k-suppression matches the truth
+        run: |
+          set -eu
+          for s in SIM-A SIM-B SIM-C; do
+            impact/bin/khoj-impact compare --truth "impact/sim/$s/truth.json" "impact/sim/$s/reports/"*.json
+          done
+          # The small school must have classes left out.
+          python3 - <<'EOF'
+          import json
+          r = json.load(open("impact/sim/SIM-B/reports/2025-26-T3.json"))["body"]
+          shown = {g["grade"] for g in r["grades"]}
+          left = {s["grade"] for s in r["suppressed"]}
+          assert {2, 4} <= left and not ({2, 4} & shown), (shown, left)
+          print("SIM-B: shown", sorted(shown), "left out", sorted(left))
+          EOF
+      - name: Rejected records, released once, real noise
+        run: |
+          set -eu
+          bin=impact/bin/khoj-impact
+          s=impact/sim/SIM-A
+          # The forged record and the broken line were rejected and counted.
+          python3 -c 'import json, sys; i = json.load(open(sys.argv[1]))["body"]["inputs"]; assert i["rejected"] == 2, i' \
+            "$s/reports/2025-26-T1.json"
+          # Running again changes nothing: a term's noise is drawn once.
+          sum1=$(sha256sum "$s"/reports/*.json)
+          "$bin" release --config impact/impact.json --config "$s/impact.json" --inbox "$s/inbox" --state "$s/reports" \
+            --key "$s/hub.key" --now 2026-05-02 --test-seed 99 | tee /tmp/again.txt
+          test "$(grep -c kept /tmp/again.txt)" = 3
+          test "$sum1" = "$(sha256sum "$s"/reports/*.json)"
+          # A dropped day is reported as a chain problem.
+          c=impact/sim/SIM-C
+          mkdir -p /tmp/gap/inbox
+          for f in "$c"/inbox/*.jsonl; do sed '30d' "$f" > "/tmp/gap/inbox/$(basename "$f")"; done
+          "$bin" release --config impact/impact.json --config "$c/impact.json" --inbox /tmp/gap/inbox --state /tmp/gap/reports \
+            --key "$c/hub.key" --now 2026-05-01
+          python3 -c 'import json, sys; i = json.load(open(sys.argv[1]))["body"]["inputs"]; assert i["chain_problems"] >= 2, i' \
+            /tmp/gap/reports/2025-26-T1.json
+          # Without --test-seed the noise is real, the reports are not tests, and they pass the plain check.
+          "$bin" check /tmp/gap/reports/*.json
+          "$bin" compare --truth "$c/truth.json" /tmp/gap/reports/2025-26-T2.json /tmp/gap/reports/2025-26-T3.json
+      - name: Serve the reports
+        run: |
+          set -eu
+          bin=impact/bin/khoj-impact
+          port=8752
+          for s in SIM-A SIM-B SIM-C; do
+            nohup "$bin" serve --addr "127.0.0.1:$port" --state "impact/sim/$s/reports" --www impact/www \
+              --shared web/www/shared > /tmp/serve-$s.log 2>&1 &
+            port=$((port + 1))
+          done
+          for p in 8752 8753 8754; do
+            for _ in $(seq 1 30); do curl -fs "http://127.0.0.1:$p/api/impact/v1/reports" >/dev/null && break; sleep 0.5; done
+          done
+          curl -fsS http://127.0.0.1:8752/api/impact/v1/reports | python3 -m json.tool
+          curl -fsSI http://127.0.0.1:8752/impact/ | tee /tmp/headers.txt
+          grep -qi "^content-security-policy: default-src 'self'" /tmp/headers.txt
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8752/api/impact/v1/reports)" = 405
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: evil.example' http://127.0.0.1:8752/impact/)" = 421
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8752/api/impact/v1/reports/..%2Fhub)" = 404
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "22"
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('impact/tests/package.json') }}-chromium-shell
+      - name: Screenshots, PDF and CSV of the report (Playwright, Chromium headless shell)
+        working-directory: impact/tests
+        env:
+          PW_CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
+        run: |
+          set -eu
+          sudo apt-get install -y -qq fonts-noto-core >/dev/null
+          npm install --no-audit --no-fund
+          if [ "$PW_CACHE_HIT" = true ]; then npx playwright install-deps chromium >/dev/null
+          else npx playwright install --with-deps --only-shell chromium >/dev/null; fi
+          node shots.mjs out SIM-A=http://127.0.0.1:8752 SIM-B=http://127.0.0.1:8753 SIM-C=http://127.0.0.1:8754
+      - name: The exported CSVs pass the privacy check
+        run: impact/bin/khoj-impact check-csv impact/tests/out/*.csv
+      - name: Install into an image root
+        run: |
+          set -eu
+          root=$(mktemp -d)
+          ROOTDIR=$root KHOJ_STRICT=1 impact/install-into-rootfs.sh
+          test -x "$root/usr/lib/khoj-os/impact/khoj-impact"
+          test -f "$root/usr/share/khoj-os/impact/www/index.html"
+          test -L "$root/etc/systemd/system/timers.target.wants/khoj-impact-release.timer"
+          unit=$root/usr/lib/systemd/system/khoj-impact.service
+          systemd-analyze verify --root="$root" "$unit" 2>&1 | tee /tmp/verify.txt || true
+          if grep -i 'unknown\|failed to parse' /tmp/verify.txt; then exit 1; fi
+          empty=$(mktemp -d); rm -rf impact/bin
+          ROOTDIR=$empty impact/install-into-rootfs.sh
+          test -z "$(ls -A "$empty")"
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Impact"; echo '```'
+            cat impact/sim/*/release.txt 2>/dev/null
+            cat impact/tests/out/results.txt 2>/dev/null || echo "no screenshots"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          cat /tmp/serve-*.log 2>/dev/null | tail -20
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: impact-reports
+          path: |
+            impact/tests/out/
+            impact/sim/*/reports/
+          if-no-files-found: warn
