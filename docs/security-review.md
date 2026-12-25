@@ -37,6 +37,7 @@ still covers), **Low** (defence in depth).
 | P5 | Medium | policyd, dashboard | The QR claim token is also the secret that collects the device token | Fixed: dashboard uses a separate link code (`e933788`), policyd no longer rebuilds the QR (`45eaf97`) |
 | P6 | Low | policyd | Claim token can end up in the journal through HTTP client errors | Fixed in `dbd06ff` |
 | P7 | Low | policyd | PIN rules: 4 digits accepted server-side, weak PINs only refused in the UI | Fixed in `dbd06ff` (`weak_pin`) |
+| P8 | Medium | policyd, web | App blocks name only `127.0.0.1`; the same apps answer on `localhost` | Open |
 | W1 | Medium | web | `khoj-web` must check `Host` and pass `Origin` through on `/api/policyd/*` | Fixed in `34a8905` (khoj-web landed with both) |
 | W2 | Low | web | Wi-Fi password is passed to `busctl` on the command line | Open |
 | T1 | Medium | CI | The test image opens remote debugging and LAN port forwards; nothing stops it reaching a real PC | Partly fixed in `f33e6ad` (TEST-ONLY artifact, release build refuses test hooks); in-image check and banner open |
@@ -295,6 +296,21 @@ claim secret in a header (see P5).
 but only in the browser. With the lockout, a 4-digit PIN takes months to guess, so this is defence in depth: refuse the
 same weak PINs (all one digit, runs like `1234`, the birth year pattern `19xx`/`20xx`) in `pin.Validate` too. Note also
 that the lockout uses the wall clock (`pin.go:116-133`), so I3 applies.
+
+### P8. Medium: app blocks only name `127.0.0.1`
+
+Reviewed at `f53507c`. The P2 fix blocks apps by URL patterns that all use the host `127.0.0.1`
+(`policyd/internal/enforce/chromium.go`, `AppPatterns`). Chromium matches hosts literally, so in the default mode
+(where the blocklist has no `*`) the same app is still reachable as `http://localhost:8734/`, and khoj-web pages as
+`http://localhost:8730/coding` (khoj-web accepts `localhost`, `localhost.` and `127.0.0.1`). A link on any web page is
+enough. In exam, allowed-sites-only and blocked modes the `*` entry already covers this.
+
+Fix, either or both:
+
+- In policyd, write every app pattern for each loopback name: `127.0.0.1`, `localhost` and `localhost.`, or use a
+  host wildcard with the port (`*:8734`, `*:8735`, `*:8733`). Test: with `khoj-wiki` not allowed, the policy blocks
+  `http://localhost:8734`.
+- In khoj-web, answer only `Host: 127.0.0.1:8730` (redirect `localhost` to it), so there is one name to block.
 
 ## Web, setup, guardian, blocked, apps, reviewed at `f6aae0a`
 
