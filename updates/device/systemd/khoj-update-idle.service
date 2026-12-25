@@ -1,0 +1,31 @@
+# Notes the time of the last keyboard, mouse or touch event in /run/khoj-update/last-input, so khoj-update restarts
+# only when nobody is using the computer. Events are read and thrown away; nothing about them is kept or sent.
+[Unit]
+Description=Khoj OS updates: notice when the computer is in use
+After=systemd-tmpfiles-setup.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/khoj-update idle-watch
+Restart=always
+RestartSec=10
+DevicePolicy=closed
+DeviceAllow=char-input r
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/run/khoj-update
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+Nice=19
+
+[Install]
+WantedBy=multi-user.target

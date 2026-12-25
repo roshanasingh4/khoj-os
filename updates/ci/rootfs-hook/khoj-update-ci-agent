@@ -1,0 +1,38 @@
+#!/bin/bash
+# TEST BUILDS ONLY (zz-updates-test). Lets the CI test play the guardian and the network: every 5 s it reads
+# http://10.0.2.2:8740/ctl (QEMU's gateway, the CI runner) and applies
+#   metered=yes|no   NetworkManager's connection.metered on the wired connection
+#   paused=yes|no    PAUSED in /etc/khoj-update/update.conf (what the guardian's "pause updates" does)
+set -u
+S=/run/khoj-update-ci
+mkdir -p "$S"
+serial() { printf '%s\n' "khoj-update-ci: $*" > /dev/ttyS0 2>/dev/null || true; }
+fetch() {
+  # shellcheck disable=SC2016  # expanded by the inner bash
+  timeout 5 bash -c 'exec 3<>/dev/tcp/10.0.2.2/8740 || exit 1
+    printf "GET /ctl HTTP/1.0\r\nHost: 10.0.2.2\r\n\r\n" >&3; cat <&3' 2>/dev/null | tr -d '\r' | sed '1,/^$/d'
+}
+while :; do
+  body=$(fetch || true)
+  metered=$(printf '%s\n' "$body" | sed -n 's/^metered=\(yes\|no\)$/\1/p')
+  paused=$(printf '%s\n' "$body" | sed -n 's/^paused=\(yes\|no\)$/\1/p')
+  # Metered first, so the update is never unpaused on a connection that is still unmetered by mistake.
+  if [ -n "$metered" ] && [ "$metered" != "$(cat "$S/metered" 2>/dev/null)" ]; then
+    uuid=$(nmcli -g UUID,TYPE connection show --active | awk -F: '$2 ~ /ethernet/ { print $1; exit }')
+    if [ -n "$uuid" ] && nmcli connection modify "$uuid" connection.metered "$metered" &&
+        nmcli connection up "$uuid" >/dev/null; then
+      sleep 3
+      echo "$metered" > "$S/metered"
+      serial "metered=$metered applied ($(busctl get-property org.freedesktop.NetworkManager \
+        /org/freedesktop/NetworkManager org.freedesktop.NetworkManager Metered 2>/dev/null))"
+    fi
+  fi
+  if [ -n "$paused" ] && [ "$paused" != "$(cat "$S/paused" 2>/dev/null)" ] &&
+      { [ -z "$metered" ] || [ "$metered" = "$(cat "$S/metered" 2>/dev/null)" ]; }; then
+    mkdir -p /etc/khoj-update
+    if [ "$paused" = yes ]; then echo PAUSED=1 > /etc/khoj-update/update.conf; else echo PAUSED=0 > /etc/khoj-update/update.conf; fi
+    echo "$paused" > "$S/paused"
+    serial "paused=$paused applied"
+  fi
+  sleep 5
+done

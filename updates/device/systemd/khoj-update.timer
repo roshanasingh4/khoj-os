@@ -1,0 +1,10 @@
+[Unit]
+Description=Khoj OS updates: look for a new version every 6 hours (with up to 1 hour of jitter)
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=6h
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target

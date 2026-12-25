@@ -1,0 +1,15 @@
+# Started by udev (90-khoj-update-usb.rules) when a USB stick with a file system appears.
+[Unit]
+Description=Khoj OS updates: look at the USB stick %I
+After=khoj-update-boot.service
+ConditionPathExists=/run/ostree-booted
+
+[Service]
+Type=oneshot
+# Give a new version the chance to confirm its boot first (a stick left in during a restart).
+ExecStartPre=-/usr/bin/khoj-update wait-boot-ok 600
+ExecStart=/usr/bin/khoj-update check --wait --usb /dev/%I --no-lan --no-internet
+TimeoutStartSec=4h
+Nice=10
+IOSchedulingClass=idle
+CPUWeight=20

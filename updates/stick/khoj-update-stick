@@ -1,0 +1,216 @@
+#!/bin/bash
+# khoj-update-stick: make a Khoj OS update stick, for teachers. Runs on a Khoj OS hub or on any Linux PC with
+# `ostree` (Debian/Ubuntu: `sudo apt install ostree`) and curl or wget.
+#
+#   khoj-update-stick [options] STICK
+#       STICK is the folder where the USB stick is mounted (for example /media/teacher/KHOJ). Any file system
+#       works (FAT32 sticks are fine); about 4 GB must be free. Existing files on the stick are kept.
+#   khoj-update-stick fetch [options]
+#       Only download and check the newest version into the cache (do it once where the internet is good,
+#       then make many sticks offline).
+#   khoj-update-stick serve [--port 8750]
+#       Share the cached version on the school network as a LAN mirror: Khoj OS computers on the same network
+#       find it when this PC is their gateway, or when it is listed in their /etc/khoj-update/mirrors.
+#
+# Options:
+#   --from SOURCE     Where to get the update. SOURCE is an OSTree repo URL (http://hub:8750/khoj-update/repo),
+#                     a local repo folder, or "release" (the newest updates-* release on GitHub; the default
+#                     when this is not a Khoj OS computer). On a Khoj OS computer the default is the version it
+#                     has itself downloaded and checked.
+#   --keys DIR|FILE   Trusted public key(s). Default: the ones Khoj OS ships (/usr/share/khoj-os/updates/keys),
+#                     else ../keys next to this script (the repo's updates/keys/).
+#   --channel NAME    stable (default), beta or dev.
+#   --flatpak APP_ID  Also put this Flatpak app on the stick (repeatable; needs flatpak, and the app installed).
+#   --cache DIR       Default: ~/.cache/khoj-update-stick
+#
+# Every version is checked against the trusted keys before it goes on a stick, and the computers check it
+# again before they install it, so a stick (or a mirror) cannot be used to install anything unsigned.
+set -euo pipefail
+PROG=khoj-update-stick
+HERE=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+CHANNEL_REF=${KHOJ_CHANNEL_REF:-khoj-os/amd64/stable}
+COLLECTION_ID=${KHOJ_COLLECTION_ID:-io.github.roshanasingh4.KhojOS}
+GITHUB_REPO=${KHOJ_GITHUB_REPO:-roshanasingh4/khoj-os}
+PAGES_URL=${KHOJ_PAGES_URL:-https://roshanasingh4.github.io/khoj-os}
+CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/khoj-update-stick
+FROM=""
+KEYS=""
+FLATPAKS=()
+PORT=8750
+
+say() { echo "$PROG: $*" >&2; }
+die() { say "error: $*"; exit 1; }
+usage() { sed -n '2,/^set -euo/{/^set -euo/d;s/^# \{0,1\}//;p}' "$0" >&2; exit 2; }
+
+download() { # URL FILE
+  if command -v curl >/dev/null 2>&1; then curl -fL --retry 3 -o "$2" "$1"
+  elif command -v wget >/dev/null 2>&1; then wget -O "$2" "$1"
+  else die "needs curl or wget"; fi
+}
+
+default_keys() {
+  local d
+  for d in /usr/share/khoj-os/updates/keys "$HERE/../keys" "$HERE/../share/khoj-os/updates/keys"; do
+    if compgen -G "$d/*.asc" >/dev/null; then (cd "$d" && pwd); return 0; fi
+  done
+  return 1
+}
+
+# The cache repo: an archive repo whose only remote checks signatures with the trusted keys.
+cache_repo() {
+  local repo=$CACHE/repo
+  if [ ! -f "$repo/config" ]; then
+    mkdir -p "$CACHE"
+    ostree init --repo="$repo" --mode=archive --collection-id="$COLLECTION_ID" >/dev/null
+  fi
+  ostree remote delete --repo="$repo" --if-exists khoj
+  ostree remote add --repo="$repo" --set=gpg-verify=true --set=gpg-verify-summary=false \
+    --set=gpgkeypath="$KEYS" --set=collection-id="$COLLECTION_ID" khoj "file:///nonexistent"
+  echo "$repo"
+}
+
+offer_of() { # REPO_DIR: the checksum the repo has for our ref (plain or create-usb layout)
+  local f c
+  for f in "$1/refs/mirrors/$COLLECTION_ID/$CHANNEL_REF" "$1/refs/heads/$CHANNEL_REF" "$1/refs/remotes/khoj/$CHANNEL_REF"; do
+    if [ -f "$f" ]; then c=$(tr -dc '0-9a-f' < "$f"); [ ${#c} = 64 ] && { echo "$c"; return 0; }; fi
+  done
+  return 1
+}
+
+# Fetch the newest version from SOURCE into the cache, checking its signature. Prints the checksum.
+fetch() {
+  local repo url spec="$CHANNEL_REF" offer=""
+  repo=$(cache_repo)
+  case $FROM in
+    release)
+      local rel=$CACHE/release; mkdir -p "$rel"
+      say "looking up the newest release ($PAGES_URL/latest.txt)"
+      download "$PAGES_URL/latest.txt" "$rel/latest.txt"
+      local tag; tag=$(sed -n 's/^tag=//p' "$rel/latest.txt")
+      [ -n "$tag" ] || die "no release tag in latest.txt"
+      if [ "$(cat "$rel/tag" 2>/dev/null || true)" != "$tag" ]; then
+        rm -rf "$rel/repo" "$rel"/*.part-* "$rel/SHA256SUMS"
+        download "https://github.com/$GITHUB_REPO/releases/download/$tag/SHA256SUMS" "$rel/SHA256SUMS"
+        local name
+        for name in $(awk '{print $2}' "$rel/SHA256SUMS" | grep '^khoj-os-repo\.tar\.part-'); do
+          say "downloading $name"
+          download "https://github.com/$GITHUB_REPO/releases/download/$tag/$name" "$rel/$name"
+        done
+        (cd "$rel" && grep 'khoj-os-repo\.tar\.part-' SHA256SUMS | sha256sum -c --quiet) || die "download damaged"
+        mkdir -p "$rel/repo"
+        cat "$rel"/khoj-os-repo.tar.part-* | tar -x -C "$rel/repo"
+        rm -f "$rel"/khoj-os-repo.tar.part-*
+        echo "$tag" > "$rel/tag"
+      fi
+      url="file://$rel/repo" ;;
+    http://*|https://*) url=${FROM%/} ;;
+    *)
+      [ -d "$FROM/objects" ] || die "$FROM is not an OSTree repo"
+      url="file://$(cd "$FROM" && pwd)" ;;
+  esac
+  case $url in
+    file://*) offer=$(offer_of "${url#file://}") || die "no $CHANNEL_REF in $url" ; spec="$CHANNEL_REF@$offer" ;;
+  esac
+  say "fetching $CHANNEL_REF from $url (signatures are checked)"
+  ostree pull --repo="$repo" --url="$url" khoj "$spec" >&2
+  ostree prune --repo="$repo" --refs-only --depth=0 >/dev/null 2>&1 || true
+  ostree rev-parse --repo="$repo" "khoj:$CHANNEL_REF"
+}
+
+make_stick() {
+  local stick=$1 repo csum src_repo
+  [ -d "$stick" ] || die "$stick is not a folder (mount the stick first)"
+  local avail; avail=$(df -Pk "$stick" | awk 'NR==2 {print $4}')
+  [ "${avail:-0}" -ge 1000000 ] || say "warning: less than 1 GB free on $stick"
+  if [ -z "$FROM" ] && [ -d /ostree/repo ] && ostree rev-parse --repo=/ostree/repo "khoj:$CHANNEL_REF" >/dev/null 2>&1; then
+    # A Khoj OS computer (a hub): use the version it has itself downloaded and checked.
+    src_repo=/ostree/repo
+    csum=$(ostree rev-parse --repo=/ostree/repo "khoj:$CHANNEL_REF")
+    say "using this computer's own update $csum"
+  else
+    FROM=${FROM:-release}
+    csum=$(fetch)
+    src_repo=$CACHE/repo
+  fi
+  local version; version=$(ostree show --repo="$src_repo" --print-metadata-key=version "$csum" 2>/dev/null | tr -d "'" || true)
+  say "writing version ${version:-?} ($csum) to $stick"
+  ostree --repo="$src_repo" create-usb --commit="$csum" "$stick" "$COLLECTION_ID" "$CHANNEL_REF"
+  mkdir -p "$stick/khoj-update"
+  if [ ${#FLATPAKS[@]} -gt 0 ]; then
+    command -v flatpak >/dev/null 2>&1 || die "--flatpak needs flatpak on this computer"
+    flatpak create-usb "$stick" "${FLATPAKS[@]}"
+    : > "$stick/khoj-update/flatpaks.list"
+    local app remote
+    for app in "${FLATPAKS[@]}"; do
+      remote=$(flatpak info --show-origin "$app" 2>/dev/null || true)
+      [ -n "$remote" ] && echo "$remote $app" >> "$stick/khoj-update/flatpaks.list"
+    done
+  fi
+  cat > "$stick/khoj-update/README.txt" <<TXT
+Khoj OS update stick
+Version: ${version:-unknown}
+Commit:  $csum
+Made:    $(date -u +%Y-%m-%d)
+
+Plug this stick into a Khoj OS computer that is switched on. The computer checks the update's signature, copies
+it, and restarts into the new version when nobody is using it (or when a guardian approves). The stick can be
+removed once it says it is ready, and it can be used on any number of computers.
+
+Khoj OS update stick (Hindi): ise chalu Khoj OS computer mein lagaiye. Computer update ko jaanch kar copy karta hai,
+aur jab koi use na kar raha ho tab naye version mein restart hota hai.
+TXT
+  sync
+  say "done: the stick is ready (version ${version:-?})"
+}
+
+serve() {
+  local repo=$CACHE/repo
+  [ -f "$repo/config" ] || die "nothing cached yet; run: $PROG fetch"
+  ostree summary --repo="$repo" --update
+  # Serve the cache repo with its ref under refs/heads, as Khoj OS mirrors expect.
+  local root=$CACHE/serve
+  rm -rf "$root"; mkdir -p "$root/khoj-update"
+  ln -s "$repo" "$root/khoj-update/repo"
+  local csum; csum=$(ostree rev-parse --repo="$repo" "khoj:$CHANNEL_REF")
+  ostree refs --repo="$repo" --delete "$CHANNEL_REF" 2>/dev/null || true
+  ostree refs --repo="$repo" --create="$CHANNEL_REF" "$csum"
+  ostree summary --repo="$repo" --update
+  say "serving $csum at http://<this PC>:$PORT/khoj-update/repo (Ctrl-C stops)"
+  if command -v khoj-update-serve >/dev/null 2>&1; then
+    exec khoj-update-serve -addr ":$PORT" -root "$repo" -prefix /khoj-update/repo/
+  elif command -v python3 >/dev/null 2>&1; then
+    exec python3 -m http.server "$PORT" --directory "$root"
+  else
+    die "needs khoj-update-serve or python3 to serve"
+  fi
+}
+
+main() {
+  local cmd=make
+  case ${1:-} in fetch|serve) cmd=$1; shift ;; -h|--help|"") usage ;; esac
+  local args=()
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --from) FROM=$2; shift 2 ;;
+      --keys) KEYS=$2; shift 2 ;;
+      --channel)
+        case $2 in dev|beta|stable) CHANNEL_REF=khoj-os/amd64/$2 ;; *) die "--channel is dev, beta or stable" ;; esac
+        shift 2 ;;
+      --flatpak) FLATPAKS+=("$2"); shift 2 ;;
+      --cache) CACHE=$2; shift 2 ;;
+      --port) PORT=$2; shift 2 ;;
+      -h|--help) usage ;;
+      -*) die "unknown option $1" ;;
+      *) args+=("$1"); shift ;;
+    esac
+  done
+  command -v ostree >/dev/null 2>&1 || die "needs ostree (Debian/Ubuntu: sudo apt install ostree)"
+  if [ -z "$KEYS" ]; then KEYS=$(default_keys) || die "no trusted keys found; pass --keys"; fi
+  KEYS=$(readlink -f "$KEYS")
+  case $cmd in
+    make) [ ${#args[@]} = 1 ] || usage; make_stick "${args[0]}" ;;
+    fetch) FROM=${FROM:-release}; fetch >/dev/null; say "cached in $CACHE/repo" ;;
+    serve) serve ;;
+  esac
+}
+main "$@"

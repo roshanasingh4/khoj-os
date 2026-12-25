@@ -1,0 +1,13 @@
+[Unit]
+Description=Khoj OS updates: look for a new version (USB stick, LAN mirror, internet)
+After=khoj-update-boot.service network-online.target
+ConditionPathExists=/run/ostree-booted
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/khoj-update check
+TimeoutStartSec=4h
+# Never slow down the student's work.
+Nice=15
+IOSchedulingClass=idle
+CPUWeight=20

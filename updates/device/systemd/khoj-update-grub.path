@@ -1,0 +1,11 @@
+# The post-deploy hook: whenever OSTree switches its boot entries (/boot/loader), grub.cfg is written again from
+# them, with boot counting (khoj-grub-cfg). khoj-update also runs it itself after each deploy.
+[Unit]
+Description=Khoj OS updates: rewrite grub.cfg when OSTree changes its boot entries
+ConditionPathExists=/run/ostree-booted
+
+[Path]
+PathChanged=/boot/loader
+
+[Install]
+WantedBy=paths.target

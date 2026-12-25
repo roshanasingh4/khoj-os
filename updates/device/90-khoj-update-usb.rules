@@ -1,0 +1,2 @@
+# Khoj OS updates: look at every USB stick (or one of its partitions) with a file system for an update.
+ACTION=="add", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ENV{ID_FS_USAGE}=="filesystem", TAG+="systemd", ENV{SYSTEMD_WANTS}+="khoj-update-usb@%k.service"

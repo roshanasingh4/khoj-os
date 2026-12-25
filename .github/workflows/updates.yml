@@ -1,0 +1,277 @@
+name: Updates (USB stick, LAN mirror, rollback, publish)
+# test: builds image v1 (base OS + updates/ only) and signed v2, v3 and a broken v4 with a throwaway key, boots v1
+# under KVM and checks: paused and metered computers do not update; v2 over HTTP (static delta) from a local server;
+# v3 from a virtual USB stick; v4 from a LAN mirror, rolled back automatically. See updates/README.md.
+# publish: signs the image the integration workflow released onto the dev channel (automatically), promotes dev to
+# beta and beta to stable (by hand), and sets the staged rollout or the kill switch. It needs the KHOJ_SIGNING_KEY
+# secret (docs/contracts.md, "Signing").
+on:
+  push:
+    branches: [main]
+    paths:
+      - updates/**
+      - .github/workflows/updates.yml
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Run the update test
+        type: boolean
+        default: true
+      publish:
+        description: Publish (see mode)
+        type: boolean
+        default: false
+      mode:
+        description: "image: sign an image release; promote: copy the channel below up; rollout: only percent/halt"
+        type: choice
+        options: [image, promote, rollout]
+        default: image
+      channel:
+        description: Channel to publish to
+        type: choice
+        options: [dev, beta, stable]
+        default: dev
+      image_tag:
+        description: Image release to sign (mode image)
+        type: string
+        default: v0.0.1-dev
+      percent:
+        description: Rollout percent for the channel (0-100)
+        type: string
+        default: "100"
+      halt:
+        description: Kill switch, stop all updates on the channel
+        type: boolean
+        default: false
+      force:
+        description: Publish even if this image is already published
+        type: boolean
+        default: false
+  workflow_run:
+    workflows: ["Integration (all components, boot, end-to-end)"]
+    types: [completed]
+permissions:
+  contents: read
+concurrency:
+  group: updates-${{ github.event_name }}-${{ github.run_id }}
+  cancel-in-progress: false
+env:
+  DEBOS_IMAGE: godebos/debos:latest
+  COLLECTION_ID: io.github.roshanasingh4.KhojOS
+
+jobs:
+  build:
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo mkdir -p /mnt/khoj && sudo chown "$(id -u):$(id -g)" /mnt/khoj
+          df -h / /mnt
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ostree gnupg dosfstools zstd
+          ostree --version
+          docker pull -q "$DEBOS_IMAGE"
+      - name: Get the Khoj browser package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p debs out
+          gh release download -R roshanasingh4/khoj-browser --pattern 'khoj-linux-x64.deb' -O debs/khoj.deb
+          dpkg-deb -f debs/khoj.deb Package Version
+          echo "ROOTFS_KEY=rootfs-v1-$(cat recipes/rootfs.yaml debs/khoj.deb | sha256sum | cut -c1-24)" >> "$GITHUB_ENV"
+      - name: Restore the cached rootfs (shared with build.yml)
+        id: rootfs
+        uses: actions/cache/restore@v4
+        with:
+          path: out/rootfs.tar.gz
+          key: ${{ env.ROOTFS_KEY }}
+      - name: Build the rootfs
+        if: steps.rootfs.outputs.cache-hit != 'true'
+        run: ./scripts/debos.sh recipes/rootfs.yaml && ls -lh out
+      - name: Save the rootfs cache
+        if: steps.rootfs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: out/rootfs.tar.gz
+          key: ${{ env.ROOTFS_KEY }}
+      - name: updates/ci-prebuild.sh
+        run: bash -eu updates/ci-prebuild.sh
+      - name: Throwaway signing key (this run only; never the release key)
+        run: |
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -m 0700 -p "$GNUPGHOME"
+          gpg --batch --passphrase '' --quick-gen-key 'Khoj OS updates CI test key (throwaway)' ed25519 sign never
+          fpr=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }')
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+          echo "GPG_KEY_ID=$fpr" >> "$GITHUB_ENV"
+          mkdir -p zz-updates-test
+          gpg --armor --export "$fpr" > "$RUNNER_TEMP/ci-key.asc"
+      - name: Image hooks (base OS + updates/ + the test hook only)
+        run: |
+          # The test image leaves the other components out (integration.yml tests them all together).
+          for s in */install-into-rootfs.sh; do
+            case $s in updates/*) ;; *) echo "leaving out $s"; rm -f "$s" ;; esac
+          done
+          cp -R updates/ci/rootfs-hook/. zz-updates-test/
+          cp "$RUNNER_TEMP/ci-key.asc" zz-updates-test/ci-key.asc
+          ls -1 -- */install-into-rootfs.sh
+      - name: Build image v1 (recipes/khoj-os.yaml)
+        run: |
+          rm -rf out/repo && ostree init --repo=out/repo --mode=archive
+          ./scripts/debos.sh recipes/khoj-os.yaml
+          ls -lhs out
+      - name: Commit v2, v3 and v4; make the internet site, the update stick and the LAN mirror
+        run: |
+          updates/ci/make-test-update.sh out/repo "$RUNNER_TEMP/ci-key.asc" /mnt/khoj/data
+          rm -rf out/repo out/rootfs.tar.gz
+      - name: Pack the test data
+        run: |
+          d=/mnt/khoj/data
+          zstd -T0 -1 --sparse out/khoj-os.img -o "$d/khoj-os.img.zst" && rm out/khoj-os.img
+          zstd -T0 -1 --sparse "$d/stick.img" -o "$d/stick.img.zst" && rm "$d/stick.img"
+          tar -C "$d" -cf "$d/sites.tar" internet lan && rm -rf "$d/internet" "$d/lan"
+          ls -lh "$d"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: updates-test-data
+          path: |
+            /mnt/khoj/data/khoj-os.img.zst
+            /mnt/khoj/data/stick.img.zst
+            /mnt/khoj/data/sites.tar
+            /mnt/khoj/data/v1
+            /mnt/khoj/data/v2
+            /mnt/khoj/data/v3
+            /mnt/khoj/data/v4
+          compression-level: 0
+          retention-days: 2
+
+  test:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [uefi, bios]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 ovmf imagemagick socat zstd
+      - uses: actions/download-artifact@v4
+        with:
+          name: updates-test-data
+          path: data
+      - name: Unpack
+        run: |
+          zstd -d --sparse --rm data/khoj-os.img.zst -o data/khoj-os.img
+          zstd -d --sparse --rm data/stick.img.zst -o data/stick.img
+          tar -C data -xf data/sites.tar && rm data/sites.tar
+          ls -lhs data
+      - name: Update test (${{ matrix.mode }})
+        run: updates/ci/test-update.sh data ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: updates-test-${{ matrix.mode }}
+          path: test-out/
+          retention-days: 7
+
+  publish:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.publish) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    concurrency:
+      group: updates-publish
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Signing key
+        id: key
+        env:
+          KEY: ${{ secrets.KHOJ_SIGNING_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::notice::KHOJ_SIGNING_KEY is not set; nothing is published (see updates/README.md)"
+            echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -m 0700 -p "$GNUPGHOME"
+          printf '%s\n' "$KEY" | gpg --batch --import
+          fpr=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }')
+          [ -n "$fpr" ] || { echo "::error::the secret holds no private key"; exit 1; }
+          trusted=$(for k in updates/keys/*.asc; do [ -f "$k" ] && gpg --show-keys --with-colons "$k"; done |
+            awk -F: '/^fpr/ { print $10 }')
+          if ! printf '%s\n' "$trusted" | grep -qx "$fpr"; then
+            echo "::error::the signing key $fpr is not in updates/keys/; computers would refuse its updates"; exit 1
+          fi
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+          echo "GPG_KEY_ID=$fpr" >> "$GITHUB_ENV"
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+      - name: Host tools
+        if: steps.key.outputs.ok == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ostree zstd
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo mkdir -p /mnt/khoj && sudo chown "$(id -u):$(id -g)" /mnt/khoj
+          df -h / /mnt
+      - name: Publish (updates/publish/publish.sh release)
+        id: publish
+        if: steps.key.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode || 'image' }}
+          CHANNEL: ${{ inputs.channel || 'dev' }}
+          FROM_CHANNEL: ${{ inputs.channel == 'stable' && 'beta' || 'dev' }}
+          IMAGE_TAG: ${{ inputs.image_tag || 'v0.0.1-dev' }}
+          PERCENT: ${{ inputs.percent || '100' }}
+          HALT: ${{ inputs.halt || false }}
+          FORCE: ${{ inputs.force || false }}
+          PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+          WORK: /mnt/khoj
+        run: updates/publish/publish.sh release
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.publish.outputs.published == 'true'
+        with:
+          path: /mnt/khoj/site
+
+  pages:
+    needs: publish
+    if: needs.publish.outputs.published == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

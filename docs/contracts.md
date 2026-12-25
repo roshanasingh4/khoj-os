@@ -33,6 +33,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `secureboot/`, `.github/workflows/secureboot.yml` | Secure Boot: Debian's signed shim, GRUB and kernel on the ESP, and the Secure Boot boot test |
 | `safety/`, `.github/workflows/safety.yml` | Child online safety: DNS blocklists, the safety screens (`/safety/*`), and the Khoj Safety browser extension |
 | `compliance/`, `.github/workflows/compliance.yml` | DPDP data map, consent and erasure design, notice and agreement templates; CI scan for telemetry, third-party hosts and CSP |
+| `updates/`, `.github/workflows/updates.yml` | `khoj-update`: OS updates from USB sticks, LAN mirrors and the internet; boot counting and rollback; the update-stick tool; publishing the signed channel |
 | `perf/`, `.github/workflows/perf.yml` | Performance budgets for 4 GB, 2-core PCs: the QEMU benchmark, `perf/budgets.json`, `perf/baseline.json`, and tuning installed by `perf/install-into-rootfs.sh` (sysctl, unit drop-ins) |
 | `profiles/`, `.github/workflows/profiles.yml` | Family profiles: one Linux user per family member, the profile picker, the Parent corner and fair turns (`khoj-profiles`, Go) |
 | `desktop/`, `.github/workflows/desktop.yml` | The desktop session (Abhrak): labwc with the Khoj window theme, `khoj-shell` (taskbar, Start, quick settings, notifications, lock screen), apps as windows |
@@ -918,6 +919,92 @@ for the local apps).
 - **Control.** `khoj-shell --cmd <start|quick|notify|power|lock|close|refresh|launch:<id>|volume:up|down|mute|lang:en|hi|theme:light|dark>`
   over `$XDG_RUNTIME_DIR/khoj-shell.sock` (labwc's key bindings use it). Student settings (theme) are kept in
   `~/.config/khoj-desktop/settings.ini`.
+
+## OS updates (`updates/`)
+
+See `updates/README.md`. What other components can rely on, and what they are asked to do:
+
+- **Channels:** `dev`, `beta`, `stable`: OSTree refs `khoj-os/amd64/<channel>` in collection `io.github.roshanasingh4.KhojOS`,
+  remote `khoj` in the system repo. Commit metadata: `version` (`YYYY.MM.DD.<run>`), `khoj.channel`. A computer follows
+  `stable` unless the policy says otherwise. Switching to a slower channel never installs an older version: the computer
+  waits until that channel passes the version it runs.
+- **Sources, in order:** USB sticks (`<stick>/.ostree/repo`, made with `ostree create-usb`; optional
+  `<stick>/khoj-update/flatpaks.list` for Flatpak sideloading, installed only when the policy has `install_allowed`), LAN
+  mirrors (`/etc/khoj-update/mirrors`, one URL per line; then `http://<default gateway>:8750/khoj-update/repo` and the same
+  on the linked dashboard's host), the internet (`https://roshanasingh4.github.io/khoj-os/repo`, static deltas only).
+- **When:** every 6 hours with up to 1 hour of random delay, at idle CPU and disk priority. Nothing while the policy has
+  `updates_paused`. The internet is skipped while NetworkManager reports the connection as metered (`Metered` 1 or 3), and
+  outside 22:00 to 06:00 local time when the policy has `update_night_only`.
+- **Staged rollout and kill switch:** the signed commit on `khoj-os/amd64/rollout` holds `/rollout.conf`, one line per
+  channel, `<channel> <commit> <percent 0-100> <halted 0|1>`. A computer takes `<commit>` from a LAN mirror or the internet
+  only if `sha256(<machine-id><commit>)`'s first 8 hex digits mod 100 are below `<percent>`; nothing from that channel while
+  `<halted>` is 1. Rollout commits older than the one a computer has are refused. Sticks ignore the percent.
+- **LAN mirror on a hub:** `khoj-update-serve.service` (off by default) serves `/var/lib/khoj-update/mirror` read-only on
+  **TCP 8750 on all interfaces**, an exception to "127.0.0.1 only": it hands out signed, public files and nothing else.
+  `khoj-update-mirror.timer` keeps it up to date (the hub's own channel and the rollout). **Asked of `hub/`:** enable both
+  in hub mode and let 8750 through the hub firewall (on the classroom network and the school LAN).
+- **Bootloader:** khoj-update sets `sysroot.bootloader=none` in `/ostree/repo/config`, so OSTree never runs grub-mkconfig.
+  `/usr/lib/khoj-os/updates/khoj-grub-cfg` rewrites `/boot/grub/grub.cfg` after every deploy (and from
+  `khoj-update-grub.path` when `/boot/loader` changes) and at every boot. It keeps the header that
+  `scripts/install-bootloader.sh` writes (everything before the first `menuentry`), writes the entries in the same form
+  (`linux /boot<path> <options>`, newest first), and adds a boot-counting block between `# >>> khoj-update` and
+  `# <<< khoj-update`. If `install-bootloader.sh` changes its header, nothing here needs to change; if it changes the entry
+  form, change `khoj-grub-cfg` too. `install-bootloader.sh` may call `khoj-grub-cfg --boot "$M/boot"` instead of its loop.
+- **Boot counting:** GRUB environment variable `khoj_trial` in `/boot/grub/grubenv` (only khoj-update and GRUB write it). A
+  boot is good when `khoj-kiosk.service` is active and a `/opt/khoj/` process of `student` has run for 20 seconds. Staged
+  deployments get the kernel arguments `panic=30` and `rd.emergency=reboot` if they are missing.
+- **Restart policy:** a staged version starts at the next boot, after a restart or a shutdown. khoj-update restarts the
+  computer itself only when the policy is not in exam mode and nobody has used an input device for 20 minutes, or
+  `now_allowed` is false, or a guardian approved (`khoj-update approve-reboot`, root only). It reads
+  `khoj-policyd ctl GET /v1/state`.
+- **Status:** `/run/khoj-update/status.json` (world-readable) is
+  `{ "state": "idle"|"paused"|"checking"|"downloading"|"staging"|"staged"|"rebooting"|"booting"|"rolled_back"|"error",
+  "message": string|null, "updated_at": RFC3339, "booted": string, "booted_version": string|null, "staged": string|null,
+  "staged_version": string|null, "source": "usb"|"lan"|"internet"|null, "reboot_approved": bool }`; `khoj-update status`
+  prints it. The channel is the policy's `update_channel` (or `stable`).
+- **State:** `/var/lib/khoj-update/` (`bad-commits`, `staged-source`, `mirror/`), `/run/khoj-update/` (`status.json`,
+  `last-input`: only the time of the last input event, never what was typed).
+
+**Policy fields for updates** (optional, added to the Policy above; set on the dashboard or locally behind the PIN):
+
+```json
+{ "update_channel": "stable", "updates_paused": false, "update_night_only": false }
+```
+
+`update_channel` is `"dev"`, `"beta"` or `"stable"` (default `"stable"`). `updates_paused` stops every update, including
+sticks (default `false`). `update_night_only` limits internet downloads to 22:00 to 06:00 (default `false`).
+**Asked of `policyd/`:** keep these three fields and return them inside `policy` in `GET /v1/state` (khoj-update reads them
+there); accept them in `PUT /v1/policy`. **Asked of `dashboard/`:** validate them in `PUT /api/devices/{id}/policy` (unknown
+values are `400 invalid_policy`), and show them as "Updates: channel", "Pause updates" and "Download updates only at night"
+for a guardian or an admin.
+
+**Update status on the dashboard** (asked of `policyd/` and `dashboard/`):
+
+- `POST /api/devices/update-status` (device, `Authorization: Bearer <device_token>`), sent by khoj-policyd when
+  `status.json` changes, at most once every 15 minutes, and at least once a day. Body:
+  `{ "schema": 1, "channel": "dev"|"beta"|"stable", "version": string|null, "commit": string, "state": <status.json state>,
+  "staged_version": string|null, "updated_at": RFC3339 }`. Nothing else (no error text, no network details). Reply `204`; a
+  `404` means the dashboard does not take it, and is not an error. At most 120 an hour.
+- The dashboard shows each device's version, channel and update state ("up to date", "update ready, restarts when idle",
+  "paused", "rolled back"), from the last report, with its time.
+
+### Signing (shared by `updates/` and `release/`)
+
+- **One GPG key** signs the OS: the OSTree commits, the rollout commits and the summary (`updates/`), and the image
+  checksums (`release/`, for example `gpg --armor --detach-sign SHA256SUMS`). Ed25519, no expiry, no passphrase (CI signs
+  unattended), the user ID `Khoj OS updates`.
+- **Private key:** only in the Actions secret **`KHOJ_SIGNING_KEY`** (ASCII-armored) and an offline backup kept by the
+  owner. Never in the repo, never on a runner's disk after the job (import into a temporary `GNUPGHOME`).
+- **Public key:** `updates/keys/khoj-os-updates.asc` (installed in `/usr/share/khoj-os/updates/keys/`, published as
+  `keys/` on Pages and with each `updates-*` release). `release/` uses the same file and puts its fingerprint in
+  `docs/releasing.md`. Every workflow that signs checks that the secret's key is in `updates/keys/` before it signs.
+- **Rotation:** add the new public key to `updates/keys/`, publish one update signed with the old key (so computers learn
+  the new key), then switch the secret.
+- How to create the key: `updates/README.md`, "The signing key".
+
+**Publishing:** GitHub release `updates-<version>-<channel>` holds the full repo with every channel
+(`khoj-os-repo.tar.part-*`, `SHA256SUMS`, the public key); Pages holds `repo/` (deltas, commits, signatures, the rollout,
+the summary), `latest.txt` (`tag=<release>`, `<channel>=<version> <commit>`), `rollout.conf` (a readable copy) and `keys/`.
 
 ## Privacy rules (all components)
 

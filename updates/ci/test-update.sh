@@ -1,0 +1,128 @@
+#!/bin/bash
+# CI only (updates.yml). Boots the v1 image in QEMU with KVM and checks, from the serial console:
+#   1. paused (the guardian's setting): v1 does not update, although the "internet" (the runner, 10.0.2.2:8741) has v2
+#   2. unpaused but on a metered connection: v1 still does not download from the internet
+#   3. unmetered: v1 downloads v2 over HTTP with a static delta, stages it, restarts on its own (idle), boots v2
+#   4. a virtual USB stick with v3 is plugged in: v2 stages v3 and boots it (the internet's older v2 is refused)
+#   5. a LAN mirror on the gateway (10.0.2.2:8750) offers v4, whose kiosk cannot start: v3 takes it, v4 fails twice,
+#      GRUB falls back to v3, v3 removes v4 and never takes it again
+# Usage: test-update.sh DATA MODE    (DATA from make-test-update.sh plus khoj-os.img; MODE uefi|bios)
+set -uo pipefail
+DATA=$1 MODE=$2
+OUT=test-out/updates-$MODE
+mkdir -p "$OUT/ctl" "$OUT/lan/khoj-update"
+V1=$(cat "$DATA/v1") V2=$(cat "$DATA/v2") V3=$(cat "$DATA/v3") V4=$(cat "$DATA/v4")
+LOG=$OUT/serial.log
+cp --sparse=always "$DATA/khoj-os.img" "$OUT/disk.img"
+cp --sparse=always "$DATA/stick.img" "$OUT/stick.img"
+FW=()
+if [ "$MODE" = uefi ]; then
+  cp /usr/share/OVMF/OVMF_VARS_4M.fd "$OUT/vars.fd"
+  FW=(-drive "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd"
+      -drive "if=pflash,format=raw,file=$OUT/vars.fd")
+fi
+ctl() { printf 'metered=%s\npaused=%s\n' "$1" "$2" > "$OUT/ctl/ctl"; echo "ctl: metered=$1 paused=$2"; }
+ctl no yes
+PIDS=()
+python3 -m http.server 8740 --bind 127.0.0.1 --directory "$OUT/ctl" > "$OUT/ctl-http.log" 2>&1 & PIDS+=($!)
+python3 -m http.server 8741 --bind 127.0.0.1 --directory "$DATA/internet" > "$OUT/internet-http.log" 2>&1 & PIDS+=($!)
+: > "$LOG"
+qemu-system-x86_64 -machine q35 -enable-kvm -cpu host -smp 2 -m 4096 "${FW[@]}" \
+  -drive file="$OUT/disk.img",format=raw,if=virtio -device virtio-vga -display none \
+  -device qemu-xhci,id=xhci \
+  -serial file:"$LOG" -qmp unix:"$OUT/qmp.sock",server,nowait -nic user,model=virtio-net-pci &
+QPID=$!
+finish() {
+  kill "$QPID" "${PIDS[@]}" 2>/dev/null; wait "$QPID" 2>/dev/null
+  rm -f "$OUT/disk.img" "$OUT/stick.img" "$OUT/vars.fd"
+}
+trap finish EXIT
+
+qmp() { printf '{"execute":"qmp_capabilities"}\n%s\n' "$1" | socat -t 3 - UNIX-CONNECT:"$OUT/qmp.sock"; echo; }
+shot() {
+  qmp '{"execute":"screendump","arguments":{"filename":"'"$PWD/$OUT/$1.ppm"'"}}' >/dev/null
+  sleep 1; convert "$OUT/$1.ppm" "$OUT/$1.png" 2>/dev/null && rm -f "$OUT/$1.ppm"
+}
+clean_log() { tr -d '\r' < "$LOG" | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g'; }
+# line number of the first line containing $1 after line $2, or nothing
+line_of() { clean_log | awk -v from="${2:-0}" -v pat="$1" 'NR > from && index($0, pat) { print NR; exit }'; }
+STEP=0 FAILED=0 AT=0
+# wait_for TEXT SECONDS [AFTER_LINE]: sets AT to the line number
+wait_for() {
+  local text=$1 limit=$2 after=${3:-0} t=0 n
+  STEP=$((STEP + 1))
+  while [ $t -lt "$limit" ]; do
+    n=$(line_of "$text" "$after")
+    if [ -n "$n" ]; then AT=$n; echo "OK   [$STEP] $text (line $AT, ${t}s)"; return 0; fi
+    if ! kill -0 "$QPID" 2>/dev/null; then break; fi
+    sleep 5; t=$((t + 5))
+  done
+  echo "MISS [$STEP] $text (waited ${t}s)"
+  FAILED=1
+  return 1
+}
+never_since() { # TEXT LINE: fail if TEXT appears after LINE
+  if [ -n "$(line_of "$1" "$2")" ]; then echo "FAIL $1 (it must not happen here)"; FAILED=1; return 1; fi
+  echo "OK   no '$1'"
+}
+report() {
+  echo "----- serial log ($MODE), khoj-update lines"
+  clean_log | grep -a -E 'khoj-update|khoj-os:|ostree' | tail -300
+  echo "----- serial log ($MODE), last 60 lines"
+  clean_log | tail -60
+  if [ $FAILED = 0 ]; then echo "UPDATE TEST $MODE: passed"; else echo "UPDATE TEST $MODE: failed"; exit 1; fi
+}
+
+echo "v1 $V1"; echo "v2 $V2"; echo "v3 $V3"; echo "v4 $V4"
+# 1. Paused: v1 boots and does not update.
+wait_for "khoj-update: boot ok $V1" 600 || report
+shot 1-v1
+wait_for "khoj-update: updates are paused by the guardian" 300 "$AT" || report
+PAUSED_AT=$AT
+sleep 90
+never_since "khoj-update: staged" "$PAUSED_AT" || report
+# 2. Unpaused, metered: still no download from the internet.
+ctl yes no
+wait_for "khoj-update-ci: metered=yes applied" 120 "$AT" || report
+wait_for "khoj-update-ci: paused=no applied" 60 "$AT" || report
+wait_for "khoj-update: skipping the internet: the connection is metered" 300 "$AT" || report
+METERED_AT=$AT
+sleep 70
+never_since "khoj-update: staged" "$METERED_AT" || report
+if grep -q 'GET /repo/deltas/' "$OUT/internet-http.log"; then echo "FAIL downloaded on a metered connection"; FAILED=1; report; fi
+# 3. Unmetered: v2 from the internet, with a static delta.
+ctl no no
+wait_for "khoj-update-ci: metered=no applied" 120 "$AT" || report
+wait_for "khoj-update: staged $V2 (version 2.0-ci) from internet" 900 "$AT" || report
+grep -c 'GET /repo/deltas/' "$OUT/internet-http.log" | sed 's/^/static delta requests to the internet server: /'
+wait_for "khoj-update: restarting into $V2" 300 "$AT" || report
+wait_for "khoj-update: boot ok $V2" 900 "$AT" || report
+shot 2-v2
+# 4. The USB stick with v3.
+qmp '{"execute":"blockdev-add","arguments":{"driver":"raw","node-name":"stick","file":{"driver":"file","filename":"'"$PWD/$OUT/stick.img"'"}}}'
+qmp '{"execute":"device_add","arguments":{"driver":"usb-storage","id":"stick0","bus":"xhci.0","drive":"stick","removable":true}}'
+wait_for "khoj-update: update stick found" 300 "$AT" || report
+wait_for "khoj-update: staged $V3 (version 3.0-ci) from usb" 1800 "$AT" || report
+wait_for "khoj-update: restarting into $V3" 300 "$AT" || report
+wait_for "khoj-update: boot ok $V3" 900 "$AT" || report
+shot 3-v3
+qmp '{"execute":"device_del","arguments":{"id":"stick0"}}'
+# 5. The LAN mirror offers the broken v4.
+ln -sfn "$(cd "$DATA/lan/repo" && pwd)" "$OUT/lan/khoj-update/repo"
+python3 -m http.server 8750 --bind 127.0.0.1 --directory "$OUT/lan" > "$OUT/lan-http.log" 2>&1 & PIDS+=($!)
+wait_for "khoj-update: staged $V4" 900 "$AT" || report
+wait_for "khoj-update: restarting into $V4" 300 "$AT" || report
+wait_for "khoj-update: boot of $V4 not confirmed" 600 "$AT" || report
+shot 4-v4-broken
+wait_for "khoj-update: boot of $V4 not confirmed" 600 "$AT" || report
+wait_for "khoj-update: rolled back: $V4 did not boot" 600 "$AT" || report
+ROLLED=$AT
+wait_for "khoj-update: boot ok $V3" 600 "$AT" || report
+shot 5-rolled-back
+# The mirror still offers v4: it must be skipped, never staged again.
+wait_for "khoj-update: skipping bad update $V4" 300 "$AT" || true
+sleep 60
+never_since "khoj-update: staged $V4" "$ROLLED" || true
+grep -c 'GET /khoj-update/repo/deltas/' "$OUT/lan-http.log" | sed 's/^/static delta requests to the LAN mirror: /'
+grep -hE '" (404|500) ' "$OUT"/*-http.log | head -20 || true
+report

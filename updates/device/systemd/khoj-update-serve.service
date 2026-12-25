@@ -1,0 +1,30 @@
+# Hubs only (off by default): serve the LAN mirror at http://<hub>:8750/khoj-update/repo/. Devices check every
+# update's signature themselves; this server only hands out files.
+[Unit]
+Description=Khoj OS updates: LAN mirror server
+After=network.target
+ConditionPathExists=/var/lib/khoj-update/mirror/config
+
+[Service]
+ExecStart=/usr/bin/khoj-update-serve -addr :8750 -root /var/lib/khoj-update/mirror -prefix /khoj-update/repo/
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

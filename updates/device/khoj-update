@@ -1,0 +1,672 @@
+#!/bin/bash
+# khoj-update: offline-first OS updates for Khoj OS (OSTree). See updates/README.md and docs/contracts.md.
+#
+#   khoj-update check [--wait] [--usb DEV]... [--no-usb] [--no-lan] [--no-internet]
+#                           Look for a newer signed version: USB sticks first, then LAN mirrors, then the internet.
+#                           The first source with a newer, valid version wins. It is pulled, checked and staged
+#                           with `ostree admin deploy`; then `apply` runs. --wait: wait for a running check
+#                           instead of leaving the work to it.
+#   khoj-update apply       Restart into a staged version if the student isn't using the computer (or a guardian
+#                           approved). Runs from a timer too.
+#   khoj-update approve-reboot
+#                           A guardian approved the restart (call this only after checking the guardian PIN).
+#   khoj-update boot        At every boot: refresh grub.cfg, roll back a version that failed to boot, and mark this
+#                           boot good once the kiosk runs (boot counting). Runs from khoj-update-boot.service.
+#   khoj-update status      Print the update state as JSON.
+#   khoj-update grub        Rewrite grub.cfg from the OSTree boot entries (the post-deploy hook).
+#   khoj-update idle-watch  Note when the keyboard, mouse or touch screen was last used (khoj-update-idle.service).
+#                           Only the time of the last event is kept; never what was typed.
+#   khoj-update mirror-sync Keep /var/lib/khoj-update/mirror, a LAN mirror served by khoj-update-serve (hubs).
+#   khoj-update wait-boot-ok [SECONDS]
+#                           Wait until this boot is marked good (used before handling a USB stick at boot).
+set -euo pipefail
+umask 022
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+PROG=khoj-update
+LIB=/usr/lib/khoj-os/updates
+STATE=/var/lib/khoj-update
+RUN=/run/khoj-update
+OSNAME=khoj
+REMOTE=khoj
+SYSREPO=/ostree/repo
+GRUBENV=/boot/grub/grubenv
+
+load_config() {
+  CHANNEL=stable
+  PAUSED=0
+  NIGHT_ONLY=0
+  NIGHT_START=22
+  NIGHT_END=6
+  ALLOW_METERED=0
+  COLLECTION_ID=io.github.roshanasingh4.KhojOS
+  INTERNET_URL=
+  INTERNET_REQUIRE_DELTAS=1
+  LAN_PORT=8750
+  LAN_PATH=/khoj-update/repo
+  LAN_GUESS=1
+  IDLE_MINUTES=20
+  BOOT_TRIES=2
+  BOOT_CONFIRM_SECONDS=300
+  KEYS_DIR=/usr/share/khoj-os/updates/keys
+  SERIAL_LOG_ALL=0
+  local f
+  for f in "$LIB/update.conf" "$LIB"/update.conf.d/*.conf /etc/khoj-update/update.conf; do
+    # shellcheck disable=SC1090  # settings files, owned by root
+    if [ -f "$f" ]; then . "$f"; fi
+  done
+  apply_policy
+  case $CHANNEL in dev|beta|stable) ;; *) log "unknown channel '$CHANNEL'; using stable"; CHANNEL=stable ;; esac
+  CHANNEL_REF=khoj-os/amd64/$CHANNEL
+  ROLLOUT_REF=khoj-os/amd64/rollout
+}
+
+# The guardian's update settings from the device policy (docs/contracts.md, "Policy"): they win over update.conf.
+POLICY_JSON=""
+apply_policy() {
+  POLICY_JSON=$(policyd_state)
+  [ -n "$POLICY_JSON" ] || return 0
+  local v
+  v=$(printf '%s' "$POLICY_JSON" | grep -o '"update_channel": *"[a-z]*"' | sed 's/.*"\([a-z]*\)"$/\1/' | head -1 || true)
+  if [ -n "$v" ]; then CHANNEL=$v; fi
+  if printf '%s' "$POLICY_JSON" | grep -q '"updates_paused": *true'; then PAUSED=1; fi
+  if printf '%s' "$POLICY_JSON" | grep -q '"updates_paused": *false'; then PAUSED=0; fi
+  if printf '%s' "$POLICY_JSON" | grep -q '"update_night_only": *true'; then NIGHT_ONLY=1; fi
+  if printf '%s' "$POLICY_JSON" | grep -q '"update_night_only": *false'; then NIGHT_ONLY=0; fi
+  return 0
+}
+
+# ---------------------------------------------------------------- logging and state
+
+serial() {
+  if [ -c /dev/ttyS0 ]; then
+    # shellcheck disable=SC2016  # $1 is expanded by the inner sh
+    timeout 2 sh -c 'printf "%s\n" "$1" > /dev/ttyS0' sh "$PROG: $*" 2>/dev/null || true
+  fi
+}
+log() {
+  echo "$PROG: $*" >&2
+  if [ "${SERIAL_LOG_ALL:-0}" = 1 ]; then serial "$@"; fi
+}
+# Important events also go to the serial console, where the CI test (and a technician) can read them.
+say() {
+  echo "$PROG: $*" >&2
+  serial "$@"
+}
+die() { say "error: $*"; set_status error "$*"; exit 1; }
+
+now_rfc3339() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+json_str() { # a JSON string, or null when empty
+  if [ -z "${1:-}" ]; then printf 'null'; return; fi
+  printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037')"
+}
+
+# status.json: what the guardian screen (or `khoj-update status`) shows.
+set_status() { # STATE [MESSAGE]
+  mkdir -p "$RUN"
+  local st=$1 msg=${2:-} staged="" staged_version=""
+  read_deployments 2>/dev/null || true
+  if [ -n "${DEFAULT:-}" ] && [ "${DEFAULT:-}" != "${BOOTED:-}" ]; then
+    staged=$DEFAULT; staged_version=$(commit_version "$DEFAULT")
+  fi
+  {
+    printf '{ "state": %s, "message": %s, "updated_at": %s,\n' "$(json_str "$st")" "$(json_str "$msg")" \
+      "$(json_str "$(now_rfc3339)")"
+    printf '  "booted": %s, "booted_version": %s, "staged": %s, "staged_version": %s,\n' \
+      "$(json_str "${BOOTED:-}")" "$(json_str "$(commit_version "${BOOTED:-}")")" "$(json_str "$staged")" \
+      "$(json_str "$staged_version")"
+    printf '  "source": %s, "reboot_approved": %s }\n' "$(json_str "$(cat "$STATE/staged-source" 2>/dev/null || true)")" \
+      "$(if [ -f "$RUN/approved" ]; then echo true; else echo false; fi)"
+  } > "$RUN/status.json.new"
+  mv -f "$RUN/status.json.new" "$RUN/status.json"
+}
+
+lock() { # take the update lock (one khoj-update at a time changes the system)
+  mkdir -p "$RUN" "$STATE"
+  exec 9>"$RUN/lock"
+  flock -w "${1:-900}" 9 || die "another khoj-update is still running"
+}
+lock_try() { # the same, but leave the work to the khoj-update that is already running
+  mkdir -p "$RUN" "$STATE"
+  exec 9>"$RUN/lock"
+  flock -w 5 9 || { log "another khoj-update is running; leaving it to that one"; exit 0; }
+}
+
+# ---------------------------------------------------------------- system helpers
+
+uptime_s() { cut -d. -f1 /proc/uptime; }
+
+# Run a command with /sysroot and /boot writable, in a private mount namespace (OSTree may keep them read-only).
+# RW_TIMEOUT=SECONDS in_rw ... stops the command after that long.
+in_rw() {
+  local pre=()
+  if [ -n "${RW_TIMEOUT:-}" ]; then pre=(timeout "$RW_TIMEOUT"); fi
+  # shellcheck disable=SC2016  # the inner sh expands "$@"
+  "${pre[@]}" unshare --mount --propagation private -- /bin/sh -c '
+    if [ -d /sysroot ] && [ ! -w /sysroot ]; then mount -o remount,rw /sysroot; fi
+    if [ -d /boot ] && [ ! -w /boot ]; then mount -o remount,rw /boot 2>/dev/null || mount -o remount,rw,bind /boot; fi
+    exec "$@"' sh "$@"
+}
+
+# BOOTED, DEFAULT (the one the next boot starts) and NDEPLOY (how many), from `ostree admin status`.
+# Deployment lines are "* khoj <checksum>.<serial> ..." (booted) or "  khoj <checksum>.<serial> (rollback)".
+read_deployments() {
+  local out
+  out=$(ostree admin status 2>/dev/null) || return 1
+  BOOTED=$(printf '%s\n' "$out" | awk '{ for (i = 1; i <= NF; i++) if ($i ~ /^[0-9a-f]+\.[0-9]+$/ && length($i) > 65) {
+      if ($1 == "*") { split($i, a, "."); print a[1] } ; break } }' | head -1)
+  local all
+  all=$(printf '%s\n' "$out" | awk '{ for (i = 1; i <= NF; i++) if ($i ~ /^[0-9a-f]+\.[0-9]+$/ && length($i) > 65) {
+      split($i, a, "."); print a[1]; break } }')
+  DEFAULT=$(printf '%s\n' "$all" | sed -n 1p)
+  NDEPLOY=$(printf '%s\n' "$all" | grep -c . || true)
+  [ -n "$DEFAULT" ]
+}
+
+commit_version() {
+  [ -n "${1:-}" ] || return 0
+  ostree show --repo="$SYSREPO" --print-metadata-key=version "$1" 2>/dev/null | tr -d "'" || true
+}
+commit_time() { # seconds since 1970
+  local d
+  d=$(ostree show --repo="$SYSREPO" "$1" 2>/dev/null | sed -n 's/^Date: *//p' | head -1)
+  if [ -n "$d" ]; then date -u -d "$d" +%s; else echo 0; fi
+}
+
+grubenv_get() { # NAME -> value, or nothing
+  [ -f "$GRUBENV" ] || return 0
+  { grub-editenv "$GRUBENV" list 2>/dev/null || true; } | sed -n "s/^$1=//p" | head -1
+}
+grubenv_set() { # NAME=VALUE...
+  # shellcheck disable=SC2016  # expanded by the inner sh
+  in_rw /bin/sh -c 'f=$1; shift; [ -f "$f" ] || grub-editenv "$f" create; grub-editenv "$f" set "$@"; sync' sh "$GRUBENV" "$@"
+}
+grubenv_unset() {
+  [ -f "$GRUBENV" ] || return 0
+  # shellcheck disable=SC2016  # expanded by the inner sh
+  in_rw /bin/sh -c 'f=$1; shift; grub-editenv "$f" unset "$@"; sync' sh "$GRUBENV" "$@"
+}
+
+grub_refresh() {
+  if [ -d /boot/loader/entries ]; then
+    in_rw "$LIB/khoj-grub-cfg" --boot /boot >&2 || say "warning: could not rewrite grub.cfg"
+  fi
+}
+
+is_bad() { [ -n "${1:-}" ] && grep -qx "$1" "$STATE/bad-commits" 2>/dev/null; }
+
+keys_ok() { compgen -G "$KEYS_DIR/*.asc" >/dev/null; }
+
+# The remote that every source is pulled through: signature checking, the collection ID and the trusted keys.
+# Each source only overrides its URL (`ostree pull --url`), so a stick or a mirror can never turn checking off.
+ensure_remote() {
+  local conf=/etc/ostree/remotes.d/$REMOTE.conf want
+  want=$(printf '[remote "%s"]\nurl=%s\ngpg-verify=true\ngpg-verify-summary=false\ngpgkeypath=%s\ncollection-id=%s\n' \
+    "$REMOTE" "${INTERNET_URL:-file:///nonexistent}" "$KEYS_DIR" "$COLLECTION_ID")
+  if [ "$(cat "$conf" 2>/dev/null || true)" != "$want" ]; then
+    mkdir -p /etc/ostree/remotes.d
+    printf '%s\n' "$want" > "$conf.new" && mv -f "$conf.new" "$conf"
+  fi
+  # OSTree must not run grub-mkconfig itself: khoj-grub-cfg writes grub.cfg (with boot counting).
+  if [ "$(ostree config --repo="$SYSREPO" get sysroot.bootloader 2>/dev/null || true)" != none ]; then
+    in_rw ostree config --repo="$SYSREPO" set sysroot.bootloader none
+  fi
+}
+
+# A new version is on trial until khoj-update-boot marks the boot good (or rolls it back): stage nothing meanwhile.
+trial_pending() { [ -n "$(grubenv_get khoj_trial)" ]; }
+
+policyd_state() { # the JSON of khoj-policyd's /v1/state, or nothing
+  if command -v khoj-policyd >/dev/null 2>&1; then
+    timeout 5 khoj-policyd ctl GET /v1/state 2>/dev/null || true
+  fi
+}
+
+# ---------------------------------------------------------------- sources
+
+USB_MOUNTS=()
+cleanup_usb() {
+  local m
+  for m in "${USB_MOUNTS[@]}"; do umount "$m" 2>/dev/null || umount -l "$m" 2>/dev/null || true; rmdir "$m" 2>/dev/null || true; done
+  USB_MOUNTS=()
+}
+trap cleanup_usb EXIT
+
+usb_devices() { # USB block devices that carry a file system
+  local d props
+  for d in /sys/class/block/*; do
+    [ -e "$d" ] || continue
+    props=$(udevadm info --query=property --name="/dev/${d##*/}" 2>/dev/null || true)
+    case $props in *ID_BUS=usb*) ;; *) continue ;; esac
+    case $props in *ID_FS_USAGE=filesystem*) echo "/dev/${d##*/}" ;; esac
+  done
+}
+
+mount_usb() { # DEV -> prints the mount point (read-only)
+  local dev=$1 m existing
+  existing=$(findmnt -rno TARGET --source "$dev" 2>/dev/null | head -1 || true)
+  if [ -n "$existing" ]; then echo "$existing"; return 0; fi
+  m=$RUN/usb/${dev##*/}
+  mkdir -p "$m"
+  if mount -o ro,nosuid,nodev,noexec "$dev" "$m" 2>/dev/null; then
+    USB_MOUNTS+=("$m"); echo "$m"; return 0
+  fi
+  rmdir "$m" 2>/dev/null || true
+  return 1
+}
+
+# The checksum a create-usb repo (or a plain mirror) offers for our ref, read straight from its refs.
+# A teacher's stick may carry another channel: this computer's own channel first, then stable, beta, dev.
+# Prints "<ref> <checksum>".
+repo_offer() { # REPO_DIR
+  local r=$1 f ch ref c
+  for ch in "$CHANNEL" stable beta dev; do
+    ref=khoj-os/amd64/$ch
+    for f in "$r/refs/mirrors/$COLLECTION_ID/$ref" "$r/refs/heads/$ref"; do
+      if [ -f "$f" ]; then
+        c=$(tr -dc '0-9a-f' < "$f")
+        if [ ${#c} = 64 ]; then echo "$ref $c"; return 0; fi
+      fi
+    done
+  done
+  return 1
+}
+
+gateway_ip() { # the IPv4 default gateway, from /proc/net/route
+  awk '$2 == "00000000" && $3 != "00000000" { print $3; exit }' /proc/net/route 2>/dev/null |
+    sed 's/\(..\)\(..\)\(..\)\(..\)/\4 \3 \2 \1/' | { read -r a b c d || exit 0; printf '%d.%d.%d.%d\n' "0x$a" "0x$b" "0x$c" "0x$d"; }
+}
+
+lan_urls() {
+  local u
+  if [ -f /etc/khoj-update/mirrors ]; then
+    grep -Ev '^[[:space:]]*(#|$)' /etc/khoj-update/mirrors | while IFS= read -r u; do echo "${u%/}"; done
+  fi
+  [ "$LAN_GUESS" = 1 ] || return 0
+  local gw; gw=$(gateway_ip || true)
+  [ -n "$gw" ] && echo "http://$gw:$LAN_PORT$LAN_PATH"
+  # The linked dashboard's host (a school server often runs both).
+  local dash host
+  dash=$(printf '%s' "$POLICY_JSON" | grep -o '"dashboard_url": *"[^"]*"' | sed 's/.*"\(http[^"]*\)"/\1/' || true)
+  if [ -n "$dash" ]; then
+    host=$(printf '%s' "$dash" | sed -n 's|^https\{0,1\}://\([^/:]*\).*|\1|p')
+    [ -n "$host" ] && [ "$host" != "$gw" ] && echo "http://$host:$LAN_PORT$LAN_PATH"
+  fi
+  return 0
+}
+
+# NetworkManager's view of the connection: Metered is 1 (yes) or 3 (guessed yes) on phone hotspots and the like.
+metered() {
+  local v
+  v=$(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager \
+    org.freedesktop.NetworkManager Metered 2>/dev/null | awk '{print $2}' || true)
+  [ "$v" = 1 ] || [ "$v" = 3 ]
+}
+
+night_now() { # NIGHT_START..NIGHT_END in local time (Asia/Kolkata), across midnight
+  local h; h=$((10#$(date +%H)))
+  if [ "$NIGHT_START" -le "$NIGHT_END" ]; then
+    [ "$h" -ge "$NIGHT_START" ] && [ "$h" -lt "$NIGHT_END" ]
+  else
+    [ "$h" -ge "$NIGHT_START" ] || [ "$h" -lt "$NIGHT_END" ]
+  fi
+}
+
+# Staged rollout and kill switch: the signed commit on khoj-os/amd64/rollout holds rollout.conf, one line per channel:
+#   <channel> <commit> <percent 0-100> <halted 0|1>
+# Halted stops every update of that channel. A percent applies to that commit only: this computer takes it when
+# sha256(machine-id + commit) falls in the first <percent> of 100 buckets. 0 = allowed, 1 = not now.
+rollout_allows() { # KIND URL CHECKSUM
+  local kind=$1 url=$2 new=$3 line commit pct halted bucket
+  if ! RW_TIMEOUT=120 in_rw ostree pull --repo="$SYSREPO" --network-retries=1 --url="$url" --timestamp-check \
+      "$REMOTE" "$ROLLOUT_REF" >"$RUN/rollout.log" 2>&1; then
+    if [ "$kind" = internet ]; then
+      log "no rollout information from $url: $(tail -1 "$RUN/rollout.log")"
+    fi
+    # A rollout pulled earlier still counts (a newer one must not be replaced by an older one).
+  fi
+  line=$(ostree cat --repo="$SYSREPO" "$REMOTE:$ROLLOUT_REF" /rollout.conf 2>/dev/null | awk -v c="$CHANNEL" '$1 == c' | head -1 || true)
+  [ -n "$line" ] || return 0
+  read -r _ commit pct halted <<<"$line"
+  if [ "${halted:-0}" = 1 ]; then say "rollout of the $CHANNEL channel is halted; not updating"; return 1; fi
+  if [ "$commit" = "$new" ] && [ "${pct:-100}" -lt 100 ]; then
+    bucket=$(( 16#$(printf '%s%s' "$(cat /etc/machine-id 2>/dev/null)" "$new" | sha256sum | cut -c1-8) % 100 ))
+    if [ "$bucket" -ge "${pct:-100}" ]; then
+      say "$new is rolling out to ${pct}% of computers; this one ($bucket) waits"; return 1
+    fi
+  fi
+  return 0
+}
+
+# ---------------------------------------------------------------- pull and stage
+
+# try_source KIND URL [CHECKSUM]: 0 = a new version is staged, 1 = nothing new or failed here.
+try_source() {
+  local kind=$1 url=$2 offer=${3:-} spec=$CHANNEL_REF
+  [ -n "$offer" ] && spec="$CHANNEL_REF@$offer"
+  if [ -n "$offer" ] && { [ "$offer" = "$BOOTED" ] || [ "$offer" = "$DEFAULT" ]; }; then
+    log "$kind $url: offers the version we already have"; return 1
+  fi
+  if [ -n "$offer" ] && is_bad "$offer"; then
+    say "skipping bad update $offer ($kind): it failed to boot here before"; return 1
+  fi
+  log "$kind: checking $url"
+  set_status checking "$kind"
+  # 1. Only the signed commit object: who signed it, what it is and how new it is.
+  if ! RW_TIMEOUT=180 in_rw ostree pull --repo="$SYSREPO" --commit-metadata-only --network-retries=1 --url="$url" \
+      --timestamp-check-from-rev="$BOOTED" "$REMOTE" "$spec" >"$RUN/pull.log" 2>&1; then
+    log "$kind $url: $(tail -3 "$RUN/pull.log" | tr '\n' ' ')"
+    return 1
+  fi
+  local new
+  new=$(ostree rev-parse --repo="$SYSREPO" "$REMOTE:$CHANNEL_REF" 2>/dev/null || true)
+  [ ${#new} = 64 ] || { log "$kind $url: no $CHANNEL_REF"; return 1; }
+  if [ "$new" = "$BOOTED" ] || [ "$new" = "$DEFAULT" ]; then log "$kind $url: up to date"; return 1; fi
+  if is_bad "$new"; then say "skipping bad update $new ($kind): it failed to boot here before"; return 1; fi
+  if [ "$(commit_time "$new")" -le "$(commit_time "$DEFAULT")" ]; then
+    log "$kind $url: $new is not newer than $DEFAULT"; return 1
+  fi
+  local version; version=$(commit_version "$new")
+  say "found $new (version ${version:-?}) on $kind $url"
+  if [ "$kind" != usb ] && ! rollout_allows "$kind" "$url" "$new"; then return 1; fi
+  # 2. The whole version, pinned to the checksum whose signature was just checked.
+  set_status downloading "$kind"
+  local extra=()
+  if [ "$kind" = internet ] && [ "$INTERNET_REQUIRE_DELTAS" = 1 ]; then extra+=(--require-static-deltas); fi
+  if ! in_rw ostree pull --repo="$SYSREPO" --network-retries=3 --url="$url" "${extra[@]}" \
+      "$REMOTE" "$CHANNEL_REF@$new" >"$RUN/pull.log" 2>&1; then
+    say "download from $kind failed: $(tail -2 "$RUN/pull.log" | tr '\n' ' ')"
+    if [ "$kind" = internet ] && grep -q 'Static deltas required' "$RUN/pull.log"; then
+      say "there is no small download from this version to $new; use an update stick"
+    fi
+    return 1
+  fi
+  stage "$new" "$kind" "$version"
+}
+
+stage() { # CHECKSUM KIND VERSION
+  local new=$1 kind=$2 version=$3 cmdline kargs=()
+  cmdline=" $(cat /proc/cmdline) "
+  # A kernel panic restarts the computer (so the boot counter can move on), and so does a failed initramfs.
+  case $cmdline in *" panic="*) ;; *) kargs+=(--karg-append=panic=30) ;; esac
+  case $cmdline in *" rd.emergency="*) ;; *) kargs+=(--karg-append=rd.emergency=reboot) ;; esac
+  set_status staging "$kind"
+  # Count the boots before deploying, so a crash in between can never leave an uncounted new default.
+  grubenv_set "khoj_trial=$BOOT_TRIES"
+  if ! in_rw ostree admin deploy --os="$OSNAME" "${kargs[@]}" "$REMOTE:$CHANNEL_REF" >"$RUN/deploy.log" 2>&1; then
+    grubenv_unset khoj_trial
+    say "staging $new failed: $(tail -3 "$RUN/deploy.log" | tr '\n' ' ')"
+    return 1
+  fi
+  grub_refresh
+  read_deployments
+  [ "$DEFAULT" = "$new" ] || die "deployed, but the default is $DEFAULT, not $new"
+  echo "$kind" > "$STATE/staged-source"
+  say "staged $new (version ${version:-?}) from $kind"
+  set_status staged "restart to finish the update"
+  return 0
+}
+
+flatpak_sideload() { # MOUNT: update Flatpak apps from a stick made with `flatpak create-usb`
+  local m=$1
+  command -v flatpak >/dev/null 2>&1 || return 0
+  [ -d "$m/.ostree/repo" ] || return 0
+  log "flatpak: updating apps from $m"
+  timeout 1800 flatpak update --system --noninteractive --sideload-repo="$m/.ostree/repo" >&2 || log "flatpak update failed"
+  # New apps only when the guardian's policy allows installs.
+  if [ -f "$m/khoj-update/flatpaks.list" ] && printf '%s' "$POLICY_JSON" | grep -q '"install_allowed": *true'; then
+    local remote app
+    while read -r remote app; do
+      case $remote in ''|'#'*) continue ;; esac
+      timeout 1800 flatpak install --system --noninteractive --sideload-repo="$m/.ostree/repo" "$remote" "$app" >&2 ||
+        log "flatpak install $app failed"
+    done < "$m/khoj-update/flatpaks.list"
+  fi
+}
+
+cmd_check() {
+  local usb=() no_usb=0 no_lan=0 no_net=0 wait=0
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --usb) usb+=("$2"); shift 2 ;;
+      --wait) wait=1; shift ;;
+      --no-usb) no_usb=1; shift ;;
+      --no-lan) no_lan=1; shift ;;
+      --no-internet) no_net=1; shift ;;
+      *) echo "usage: khoj-update check [--wait] [--usb DEV]... [--no-usb] [--no-lan] [--no-internet]" >&2; exit 2 ;;
+    esac
+  done
+  if [ $wait = 1 ]; then lock 3600; else lock_try; fi
+  read_deployments || die "this is not a booted OSTree system"
+  if ! keys_ok; then
+    log "no trusted update key in $KEYS_DIR: updates are refused"
+    set_status error "this computer has no update key, so it cannot take updates"
+    exit 0
+  fi
+  if trial_pending; then log "this boot is not confirmed yet; checking later"; exit 0; fi
+  if [ "$PAUSED" = 1 ]; then
+    say "updates are paused by the guardian; not checking"
+    set_status paused "a guardian paused updates"
+    exit 0
+  fi
+  ensure_remote
+  date -u +%s > "$STATE/last-check"
+  local staged=0 dev m offer u
+  if [ $no_usb = 0 ]; then
+    [ ${#usb[@]} -gt 0 ] || mapfile -t usb < <(usb_devices)
+    for dev in "${usb[@]}"; do
+      m=$(mount_usb "$dev") || continue
+      if [ -d "$m/.ostree/repo" ] && offer=$(repo_offer "$m/.ostree/repo"); then
+        say "update stick found on $dev (${offer%% *})"
+        if (CHANNEL_REF=${offer%% *}; try_source usb "file://$m/.ostree/repo" "${offer#* }"); then staged=1; fi
+      fi
+      flatpak_sideload "$m"
+      [ $staged = 1 ] && break
+    done
+    cleanup_usb
+  fi
+  if [ $staged = 0 ] && [ $no_lan = 0 ]; then
+    while IFS= read -r u; do
+      [ -n "$u" ] || continue
+      if try_source lan "$u"; then staged=1; break; fi
+    done < <(lan_urls | awk '!seen[$0]++')
+  fi
+  if [ $staged = 0 ] && [ $no_net = 0 ] && [ -n "$INTERNET_URL" ]; then
+    if [ "$ALLOW_METERED" != 1 ] && metered; then
+      say "skipping the internet: the connection is metered"
+    elif [ "$NIGHT_ONLY" = 1 ] && ! night_now; then
+      say "skipping the internet until night (${NIGHT_START}:00-${NIGHT_END}:00): the guardian chose night-time downloads"
+    elif try_source internet "$INTERNET_URL"; then
+      staged=1
+    fi
+  fi
+  if [ $staged = 1 ]; then
+    flock -u 9
+    cmd_apply
+  else
+    set_status idle "no newer version found"
+  fi
+}
+
+# ---------------------------------------------------------------- restart policy
+
+idle_seconds() {
+  local f=$RUN/last-input
+  [ -f "$f" ] || { echo 0; return; }
+  echo $(( $(date +%s) - $(stat -c %Y "$f") ))
+}
+
+cmd_apply() {
+  read_deployments || exit 0
+  if [ "$DEFAULT" = "$BOOTED" ]; then rm -f "$RUN/approved"; exit 0; fi
+  local reason="" st=$POLICY_JSON idle
+  if [ -f "$RUN/approved" ]; then
+    reason="a guardian approved"
+  elif printf '%s' "$st" | grep -q '"exam_mode": *true'; then
+    log "exam mode is on: the update waits for a guardian or for the end of the exam"
+  elif printf '%s' "$st" | grep -q '"now_allowed": *false'; then
+    reason="the computer is outside its allowed time"
+  else
+    idle=$(idle_seconds)
+    if [ "$idle" -ge $(( IDLE_MINUTES * 60 )) ]; then reason="nobody has used it for $(( idle / 60 )) minutes"; fi
+  fi
+  if [ -z "$reason" ]; then
+    set_status staged "restart to finish the update"
+    exit 0
+  fi
+  say "restarting into $DEFAULT (version $(commit_version "$DEFAULT")): $reason"
+  set_status rebooting "$reason"
+  rm -f "$RUN/approved"
+  sync
+  systemctl reboot
+}
+
+cmd_approve() {
+  mkdir -p "$RUN"
+  : > "$RUN/approved"
+  cmd_apply
+}
+
+# ---------------------------------------------------------------- boot counting and rollback
+
+kiosk_running() {
+  systemctl is-active --quiet khoj-kiosk.service && pgrep -u student -f '/opt/khoj/' >/dev/null
+}
+
+rollback() { # BAD_CHECKSUM: GRUB started the previous version because BAD did not boot
+  local bad=$1
+  lock 120
+  say "rolled back: $bad did not boot; running $BOOTED"
+  echo "$bad" >> "$STATE/bad-commits"
+  if [ "$DEFAULT" = "$bad" ]; then
+    in_rw ostree admin undeploy 0 >&2 || say "warning: could not remove the broken deployment"
+  fi
+  in_rw ostree refs --repo="$SYSREPO" --delete "$REMOTE:$CHANNEL_REF" >/dev/null 2>&1 || true
+  in_rw ostree admin cleanup >/dev/null 2>&1 || true
+  grubenv_unset khoj_trial
+  grub_refresh
+  rm -f "$STATE/staged-source"
+  read_deployments || true
+  set_status rolled_back "version $bad did not start, so the previous version was restored"
+  flock -u 9
+}
+
+cmd_boot() {
+  mkdir -p "$RUN" "$STATE"
+  read_deployments || { log "not an OSTree boot"; exit 0; }
+  local trial; trial=$(grubenv_get khoj_trial)
+  if [ -n "$trial" ] && [ "$BOOTED" != "$DEFAULT" ]; then
+    if [ "$trial" = 0 ]; then
+      rollback "$DEFAULT"; trial=""
+    else
+      log "an older version was chosen by hand during a trial of $DEFAULT"
+    fi
+  fi
+  grub_refresh   # also adds boot counting to the grub.cfg the image was built with
+  set_status booting ""
+  # The boot is good once the kiosk and the browser have run for 20 seconds.
+  while :; do
+    if kiosk_running; then
+      sleep 20
+      if kiosk_running; then break; fi
+    fi
+    if [ -n "$trial" ] && [ "$BOOTED" = "$DEFAULT" ] && [ "${NDEPLOY:-1}" -ge 2 ] &&
+        [ "$(uptime_s)" -ge "$BOOT_CONFIRM_SECONDS" ]; then
+      say "boot of $BOOTED not confirmed after ${BOOT_CONFIRM_SECONDS}s; restarting (tries left: $trial)"
+      set_status rebooting "the new version did not start"
+      sync
+      systemctl reboot
+      exit 0
+    fi
+    sleep 5
+  done
+  if [ -n "$(grubenv_get khoj_trial)" ] && [ "$BOOTED" = "$DEFAULT" ]; then
+    grubenv_unset khoj_trial
+    rm -f "$STATE/staged-source"
+  fi
+  : > "$RUN/boot-ok"
+  say "boot ok $BOOTED version=$(commit_version "$BOOTED")"
+  set_status idle ""
+}
+
+cmd_wait_boot_ok() {
+  local limit=${1:-900} t=0
+  while [ ! -f "$RUN/boot-ok" ] && [ $t -lt "$limit" ]; do sleep 5; t=$((t + 5)); done
+  [ -f "$RUN/boot-ok" ]
+}
+
+# ---------------------------------------------------------------- idle watch
+
+cmd_idle_watch() {
+  mkdir -p "$RUN/idle"
+  : > "$RUN/last-input"
+  local d name pidf
+  while :; do
+    for d in /dev/input/event*; do
+      [ -c "$d" ] || continue
+      name=${d##*/}; pidf=$RUN/idle/$name.pid
+      if [ -f "$pidf" ] && kill -0 "$(cat "$pidf")" 2>/dev/null; then continue; fi
+      # Read whatever events are queued, throw them away, note the time; at most every 15 seconds.
+      ( exec 3<"$d" || exit 0
+        while dd bs=4096 count=1 status=none <&3 >/dev/null 2>&1; do : > "$RUN/last-input"; sleep 15; done ) &
+      echo $! > "$pidf"
+    done
+    sleep 30
+  done
+}
+
+# ---------------------------------------------------------------- LAN mirror (hubs)
+
+cmd_mirror_sync() {
+  lock
+  local mirror=$STATE/mirror new old
+  new=$(ostree rev-parse --repo="$SYSREPO" "$REMOTE:$CHANNEL_REF" 2>/dev/null || true)
+  read_deployments || true
+  # Only versions that came through the signed channel; the image's own unsigned commit is never mirrored.
+  [ ${#new} = 64 ] || { log "mirror: nothing from the signed channel yet"; exit 0; }
+  if [ ! -d "$mirror/objects" ]; then
+    ostree init --repo="$mirror" --mode=archive --collection-id="$COLLECTION_ID"
+  fi
+  old=$(ostree rev-parse --repo="$mirror" "$CHANNEL_REF" 2>/dev/null || true)
+  [ "$old" = "$new" ] && { log "mirror: up to date ($new)"; exit 0; }
+  ostree pull-local --repo="$mirror" "$SYSREPO" "$new"
+  ostree refs --repo="$mirror" --delete "$CHANNEL_REF" 2>/dev/null || true
+  ostree refs --repo="$mirror" --create="$CHANNEL_REF" "$new"
+  # The rollout too, so computers behind the hub respect a halted rollout.
+  local ro; ro=$(ostree rev-parse --repo="$SYSREPO" "$REMOTE:$ROLLOUT_REF" 2>/dev/null || true)
+  if [ ${#ro} = 64 ]; then
+    ostree pull-local --repo="$mirror" "$SYSREPO" "$ro"
+    ostree refs --repo="$mirror" --delete "$ROLLOUT_REF" 2>/dev/null || true
+    ostree refs --repo="$mirror" --create="$ROLLOUT_REF" "$ro"
+  fi
+  if [ ${#old} = 64 ]; then
+    ostree static-delta generate --repo="$mirror" --min-fallback-size=0 --from="$old" --to="$new" || true
+  fi
+  ostree prune --repo="$mirror" --refs-only --depth=0 >/dev/null
+  ostree summary --repo="$mirror" --update
+  chmod -R a+rX "$mirror"
+  say "mirror: now offering $new"
+}
+
+cmd_status() {
+  if [ ! -f "$RUN/status.json" ]; then set_status idle "" 2>/dev/null || true; fi
+  cat "$RUN/status.json"
+}
+
+main() {
+  load_config
+  local cmd=${1:-}
+  [ $# -gt 0 ] && shift
+  case $cmd in
+    check) cmd_check "$@" ;;
+    apply) cmd_apply ;;
+    approve-reboot) cmd_approve ;;
+    boot) cmd_boot ;;
+    status) cmd_status ;;
+    grub) grub_refresh ;;
+    idle-watch) cmd_idle_watch ;;
+    mirror-sync) cmd_mirror_sync ;;
+    wait-boot-ok) cmd_wait_boot_ok "$@" ;;
+    *) sed -n '2,/^set -euo/{/^set -euo/d;s/^# \{0,1\}//;p}' "$0" >&2; exit 2 ;;
+  esac
+}
+main "$@"

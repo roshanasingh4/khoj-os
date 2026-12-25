@@ -1,0 +1,7 @@
+[Unit]
+Description=Khoj OS updates: restart into a staged version when nobody is using the computer
+ConditionPathExists=/run/ostree-booted
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/khoj-update apply

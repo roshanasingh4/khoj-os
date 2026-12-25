@@ -1,0 +1,14 @@
+# Boot counting and rollback (updates/README.md). Marks this boot good once the kiosk runs, restarts a new version
+# that does not start within BOOT_CONFIRM_SECONDS, and after a fallback by GRUB removes the version that failed.
+[Unit]
+Description=Khoj OS updates: boot counting and rollback
+After=local-fs.target ostree-remount.service
+ConditionPathExists=/run/ostree-booted
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/khoj-update boot
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

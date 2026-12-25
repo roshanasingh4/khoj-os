@@ -1,0 +1,9 @@
+[Unit]
+Description=Khoj OS updates: check every 5 minutes whether a staged version can be started
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

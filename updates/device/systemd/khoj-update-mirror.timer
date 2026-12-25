@@ -1,0 +1,9 @@
+[Unit]
+Description=Khoj OS updates: refresh the LAN mirror every hour (hubs)
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=1h
+
+[Install]
+WantedBy=timers.target

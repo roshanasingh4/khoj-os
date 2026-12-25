@@ -1,0 +1,10 @@
+# Hubs only (off by default): keep /var/lib/khoj-update/mirror up to date with the version this hub runs.
+[Unit]
+Description=Khoj OS updates: refresh the LAN mirror
+ConditionPathExists=/run/ostree-booted
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/khoj-update mirror-sync
+Nice=15
+IOSchedulingClass=idle

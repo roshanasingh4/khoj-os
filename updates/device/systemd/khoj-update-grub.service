@@ -1,0 +1,6 @@
+[Unit]
+Description=Khoj OS updates: rewrite grub.cfg from the OSTree boot entries
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/khoj-update grub

@@ -1,0 +1,4 @@
+# Khoj OS updates: state (kept across updates) and runtime files.
+d /var/lib/khoj-update 0755 root root -
+d /run/khoj-update 0755 root root -
+d /etc/khoj-update 0755 root root -
