@@ -313,6 +313,11 @@ func validName(s string) bool {
 	return true
 }
 
+// languages are the eight Khoj UI languages (docs/i18n.md), as catalog codes.
+var languages = map[string]bool{"en": true, "hi": true, "mr": true, "bn": true, "ta": true, "te": true, "gu": true, "kn": true}
+
+func validLanguage(l string) bool { return languages[l] }
+
 func (d *Daemon) postOnboarding(_ http.ResponseWriter, r *http.Request, _ bool) (any, error) {
 	var req struct {
 		Mode        string `json:"mode"`
@@ -327,7 +332,7 @@ func (d *Daemon) postOnboarding(_ http.ResponseWriter, r *http.Request, _ bool) 
 	if req.Mode != "home" && req.Mode != "school" {
 		return nil, fail(http.StatusBadRequest, "bad_mode")
 	}
-	if req.Language != "en" && req.Language != "hi" {
+	if !validLanguage(req.Language) {
 		return nil, fail(http.StatusBadRequest, "bad_language")
 	}
 	if !validName(req.DeviceName) {

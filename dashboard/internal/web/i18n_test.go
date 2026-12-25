@@ -78,7 +78,8 @@ func TestAcceptLanguage(t *testing.T) {
 		"hi-IN,hi;q=0.9,en;q=0.8": "hi",
 		"en-IN,en;q=0.9,hi;q=0.8": "en",
 		"fr,hi;q=0.5":             "hi",
-		"ta-IN":                   "en",
+		"ta-IN":                   "ta",
+		"fr, mr;q=0.4":            "mr",
 		"en;q=0.2, hi;q=0.7":      "hi",
 	} {
 		if got := fromAcceptLanguage(h); got != want {

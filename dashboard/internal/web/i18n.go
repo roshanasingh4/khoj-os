@@ -12,13 +12,28 @@ import (
 	"time"
 )
 
-// Languages are the supported UI languages.
-var Languages = []string{"en", "hi"}
+// Languages are the supported UI languages, in picker order (docs/i18n.md).
+var Languages = []string{"en", "hi", "mr", "bn", "ta", "te", "gu", "kn"}
+
+// fallback is the middle step of the chain lang -> fallback -> en.
+var fallback = map[string]string{"mr": "hi", "gu": "hi"}
+
+func supported(l string) bool {
+	for _, x := range Languages {
+		if x == l {
+			return true
+		}
+	}
+	return false
+}
 
 // T returns the message for key in lang, formatted with args. Missing keys
-// fall back to English, then to the key itself.
+// fall back along lang -> hi (Marathi, Gujarati) -> English, then to the key itself.
 func T(lang, key string, args ...any) string {
 	msg, ok := messages[lang][key]
+	if !ok && fallback[lang] != "" {
+		msg, ok = messages[fallback[lang]][key]
+	}
 	if !ok {
 		msg, ok = messages["en"][key]
 		if !ok {
@@ -39,7 +54,7 @@ func hasKey(key string) bool {
 // lang picks the UI language: the khoj_lang cookie, else Accept-Language,
 // else English.
 func (w *Web) lang(r *http.Request) string {
-	if c, err := r.Cookie("khoj_lang"); err == nil && (c.Value == "en" || c.Value == "hi") {
+	if c, err := r.Cookie("khoj_lang"); err == nil && supported(c.Value) {
 		return c.Value
 	}
 	return fromAcceptLanguage(r.Header.Get("Accept-Language"))
@@ -56,7 +71,7 @@ func fromAcceptLanguage(h string) string {
 			}
 		}
 		base, _, _ := strings.Cut(strings.ToLower(tag), "-")
-		if (base == "en" || base == "hi") && q > bestQ {
+		if supported(base) && q > bestQ {
 			best, bestQ = base, q
 		}
 	}
@@ -65,7 +80,7 @@ func fromAcceptLanguage(h string) string {
 
 func (w *Web) setLang(rw http.ResponseWriter, r *http.Request) {
 	l := r.PathValue("lang")
-	if l != "en" && l != "hi" {
+	if !supported(l) {
 		w.notFound(rw, r)
 		return
 	}

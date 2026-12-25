@@ -483,7 +483,7 @@ and `/usr/lib/khoj-os/practice/khoj-practice-open`, which opens the page as an a
 ## khoj-policyd HTTP API (v1, JSON)
 
 - `GET /v1/state` returns
-  `{ "onboarded": bool, "mode": "home"|"school", "language": "en"|"hi", "linked": bool, "dashboard_url": string|null, "device_id": string, "device_name": string, "policy": Policy, "now_allowed": bool, "next_change": RFC3339|null, "time_left_minutes"?: int|null }`
+  `{ "onboarded": bool, "mode": "home"|"school", "language": "en"|"hi"|"mr"|"bn"|"ta"|"te"|"gu"|"kn", "linked": bool, "dashboard_url": string|null, "device_id": string, "device_name": string, "policy": Policy, "now_allowed": bool, "next_change": RFC3339|null, "time_left_minutes"?: int|null }`
   (`time_left_minutes`, optional: minutes left today under `daily_limit_minutes`; null or absent when there is no limit.
   The UI shows time left and the 10, 5 and 1 minute warnings from it and from `next_change`.)
   khoj-policyd also returns `"server_name": string|null` (the linked dashboard's name),
