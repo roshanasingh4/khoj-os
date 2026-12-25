@@ -8,8 +8,10 @@ section.parents	বাবা-মায়ের জন্য
 section.parents.intro	আপনার সন্তানের কম্পিউটার যুক্ত করুন, তার নিয়ম ঠিক করুন আর তার সময় দেখুন।
 section.teachers	শিক্ষকদের জন্য
 section.teachers.intro	ক্লাসঘরে Khoj OS ব্যবহার করুন: ফোনের জন্য হাব আর পরীক্ষা মোড।
-section.admins	ল্যাবের অ্যাডমিনদের জন্য
-section.admins.intro	ল্যাবের কম্পিউটারে Khoj OS ইনস্টল করুন, আপডেট রাখুন আর আবার সেট আপ করুন।
+section.admins	স্কুল আর দক্ষ ব্যবহারকারীদের জন্য
+section.admins.intro	ল্যাবের কম্পিউটারে Khoj OS ইনস্টল করুন, আপডেট আর সুরক্ষিত রাখুন, আর আবার সেট আপ করুন।
+section.later	পরে আসবে
+section.later.intro	এগুলো এখনও Khoj OS-এ নেই। আজ আপনি কী করতে পারেন, প্রতিটা গাইড তা বলে।
 section.troubleshooting	সমস্যার সমাধান
 section.troubleshooting.intro	সবচেয়ে চেনা সমস্যাগুলোর জন্য ছোট ছোট পরীক্ষা। ইন্টারনেট না থাকলে কাজে লাগাতে এই গাইডগুলো প্রতিটা Khoj OS কম্পিউটারেও আছে।
 section.students	ছাত্রছাত্রীদের জন্য
