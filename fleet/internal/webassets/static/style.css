@@ -406,7 +406,9 @@ legend { padding: 0; }
 
 /* Tools above the list. */
 .card-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 16px; }
-.search { position: relative; display: flex; gap: 8px; flex: 1 1 260px; max-width: 360px; }
+.search { position: relative; display: flex; flex-flow: row nowrap; align-items: stretch; gap: 8px; flex: 1 1 260px; max-width: 360px; }
+.search input[type="search"] { flex: 1 1 auto; min-width: 0; }
+.search .btn { flex: none; width: auto; }
 .search .ic { position: absolute; left: 12px; top: 12px; color: var(--ink-3); pointer-events: none; }
 .search input { padding-left: 36px; min-height: 40px; }
 .search input[type="search"] { width: 100%; border: 1px solid var(--line-2); border-radius: var(--r-control); background: var(--surface);
@@ -420,7 +422,8 @@ legend { padding: 0; }
 .chips a[aria-current] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .btn { border-color: var(--line-2); background: var(--surface); color: var(--ink); }
 .btn:hover { background: var(--fill); }
-.btn-primary { border-color: transparent; }
+.btn-primary { border-color: transparent; background: var(--accent); color: var(--on-accent); }
+.btn-primary:hover { background: var(--accent-hover); }
 
 /* A menu that works without script. */
 .menu { position: relative; margin-left: auto; }
@@ -568,6 +571,7 @@ input[type="file"] { padding: 8px; border: 1px dashed var(--line-2); border-radi
   .lbl { display: inline; color: var(--ink-3); margin-right: 8px; }
   .lbl::after { content: ":"; }
   .schools td.c-register { padding: 8px 0 4px; }
+  .imports td.r { display: inline-block; margin-right: 20px; }
   .register { flex-wrap: wrap; }
   .regrow { grid-template-columns: 1fr; gap: 4px; }
   .regrow-head { display: none; }

@@ -138,16 +138,16 @@
     {{end}}
     <h3>{{.T "school.imports"}}</h3>
     {{if $d.Imports}}
-    <table class="table compact">
+    <table class="table compact imports">
       <thead><tr><th scope="col">{{.T "school.col.when"}}</th><th scope="col">{{.T "school.col.how"}}</th><th scope="col" class="r">{{.T "school.col.new"}}</th><th scope="col" class="r">{{.T "school.col.known"}}</th><th scope="col" class="r">{{.T "school.col.issues"}}</th></tr></thead>
       <tbody>
       {{range $d.Imports}}
         <tr>
           <td class="num">{{.At.Format "2006-01-02 15:04"}}</td>
           <td>{{source $l .Source}}<span class="sub mono">{{short .SHA256}}</span></td>
-          <td class="r num">{{.New}}</td>
-          <td class="r num">{{.Known}}</td>
-          <td class="r num">{{.Problems}}</td>
+          <td class="r num"><span class="lbl">{{$.T "school.col.new"}}</span>{{.New}}</td>
+          <td class="r num"><span class="lbl">{{$.T "school.col.known"}}</span>{{.Known}}</td>
+          <td class="r num"><span class="lbl">{{$.T "school.col.issues"}}</span>{{.Problems}}</td>
         </tr>
       {{end}}
       </tbody>
