@@ -34,7 +34,7 @@ function render() {
           <span class="sk-lesson-n">${x.kind === 'timed' ? icon('clock') : n}</span>
           <span class="sk-lesson-t">${esc(x.title[lang] || x.title.en)}</span>
           <span class="sk-lesson-meta">${x.kind === 'timed' ? esc(t('lesson.timed', { m: x.minutes })) : ''}${rec ? `${rec.best_wpm} ${esc(t('unit.wpm'))}` : ''}</span>
-          <span class="sk-lesson-stars" aria-label="${esc(t('lesson.stars', { n: s }))}">${[1, 2, 3].map(i => `<i class="${i <= s ? 'on' : ''}"></i>`).join('')}</span>
+          <span class="sk-lesson-stars" role="img" aria-label="${esc(t('lesson.stars', { n: s }))}">${[1, 2, 3].map(i => `<i class="${i <= s ? 'on' : ''}" aria-hidden="true">★</i>`).join('')}</span>
         </a></li>`;
       }).join('')}</ol></li>`;
   }).join('');
