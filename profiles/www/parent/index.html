@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-khoj-no-lock>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="color-scheme" content="light">
+<title>Khoj OS</title>
+<style>html{background:#F3F5F4}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/p/profiles.css">
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/p/parent.js"></script>
+</head>
+<body>
+<main class="k-screen"><div class="k-page" data-testid="parent-home">
+  <header class="kp-home-head">
+    <span id="me"></span>
+    <h1 class="k-h1" id="hello" data-i18n="pc.title"></h1>
+    <div class="kp-top-actions">
+      <button type="button" class="k-btn k-btn--quiet" id="lang"></button>
+      <button type="button" class="k-btn" id="switch" data-testid="switch"><svg class="k-icon" aria-hidden="true"><use href="/p/avatars.svg#switch"></use></svg><span data-i18n="kp.switch"></span></button>
+    </div>
+  </header>
+
+  <form class="kp-search" id="search" role="search">
+    <label for="q" class="k-visually-hidden" data-i18n="pc.search"></label>
+    <input id="q" class="k-input" type="search" autocomplete="off" enterkeyhint="search" data-i18n-attr="placeholder:pc.search">
+    <button type="submit" class="k-btn k-btn--primary"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#search"></use></svg><span data-i18n="pc.search.go"></span></button>
+  </form>
+
+  <ul class="kp-tiles">
+    <li class="kp-tile"><a href="https://www.google.com/webhp?safe=active" data-testid="tile-web">
+      <span class="kp-tile-icon"><svg class="k-icon" aria-hidden="true"><use href="/p/avatars.svg#globe"></use></svg></span>
+      <span class="kp-tile-title" data-i18n="pc.web"></span><span class="kp-tile-body" data-i18n="pc.web.body"></span></a>
+      <button type="button" class="k-btn k-btn--icon k-btn--quiet kp-say" data-say="pc.web pc.web.body" data-i18n-attr="aria-label:pc.say" hidden><svg class="k-icon" aria-hidden="true"><use href="/p/avatars.svg#speaker"></use></svg></button></li>
+    <li class="kp-tile"><a href="/parent/schemes.html" data-testid="tile-schemes">
+      <span class="kp-tile-icon"><svg class="k-icon" aria-hidden="true"><use href="/p/avatars.svg#scheme"></use></svg></span>
+      <span class="kp-tile-title" data-i18n="pc.schemes"></span><span class="kp-tile-body" data-i18n="pc.schemes.body"></span></a>
+      <button type="button" class="k-btn k-btn--icon k-btn--quiet kp-say" data-say="pc.schemes pc.schemes.body" data-i18n-attr="aria-label:pc.say" hidden><svg class="k-icon" aria-hidden="true"><use href="/p/avatars.svg#speaker"></use></svg></button></li>
+    <li class="kp-tile"><a href="/parent/letters.html" data-testid="tile-letters">
+      <span class="kp-tile-icon"><svg class="k-icon" aria-hidden="true"><use href="/p/avatars.svg#letters"></use></svg></span>
+      <span class="kp-tile-title" data-i18n="pc.letters"></span><span class="kp-tile-body" data-i18n="pc.letters.body"></span></a>
+      <button type="button" class="k-btn k-btn--icon k-btn--quiet kp-say" data-say="pc.letters pc.letters.body" data-i18n-attr="aria-label:pc.say" hidden><svg class="k-icon" aria-hidden="true"><use href="/p/avatars.svg#speaker"></use></svg></button></li>
+    <li class="kp-tile"><a href="/parent/resume.html" data-testid="tile-resume">
+      <span class="kp-tile-icon"><svg class="k-icon" aria-hidden="true"><use href="/p/avatars.svg#resume"></use></svg></span>
+      <span class="kp-tile-title" data-i18n="pc.resume"></span><span class="kp-tile-body" data-i18n="pc.resume.body"></span></a>
+      <button type="button" class="k-btn k-btn--icon k-btn--quiet kp-say" data-say="pc.resume pc.resume.body" data-i18n-attr="aria-label:pc.say" hidden><svg class="k-icon" aria-hidden="true"><use href="/p/avatars.svg#speaker"></use></svg></button></li>
+    <li class="kp-tile"><a href="http://127.0.0.1:8730/books/" data-testid="tile-books">
+      <span class="kp-tile-icon"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#books"></use></svg></span>
+      <span class="kp-tile-title" data-i18n="pc.books"></span><span class="kp-tile-body" data-i18n="pc.books.body"></span></a>
+      <button type="button" class="k-btn k-btn--icon k-btn--quiet kp-say" data-say="pc.books pc.books.body" data-i18n-attr="aria-label:pc.say" hidden><svg class="k-icon" aria-hidden="true"><use href="/p/avatars.svg#speaker"></use></svg></button></li>
+  </ul>
+  <p class="kp-note" data-i18n="pc.search.hint"></p>
+
+  <section class="kp-kids" aria-labelledby="kids-h">
+    <h2 class="k-h2" id="kids-h" data-i18n="pc.kids"></h2>
+    <div id="kids" data-testid="kids"></div>
+    <p><a class="k-btn" href="/manage/"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#settings"></use></svg><span data-i18n="kp.manage"></span></a></p>
+  </section>
+</div></main>
+</body>
+</html>

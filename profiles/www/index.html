@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" class="kp-dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<title>Khoj OS</title>
+<style>html{background:#15382E}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/p/profiles.css">
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/p/picker.js"></script>
+</head>
+<body>
+<main class="kp-picker" id="picker" data-testid="picker">
+  <header class="kp-head">
+    <h1 class="kp-title" data-i18n="kp.who"></h1>
+    <p class="kp-turn" id="turn" aria-live="polite" data-testid="turn"></p>
+    <p class="kp-notice" id="notice" role="status" hidden data-testid="notice"></p>
+  </header>
+  <ul class="kp-people" id="people" aria-labelledby="people-label" data-testid="people"></ul>
+  <span id="people-label" class="k-visually-hidden" data-i18n="kp.who"></span>
+  <footer class="kp-foot">
+    <div id="parents"></div>
+    <div>
+      <button type="button" class="kp-link-btn" id="lang" data-testid="lang"></button>
+      <a class="kp-link-btn" href="/manage/" id="manage" data-testid="manage"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#settings"></use></svg><span data-i18n="kp.manage"></span></a>
+    </div>
+  </footer>
+</main>
+</body>
+</html>

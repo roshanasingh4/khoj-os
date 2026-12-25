@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="color-scheme" content="light">
+<title>Khoj OS</title>
+<style>html{background:#F3F5F4}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/p/profiles.css">
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/p/switch.js"></script>
+</head>
+<body>
+<!-- Linked from the student shell's system bar: ends this profile's session and opens the picker. -->
+<main class="k-screen"><div class="k-page" data-testid="switch-page" style="max-width:34rem">
+  <p id="me"></p>
+  <h1 class="k-h1" data-i18n="kp.switch.title"></h1>
+  <p class="k-lede" data-i18n="kp.switch.body"></p>
+  <div class="kp-inline" style="margin-top:var(--k-s5)">
+    <button type="button" class="k-btn k-btn--primary" id="go" data-i18n="kp.switch.go"></button>
+    <a class="k-btn" href="http://127.0.0.1:8730/" id="stay" data-i18n="kp.switch.cancel"></a>
+  </div>
+</div></main>
+</body>
+</html>

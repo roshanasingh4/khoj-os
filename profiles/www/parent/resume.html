@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-khoj-no-lock>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="color-scheme" content="light">
+<title>Resume</title>
+<style>html{background:#F3F5F4}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/p/profiles.css">
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/p/resume.js"></script>
+</head>
+<body>
+<main class="k-screen"><div class="k-page" data-testid="resume">
+  <header class="kp-home-head kp-noprint">
+    <a class="k-btn k-btn--quiet" href="/parent/"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#back"></use></svg><span data-i18n="pc.back"></span></a>
+    <div class="kp-top-actions"><button type="button" class="k-btn k-btn--quiet" id="lang"></button></div>
+  </header>
+  <div class="kp-noprint">
+    <h1 class="k-h1" data-i18n="rs.title"></h1>
+    <p class="k-lede" data-i18n="rs.lede"></p>
+  </div>
+  <div class="kp-resume" style="margin-top:var(--k-s4)">
+    <form id="form" class="kp-noprint" autocomplete="off">
+      <div class="k-field"><label class="k-field-label" for="f-name" data-i18n="rs.name"></label><input class="k-input" id="f-name" name="name" maxlength="80"></div>
+      <div class="kp-inline">
+        <div class="k-field"><label class="k-field-label" for="f-phone" data-i18n="rs.phone"></label><input class="k-input" id="f-phone" name="phone" inputmode="tel" maxlength="20"></div>
+        <div class="k-field"><label class="k-field-label" for="f-email" data-i18n="rs.email"></label><input class="k-input" id="f-email" name="email" type="email" maxlength="80"></div>
+      </div>
+      <div class="k-field"><label class="k-field-label" for="f-place" data-i18n="rs.place"></label><input class="k-input" id="f-place" name="place" maxlength="80"></div>
+      <div class="k-field"><label class="k-field-label" for="f-goal" data-i18n="rs.goal"></label><input class="k-input" id="f-goal" name="goal" maxlength="120"></div>
+      <div class="k-field"><label class="k-field-label" for="f-skills" data-i18n="rs.skills"></label><textarea class="k-input" id="f-skills" name="skills" rows="3" maxlength="1000"></textarea></div>
+      <div class="k-field"><label class="k-field-label" for="f-work" data-i18n="rs.work"></label><textarea class="k-input" id="f-work" name="work" rows="4" maxlength="2000"></textarea></div>
+      <div class="k-field"><label class="k-field-label" for="f-edu" data-i18n="rs.edu"></label><textarea class="k-input" id="f-edu" name="edu" rows="3" maxlength="1000"></textarea></div>
+      <div class="k-field"><label class="k-field-label" for="f-langs" data-i18n="rs.langs"></label><input class="k-input" id="f-langs" name="langs" maxlength="120"></div>
+      <div class="k-field"><span class="k-field-label" data-i18n="rs.lang"></span>
+        <div class="k-seg" role="radiogroup" id="hlang" data-i18n-attr="aria-label:rs.lang">
+          <button type="button" role="radio" aria-checked="true" data-l="en" lang="en">English</button>
+          <button type="button" role="radio" aria-checked="false" data-l="hi" lang="hi">हिन्दी</button>
+        </div></div>
+      <div class="kp-inline">
+        <button type="button" class="k-btn k-btn--primary" id="print" data-testid="print"><svg class="k-icon" aria-hidden="true"><use href="/p/avatars.svg#print"></use></svg><span data-i18n="rs.print"></span></button>
+        <button type="button" class="k-btn k-btn--quiet" id="clear" data-i18n="rs.clear"></button>
+      </div>
+    </form>
+    <article class="kp-paper" id="paper" data-testid="paper" aria-live="polite"></article>
+  </div>
+</div></main>
+</body>
+</html>

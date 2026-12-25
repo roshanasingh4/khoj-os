@@ -1,0 +1,6 @@
+# The user the profile picker (the login screen) runs as. It has no profile data.
+u khoj-greeter - "Khoj profile picker" /var/lib/khoj-greeter /usr/sbin/nologin
+m khoj-greeter video
+m khoj-greeter render
+m khoj-greeter input
+m khoj-greeter audio

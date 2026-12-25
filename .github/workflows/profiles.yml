@@ -1,0 +1,127 @@
+name: profiles
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'profiles/**'
+      - '.github/workflows/profiles.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  # Keyed on the commit, so pushes to main never cancel each other's runs.
+  group: profiles-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  test:
+    name: Go tests, scripts and install
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: profiles/go.mod
+          cache: false
+      - name: gofmt
+        working-directory: profiles
+        run: |
+          out=$(gofmt -l -d .)
+          if [ -n "$out" ]; then echo "$out"; exit 1; fi
+      - name: go vet
+        working-directory: profiles
+        run: go vet ./...
+      - name: go test -race
+        working-directory: profiles
+        run: go test -race -count=1 ./...
+      - name: Build for the image (ci-prebuild.sh)
+        run: |
+          ./profiles/ci-prebuild.sh
+          grep -q 'statically linked' <<< "$(file profiles/bin/khoj-profiles)"
+      - name: shellcheck
+        run: shellcheck profiles/ci-prebuild.sh profiles/install-into-rootfs.sh profiles/dist/khoj-profile-session profiles/ci/*.sh profiles/ci/container/usr/local/bin/khoj-session profiles/ci/container/usr/bin/cage
+      - name: Schemes link only to official portals
+        run: sh profiles/ci/check-links.sh
+      - name: install-into-rootfs.sh into a scratch root
+        run: |
+          root=$(mktemp -d)
+          ROOTDIR="$root" ./profiles/install-into-rootfs.sh
+          find "$root" -printf '%M %p\n' | sort
+          test -x "$root/usr/bin/khoj-profiles"
+          test -L "$root/usr/lib/systemd/system/multi-user.target.wants/khoj-profiles.service"
+          test -f "$root/usr/share/khoj-os/profiles/index.html"
+          if [ -d "$root/etc" ] || [ -d "$root/var" ]; then echo "install wrote outside /usr"; exit 1; fi
+          systemd-analyze verify --root="$root" khoj-profiles.service || true
+
+  container:
+    name: Create, switch and enforce profiles (systemd container)
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: profiles/go.mod
+          cache: false
+      - name: Build khoj-policyd and khoj-profiles
+        run: |
+          ./policyd/ci-prebuild.sh
+          ./profiles/ci-prebuild.sh
+      - name: Container test
+        run: ./profiles/ci/container-test.sh "$RUNNER_TEMP/container"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: profiles-container-logs
+          path: ${{ runner.temp }}/container
+          retention-days: 14
+
+  screenshots:
+    name: UI screenshots
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: profiles/go.mod
+          cache: false
+      - name: Build khoj-policyd, khoj-web and khoj-profiles
+        run: |
+          ./policyd/ci-prebuild.sh
+          ./profiles/ci-prebuild.sh
+          (cd web && CGO_ENABLED=0 go build -trimpath -o bin/khoj-web ./cmd/khoj-web)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 24
+      - name: Playwright
+        working-directory: ${{ runner.temp }}
+        run: |
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y -qq --no-install-recommends fonts-noto-core fonts-noto-ui-core
+      - name: Start the services with a demo family
+        run: ./profiles/ci/screenshot-env.sh "$RUNNER_TEMP/env"
+      - name: Screenshots
+        env:
+          NODE_PATH: ${{ runner.temp }}/node_modules
+          TZ: Asia/Kolkata
+        run: node profiles/ci/screenshots.mjs "$RUNNER_TEMP/env" "$RUNNER_TEMP/shots"
+      - name: Service logs
+        if: always()
+        run: tail -n 40 "$RUNNER_TEMP"/env/*.log || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: profiles-screenshots
+          path: ${{ runner.temp }}/shots
+          retention-days: 14

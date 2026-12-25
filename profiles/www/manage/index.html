@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="color-scheme" content="light">
+<title>Khoj OS</title>
+<style>html{background:#F3F5F4}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/p/profiles.css">
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/p/manage.js"></script>
+</head>
+<body>
+<main class="k-screen"><div class="k-page" data-testid="manage">
+  <header class="kp-home-head">
+    <h1 class="k-h1" data-i18n="m.title"></h1>
+    <div class="kp-top-actions">
+      <button type="button" class="k-btn k-btn--quiet" id="lang"></button>
+      <button type="button" class="k-btn" id="lock-again" hidden data-i18n="m.lockAgain"></button>
+      <button type="button" class="k-btn k-btn--primary" id="to-picker" data-testid="to-picker" data-i18n="m.toPicker"></button>
+    </div>
+  </header>
+
+  <form class="kp-manage-lock" id="lock" novalidate>
+    <p class="k-lede" data-i18n="m.lock"></p>
+    <div class="k-field">
+      <label class="k-field-label" for="gpin" data-i18n="m.pin"></label>
+      <input class="k-input" id="gpin" type="password" inputmode="numeric" autocomplete="off" maxlength="64" data-testid="guardian-pin">
+    </div>
+    <p class="kp-msg err" id="lock-msg" role="alert"></p>
+    <div><button type="submit" class="k-btn k-btn--primary" id="unlock" data-testid="unlock" data-i18n="m.unlock"></button></div>
+  </form>
+
+  <div id="panel" hidden>
+    <p class="kp-msg" id="msg" role="status" data-testid="msg"></p>
+    <section class="kp-section" aria-labelledby="h-profiles">
+      <h2 class="k-h2" id="h-profiles" data-i18n="m.profiles"></h2>
+      <div id="rows" data-testid="rows"></div>
+      <p style="margin-top:var(--k-s4)"><button type="button" class="k-btn" id="add" data-testid="add"><svg class="k-icon" aria-hidden="true"><use href="/p/avatars.svg#plus"></use></svg><span data-i18n="m.add"></span></button></p>
+    </section>
+
+    <section class="kp-section" id="editor-wrap" hidden aria-labelledby="h-editor">
+      <h2 class="k-h2" id="h-editor"></h2>
+      <form class="kp-editor" id="editor" novalidate data-testid="editor">
+        <div class="k-field"><label class="k-field-label" for="e-name" data-i18n="m.f.name"></label><input class="k-input" id="e-name" maxlength="24" autocomplete="off" data-testid="e-name"></div>
+        <div class="k-field"><span class="k-field-label" data-i18n="m.f.who"></span>
+          <div class="k-seg" role="radiogroup" id="e-kind" data-i18n-attr="aria-label:m.f.who">
+            <button type="button" role="radio" data-kind="student" aria-checked="true" data-i18n="m.kind.student"></button>
+            <button type="button" role="radio" data-kind="parent" aria-checked="false" data-i18n="m.kind.parent" data-testid="e-kind-parent"></button>
+          </div></div>
+        <fieldset><legend data-i18n="m.f.avatar"></legend><div class="kp-avatars" id="e-avatars"></div></fieldset>
+        <div class="k-field"><label class="k-field-label" for="e-pin" id="e-pin-label" data-i18n="m.f.pin"></label>
+          <input class="k-input" id="e-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="max-width:10rem" data-testid="e-pin">
+          <span class="k-field-hint" id="e-pin-hint"></span>
+          <label class="k-check" id="e-pin-clear-wrap" hidden><input type="checkbox" id="e-pin-clear"><span data-i18n="m.f.pin.clear"></span></label></div>
+        <div id="e-child">
+          <div class="k-field"><label class="k-field-label" for="e-limit" data-i18n="m.f.limit"></label><select class="k-input" id="e-limit" style="max-width:16rem" data-testid="e-limit"></select></div>
+          <fieldset><legend data-i18n="m.f.hours"></legend>
+            <label class="k-check"><input type="radio" name="e-hours" value="device" checked><span data-i18n="m.f.hours.device"></span></label>
+            <label class="k-check"><input type="radio" name="e-hours" value="own" data-testid="e-hours-own"><span data-i18n="m.f.hours.own"></span></label>
+            <div id="e-hours-list"></div>
+            <div><button type="button" class="k-btn" id="e-hours-add" data-i18n="m.f.hours.add"></button></div>
+          </fieldset>
+          <fieldset><legend data-i18n="m.f.apps"></legend>
+            <label class="k-check"><input type="radio" name="e-apps" value="device" checked><span data-i18n="m.f.apps.device"></span></label>
+            <label class="k-check"><input type="radio" name="e-apps" value="own"><span data-i18n="m.f.hours.own"></span></label>
+            <div id="e-apps-list"></div>
+          </fieldset>
+        </div>
+        <p class="kp-msg err" id="e-msg" role="alert" data-testid="e-msg"></p>
+        <div class="kp-inline">
+          <button type="submit" class="k-btn k-btn--primary" data-testid="e-save" data-i18n="m.save"></button>
+          <button type="button" class="k-btn k-btn--quiet" id="e-cancel" data-i18n="m.cancel"></button>
+        </div>
+      </form>
+    </section>
+
+    <section class="kp-section" aria-labelledby="h-rota">
+      <h2 class="k-h2" id="h-rota" data-i18n="m.rota"></h2>
+      <p class="k-lede" data-i18n="m.rota.lede"></p>
+      <h3 data-i18n="m.rota.today" style="margin:var(--k-s4) 0 var(--k-s2)"></h3>
+      <ul class="kp-rota-today" id="rota-today" data-testid="rota-today"></ul>
+      <form class="kp-editor" id="rota" novalidate>
+        <div class="kp-inline">
+          <div class="k-field"><label class="k-field-label" for="r-from" data-i18n="m.rota.from"></label><input class="k-input" id="r-from" type="time" value="17:00" step="300"></div>
+          <div class="k-field"><label class="k-field-label" for="r-to" data-i18n="m.rota.to"></label><input class="k-input" id="r-to" type="time" value="21:00" step="300"></div>
+        </div>
+        <fieldset><legend data-i18n="m.rota.kids"></legend><div class="kp-days" id="r-kids"></div></fieldset>
+        <fieldset><legend data-i18n="m.rota.days"></legend><div class="kp-days" id="r-days"></div></fieldset>
+        <label class="k-check"><input type="checkbox" id="r-strict" checked><span data-i18n="m.rota.strict"></span></label>
+        <p class="kp-msg" id="r-msg" role="status" data-testid="r-msg"></p>
+        <div class="kp-inline">
+          <button type="submit" class="k-btn k-btn--primary" data-testid="r-split" data-i18n="m.rota.split"></button>
+          <button type="button" class="k-btn k-btn--quiet" id="r-clear" data-i18n="m.rota.clear"></button>
+        </div>
+      </form>
+    </section>
+  </div>
+</div></main>
+</body>
+</html>

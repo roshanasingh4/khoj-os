@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-khoj-no-lock>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="color-scheme" content="light">
+<title>Khoj OS</title>
+<style>html{background:#F3F5F4}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/p/profiles.css">
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/p/letters.js"></script>
+</head>
+<body>
+<main class="k-screen"><div class="k-page" data-testid="letters">
+  <header class="kp-home-head">
+    <a class="k-btn k-btn--quiet" href="/parent/"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#back"></use></svg><span data-i18n="pc.back"></span></a>
+    <div class="kp-top-actions"><button type="button" class="k-btn k-btn--quiet" id="lang"></button></div>
+  </header>
+  <h1 class="k-h1" data-i18n="lt.title"></h1>
+  <p class="k-lede" data-i18n="lt.lede"></p>
+  <div class="kp-letter-big" aria-live="polite">
+    <span class="kp-letter-glyph" id="glyph" lang="hi">अ</span>
+    <div><p class="kp-letter-word" id="word" lang="hi">अनार</p><p class="kp-letter-hint" id="hint">anaar</p></div>
+    <button type="button" class="k-btn k-btn--primary" id="listen" hidden><svg class="k-icon" aria-hidden="true"><use href="/p/avatars.svg#speaker"></use></svg><span data-i18n="lt.listen"></span></button>
+  </div>
+  <div class="k-seg" role="radiogroup" id="sets" data-i18n-attr="aria-label:lt.title"></div>
+  <div class="kp-letters" id="grid" style="margin-top:var(--k-s4)"></div>
+  <p class="kp-note"><a href="https://ullas.education.gov.in/" data-i18n="lt.more"></a></p>
+</div></main>
+</body>
+</html>
