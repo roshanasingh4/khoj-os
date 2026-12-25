@@ -1,8 +1,8 @@
 # Khoj OS image: Debian trixie (amd64) -> OSTree commit -> bootable disk (UEFI + BIOS GRUB).
 # Built only in GitHub Actions (see .github/workflows/build.yml). Expects debs/khoj.deb next to this file's parent.
-{{- $suite := or .suite "trixie" -}}
-{{- $image := or .image "khoj-os.img" -}}
-{{- $branch := or .branch "khoj-os/amd64/dev" -}}
+{{- $suite := or .suite "trixie" }}
+{{- $image := or .image "khoj-os.img" }}
+{{- $branch := or .branch "khoj-os/amd64/dev" }}
 architecture: amd64
 
 actions:
