@@ -28,6 +28,8 @@ async function page({ lang = 'en', theme = 'light', w = 1366, h = 768 } = {}) {
   p.on('response', r => {
     const u = new URL(r.url());
     // A wrong PIN is refused on purpose; /api/system/* is the system bar's, answered by the fake khoj-web.
+    // khoj-os.js also tries khoj-web's classroom hook, which the store does not serve (the import is optional).
+    if (u.pathname === '/classroom/hook.js') return;
     if (r.status() >= 400 && !p.expectFail?.(u, r.status())) problems.push(`${tag} ${r.status()} ${u.pathname}`);
   });
   return p;

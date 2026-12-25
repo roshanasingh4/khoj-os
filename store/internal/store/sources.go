@@ -159,7 +159,7 @@ func (s *Server) mirrorHub(ctx context.Context, hub, collectionID string) (strin
 	if _, err := ostree("remote", "add", "--no-gpg-verify", "--collection-id="+collectionID, "hub", hub+".ostree/repo"); err != nil {
 		return "", err
 	}
-	out, err := ostree("remote", "refs", "hub")
+	out, err := ostree("remote", "refs", "--collections", "hub")
 	if err != nil {
 		return "", err
 	}
@@ -173,7 +173,8 @@ func (s *Server) mirrorHub(ctx context.Context, hub, collectionID string) (strin
 	return repo, nil
 }
 
-// hubRefs picks the refs to copy from "ostree remote refs" output (lines such as "hub:app/<id>/x86_64/stable").
+// hubRefs picks the refs to copy from "ostree remote refs --collections" output (lines such as
+// "(org.flathub.Stable, app/<id>/x86_64/stable)", or "hub:app/..." without collections).
 func hubRefs(out string) []string {
 	var refs []string
 	for _, line := range strings.Split(out, "\n") {

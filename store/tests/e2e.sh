@@ -195,6 +195,7 @@ test "$(code -X POST -d '{"app":"org.kde.kbruch"}' http://127.0.0.1:8747/v1/remo
 mkdir -p "$T/hub"
 cp -a "$T/media/KHOJ-USB" "$T/hub/apps"
 rm -rf "$T/media/KHOJ-USB"
+ostree --repo="$T/hub/apps/.ostree/repo" refs --collections || true
 (cd "$T/hub" && python3 -m http.server 8099 --bind 127.0.0.1 >"$T/hub-http.log" 2>&1 &)
 sleep 1
 api "http://127.0.0.1:8747/v1/sources/hub?url=http://127.0.0.1:8099/apps/" | tee "$T/hub.json"; echo
