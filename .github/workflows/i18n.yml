@@ -9,6 +9,8 @@ on:
       - '.github/workflows/i18n.yml'
       # Layer 1 consent notices must equal the setup screen's privacy.* lines (web/tests-setup/consent_match.py)
       - 'compliance/CONSENT*.md'
+      - 'compliance/PRIVACY-NOTICE*.md'
+      - 'ci/i18n-script-mix.py'
       - 'web/tests-setup/consent_match.py'
       # Screens the overflow pass renders
       - 'web/www/**'
@@ -76,6 +78,16 @@ jobs:
             echo "$bad"
             echo "::error::Hindi: use माता-पिता या टीचर (का पिन), not अभिभावक or शिक्षक का पिन"; exit 1
           fi
+      # No catalog string mixes Indic scripts (a Tamil vowel sign in a Telugu word). Report only until main is clean.
+      - name: Indic scripts not mixed (ci/i18n-script-mix.py)
+        run: |
+          # Self-test: a Telugu word with a Tamil vowel sign (U+0BC1), and Devanagari in a Bengali catalog, must fail.
+          t="$RUNNER_TEMP/mix/x/i18n"; mkdir -p "$t"
+          printf '{"a": "\\u0c24\\u0c46\\u0c32\\u0c41\\u0c17\\u0bc1"}' > "$t/te.json"
+          printf '{"a": "\\u0995\\u0915"}' > "$t/bn.json"
+          if python3 ci/i18n-script-mix.py "$t/te.json"; then echo "::error::self-test: te mix not caught"; exit 1; fi
+          if python3 ci/i18n-script-mix.py "$t/bn.json"; then echo "::error::self-test: bn mix not caught"; exit 1; fi
+          python3 ci/i18n-script-mix.py --report-only
   c:
     name: C loader (json-glib)
     runs-on: ubuntu-24.04
