@@ -1,6 +1,6 @@
 #!/bin/sh
 # CI only. Each "KHOJSHOT <name>" line on the serial port asks the host (boot-shots.py) for a screenshot now.
-mark() { echo "KHOJSHOT $1" > /dev/ttyS0; }
+mark() { printf '\nKHOJSHOT %s\n' "$1" > /dev/ttyS0; }
 n=0
 while ! plymouth --ping && [ $n -lt 40 ]; do sleep 0.25; n=$((n + 1)); done
 sleep 1.2; mark boot-early
@@ -17,7 +17,9 @@ plymouth change-mode --updates; plymouth system-update --progress=45; sleep 2.5;
 {
   echo "KHOJLOG dmesg"; dmesg | grep -i -E 'drm|virtio|fb0|simple' | head -40
   echo "KHOJLOG plymouth"
-  grep -a -i -E 'device|renderer|drm|timeout|fallback|plugin|splash|seat|display' /var/log/plymouth-debug.log 2>/dev/null | head -150
+  ls /run/plymouth-debug.log /var/log/plymouth-debug.log 2>&1
+  grep -a -i -E 'device|renderer|drm|timeout|fallback|plugin|splash|seat|display|script|error|fail' \
+    /run/plymouth-debug.log /var/log/plymouth-debug.log 2>/dev/null | head -250
 } > /dev/ttyS0 2>&1
 mark finished
 sleep 3

@@ -87,7 +87,9 @@ def themed(qmp, theme, tag):
     w = int(size.split()[0])
     i = (w * 8 + w // 2) * 3
     got = tuple(px[i:i + 3])
-    ok = all(abs(a - b) <= 24 for a, b in zip(got, BG[theme]))
+    # Compared in any channel order: at some widths the dump's rows do not start on a pixel boundary.
+    want = BG[theme]
+    ok = any(all(abs(got[(k + j) % 3] - want[j]) <= 24 for j in range(3)) for k in range(3))
     print(f'  {tag}: background {got}, {theme} theme {"shown" if ok else "NOT shown"}', flush=True)
     return ok
 
@@ -96,7 +98,7 @@ def splash(w, h, theme, run=0):
     tag = f'{w}x{h}-{theme}' + (f'-run{run}' if run else '')
     shown = True
     append = f'root=LABEL=khoj-none rd.retry=600 {CMDLINE} plymouth.ignore-serial-consoles ' \
-             f'console=ttyS0,115200 console=tty0 video=Virtual-1:{w}x{h} plymouth.debug'
+             f'console=ttyS0,115200 console=tty0 video=Virtual-1:{w}x{h} plymouth.debug=file:/run/plymouth-debug.log'
     if theme == 'light':
         append += ' plymouth.splash=khoj-light'
     p, qmp, ser = qemu(tag, ['-kernel', os.path.join(SRC, 'vmlinuz'), '-initrd', os.path.join(SRC, 'initrd.img'),
