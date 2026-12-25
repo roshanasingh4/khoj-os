@@ -170,10 +170,15 @@ func newRig(t *testing.T, linked bool) *rig {
 	r.svc = svc
 	ctx, cancel := context.WithCancel(context.Background())
 	r.cancel = cancel
-	t.Cleanup(cancel)
-	go svc.Run(ctx)
+	done := make(chan struct{})
+	go func() { svc.Run(ctx); close(done) }()
 	r.api = httptest.NewServer(svc.Handler(nil))
-	t.Cleanup(r.api.Close)
+	// Stop the service and wait for it before the temporary folders go.
+	t.Cleanup(func() {
+		cancel()
+		r.api.Close()
+		<-done
+	})
 	return r
 }
 

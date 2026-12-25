@@ -92,6 +92,7 @@ type Service struct {
 
 	pmu   sync.Mutex
 	polls map[string]bool // long polls running, by target
+	pwg   sync.WaitGroup  // the long polls, so Run returns after them
 }
 
 // New loads the state and the catalog.
@@ -404,6 +405,7 @@ func (s *Service) MarkApplied(id, result, code string) (*Local, error) {
 func (s *Service) Run(ctx context.Context) {
 	tick := time.NewTicker(2 * time.Second)
 	defer tick.Stop()
+	defer s.pwg.Wait()
 	for {
 		s.step(ctx)
 		// One long poll per dashboard while it has requests waiting.
@@ -418,7 +420,9 @@ func (s *Service) Run(ctx context.Context) {
 			if running {
 				continue
 			}
+			s.pwg.Add(1)
 			go func(t string) {
+				defer s.pwg.Done()
 				s.poll(ctx, t)
 				s.pmu.Lock()
 				delete(s.polls, t)
