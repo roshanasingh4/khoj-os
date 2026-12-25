@@ -3,3 +3,7 @@
 # Checks that may be listed: restricted, test-only, private-path, secret, structure.
 # The NCERT checks (ncert-text, ncert-hash, ncert-file) can never be allowlisted.
 # Every entry needs a comment saying why the match is not a secret, private data or test code. Keep this short.
+
+# GnuTLS carries the keys of its own power-on self-tests (FIPS 140 known-answer tests): public test data in a Debian
+# library, the same in every Debian system, not a key of ours.
+secret usr/lib/x86_64-linux-gnu/libgnutls.so.*

@@ -139,6 +139,10 @@ echo '{"version":1,"books":[{"files":[{"name":"x.pdf","sha256":"'"$(printf 'pdf'
 : > "$D/usr/etc/machine-id"
 printf 'root:!*:20000:0:99999:7:::\nstudent:!:20000::::::\n' > "$D/usr/etc/shadow"
 echo 'ExecStart=/usr/bin/khoj-web' > "$D/usr/lib/systemd/system/khoj-web.service"
+# A loopback proxy like khoj-wiki-proxy is not a test hook; a PEM BEGIN line inside a program is not a key.
+echo 'ExecStart=/usr/lib/systemd/systemd-socket-proxyd 127.0.0.1:8774' > "$D/usr/lib/systemd/system/khoj-wiki-proxy.service"
+mkdir -p "$D/usr/lib/x86_64-linux-gnu"; pk='PRIVATE'
+printf '\177ELF\0\0-----BEGIN %s KEY-----\0%%s\0' "$pk" > "$D/usr/lib/x86_64-linux-gnu/libpem-reader.so"
 sudo python3 release/guard.py --scan "$T/part" --scan "$T/efi" --allowlist release/guard-allowlist.txt \
   --report "$T/guard.md" || fail "the clean tree did not pass"
 
@@ -165,6 +169,7 @@ plant ncert-file usr/share/khoj-os/books/index/manifest.json "{}"
 plant restricted usr/share/khoj-os/lang/voices/hi_IN-priyamvada-medium.onnx "x"
 plant test-only usr/lib/khoj-os-test/khoj-session "x"
 plant test-only usr/lib/systemd/system/khoj-kiosk.service "ExecStart=/x --remote-debugging-port=9222\n"
+plant test-only usr/lib/systemd/system/khoj-test-fwd-web.socket "[Socket]\nListenStream=0.0.0.0:18730\n"
 plant private-path usr/share/khoj-os/www/x.js "const p = '/$users/someone/khoj';\n"
 plant secret usr/share/khoj-os/key.pem "-----BEGIN OPENSSH $pk KEY-----\n$(printf '%070d' 0 | tr 0 A)\n"
 plant secret usr/lib/khoj-os/conf.env "TOKEN=${gh_}p_$(printf '%036d' 0 | tr 0 a)\n"

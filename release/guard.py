@@ -51,7 +51,9 @@ MAC_HOME = re.compile(rb"/" + rb"Users/[A-Za-z0-9._-]+")
 LINUX_HOME = re.compile(rb"(?<![\w.-])/home/([A-Za-z0-9._-]+)")
 GENERIC_HOMES = {b"student", b"runner", b"user", b"username", b"khoj", b"build", b"builder", b"ubuntu", b"debian",
                  b"root", b"web_user"}  # web_user: Emscripten's virtual home folder, in every Emscripten build
-TEST_MARK = re.compile(rb"--remote-debugging-port|systemd-socket-proxyd|khoj-os-test")
+# Not systemd-socket-proxyd by itself: Khoj services use it on loopback too (khoj-wiki-proxy). The test forwards are
+# the khoj-test-* units (ci/integration/rootfs-hook), caught by name.
+TEST_MARK = re.compile(rb"--remote-debugging-port|khoj-os-test")
 RESTRICTED_NAMES = re.compile(r"(?i)hi_IN-(pratham|priyamvada)")
 # Khoj OS's own files (paths in the deployment): private paths and test hooks are looked for here.
 KHOJ_PATHS = re.compile(r"^(usr/(share|lib)/khoj-os|usr/bin/khoj|usr/sbin/khoj|usr/lib/systemd/(system|user)/khoj|"
@@ -216,7 +218,8 @@ def main():
                 rep.add("secret", rel, "credential or private key file name")
             if SSH_HOST_KEY.search(rel):
                 rep.add("secret", rel, "SSH host key baked into the image (every computer would share it)")
-            if rel.startswith("usr/lib/khoj-os-test/") or "/zz-integration-test/" in "/" + rel:
+            if rel.startswith("usr/lib/khoj-os-test/") or "/zz-integration-test/" in "/" + rel or \
+                    name.startswith("khoj-test-"):
                 rep.add("test-only", rel, "integration test hook file")
             if rel in ("usr/etc/machine-id", "etc/machine-id") and st.st_size > 1:
                 rep.add("secret", rel, "machine-id is set (every computer would share it)")
