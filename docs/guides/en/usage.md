@@ -1,6 +1,6 @@
 ---
 title: Understand computer time used
-summary: See how many minutes the computer was used each day, and what the dashboard does not see.
+summary: See how many minutes the computer and each app were used, act on the computer right now, and what the dashboard does not see.
 section: parents
 order: 60
 status: ready
@@ -23,5 +23,24 @@ where: dashboard
 
    ![A day with no report](shot:dash-usage-none)
 
+## Time per app
+
+1. Below the chart, **Time per app** lists the minutes each app was open in front, today and over the **Last 7 days**.
+
+   ![Time per app](shot:dash-appuse)
+
+## Right now
+
+1. At the top of the computer's page, **Right now** says whether the computer is **Online** or **Offline**, **Locked** or **Internet paused**.
+
+   ![The Right now card](shot:dash-controls)
+
+2. Tap [[Lock now]] to show a lock screen at once, [[+15 min]], [[+30 min]] or [[+60 min]] to give extra time today, or [[Pause internet]] to stop the internet while books and practice keep working. Under the buttons it says when the computer has done it.
+
+   ![A lock waiting for the computer](shot:dash-controls-waiting)
+
 > [!note]
-> The computer sends only the total minutes for each day, at most once an hour. The dashboard never sees the websites visited, the screen, messages or questions. See [what we store](privacy).
+> An offline computer gets what you send only if it comes online within 10 minutes. Extra time is at most 4 hours a day.
+
+> [!note]
+> The computer sends only total minutes for each day and for each app, at most once an hour. The dashboard never sees the websites visited, the screen, messages or questions. See [what we store](privacy).

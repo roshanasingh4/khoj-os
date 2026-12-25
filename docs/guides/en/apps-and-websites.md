@@ -1,6 +1,6 @@
 ---
 title: Choose apps and websites
-summary: Decide which apps can open, whether new apps can be installed, and which websites are blocked.
+summary: Decide which apps can open and for how long, whether new apps can be installed, and which websites are blocked.
 section: parents
 order: 30
 status: ready
@@ -31,11 +31,15 @@ where: dashboard
 
    ![The Apps section](shot:dash-rules-apps)
 
-2. Leave **Allow new apps to be installed** off, unless you want to add an app. When it is off, nobody can add or remove apps.
+2. Under **Limits for each app**, choose a **Daily limit** for an app, and the hours it can be used. Leave the times empty for any time the computer can be used.
+
+   ![Limits for each app](shot:dash-rules-applimits)
+
+3. Leave **Allow new apps to be installed** off, unless you want to add an app. When it is off, nobody can add or remove apps.
 
    ![The install switch](shot:dash-rules-install)
 
-3. Tap [[Save rules]].
+4. Tap [[Save rules]].
 
    ![The save bar](shot:dash-save-bar)
 

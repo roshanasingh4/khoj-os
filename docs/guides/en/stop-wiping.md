@@ -36,15 +36,19 @@ Khoj OS cannot be broken from inside: its system files are read-only. But anyone
 
    ![The boot order with the internal disk first](shot:bios-boot-order)
 
-3. Choose **Save and exit** (often F10). The computer starts Khoj OS.
+3. Keep **Secure Boot** on (under **Security** or **Boot**). A computer set up with the Khoj OS USB installer starts with Secure Boot on, so leave it that way. If Khoj OS was copied straight onto the disk instead, and the computer no longer starts with Secure Boot on, turn it off again: that kind of copy cannot use Secure Boot yet.
+
+   ![The Secure Boot setting](shot:bios-secure-boot)
+
+4. Choose **Save and exit** (often F10). The computer starts Khoj OS.
 
    ![Save and exit](shot:bios-save)
 
 > [!warning]
-> Khoj OS does not work with **Secure Boot** yet. Its start-up files are not signed, so a computer with Secure Boot on will not start it. Leave Secure Boot off for now. When signed versions of Khoj OS arrive, this guide will say to turn it on.
-
-> [!warning]
 > If you forget the supervisor password, often only the computer's maker can remove it. Keep the written copy safe.
+
+> [!note]
+> The Khoj OS start-up menu (hold Shift while the computer starts) also has **Khoj recovery**, which can erase the computer. It asks for the guardian PIN first, so a stranger cannot use it on a computer that was set up. Keep the PIN secret. See [Khoj recovery](recovery-usb).
 
 > [!tip]
 > To reinstall Khoj OS later, open the settings with the supervisor password, turn USB boot on for that time, and turn it off again afterwards.
@@ -61,4 +65,4 @@ Khoj OS cannot be broken from inside: its system files are read-only. But anyone
    ![Last check-in times in the list](shot:dash-computers-seen)
 
 > [!note]
-> Alerts that tell you when a lab computer stops checking in are not in Khoj OS yet. Until then, check the list once a week.
+> Alerts that tell you when a lab computer stops checking in, and a school dashboard for all labs, are not in Khoj OS yet. Until then, check the list once a week.

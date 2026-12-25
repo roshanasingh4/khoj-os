@@ -12,6 +12,9 @@ The hub works best with a USB Wi-Fi adapter on the teacher's computer. With the 
 > [!note]
 > The hub works in development builds. A button to open it from [[Settings]] is still being added. Until then, the person who set up the lab opens the teacher view for you.
 
+> [!warning]
+> The teacher view shows the hub's Wi-Fi password to anyone sitting at that computer. Close it when you have shared the password, and do not leave the computer alone with it open.
+
 ## Start the hub
 
 1. Open the teacher view. It shows **The hub is off**.

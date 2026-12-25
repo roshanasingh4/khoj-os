@@ -7,9 +7,9 @@ status: early
 where: dashboard
 ---
 
-1. Write the same Khoj OS image to every computer. See [installing from USB](install-from-usb). One USB stick can be used for all of them, one after the other.
+1. Install Khoj OS on every computer with the USB installer. See [installing from USB](install-from-usb). One USB stick can be used for all of them, one after the other.
 
-   ![Writing the image](shot:os-usb-writer)
+   ![The installer's welcome screen](shot:inst-welcome)
 
 2. On each computer, choose **In a school** during setup.
 
