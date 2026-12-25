@@ -8,8 +8,6 @@
   --ls-teal: #1D6870;
   --ls-amber: #8A5A00;
   --ls-red: #9C2B23;
-  --ls-l-red: #C62828;          /* the learner plate's L */
-  --ls-stripe: repeating-linear-gradient(-45deg, var(--k-accent) 0 12px, var(--k-ink) 12px 24px);
 }
 .ls-tone-plum { --ls-tone: var(--ls-plum); }
 .ls-tone-indigo { --ls-tone: var(--ls-indigo); }
@@ -105,21 +103,19 @@
 .ls-part { display: grid; gap: var(--k-s3); }
 
 /* ---------- The practice frame ---------- */
+/* One full yellow border with a labelled tab: reads as "practice", not as a coloured side stripe. */
 .ls-practice {
-  position: relative; padding: 8px; padding-top: 0;
-  background: var(--ls-stripe); border-radius: var(--k-r-l);
+  position: relative; padding: 6px; padding-top: 0;
+  background: color-mix(in srgb, var(--k-accent) 14%, var(--k-surface));
+  border: 3px solid var(--k-accent); border-radius: var(--k-r-l);
 }
 .ls-practice-tab {
   display: inline-flex; align-items: center; gap: var(--k-s2);
-  margin: 0 0 0 var(--k-s4); padding: var(--k-s1) var(--k-s3) var(--k-s1) var(--k-s1);
-  background: var(--k-accent); color: var(--k-on-accent); font-weight: var(--k-w-bold); font-size: var(--k-t-s);
+  margin: 0 0 0 var(--k-s4); padding: var(--k-s1) var(--k-s3) var(--k-s1) var(--k-s2);
+  background: var(--k-accent); color: var(--k-on-accent); font-weight: var(--k-w-bold); font-size: var(--k-t-m);
   border-radius: 0 0 var(--k-r-s) var(--k-r-s);
 }
-.ls-l {
-  width: 1.75rem; height: 1.75rem; display: grid; place-items: center;
-  background: #fff; color: var(--ls-l-red); border: 2px solid var(--ls-l-red); border-radius: 4px;
-  font-weight: 800; font-size: 1.1rem; line-height: 1;
-}
+.ls-practice-icon { width: 1.25rem; height: 1.25rem; }
 .ls-site { background: var(--k-surface); border-radius: var(--k-r-m); overflow: hidden; margin-top: 8px; }
 .ls-site-top {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--k-s2);

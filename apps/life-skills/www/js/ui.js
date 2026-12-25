@@ -42,12 +42,12 @@ export function ic(name, cls = '') {
 }
 
 /**
- * The practice frame: every mock website sits inside it, with a learner stripe and the label
+ * The practice frame: every mock website sits inside it, in a full yellow border with a warning icon and the label
  * "Practice — not a real website". `brand` is the fictional site's name, already translated by key.
  */
 export function practiceFrame(brandKey, kids, { tone = 'plum', address } = {}) {
   return h('section', { class: `ls-practice ls-tone-${tone}`, 'aria-label': t('practice.label') },
-    h('div', { class: 'ls-practice-tab' }, h('span', { class: 'ls-l', 'aria-hidden': 'true' }, 'L'), tx('practice.label')),
+    h('div', { class: 'ls-practice-tab' }, ic('alert', 'ls-practice-icon'), tx('practice.label')),
     h('div', { class: 'ls-site' },
       h('div', { class: 'ls-site-top' },
         h('span', { class: 'ls-site-brand' }, tx(brandKey)),
