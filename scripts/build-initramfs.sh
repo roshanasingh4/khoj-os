@@ -7,5 +7,5 @@ found=; for m in /usr/lib/dracut/modules.d/*ostree*; do [ -e "$m" ] && found=1 &
 # shellcheck disable=SC2012
 K=$(ls /usr/lib/modules | sort -V | tail -1)
 dracut --force --no-hostonly --add ostree --kver "$K" "/boot/initrd.img-$K"
-lsinitrd "/boot/initrd.img-$K" | grep -E 'ostree-prepare-root|virtio_blk|ext4|plymouth|themes/khoj' | head -20 || true
+lsinitrd "/boot/initrd.img-$K" | grep -E 'ostree-prepare-root|virtio_blk|ext4|plymouth|themes/khoj' | head -60 || true
 ls -l /boot
