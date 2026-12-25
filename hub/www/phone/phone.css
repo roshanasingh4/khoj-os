@@ -9,6 +9,7 @@
 .ph-brand { display: inline-flex; align-items: center; gap: var(--k-s2); font-weight: var(--k-w-bold); text-decoration: none; min-height: var(--k-target); }
 .ph-brand .k-icon { width: 1.75rem; height: 1.75rem; }
 .ph-lang {
+  display: inline-flex; align-items: center; gap: var(--k-s2); color: var(--k-ink);
   margin-left: auto; min-height: var(--k-target); padding: 0 var(--k-s4); border-radius: var(--k-r-pill);
   border: 1px solid var(--k-line-strong); background: var(--k-surface); font-weight: var(--k-w-bold); cursor: pointer;
 }

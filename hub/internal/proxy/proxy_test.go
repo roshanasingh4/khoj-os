@@ -33,6 +33,7 @@ func setup(t *testing.T) *fixture {
 	write("phone/books.html", "books")
 	write("phone/ask.html", "ask")
 	write("phone/phone.css", "css")
+	write("phone/i18n/ta.json", `{"nav.home":"முகப்பு"}`)
 	write("shared/khoj-os.css", "shared")
 	write("shared/README.md", "readme")
 	write("booksui/books.js", "booksjs")
@@ -102,6 +103,7 @@ func TestRoutes(t *testing.T) {
 		{"GET", "/books/page?f=x", 200, "books"},
 		{"GET", "/ask/", 200, "ask"},
 		{"GET", "/phone/phone.css", 200, "css"},
+		{"GET", "/phone/i18n/ta.json", 200, "nav.home"},
 		{"GET", "/shared/khoj-os.css", 200, "shared"},
 		{"GET", "/shared/README.md", 404, ""},
 		{"GET", "/books/books.js", 200, "booksjs"},

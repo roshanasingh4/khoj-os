@@ -84,6 +84,15 @@ if (mode === 'all') await run('phone apps', async () => {
   await shot(p, 'phone-wiki');
   await p.goto('http://khoj.lan/coding/');
   await shot(p, 'phone-coding');
+  // The language button opens the list of all eight languages; it doesn't flip to Hindi.
+  await p.goto('http://khoj.lan/');
+  await p.click('#lang');
+  await p.waitForSelector('.k-pop [data-lang="ta"]');
+  await shot(p, 'phone-language-picker');
+  await p.click('.k-pop [data-lang="ta"]');
+  await p.waitForFunction(() => document.documentElement.lang === 'ta');
+  if ((await p.textContent('#lang')).trim() !== 'தமிழ்') problems.push(`language button after Tamil: ${await p.textContent('#lang')}`);
+  await p.evaluate(() => localStorage.setItem('khoj.lang', 'en'));
   // What a phone sees for the computer's own screens, and for any other address.
   p.allowFail = u => ['/guardian/', '/setup/'].includes(u.pathname);
   await p.goto('http://khoj.lan/guardian/');
