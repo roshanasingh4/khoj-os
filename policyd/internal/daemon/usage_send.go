@@ -20,48 +20,87 @@ type usageRuntime struct {
 	noTimeOver bool
 	// noProfiles: the dashboard refused the per-profile days.
 	noProfiles bool
+	// noReading, noProfileReading: it refused the reading coach totals
+	// in days, in profiles.
+	noReading        bool
+	noProfileReading bool
 	// profile is who was at the computer at the last tick (profile.go).
 	profile activeProfile
+}
+
+// usageReport is one report: the days and the per-profile days.
+type usageReport struct {
+	days     []dashboard.UsageDay
+	profiles []dashboard.ProfileUsage
+}
+
+func (r usageReport) clone() usageReport {
+	out := usageReport{days: slices.Clone(r.days), profiles: make([]dashboard.ProfileUsage, len(r.profiles))}
+	for i, p := range r.profiles {
+		p.Days = slices.Clone(p.Days)
+		out.profiles[i] = p
+	}
+	if r.profiles == nil {
+		out.profiles = nil
+	}
+	return out
+}
+
+// dayField is an optional field of each day.
+func dayField(has func(dashboard.UsageDay) bool, strip func(*dashboard.UsageDay)) (func(usageReport) bool, func(*usageReport)) {
+	return func(r usageReport) bool { return slices.ContainsFunc(r.days, has) },
+		func(r *usageReport) {
+			for i := range r.days {
+				strip(&r.days[i])
+			}
+		}
+}
+
+type usageField struct {
+	name  string
+	has   func(usageReport) bool
+	strip func(*usageReport)
+	off   func(*Daemon)
 }
 
 // optionalUsage are the usage report's optional fields, newest first. A
 // dashboard from before a field answers 400. sendUsage then finds the field
 // it refuses (see there), and a field that had to go is not sent again
 // until khoj-policyd restarts.
-var optionalUsage = []struct {
-	name  string
-	has   func(dashboard.UsageDay) bool
-	strip func(*dashboard.UsageDay)
-	off   func(*Daemon)
-}{
-	{"time_over", func(u dashboard.UsageDay) bool { return u.TimeOver },
-		func(u *dashboard.UsageDay) { u.TimeOver = false }, func(d *Daemon) { d.usage.noTimeOver = true }},
-	{"practice", func(u dashboard.UsageDay) bool { return u.Practice != nil },
-		func(u *dashboard.UsageDay) { u.Practice = nil }, func(d *Daemon) { d.usage.noPractice = true }},
-	{"clock_changes", func(u dashboard.UsageDay) bool { return u.ClockChanges != 0 },
-		func(u *dashboard.UsageDay) { u.ClockChanges = 0 }, func(d *Daemon) { d.rc.noClockChanges = true }},
-	{"safety_alerts", func(u dashboard.UsageDay) bool { return u.SafetyAlerts != 0 },
-		func(u *dashboard.UsageDay) { u.SafetyAlerts = 0 }, func(d *Daemon) { d.safety.noFields = true }},
-	{"apps", func(u dashboard.UsageDay) bool { return len(u.Apps) > 0 },
-		func(u *dashboard.UsageDay) { u.Apps = nil }, func(d *Daemon) { d.rc.noAppUsage = true }},
-}
+var optionalUsage = func() []usageField {
+	f := func(name string, has func(dashboard.UsageDay) bool, strip func(*dashboard.UsageDay), off func(*Daemon)) usageField {
+		h, s := dayField(has, strip)
+		return usageField{name, h, s, off}
+	}
+	return []usageField{
+		f("reading", func(u dashboard.UsageDay) bool { return u.Reading != nil },
+			func(u *dashboard.UsageDay) { u.Reading = nil }, func(d *Daemon) { d.usage.noReading = true }),
+		{"profiles.reading", func(r usageReport) bool { return hasProfileReading(r.profiles) },
+			func(r *usageReport) {
+				for i := range r.profiles {
+					for j := range r.profiles[i].Days {
+						r.profiles[i].Days[j].Reading = nil
+					}
+				}
+			}, func(d *Daemon) { d.usage.noProfileReading = true }},
+		{"profiles", func(r usageReport) bool { return len(r.profiles) > 0 },
+			func(r *usageReport) { r.profiles = nil }, func(d *Daemon) { d.usage.noProfiles = true }},
+		f("time_over", func(u dashboard.UsageDay) bool { return u.TimeOver },
+			func(u *dashboard.UsageDay) { u.TimeOver = false }, func(d *Daemon) { d.usage.noTimeOver = true }),
+		f("practice", func(u dashboard.UsageDay) bool { return u.Practice != nil },
+			func(u *dashboard.UsageDay) { u.Practice = nil }, func(d *Daemon) { d.usage.noPractice = true }),
+		f("clock_changes", func(u dashboard.UsageDay) bool { return u.ClockChanges != 0 },
+			func(u *dashboard.UsageDay) { u.ClockChanges = 0 }, func(d *Daemon) { d.rc.noClockChanges = true }),
+		f("safety_alerts", func(u dashboard.UsageDay) bool { return u.SafetyAlerts != 0 },
+			func(u *dashboard.UsageDay) { u.SafetyAlerts = 0 }, func(d *Daemon) { d.safety.noFields = true }),
+		f("apps", func(u dashboard.UsageDay) bool { return len(u.Apps) > 0 },
+			func(u *dashboard.UsageDay) { u.Apps = nil }, func(d *Daemon) { d.rc.noAppUsage = true }),
+	}
+}()
 
 // sendUsage sends the report, dropping optional fields the dashboard does
-// not take (see optionalUsage). profiles, the newest field, is tried first:
-// a dashboard that refuses it gets the days without it.
+// not take (see optionalUsage).
 func (d *Daemon) sendUsage(ctx context.Context, base, token string, days []dashboard.UsageDay, profiles []dashboard.ProfileUsage) error {
-	if len(profiles) == 0 {
-		return d.sendUsageDays(ctx, base, token, days, nil)
-	}
-	err := d.sendUsageDays(ctx, base, token, slices.Clone(days), profiles)
-	if !isBadRequest(err) {
-		return err
-	}
-	d.refuseUsageField("profiles", func(d *Daemon) { d.usage.noProfiles = true })
-	return d.sendUsageDays(ctx, base, token, days, nil)
-}
-
-func (d *Daemon) sendUsageDays(ctx context.Context, base, token string, days []dashboard.UsageDay, profiles []dashboard.ProfileUsage) error {
 	d.mu.Lock()
 	for i := range days {
 		if d.rc.noAppUsage {
@@ -72,17 +111,18 @@ func (d *Daemon) sendUsageDays(ctx context.Context, base, token string, days []d
 		}
 	}
 	d.mu.Unlock()
-	err := d.cfg.Dashboard.ReportUsage(ctx, base, token, days, profiles)
+	rep := usageReport{days: days, profiles: profiles}
+	send := func(r usageReport) error {
+		return d.cfg.Dashboard.ReportUsage(ctx, base, token, r.days, r.profiles)
+	}
+	err := send(rep)
 	if !isBadRequest(err) {
 		return err
 	}
 	var present []int
 	for k, f := range optionalUsage {
-		for i := range days {
-			if f.has(days[i]) {
-				present = append(present, k)
-				break
-			}
+		if f.has(rep) {
+			present = append(present, k)
 		}
 	}
 	// First, each field on its own: the one whose absence is taken is the
@@ -90,11 +130,9 @@ func (d *Daemon) sendUsageDays(ctx context.Context, base, token string, days []d
 	if len(present) > 1 {
 		for _, k := range present {
 			f := optionalUsage[k]
-			try := slices.Clone(days)
-			for i := range try {
-				f.strip(&try[i])
-			}
-			if err = d.cfg.Dashboard.ReportUsage(ctx, base, token, try, profiles); !isBadRequest(err) {
+			try := rep.clone()
+			f.strip(&try)
+			if err = send(try); !isBadRequest(err) {
 				d.refuseUsageField(f.name, f.off)
 				return err
 			}
@@ -103,15 +141,24 @@ func (d *Daemon) sendUsageDays(ctx context.Context, base, token string, days []d
 	// Then newest first, one more at a time, until it is taken.
 	for _, k := range present {
 		f := optionalUsage[k]
-		for i := range days {
-			f.strip(&days[i])
-		}
+		f.strip(&rep)
 		d.refuseUsageField(f.name, f.off)
-		if err = d.cfg.Dashboard.ReportUsage(ctx, base, token, days, profiles); !isBadRequest(err) {
+		if err = send(rep); !isBadRequest(err) {
 			return err
 		}
 	}
 	return err
+}
+
+func hasProfileReading(profiles []dashboard.ProfileUsage) bool {
+	for _, p := range profiles {
+		for _, d := range p.Days {
+			if d.Reading != nil {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func isBadRequest(err error) bool {

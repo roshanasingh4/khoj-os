@@ -588,14 +588,19 @@ func (d *Daemon) reportUsage(ctx context.Context, base, token string) error {
 	}
 	var profiles []dashboard.ProfileUsage
 	d.mu.Lock()
-	noProfiles := d.usage.noProfiles
+	noProfiles, noDayReading, noProfileReading := d.usage.noProfiles, d.usage.noReading, d.usage.noProfileReading
 	d.mu.Unlock()
+	dates := map[string]bool{}
+	for _, day := range days {
+		dates[day.Date] = true
+	}
 	if !noProfiles {
-		dates := map[string]bool{}
-		for _, day := range days {
-			dates[day.Date] = true
-		}
 		profiles = profilesUsage(ctx, days[0].Date, dates)
+	}
+	if !noDayReading || (!noProfiles && !noProfileReading) {
+		if reading := readingUsage(ctx, days[0].Date, dates); reading != nil {
+			addReading(days, profiles, reading, !noDayReading, !noProfileReading)
+		}
 	}
 	err := d.sendUsage(ctx, base, token, days, profiles)
 	if errors.Is(err, dashboard.ErrUnauthorized) {

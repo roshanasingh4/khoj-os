@@ -286,6 +286,17 @@ type UsageDay struct {
 	TimeOver bool `json:"time_over,omitempty"`
 	// Practice is the day's maths practice totals (optional).
 	Practice *Practice `json:"practice,omitempty"`
+	// Reading is the day's reading coach totals, summed over everyone
+	// (optional).
+	Reading *Reading `json:"reading,omitempty"`
+}
+
+// Reading is a day's reading coach totals: nothing but these three
+// numbers (no speed or accuracy; compliance C15).
+type Reading struct {
+	Sessions int `json:"sessions"`
+	Minutes  int `json:"minutes"`
+	Words    int `json:"words"`
 }
 
 // Practice is a day's maths practice totals, summed over everyone on the
@@ -328,6 +339,8 @@ type ProfileUsage struct {
 type ProfileDay struct {
 	Date    string `json:"date"`
 	Minutes int    `json:"minutes"`
+	// Reading is that profile's reading coach totals (optional).
+	Reading *Reading `json:"reading,omitempty"`
 }
 
 // ReportUsage sends daily minute totals, and nothing else; profiles, when

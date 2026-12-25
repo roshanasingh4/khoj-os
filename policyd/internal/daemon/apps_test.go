@@ -15,6 +15,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/roshanasingh4/khoj-os/policyd/internal/dashboard"
 )
 
 // focusFor reports app from source every 15 seconds and ticks, for d.
@@ -324,5 +326,124 @@ func (u *profilesDashboard) serve(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, `{"accepted_days":1}`)
 	default:
 		w.WriteHeader(404)
+	}
+}
+
+func useReading(t *testing.T, body string) {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/usage" || r.URL.Query().Get("since") == "" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = io.WriteString(w, body)
+	}))
+	old := ReadingURL
+	ReadingURL = srv.URL
+	t.Cleanup(func() { srv.Close(); ReadingURL = old })
+}
+
+// readingDashboard takes usage reports; old refuses "reading" anywhere,
+// as a dashboard from before it does.
+type readingDashboard struct {
+	mu      sync.Mutex
+	old     bool
+	reports []string
+}
+
+func (u *readingDashboard) serve(w http.ResponseWriter, r *http.Request) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	switch r.URL.Path {
+	case "/api/devices/policy":
+		w.Header().Set("ETag", `"p"`)
+		_, _ = io.WriteString(w, `{"version":1}`)
+	case "/api/devices/usage":
+		b, _ := io.ReadAll(r.Body)
+		u.reports = append(u.reports, string(b))
+		if u.old && strings.Contains(string(b), `"reading"`) {
+			w.WriteHeader(400)
+			_, _ = io.WriteString(w, `{"error":"bad_request"}`)
+			return
+		}
+		_, _ = io.WriteString(w, `{"accepted_days":1}`)
+	default:
+		w.WriteHeader(404)
+	}
+}
+
+// The reading coach's totals go in the report as sessions, minutes and
+// words only: per day for everyone, and per family profile. A dashboard
+// that refuses them still gets the rest, profiles and apps included.
+func TestUsageReportsReading(t *testing.T) {
+	for _, old := range []bool{false, true} {
+		e, src := newClockEnv(t, "2026-12-25 10:00")
+		kp := serveProfiles(t)
+		kp.mu.Lock()
+		kp.usage = `{"schema":1,"profiles":[{"id":"asha","name":"Asha","kind":"student","days":[{"date":"2026-12-25","minutes":7}]},` +
+			`{"id":"ravi","name":"Ravi","kind":"student","days":[]}]}`
+		kp.mu.Unlock()
+		useReading(t, `{"schema":1,"app":"khoj-reading","profiles":[`+
+			`{"id":"asha","days":[{"date":"2026-12-25","sessions":2,"minutes":9,"words":340,"wcpm":61,"accuracy":0.93},{"date":"2025-01-01","sessions":1,"minutes":1,"words":1}]},`+
+			`{"id":"ravi","days":[{"date":"2026-12-25","sessions":1,"minutes":4,"words":120,"wcpm":40,"accuracy":0.8}]},`+
+			`{"id":"student","days":[{"date":"2026-12-25","sessions":1,"minutes":3,"words":90}]},`+
+			`{"id":"x","days":[{"date":"2026-12-25","sessions":99999,"minutes":3,"words":90}]}]}`)
+		e.onboard()
+		u := &readingDashboard{old: old}
+		srv := httptest.NewServer(http.HandlerFunc(u.serve))
+		e.linkTo(srv.URL)
+		e.d.Tick(context.Background())
+		e.focusFor(src, FocusShell, "khoj-reading", 3*time.Minute)
+		src.pass(2 * time.Hour)
+		if err := e.d.Poll(context.Background()); err != nil {
+			t.Fatalf("old=%v: %v", old, err)
+		}
+		u.mu.Lock()
+		reports := slices.Clone(u.reports)
+		u.mu.Unlock()
+		srv.Close()
+		last := reports[len(reports)-1]
+		if strings.Contains(last, "wcpm") || strings.Contains(last, "accuracy") {
+			t.Fatalf("speed or accuracy left the computer: %s", last)
+		}
+		var body struct {
+			Days []struct {
+				Date    string             `json:"date"`
+				Apps    map[string]int     `json:"apps"`
+				Reading *dashboard.Reading `json:"reading"`
+			} `json:"days"`
+			Profiles []struct {
+				ID   string `json:"id"`
+				Days []struct {
+					Date    string             `json:"date"`
+					Minutes int                `json:"minutes"`
+					Reading *dashboard.Reading `json:"reading"`
+				} `json:"days"`
+			} `json:"profiles"`
+		}
+		if err := json.Unmarshal([]byte(last), &body); err != nil {
+			t.Fatal(err)
+		}
+		day := body.Days[len(body.Days)-1]
+		if len(body.Profiles) != 2 || day.Apps["khoj-reading"] != 3 {
+			t.Fatalf("old=%v: profiles or apps lost: %s", old, last)
+		}
+		if old {
+			if strings.Contains(last, `"reading"`) {
+				t.Errorf("old dashboard got reading: %s", last)
+			}
+			continue
+		}
+		if day.Date != "2026-12-25" || day.Reading == nil || *day.Reading != (dashboard.Reading{Sessions: 4, Minutes: 16, Words: 550}) {
+			t.Errorf("day reading %+v in %s", day.Reading, last)
+		}
+		asha, ravi := body.Profiles[0], body.Profiles[1]
+		if len(asha.Days) != 1 || asha.Days[0].Minutes != 7 || asha.Days[0].Reading == nil ||
+			*asha.Days[0].Reading != (dashboard.Reading{Sessions: 2, Minutes: 9, Words: 340}) {
+			t.Errorf("asha %+v", asha)
+		}
+		if len(ravi.Days) != 1 || ravi.Days[0].Date != "2026-12-25" || ravi.Days[0].Reading == nil || ravi.Days[0].Reading.Words != 120 {
+			t.Errorf("ravi %+v", ravi)
+		}
 	}
 }

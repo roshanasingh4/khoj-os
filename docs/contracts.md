@@ -779,10 +779,17 @@ The full API is in `apps/reading-coach/README.md`; the parts other components us
   (and its other loopback names) while the policy allows `khoj-reading`, and never when the computer's time is over.
 
 **Asks of other components (not yet done):**
-- `policyd/`: read `GET http://127.0.0.1:8749/v1/usage?since=` with the usage report and add, per profile and day,
+- ~~`policyd/`: read `GET http://127.0.0.1:8749/v1/usage?since=` with the usage report and add, per profile and day,
   `"reading": { "sessions", "minutes", "words" }` (proposal: leave `wcpm` and `accuracy` on the computer unless the
   notice names them; see compliance/DATA-MAP.md C15). Count the coach's minutes in `apps` as `khoj-reading`.
-  (`khoj-reading` is already a known app, allowed by default, with the microphone grant above.)
+  (`khoj-reading` is already a known app, allowed by default, with the microphone grant above.)~~ Done in `policyd/`:
+  with each usage report it reads the coach's `/v1/usage` (since the report's first date) and sends only `sessions`,
+  `minutes` and `words`, never `wcpm` or `accuracy`: `days[].reading` is the day's sum over everyone on the computer
+  (so a computer without family profiles still reports it), and `profiles[].days[].reading` is each family profile's
+  own (matched by the profile id; a day the profile read on is added if khoj-profiles had none). Days with no session
+  are left out; a day over 500 sessions, 1440 minutes or 200000 words is not taken. A dashboard that answers `400` to
+  either gets the report without it (the rest, `profiles` and `apps` included, still goes). The coach's minutes are in
+  `apps` as `khoj-reading` from the focus reports, like every app.
 - `dashboard/`: add `khoj-reading` to `KnownApps` (with its `appSince` version, so older policies allow it), and show
   `reading` in the usage card if policyd sends it.
 - `desktop/`: a pinned app in `desktop/session/apps.json` (`policy_id` `khoj-reading`, `--app=http://127.0.0.1:8749/`,

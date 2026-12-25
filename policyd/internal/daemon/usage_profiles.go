@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"sort"
 	"time"
 
 	"github.com/roshanasingh4/khoj-os/policyd/internal/dashboard"
@@ -24,7 +25,9 @@ const (
 	maxProfileName    = 64
 )
 
-var profileIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
+// profileIDRe is khoj-profiles' id rule (profiles/internal/store), which
+// the dashboard checks too.
+var profileIDRe = regexp.MustCompile(`^[a-z][a-z0-9]{0,15}$`)
 
 // profilesUsage reads each family profile's minutes per day since the
 // given date from khoj-profiles' GET /v1/usage (its admin socket, like the
@@ -99,4 +102,8 @@ func parseProfilesUsage(r io.Reader, dates map[string]bool) ([]dashboard.Profile
 		return nil, fmt.Errorf("profiles: no usage")
 	}
 	return out, nil
+}
+
+func sortProfileDays(days []dashboard.ProfileDay) {
+	sort.Slice(days, func(i, j int) bool { return days[i].Date < days[j].Date })
 }
