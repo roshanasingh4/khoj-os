@@ -9,8 +9,8 @@ import (
 	"github.com/roshanasingh4/khoj-os/exam/internal/model"
 )
 
-func ip(i int) *int           { return &i }
-func fp(f float64) *float64   { return &f }
+func ip(i int) *int             { return &i }
+func fp(f float64) *float64     { return &f }
 func choice(i int) model.Answer { return model.Answer{Choice: &i} }
 
 func paper() []model.Question {

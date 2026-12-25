@@ -286,7 +286,10 @@ func (s *Server) importSeatPlan(w http.ResponseWriter, r *http.Request, u *User)
 			continue
 		}
 		atoi := func(k string) int { n, _ := strconv.Atoi(get(k)); return n }
-		yes := func(k string) bool { v := strings.ToLower(get(k)); return v == "1" || v == "yes" || v == "y" || v == "true" }
+		yes := func(k string) bool {
+			v := strings.ToLower(get(k))
+			return v == "1" || v == "yes" || v == "y" || v == "true"
+		}
 		sp.Seats = append(sp.Seats, model.Seat{ID: get("seat"), Row: atoi("row"), Col: atoi("col"), Device: get("device"),
 			Roll: get("roll"), Name: get("name"), ExtraMinutes: atoi("extra_minutes"), ReadAloud: yes("read_aloud"), LargeText: yes("large_text")})
 	}

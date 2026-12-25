@@ -155,7 +155,9 @@ func New(opt Options) (*Server, error) {
 	return s, s.saveConfig()
 }
 
-func (s *Server) path(p ...string) string { return filepath.Join(append([]string{s.opt.State}, p...)...) }
+func (s *Server) path(p ...string) string {
+	return filepath.Join(append([]string{s.opt.State}, p...)...)
+}
 
 func (s *Server) saveConfig() error { return store.WriteJSON(s.path("config.json"), &s.cfg) }
 

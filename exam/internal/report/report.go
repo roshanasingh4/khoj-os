@@ -64,9 +64,9 @@ type Student struct {
 	Name      string             `json:"name,omitempty"`
 	Seat      string             `json:"seat"`
 	State     string             `json:"state"`
-	Scores    map[string]float64 `json:"scores"`    // per question id; missing while unmarked
-	Unmarked  int                `json:"unmarked"`  // answers a teacher still has to mark
-	Total     float64            `json:"total"`     // so far
+	Scores    map[string]float64 `json:"scores"`   // per question id; missing while unmarked
+	Unmarked  int                `json:"unmarked"` // answers a teacher still has to mark
+	Total     float64            `json:"total"`    // so far
 	Max       float64            `json:"max"`
 	Percent   float64            `json:"percent"`
 	Grade     string             `json:"grade,omitempty"`
