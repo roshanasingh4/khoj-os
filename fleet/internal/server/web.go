@@ -615,18 +615,12 @@ func (s *Server) parseTemplates() error {
 		},
 		"statusKey": func(l status.Level) string { return l.String() },
 		"min":       func(a, b int) int { return min(a, b) },
-		"pct": func(n, of int) int {
-			if of <= 0 {
-				return 0
-			}
-			return min(100, n*100/of)
-		},
-		"levels":   func() []status.Level { return []status.Level{status.Green, status.Amber, status.Red} },
-		"cat":      func(lang, c string) string { return i18n.T(lang, "cat."+c) },
-		"problem":  func(lang, kind string) string { return i18n.T(lang, "problem."+kind) },
-		"source":   func(lang, src string) string { return i18n.T(lang, "source."+src) },
-		"int":      func(l status.Level) int { return int(l) },
-		"register": registerHTML,
+		"levels":    func() []status.Level { return []status.Level{status.Green, status.Amber, status.Red} },
+		"cat":       func(lang, c string) string { return i18n.T(lang, "cat."+c) },
+		"problem":   func(lang, kind string) string { return i18n.T(lang, "problem."+kind) },
+		"source":    func(lang, src string) string { return i18n.T(lang, "source."+src) },
+		"int":       func(l status.Level) int { return int(l) },
+		"register":  registerHTML,
 	}
 	s.tmpl = map[string]*template.Template{}
 	for _, name := range []string{"login", "overview", "school", "pc", "import", "imported", "verification", "error", "newschool", "joincode"} {
