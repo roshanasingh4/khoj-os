@@ -3,7 +3,7 @@
 # and on the rendered pages by the screenshot job. Government and helpline websites often refuse CI runners, so a
 # site that answers 403 or 429 is only a warning; a 404 or a name that does not resolve is an error.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 fail=0
 mapfile -t urls < <(grep -ohsE '\]\(https://[^) ]+\)' ./*/*.md | sed -E 's/^\]\((.*)\)$/\1/' | sort -u)
 for u in "${urls[@]}"; do
