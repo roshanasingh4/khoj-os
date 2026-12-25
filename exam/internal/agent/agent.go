@@ -320,7 +320,7 @@ func (a *Agent) apply(sent server.SyncMsg, r server.SyncReply) {
 	}
 	if r.Phase != "pending" {
 		a.l.AskedRoll = ""
-		if msg.Cancel {
+		if sent.Cancel {
 			a.l.Cancel = false
 		}
 	}
