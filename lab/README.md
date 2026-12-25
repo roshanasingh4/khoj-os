@@ -77,8 +77,11 @@ see the menu. `khoj-lab boot-once rollback|recovery|repair` picks an entry for t
 `grubenv`, cleared once the system is up); `rollback` picks entry 1, the previous deployment.
 
 Khoj recovery is a text console on the PC screen (and the serial port). It asks for the **guardian PIN**, checked by
-khoj-policyd with its wrong-PIN limit. Only when no PIN can be checked (the PC was never set up, or its settings are
-damaged) does it accept a **key combination** typed on the PC's own keyboard instead: hold Ctrl, press K, then R. Every
+khoj-policyd with its wrong-PIN limit. Only a PC that was never set up (no khoj-policyd settings or dashboard link on
+its disk, decided from the disk) accepts a **key combination** typed on the PC's own keyboard instead: hold Ctrl, press
+K, then R. A PC that was set up but whose PIN cannot be checked (khoj-policyd does not answer within two minutes, or
+its settings are damaged) never falls back to the key combination: it offers only a signed re-image (3), restart and
+turn off. Every
 action is explained and needs YES or HAAN, in English and Hindi (Hindi in Latin letters on the PC's text console, which
 has no Devanagari font; in Devanagari elsewhere).
 
@@ -86,12 +89,13 @@ has no Devanagari font; in Devanagari elsewhere).
 2. **Factory reset**: at the next start `/var` is erased early (files, settings, Wi-Fi, the parent or school link),
    `/etc` reset and a new machine id made, keeping the OS and the books (`var-keep.conf`; the books in the image are in
    read-only `/usr`). It can turn the PC off instead of restarting, to clone its disk to other PCs.
-3. **Put Khoj OS on this computer again from a USB stick**: from an image file on a stick, or from a stick that is a
-   Khoj OS disk. The disk to erase must be typed by name and is never the disk the PC is running from (start from the
+3. **Put Khoj OS on this computer again from a USB stick**: from a release image on a stick, next to the release's
+   `SHA256SUMS` and `SHA256SUMS.asc`; only images signed with the Khoj OS key are written. The disk to erase must be typed by name and is never the disk the PC is running from (start from the
    Khoj USB stick for that), never a USB or removable disk, never the source. The copy gets its own machine id and a
    factory reset on first start.
 4. **Check and repair the disk**, 5. restart, 6. turn off.
-7. **Get Khoj OS from the teacher's computer** over the LAN (see [imaging/README.md](imaging/README.md)).
+7. **Get a newer Khoj OS from the school's computer** over the LAN, through `khoj-update` and its signature checks (see
+   [imaging/README.md](imaging/README.md)).
 
 ## Tests
 
@@ -101,4 +105,5 @@ adds a second OSTree deployment so there is a previous version, and rewrites the
 `scripts/install-bootloader.sh`. `ci/lab-test.sh` then boots it in QEMU with KVM and checks: lab mode wipes a file in home
 after a restart (and keeps My work and fstab, undoes `/etc` changes); after QMP `quit` in the middle of disk writes, a cold
 start comes up with the kiosk and no filesystem errors; the rollback entry starts the previous deployment. Information
-checks: the recovery console, and the UPS notices and clean power-off. The test image is never uploaded.
+checks: the recovery console (and that a set-up PC whose khoj-policyd is stopped does not accept the key combination),
+and the UPS notices and clean power-off. The test image is never uploaded.

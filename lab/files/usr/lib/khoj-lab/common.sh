@@ -114,3 +114,25 @@ policyd_http() { # method path [json]
   code=$(printf '%s' "$resp" | head -1 | awk '{print $2}')
   printf '%s\n%s\n' "${code:-000}" "$(printf '%s' "$resp" | sed '1,/^\r\{0,1\}$/d')"
 }
+
+# ---- signatures. Images and their checksums are signed with the Khoj OS key, the same one as the updates
+# (docs/contracts.md, "Signing"): SHA256SUMS with a detached SHA256SUMS.asc (or .sig).
+KEYS_DIR=/usr/share/khoj-os/updates/keys
+dearmor() { # armored OpenPGP public key on stdin -> binary on stdout
+  awk '/^-----BEGIN PGP PUBLIC KEY BLOCK-----/ { h = 1; next }
+       h == 1 && /^[[:space:]]*$/ { h = 2; next }
+       h == 1 { next }
+       h == 2 && (/^=/ || /^-----END/) { h = 0; next }
+       h == 2 { print }' | base64 -d
+}
+verify_signed() { # SUMS-FILE SIGNATURE-FILE: is the file signed by a trusted Khoj OS key?
+  local tmp k rc=1
+  command -v gpgv >/dev/null || { say "signature: gpgv is missing"; return 1; }
+  compgen -G "$KEYS_DIR/*.asc" >/dev/null || { say "signature: no trusted key in $KEYS_DIR"; return 1; }
+  tmp=$(mktemp -d) || return 1
+  for k in "$KEYS_DIR"/*.asc; do dearmor < "$k" >> "$tmp/keys.gpg" 2>/dev/null; done
+  if GNUPGHOME=$tmp gpgv --keyring "$tmp/keys.gpg" "$2" "$1" >"$tmp/out" 2>&1; then rc=0; fi
+  sed 's/^/signature: /' "$tmp/out" >&2
+  rm -rf "$tmp"
+  return $rc
+}

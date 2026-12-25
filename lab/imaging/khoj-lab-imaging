@@ -2,14 +2,17 @@
 # Imaging a school lab from one teacher computer (see lab/imaging/README.md). Runs on the teacher's Linux PC.
 #
 #   khoj-lab-imaging write IMAGE DEVICE
-#       Write a Khoj OS image (khoj-os.img, .img.zst or .img.gz) to a whole disk, usually a USB stick. Each PC
-#       can then start from the stick: Khoj recovery, option 3, puts Khoj OS on its internal disk.
+#       Write a Khoj OS release image (khoj-os.img, .img.zst or .img.gz) to a whole disk, usually a USB stick.
+#       When the release's SHA256SUMS and SHA256SUMS.asc are next to the image and the stick has room, a
+#       second partition "KHOJ-IMAGE" with the image and those two files is added after it. Each PC can then
+#       start from the stick: Khoj recovery, option 3, checks the signature and puts Khoj OS on its internal disk.
 #       DEVICE must be named explicitly (/dev/sdX); the disk the teacher PC runs from and disks with mounted
 #       partitions are refused; you type the device name again to confirm.
-#   khoj-lab-imaging serve IMAGE|REPO [PORT]
-#       Serve Khoj OS over the LAN for PCs that already run Khoj OS (Khoj recovery, option 7, or
-#       `khoj-lab lan-update`). Takes a Khoj OS image or an OSTree archive repo; prints the address and the
-#       checksum to type on each PC. Needs ostree and python3.
+#   khoj-lab-imaging serve REPO [PORT]
+#       Serve a signed Khoj OS repo (the updates release's khoj-os-repo, unpacked) over the LAN as an update
+#       mirror for PCs that already run Khoj OS (Khoj recovery, option 7, `khoj-lab lan-update`, or
+#       /etc/khoj-update/mirrors). Each PC takes only newer commits signed with the Khoj OS keys. Needs ostree
+#       and python3. PORT defaults to 8750, the port khoj-update looks for.
 set -euo pipefail
 die() { echo "khoj-lab-imaging: $*" >&2; exit 1; }
 [ "$(id -u)" = 0 ] || die "run as root (sudo)"
@@ -21,6 +24,41 @@ reader() { # image -> command that prints the raw disk image
     *.img) echo "cat" ;;
     *) die "$1: expected .img, .img.zst or .img.gz" ;;
   esac
+}
+
+# After the image on the stick: a partition with the image, SHA256SUMS and its signature, for Khoj recovery 3.
+add_copy() { # image device
+  local img=$1 dev=$2 dir need sect end total p m f mk
+  dir=$(dirname "$img")
+  if [ ! -f "$dir/SHA256SUMS" ] || { [ ! -f "$dir/SHA256SUMS.asc" ] && [ ! -f "$dir/SHA256SUMS.sig" ]; }; then
+    echo "SHA256SUMS and SHA256SUMS.asc are not next to $img."; return 1
+  fi
+  command -v sgdisk >/dev/null || { echo "Install gdisk (sgdisk) to add the copy."; return 1; }
+  if command -v mkfs.exfat >/dev/null; then mk=(mkfs.exfat -n KHOJ-IMAGE)
+  elif command -v mkfs.vfat >/dev/null; then mk=(mkfs.vfat -n KHOJ-IMAGE)
+  else echo "Install exfatprogs or dosfstools to add the copy."; return 1; fi
+  if [ "${mk[0]}" = mkfs.vfat ] && [ "$(stat -c %s "$img")" -ge 4294967296 ]; then
+    echo "The image is 4 GB or more; install exfatprogs to add the copy."; return 1
+  fi
+  need=$(( $(du -cb "$img" "$dir"/SHA256SUMS* | tail -1 | cut -f1) + 64 * 1048576 ))
+  sgdisk -e "$dev" >/dev/null                      # move the backup GPT to the end of this stick
+  sect=$(blockdev --getss "$dev")
+  end=$(sgdisk -E "$dev" | tail -1)                 # last usable sector
+  total=$(sgdisk -F "$dev" | tail -1)               # first free sector after the image's partitions
+  if [ $(( (end - total) * sect )) -lt "$need" ]; then echo "The stick has no room for a copy of the image."; return 1; fi
+  sgdisk -n 0:0:0 -t 0:0700 -c 0:KHOJ-IMAGE "$dev" >/dev/null
+  blockdev --rereadpt "$dev" 2>/dev/null || partprobe "$dev" 2>/dev/null || true
+  udevadm settle 2>/dev/null || sleep 2
+  p=$(lsblk -rnpo NAME,PARTLABEL "$dev" | awk '$2 == "KHOJ-IMAGE" { print $1 }' | tail -1)
+  if [ -z "$p" ] || [ ! -b "$p" ]; then echo "The new partition did not appear."; return 1; fi
+  "${mk[@]}" "$p" >/dev/null
+  m=$(mktemp -d)
+  mount "$p" "$m" || { rmdir "$m"; return 1; }
+  echo "Copying $(basename "$img") and its signature to the stick…"
+  cp "$img" "$dir/SHA256SUMS" "$m"/
+  for f in "$dir/SHA256SUMS.asc" "$dir/SHA256SUMS.sig"; do if [ -f "$f" ]; then cp "$f" "$m"/; fi; done
+  sync; umount "$m"; rmdir "$m"
+  echo "Added: partition $p (KHOJ-IMAGE) with the image, for Khoj recovery, option 3."
 }
 
 cmd_write() {
@@ -65,52 +103,35 @@ cmd_write() {
     fi
     rmdir "$m"
   fi
+  add_copy "$img" "$dev" || echo "No copy of the image was added; use a second stick for Khoj recovery, option 3."
   echo "Done: $dev has Khoj OS. Remove it safely before unplugging."
 }
 
 cmd_serve() {
-  local src=${1:-} port=${2:-8737} work repo loop part m ref csum ip
-  [ -n "$src" ] || die "serve IMAGE|REPO [PORT]"
+  local src=${1:-} port=${2:-8750} work repo ip
+  [ -d "${src:-}/objects" ] || die "serve REPO [PORT]: REPO is an OSTree repo (the unpacked khoj-os-repo of an updates release)"
   command -v ostree >/dev/null || die "install ostree"
   command -v python3 >/dev/null || die "install python3"
+  [[ $port =~ ^[0-9]+$ ]] || die "PORT must be a number"
   work=$(mktemp -d /var/tmp/khoj-lab-serve.XXXXXX)
-  repo=$work/repo
-  if [ -d "$src/objects" ] && grep -q 'mode=archive' "$src/config" 2>/dev/null; then
-    repo=$(realpath "$src")
+  mkdir -p "$work/khoj-update"
+  if grep -q 'mode=archive' "$src/config" 2>/dev/null; then
+    ln -s "$(realpath "$src")" "$work/khoj-update/repo"
   else
-    # Copy the OS out of an image (or a bare repo) into an archive repo that can be served over HTTP.
+    # A bare repo (for example a Khoj PC's /ostree/repo) is copied into an archive repo that can be served over
+    # HTTP; the commits keep their signatures.
+    repo=$work/khoj-update/repo
     ostree init --repo="$repo" --mode=archive
-    if [ -d "$src/objects" ]; then
-      ostree pull-local --repo="$repo" "$src"
-    else
-      case $src in
-        *.img) cp --sparse=always "$src" "$work/disk.img" ;;
-        *) local r; r=$(reader "$src")
-           # shellcheck disable=SC2086
-           $r "$src" | cp --sparse=always /dev/stdin "$work/disk.img" ;;
-      esac
-      loop=$(losetup -rfP --show "$work/disk.img"); udevadm settle 2>/dev/null || sleep 2
-      part=$(lsblk -rnpo NAME,LABEL "$loop" | awk '$2=="khoj-root" {print $1}')
-      [ -n "$part" ] || { losetup -d "$loop"; die "no Khoj OS root partition in $src"; }
-      m=$work/root; mkdir -p "$m"; mount -o ro "$part" "$m"
-      ostree pull-local --repo="$repo" "$m/ostree/repo"
-      umount "$m"; losetup -d "$loop"; rm -f "$work/disk.img"
-    fi
+    ostree pull-local --repo="$repo" "$src"
+    ostree summary --repo="$repo" -u
   fi
-  ref=$(ostree refs --repo="$repo" | sed 's/^[^:]*://' | grep -m1 'khoj-os/' || ostree refs --repo="$repo" | head -1)
-  ref=${ref#*:}
-  [ -n "$ref" ] || die "no Khoj OS branch in the repo"
-  # The PCs pull the plain branch name.
-  csum=$(ostree rev-parse --repo="$repo" "$(ostree refs --repo="$repo" | grep -m1 "$ref\$")")
-  ostree refs --repo="$repo" --create="$ref" "$csum" 2>/dev/null || true
-  ostree summary --repo="$repo" -u
+  if ! ostree refs --repo="$work/khoj-update/repo" | grep 'khoj-os/amd64/' >/dev/null; then echo "warning: no khoj-os/amd64/<channel> branch in $src; the PCs will find nothing to take" >&2; fi
   ip=$(hostname -I 2>/dev/null | awk '{print $1}')
   echo
-  echo "On each lab PC: Khoj recovery -> 7 (Get Khoj OS from the teacher's computer), then type"
-  echo "  address:   http://${ip:-<this-pc>}:$port"
-  echo "  checksum:  ${csum:0:16}"
-  echo "(full: $csum, branch $ref). Press Ctrl+C to stop."
-  cd "$repo" && exec python3 -m http.server "$port" --bind 0.0.0.0
+  echo "On each lab PC: Khoj recovery -> 7 (Get a newer Khoj OS from the school's computer), then type"
+  echo "  http://${ip:-<this-pc>}:$port/khoj-update/repo"
+  echo "PCs take only newer versions signed with the Khoj OS keys. Press Ctrl+C to stop."
+  cd "$work" && exec python3 -m http.server "$port" --bind 0.0.0.0
 }
 
 case ${1:-} in

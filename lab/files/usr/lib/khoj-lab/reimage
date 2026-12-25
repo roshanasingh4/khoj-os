@@ -1,9 +1,11 @@
 #!/bin/bash
-# Put Khoj OS on this computer's disk again from a USB stick (Khoj recovery, option 3). The source is either an
-# image file on the stick (khoj-os*.img, .img.zst or .img.gz, at the top or in a khoj-os/ folder) or a stick
-# that is itself a Khoj OS disk (written with lab/imaging/khoj-lab-imaging write). The disk to erase is never
-# guessed: it must be typed by name, it must be an internal disk (not USB, not removable, not the source, not the
-# disk the computer is running from), and the YES/HAAN confirmation names it.
+# Put Khoj OS on this computer's disk again from a USB stick (Khoj recovery, option 3). The source is a release
+# image file on a stick (khoj-os*.img, .img.zst or .img.gz, at the top or in a khoj-os/ folder) next to the
+# release's SHA256SUMS and its signature SHA256SUMS.asc (or .sig). Only images signed with the Khoj OS key in
+# /usr/share/khoj-os/updates/keys are written; a missing or wrong signature, or a checksum that does not match,
+# writes nothing. The disk to erase is never guessed: it must be typed by name, it must be an internal disk (not
+# USB, not removable, not the source, not the disk the computer is running from), and the YES/HAAN confirmation
+# names it.
 set -u
 # shellcheck source=lab/files/usr/lib/khoj-lab/common.sh
 . /usr/lib/khoj-lab/common.sh
@@ -26,10 +28,6 @@ rootdisk=$(root_disk)
 install -d -m 0700 "$SRC_MNT"
 while read -r disk tran type; do
   if [ "$type" != disk ] || [ "$tran" != usb ]; then continue; fi
-  if lsblk -rno LABEL "$disk" 2>/dev/null | grep -qx khoj-root; then
-    sources+=("disk:$disk"); labels+=("Khoj OS USB stick $disk ($(lsblk -dno SIZE "$disk" | tr -d ' '))")
-    [ "$disk" = "$rootdisk" ] && labels[-1]+=" - this running system"
-  fi
   while read -r part ptype fstype; do
     case $ptype in part|disk) ;; *) continue ;; esac
     case $fstype in vfat|exfat|ext4|ext3|ext2) ;; *) continue ;; esac
@@ -37,7 +35,7 @@ while read -r disk tran type; do
     m=$SRC_MNT/${part##*/}; install -d -m 0700 "$m"
     mount -t "$fstype" -o ro,nosuid,nodev,noexec "$part" "$m" 2>/dev/null || { rmdir "$m"; continue; }
     while IFS= read -r -d '' f; do
-      sources+=("file:$f"); labels+=("${f#"$m"/} on $part ($(du -h "$f" | cut -f1))")
+      sources+=("$f"); labels+=("${f#"$m"/} on $part ($(du -h "$f" | cut -f1))")
     done < <(find "$m" "$m/khoj-os" -maxdepth 1 -type f \( -name 'khoj-os*.img' -o -name 'khoj-os*.img.zst' \
                -o -name 'khoj-os*.img.gz' \) -print0 2>/dev/null)
   done < <(lsblk -rnpo NAME,TYPE,FSTYPE "$disk")
@@ -53,49 +51,48 @@ t "Choose the Khoj OS to copy:" "कॉपी करने के लिए ख�
 for i in "${!sources[@]}"; do printf '  %d  %s\n' "$((i+1))" "${labels[$i]}"; done
 read -r -p "> " n || exit 0
 if ! [[ $n =~ ^[0-9]+$ ]] || [ "$n" -lt 1 ] || [ "$n" -gt ${#sources[@]} ]; then nothing; fi
-src=${sources[$((n-1))]}
-kind=${src%%:*} path=${src#*:}
+path=${sources[$((n-1))]}
 
-# ---- check the source: a GPT disk image, its size, and its checksum when one is next to it
-need=0 reader=()
-case $kind in
-  disk)
-    reader=(cat "$path")
-    srcdisk=$path
-    for p in /sys/class/block/"${path##*/}"/*/start; do
-      [ -f "$p" ] || continue
-      end=$(( ($(cat "$p") + $(cat "${p%/start}/size")) * 512 ))
-      [ $end -gt $need ] && need=$end
-    done
-    need=$(( need + 1048576 )) ;;
-  file)
-    srcdisk=/dev/$(lsblk -no PKNAME "$(findmnt -no SOURCE --target "$path")" 2>/dev/null)
-    case $path in
-      *.zst) command -v zstd >/dev/null || { t "zstd is missing; use a .img file." "zstd नहीं है; .img फ़ाइल लें।" "zstd nahi hai; .img file lijiye."; nothing; }
-             reader=(zstd -dc "$path")
-             need=$(zstd -lv "$path" 2>/dev/null | sed -n 's/.*Decompressed Size:.*(\([0-9]*\) B).*/\1/p' | head -1) ;;
-      *.gz)  reader=(gzip -dc "$path") ;;
-      *)     reader=(cat "$path"); need=$(stat -c %s "$path") ;;
-    esac ;;
+# ---- check the source: signed checksums, the image's checksum, a GPT disk image, its size
+bad() { t "$1" "$2" "$3"; say "reimage: refused: $1"; nothing; }
+dir=$(dirname "$path") imgname=$(basename "$path")
+sig=""
+for f in "$dir/SHA256SUMS.asc" "$dir/SHA256SUMS.sig"; do if [ -f "$f" ]; then sig=$f; break; fi; done
+if [ ! -f "$dir/SHA256SUMS" ] || [ -z "$sig" ]; then
+  bad "SHA256SUMS and SHA256SUMS.asc from the Khoj OS release must be next to the image." \
+    "इमेज के साथ खोज ओएस रिलीज़ की SHA256SUMS और SHA256SUMS.asc फ़ाइलें होनी चाहिए।" \
+    "Image ke saath Khoj OS release ki SHA256SUMS aur SHA256SUMS.asc files honi chahiye."
+fi
+if ! verify_signed "$dir/SHA256SUMS" "$sig"; then
+  bad "This image is not signed by Khoj OS. It will not be used." \
+    "यह इमेज खोज ओएस द्वारा हस्ताक्षरित नहीं है। इसका इस्तेमाल नहीं होगा।" \
+    "Yeh image Khoj OS dwara signed nahi hai. Iska istemaal nahi hoga."
+fi
+want=$(awk -v n="$imgname" '{ f = $2; sub(/^\*/, "", f) } f == n { print $1; exit }' "$dir/SHA256SUMS")
+if [ -z "$want" ]; then
+  bad "This image is not listed in SHA256SUMS." "यह इमेज SHA256SUMS में नहीं है।" "Yeh image SHA256SUMS mein nahi hai."
+fi
+t "Checking the image (a few minutes)…" "इमेज की जाँच हो रही है (कुछ मिनट)…" "Image ki jaanch ho rahi hai (kuch minute)…"
+# The file is read twice (small PCs have no room to keep a copy); the checksum is checked again on the bytes that
+# are written (below).
+got=$(sha256sum "$path" | awk '{print $1}')
+if [ "$want" != "$got" ]; then
+  bad "The image is damaged (checksum does not match)." "इमेज खराब है (चेकसम मेल नहीं खाता)।" \
+    "Image kharaab hai (checksum match nahi karta)."
+fi
+say "reimage: $imgname signed and checked"
+srcdisk=/dev/$(lsblk -no PKNAME "$(findmnt -no SOURCE --target "$path")" 2>/dev/null)
+need=0
+case $path in
+  *.zst) command -v zstd >/dev/null || bad "zstd is missing; use the .img file." "zstd नहीं है; .img फ़ाइल लें।" \
+           "zstd nahi hai; .img file lijiye."
+         reader=(zstd -dc "$path")
+         need=$(zstd -lv "$path" 2>/dev/null | sed -n 's/.*Decompressed Size:.*(\([0-9]*\) B).*/\1/p' | head -1) ;;
+  *.gz)  reader=(gzip -dc "$path") ;;
+  *)     reader=(cat "$path"); need=$(stat -c %s "$path") ;;
 esac
 if ! gpt_at "${reader[@]}"; then
-  t "This is not a Khoj OS disk image." "यह खोज ओएस डिस्क इमेज नहीं है।" "Yeh Khoj OS disk image nahi hai."; nothing
-fi
-sumfile=""
-if [ "$kind" = file ]; then
-  for s in "$path.sha256" "$(dirname "$path")/SHA256SUMS"; do
-    if [ -f "$s" ]; then sumfile=$s; break; fi
-  done
-fi
-if [ -n "$sumfile" ]; then
-  t "Checking the image (a few minutes)…" "इमेज की जाँच हो रही है (कुछ मिनट)…" "Image ki jaanch ho rahi hai (kuch minute)…"
-  want=$(grep -E "[ *]$(basename "$path")\$" "$sumfile" | awk '{print $1}' | head -1)
-  [ -z "$want" ] && want=$(awk 'NF==1 || NR==1 {print $1; exit}' "$sumfile")
-  got=$(sha256sum "$path" | awk '{print $1}')
-  if [ "$want" != "$got" ]; then
-    t "The image is damaged (checksum does not match)." "इमेज खराब है (चेकसम मेल नहीं खाता)।" "Image kharaab hai (checksum match nahi karta)."
-    nothing
-  fi
+  bad "This is not a Khoj OS disk image." "यह खोज ओएस डिस्क इमेज नहीं है।" "Yeh Khoj OS disk image nahi hai."
 fi
 
 # ---- choose the disk to erase: typed by name, from the internal disks only
@@ -146,29 +143,28 @@ t "Do not turn off the computer until it restarts by itself." \
 confirm || nothing
 
 # ---- write. The disk the computer is running from is never overwritten: for that, start the computer from a
-# Khoj USB stick. When the source is the running USB stick itself, its filesystem is made read-only first, so
-# the copy is consistent; if that is not possible nothing is written.
-if [ "$srcdisk" = "$rootdisk" ]; then
-  journalctl --relinquish-var 2>/dev/null
-  systemctl stop khoj-policyd.service NetworkManager.service khoj-ups.service 2>/dev/null
-  sync
-  if ! mount -o remount,ro /sysroot 2>/dev/null; then
-    t "This USB stick is still in use, so nothing was written. Restart and try again." \
-      "यह यूएसबी स्टिक अभी इस्तेमाल में है, इसलिए कुछ नहीं लिखा गया। फिर से चालू करके कोशिश करें।" \
-      "Yeh USB stick abhi istemaal mein hai, isliye kuch nahi likha gaya. Phir se chalu karke koshish kariye."
-    pause; exit 0
-  fi
-fi
-say "reimage: writing $src to $target"
+# Khoj USB stick.
+say "reimage: writing $path to $target"
 t "Copying… (this takes several minutes)" "कॉपी हो रहा है… (इसमें कई मिनट लगेंगे)" "Copy ho raha hai… (ismein kai minute lagenge)"
-dd_out=(dd of="$target" bs=4M iflag=fullblock oflag=direct conv=fsync status=progress)
 rc=0
-case $kind in
-  disk) dd if="$path" of="$target" bs=4M count="$need" iflag=count_bytes,fullblock oflag=direct conv=fsync status=progress || rc=1 ;;
-  *)    "${reader[@]}" | "${dd_out[@]}" || rc=1 ;;
-esac
+# The file is hashed again as it is read for writing, so a file changed after the check is caught.
+fifo=$KL_RUN/reimage.sum
+rm -f "$fifo"; mkfifo -m 0600 "$fifo"
+sha256sum < "$fifo" > "$fifo.out" &
+sumpid=$!
+case $path in
+  *.zst) tee "$fifo" < "$path" | zstd -dc ;;
+  *.gz)  tee "$fifo" < "$path" | gzip -dc ;;
+  *)     tee "$fifo" < "$path" ;;
+esac | dd of="$target" bs=4M iflag=fullblock oflag=direct conv=fsync status=progress || rc=1
+wait "$sumpid" || rc=1
+if [ "$(awk '{print $1}' "$fifo.out" 2>/dev/null)" != "$want" ]; then
+  say "reimage: the image changed while it was written"; rc=1
+  # Do not leave a disk that looks like Khoj OS but is not what was signed.
+  dd if=/dev/zero of="$target" bs=1M count=4 conv=fsync 2>/dev/null
+fi
+rm -f "$fifo" "$fifo.out"
 sync
-[ "$srcdisk" = "$rootdisk" ] && mount -o remount,rw /sysroot 2>/dev/null
 if [ $rc = 0 ]; then
   /usr/lib/khoj-lab/first-start "$target" || rc=1
 fi

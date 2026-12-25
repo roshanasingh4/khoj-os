@@ -20,7 +20,7 @@ khoj-lab boot-once rollback|recovery|repair
                                      Khoj recovery, or a full disk check with repair
 khoj-lab etc-diff                    /etc changes that a lab-mode start would undo
 khoj-lab factory-reset --yes         erase /var (settings, files, Wi-Fi, parent link; keeps the books) at the next start
-khoj-lab lan-update URL CHECKSUM     install the Khoj OS version a teacher's computer serves (khoj-lab-imaging serve)
+khoj-lab lan-update URL     install a newer signed Khoj OS from a LAN mirror (khoj-update's checks; khoj-lab-imaging serve)
 khoj-lab grub-update                 add the Khoj recovery entries to grub.cfg (after the khoj-update entries)
 khoj-lab fs-health                   check the disk; schedule a repair start if it has errors
 Used by units: boot, etc-reset --boot, factory-reset-run, usb-sync <dev>, hub-sync
@@ -353,24 +353,28 @@ cmd_hub_sync() {
 # ------------------------------------------------------------------ OS from the teacher's computer (LAN)
 # lab/imaging/khoj-lab-imaging serve prints an address and a commit checksum; the checksum is what makes the
 # download trustworthy (OSTree checks every object against it), so at least its first 16 characters are needed.
-cmd_lan_update() { # url checksum-prefix
-  local url=${1:-} want=${2:-} branch got
-  [[ $url =~ ^http://[A-Za-z0-9.:-]+(/[A-Za-z0-9._/-]*)?$ ]] || die "lan-update http://<teacher-pc>:8737 <checksum>"
-  [[ $want =~ ^[0-9a-f]{16,64}$ ]] || die "the checksum must be 16 to 64 hex characters"
-  branch=$(ostree admin status 2>/dev/null | sed -n 's/^ *origin refspec: *//p' | head -1)
-  branch=${branch#*:}; branch=${branch:-khoj-os/amd64/dev}
+cmd_lan_update() { # mirror-url: install a newer signed version from a LAN mirror, through khoj-update's checks
+  local url=${1:-} st
+  [[ $url =~ ^http://[A-Za-z0-9.:-]+(/[A-Za-z0-9._/-]*)?$ ]] ||
+    die "lan-update http://<teacher-pc>:8750/khoj-update/repo"
+  [ -x /usr/bin/khoj-update ] || die "khoj-update is missing; nothing was changed"
+  url=${url%/}
+  # The address is kept as one of khoj-update's LAN mirrors (/etc/khoj-update/mirrors), so this computer keeps
+  # taking updates from the school's mirror. khoj-update takes only commits signed with the Khoj OS keys, bound to
+  # the collection and channel, never older than the running one and never one known to be bad.
+  install -d -m 0755 /etc/khoj-update
+  if ! grep -qxF "$url" /etc/khoj-update/mirrors 2>/dev/null; then
+    { echo "# added by khoj-lab lan-update (Khoj recovery)"; echo "$url"; } >> /etc/khoj-update/mirrors
+  fi
   systemctl start NetworkManager.service 2>/dev/null
   nm-online -q -t 60 2>/dev/null || true
-  ostree remote delete --if-exists khoj-lan >/dev/null 2>&1
-  ostree remote add --no-gpg-verify khoj-lan "$url" "$branch" || die "could not add the teacher's computer"
-  say "lan: pulling $branch from $url"
-  ostree pull khoj-lan "$branch" || die "download failed"
-  got=$(ostree rev-parse "khoj-lan:$branch") || die "download failed"
-  case $got in "$want"*) ;; *) die "checksum does not match (got ${got:0:16}); nothing was changed" ;; esac
-  ostree admin deploy --os=khoj "khoj-lan:$branch" || die "could not install the new version"
-  if [ -x /usr/bin/khoj-update ]; then /usr/bin/khoj-update grub >/dev/null 2>&1; fi
-  cmd_grub_update
-  say "lan: Khoj OS ${got:0:16} installed; it starts at the next restart"
+  say "lan: checking $url"
+  /usr/bin/khoj-update check --wait --no-usb --no-internet || true
+  st=$(/usr/bin/khoj-update status 2>/dev/null | grep -o '"state": *"[a-z_]*"' | head -1 | sed 's/.*"\([a-z_]*\)"$/\1/')
+  case $st in
+    staged|rebooting) say "lan: a newer signed Khoj OS is installed; it starts at the next restart" ;;
+    *) die "no newer signed Khoj OS was found at $url (state: ${st:-unknown}); nothing was changed" ;;
+  esac
 }
 
 # ------------------------------------------------------------------ status
@@ -409,7 +413,7 @@ case ${1:-help} in
   fs-health) cmd_fs_health ;;
   usb-sync) cmd_usb_sync "${2:-}" ;;
   hub-sync) cmd_hub_sync ;;
-  lan-update) cmd_lan_update "${2:-}" "${3:-}" ;;
+  lan-update) cmd_lan_update "${2:-}" ;;
   _boot-install) # src dest-relative-to-boot (inside with_rw_boot)
     b=$(boot_dir) || exit 1
     install -m 0644 "$2" "$b/$3.khoj-new" && sync "$b/$3.khoj-new" && mv -f "$b/$3.khoj-new" "$b/$3" && settle_boot ;;

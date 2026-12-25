@@ -1340,7 +1340,16 @@ and "Khoj OS: check and repair the disk" (`fsck.mode=force fsck.repair=yes`), al
 `lab/` clears once the system is up. It writes the block after khoj-update's own rewrite at boot and after deploys.
 `lab/` also adds `fsck.repair=yes` to every deployment's kernel arguments (`ostree admin kargs edit-in-place`), so a
 check after a power cut repairs instead of stopping at an emergency shell. Khoj recovery checks the guardian PIN with
-`POST /v1/pin/check` on `127.0.0.1:8731` (so the wrong-PIN limit applies).
+`POST /v1/pin/check` on `127.0.0.1:8731` (so the wrong-PIN limit applies). It decides "never set up" from the disk: a
+key combination is accepted only when `/var/lib/khoj-policyd/` holds no `state.json` and no `device-token` (nothing but
+`device-id`). When the computer was set up but the PIN cannot be checked, it offers only a signed re-image, restart and
+turn off. Re-imaging writes only release images whose `SHA256SUMS` carries a valid `SHA256SUMS.asc` from the key in
+`/usr/share/khoj-os/updates/keys/` (see "Signing"). Its network install adds the typed mirror to
+`/etc/khoj-update/mirrors` and runs `khoj-update check --wait --no-usb --no-internet`, so every update check applies.
+**Asked of `policyd/`:** a root-only offline PIN check (for example `khoj-policyd pin-check`, reading the hash from the
+state file, with the same lockout kept on disk) for when the daemon cannot answer; and a way to tell the linked
+dashboard before a factory reset (for example `POST /v1/factory-reset/notify` on the admin socket), which recovery
+will call once it exists.
 **Asked of `updates/`:** in `khoj-grub-cfg`, keep the `khoj-lab` block (from its BEGIN to its END line) at the end of the
 file when rewriting it, so grub.cfg is not written twice at every boot; and leave `khoj_next` in grubenv alone.
 

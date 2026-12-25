@@ -146,6 +146,19 @@ vm 'ostree admin status; cat /proc/cmdline' 30 > "$OUT/rollback.txt"
 kiosk_up; check "rollback: kiosk starts" 0 $?
 
 # ---- 4. recovery console (info)
+# L1: a PC that was set up (khoj-policyd state on the disk) whose khoj-policyd cannot answer must not take the key
+# combination. The console runs on a pseudo terminal, khoj-policyd is masked for this boot only, and Ctrl+K Ctrl+R is
+# typed; it must end in the limited menu, never "authorized (pin)".
+vm 'made=""; d=/var/lib/khoj-policyd; mkdir -p $d
+  if [ ! -e $d/state.json ]; then echo "{}" > $d/state.json; made=1; fi
+  systemctl mask --runtime --now khoj-policyd.service >/dev/null 2>&1
+  { sleep 3; printf "\013\022"; sleep 165; } | timeout 170 script -qfec /usr/lib/khoj-lab/recovery /dev/null > /run/rec.out 2>&1
+  [ -n "$made" ] && rm -f $d/state.json
+  systemctl unmask --runtime khoj-policyd.service >/dev/null 2>&1; systemctl start khoj-policyd.service >/dev/null 2>&1
+  tr -d "\r" < /run/rec.out | grep -a "recovery:"' 240 > "$OUT/recovery-locked.txt"
+if grep -q 'limited menu' "$OUT/recovery-locked.txt" && ! grep -q 'authorized (pin)' "$OUT/recovery-locked.txt"; then ok=0; else ok=1; fi
+check "recovery: a set-up PC whose khoj-policyd is stopped does not accept the key combination" 0 $ok
+
 lines=$(wc -l < "$SER")
 vm_ok 'khoj-lab boot-once recovery'; check "recovery chosen for the next start" 0 $?
 vm 'systemd-run --on-active=2 systemctl reboot' 20 >/dev/null
