@@ -124,7 +124,9 @@ jobs:
           key: ${{ env.ROOTFS_KEY }}
       - name: Build the image (Khoj files, OSTree commit, disk, bootloader)
         run: |
-          rm -rf out/repo && ostree init --repo=out/repo --mode=archive
+          # bare-user, not archive: the repo is only a step to the disk image, and compressing every object took 8 of
+          # the 17 minutes (run 51759620808: 1044 s to 601 s for this step).
+          rm -rf out/repo && ostree init --repo=out/repo --mode=bare-user
           ./scripts/debos.sh recipes/khoj-os.yaml
           rm -rf out/repo
           ls -lhs out
