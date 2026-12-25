@@ -270,6 +270,16 @@ jobs:
           cp -R perf/ci/bench-hook zz-perf-bench
           if [ -n "$EXTRA_FLAGS" ]; then printf '%s\n' "$EXTRA_FLAGS" > zz-perf-bench/extra-chromium-flags; fi
           if [ "$PERF_TUNING" = false ]; then rm -f perf/install-into-rootfs.sh; echo "perf tuning: off"; fi
+          # A broken component hook fails the whole image build (and integration.yml with it). Here it is left out
+          # instead, so the rest can still be measured; the report lists it.
+          mkdir -p out && : > out/perf-failed-hooks.txt
+          for s in */install-into-rootfs.sh; do
+            case $s in zz-*|zy-*|ci/*|perf/*) continue ;; esac
+            d=${s%/*}; mv "$s" "$d/install-into-rootfs.perf-real.sh"
+            printf '%s\n' '#!/bin/sh' "# perf.yml: run the real hook; on failure leave $d out of the perf image." \
+              "bash -eu ./install-into-rootfs.perf-real.sh && exit 0" \
+              "echo \"perf: component hook $d failed, left out\" >&2; echo $d >> ../out/perf-failed-hooks.txt; exit 0" > "$s"
+          done
           {
             for s in */install-into-rootfs.sh */*/install-into-rootfs.sh; do
               [ -f "$s" ] || continue
@@ -303,6 +313,10 @@ jobs:
           rc=0
           perf/ci/run-bench.sh out/khoj-os.img || rc=$?
           cp components.txt perf-out/ 2>/dev/null || true
+          if [ -s out/perf-failed-hooks.txt ]; then
+            echo "::warning::hooks left out of the perf image (they failed): $(tr '\n' ' ' < out/perf-failed-hooks.txt)"
+            cp out/perf-failed-hooks.txt perf-out/failed-hooks.txt
+          fi
           cat perf-out/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "no summary" >> "$GITHUB_STEP_SUMMARY"
           exit $rc
       - name: Keep no image or book content in the uploaded results

@@ -378,6 +378,9 @@ def summary(rep, base):
     if rep.get("label") or comp:
         w("")
         w("; ".join(([f"**{rep['label']}**"] if rep.get("label") else []) + comp))
+    if rep.get("failed_hooks"):
+        w("")
+        w(f"Left out (component hook failed): {', '.join(rep['failed_hooks'])}. The numbers are without them.")
     w("")
     w("### Budgets")
     w("")
@@ -472,6 +475,7 @@ def main():
     ap.add_argument("--vm", default="")
     ap.add_argument("--label", default="")
     ap.add_argument("--components", default="")
+    ap.add_argument("--failed-hooks", default="")
     ap.add_argument("--budgets", default=os.path.join(PERF, "budgets.json"))
     ap.add_argument("--baseline", default=os.path.join(PERF, "baseline.json"))
     a = ap.parse_args()
@@ -495,6 +499,10 @@ def main():
     if a.components and os.path.exists(a.components):
         with open(a.components, encoding="utf-8") as f:
             rep["components"] = [x.strip() for x in f if x.strip()]
+    rep["failed_hooks"] = []
+    if a.failed_hooks and os.path.exists(a.failed_hooks):
+        with open(a.failed_hooks, encoding="utf-8") as f:
+            rep["failed_hooks"] = [x.strip() for x in f if x.strip()]
     rep["budgets"] = check_budgets(rep, budgets)
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(a.out, "report.json"), "w", encoding="utf-8") as f:
