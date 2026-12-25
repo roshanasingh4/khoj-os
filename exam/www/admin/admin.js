@@ -63,7 +63,7 @@ addStrings({
     'prof.title': 'Exam profiles', 'prof.sub': 'Reusable rules for exams. The tutor, Ask and the open browser are always off.',
     'prof.new': 'New profile', 'prof.readonly': 'Only the school admin can change profiles.',
     'prof.id': 'Profile id', 'prof.name.en': 'Name in English', 'prof.name.hi': 'Name in Hindi',
-    'prof.apps': 'Apps students may use', 'prof.internet': 'Internet', 'prof.internet.off': 'Off', 'prof.internet.allowlist': 'Only these sites',
+    'prof.apps': 'Apps students may use', 'prof.internet': 'Internet', 'sec.net': 'Internet and sites', 'sec.paper': 'Paper and tools', 'sec.results': 'Results and marking', 'prof.internet.off': 'Off', 'prof.internet.allowlist': 'Only these sites',
     'prof.sites': 'Sites, one per line (example.org or *.example.org)', 'prof.devices': 'Devices',
     'prof.usb': 'USB storage', 'prof.printing': 'Printing', 'prof.screenshots': 'Screenshots', 'prof.clipboard': 'Copy and paste between apps',
     'prof.timing': 'Timing', 'prof.duration': 'Duration in minutes', 'prof.start': 'Start', 'prof.start.fixed': 'Fixed: every clock starts with the exam',
@@ -174,7 +174,7 @@ addStrings({
     'prof.title': 'परीक्षा प्रोफ़ाइल', 'prof.sub': 'परीक्षाओं के लिए दोबारा काम आने वाले नियम। ट्यूटर, आस्क और खुला ब्राउज़र हमेशा बंद रहते हैं।',
     'prof.new': 'नई प्रोफ़ाइल', 'prof.readonly': 'प्रोफ़ाइल केवल स्कूल एडमिन बदल सकते हैं।',
     'prof.id': 'प्रोफ़ाइल आईडी', 'prof.name.en': 'अंग्रेज़ी में नाम', 'prof.name.hi': 'हिन्दी में नाम',
-    'prof.apps': 'छात्र जिन ऐप का उपयोग कर सकते हैं', 'prof.internet': 'इंटरनेट', 'prof.internet.off': 'बंद', 'prof.internet.allowlist': 'केवल ये साइटें',
+    'prof.apps': 'छात्र जिन ऐप का उपयोग कर सकते हैं', 'prof.internet': 'इंटरनेट', 'sec.net': 'इंटरनेट और साइटें', 'sec.paper': 'प्रश्नपत्र और साधन', 'sec.results': 'परिणाम और अंक', 'prof.internet.off': 'बंद', 'prof.internet.allowlist': 'केवल ये साइटें',
     'prof.sites': 'साइटें, हर पंक्ति में एक (example.org या *.example.org)', 'prof.devices': 'उपकरण',
     'prof.usb': 'यूएसबी स्टोरेज', 'prof.printing': 'प्रिंटिंग', 'prof.screenshots': 'स्क्रीनशॉट', 'prof.clipboard': 'ऐप के बीच कॉपी और पेस्ट',
     'prof.timing': 'समय', 'prof.duration': 'अवधि (मिनट)', 'prof.start': 'शुरुआत', 'prof.start.fixed': 'तय: हर घड़ी परीक्षा के साथ शुरू होती है',
@@ -571,16 +571,16 @@ async function papersPage() {
 
 const PFIELDS = [
   ['prof.apps', [['apps', 'apps']]],
-  ['prof.internet', [['internet.mode', 'sel', ['off', 'allowlist'], 'prof.internet.', 'prof.internet'], ['internet.sites', 'lines', 'prof.sites']]],
+  ['sec.net', [['internet.mode', 'sel', ['off', 'allowlist'], 'prof.internet.', 'prof.internet'], ['internet.sites', 'lines', 'prof.sites']]],
   ['prof.devices', [['devices.usb_storage', 'bool', 'prof.usb'], ['devices.printing', 'bool', 'prof.printing'], ['devices.screenshots', 'bool', 'prof.screenshots'], ['devices.clipboard', 'bool', 'prof.clipboard']]],
   ['prof.timing', [['timing.duration_minutes', 'int', 'prof.duration'], ['timing.start', 'sel', ['fixed', 'flexible'], 'prof.start.', 'prof.start'], ['timing.grace_minutes', 'int', 'prof.grace'], ['timing.breaks', 'breaks', 'prof.breaks']]],
   ['prof.order', [['order.shuffle_questions', 'bool', 'prof.shuffleq'], ['order.shuffle_options', 'bool', 'prof.shuffleo']]],
   ['prof.nav', [['navigation.layout', 'sel', ['one', 'all'], 'prof.layout.', 'prof.layout'], ['navigation.back', 'bool', 'prof.back'], ['navigation.review', 'bool', 'prof.review']]],
   ['prof.save', [['autosave_seconds', 'int', 'prof.autosave'], ['on_disconnect', 'sel', ['pause', 'run'], 'prof.disc.', 'prof.disc']]],
   ['prof.access', [['accessibility.large_text', 'bool', 'prof.large'], ['accessibility.screen_reader', 'bool', 'prof.reader'], ['accessibility.read_aloud', 'bool', 'prof.readaloud']]],
-  ['prof.lang', [['language', 'sel', ['both', 'en', 'hi'], 'prof.lang.', 'prof.lang'], ['calculator', 'sel', ['none', 'basic', 'scientific'], 'prof.calc.', 'prof.calc'], ['rough_pad', 'bool', 'prof.pad']]],
+  ['sec.paper', [['language', 'sel', ['both', 'en', 'hi'], 'prof.lang.', 'prof.lang'], ['calculator', 'sel', ['none', 'basic', 'scientific'], 'prof.calc.', 'prof.calc'], ['rough_pad', 'bool', 'prof.pad']]],
   ['prof.proctor', [['proctoring.focus_loss', 'bool', 'prof.focus'], ['proctoring.idle', 'bool', 'prof.idle'], ['proctoring.idle_seconds', 'int', 'prof.idlesec']]],
-  ['prof.results', [['results', 'sel', ['immediate', 'release', 'never'], 'prof.results.', 'prof.results'], ['marking.negative', 'bool', 'prof.negative']]],
+  ['sec.results', [['results', 'sel', ['immediate', 'release', 'never'], 'prof.results.', 'prof.results'], ['marking.negative', 'bool', 'prof.negative']]],
 ];
 const getPath = (o, p) => p.split('.').reduce((x, k) => x?.[k], o);
 function setPath(o, p, v) { const ks = p.split('.'); let x = o; ks.slice(0, -1).forEach(k => { x[k] ??= {}; x = x[k]; }); x[ks.at(-1)] = v; }
