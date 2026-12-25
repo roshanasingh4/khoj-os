@@ -51,7 +51,17 @@ type Policy struct {
 	FamilyFilter      bool       `json:"family_filter"`
 	ExamMode          bool       `json:"exam_mode"`
 	ExamSites         []string   `json:"exam_sites"`
+	// Hub is classroom hub mode: HubOff, HubTeacher (the default) or HubOn.
+	// Other values are read as HubTeacher. Exam mode keeps the hub off.
+	Hub string `json:"hub"`
 }
+
+// Classroom hub settings (docs/contracts.md, "Classroom hub mode").
+const (
+	HubOff     = "off"
+	HubTeacher = "teacher"
+	HubOn      = "on"
+)
 
 // DefaultApps are the apps allowed by the default policy.
 var DefaultApps = []string{"khoj-browser", "khoj-books", "khoj-tutor", "khoj-coding", "khoj-wiki"}
@@ -68,6 +78,7 @@ func Default() Policy {
 		SafeSearch:   true,
 		FamilyFilter: true,
 		ExamSites:    []string{},
+		Hub:          HubTeacher,
 	}
 }
 
@@ -166,6 +177,12 @@ func (p *Policy) Normalize() error {
 	if p.ExamSites, err = normalizeSites("exam_sites", p.ExamSites); err != nil {
 		return err
 	}
+	switch h := strings.ToLower(strings.TrimSpace(p.Hub)); h {
+	case HubOff, HubOn:
+		p.Hub = h
+	default:
+		p.Hub = HubTeacher
+	}
 	return nil
 }
 
@@ -250,4 +267,17 @@ func (p *Policy) AppAllowed(app string) (bool, string) {
 		return false, "exam_mode"
 	}
 	return true, ""
+}
+
+// EffectiveHub is the hub setting in force now: exam mode keeps the
+// classroom hub off whatever Hub says.
+func (p *Policy) EffectiveHub() string {
+	if p.ExamMode {
+		return HubOff
+	}
+	switch p.Hub {
+	case HubOff, HubOn:
+		return p.Hub
+	}
+	return HubTeacher
 }

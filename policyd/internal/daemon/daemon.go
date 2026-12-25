@@ -307,6 +307,7 @@ func (d *Daemon) Tick(ctx context.Context) {
 		InstallLocked: !d.st.Policy.InstallAllowed,
 		FamilyDNS:     d.st.Policy.FamilyFilter,
 	}
+	d.extraDesiredLocked(&desired)
 	powerOff := false
 	if blocked {
 		if d.blockedSince.IsZero() {

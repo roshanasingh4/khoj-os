@@ -25,6 +25,9 @@ import (
 
 // Desired is what the system should look like.
 type Desired struct {
+	// HubOff keeps the classroom hub (HubUnit) stopped: the policy's hub is
+	// "off", or exam mode is on.
+	HubOff bool
 	// Browser is the Chromium policy, written as JSON.
 	Browser map[string]any
 	// Blocked sends the kiosk to the "Computer time is over" page.
@@ -111,6 +114,7 @@ func (s *System) Apply(ctx context.Context, d Desired) error {
 		s.applyBrowser(ctx, d),
 		s.applyInstallLock(d.InstallLocked),
 		s.applyDNS(ctx, d.FamilyDNS),
+		s.applyHub(ctx, d.HubOff),
 	)
 }
 
