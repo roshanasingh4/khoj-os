@@ -30,6 +30,14 @@ still covers), **Low** (defence in depth).
 | I8 | Low | image | The student account is in the `input` group and has a login shell | Open |
 | I9 | Low | image | The kiosk unit can hit systemd's start limit | Open |
 | I10 | Low | image | Serial console and serial getty are on in every build | Open |
+| P1 | High | policyd | Browser lockdown keys are only set while blocked or in exam mode | Open |
+| P2 | High | policyd, apps | `allowed_apps` is not enforced below the UI: local app ports stay reachable | Open |
+| P3 | High | policyd | An unreadable or newer-schema state file resets the device to first-boot setup | Open |
+| P4 | Medium | policyd, image | `nftables` and `polkitd` are not in the image, so the DNS block and install lock do nothing | Open |
+| P5 | Medium | policyd, dashboard | The QR claim token is also the secret that collects the device token | Open |
+| P6 | Low | policyd | Claim token can end up in the journal through HTTP client errors | Open |
+| P7 | Low | policyd | PIN rules: 4 digits accepted server-side, weak PINs only refused in the UI | Open |
+| W1 | Medium | web (pending) | `khoj-web` must check `Host` and pass `Origin` through on `/api/policyd/*` | Open |
 
 ## Image (`recipes/`, `scripts/`, `overlay/`), reviewed at `c4dcbd7`
 
@@ -174,17 +182,111 @@ and `install-bootloader.sh:32-34` lets GRUB take input from it. Only the CI boot
 
 Fix: add the serial options only for CI builds (a debos template variable), and ship release images without them.
 
-## Other components
+## policyd, reviewed at `f6aae0a`
 
-`policyd/`, `web/`, `dashboard/`, `tutor/` and `apps/` have not landed on `main` yet. When they do, this review checks:
+What is already right, so it stays right: the TCP API checks that `Host` is a loopback name (DNS rebinding) and that any
+`Origin` is khoj-web's, and writes need `Content-Type: application/json`, which forces a CORS preflight that the Origin
+check refuses (`policyd/internal/daemon/api.go:58-129`). Every write except onboarding checks the PIN, and onboarding
+refuses a second run. PIN checks are serialised, the lockout survives restarts, and the hash is PBKDF2-SHA256 with 600,000
+iterations and a constant-time compare (`policyd/internal/pin/pin.go`). Dashboard URLs must be `https://` and redirects are
+not followed (`policyd/internal/dashboard/client.go:59-97`). The admin socket is created 0600 under a 0177 umask. The unit
+is well hardened for a root daemon. Keep a test for each of these.
 
-- **policyd:** PIN required for every write; PIN attempt limit with a growing delay, persisted across restarts;
-  constant-time hash compare; PBKDF2 iterations; the Host and Origin check on `127.0.0.1:8731` (DNS rebinding and CSRF
-  from any web page); onboarding can only run once; the admin socket's permissions; no PIN or token in logs; how the
-  policy file and DNS rules are protected; clock handling (I3).
-- **web:** the `/api/policyd/*` proxy keeps the Origin check meaningful; `/api/system` power actions need the right
-  authorization and can't be called cross-site; static files can't escape their root (path traversal, symlinks).
-- **setup, guardian, blocked:** the PIN screen can't be skipped by navigating straight to a later step; `/blocked` can't
-  be closed or navigated away from.
-- **dashboard:** claim tokens are long, random, single-use and expire; device tokens are stored hashed; device IDs in
-  URLs are checked against the signed-in guardian (IDOR); usage data stays daily totals only.
+### P1. High: browser lockdown only while blocked or in exam mode
+
+`policyd/internal/enforce/chromium.go:38-67` sets `DeveloperToolsAvailability`, `IncognitoModeAvailability`,
+`BrowserGuestModeEnabled` and `BrowserAddPersonEnabled` only in the blocked and exam cases. In normal use and in
+`allowed_sites_only`, DevTools, incognito and guest windows are on, and `file://` and the internal pages are open. In
+`allowed_sites_only` the allowlist also contains `khoj://*` (`chromium.go:51`), which covers every internal page the
+browser exposes under that scheme (settings, flags, policy and so on), not only the new tab page.
+
+Fix: call `lockDown` in every case, add the baseline blocklist from I2 (`file://*`, internal pages, `view-source:*`,
+`devtools://*`), and narrow `khoj://*` to the pages the shell needs (`khoj://newtab`). Add a test that every mode's output
+contains the lockdown keys. If the image ships the baseline file from I2, policyd must not repeat those keys.
+
+### P2. High: `allowed_apps` is not enforced below the UI
+
+The README says allowed apps are enforced by `GET /v1/apps/allowed` "for the session launcher". The apps themselves are
+local web services: Wikipedia on `127.0.0.1:8734` and coding on `127.0.0.1:8735` (`apps/*/systemd/*.service`), the tutor
+on `127.0.0.1:8733` later. Nothing in the Chromium policy refers to them, so in normal use a student reaches an app the
+guardian turned off by following any link to its address, or from DevTools while P1 is open. The contract says
+"only listed apps can start".
+
+Fix: map each app id to its local origin in policyd (`khoj-tutor` to `http://127.0.0.1:8733`, and so on) and put the
+origins of apps that are not allowed into `URLBlocklist` in every mode. Optionally also stop their units
+(`systemctl stop`), which saves memory on 4 GB PCs. Test: with `khoj-coding` removed from `allowed_apps`, the policy
+blocks `http://127.0.0.1:8735`.
+
+### P3. High: an unreadable state file resets the device to first boot
+
+`policyd/internal/state/state.go:100-114` moves the state file aside and returns a fresh state when it fails to parse,
+fails `Normalize`, or has a different `schema`. `policyd/internal/daemon/daemon.go:116-122` logs it and carries on, so
+the device is no longer onboarded, `POST /v1/onboarding` works again without a PIN, and whoever is at the keyboard sets a
+new PIN and policy. Only root can write the file today, but there is a path a student can trigger without root: once a
+later release raises `Schema` (or adds a policy field that an older `Normalize` rejects), choosing the previous OSTree
+deployment in the GRUB menu (allowed even after I1's fix, because entries stay bootable) makes the old daemon reset the
+device.
+
+Fix: fail closed. If the state cannot be read, keep the device onboarded and blocked (the time-over screen, no
+onboarding), keep the bad file for recovery, and allow recovery only through the admin socket. Accept a newer `schema`
+read-only instead of resetting, and make `Normalize` ignore unknown fields rather than fail. Test: a state file with
+`"schema": 2` and one with garbage both leave `/v1/onboarding` refused.
+
+### P4. Medium: the image lacks `nftables` and `polkitd`
+
+The README says the image needs `nftables` and `polkitd`; `recipes/rootfs.yaml:16-54` has neither. Without `nft` the DNS
+block (`enforce.go:200-249`) fails on every tick and only logs; without polkit the install lock does nothing (fine today,
+because there is no Flatpak either, but the lock must exist before Flatpak lands). Fix: add both packages, and have the
+boot test check `nft list table inet khoj_policyd` when the family filter is on.
+
+### P5. Medium: the QR claim token is also the bearer secret for the device token
+
+The QR code shows `<dashboard>/link?c=<claim_token>` and the device collects its token from
+`GET /api/devices/claim/status?c=<claim_token>` (`policyd/internal/dashboard/client.go:137-172`, `docs/contracts.md`).
+Anyone who can see the screen during linking (a photo is enough) holds the same secret as the device, and after the
+parent approves can collect the device token first or as well. With it they can read the device policy, send made-up
+usage to the parent's dashboard, or unenroll the device.
+
+Fix (contract change, policyd and dashboard): the device makes a random `claim_secret`, sends only its SHA-256 in
+`claim/start`, and must present the secret to `claim/status`. The QR carries only the public claim id. The dashboard
+hands the device token out once, then forgets it, and stores only a hash of it.
+
+### P6. Low: claim token in logs
+
+`client.go:167` puts the claim token in the query string. When the request fails, Go's `*url.Error` includes the full
+URL, and `daemon.go:476` logs it (`"claim status", "err", err`). Fix: redact the query in logged errors, or send the
+claim secret in a header (see P5).
+
+### P7. Low: PIN rules
+
+`pin.go:34-35` accepts any 4 to 64 characters; the UI asks for 4 to 6 digits and refuses weak PINs (`web/www/setup/setup.js:122`),
+but only in the browser. With the lockout, a 4-digit PIN takes months to guess, so this is defence in depth: refuse the
+same weak PINs (all one digit, runs like `1234`, the birth year pattern `19xx`/`20xx`) in `pin.Validate` too. Note also
+that the lockout uses the wall clock (`pin.go:116-133`), so I3 applies.
+
+## Web, setup, guardian, blocked, apps, reviewed at `f6aae0a`
+
+- `web/www/setup`, `guardian`, `blocked`: no secrets in storage (the PIN stays in a JS variable and the guardian screen
+  re-locks when idle), `innerHTML` is only used with values the daemon has already validated (app ids, `HH:MM` times).
+  The `blocked` page relies on the browser policy (P1) to keep the student on it.
+- `apps/`: both services are loopback-only, `DynamicUser`, no capabilities, `IPAddressDeny=any`, and the coding server
+  sends a strict CSP and does not list folders. Downloads are pinned by hash. Good as is.
+
+### W1. Medium: `khoj-web` must keep the Host and Origin checks meaningful
+
+`khoj-web` has not landed yet. Because it proxies `/api/policyd/*` to `127.0.0.1:8731`, policyd's `Host` check only sees
+the proxy's own request. `khoj-web` must:
+
+- refuse any request whose `Host` is not `127.0.0.1:8730` or `localhost:8730` (otherwise a DNS-rebinding page can read
+  `/v1/state` and the books through it);
+- pass the browser's `Origin` header through unchanged (Go's `httputil.ReverseProxy` does, but a custom proxy must not
+  drop it), and add no CORS headers;
+- for `/api/system` power actions, require `POST` with `Content-Type: application/json` and an allowed `Origin`, so a
+  web page cannot turn the PC off.
+
+## Still to review
+
+- **web:** `khoj-web` (Go), the student home, books, `/api/system`.
+- **dashboard:** claim tokens long, random, single-use and expiring; device tokens stored hashed; device IDs in URLs
+  checked against the signed-in guardian (IDOR); usage limited to daily totals.
+- **tutor:** loopback only, Host check, no question logs leaving the device, off in exam mode.
