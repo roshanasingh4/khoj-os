@@ -153,7 +153,7 @@ cores; an old Celeron is slower (`cpu_quota` input to try).
   `khoj-beta`, `khoj-classroom-agent`, `khoj-tutor`, `khoj-wiki`, ...). Anything that is not needed on every boot should
   be socket-activated and exit when idle (as `khoj-tts` does), or be folded into an existing daemon. Owners: `store/`,
   `requests/`, `fleet/`, `exam/`, `hub/`, `beta/`, `classroom/`.
-- **`khoj-lifeskills.service` crash-loops** (`apps/life-skills/`): 57 to 240 restarts per boot (`documents folder: mkdir
+- **`khoj-lifeskills.service` crash-looped** (`apps/life-skills/`; gone in run 51776571609, keep the restart limit): 57 to 240 restarts per boot (`documents folder: mkdir
   /var/home/student: permission denied`), each one a process start on a 2-core PC. Create the folder with tmpfiles.d or
   `StateDirectory=`, and add `StartLimitBurst=`/`RestartSec=` so a broken unit stops trying.
 - **The boot report holds `graphical.target` for up to 180 s** (`overlay/rootfs/usr/lib/khoj-os/boot-report`,
