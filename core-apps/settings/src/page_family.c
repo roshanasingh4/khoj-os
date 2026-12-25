@@ -82,6 +82,20 @@ static gboolean limit_output(AdwSpinRow *row, gpointer d) {
   return TRUE;
 }
 
+/* Typed text back to minutes: "2 30" or "2 hr 30 min" is 2 h 30 min, a lone small number is hours, else minutes. */
+static int limit_input(AdwSpinRow *row, double *out, gpointer d) {
+  (void)d;
+  const char *t = gtk_editable_get_text(GTK_EDITABLE(row));
+  long v[2] = { 0, 0 };
+  int n = 0;
+  for (const char *p = t; *p && n < 2;) {
+    if (g_ascii_isdigit(*p)) { char *e; v[n++] = strtol(p, &e, 10); p = e; } else p++;
+  }
+  if (!n) return GTK_INPUT_ERROR;
+  *out = n == 2 ? v[0] * 60 + v[1] : v[0] <= 12 ? v[0] * 60 : v[0];
+  return TRUE;
+}
+
 static GtkWidget *limit_switch, *limit_spin, *hours_switch, *from_row, *until_row;
 
 static void m_limit(JsonObject *p, gpointer d) {
@@ -247,8 +261,8 @@ static void build_home(JsonObject *s) {
   limit_switch = ks_switch_row(t, "hourglass", T("fam.limit"), T("fam.limit_sub"));
   limit_spin = adw_spin_row_new_with_range(15, 720, 15);
   adw_preferences_row_set_title(ADW_PREFERENCES_ROW(limit_spin), T("fam.minutes"));
-  gtk_editable_set_editable(GTK_EDITABLE(limit_spin), FALSE);   /* − and + only: the text is "2 hr 30 min" */
-  g_signal_connect(limit_spin, "output", G_CALLBACK(limit_output), NULL);
+  g_signal_connect(limit_spin, "output", G_CALLBACK(limit_output), NULL);   /* "2 hr 30 min" */
+  g_signal_connect(limit_spin, "input", G_CALLBACK(limit_input), NULL);
   adw_preferences_group_add(ADW_PREFERENCES_GROUP(t), limit_spin);
   gboolean has_limit = !jnull(pol, "daily_limit_minutes");
   adw_switch_row_set_active(ADW_SWITCH_ROW(limit_switch), has_limit);
