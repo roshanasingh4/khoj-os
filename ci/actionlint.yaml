@@ -1,3 +1,5 @@
 # actionlint config (passed with -config-file by ci/actionlint.sh). Add path-specific ignores here only with a reason.
 self-hosted-runner:
-  labels: []
+  # The repo's own self-hosted runner (used by .github/workflows/runner-smoke.yml).
+  labels:
+    - khoj-cache
