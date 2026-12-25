@@ -113,7 +113,10 @@ install -D -m 0644 "$HERE/README.md" "$R/usr/share/doc/khoj-os-store/README.md"
 
 for need in usr/bin/flatpak usr/share/dbus-1/system-services/org.freedesktop.Flatpak.SystemHelper.service \
     usr/lib/girepository-1.0/Flatpak-1.0.typelib; do
-  found=$(ls "$R/$need" "$R"/usr/lib/*/girepository-1.0/Flatpak-1.0.typelib 2>/dev/null | head -1 || true)
+  found=""
+  for f in "$R/$need" "$R"/usr/lib/*/girepository-1.0/Flatpak-1.0.typelib; do
+    if [ -e "$f" ]; then found=$f; break; fi
+  done
   [ -n "$found" ] || skip "/$need is not in the image; Khoj Apps can't install apps without it"
 done
 echo "store: done ($(du -sh "$SHARE" | cut -f1) data)"

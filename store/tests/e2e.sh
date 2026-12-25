@@ -63,7 +63,7 @@ PY
 
 step "6a. build and sign the Made by Khoj test app"
 export GNUPGHOME=$T/gnupg
-mkdir -p -m 0700 "$GNUPGHOME"
+mkdir -p "$GNUPGHOME" && chmod 0700 "$GNUPGHOME"
 gpg --batch --quiet --passphrase '' --quick-gen-key 'Khoj Apps CI test <ci@invalid>' ed25519 sign never
 KEYID=$(gpg --list-keys --with-colons | awk -F: '/^fpr/ {print $10; exit}')
 gpg --export "$KEYID" > "$T/mbk.gpg"
@@ -73,7 +73,7 @@ step "remotes (khoj-store setup, as root)"
 /usr/lib/khoj-os/store/khoj-store setup -catalog "$CAT" -filters "$T/filters" -strict=false \
   -url made-by-khoj=http://127.0.0.1:8098/repo/ -key made-by-khoj="$T/mbk.gpg"
 flatpak remotes --system --show-details
-flatpak remotes --system | grep -q '^khoj-apps' || fail "khoj-apps remote missing"
+grep -q '^khoj-apps' <<<"$(flatpak remotes --system)" || fail "khoj-apps remote missing"
 flatpak remote-ls --system khoj-apps --app --columns=application | sort > "$T/visible.txt" || true
 echo "visible apps: $(wc -l < "$T/visible.txt")"
 grep -qx org.kde.kbruch "$T/visible.txt" || fail "kbruch is not visible through the filter"
@@ -87,7 +87,7 @@ for _ in $(seq 40); do curl -fs -o /dev/null http://127.0.0.1:8747/v1/apps && br
 J='Content-Type: application/json'
 api() { curl -sS -H "$J" "$@"; }
 code() { curl -s -o "$T/body" -w '%{http_code}' -H "$J" "$@"; }
-installed() { flatpak list --system --app --columns=application | grep -qx "$1"; }
+installed() { grep -qx "$1" <<<"$(flatpak list --system --app --columns=application)"; }
 wait_job() { # app -> waits until no job for it runs; prints the last state
   local st=""
   for _ in $(seq 900); do
@@ -123,7 +123,7 @@ step "1. install_allowed true: kbruch installs from Flathub"
 setstate true false
 test "$(code -X POST -d '{"app":"org.kde.kbruch"}' http://127.0.0.1:8747/v1/install)" = 202 || { cat "$T/body"; fail "install refused"; }
 r=$(wait_job org.kde.kbruch); echo "job: $r"
-[ "${r%% *}" = done ] || { tail -n 40 "$T/store.log"; fail "kbruch install: $r"; }
+[ "${r%% *}" = "done" ] || { tail -n 40 "$T/store.log"; fail "kbruch install: $r"; }
 installed org.kde.kbruch || fail "kbruch not in flatpak list"
 flatpak list --system --columns=application,origin,installation
 
@@ -136,15 +136,15 @@ installed org.kde.kturtle && fail "kturtle installed before approval"
 curl -fsS -H "$J" -d '{"app":"org.kde.kturtle","state":"approved"}' http://127.0.0.1:8748/test/answer >/dev/null
 for _ in $(seq 20); do [ "$(wait_job org.kde.kturtle)" = none ] || break; sleep 1; done
 r=$(wait_job org.kde.kturtle); echo "job: $r"
-[ "${r%% *}" = done ] || { tail -n 40 "$T/store.log"; fail "approved kturtle: $r"; }
+[ "${r%% *}" = "done" ] || { tail -n 40 "$T/store.log"; fail "approved kturtle: $r"; }
 installed org.kde.kturtle || fail "kturtle not installed after approval"
-api http://127.0.0.1:8747/v1/requests | grep -q '"installed"' || fail "request not marked installed"
+grep -q '"installed"' <<<"$(api http://127.0.0.1:8747/v1/requests)" || fail "request not marked installed"
 # A denied request installs nothing.
 api -X POST -d '{"app":"org.kde.kig"}' http://127.0.0.1:8747/v1/requests >/dev/null
 curl -fsS -H "$J" -d '{"app":"org.kde.kig","state":"denied"}' http://127.0.0.1:8748/test/answer >/dev/null
 sleep 6
 installed org.kde.kig && fail "kig installed after a denial"
-api http://127.0.0.1:8747/v1/requests | grep -q '"denied"' || fail "denial not seen"
+grep -q '"denied"' <<<"$(api http://127.0.0.1:8747/v1/requests)" || fail "denial not seen"
 
 step "6b. Made by Khoj: export the test app into a signed repository and install it"
 B=$T/mbk-build
@@ -165,9 +165,9 @@ flatpak update --system --appstream made-by-khoj >/dev/null 2>&1 || true
 setstate true false
 test "$(code -X POST -d "{\"app\":\"$MBK_ID\"}" http://127.0.0.1:8747/v1/install)" = 202 || { cat "$T/body"; fail "MBK install refused"; }
 r=$(wait_job "$MBK_ID"); echo "job: $r"
-[ "${r%% *}" = done ] || { tail -n 40 "$T/store.log"; fail "Made by Khoj install: $r"; }
-flatpak list --system --app --columns=application,origin | grep -q "$MBK_ID.*made-by-khoj" || fail "test app not from made-by-khoj"
-flatpak run --system "$MBK_ID" 2>/dev/null | grep -q 'Khoj Apps test' || echo "(flatpak run needs bubblewrap namespaces; skipped)"
+[ "${r%% *}" = "done" ] || { tail -n 40 "$T/store.log"; fail "Made by Khoj install: $r"; }
+grep -q "$MBK_ID.*made-by-khoj" <<<"$(flatpak list --system --app --columns=application,origin)" || fail "test app not from made-by-khoj"
+grep -q 'Khoj Apps test' <<<"$(flatpak run --system "$MBK_ID" 2>/dev/null)" || echo "(flatpak run needs bubblewrap namespaces; skipped)"
 
 step "5a. USB stick: export, remove, install offline"
 mkdir -p "$T/media/KHOJ-USB"
@@ -175,7 +175,7 @@ mkdir -p "$T/media/KHOJ-USB"
 ls -la "$T/media/KHOJ-USB" "$T/media/KHOJ-USB/.ostree/repo"
 cat "$T/media/KHOJ-USB/khoj-apps.txt"
 test "$(code -X POST -d '{"app":"org.kde.kbruch"}' http://127.0.0.1:8747/v1/remove)" = 202
-[ "$(wait_job org.kde.kbruch | cut -d' ' -f1)" = done ] || fail "remove kbruch"
+[ "$(wait_job org.kde.kbruch | cut -d' ' -f1)" = "done" ] || fail "remove kbruch"
 installed org.kde.kbruch && fail "kbruch still installed"
 api http://127.0.0.1:8747/v1/sources | tee "$T/sources.json"; echo
 grep -q org.kde.kbruch "$T/sources.json" || fail "the stick's apps are not listed"
@@ -186,12 +186,12 @@ curl -s -m 5 -o /dev/null https://dl.flathub.org/ && fail "still online"
 test "$(code -X POST -d "{\"app\":\"org.kde.kbruch\",\"source\":{\"kind\":\"usb\",\"path\":\"$T/media/KHOJ-USB\"}}" http://127.0.0.1:8747/v1/install)" = 202 ||
   { cat "$T/body"; fail "USB install refused"; }
 r=$(wait_job org.kde.kbruch); echo "job: $r"
-[ "${r%% *}" = done ] || { tail -n 40 "$T/store.log"; fail "USB install: $r"; }
+[ "${r%% *}" = "done" ] || { tail -n 40 "$T/store.log"; fail "USB install: $r"; }
 installed org.kde.kbruch || fail "kbruch not installed from the stick"
 
 step "5b. school hub: the same folder over HTTP, still offline"
 test "$(code -X POST -d '{"app":"org.kde.kbruch"}' http://127.0.0.1:8747/v1/remove)" = 202
-[ "$(wait_job org.kde.kbruch | cut -d' ' -f1)" = done ] || fail "remove kbruch (2)"
+[ "$(wait_job org.kde.kbruch | cut -d' ' -f1)" = "done" ] || fail "remove kbruch (2)"
 mkdir -p "$T/hub"
 cp -a "$T/media/KHOJ-USB" "$T/hub/apps"
 rm -rf "$T/media/KHOJ-USB"
@@ -203,7 +203,7 @@ grep -q org.kde.kbruch "$T/hub.json" || fail "the hub's apps are not listed"
 test "$(code -X POST -d '{"app":"org.kde.kbruch","source":{"kind":"hub","url":"http://127.0.0.1:8099/apps/"}}' http://127.0.0.1:8747/v1/install)" = 202 ||
   { cat "$T/body"; fail "hub install refused"; }
 r=$(wait_job org.kde.kbruch); echo "job: $r"
-[ "${r%% *}" = done ] || { tail -n 40 "$T/store.log"; fail "hub install: $r"; }
+[ "${r%% *}" = "done" ] || { tail -n 40 "$T/store.log"; fail "hub install: $r"; }
 installed org.kde.kbruch || fail "kbruch not installed from the hub"
 ip route add default via "$GW" dev "$DEV" || true
 

@@ -42,7 +42,7 @@ debs() {
   } > manifest.tsv
   echo "debs: $(find . -name '*.deb' | wc -l) packages, $(du -sh . | cut -f1)"
 }
-if (debs); then echo "DEBS=ok"; else rm -f "$OUT"/*; echo "DEBS=failed"; fi
+if (debs); then echo "DEBS=ok"; else rm -f "${OUT:?}"/*; echo "DEBS=failed"; fi
 
 remote=skipped
 if [ -s /store/out/meta/catalog.json ] && [ -s /store/out/filters/khoj-apps.filter ] && [ -s /store/out/flathub.gpg ]; then
