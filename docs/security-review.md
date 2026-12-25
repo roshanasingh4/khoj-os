@@ -37,7 +37,7 @@ still covers), **Low** (defence in depth).
 | P5 | Medium | policyd, dashboard | The QR claim token is also the secret that collects the device token | Fixed: dashboard uses a separate link code (`e933788`), policyd no longer rebuilds the QR (`45eaf97`) |
 | P6 | Low | policyd | Claim token can end up in the journal through HTTP client errors | Fixed in `dbd06ff` |
 | P7 | Low | policyd | PIN rules: 4 digits accepted server-side, weak PINs only refused in the UI | Fixed in `dbd06ff` (`weak_pin`) |
-| P8 | Medium | policyd, web | App blocks name only `127.0.0.1`; the same apps answer on `localhost` | Open |
+| P8 | Medium | policyd, web | App blocks name only `127.0.0.1`; the same apps answer on `localhost` | Fixed in `9cb29a5`; add `0.0.0.0` too (on Linux it reaches services bound to 127.0.0.1) |
 | S1 | Medium | image, browser | School labs share one browser profile: one child's sign-ins, history and saved passwords are left for the next | Open |
 | W1 | Medium | web | `khoj-web` must check `Host` and pass `Origin` through on `/api/policyd/*` | Fixed in `34a8905` (khoj-web landed with both) |
 | W2 | Low | web | Wi-Fi password is passed to `busctl` on the command line | Open |
