@@ -40,10 +40,16 @@ async function newPage({ width = 1366, height = 768, clock = false, mobile = fal
     let t = new Date('2027-01-12T10:00:00+05:30').getTime();
     await page.clock.install({ time: new Date(t) });
     const goto = page.goto.bind(page);
-    page.goto = async (...a) => { const r = await goto(...a); t += 3600e3; await page.clock.pauseAt(new Date(t)); return r; };
+    page.goto = async (...a) => { const r = await goto(...a); await lessonReady(page, a[0]); t += 3600e3; await page.clock.pauseAt(new Date(t)); return r; };
   }
+  if (!clock) { const goto = page.goto.bind(page); page.goto = async (...a) => { const r = await goto(...a); await lessonReady(page, a[0]); return r; }; }
   if (init) await page.addInitScript(init);
   return { ctx, page };
+}
+
+// A practice page loads its catalog and the OS user before it builds the lesson: wait for that.
+async function lessonReady(page, url) {
+  if (/practice\.html/.test(String(url))) await page.waitForFunction(() => window.__skills?.session, null, { timeout: 15000 });
 }
 
 const shot = async (page, name, opts = {}) => { await page.waitForTimeout(150); await page.screenshot({ path: join(out, 'shots', name + '.png'), ...opts }); console.log('shot', name); };
