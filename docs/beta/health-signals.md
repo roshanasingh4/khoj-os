@@ -6,7 +6,7 @@ answer: **opt-in, aggregate, and nothing that identifies a computer or a person.
 
 ## What a computer sends
 
-Only when a guardian (guardian PIN), a school admin (school admin PIN) or the linked dashboard (policy field
+Only when a parent or teacher (with the parent or teacher PIN) or the linked dashboard (policy field
 `health_reports`) turned on *Help test Khoj OS* in Settings > Software updates. The dashboard's choice wins over the
 local one. Once a day, at a random minute, khoj-beta sends one report for each whole day since the last one it sent
 (at most 7), to `HEALTH_URL/v1/health` (default `FEEDBACK_URL`):

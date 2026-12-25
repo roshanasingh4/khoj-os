@@ -187,7 +187,12 @@ async function main() {
     await shot(page, `feedback-3-picture-covered-${tag}`);
     await page.click('#next');
     await page.waitForSelector('.b-slip', { timeout: 30000 });
-    await page.click('details.b-more:has(pre) > summary');
+    ok(await page.locator('.b-sum').isVisible() && (await page.locator('#details').getAttribute('open')) === null,
+      `${tag}: the check step shows a short summary, with the details closed`);
+    ok((await page.locator('.b-sum').innerText()).includes('2026.12.24.3'), `${tag}: the summary names the version`);
+    await shot(page, `feedback-4a-summary-${tag}`, false);
+    await page.click('#details > summary');
+    await page.click('#details details.b-more:has(pre) > summary');
     await shot(page, `feedback-4-check-${tag}`);
     const shown = await page.locator('.b-slip').innerText();
     const raw = await page.locator('pre.b-raw').innerText();
@@ -288,6 +293,8 @@ async function main() {
     await page.click('#send');
     await page.waitForSelector('.b-done');
     ok((await page.locator('.b-done').innerText()).includes('already sent'), 'the same file sent from the app counts once');
+    ok((await page.locator('.b-done .b-ref').count()) === 0 && (await page.locator('.b-done .b-note').count()) === 0,
+      'a duplicate shows only "already sent, thank you"');
     await shot(page, 'feedback-8-saved-report-duplicate-en-light');
     await page.context().close();
   }
@@ -301,6 +308,8 @@ async function main() {
     await page.waitForSelector('.u-version');
     await shot(page, `updates-1-${tag}`);
     ok((await page.locator('.u-version').innerText()).includes('2026.12.24.3'), `${tag}: version shown`);
+    if (lang === 'en') ok((await page.locator('.u-stop[data-ch="stable"] .u-stop-name').innerText()).includes('Stable (recommended)') &&
+      (await page.locator('.u-stop[data-ch="canary"] .u-stop-name').innerText()).includes('may break'), 'channels are named in plain words');
     if (lang === 'en') {
       await page.click('#check');
       await page.waitForTimeout(400);
@@ -346,7 +355,7 @@ async function main() {
     let page = await newPage();
     await page.goto('http://127.0.0.1:8756/updates/');
     await page.click('.u-stop[data-ch="beta"]');
-    ok((await page.locator('#switch').innerText()).includes('School admin PIN'), 'school: asks for the school admin PIN');
+    ok((await page.locator('#switch').innerText()).includes('Parent or teacher PIN'), 'school: asks for the parent or teacher PIN');
     await shot(page, 'updates-5-school-en-light');
     await page.context().close();
     policyd.state.linked = true; policyd.state.server_name = 'Green Valley School';
@@ -407,6 +416,39 @@ async function main() {
     const sum = await (await fetch('http://127.0.0.1:18080/v1/health/summary?channel=beta')).json();
     fs.writeFileSync(path.join(OUT, 'health-summary.json'), JSON.stringify(sum, null, 2));
     ok(!JSON.stringify(sum).match(/127\.0\.0\.1|device|machine/), 'the summary holds totals only');
+  }
+
+  // ---------- Take a picture of the screen (the share picker is stood in for: one frame of a drawn screen) ----------
+  {
+    const page = await newPage();
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getDisplayMedia = async () => {
+        const c = document.createElement('canvas'); c.width = 800; c.height = 500;
+        const g = c.getContext('2d'); g.fillStyle = '#EDF1F7'; g.fillRect(0, 0, 800, 500);
+        g.fillStyle = '#141820'; g.font = '32px sans-serif'; g.fillText('Books: page 45 does not open', 40, 80);
+        const stream = c.captureStream(10);
+        const tick = () => { g.fillRect(799, 499, 1, 1); if (stream.active) requestAnimationFrame(tick); }; tick();
+        window.__shareStream = stream;
+        return stream;
+      };
+    });
+    await page.goto('http://127.0.0.1:8756/feedback/');
+    await page.click('[data-cat="books"]');
+    await page.click('#next');
+    await page.waitForSelector('#take');
+    await shot(page, 'feedback-3-picture-take-en-light');
+    await page.click('#take');
+    await page.waitForSelector('#wrap canvas', { timeout: 10000 });
+    ok(await page.locator('#wrap canvas').isVisible(), 'Take a picture of the screen gives a picture to check and cover');
+    ok(await page.evaluate(() => window.__shareStream.getTracks().every(tr => tr.readyState === 'ended')),
+      'screen sharing stops after the one picture');
+    // Two messages in a row: only the newest shows.
+    await page.click('#remove');
+    await page.setInputFiles('#pick', { name: 'bad.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
+    await page.setInputFiles('#pick', { name: 'bad2.png', mimeType: 'image/png', buffer: Buffer.from('still not') });
+    await page.waitForTimeout(400);
+    ok((await page.locator('.k-toast:visible').count()) === 1, 'messages do not stack up');
+    await page.context().close();
   }
 
   // ---------- Catalogs: the screens read beta/www/i18n/<code>.json, with the fallback chain ----------

@@ -1,6 +1,10 @@
 // Settings, Software updates: the version, the channel (stable, beta, canary), the last check, Check now, and
 // switching channel with the guardian PIN (the school admin's PIN at school; on the dashboard when linked).
-import { addCatalog, t, applyI18n, api, esc, onLang, toast, dialog, formatTime, formatDate } from '/shared/khoj-os.js';
+import { addCatalog, t, applyI18n, api, esc, onLang, toast as showToast, dialog, formatTime, formatDate } from '/shared/khoj-os.js';
+
+// One message at a time: a new one replaces the last (it fades out), so they never stack up.
+let dropToast = null;
+const toast = o => { dropToast?.(); dropToast = showToast(o); return dropToast; };
 
 await addCatalog('/i18n/');
 
@@ -37,7 +41,7 @@ function stateLine(s) {
   return `<span class="u-dot ${cls}"></span><span>${esc(text)}</span>`;
 }
 
-function pinLabel() { return t(st.change_with === 'admin_pin' ? 'up.pin.admin' : 'up.pin.guardian'); }
+function pinLabel() { return t('pin.label'); }
 
 function errText(e) {
   if (e.code === 'pin_wrong' && e.data?.attempts_left != null) return t('err.pin_wrong_left', { n: e.data.attempts_left });
@@ -81,7 +85,7 @@ function render() {
             aria-pressed="${pick === c}" ${locked || c === st.channel ? 'disabled' : ''}
             aria-describedby="pace-${c}">
           <span class="u-stop-here">${c === st.channel ? esc(t('up.here')) : ''}</span>
-          <span class="u-stop-name">${esc(t('ch.' + c))}</span>
+          <span class="u-stop-name">${esc(t('ch.plain.' + c))}</span>
           <span class="u-stop-pace" id="pace-${c}">${esc(t('pace.' + c))}</span>
         </button>`).join('')}
       </div>

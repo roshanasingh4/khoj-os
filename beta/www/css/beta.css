@@ -198,3 +198,11 @@ details.b-more[open] > summary::before { transform: rotate(45deg); }
   .b-tile, .b-slip, .u-hero, .u-panel, .u-card { border: 1px solid CanvasText; }
   .b-tear { border-top-color: CanvasText; }
 }
+
+/* The check step: a short plain summary; everything else is behind "Show details". */
+.b-sum { margin: 0; line-height: 1.6; }
+details.b-details > summary { font-size: var(--k-t-m, 1rem); }
+details.b-details[open] { padding-bottom: var(--k-s2); }
+
+/* Messages never stack: only the newest shows (the shared runtime fades it in and out). */
+.k-toasts > .k-toast:not(:last-child) { display: none; }

@@ -1,6 +1,10 @@
 // Send feedback: four steps (what, words, picture, check and send). Nothing leaves the computer until the person
 // has seen the whole report on the last step and pressed Send; Save to a USB stick writes the same report as a file.
-import { addCatalog, t, applyI18n, api, esc, getLang, onLang, toast, icon, LANGUAGES } from '/shared/khoj-os.js';
+import { addCatalog, t, applyI18n, api, esc, getLang, onLang, toast as showToast, icon, LANGUAGES } from '/shared/khoj-os.js';
+
+// One message at a time: a new one replaces the last (it fades out), so they never stack up.
+let dropToast = null;
+const toast = o => { dropToast?.(); dropToast = showToast(o); return dropToast; };
 
 const ICONS = '/img/beta-icons.svg';
 const ic = (n, cls = '') => `<svg class="k-icon ${cls}" aria-hidden="true" focusable="false"><use href="${ICONS}#${n}"></use></svg>`;
@@ -124,6 +128,7 @@ function renderWords() {
 function renderPicture() {
   setStep(3);
   const has = !!S.shot;
+  const canTake = !!navigator.mediaDevices?.getDisplayMedia;
   view.innerHTML = `
     <section class="b-section">
       <h2 class="k-h2">${esc(t('fb.shot'))}</h2>
@@ -144,8 +149,10 @@ function renderPicture() {
           <span>${esc(t('fb.shot.consent'))}</span></label></div>` : `
         <div class="b-drop">
           ${ic('picture')}
-          <p class="b-note">${esc(t('fb.shot.how'))}</p>
           <p class="b-note"><strong>${esc(t('fb.shot.warn'))}</strong></p>
+          ${canTake ? `<button type="button" class="k-btn k-btn--primary" id="take">${ic('picture', 'b-icon-sm')} ${esc(t('fb.shot.take'))}</button>
+          <p class="b-note">${esc(t('fb.shot.take.note'))}</p>` : ''}
+          <p class="b-note">${esc(t('fb.shot.how'))}</p>
           <label class="k-btn"><input type="file" id="pick" accept="image/png,image/jpeg" class="k-visually-hidden">
             ${esc(t('fb.shot.choose'))}</label>
         </div>`}
@@ -160,6 +167,7 @@ function renderPicture() {
   $('#next').addEventListener('click', () => { S.step = 4; render(); focusView(); });
   if (!has) {
     $('#pick').addEventListener('change', e => loadPicture(e.target.files[0]));
+    $('#take')?.addEventListener('click', takePicture);
     return;
   }
   const wrap = $('#wrap');
@@ -184,6 +192,36 @@ function renderPicture() {
   };
   setCovering(!!S.shot.covering);
   coverBtn.addEventListener('click', () => setCovering(!S.shot.covering));
+}
+
+// One frame of the screen the person picks (the browser asks which screen or window), then sharing stops at once.
+async function takePicture() {
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'monitor' }, audio: false,
+      selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude' });
+  } catch (e) {
+    if (e?.name !== 'NotAllowedError' && e?.name !== 'AbortError') toast({ title: t('fb.shot.take.bad'), kind: 'error' });
+    return;
+  }
+  try {
+    const video = document.createElement('video');
+    video.muted = true; video.playsInline = true; video.srcObject = stream;
+    await video.play();
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    if (!video.videoWidth) throw new Error('no frame');
+    const frame = document.createElement('canvas');
+    frame.width = video.videoWidth; frame.height = video.videoHeight;
+    frame.getContext('2d').drawImage(video, 0, 0);
+    video.srcObject = null;
+    stream.getTracks().forEach(tr => tr.stop());
+    stream = null;
+    await loadPicture(frame);
+  } catch {
+    toast({ title: t('fb.shot.take.bad'), kind: 'error' });
+  } finally {
+    stream?.getTracks().forEach(tr => tr.stop());
+  }
 }
 
 async function loadPicture(file) {
@@ -336,6 +374,8 @@ function drawCheck(p, { canToggle, id, bytes, saved = false }) {
     p.how_often ? [t('fb.often'), t('often.' + p.how_often)] : null,
     p.role ? [t('fb.who'), t('fb.role.' + p.role)] : null,
   ].filter(Boolean).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+  const sysSummary = sys ? `<p class="b-sum">${esc(t('fb.sum.system', { version: sys.version, channel: t('ch.' + sys.channel),
+    n: sys.journal.length }))}</p>` : '';
   const sysPart = sys ? `
       <dl class="b-facts">
         <dt>${esc(t('fb.sys.version'))}</dt><dd class="k-num">${esc(sys.version)}${sys.commit ? ` <span class="b-mono">${esc(sys.commit)}</span>` : ''}</dd>
@@ -372,11 +412,14 @@ function drawCheck(p, { canToggle, id, bytes, saved = false }) {
         <div class="b-slip-title"><span>${esc(t('fb.part.computer'))}</span>
           ${canToggle ? `<label class="k-check" style="min-height:auto"><input type="checkbox" id="attach" ${sys ? 'checked' : ''}>
             <small>${esc(t('fb.attach'))}</small></label>` : ''}</div>
-        ${sysPart}
+        ${sys ? sysSummary : sysPart}
         <p class="b-hidden-note">${icon('check')}<span>${esc(hiddenWords(p.hidden))}</span></p>
-        <details class="b-more"><summary>${esc(t('fb.raw'))}</summary>
-          <p class="b-note">${esc(t('fb.raw.note'))}</p>
-          <pre class="b-raw b-mono k-selectable">${esc(rawJSON(p))}</pre></details>
+        <details class="b-more b-details" id="details"><summary>${esc(t('fb.details'))}</summary>
+          ${sys ? sysPart : ''}
+          <details class="b-more"><summary>${esc(t('fb.raw'))}</summary>
+            <p class="b-note">${esc(t('fb.raw.note'))}</p>
+            <pre class="b-raw b-mono k-selectable">${esc(rawJSON(p))}</pre></details>
+        </details>
       </div>
       <div class="b-slip-foot"><span>${esc(t('fb.size', { id: (id || p.id).slice(0, 8), kb: Math.max(1, Math.round(bytes / 1024)) }))}</span>
         <span>${esc(p.created.replace('T', ' ').slice(0, 16))}</span></div>
@@ -386,7 +429,7 @@ function drawCheck(p, { canToggle, id, bytes, saved = false }) {
     <section class="b-consent-box" aria-labelledby="cons-t">
       <h3 class="k-h2" id="cons-t">${esc(t('fb.consent.title'))}</h3>
       <p>${esc(t(p.screenshot ? 'fb.consent.body' : 'fb.consent.words'))}</p>
-      <label class="k-field"><span class="k-field-label">${esc(t(S.config.mode === 'school' ? 'fb.consent.pin.admin' : 'fb.consent.pin.guardian'))}</span>
+      <label class="k-field"><span class="k-field-label">${esc(t('pin.label'))}</span>
         <input class="k-input" id="consent-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="64"></label>
       <p class="k-field-error" id="consent-err" role="alert" hidden></p>
       ${saved ? '' : `<button type="button" class="k-btn k-btn--quiet" id="basics">${esc(t('fb.consent.basics'))}</button>`}
@@ -521,13 +564,25 @@ function showError(e, back) {
 /* ---------- Done ---------- */
 function renderDone({ issue, duplicate, savedName }) {
   setStep(0);
+  if (duplicate && !savedName) {
+    view.innerHTML = `
+    <section class="b-done" role="status">
+      <span class="b-done-mark">${icon('check')}</span>
+      <h2 class="k-h1">${esc(t('fb.sent.dup'))}</h2>
+      <div class="b-actions">
+        <button type="button" class="k-btn" id="again">${esc(t('fb.again'))}</button>
+        <a class="k-btn k-btn--primary" href="http://127.0.0.1:8730/" id="home">${esc(t('fb.home'))}</a>
+      </div>
+    </section>`;
+    $('#again').addEventListener('click', reset);
+    return focusView();
+  }
   view.innerHTML = `
     <section class="b-done" role="status">
       <span class="b-done-mark">${savedName ? ic('usb') : icon('check')}</span>
       <h2 class="k-h1">${esc(t(savedName ? 'fb.saved' : 'fb.sent'))}</h2>
       <p class="k-lede" style="margin:0">${esc(t(savedName ? 'fb.saved.body' : 'fb.sent.body'))}</p>
       ${issue ? `<p class="b-note">${esc(t('fb.sent.ref'))}</p><p class="b-ref">${esc(String(issue))}</p>` : ''}
-      ${duplicate ? `<p class="b-note">${esc(t('fb.sent.dup'))}</p>` : ''}
       ${savedName ? `<p class="b-note">${esc(t('fb.saved.name'))}</p><p class="b-mono k-selectable">${esc(savedName)}</p>` : ''}
       <div class="b-actions">
         <button type="button" class="k-btn" id="again">${esc(t('fb.again'))}</button>

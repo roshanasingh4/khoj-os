@@ -17,7 +17,7 @@ var uploadTmpl = template.Must(template.New("upload").Parse(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Upload Khoj OS feedback · फ़ीडबैक भेजें</title>
 <style>
-:root{--bg:#EDF1F7;--surface:#fff;--ink:#141820;--ink2:#465063;--line:#D5DBE5;--primary:#1446A0;--ok:#0B7A4B;--danger:#C4314B;--needle:#0D9488}
+:root{--bg:#EDF1F7;--surface:#fff;--ink:#141820;--ink2:#465063;--line:#D5DBE5;--primary:#1446A0;--ok:#0B7A4B;--danger:#C4314B}
 @media (prefers-color-scheme:dark){:root{--bg:#131826;--surface:#1E2433;--ink:#EEF1F6;--ink2:#B5BDCB;--line:#343C4F;--primary:#8DB2FF;--ok:#6FD3A0;--danger:#FF8A9B}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans","Noto Sans Devanagari",system-ui,sans-serif}
 main{max-width:40rem;margin:0 auto;padding:2.5rem 1.25rem}h1{font-size:1.75rem;line-height:1.25;margin:0 0 .5rem;font-weight:600}
@@ -25,7 +25,7 @@ p{margin:.5rem 0;color:var(--ink2)}.hi{font-size:16px}form{margin-top:1.5rem;bac
 label{display:block;font-weight:600;margin-bottom:.5rem}input[type=file]{display:block;width:100%;padding:.75rem;border:1px dashed var(--ink2);border-radius:6px;background:var(--bg);color:var(--ink)}
 button{margin-top:1rem;min-height:2.5rem;padding:0 1.25rem;border:0;border-radius:6px;background:var(--primary);color:var(--surface);font:inherit;font-weight:600;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
-ul{list-style:none;padding:0;margin:1.5rem 0 0}li{background:var(--surface);border-radius:8px;padding:.75rem 1rem;margin-top:.5rem;box-shadow:inset 3px 0 0 var(--needle),inset 0 0 0 1px var(--line)}
+ul{list-style:none;padding:0;margin:1.5rem 0 0}li{background:var(--surface);border-radius:8px;padding:.75rem 1rem;margin-top:.5rem;box-shadow:inset 0 0 0 1px var(--line)}
 li.bad{box-shadow:inset 0 0 0 2px var(--danger)}li.bad .name::after{content:" · not sent · नहीं भेजी गई";color:var(--danger)}.name{font-weight:600;word-break:break-all}
 </style></head><body><main>
 <h1>Upload feedback from Khoj OS computers</h1>

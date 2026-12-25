@@ -48,7 +48,7 @@ the receiver's upload page, or sends it from another Khoj OS computer (*Send a r
 
 ### 2. Daily health counts, only if a guardian or the school turned them on
 
-Off unless someone with the guardian PIN (or the school admin PIN, or the dashboard) turns on *Help test Khoj OS* in
+Off unless someone with the parent or teacher PIN (or the dashboard) turns on *Help test Khoj OS* in
 Settings > Software updates. Then, once a day, the computer sends counts for the day before:
 
 ```json
