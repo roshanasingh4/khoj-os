@@ -39,7 +39,7 @@ CONF
   # order, and apps/reader-mode is a nested hook that runs after this one; it installs whenever that folder has both).
   for e in "$ROOTDIR/usr/share/khoj-os/reader-mode/extension/chromium-extension.json" \
     "$S/../apps/reader-mode/dist/extension/chromium-extension.json"; do
-    [ -f "$e" ] && [ -f "$(dirname "$e")/khoj-a11y.crx" ] || continue
+    if [ ! -f "$e" ] || [ ! -f "$(dirname "$e")/khoj-a11y.crx" ]; then continue; fi
     pol=$ROOTDIR/usr/share/khoj/safety/chromium-policy.json
     prog=$(cat "$S/merge-policy.py")
     # Python from the build host, else the image's own.
