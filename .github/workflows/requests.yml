@@ -99,7 +99,8 @@ jobs:
           u="$RUNNER_TEMP/rootfs/usr/lib/systemd/system"
           test -L "$u/sockets.target.wants/khoj-requests.socket" && test -f "$u/khoj-requests.socket"
           test ! -e "$u/multi-user.target.wants/khoj-requests.service"
-          out=$(systemd-analyze verify --root="$RUNNER_TEMP/rootfs" "$u/khoj-requests.socket" "$u/khoj-requests.service" 2>&1 || true)
+          out=$(systemd-analyze verify --root="$RUNNER_TEMP/rootfs" "$u/khoj-requests.socket" "$u/khoj-requests.service" \
+            2>&1 || true)
           echo "$out"
           if grep -Ei 'unknown (key|section)|failed to parse|invalid' <<<"$out"; then exit 1; fi
       - name: Start the services

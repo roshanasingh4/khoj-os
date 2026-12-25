@@ -82,7 +82,7 @@ jobs:
             "$R/usr/lib/systemd/system/khoj-tutor.socket" || true
           # Started on the first request: the socket is enabled, the service is not.
           test -L "$R/usr/lib/systemd/system/sockets.target.wants/khoj-tutor.socket"
-          if find "$R/usr/lib/systemd/system" -path '*.wants/khoj-tutor.service' | grep -q .; then
+          if [ -n "$(find "$R/usr/lib/systemd/system" -path '*.wants/khoj-tutor.service')" ]; then
             echo "khoj-tutor.service is enabled at boot"; exit 1
           fi
       - name: Questions, Qwen3-0.6B, AVX2 build, 2 threads

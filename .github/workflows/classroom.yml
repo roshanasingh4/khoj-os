@@ -73,7 +73,8 @@ jobs:
             khoj-classroom-agent.path khoj-classroom-teacher.service || true
       - name: Systemd hardening score
         run: |
-          sudo cp classroom/systemd/khoj-classroom-agent.service classroom/systemd/khoj-classroom-agent.socket /etc/systemd/system/
+          sudo cp classroom/systemd/khoj-classroom-agent.service classroom/systemd/khoj-classroom-agent.socket \
+            /etc/systemd/system/
           sudo systemctl daemon-reload
           systemd-analyze security khoj-classroom-agent.service --no-pager | tail -n 3 || true
 

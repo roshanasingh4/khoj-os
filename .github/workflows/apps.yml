@@ -42,7 +42,9 @@ jobs:
           if systemctl is-active --quiet khoj-wiki.service; then echo "kiwix-serve started before any request"; exit 1; fi
           for _ in $(seq 1 60); do curl -fs -o /dev/null http://127.0.0.1:8734/ && break; sleep 1; done
           for u in khoj-wiki-proxy.service khoj-wiki.service; do
-            systemctl status --no-pager "$u" || { sudo journalctl -u khoj-wiki.service -u khoj-wiki-proxy.service --no-pager | tail -40; exit 1; }
+            systemctl status --no-pager "$u" || {
+              sudo journalctl -u khoj-wiki.service -u khoj-wiki-proxy.service --no-pager | tail -40; exit 1
+            }
           done
           # kiwix-serve's own port is in its private network namespace: only the proxy reaches it.
           if curl -fs -o /dev/null http://127.0.0.1:8774/; then echo "kiwix-serve reachable around the proxy"; exit 1; fi
