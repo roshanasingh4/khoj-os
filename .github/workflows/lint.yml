@@ -1,0 +1,147 @@
+name: Lint and privacy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lint-${{ github.sha }}
+  cancel-in-progress: false
+env:
+  # Style checks start as warnings. Set to "1" once main is clean for that check (see ci/README.md).
+  STRICT_SHELLCHECK: "0"
+  STRICT_YAMLLINT: "0"
+  STRICT_ACTIONLINT: "0"
+  STRICT_GO: "0"
+jobs:
+  privacy:
+    name: Privacy scan (fails hard)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Commit range
+        id: range
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          range=$(ci/commit-range.sh)
+          echo "range=$range" >> "$GITHUB_OUTPUT"
+          echo "Checking commits: $range"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/khoj-ci-tools
+          key: khoj-ci-tools-gitleaks-${{ runner.os }}-${{ hashFiles('ci/install-tools.sh') }}
+      - run: ci/install-tools.sh gitleaks
+      - name: Local paths, emails, phone numbers, AI credit, commit identities
+        env:
+          RANGE: ${{ steps.range.outputs.range }}
+          PRIVACY_DENYLIST: ${{ secrets.PRIVACY_DENYLIST }}
+        run: python3 ci/privacy-scan.py --range "$RANGE"
+      - name: Secrets in tracked files (gitleaks)
+        run: gitleaks dir --config .gitleaks.toml --redact --no-banner --exit-code 1 .
+      - name: Secrets in pushed commits (gitleaks)
+        env:
+          RANGE: ${{ steps.range.outputs.range }}
+        run: gitleaks git --config .gitleaks.toml --redact --no-banner --exit-code 1 --log-opts="$RANGE" .
+
+  files:
+    name: Large files, documents and book data (fails hard)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Commit range
+        id: range
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: echo "range=$(ci/commit-range.sh)" >> "$GITHUB_OUTPUT"
+      - env:
+          RANGE: ${{ steps.range.outputs.range }}
+        run: python3 ci/check-files.py --range "$RANGE"
+
+  shell:
+    name: shellcheck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/khoj-ci-tools
+          key: khoj-ci-tools-shellcheck-${{ runner.os }}-${{ hashFiles('ci/install-tools.sh') }}
+      - run: ci/install-tools.sh shellcheck
+      - run: ci/shellcheck.sh
+        env:
+          STRICT: ${{ env.STRICT_SHELLCHECK }}
+
+  yaml:
+    name: yamllint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/khoj-ci-tools
+          key: khoj-ci-tools-yamllint-${{ runner.os }}-${{ hashFiles('ci/install-tools.sh') }}
+      - run: ci/install-tools.sh yamllint
+      - run: ci/yamllint.sh
+        env:
+          STRICT: ${{ env.STRICT_YAMLLINT }}
+
+  actions:
+    name: actionlint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/khoj-ci-tools
+          key: khoj-ci-tools-actionlint-${{ runner.os }}-${{ hashFiles('ci/install-tools.sh') }}
+      - run: ci/install-tools.sh actionlint shellcheck
+      - run: ci/actionlint.sh
+        env:
+          STRICT: ${{ env.STRICT_ACTIONLINT }}
+
+  go:
+    name: gofmt and go vet
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find Go modules
+        id: mods
+        run: |
+          mods=$(ci/go-modules.sh | tr '\n' ' ')
+          echo "Go modules: ${mods:-none}"
+          echo "found=$([ -n "$mods" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        if: steps.mods.outputs.found == 'true'
+        with:
+          go-version: "1.27.5"
+          cache-dependency-path: "**/go.sum"
+      - if: steps.mods.outputs.found == 'true'
+        run: ci/go-check.sh
+        env:
+          STRICT: ${{ env.STRICT_GO }}

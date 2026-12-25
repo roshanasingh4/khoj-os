@@ -1,0 +1,22 @@
+# gitleaks config for Khoj OS. Used by .github/workflows/lint.yml (gitleaks version pinned in ci/install-tools.sh).
+# Start from gitleaks' default rules; add allowlists here only for proven false positives, and say why.
+# See ci/README.md.
+title = "Khoj OS"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Go checksum files hold hashes, not secrets"
+paths = ['''(^|/)go\.sum$''']
+
+[[allowlists]]
+description = "Documentation placeholders"
+regexTarget = "match"
+regexes = ['''(?i)example\.(com|org|net|invalid)''', '''(?i)<(token|secret|password|key)>''']
+
+[[rules]]
+id = "khoj-device-token"
+description = "Dashboard device token or claim token pasted as a literal"
+regex = '''(?i)\b(device_token|claim_token)["']?\s*[:=]\s*["'][A-Za-z0-9_\-]{20,}["']'''
+keywords = ["device_token", "claim_token"]

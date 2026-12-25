@@ -1,0 +1,4 @@
+# Allowlist for ci/privacy-scan.py and ci/check-files.py. One entry per line:  <check> <path-glob>
+# Checks: local-path, email, phone, denylist, file-size, file-type, book-data.
+# The ai-credit and identity checks cannot be allowlisted. Globs use fnmatch: * also matches "/".
+# Keep this short. Every entry needs a comment saying why the matches are not private data.
