@@ -163,7 +163,7 @@ for theme in ('dark', 'light'):
         ok = splash(w, h, theme) and ok
 # Extra boots, to catch a splash that only sometimes falls back (BOOT_REPEATS, default 4). 1366 x 768, the most
 # common low-cost laptop panel, is not a whole number of 8-pixel CVT steps, so it gets every repeat; the others one.
-for run in range(1, int(os.environ.get('BOOT_REPEATS', '4')) + 1):
+for run in range(1, int(os.environ.get('BOOT_REPEATS', '6')) + 1):
     for theme in ('dark', 'light'):
         for w, h in SIZES:
             if (w, h) == (1366, 768) or run == 1:

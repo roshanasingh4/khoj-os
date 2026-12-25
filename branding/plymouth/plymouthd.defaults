@@ -3,4 +3,8 @@
 [Daemon]
 Theme=khoj
 ShowDelay=0
-DeviceTimeout=8
+# Plymouth looks at the display when udev first reports it. If the kernel has not finished probing the screen by then
+# ("Could not initialize heads"), no second event comes, and Plymouth only looks again after DeviceTimeout. Debian's 8
+# seconds meant a black screen or the text fallback for 8 s; boot-shots caught it at 1366 x 768. 3 s keeps that gap
+# short and still gives a slow native graphics driver time to load before the firmware framebuffer is used.
+DeviceTimeout=3

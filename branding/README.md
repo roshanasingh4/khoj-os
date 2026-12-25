@@ -72,6 +72,9 @@ All SVGs have their text as outlines, so they need no fonts. Pick by the backgro
 - **Sizes:** every image is pre-rendered at seven scales (0.75 to 3, picked from the screen height, 768 px = 1), so no
   fonts are needed in the initramfs and nothing is resampled at boot. Tested at 1024 x 600, 1366 x 768 and 1920 x 1080 in
   CI (see below).
+- **When it appears:** at once (`ShowDelay=0`). `DeviceTimeout=3` in `plymouth/plymouthd.defaults`: if the kernel is
+  still probing the screen when Plymouth first sees it, Plymouth looks again after 3 s, not Debian's 8 s, so a slow
+  probe never leaves a black screen or the text fallback for long.
 
 ### Kernel command line
 
