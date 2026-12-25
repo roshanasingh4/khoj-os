@@ -150,6 +150,9 @@ GPtrArray *toplevels(void);                 /* KTop*, in the order they appeared
 void toplevel_activate(KTop *t);
 void toplevel_minimize(KTop *t);
 void toplevel_close(KTop *t);
+/* the app in front, reported to khoj-policyd's POST /v1/focus on every change and every 15 s (focus.c) */
+void focus_init(void);
+void focus_changed(void);
 
 /* ---- surfaces ---- */
 void background_init(void);

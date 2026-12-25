@@ -1196,7 +1196,12 @@ addresses; it is told only an app id:
   (`wlr-foreign-toplevel-management`; a Flatpak app's Wayland `app_id` is its Flatpak id) and posts
   `{ "source": "session", "app": app_id }` to `http://127.0.0.1:8731/v1/focus` on every change and every 15 seconds,
   with `null` when nothing is focused. It shows the warning as a notification and closes the app's windows when the
-  answer has `allowed: false`; khoj-policyd also runs `flatpak kill`.
+  answer has `allowed: false`; khoj-policyd also runs `flatpak kill`. Done in the labwc session by khoj-shell
+  (`desktop/shell/focus.c`): the id is the Khoj app's `policy_id` from `apps.json` for its windows (the web apps'
+  windows are browser app windows, so `khoj-books`, `khoj-tutor`, ... not `khoj-browser`), else the window's `app_id`
+  when it is a Flatpak or desktop-file id (reverse-DNS, `.desktop` dropped), else `null`; also `null` while the lock
+  screen is up. It reports `khoj-browser` itself only for the browser's own windows. `desktop.yml` checks that
+  switching the window in front switches which app's seconds are counted.
 - A report counts for 45 seconds. The app in front is the session's app if it is not `khoj-browser`, else the shell's
   app, else `khoj-browser`. Minutes count only while the kiosk session is active and the computer is allowed, like the
   computer's own time. Without any reporter, all time counts as `khoj-browser` and no app rule can be broken.

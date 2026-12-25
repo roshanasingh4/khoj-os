@@ -1,13 +1,45 @@
 #!/usr/bin/env python3
 """A stand-in for khoj-policyd's local HTTP API on 127.0.0.1:8731, for the headless screenshots in CI.
 The state is read from the JSON file given as the first argument on every request, so the test can change it
-(time over, exam mode) while the shell runs. /v1/apps/allowed refuses the apps listed in "blocked"."""
+(time over, exam mode) while the shell runs. /v1/apps/allowed refuses the apps listed in "blocked".
+
+POST /v1/focus takes the foreground app reports (docs/contracts.md, "Foreground app reports") and counts the
+seconds each app is in front by the contract's rule: a report counts for 45 s; the app in front is the session's
+app unless it is khoj-browser, else the shell's app, else khoj-browser. "focus_rules" in the state file gives the
+answer for an app ({"allowed": false, "reason": "app_limit"} or {"warning": true, "minutes_left": 5}).
+GET /mock/focus returns the counted seconds, for the test."""
 import json
+import re
 import sys
+import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 STATE = sys.argv[1]
+APP_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]{0,127}$")
+lock = threading.Lock()
+reports = {}      # source -> (app, monotonic time)
+seconds = {}      # app -> seconds in front
+counted_to = time.monotonic()
+log = []
+
+
+def front(now):
+    live = {s: a for s, (a, t) in reports.items() if now - t <= 45}
+    if "session" in live and live["session"] and live["session"] != "khoj-browser":
+        return live["session"]
+    if live.get("shell"):
+        return live["shell"]
+    return "khoj-browser" if live else None
+
+
+def count(now):
+    global counted_to
+    app = front(counted_to)
+    if app:
+        seconds[app] = seconds.get(app, 0.0) + (now - counted_to)
+    counted_to = now
 
 
 class H(BaseHTTPRequestHandler):
@@ -22,6 +54,10 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         st = json.load(open(STATE))
         u = urlparse(self.path)
+        if u.path == "/mock/focus":
+            with lock:
+                count(time.monotonic())
+                return self.send(200, {"seconds": seconds, "front": front(time.monotonic()), "reports": log[-20:]})
         if u.path == "/v1/state":
             return self.send(200, st["state"])
         if u.path == "/v1/apps/allowed":
@@ -36,6 +72,20 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         n = int(self.headers.get("Content-Length") or 0)
         body = json.loads(self.rfile.read(n) or b"{}")
+        if self.path == "/v1/focus":
+            src, app = body.get("source"), body.get("app")
+            if src not in ("shell", "session"):
+                return self.send(400, {"error": "bad_source"})
+            if app is not None and not (isinstance(app, str) and APP_ID.match(app)):
+                return self.send(400, {"error": "bad_app"})
+            with lock:
+                now = time.monotonic()
+                count(now)
+                reports[src] = (app, now)
+                log.append([src, app])
+            ans = {"app": app, "allowed": True, "reason": None, "minutes_left": None, "warning": False}
+            ans.update(json.load(open(STATE)).get("focus_rules", {}).get(app or "", {}))
+            return self.send(200, ans)
         if self.path in ("/v1/extend", "/v1/pin/check"):
             if body.get("guardian_pin") == "2468":
                 return self.send(200, {"ok": True})

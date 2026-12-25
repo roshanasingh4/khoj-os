@@ -69,6 +69,7 @@ static gboolean changed_cb(gpointer d) {
   bar_update();
   quick_update();
   lock_update();
+  focus_changed();   /* the window in front or the lock screen changed: tell policyd (focus.c) */
   return G_SOURCE_REMOVE;
 }
 void shell_changed(void) {
@@ -252,6 +253,13 @@ static void run_command(const char *cmd) {
   else if (g_str_has_prefix(cmd, "launch:")) {
     KApp *a = apps_find(cmd + 7);
     if (a) apps_launch(a); else g_warning("no app %s", cmd + 7);
+  } else if (g_str_has_prefix(cmd, "activate:")) {   /* activate:<app id>: bring its first window to the front */
+    KApp *a = apps_find(cmd + 9);
+    GPtrArray *tops = toplevels();
+    for (guint i = 0; a && tops && i < tops->len; i++) {
+      KTop *t = tops->pdata[i];
+      if (t->ready && apps_for_window(t->app_id) == a) { toplevel_activate(t); break; }
+    }
   } else if (g_str_has_prefix(cmd, "volume:")) {
     const char *v = cmd + 7;
     if (!strcmp(v, "up")) audio_step(5);
@@ -400,6 +408,7 @@ static void activate(GtkApplication *app, gpointer d) {
   system_init();
   policy_init();
   classroom_init();
+  focus_init();
   screenreader_init();
   labwc_theme();
   g_autofree char *saved_lang = ini_get("lang");   /* the student's language (Settings), over policyd's */

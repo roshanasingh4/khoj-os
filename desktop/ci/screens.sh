@@ -21,6 +21,7 @@ for s in hi:Devanagari:0915 bn:Bengali:0995 ta:Tamil:0b95 te:Telugu:0c15 gu:Guja
 done
 if FONTCONFIG_FILE=/usr/share/khoj-os/desktop/fonts.conf fc-list | grep -qi dejavu; then echo "DejaVu is visible to the session"; exit 1; fi
 python3 -I "$SRC/desktop/ci/mock-agents.py" > "$OUT/mock-agents.log" 2>&1 &
+export KHOJ_FOCUS_HEARTBEAT=2   # the foreground app reports every 2 s instead of 15 for the focus test
 /usr/lib/khoj-os/desktop/khoj-desktop-session > "$OUT/session.log" 2>&1 &
 session=$!
 for _ in $(seq 60); do [ -S "$XDG_RUNTIME_DIR/khoj-shell.sock" ] && break; sleep 0.5; done
@@ -45,6 +46,26 @@ state() { # python expression on the policy state, e.g. 's["now_allowed"]=False'
 }
 alive() { kill -0 $session 2>/dev/null || { echo "the session died"; tail -50 "$OUT/session.log"; exit 1; }; }
 
+# Foreground app reports: switching the window in front switches which app's minutes khoj-policyd counts.
+focus_seconds() { curl -fsS http://127.0.0.1:8731/mock/focus; }
+focus_test() {
+  cmd activate:books; sleep 3; a=$(focus_seconds); sleep 6; b=$(focus_seconds)
+  cmd activate:ask;   sleep 3; c=$(focus_seconds); sleep 6; d=$(focus_seconds)
+  if python3 -I - "$a" "$b" "$c" "$d" <<'PY'
+import json, sys
+a, b, c, d = (json.loads(x) for x in sys.argv[1:])
+def grew(x, y, app): return y["seconds"].get(app, 0) - x["seconds"].get(app, 0)
+print("focus: reports", d["reports"][-8:])
+print("focus: books %.1f s then %.1f s; tutor %.1f s then %.1f s" % (grew(a, b, "khoj-books"), grew(c, d, "khoj-books"),
+      grew(a, b, "khoj-tutor"), grew(c, d, "khoj-tutor")))
+ok = (grew(a, b, "khoj-books") >= 3 and grew(a, b, "khoj-tutor") < 0.5 and
+      grew(c, d, "khoj-tutor") >= 3 and grew(c, d, "khoj-books") < 0.5 and
+      ["session", "khoj-books"] in b["reports"] and d["front"] == "khoj-tutor")
+sys.exit(0 if ok else 1)
+PY
+  then echo "focus test passed"; else echo "focus test failed"; fails=$((fails + 1)); fi
+}
+
 round() { # light|dark
   t=$1
   cmd "theme:$t"
@@ -56,6 +77,7 @@ round() { # light|dark
     sleep 8
   fi
   shot "desktop-$t" 2
+  [ "$t" = light ] && focus_test
   cmd start;          shot "start-$t";          cmd close
   cmd quick;          shot "quick-settings-$t"; cmd quick:wifi; shot "quick-wifi-$t"; cmd close
   cmd launch:wiki;    shot "toast-$t" 1.5
@@ -82,7 +104,7 @@ cmd start; shot start-hi-light; cmd close
 cmd quick; shot quick-settings-hi-light; cmd close
 cmd lang:en
 alive
-grep -E 'window: |policyd: |portal: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
+grep -E 'window: |policyd: |focus: |portal: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
 ls /usr/share/applications/khoj-desktop-*.desktop
 kill $session 2>/dev/null
 sleep 1

@@ -239,7 +239,9 @@ static void allowed_answer(int status, const char *body, gpointer d) {
     toast("alert", app_name(a), tr("policy_down"));
   } else {
     const char *why = "not_listed";
-    if (reason && (!strcmp(reason, "exam_mode") || !strcmp(reason, "time_over"))) why = reason;
+    if (reason && (!strcmp(reason, "exam_mode") || !strcmp(reason, "time_over") || !strcmp(reason, "app_limit") ||
+                   !strcmp(reason, "app_hours")))
+      why = reason;
     g_autofree char *t = trf("app_not_allowed", app_name(a), NULL);
     toast("lock", t, tr(why));
   }
