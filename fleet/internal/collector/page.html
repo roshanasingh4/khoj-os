@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{.T "hub.title"}}</title>
+<link rel="stylesheet" href="{{.Asset "style.css"}}">
+<link rel="icon" href="{{.Asset "favicon.svg"}}" type="image/svg+xml">
+</head>
+<body>{{$l := .Lang}}
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/"><span class="brand-name">{{.T "hub.title"}}</span><span class="brand-sep" aria-hidden="true">/</span><span class="brand-server">{{.School.Name}}</span></a>
+    <div class="topbar-tools">
+      <div class="langswitch" role="group" aria-label="{{.T "nav.language"}}">
+        <a href="/lang/en" lang="en"{{if eq .Lang "en"}} aria-current="true"{{end}}>English</a>
+        <a href="/lang/hi" lang="hi"{{if eq .Lang "hi"}} aria-current="true"{{end}}>हिन्दी</a>
+      </div>
+    </div>
+  </div>
+</header>
+<main id="main">
+{{if .QR}}
+<div class="pagehead">
+  <div class="wrap">
+    <a class="back" href="/"><span>{{.T "hub.back"}}</span></a>
+    <div class="pagehead-inner">
+      <div>
+        <h1>{{.T "hub.qr.title"}}</h1>
+        <p class="lead">{{.T "hub.qr.lead" (len .QR)}}</p>
+      </div>
+      <nav class="segmented" aria-label="{{.T "period.label"}}">
+        <a href="/qr"{{if eq .QRDays 7}} aria-current="true"{{end}}>{{.T "period.7"}}</a>
+        <a href="/qr?days=31"{{if eq .QRDays 31}} aria-current="true"{{end}}>{{.T "period.30"}}</a>
+      </nav>
+    </div>
+  </div>
+</div>
+<div class="wrap page">
+  <section class="card qrshow" aria-live="polite">
+    <ol class="qrlist" data-every="900">
+      {{range $i, $f := .QR}}<li><img src="/qr/{{inc $i}}.png{{if eq $.QRDays 31}}?days=31{{end}}" alt="{{$.T "hub.qr.alt" (inc $i) (len $.QR)}}" width="560" height="560"><span class="num">{{inc $i}} / {{len $.QR}}</span></li>{{end}}
+    </ol>
+    <p class="actions"><a class="btn" href="/qr.pdf{{if eq .QRDays 31}}?days=31{{end}}">{{.T "hub.qr.print"}}</a></p>
+  </section>
+</div>
+<script src="{{.Asset "qr.js"}}" defer></script>
+{{else}}
+<div class="pagehead">
+  <div class="wrap">
+    <div class="pagehead-inner">
+      <div>
+        <h1>{{.T "hub.title"}}</h1>
+        <p class="lead">{{.T "hub.lead"}}</p>
+      </div>
+    </div>
+    <div class="verdict lv-{{key .Status.Level}}">
+      <p class="verdict-state"><span class="dot dot-{{key .Status.Level}}" aria-hidden="true"></span>{{level $l .Status.Level}}</p>
+      <ul class="verdict-reasons">{{range .Status.Reasons}}<li>{{reason $l .}}</li>{{end}}</ul>
+    </div>
+  </div>
+</div>
+<div class="wrap page">
+  {{if .Notice}}<div class="notice notice-ok" role="status"><span>{{.T .Notice}}</span></div>{{end}}
+  {{if .Error}}<div class="notice notice-error" role="alert"><span>{{.T .Error}}</span></div>{{end}}
+  <section class="card" aria-labelledby="send-h">
+    <div class="card-head">
+      <h2 id="send-h">{{.T "hub.send"}}</h2>
+      <p class="muted">{{.T "hub.send.lead"}}</p>
+    </div>
+    <div class="sendgrid">
+      <form method="post" action="/usb">
+        <h3>{{.T "hub.usb"}}</h3>
+        {{if .Sticks}}
+          {{range $i, $s := .Sticks}}<label class="check"><input type="radio" name="stick" value="{{$s}}"{{if eq $i 0}} checked{{end}}><span class="mono">{{$s}}</span></label>{{end}}
+          <button class="btn btn-primary" type="submit">{{.T "hub.usb.save"}}</button>
+        {{else}}<p class="muted">{{.T "hub.usb.insert"}}</p>{{end}}
+      </form>
+      <div>
+        <h3>{{.T "hub.qr"}}</h3>
+        <p class="muted">{{.T "hub.qr.desc"}}</p>
+        <p class="actions"><a class="btn" href="/qr">{{.T "hub.qr.show"}}</a></p>
+      </div>
+      <div>
+        <h3>{{.T "hub.pdf"}}</h3>
+        <p class="muted">{{.T "hub.pdf.desc"}}</p>
+        <p class="actions"><a class="btn" href="/report.pdf">{{.T "hub.pdf.get"}}</a></p>
+      </div>
+      <form method="post" action="/upload">
+        <h3>{{.T "hub.upload"}}</h3>
+        {{if .Server}}
+          <p class="muted">{{if .Upload.OK}}{{.T "hub.upload.last" (.Upload.At.Format "2006-01-02 15:04")}}{{else if .Upload.Error}}{{.T "hub.upload.offline"}}{{else}}{{.T "hub.upload.never"}}{{end}}</p>
+          <button class="btn" type="submit">{{.T "hub.upload.now"}}</button>
+        {{else}}<p class="muted">{{.T "hub.upload.none"}}</p>{{end}}
+      </form>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="pcs-h">
+    <div class="card-head"><h2 id="pcs-h">{{.T "school.pcs"}}</h2></div>
+    {{if .Rows}}
+    <table class="table pcs">
+      <thead><tr><th scope="col">{{.T "school.col.pc"}}</th><th scope="col">{{.T "school.col.status"}}</th><th scope="col" class="r">{{.T "hub.col.today"}}</th><th scope="col" class="r">{{.T "hub.col.records"}}</th></tr></thead>
+      <tbody>
+      {{range .Rows}}
+        <tr>
+          <td class="c-school"><strong>{{.Seat}}</strong><span class="sub mono">{{fp .ID}}</span></td>
+          <td class="c-status"><span class="state"><span class="dot dot-{{key .Status.Level}}" aria-hidden="true"></span>{{level $l .Status.Level}}</span>{{range .Status.Reasons}}<span class="sub">{{reason $l .}}</span>{{end}}</td>
+          <td class="r num"><span class="lbl">{{$.T "hub.col.today"}}</span>{{$.T "school.minutes" .Today}}</td>
+          <td class="r num"><span class="lbl">{{$.T "hub.col.records"}}</span>{{.Count}}</td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+    {{else}}<p class="muted">{{.T "hub.none"}}</p>{{end}}
+  </section>
+</div>
+{{end}}
+</main>
+<footer class="footer"><div class="wrap footer-inner"><p class="footer-privacy"><span>{{.T "footer.privacy"}}</span></p><p class="footer-version">Khoj fleet <span class="mono">{{.Version}}</span></p></div></footer>
+</body>
+</html>

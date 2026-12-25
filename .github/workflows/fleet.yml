@@ -1,0 +1,134 @@
+name: Fleet lab reports
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'fleet/**'
+      - '.github/workflows/fleet.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Keyed on the commit, so pushes to main never cancel each other's runs.
+  group: fleet-${{ github.sha }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: fleet
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: fleet/go.mod
+          cache-dependency-path: fleet/go.sum
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then echo "::error::not gofmt-ed:"; gofmt -d .; exit 1; fi
+      - name: go mod verify
+        run: go mod verify
+      - name: go vet
+        run: go vet ./...
+      - name: go test -race (signing, chaining, tamper detection, collector, server)
+        run: go test -race -count=1 ./...
+      - name: Build (ci-prebuild.sh)
+        run: ./ci-prebuild.sh
+      - name: Install into a scratch image root
+        run: |
+          root="$RUNNER_TEMP/root"
+          mkdir -p "$root/usr"
+          ROOTDIR="$root" ./install-into-rootfs.sh
+          find "$root" -not -type d | sort
+          test -z "$(find "$root" -mindepth 1 -maxdepth 1 ! -name usr)" || { echo "::error::wrote outside /usr"; exit 1; }
+      - name: systemd-analyze verify
+        run: |
+          root="$RUNNER_TEMP/root"
+          for u in khoj-fleet-agent khoj-fleet-collect; do
+            sed "s#/usr/lib/khoj-os/fleet/#$root/usr/lib/khoj-os/fleet/#" "systemd/$u.service" > "$RUNNER_TEMP/$u.service"
+          done
+          systemd-analyze verify "$RUNNER_TEMP/khoj-fleet-agent.service" "$RUNNER_TEMP/khoj-fleet-collect.service"
+          systemd-analyze security --offline=yes "$RUNNER_TEMP/khoj-fleet-collect.service" | tail -1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: fleet-bin
+          path: fleet/bin/
+          if-no-files-found: error
+
+  e2e:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      TZ: Asia/Kolkata
+      KHOJ_FLEET_PASSWORD: demo-password-for-ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: fleet-bin
+          path: fleet/bin
+      - name: Tools (QR reader, PDF tools, fonts as on Khoj OS)
+        run: |
+          chmod +x bin/*
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq zbar-tools poppler-utils fonts-noto-core fonts-noto-mono
+      - name: End to end (3 computers, a hub, the server)
+        run: ./tests/e2e.sh bin "$RUNNER_TEMP/e2e"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 24
+      - name: Install Playwright
+        id: pw
+        working-directory: ${{ runner.temp }}
+        run: |
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright@1
+          echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-shell
+      - name: Chromium (headless shell)
+        working-directory: ${{ runner.temp }}
+        env:
+          PW_CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
+        run: |
+          if [ "$PW_CACHE_HIT" = true ]; then npx playwright install-deps chromium
+          else npx playwright install --with-deps --only-shell chromium; fi
+      - name: Screenshots
+        env:
+          NODE_PATH: ${{ runner.temp }}/node_modules
+        run: node tests/screens.mjs "$RUNNER_TEMP/e2e" "$RUNNER_TEMP/shots"
+      - name: Reports for review
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots/files"
+          cd "$RUNNER_TEMP/e2e"
+          for f in school.pdf qr-sheets.pdf district.pdf schools.csv verify-pdf.txt server.log hub.log pc1.log pc2.log; do
+            [ -f "$f" ] && cp "$f" "$RUNNER_TEMP/shots/files/"
+          done
+          [ -f school.pdf ] && pdftoppm -r 80 -png school.pdf "$RUNNER_TEMP/shots/files/school-pdf"
+          [ -f district.pdf ] && pdftoppm -r 80 -png -f 1 -l 1 district.pdf "$RUNNER_TEMP/shots/files/district-pdf"
+          [ -f qr-sheets.pdf ] && pdftoppm -r 50 -png -f 1 -l 1 qr-sheets.pdf "$RUNNER_TEMP/shots/files/qr-sheet"
+          true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: fleet-screenshots
+          path: ${{ runner.temp }}/shots/
+          if-no-files-found: error

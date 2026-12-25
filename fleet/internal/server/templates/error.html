@@ -1,0 +1,10 @@
+{{define "content"}}
+<div class="wrap narrow">
+  <section class="empty">
+    {{template "ic-alert"}}
+    <h1>{{.T "error.title"}}</h1>
+    <p>{{.T .Error}}</p>
+    <a class="btn" href="/">{{.T "error.back"}}</a>
+  </section>
+</div>
+{{end}}

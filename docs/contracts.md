@@ -70,6 +70,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `installer/`, `.github/workflows/installer.yml` | The live USB stick and the installer that puts Khoj OS onto a PC's disk (Go) |
 | `release/`, `.github/workflows/release.yml`, `release-tools.yml`, `CHANGELOG.md`, `docs/releasing.md` | Versions, the release workflow (signing, SBOM, provenance), the release guards, licence and source compliance, the About page (`/about/`) |
 | `branding/`, `.github/workflows/branding.yml` | The Khoj OS logo and app icon, boot splash (Plymouth), GRUB theme, sound theme, wallpaper pack and pointer settings (`branding/README.md`) |
+| `fleet/`, `.github/workflows/fleet.yml` | Lab health and use reports: the agent on each PC, the collector on the hub, the optional district or NGO server (Go) |
 | `store/`, `.github/workflows/store.yml` | Khoj Apps, the curated app store: a filtered Flathub subset and Made by Khoj (Khoj's own apps) as Flatpaks, installs behind the policy and the guardian, USB and hub sideloading (`khoj-store`, Go) |
 | `impact/`, `.github/workflows/impact.yml` | Learning reports without tracking children: the impact day record, the hub aggregator (k-anonymity, differential privacy, signed term reports), the read-only report page, the method (`impact/METHOD.md`) |
 | `exam/`, `.github/workflows/exam.yml` | School lab exam mode: the exam server and console (teacher PC or hub), the exam agent and exam page on lab PCs (Go) |
@@ -104,6 +105,9 @@ only in GitHub Actions.
 | Life skills and My Documents (`khoj-lifeskills.service`) | `http://127.0.0.1:8739/` | `apps/life-skills/` |
 | Typing and office skills (`khoj-skills.service`) | `http://127.0.0.1:8741/` | `apps/skills-typing/` |
 | Learning reports, read-only page and API (`khoj-impact.service`, hub or school server, once the school opts in) | `http://127.0.0.1:8752/` | `impact/` |
+| Lab report agent (`khoj-fleet-agent.service`) | `http://127.0.0.1:8761/` | `fleet/` |
+| Lab report collector, lab API and announcement (`khoj-fleet-collect.service`, LAN, TCP and UDP) | `:8762` | `fleet/` |
+| Lab report collector, teacher's page | `http://127.0.0.1:8763/` | `fleet/` |
 | Family profiles: API, profile picker, Parent corner (`khoj-profiles.service`) | `http://127.0.0.1:8740/` | `profiles/` |
 | Classroom agent, the kiosk's API (`khoj-classroom-agent.service`; khoj-web proxies `/api/classroom/`) | `http://127.0.0.1:8742/` | `classroom/` |
 | Classroom agent, signed commands from the class's teacher server (LAN) | `:8743` | `classroom/` |
@@ -121,7 +125,8 @@ only in GitHub Actions.
 The exceptions to loopback-only are hub mode's proxy (`khoj-hub.service`), which listens on the classroom network's
 own address (`10.42.0.1:80`) while the hub is on (see "Classroom hub mode" below), and the classroom tools' two LAN
 ports, 8743 and 8744 (see "Classroom tools" below). Both only accept what they are built for: signed commands, or
-phone requests signed with a key from a one-time QR code. The exam server's LAN port 8761 is a third exception (see
+phone requests signed with a key from a one-time QR code. The lab report collector's port 8762 (see "Lab reports"
+below) takes signed records only from private addresses, and refuses hub mode's phone network. The exam server's LAN port 8761 is a third exception (see
 "School lab exam mode"); it answers private addresses only.
 
 `khoj-web` URL layout:
@@ -2144,12 +2149,104 @@ teacher's PC or the classroom hub. Every lab PC runs the exam agent (`khoj-exam-
 - **Privacy:** answers and the event log (focus loss, idle, disconnects, paste refused) go only to the school's own exam
   server on the LAN. There is no camera, microphone, screen capture or keystroke logging.
 
+## Lab reports (`fleet/`)
+
+Each lab computer counts its day and signs one record a day. The school's collector gathers the records over the lab
+network and passes them to an optional district or NGO server. They can also leave the school on a USB stick, as QR
+codes or in a PDF. `fleet/README.md` has the details. It also says what verification proves and what it cannot.
+
+| Unit | What it does |
+|---|---|
+| `khoj-fleet-agent.service` | On every computer (enabled in `/usr`). Runs as root, sandboxed, for SMART and for input timing. State is in `/var/lib/khoj-fleet` (`StateDirectory`). Local API on `127.0.0.1:8761`. |
+| `khoj-fleet-collect.service` | Started with hub mode (a `khoj-hub.service.wants` link in `/usr`), or enabled on one teacher's computer. Runs as a dynamic user. State is in `/var/lib/khoj-fleet-collect`. Lab API on `:8762`. Teacher's page on `127.0.0.1:8763`. |
+
+Settings: `/usr/lib/khoj-os/fleet/fleet.conf`, then `/etc/khoj/fleet.conf`. Keys: `SCHOOL`, `SCHOOL_NAME`, `DISTRICT`,
+`BLOCK`, `SEAT`, `COLLECTOR`, `DISCOVER`, `SERVER`, `TOKEN_FILE` (default `/etc/khoj/fleet-token`) and `TZ`.
+
+**Day record** (one line of `records.jsonl`): `{ "body": <compact JSON object>, "sig": "<base64 ed25519>" }`.
+
+- The signature covers `khoj-fleet/record/v1\n` followed by the body bytes, exactly as they appear.
+- The body holds: `schema`, `type` (`day`; or `status` for today so far, signed under `khoj-fleet/status/v1` and not
+  chained), `device_id`, `pubkey`, `seq`, `prev`, `date`, `tz`, `made_at`, `school`, `seat` and `agent`.
+- `device_id` is the hex of the first 8 bytes of SHA-256(pubkey).
+- `seq` counts 1, 2, 3 and so on. `prev` is the hex SHA-256 of the previous body (empty for seq 1).
+- The `usage` part holds `on_minutes`, `active_minutes`, `sessions` and `apps`, a map of the kinds books, tutor,
+  reference, coding, learning, office, creative, web and other to minutes.
+- The `health` part holds disks, free space, OS and deployment, failed units, power, boots, unclean shutdowns and
+  hardware.
+- Unknown fields are refused.
+
+**Bundle** (`.khojfleet`): gzip of `{ "body": <base64 JSON>, "pubkey", "sig" }`.
+
+- The body is `{ "schema": 1, "kind", "made_at", "school": { "code", "name", "district", "block" }, "collector",
+  "records": [ { "r": <day record>, "received_at" } ], "status": [ <status record> ], "rejected": [ { "line",
+  "reason", "received_at" } ] }`.
+- A school's bundle (`kind` `khoj-fleet-bundle`) is signed by the collector's key under `khoj-fleet/bundle/v1\n`.
+- A server export (`khoj-fleet-export`) is unsigned. Its records are still signed.
+- QR codes carry `KF1/<first 4 bytes of SHA-256 of the bundle, hex>/<i>/<n>/<base32 without padding>`.
+- The PDF attaches the bundle as an embedded file.
+
+**Collector lab API** (`:8762`, private, link-local and loopback addresses only, never `10.42.0.0/24`; 120 requests
+a minute per address; 2 MiB per request):
+
+- `GET /v1/head?device=<id>` returns `{ "seq", "hash" }`.
+- `POST /v1/records` takes day records, one per line. It returns `{ "accepted", "seq", "rejected": [ { "seq",
+  "reason" } ] }`.
+- `POST /v1/status` takes one status record and returns 204.
+- Every 30 s the collector sends a UDP broadcast to port 8762: `KHOJ-FLEET-COLLECTOR 1 <port>`.
+
+**Agent local API** (`127.0.0.1:8761`). `Host` must be `127.0.0.1` or `localhost`, else 421.
+
+- `POST /v1/foreground` with `{ "app": "<app id>" }`. It needs `Content-Type: application/json` and, from a
+  browser, `Origin: http://127.0.0.1:8730`. It returns 204.
+- `GET /v1/today` returns `{ "date", "on_minutes", "active_minutes", "sessions", "apps" }`.
+- `GET /v1/id` returns `{ "device_id", "fingerprint", "seat", "school", "records", "last_date" }`.
+
+**District or NGO server** (`khoj-fleet-server`, off the device, default `:8790`):
+
+- `POST /api/v1/bundles` takes a bundle as the body, with `Authorization: Bearer <school token>`. It returns
+  `{ "new", "known", "problems" }`.
+  - 401: the token is wrong.
+  - 403 `wrong_school`: the bundle is another school's.
+  - 400 `bad_bundle`: the bundle does not verify.
+- **For `school/`** (`-api-token-file`; every call needs `Authorization: Bearer <that token>`; `school` is the
+  school code, such as the UDISE+ code):
+  - `GET /api/fleet/v1/devices?school=` returns `{ "devices": [ { "device_id", "seat", "os_version", "deployment",
+    "staged", "last_seen", "health", "issues" } ] }`. `health` is `ok`, `attention` or `failing`. `issues` holds
+    the status reason codes, such as `disk_failing` or `late`.
+  - `GET /api/fleet/v1/reports/verified.pdf?school=&from=&to=` returns the school's PDF report, with the signed
+    records attached. `from` and `to` are dates; the default is the last 30 days.
+  - `GET /api/fleet/v1/reports/verified.json?school=&from=&to=` returns the same report as JSON.
+  - `device_id` here is fleet's own key id, not policyd's device id. `school/` matches computers by `seat` until the
+    two are linked.
+
+**Asked of other components:**
+
+- **web/:** the shell posts the app in front to `POST http://127.0.0.1:8761/v1/foreground` when it changes, at most
+  once a minute. App ids only, never titles or URLs. Until it does, apps are counted from the running Flatpak
+  scopes.
+- **web/:** the guardian or teacher screen links to `http://127.0.0.1:8763/` on the computer that collects.
+  khoj-policyd's browser policy treats `http://127.0.0.1:8761` and `http://127.0.0.1:8763` as Khoj's own pages.
+- **hub/:** hub mode's nftables table lets the lab network reach port 8762 (TCP and UDP). The phone network is
+  refused by the collector itself.
+- **Image:** add `smartmontools` and `nut-client` (for `upsc`). Without them, SMART and UPS readings are left out.
+
+**Answers to `impact/`** (see "Impact reports"): the key file format is fleet's (`internal/keys`: one line,
+`khoj-fleet-ed25519-seed-v1 ` and the base64 seed, mode 0600). The collector runs as a dynamic user, so its key is
+at `/var/lib/khoj-fleet-collect/collector.key`, not `/var/lib/khoj-fleet/`; point `LoadCredential=` there. The agent's
+key is `/var/lib/khoj-fleet/device.key`. Not done yet: impact day records (a second chain under
+`khoj-impact/day/v1`, with `books` from khoj-web) and the collector's impact inbox. Until fleet adds them here, the
+agent signs only fleet records.
+
 ## Privacy rules (all components)
 
 - There is no Khoj cloud and no telemetry. Nothing leaves the device except to the dashboard the family or school links,
   and that is limited to the endpoints above.
 - No browsing history, screenshots, keystrokes or questions are sent anywhere. Per-app usage is whole minutes per app id
   per day, nothing more: no addresses, window titles or screenshots.
+- Lab reports (`fleet/`) carry only per-computer totals and health, never who used a computer or what they opened. They
+  go to the school's own collector on the lab network. They go further only to the server the school sets in
+  `SERVER`, or on a USB stick, QR codes or PDF that a teacher makes.
 - Logs stay on the device. A guardian can erase them.
 - Learning apps keep item-level answers on the device. Only daily totals (minutes, skills learnt) may be reported.
 - Public repo: never commit personal names, emails, local paths, keys or unpublished project details.

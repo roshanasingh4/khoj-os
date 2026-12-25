@@ -1,0 +1,46 @@
+{{define "content"}}{{$d := .Data}}
+<div class="pagehead">
+  <div class="wrap pagehead-inner">
+    <div>
+      <h1>{{.T "import.title"}}</h1>
+      <p class="lead">{{.T "import.lead"}}</p>
+    </div>
+  </div>
+</div>
+<div class="wrap page narrowish">
+  {{if $d.Err}}
+  <div class="notice notice-error" role="alert">{{template "ic-alert"}}<div><strong>{{.T "import.failed"}}</strong><span class="sub">{{$d.Err}}</span></div></div>
+  {{end}}
+  <section class="card" aria-labelledby="file-h">
+    <form method="post" action="/import" enctype="multipart/form-data">
+      <input type="hidden" name="csrf" value="{{.Session.CSRF}}">
+      <h2 id="file-h">{{.T "import.file"}}</h2>
+      <div class="field">
+        <label class="sr-only" for="file">{{.T "import.file"}}</label>
+        <input id="file" name="file" type="file" accept=".khojfleet,.pdf,application/pdf,application/gzip" required aria-describedby="file-hint">
+        <p class="hint" id="file-hint">{{.T "import.file.hint"}}</p>
+      </div>
+      <button class="btn btn-primary" type="submit">{{.T "import.submit"}}</button>
+    </form>
+  </section>
+  <p class="or" aria-hidden="true"><span>{{.T "import.or"}}</span></p>
+  <section class="card" aria-labelledby="qr-h">
+    <form method="post" action="/import" enctype="multipart/form-data" id="qrform">
+      <input type="hidden" name="csrf" value="{{.Session.CSRF}}">
+      <h2 id="qr-h">{{.T "import.qr"}}</h2>
+      <p class="hint">{{.T "import.qr.hint"}}</p>
+      <div class="scanner" hidden>
+        <video id="cam" playsinline muted></video>
+        <p class="scan-count num" id="scan-count" role="status" aria-live="polite" data-template="{{.T "import.scan.got" "{n}" "{total}"}}"></p>
+      </div>
+      <p class="scan-tools"><button class="btn js-only" type="button" id="scan" data-stop="{{.T "import.scan.stop"}}">{{.T "import.scan"}}</button></p>
+      <div class="field">
+        <label for="frames">{{.T "import.paste"}}</label>
+        <textarea id="frames" name="frames" rows="6" spellcheck="false" autocapitalize="characters" autocomplete="off" placeholder="KF1/..."></textarea>
+      </div>
+      <button class="btn btn-primary" type="submit">{{.T "import.submit"}}</button>
+    </form>
+  </section>
+</div>
+{{end}}
+{{define "scripts"}}<script src="{{asset "scan.js"}}" defer></script>{{end}}

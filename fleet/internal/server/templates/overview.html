@@ -1,0 +1,102 @@
+{{define "content"}}{{$l := .Lang}}{{$d := .Data}}{{$q := .Query}}{{$today := .Today}}
+<div class="pagehead">
+  <div class="wrap pagehead-inner">
+    <div>
+      <h1>{{.T "overview.title"}}</h1>
+      <p class="lead">{{.T "overview.lead"}}</p>
+    </div>
+    {{template "period" .}}
+  </div>
+</div>
+<div class="wrap page">
+{{if not $d.Schools}}
+  <section class="empty">
+    {{template "ic-school"}}
+    <h2>{{.T "overview.empty"}}</h2>
+    <p>{{.T "overview.empty.lead"}}</p>
+    <a class="btn btn-primary" href="/import">{{.T "nav.import"}}</a>
+  </section>
+{{else}}
+  <section class="card summary" aria-labelledby="dist-h">
+    <h2 id="dist-h" class="sr-only">{{.T "overview.dist"}}</h2>
+    <div class="distbar" aria-hidden="true">
+      {{range $i, $lv := levels}}{{with index $d.Counts $i}}<span class="seg seg-{{statusKey $lv}}" style="flex-grow: {{.}}"></span>{{end}}{{end}}
+    </div>
+    <ul class="distlegend">
+      {{range $i, $lv := levels}}
+      <li><a href="{{query $q "status" (statusKey $lv)}}"{{if eq $d.Filter (statusKey $lv)}} aria-current="true"{{end}}>{{template "dot" $lv}}<span class="num">{{index $d.Counts $i}}</span> <span>{{level $l $lv}}</span></a></li>
+      {{end}}
+    </ul>
+    <dl class="facts">
+      <div><dt>{{.T "overview.col.pcs"}}</dt><dd class="num">{{$d.Working}} <span class="of">/ {{$d.PCs}}</span></dd></div>
+      <div><dt>{{.T "overview.hours"}}</dt><dd class="num">{{hours $d.Minutes}}</dd></div>
+      <div><dt>{{.T "overview.verified"}}</dt><dd class="num">{{num $d.Verified}}</dd></div>
+    </dl>
+  </section>
+
+  <section class="card" aria-labelledby="list-h">
+    <div class="card-tools">
+      <h2 id="list-h" class="sr-only">{{.T "overview.title"}}</h2>
+      <form class="search" method="get" action="/" role="search">
+        {{if $d.Filter}}<input type="hidden" name="status" value="{{$d.Filter}}">{{end}}
+        {{if ne $d.Period 30}}<input type="hidden" name="days" value="{{$d.Period}}">{{end}}
+        <label class="sr-only" for="q">{{.T "overview.search"}}</label>
+        {{template "ic-search"}}
+        <input id="q" name="q" type="search" value="{{$d.Q}}" placeholder="{{.T "overview.search"}}" autocomplete="off" spellcheck="false">
+        <button class="btn btn-small" type="submit">{{.T "overview.search.btn"}}</button>
+      </form>
+      <div class="chips" role="group" aria-label="{{.T "overview.filter"}}">
+        <a href="{{query $q "status" ""}}"{{if not $d.Filter}} aria-current="true"{{end}}>{{.T "overview.all"}}</a>
+        {{range levels}}<a href="{{query $q "status" (statusKey .)}}"{{if eq $d.Filter (statusKey .)}} aria-current="true"{{end}}>{{level $l .}}</a>{{end}}
+      </div>
+      <details class="menu">
+        <summary class="btn btn-small">{{template "ic-download"}}<span>{{.T "overview.export"}}</span></summary>
+        <ul>
+          <li><a href="/export/schools.csv?days={{$d.Period}}">{{.T "overview.csv.schools"}}</a></li>
+          <li><a href="/export/days.csv?days={{$d.Period}}">{{.T "overview.csv.days"}}</a></li>
+          <li><a href="/export/report.pdf?days={{$d.Period}}">{{.T "overview.pdf"}}</a></li>
+        </ul>
+      </details>
+    </div>
+    {{if not $d.Rows}}
+    <div class="empty empty-inline">
+      <h3>{{.T "overview.nomatch"}}</h3>
+      <a href="/">{{.T "overview.clear"}}</a>
+    </div>
+    {{else}}
+    <table class="table schools">
+      <thead>
+        <tr>
+          <th scope="col">{{.T "overview.col.school"}}</th>
+          <th scope="col">{{.T "overview.col.status"}}</th>
+          <th scope="col" class="r">{{.T "overview.col.pcs"}}</th>
+          <th scope="col" class="col-register">{{.T "overview.col.register"}}</th>
+          <th scope="col" class="r">{{.T "overview.col.hours"}}</th>
+          <th scope="col" class="r">{{.T "overview.col.last"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+      {{range $d.Rows}}
+        <tr class="rowlink lv-{{statusKey .Status.Level}}">
+          <td class="c-school">
+            <a href="/schools/{{.Row.Code}}{{if ne $d.Period 30}}?days={{$d.Period}}{{end}}">{{.Row.Name}}</a>
+            <span class="sub">{{.Row.Code}}{{with .Row.Block}}, {{.}}{{end}}</span>
+          </td>
+          <td class="c-status">
+            <span class="state">{{template "dot" .Status.Level}}{{level $l .Status.Level}}</span>
+            {{with index .Status.Reasons 0}}<span class="sub">{{reason $l .}}</span>{{end}}
+          </td>
+          <td class="r num c-pcs"><span class="lbl">{{$.T "overview.col.pcs"}}</span>{{.Status.Working}}<span class="of"> / {{.Status.Total}}</span></td>
+          <td class="c-register">{{register $l .Register}}</td>
+          <td class="r num c-hours"><span class="lbl">{{$.T "overview.col.hours"}}</span>{{hours .Minutes}}</td>
+          <td class="r c-last"><span class="lbl">{{$.T "overview.col.last"}}</span>{{ago $l $today .LastSeen}}</td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+    <p class="legend">{{template "legend" .}}</p>
+    {{end}}
+  </section>
+{{end}}
+</div>
+{{end}}

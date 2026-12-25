@@ -1,0 +1,20 @@
+{{define "content"}}
+<div class="wrap narrow">
+  <section class="card login">
+    <h1>{{.T "login.title"}}</h1>
+    <p class="muted">{{.T "login.lead"}}</p>
+    {{if .Error}}<div class="notice notice-error" role="alert">{{template "ic-alert"}}<span>{{.T .Error}}</span></div>{{end}}
+    <form method="post">
+      <div class="field">
+        <label for="name">{{.T "login.name"}}</label>
+        <input id="name" name="name" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="64">
+      </div>
+      <div class="field">
+        <label for="password">{{.T "login.password"}}</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256">
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">{{.T "login.submit"}}</button>
+    </form>
+  </section>
+</div>
+{{end}}

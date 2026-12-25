@@ -1,0 +1,90 @@
+{{define "layout"}}<!doctype html>
+<html lang="{{.Lang}}"{{if .Theme}} data-theme="{{.Theme}}"{{end}}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="{{if .Theme}}{{.Theme}}{{else}}light dark{{end}}">
+{{if eq .Theme "dark"}}<meta name="theme-color" content="#0E1118">{{else if eq .Theme "light"}}<meta name="theme-color" content="#FFFFFF">{{else}}<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1118" media="(prefers-color-scheme: dark)">{{end}}
+<meta name="robots" content="noindex, nofollow">
+<title>{{.T .Title}} · {{.T "app.name"}}</title>
+<link rel="stylesheet" href="{{asset "style.css"}}">
+<link rel="icon" href="{{asset "favicon.svg"}}" type="image/svg+xml">
+{{block "head" .}}{{end}}
+</head>
+<body>
+<a class="skip" href="#main">{{.T "nav.skip"}}</a>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="/">
+      {{template "mark"}}
+      <span class="brand-name">Khoj</span>
+      <span class="brand-sep" aria-hidden="true">/</span>
+      <span class="brand-server">{{.ServerName}}</span>
+    </a>
+    <div class="topbar-tools">
+      <div class="langswitch" role="group" aria-label="{{.T "nav.language"}}">
+        <a href="/lang/en?next={{.Path}}" lang="en" hreflang="en"{{if eq .Lang "en"}} aria-current="true"{{end}}>English</a>
+        <a href="/lang/hi?next={{.Path}}" lang="hi" hreflang="hi"{{if eq .Lang "hi"}} aria-current="true"{{end}}>हिन्दी</a>
+      </div>
+      {{if .Session}}
+      <form method="post" action="/logout" class="inline">
+        <input type="hidden" name="csrf" value="{{.Session.CSRF}}">
+        <button type="submit" class="btn btn-ghost btn-small">{{.T "nav.signout"}}</button>
+      </form>
+      {{end}}
+    </div>
+  </div>
+  {{if .Session}}
+  <nav class="wrap tabs" aria-label="{{.T "app.name"}}">
+    <ul>
+      <li><a href="/"{{if eq .Nav "schools"}} aria-current="page"{{end}}>{{.T "nav.schools"}}</a></li>
+      <li><a href="/import"{{if eq .Nav "import"}} aria-current="page"{{end}}>{{.T "nav.import"}}</a></li>
+      <li><a href="/verification"{{if eq .Nav "verification"}} aria-current="page"{{end}}>{{.T "nav.verification"}}</a></li>
+    </ul>
+  </nav>
+  {{end}}
+</header>
+<main id="main" tabindex="-1">
+{{block "content" .}}{{end}}
+</main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <p class="footer-privacy">{{template "ic-shield"}}<span>{{.T "footer.privacy"}}</span></p>
+    <div class="footer-row">
+      <div class="themeswitch" role="group" aria-label="{{.T "theme.label"}}">
+        <a href="/theme/system?next={{.Path}}" title="{{.T "theme.system"}}"{{if not .Theme}} aria-current="true"{{end}}>{{template "ic-monitor"}}<span class="sr-only">{{.T "theme.system"}}</span></a>
+        <a href="/theme/light?next={{.Path}}" title="{{.T "theme.light"}}"{{if eq .Theme "light"}} aria-current="true"{{end}}>{{template "ic-sun"}}<span class="sr-only">{{.T "theme.light"}}</span></a>
+        <a href="/theme/dark?next={{.Path}}" title="{{.T "theme.dark"}}"{{if eq .Theme "dark"}} aria-current="true"{{end}}>{{template "ic-moon"}}<span class="sr-only">{{.T "theme.dark"}}</span></a>
+      </div>
+      <p class="footer-version">Khoj fleet <span class="mono">{{.Version}}</span></p>
+    </div>
+  </div>
+</footer>
+{{block "scripts" .}}{{end}}
+</body>
+</html>{{end}}
+{{define "mark"}}<svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><g transform="rotate(35 16 16)"><path class="mark-n" d="M16 2.5l5.2 13.5H10.8z"/><path class="mark-s" d="M16 29.5l5.2-13.5H10.8z"/></g><circle class="mark-c" cx="16" cy="16" r="2.4"/></svg>{{end}}
+{{define "ic-check"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{end}}
+{{define "ic-alert"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5"/><circle class="fill" cx="12" cy="16.2" r="1.1"/></svg>{{end}}
+{{define "ic-shield"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 8.2-7.5 9.5-4.4-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/></svg>{{end}}
+{{define "ic-monitor"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/></svg>{{end}}
+{{define "ic-sun"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>{{end}}
+{{define "ic-moon"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg>{{end}}
+{{define "ic-right"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 6l6 6-6 6"/></svg>{{end}}
+{{define "ic-left"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 6l-6 6 6 6"/></svg>{{end}}
+{{define "ic-download"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>{{end}}
+{{define "ic-key"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16.5 6.5l2.5 2.5M14 9l2 2"/></svg>{{end}}
+{{define "ic-search"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>{{end}}
+{{define "ic-school"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10l9-5 9 5-9 5z"/><path d="M7 12.5v4c1.4 1.3 3.1 2 5 2s3.6-.7 5-2v-4"/></svg>{{end}}
+{{define "dot"}}<span class="dot dot-{{statusKey .}}" aria-hidden="true"></span>{{end}}
+{{define "period"}}{{$q := .Query}}{{$p := or ($q.Get "days") "30"}}
+<nav class="segmented" aria-label="{{.T "period.label"}}">
+  <a href="{{query $q "days" "7"}}"{{if eq $p "7"}} aria-current="true"{{end}}>{{.T "period.7"}}</a>
+  <a href="{{query $q "days" ""}}"{{if and (ne $p "7") (ne $p "90")}} aria-current="true"{{end}}>{{.T "period.30"}}</a>
+  <a href="{{query $q "days" "90"}}"{{if eq $p "90"}} aria-current="true"{{end}}>{{.T "period.90"}}</a>
+</nav>
+{{end}}
+{{define "legend"}}<span class="legend-scale"><span class="cell cell-use s1"></span><span class="cell cell-use s2"></span><span class="cell cell-use s3"></span><span class="cell cell-use s4"></span></span> {{$.T "register.legend"}}
+<span class="legend-item"><span class="cell cell-none"></span> {{$.T "register.none"}}</span>
+<span class="legend-item"><span class="cell cell-bad"></span> {{$.T "register.invalid"}}</span>{{end}}

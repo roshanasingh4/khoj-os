@@ -1,0 +1,158 @@
+{{define "content"}}{{$l := .Lang}}{{$d := .Data}}{{$today := .Today}}{{$code := $d.Row.Code}}
+<div class="pagehead">
+  <div class="wrap">
+    <a class="back" href="/">{{template "ic-left"}}<span>{{.T "school.back"}}</span></a>
+    <div class="pagehead-inner">
+      <div>
+        <h1>{{$d.Row.Name}}</h1>
+        <p class="meta"><span>{{.T "school.code"}} <span class="mono">{{$code}}</span></span>{{with $d.Row.Block}}<span>{{$.T "school.block"}} {{.}}</span>{{end}}{{with $d.Row.District}}<span>{{$.T "school.district"}} {{.}}</span>{{end}}</p>
+      </div>
+      <div class="head-tools">
+        {{template "period" .}}
+        <details class="menu menu-right">
+          <summary class="btn btn-small">{{template "ic-download"}}<span>{{.T "school.downloads"}}</span></summary>
+          <ul>
+            <li><a href="/schools/{{$code}}/report.pdf?days={{$d.Period}}">{{.T "school.pdf"}}</a></li>
+            <li><a href="/schools/{{$code}}/days.csv?days={{$d.Period}}">{{.T "school.csv"}}</a></li>
+            <li><a href="/schools/{{$code}}/records.khojfleet">{{.T "school.bundle"}}</a></li>
+          </ul>
+        </details>
+      </div>
+    </div>
+    <div class="verdict lv-{{statusKey $d.Status.Level}}">
+      <p class="verdict-state">{{template "dot" $d.Status.Level}}{{level $l $d.Status.Level}}</p>
+      <ul class="verdict-reasons">{{range $d.Status.Reasons}}<li>{{reason $l .}}</li>{{end}}</ul>
+    </div>
+  </div>
+</div>
+<div class="wrap page">
+  <section class="card" aria-labelledby="reg-h">
+    <div class="card-head">
+      <h2 id="reg-h">{{.T "school.register"}}</h2>
+      <p class="muted">{{.T "school.register.lead"}}</p>
+    </div>
+    <div class="regtable" role="table" aria-labelledby="reg-h">
+      <div class="regrow regrow-head" role="row">
+        <span class="regname" role="columnheader">{{.T "school.col.pc"}}</span>
+        <span class="regdates" role="columnheader">{{with $d.Dates}}<span>{{day $l (index . 0)}}</span><span>{{day $l (index . (add (len .) -1))}}</span>{{end}}</span>
+      </div>
+      {{range $d.PCs}}
+      <div class="regrow" role="row">
+        <a class="regname" role="rowheader" href="/schools/{{$code}}/pcs/{{.Device.ID}}{{if ne $d.Period 30}}?days={{$d.Period}}{{end}}">{{template "dot" .Status.Level}}<span>{{.Device.Seat}}</span></a>
+        <span role="cell">{{register $l .Register}}</span>
+      </div>
+      {{end}}
+    </div>
+    <p class="legend">{{template "legend" .}}</p>
+  </section>
+
+  <div class="grid2">
+    <section class="card" aria-labelledby="trend-h">
+      <div class="card-head">
+        <h2 id="trend-h">{{.T "school.trend"}}</h2>
+        <p class="muted">{{.T "school.trend.lead"}}</p>
+      </div>
+      <figure class="trend">
+        <div class="trend-axis" aria-hidden="true"><span>{{trendTop $d.Trend}} h</span><span>0</span></div>
+        <div class="trend-plot">{{trend $l $d.Trend}}</div>
+        {{with $d.Trend}}<figcaption class="trend-dates" aria-hidden="true"><span>{{day $l (index . 0).Date}}</span><span>{{day $l (index . (add (len .) -1)).Date}}</span></figcaption>{{end}}
+      </figure>
+      <table class="sr-only">
+        <caption>{{.T "school.trend"}}</caption>
+        <tbody>{{range $d.Trend}}<tr><th scope="row">{{day $l .Date}}</th><td>{{$.T "school.minutes" .Minutes}}</td></tr>{{end}}</tbody>
+      </table>
+    </section>
+    <section class="card" aria-labelledby="apps-h">
+      <div class="card-head">
+        <h2 id="apps-h">{{.T "school.apps"}}</h2>
+        <p class="muted">{{.T "school.apps.lead"}}</p>
+      </div>
+      {{if $d.Apps}}
+      <ul class="bars">
+        {{range $d.Apps}}
+        <li>
+          <span class="bars-name">{{cat $l .Cat}}</span>
+          <span class="bars-track" aria-hidden="true"><span class="bars-fill" style="width: {{.Width}}%"></span></span>
+          <span class="bars-val num">{{$.T "school.hours" (hours .Minutes)}}<span class="of"> {{.Pct}}%</span></span>
+        </li>
+        {{end}}
+      </ul>
+      {{else}}<p class="muted">{{.T "school.apps.none"}}</p>{{end}}
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="pcs-h">
+    <div class="card-head"><h2 id="pcs-h">{{.T "school.pcs"}}</h2></div>
+    <table class="table pcs">
+      <thead>
+        <tr>
+          <th scope="col">{{.T "school.col.pc"}}</th>
+          <th scope="col">{{.T "school.col.status"}}</th>
+          <th scope="col" class="r">{{.T "school.col.use"}}</th>
+          <th scope="col" class="r">{{.T "school.col.days"}}</th>
+          <th scope="col">{{.T "school.col.health"}}</th>
+          <th scope="col" class="r">{{.T "school.col.last"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+      {{range $d.PCs}}{{$h := .Status.Health}}
+        <tr class="rowlink">
+          <td class="c-school">
+            <a href="/schools/{{$code}}/pcs/{{.Device.ID}}">{{.Device.Seat}}</a>
+            <span class="sub mono">{{fp .Device.ID}}</span>
+          </td>
+          <td class="c-status">
+            <span class="state">{{template "dot" .Status.Level}}{{level $l .Status.Level}}</span>
+            {{range .Status.Reasons}}<span class="sub">{{reason $l .}}</span>{{end}}
+          </td>
+          <td class="r num"><span class="lbl">{{$.T "school.col.use"}}</span>{{$.T "school.minutes" .AvgUse}}</td>
+          <td class="r num"><span class="lbl">{{$.T "school.col.days"}}</span>{{.DaysOn}}</td>
+          <td class="c-health">
+            {{range $h.Disks}}<span class="sub">{{$.T (printf "pc.smart.%s" .Smart)}}</span>{{end}}
+            {{range $h.Filesystems}}<span class="sub">{{$.T "school.free" (pctfree .)}}</span>{{end}}
+          </td>
+          <td class="r"><span class="lbl">{{$.T "school.col.last"}}</span>{{ago $l $today .Status.LastSeen}}</td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card verify-card{{if or $d.Invalid $d.Missing}} verify-bad{{end}}" aria-labelledby="ver-h">
+    <div class="card-head"><h2 id="ver-h">{{.T "school.verify"}}</h2></div>
+    <p class="verify-line">{{if or $d.Invalid $d.Missing}}{{template "ic-alert"}}<span>{{.T "school.verify.bad" $d.Verified}}</span>{{else}}{{template "ic-check"}}<span>{{.T "school.verify.ok" $d.Verified}}</span>{{end}}</p>
+    <p><a href="/verification">{{.T "school.verify.how"}}</a></p>
+    {{if $d.Problems}}
+    <h3>{{.T "school.problems"}}</h3>
+    <table class="table compact">
+      <tbody>
+      {{range $d.Problems}}
+        <tr>
+          <td>{{seat $d.Seats .DeviceID}}</td>
+          <td>{{if .Date}}{{day $l .Date}}{{end}}{{if .Seq}} <span class="sub mono">#{{.Seq}}</span>{{end}}</td>
+          <td>{{problem $l .Kind}}<span class="sub">{{.Detail}}</span></td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+    {{end}}
+    <h3>{{.T "school.imports"}}</h3>
+    {{if $d.Imports}}
+    <table class="table compact">
+      <thead><tr><th scope="col">{{.T "school.col.when"}}</th><th scope="col">{{.T "school.col.how"}}</th><th scope="col" class="r">{{.T "school.col.new"}}</th><th scope="col" class="r">{{.T "school.col.known"}}</th><th scope="col" class="r">{{.T "school.col.issues"}}</th></tr></thead>
+      <tbody>
+      {{range $d.Imports}}
+        <tr>
+          <td class="num">{{.At.Format "2006-01-02 15:04"}}</td>
+          <td>{{source $l .Source}}<span class="sub mono">{{short .SHA256}}</span></td>
+          <td class="r num">{{.New}}</td>
+          <td class="r num">{{.Known}}</td>
+          <td class="r num">{{.Problems}}</td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+    {{else}}<p class="muted">{{.T "school.noimports"}}</p>{{end}}
+  </section>
+</div>
+{{end}}

@@ -1,0 +1,74 @@
+{{define "content"}}{{$l := .Lang}}{{$d := .Data}}{{$pc := $d.PC}}{{$h := $pc.Status.Health}}{{$today := .Today}}
+<div class="pagehead">
+  <div class="wrap">
+    <a class="back" href="/schools/{{$d.School.Row.Code}}">{{template "ic-left"}}<span>{{.T "pc.back" $d.School.Row.Name}}</span></a>
+    <div class="pagehead-inner">
+      <div>
+        <h1>{{$pc.Device.Seat}}</h1>
+        <p class="meta"><span>{{.T "school.col.last"}}: {{ago $l $today $pc.Status.LastSeen}}</span><span>{{.T "pc.firstseen"}}: {{$pc.Device.FirstSeen.Format "2006-01-02"}}</span></p>
+      </div>
+    </div>
+    <div class="verdict lv-{{statusKey $pc.Status.Level}}">
+      <p class="verdict-state">{{template "dot" $pc.Status.Level}}{{level $l $pc.Status.Level}}</p>
+      <ul class="verdict-reasons">{{range $pc.Status.Reasons}}<li>{{reason $l .}}</li>{{end}}</ul>
+    </div>
+  </div>
+</div>
+<div class="wrap page">
+  <section class="card keycard" aria-labelledby="key-h">
+    <div class="keycard-icon">{{template "ic-key"}}</div>
+    <div>
+      <h2 id="key-h">{{.T "pc.key"}}</h2>
+      <p class="fingerprint mono">{{fp $pc.Device.ID}}</p>
+      <p class="muted small">{{.T "pc.key.lead"}}</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="facts-h">
+    <h2 id="facts-h" class="sr-only">{{.T "school.col.health"}}</h2>
+    <dl class="specs">
+      <div><dt>{{.T "pc.hw"}}</dt><dd>{{$h.Hardware.Vendor}} {{$h.Hardware.Model}}{{with $h.Hardware.Serial}}<span class="sub mono">{{.}}</span>{{end}}<span class="sub">{{$h.Hardware.CPU}}{{if $h.Hardware.RAMMB}}, {{gb $h.Hardware.RAMMB}} RAM{{end}}</span></dd></div>
+      <div><dt>{{.T "pc.os"}}</dt><dd>{{$h.OS.Name}} {{$h.OS.Version}}{{with $h.OS.Deployment}}<span class="sub mono">{{$.T "pc.deploy" .}}</span>{{end}}{{if $h.OS.Staged}}<span class="sub">{{.T "pc.update"}}</span>{{end}}</dd></div>
+      <div><dt>{{.T "pc.disks"}}</dt><dd>{{range $h.Disks}}<span class="line">{{.Name}} {{.Model}}, {{.SizeGB}} GB<span class="sub">{{$.T (printf "pc.smart.%s" .Smart)}}{{if .Reallocated}}, {{.Reallocated}} reallocated{{end}}{{if .Pending}}, {{.Pending}} pending{{end}}{{if .WearPct}}, {{deref .WearPct}}% worn{{end}}</span></span>{{else}}{{.T "pc.none"}}{{end}}
+        {{range $h.Filesystems}}<span class="sub">{{.Mount}}: {{$.T "pc.free" (gb .FreeMB) (gb .TotalMB)}}</span>{{end}}</dd></div>
+      <div><dt>{{.T "pc.power"}}</dt><dd>{{with $h.Power.UPS}}{{$.T "pc.ups" .Status (deref .Charge)}}{{else}}{{with $h.Power.Battery}}{{$.T "pc.battery" .Percent (deref .HealthPct)}}{{else}}{{.T "pc.mains"}}{{end}}{{end}}</dd></div>
+      <div><dt>{{.T "pc.uptime"}}</dt><dd class="num">{{duration $l $h.UptimeSeconds}}</dd></div>
+    </dl>
+  </section>
+
+  <section class="card" aria-labelledby="rec-h">
+    <div class="card-head">
+      <h2 id="rec-h">{{.T "pc.records"}}</h2>
+      {{register $l $pc.Register}}
+    </div>
+    <table class="table compact records">
+      <thead>
+        <tr>
+          <th scope="col">{{.T "pc.col.date"}}</th>
+          <th scope="col" class="r">{{.T "pc.col.on"}}</th>
+          <th scope="col" class="r">{{.T "pc.col.active"}}</th>
+          <th scope="col" class="r">{{.T "pc.col.sess"}}</th>
+          <th scope="col" class="r">{{.T "pc.col.boots"}}</th>
+          <th scope="col" class="r">{{.T "pc.col.cuts"}}</th>
+          <th scope="col">{{.T "pc.col.hash"}}</th>
+          <th scope="col" class="r">{{.T "pc.col.signed"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+      {{range $pc.Days}}{{$b := .Body}}
+        <tr>
+          <td>{{day $l $b.Date}}</td>
+          <td class="r num">{{$.T "school.minutes" $b.Usage.OnMinutes}}</td>
+          <td class="r num">{{$.T "school.minutes" $b.Usage.ActiveMinutes}}</td>
+          <td class="r num">{{$b.Usage.Sessions}}</td>
+          <td class="r num">{{$b.Health.Boots}}</td>
+          <td class="r num">{{$b.Health.UncleanShutdowns}}</td>
+          <td><span class="mono hash">#{{$b.Seq}} {{short .Hash}}</span></td>
+          <td class="r num">{{$b.MadeAt.Format "02 Jan 15:04"}}</td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </section>
+</div>
+{{end}}

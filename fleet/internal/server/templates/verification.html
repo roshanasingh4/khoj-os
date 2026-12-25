@@ -1,0 +1,75 @@
+{{define "content"}}
+<div class="pagehead">
+  <div class="wrap pagehead-inner">
+    <div>
+      <h1>{{.T "verify.title"}}</h1>
+      <p class="lead">{{.T "verify.lead"}}</p>
+    </div>
+  </div>
+</div>
+<div class="wrap page prose">
+{{if eq .Lang "hi"}}
+  <section class="card">
+    <h2>रिकॉर्ड कैसे बनता है</h2>
+    <p>लैब का हर कंप्यूटर पहली बार चालू होने पर अपनी एक कुंजी बनाता है, जो कभी कंप्यूटर से बाहर नहीं जाती। हर दिन के अंत में वह उस दिन का एक रिकॉर्ड बनाता है: कितने मिनट चालू रहा, कितने मिनट इस्तेमाल हुआ, कितने सत्र, हर तरह के ऐप के मिनट, और डिस्क, बिजली और सिस्टम की हालत। फिर वह रिकॉर्ड को अपनी कुंजी से साइन करता है।</p>
+    <p>हर रिकॉर्ड पर एक क्रम संख्या होती है और उसमें पिछले दिन के रिकॉर्ड का हैश होता है। इसलिए किसी कंप्यूटर के रिकॉर्ड एक जंजीर की तरह जुड़े रहते हैं।</p>
+  </section>
+  <section class="card">
+    <h2>जाँच से क्या साबित होता है</h2>
+    <ul class="checks">
+      <li><strong>रिकॉर्ड उसी कंप्यूटर से आया।</strong> उस पर उसी कुंजी के हस्ताक्षर हैं जिसका फ़िंगरप्रिंट कंप्यूटर पर दिखता है।</li>
+      <li><strong>साइन होने के बाद कुछ नहीं बदला।</strong> एक अंक भी बदला जाए तो हस्ताक्षर मेल नहीं खाते, और रिकॉर्ड "जाँच में सही नहीं" दिखता है।</li>
+      <li><strong>कोई दिन हटाया या आगे-पीछे नहीं किया गया।</strong> बीच का दिन हटाने से क्रम संख्या में खाली जगह बनती है और जंजीर टूटती है। सर्वर इसे "रिकॉर्ड गायब" दिखाता है।</li>
+      <li><strong>किसी दिन को दोबारा नहीं लिखा गया।</strong> एक ही नंबर का अलग रिकॉर्ड आए तो सर्वर पहले वाला रखता है और दोनों को समस्या के रूप में दिखाता है।</li>
+      <li><strong>एक ही कंप्यूटर दो स्कूलों में नहीं गिना गया।</strong> एक कुंजी दो स्कूलों की रिपोर्ट में आए तो उसे दिखाया जाता है।</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>जाँच क्या साबित नहीं कर सकती</h2>
+    <ul class="limits">
+      <li><strong>कि इस्तेमाल सच में पढ़ाई थी।</strong> मिनट कीबोर्ड, माउस या टच के इस्तेमाल से गिने जाते हैं। कोई बस माउस हिलाता रहे तो वह भी गिना जाएगा।</li>
+      <li><strong>कि कुंजी चुराई नहीं गई।</strong> जिसके पास कंप्यूटर का पूरा एडमिन अधिकार है, वह कुंजी निकालकर नकली रिकॉर्ड साइन कर सकता है। ऐसे रिकॉर्ड जाँच में सही दिखेंगे। एक ही घंटे में कई दिनों के रिकॉर्ड साइन होना इसका एक संकेत है, जिसे सर्वर दिखाता है, पर यह सबूत नहीं है।</li>
+      <li><strong>कि कुंजी किसी असली कंप्यूटर की है।</strong> नई कुंजी से एक "नया कंप्यूटर" बनाया जा सकता है। निरीक्षण के समय हर कंप्यूटर पर दिखा फ़िंगरप्रिंट इस पेज के फ़िंगरप्रिंट से मिलाएँ।</li>
+      <li><strong>कि आखिरी दिन हटाए नहीं गए।</strong> सबसे नए रिकॉर्ड हटाने से जंजीर नहीं टूटती, जब तक सर्वर या हब ने उन्हें पहले न देखा हो। इसीलिए हब रिकॉर्ड रोज़ इकट्ठा करता है।</li>
+      <li><strong>कि तारीख़ सही है।</strong> तारीख़ कंप्यूटर की घड़ी से आती है। हब हर रिकॉर्ड के मिलने का समय अपनी घड़ी से भी लिखता है।</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>खुद जाँचें</h2>
+    <p>स्कूल पेज से "साइन किए गए रिकॉर्ड" फ़ाइल या रिपोर्ट PDF डाउनलोड करें और यह चलाएँ। इसके लिए इस सर्वर पर भरोसा करने की ज़रूरत नहीं है।</p>
+    <pre class="code"><code>khoj-fleet-verify lab-report.pdf</code></pre>
+  </section>
+{{else}}
+  <section class="card">
+    <h2>How a record is made</h2>
+    <p>Each lab computer makes its own key the first time it starts, and the key never leaves it. At the end of each day the computer writes one record of that day: minutes on, minutes in use, sessions, minutes per kind of app, and the state of its disks, power and system. Then it signs the record with its key.</p>
+    <p>Each record has a sequence number and carries the hash of the day before, so a computer's records are linked like a chain.</p>
+  </section>
+  <section class="card">
+    <h2>What the checks prove</h2>
+    <ul class="checks">
+      <li><strong>The record came from that computer.</strong> It is signed by the key whose fingerprint the computer shows.</li>
+      <li><strong>Nothing changed after it was signed.</strong> Change one digit and the signature no longer matches; the record shows as not verified.</li>
+      <li><strong>No day was removed or reordered.</strong> Removing a day leaves a hole in the numbers and breaks the chain. The server shows it as missing records.</li>
+      <li><strong>No day was rewritten.</strong> If a different record arrives with a number already held, the server keeps the first and shows both as a problem.</li>
+      <li><strong>One computer was not counted at two schools.</strong> A key that appears in two schools' reports is flagged.</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>What the checks cannot prove</h2>
+    <ul class="limits">
+      <li><strong>That the use was real learning.</strong> Minutes count keyboard, mouse or touch input. Someone moving a mouse all day is counted too.</li>
+      <li><strong>That the key was not stolen.</strong> Someone with full admin rights on a computer can copy its key and sign made-up records, and those records will verify. Many days signed within one hour is a hint the server shows, not proof.</li>
+      <li><strong>That a key belongs to a real computer.</strong> A new key makes a "new computer". At an inspection, compare the fingerprint each computer shows with the one on its page here.</li>
+      <li><strong>That the latest days were not removed.</strong> Deleting the newest records does not break the chain, unless the hub or the server saw them first. That is why the hub collects records every day.</li>
+      <li><strong>That the date is right.</strong> Dates come from the computer's clock. The hub also notes when it received each record, by its own clock.</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Check it yourself</h2>
+    <p>Download the signed records or the report PDF from a school's page and run the check. You don't need to trust this server to do it.</p>
+    <pre class="code"><code>khoj-fleet-verify lab-report.pdf</code></pre>
+  </section>
+{{end}}
+</div>
+{{end}}

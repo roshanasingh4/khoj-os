@@ -1,0 +1,56 @@
+# Khoj lab reports: counts this computer's day (minutes on and in use, sessions, minutes per kind of app) and
+# its health (disks, free space, power, updates), and signs one record a day. It never records who used the
+# computer or what they opened. Records go to the school's hub over the lab network.
+[Unit]
+Description=Khoj lab report agent
+Documentation=https://github.com/roshanasingh4/khoj-os/blob/main/fleet/README.md
+After=local-fs.target network.target
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/khoj-os/fleet/khoj-fleet-agent run -dir /var/lib/khoj-fleet
+Restart=always
+RestartSec=5
+# A clean stop is how the agent tells a shutdown from a power cut.
+TimeoutStopSec=10
+KillSignal=SIGTERM
+StateDirectory=khoj-fleet
+StateDirectoryMode=0700
+# Root for SMART (smartctl needs raw disk access) and for /dev/input, which is read only for timing.
+User=root
+CapabilityBoundingSet=CAP_SYS_RAWIO CAP_SYS_ADMIN CAP_DAC_READ_SEARCH
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+DevicePolicy=closed
+DeviceAllow=char-input r
+DeviceAllow=block-sd r
+DeviceAllow=block-blkext r
+DeviceAllow=char-nvme r
+DeviceAllow=block-virtblk r
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+# Loopback (the local API, a hub on this computer) and the lab network.
+IPAddressDeny=any
+IPAddressAllow=localhost link-local 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0077
+MemoryMax=96M
+TasksMax=64
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target
