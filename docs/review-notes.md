@@ -186,6 +186,9 @@ cores; an old Celeron is slower (`cpu_quota` input to try).
     instead of 708 MiB (20 processes): the kiosk has no Back button, but the pages it left stay alive in the
     back-forward cache, plus a spare renderer;
   - Books with search open: 701 MiB instead of 879 MiB; the peak while the tutor answers drops by about 200 MiB.
+  - In 2 of 3 runs with the cache on, opening Coding (`/coding/`, from the home screen) waited 12.1 to 12.2 s for the
+    first byte from khoj-web (4 ms with it off), probably Chromium's 6-connections-per-host limit with cached pages
+    still holding requests to `127.0.0.1:8730`. `web/`: check the shell for requests that stay open.
   - The browser also starts an on-device model service (`--utility-sub-type=on_device_model...`, about 10 MiB) that
     fails ("Error loading backend") and stays. Disabling `OptimizationGuideOnDeviceModel` and `OnDeviceModelService`
     did not stop it; try the `GenAILocalFoundationalModelSettings: 1` policy (no on-device model) in the kiosk policy.
