@@ -74,34 +74,17 @@ static char *hour_label(const char *hhmm) {
   const char *k = h < 12 ? "time.morning" : h < 16 ? "time.afternoon" : h < 20 ? "time.evening" : "time.night";
   return TF(k, "h", n, NULL);
 }
-/* The daily limit in hours and minutes ("2 hr 30 min"), in 15-minute steps. */
-static gboolean limit_output(AdwSpinRow *row, gpointer d) {
-  (void)d;
-  g_autofree char *t = ks_minutes((int)adw_spin_row_get_value(row));
-  gtk_editable_set_text(GTK_EDITABLE(row), t);
-  return TRUE;
-}
+/* The daily limit as a list in 15-minute steps, said as "2 hr 30 min" (15 min to 12 hr). */
+#define LIMIT_STEP 15
+#define LIMIT_STEPS 48
 
-/* Typed text back to minutes: "2 30" or "2 hr 30 min" is 2 h 30 min, a lone small number is hours, else minutes. */
-static int limit_input(AdwSpinRow *row, double *out, gpointer d) {
-  (void)d;
-  const char *t = gtk_editable_get_text(GTK_EDITABLE(row));
-  long v[2] = { 0, 0 };
-  int n = 0;
-  for (const char *p = t; *p && n < 2;) {
-    if (g_ascii_isdigit(*p)) { char *e; v[n++] = strtol(p, &e, 10); p = e; } else p++;
-  }
-  if (!n) return GTK_INPUT_ERROR;
-  *out = n == 2 ? v[0] * 60 + v[1] : v[0] <= 12 ? v[0] * 60 : v[0];
-  return TRUE;
-}
-
-static GtkWidget *limit_switch, *limit_spin, *hours_switch, *from_row, *until_row;
+static GtkWidget *limit_switch, *limit_row, *hours_switch, *from_row, *until_row;
 
 static void m_limit(JsonObject *p, gpointer d) {
   (void)d;
   if (adw_switch_row_get_active(ADW_SWITCH_ROW(limit_switch)))
-    json_object_set_int_member(p, "daily_limit_minutes", (gint64)adw_spin_row_get_value(ADW_SPIN_ROW(limit_spin)));
+    json_object_set_int_member(p, "daily_limit_minutes", 
+                              (gint64)((adw_combo_row_get_selected(ADW_COMBO_ROW(limit_row)) + 1) * LIMIT_STEP));
   else json_object_set_null_member(p, "daily_limit_minutes");
 }
 static guint limit_timer;
@@ -109,7 +92,7 @@ static gboolean limit_send(gpointer d) { (void)d; limit_timer = 0; put_policy(m_
 static void on_limit(GObject *o, GParamSpec *ps, gpointer d) {
   (void)o; (void)ps; (void)d;
   if (updating) return;
-  gtk_widget_set_sensitive(limit_spin, adw_switch_row_get_active(ADW_SWITCH_ROW(limit_switch)));
+  gtk_widget_set_sensitive(limit_row, adw_switch_row_get_active(ADW_SWITCH_ROW(limit_switch)));
   if (limit_timer) g_source_remove(limit_timer);
   limit_timer = g_timeout_add(900, limit_send, NULL);   /* a few clicks on + make one change */
 }
@@ -259,17 +242,24 @@ static void build_home(JsonObject *s) {
 
   GtkWidget *t = ks_group(b, "fam.time", "fam.time_desc");
   limit_switch = ks_switch_row(t, "hourglass", T("fam.limit"), T("fam.limit_sub"));
-  limit_spin = adw_spin_row_new_with_range(15, 720, 15);
-  adw_preferences_row_set_title(ADW_PREFERENCES_ROW(limit_spin), T("fam.minutes"));
-  g_signal_connect(limit_spin, "output", G_CALLBACK(limit_output), NULL);   /* "2 hr 30 min" */
-  g_signal_connect(limit_spin, "input", G_CALLBACK(limit_input), NULL);
-  adw_preferences_group_add(ADW_PREFERENCES_GROUP(t), limit_spin);
+  limit_row = adw_combo_row_new();
+  adw_preferences_row_set_title(ADW_PREFERENCES_ROW(limit_row), T("fam.minutes"));
+  GtkStringList *ll = gtk_string_list_new(NULL);
+  for (int i = 1; i <= LIMIT_STEPS; i++) {
+    g_autofree char *l = ks_minutes(i * LIMIT_STEP);
+    gtk_string_list_append(ll, l);
+  }
+  adw_combo_row_set_model(ADW_COMBO_ROW(limit_row), G_LIST_MODEL(ll));
+  g_object_unref(ll);
+  adw_preferences_group_add(ADW_PREFERENCES_GROUP(t), limit_row);
   gboolean has_limit = !jnull(pol, "daily_limit_minutes");
   adw_switch_row_set_active(ADW_SWITCH_ROW(limit_switch), has_limit);
-  adw_spin_row_set_value(ADW_SPIN_ROW(limit_spin), has_limit ? jint(pol, "daily_limit_minutes", 120) : 120);
-  gtk_widget_set_sensitive(limit_spin, has_limit);
+  int lm = has_limit ? (int)jint(pol, "daily_limit_minutes", 120) : 120;
+  int li = (lm + LIMIT_STEP / 2) / LIMIT_STEP - 1;
+  adw_combo_row_set_selected(ADW_COMBO_ROW(limit_row), (guint)CLAMP(li, 0, LIMIT_STEPS - 1));
+  gtk_widget_set_sensitive(limit_row, has_limit);
   g_signal_connect(limit_switch, "notify::active", G_CALLBACK(on_limit), NULL);
-  g_signal_connect(limit_spin, "notify::value", G_CALLBACK(on_limit), NULL);
+  g_signal_connect(limit_row, "notify::selected", G_CALLBACK(on_limit), NULL);
 
   hours_switch = ks_switch_row(t, "clock", T("fam.hours"), T("fam.hours_sub"));
   GtkStringList *hl = gtk_string_list_new(NULL);
@@ -356,7 +346,7 @@ static void rebuild(void) {
     g_clear_pointer(&shown_sig, g_free);
     return;
   }
-  /* Rebuild only when something a guardian would see changed, so a spin button is not taken away mid-click. */
+  /* Rebuild only when something a guardian would see changed, so a list is not taken away mid-pick. */
   g_autofree char *pj = NULL;
   if (jobj(s, "policy")) {
     JsonNode *pn = json_node_init_object(json_node_alloc(), jobj(s, "policy"));
