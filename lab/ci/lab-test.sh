@@ -259,7 +259,9 @@ if [ -n "$PINHASH" ]; then
   grep -q 'GET /khoj-update/repo' "$OUT/lan-http.log"; check "L2: the VM did ask the LAN mirror" 0 $?
 
   # L3: re-image from the USB stick, one variant at a time; the spare internal disk is the target.
-  l3() { # variant -> the re-image's "reimage:" lines and the spare disk's state
+  l3() { # variant [held] -> the re-image's "reimage:" lines and the spare disk's state
+    # held: the real-user path. The stick is plugged in while Khoj OS runs, so the updater (khoj-update-usb@) has it
+    # mounted read-only; the re-image must find the image at that mount point.
     # The VM only reads the stick; the variant is put on the stick's image file here, on the runner. (Copying it
     # from inside the VM failed: the stick showed up write-protected there.)
     mdel -i "$FX/stick.img" ::/khoj-os-test.img ::/SHA256SUMS ::/SHA256SUMS.asc >/dev/null 2>&1
@@ -275,11 +277,22 @@ if [ -n "$PINHASH" ]; then
   for i in $(seq 30); do findmnt -rn --source "$dev" >/dev/null || break; umount "$dev" 2>/dev/null; sleep 2; done
   sync; blockdev --flushbufs "$dev"; echo 3 > /proc/sys/vm/drop_caches
   mkdir -p /run/st; mount -o ro "$dev" /run/st && { echo "diag: stick has: $(ls /run/st | tr "\n" " ")"; umount /run/st; }
+  held=""
+  if [ "'"${2:-}"'" = held ]; then
+    dd if=/dev/zero of="$spare" bs=1M count=8 conv=fsync status=none   # the run before wrote it: start blank
+    systemctl start --no-block "khoj-update-usb@${dev##*/}.service"
+    for i in $(seq 45); do held=$(findmnt -rno TARGET --source "$dev" | head -1); [ -n "$held" ] && break; sleep 2; done
+    if [ -n "$held" ]; then echo "held: by the updater at $held"
+    else mkdir -p /run/khoj-held && mount -o ro,nosuid,nodev,noexec "$dev" /run/khoj-held && held=/run/khoj-held &&
+      echo "held: the updater did not keep it mounted; held read-only by the test at $held"; fi
+  fi
   # 1: the only image on the stick; 1: the only disk offered (the spare; the running disk and the stick are not listed)
   { sleep 3; printf "1\n"; sleep 25; printf "1\n"; sleep 3; printf "YES\n"; sleep 30; printf "\n\n"; } |
     timeout 120 script -qfec /usr/lib/khoj-lab/reimage /dev/null > /run/ri.out 2>&1
   tr -d "\r" < /run/ri.out | grep -a "reimage:\|Inside this computer\|इस कंप्यूटर के अंदर\|No Khoj OS image\|Choose the Khoj OS\|^  [0-9]  "
   /usr/lib/khoj-lab/reimage --check >/dev/null 2>&1; echo "check=$?"
+  [ -n "$held" ] && echo "still mounted after the re-image: $(findmnt -rno TARGET --source "$dev" | head -1)"
+  systemctl stop "khoj-update-usb@*" >/dev/null 2>&1; [ "$held" = /run/khoj-held ] && umount /run/khoj-held
   echo "spare-sha=$(head -c 4194304 "$spare" | sha256sum | cut -d" " -f1)"
   echo "spare-nonzero=$(head -c 4194304 "$spare" | tr -d "\000" | wc -c)"' 200
   }
@@ -294,6 +307,12 @@ if [ -n "$PINHASH" ]; then
   l3 d > "$OUT/L3-d.txt"
   if grep -q 'signed and checked' "$OUT/L3-d.txt" && grep -q "spare-sha=$IMGSUM" "$OUT/L3-d.txt"; then ok=0; else ok=1; fi
   check "L3: re-image writes a signed image to the chosen disk" 1 $ok
+  l3 d held > "$OUT/L3-d-held.txt"
+  if grep -q '^held: ' "$OUT/L3-d-held.txt" && grep -q 'signed and checked' "$OUT/L3-d-held.txt" &&
+     grep -q "spare-sha=$IMGSUM" "$OUT/L3-d-held.txt"; then ok=0; else ok=1; fi
+  check "L3: re-image finds the signed image on a stick that is already mounted read-only" 1 $ok
+  grep -q '^held: by the updater' "$OUT/L3-d-held.txt"
+  check "L3: (the stick was held by khoj-update-usb@ itself)" 0 $?
   grep -q 'check=0' "$OUT/L3-d.txt"; check "recovery option 3 is offered with a signed image on the stick" 1 $?
   grep -q 'Inside this computer, 67 MB, \|इस कंप्यूटर के अंदर, 67 MB, ' "$OUT/L3-d.txt"
   check "re-image lists disks by number, size and what is on them" 0 $?
