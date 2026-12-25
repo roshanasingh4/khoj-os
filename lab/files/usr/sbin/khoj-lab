@@ -153,7 +153,7 @@ cmd_factory_reset() {
 }
 var_keep_patterns() {
   local f
-  for f in "$KL_LIB/var-keep.conf" ; do [ -f "$f" ] && sed 's/#.*//; s/[[:space:]]*$//' "$f"; done | grep -v '^$'
+  if [ -f "$KL_LIB/var-keep.conf" ]; then sed 's/#.*//; s/[[:space:]]*$//' "$KL_LIB/var-keep.conf"; fi | grep -v '^$'
   echo "lib/khoj-lab/factory-reset"
 }
 wipe_except() { # dir (absolute, under /var); keeps paths matching the patterns and their parents
@@ -243,10 +243,10 @@ grub_write() {
   say "grub: Khoj recovery entries written (${#e[@]} deployments)"
 }
 cmd_grub_update() {
-  local i b
+  local b
   if [ "${1:-}" = --boot ]; then wait_for_updates; kargs_repair; fi
   # If khoj-update rewrites grub.cfg at the same moment, write the block again.
-  for i in 1 2 3; do
+  for _ in 1 2 3; do
     grub_write || return 1
     sleep 3
     b=$(boot_dir) || return 0
@@ -330,7 +330,7 @@ cmd_usb_sync() {
   dest="$mnt/Khoj My work/$name"
   notify usb-sync info "Copying My work to the USB stick…" "My work यूएसबी स्टिक पर कॉपी हो रहा है…" \
     "Do not remove the stick yet." "अभी स्टिक न निकालें।"
-  mkdir -p "$dest" && cp -r --update --preserve=timestamps "$MYWORK_STORE/." "$dest/" 2>/dev/null
+  mkdir -p "$dest" && cp -R --update --preserve=timestamps "$MYWORK_STORE/." "$dest/" 2>/dev/null
   sync; umount "$mnt" && rmdir "$mnt"
   notify usb-sync info "My work is copied" "My work कॉपी हो गया" "You can remove the USB stick now." \
     "अब आप यूएसबी स्टिक निकाल सकते हैं।" 8000

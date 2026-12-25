@@ -68,7 +68,7 @@ cmd_write() {
   [ "$(lsblk -dno TYPE "$dev")" = disk ] || die "$dev is not a whole disk (give /dev/sdb, not /dev/sdb1)"
   rootdisk=$(lsblk -no PKNAME "$(findmnt -no SOURCE / | sed 's/\[.*//')" 2>/dev/null | head -1)
   [ "/dev/$rootdisk" != "$dev" ] || die "$dev is the disk this computer runs from"
-  if lsblk -nro MOUNTPOINTS "$dev" | grep -q .; then die "$dev has mounted partitions; unmount them first"; fi
+  if grep -q . <<< "$(lsblk -nro MOUNTPOINTS "$dev")"; then die "$dev has mounted partitions; unmount them first"; fi
   r=$(reader "$img")
   # shellcheck disable=SC2086 # $r is a command with its options
   [ "$($r "$img" 2>/dev/null | head -c 1024 | tail -c 512 | head -c 8)" = "EFI PART" ] || die "$img is not a disk image"
