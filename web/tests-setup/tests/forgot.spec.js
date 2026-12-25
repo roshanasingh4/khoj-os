@@ -87,7 +87,7 @@ test("family computer: the paper recovery code resets the PIN (Hindi)", async ({
   await page.goto("/guardian/");
   await page.getByTestId("forgot").click();
   const d = page.getByTestId("forgot-dialog");
-  await expect(d.locator(".forgot-who").first()).toContainText("अपने माता-पिता या शिक्षक से पूछें।");
+  await expect(d.locator(".forgot-who").first()).toContainText("अपने माता-पिता या टीचर से पूछें।");
   await d.getByTestId("forgot-open").click();
   await fillRecover(d, "RCVR 2345 KHJM");
   await expect(d.getByTestId("forgot-status")).toHaveText("PIN बदल गया। अब से नया PIN इस्तेमाल करें।");
