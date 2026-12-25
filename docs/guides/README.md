@@ -13,7 +13,8 @@ links between guides, and Playwright screenshots of the help pages (artifact `gu
 ## Writing a guide
 
 Write for someone who rarely uses a computer: short sentences, one action per step, the words the screen shows.
-Use अभिभावक in Hindi, never माता-पिता. No em dashes. Describe only what Khoj OS really does today: if a feature is not
+In Hindi use माता-पिता (or "माता-पिता या टीचर" where a teacher also applies), never अभिभावक, except when quoting a
+screen that still says it. No em dashes. Describe only what Khoj OS really does today: if a feature is not
 built yet, the guide has `status: planned` and says what works instead.
 
 ```markdown

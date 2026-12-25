@@ -483,7 +483,7 @@ var labels = map[string]map[string]string{
 		"fallback":                      "This guide is not in {lang} yet, so it is shown in {shown}.",
 	},
 	"hi": {
-		"section.parents":               "अभिभावकों के लिए",
+		"section.parents":               "माता-पिता के लिए",
 		"section.parents.intro":         "बच्चे का कंप्यूटर जोड़ें, उसके नियम तय करें और उसका समय देखें।",
 		"section.teachers":              "शिक्षकों के लिए",
 		"section.teachers.intro":        "कक्षा में Khoj OS चलाएँ: फ़ोन के लिए हब और परीक्षा मोड।",
