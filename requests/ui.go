@@ -5,6 +5,7 @@
 package requests
 
 import (
+	"fmt"
 	"context"
 	"crypto/subtle"
 	"embed"
@@ -184,6 +185,7 @@ type item struct {
 	Expires   string
 	State     State
 	Outcome   string
+	Applied   string // "Done on the computer.", on its own line
 	MayDecide bool
 	WhoCan    string
 }
@@ -246,7 +248,12 @@ func (u *UI) when(q *uiReq, t time.Time) string {
 	if l.Format(time.DateOnly) == now.Format(time.DateOnly) {
 		return q.loc.T("inbox.today", i18n.Args{"time": hm})
 	}
-	return q.loc.T("inbox.on", i18n.Args{"date": l.Format("2 Jan"), "time": hm})
+	return q.loc.T("inbox.on", i18n.Args{"date": u.date(q, l), "time": hm})
+}
+
+// date is a day and month in the page's language ("26 Dec", "26 दिस॰").
+func (u *UI) date(q *uiReq, t time.Time) string {
+	return q.loc.T("inbox.date", i18n.Args{"day": t.Day(), "month": q.loc.T(fmt.Sprintf("month.%d", int(t.Month())))})
 }
 
 func (u *UI) item(ctx context.Context, q *uiReq, r Request) item {
@@ -258,7 +265,7 @@ func (u *UI) item(ctx context.Context, q *uiReq, r Request) item {
 	case ExtraHours:
 		date := r.Date
 		if d, err := time.Parse(time.DateOnly, r.Date); err == nil {
-			date = q.loc.T("day."+dayKey(d)) + " " + d.Format("2 Jan")
+			date = q.loc.T("day."+dayKey(d)) + " " + u.date(q, d)
 		}
 		it.What = q.loc.T("inbox.what.extra_hours", i18n.Args{"minutes": r.Minutes, "date": date})
 		if r.Reason != "" {
@@ -283,6 +290,9 @@ func (u *UI) item(ctx context.Context, q *uiReq, r Request) item {
 		}
 	} else {
 		it.Outcome = u.outcome(q, r)
+		if r.State == Approved && r.Applied == AppliedDone {
+			it.Applied = q.loc.T("inbox.applied")
+		}
 	}
 	return it
 }
@@ -307,11 +317,7 @@ func (u *UI) outcome(q *uiReq, r Request) string {
 		if r.State == Denied {
 			key = "inbox.state.denied"
 		}
-		s := q.loc.T(key, i18n.Args{"by": by})
-		if r.State == Approved && r.Applied == AppliedDone {
-			s += " " + q.loc.T("inbox.applied")
-		}
-		return s
+		return q.loc.T(key, i18n.Args{"by": by})
 	}
 	return q.loc.T("inbox.state." + string(r.State))
 }

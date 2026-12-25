@@ -32,7 +32,10 @@
         <p class="rq-what">{{.What}}</p>
         <p class="rq-meta">{{.Device}}, {{.Asked}}</p>
       </div>
-      <p class="rq-outcome">{{.Outcome}}</p>
+      <div class="rq-slip-end">
+        <p class="rq-outcome">{{.Outcome}}</p>
+        {{with .Applied}}<p class="rq-meta">{{.}}</p>{{end}}
+      </div>
     </li>
   {{end}}
   </ul>

@@ -63,7 +63,9 @@
 .rq-detail { color: var(--rq-ink-2); overflow-wrap: anywhere; }
 td .rq-detail { display: block; }
 .rq-meta, .rq-who { color: var(--rq-ink-2); font-size: var(--k-t-s, 13px); }
-.rq-outcome { font-weight: 600; }
+.rq-slip-end { margin: 0; text-align: end; }
+.rq-slip-end .rq-meta { margin-top: 2px; }
+.rq-outcome { font-weight: 600; margin: 0; }
 .is-approved .rq-outcome { color: var(--rq-yes); }
 .is-denied .rq-outcome { color: var(--rq-no); }
 

@@ -203,5 +203,18 @@
   "audit.apply_failed": "कंप्यूटर पर नहीं हो पाया",
   "audit.decided_on_computer": "कंप्यूटर पर जवाब दिया",
   "audit.refused": "नहीं भेजा गया (बहुत ज़्यादा, या परीक्षा)",
-  "audit.rules_changed": "अपने-आप जवाब बदले"
+  "audit.rules_changed": "अपने-आप जवाब बदले",
+  "inbox.date": "{day} {month}",
+  "month.1": "जन॰",
+  "month.2": "फ़र॰",
+  "month.3": "मार्च",
+  "month.4": "अप्रैल",
+  "month.5": "मई",
+  "month.6": "जून",
+  "month.7": "जुल॰",
+  "month.8": "अग॰",
+  "month.9": "सित॰",
+  "month.10": "अक्तू॰",
+  "month.11": "नव॰",
+  "month.12": "दिस॰"
 }
