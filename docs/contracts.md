@@ -9,16 +9,19 @@ contracts below. To change a contract, edit this file in the same pull request a
 |---|---|
 | `recipes/`, `scripts/`, `overlay/`, `.github/workflows/build.yml` | Image build, boot test, integration of every component |
 | `policyd/` | `khoj-policyd`, the device policy daemon (Go) |
-| `web/` (except `web/www/setup/`) | `khoj-web`, a small local web server (Go), plus the student home and books UI |
-| `web/www/setup/` | First-boot onboarding and parent-linking UI |
+| `web/` (except `web/www/setup/`, `web/www/guardian/`, `web/www/blocked/`) | `khoj-web`, a small local web server (Go), plus the student home and books UI |
+| `web/www/setup/`, `web/www/guardian/`, `web/www/blocked/` | First-boot onboarding, parent linking, guardian PIN screen, time-over screen |
 | `dashboard/` | Device-policy extension and parent dashboard UI for the self-hosted Khoj dashboard (Go) |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pull requests.
 
 To get into the image, each component provides `<folder>/install-into-rootfs.sh`. The image build runs it with `ROOTDIR` set
 to the image root, before the OSTree commit. The script may only copy files into `$ROOTDIR/usr/...` and enable systemd units.
-It may not write to `/etc` or `/var`; use `/usr/lib/...`, tmpfiles.d and sysusers.d instead. Go binaries are built in the
-image workflow with `go build` (CGO off, linux/amd64) before debos runs, and placed in `<folder>/bin/`.
+It may not write to `/etc` or `/var`; use `/usr/lib/...`, tmpfiles.d and sysusers.d instead. Before debos runs, the image
+workflow runs `<folder>/ci-prebuild.sh` if it exists (from the repo root, on the Ubuntu runner, with Go installed). Use it to build
+Go binaries (`CGO_ENABLED=0 GOOS=linux GOARCH=amd64`) into `<folder>/bin/`, or to fetch and prepare data. The image build then
+copies the repo into the build, and the install script uses those outputs. Nothing is built or tested on developer machines:
+only in GitHub Actions.
 
 ## Local services (on the device, bound to 127.0.0.1 only)
 
