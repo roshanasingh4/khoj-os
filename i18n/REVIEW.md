@@ -21,6 +21,9 @@ agreement a reader will notice; **P3** word choice and tone.
 - [ ] **P1** `privacy.consent`: must say "parent OR legal guardian OR school setter", in forms that fit a mother, a
       father and a guardian of any gender.
 - [ ] **P2** `b.weekday`, `b.date`, `g.data.consent`: the postposition after a `{day}` or `{date}` placeholder.
+- [ ] **P1** `tutor.refusal_markers`: after U6 (round 2), each marker must match only the tutor's own "not in your
+      books" sentence, never an ordinary sentence in a correct answer ("did not get", "was not found").
+- [ ] **P2** `tutor.companion_phrases`: after U7, no phrase that also names a school essay topic ("my friend").
 
 ## Marathi (mr)
 
@@ -29,6 +32,8 @@ agreement a reader will notice; **P3** word choice and tone.
 - [ ] **P1** tutor `tutor.distress`: the idiom "जीव द्याय…" and its variants.
 - [ ] **P3** setup `g.link.unlink`: "डॅशबोर्डपासून वेगळा करा" for unlink.
 - [ ] **P2** setup `b.weekday`: "{day} रोजी".
+- [ ] **P1** tutor `tutor.helpline.latn` (U8): the Marathi helpline in English letters, if added.
+- [ ] **P3** shared `time.warn`, shell `time_left`: "कॉम्प्युटरचा वेळ आणखी {n} मिनिटे बाकी".
 
 ## Gujarati (gu)
 
@@ -36,6 +41,8 @@ agreement a reader will notice; **P3** word choice and tone.
 - [ ] **P1** tutor `tutor.distress`: આપઘાત (and aapghat) added? Other common phrasings.
 - [ ] **P2** setup `b.weekday`, `b.date`, `g.data.consent`: "{day}ના રોજ", "{date}ના રોજ" without a space.
 - [ ] **P3** glossary: practice is now પ્રેક્ટિસ (was મહાવરો); check that it reads right on Books and Practice.
+- [ ] **P1** tutor `tutor.helpline.latn` (U8): the Gujarati helpline in English letters, if added.
+- [ ] **P3** shared `time.warn`, shell `time_left`: "કમ્પ્યુટરનો સમય હજી {n} મિનિટ બાકી".
 
 ## Tamil (ta)
 
@@ -44,6 +51,7 @@ agreement a reader will notice; **P3** word choice and tone.
 - [ ] **P3** glossary: exam mode "தேர்வு பயன்முறை"; tutor "பயிற்றுநர்" (never ஆசிரியர், the word for a real teacher).
 - [ ] **P3** `time.am` / `time.pm`: முற்பகல் / பிற்பகல் as a pair.
 - [ ] **P3** `குழந்தை` for a teenager (Class 9 to 12); `பிள்ளை`?
+- [ ] **P2** shared `time.warn`: "நிமிடங்கள் உள்ளன" (plural verb).
 
 ## Telugu (te)
 
@@ -54,12 +62,18 @@ agreement a reader will notice; **P3** word choice and tone.
       in Telangana.
 - [ ] **P2** state vs event: "లింక్ అయి ఉంది" (is linked) against "లింక్ అయింది" (got linked).
 - [ ] **P3** Next = "తదుపరి".
+- [ ] **P3** "నిమి" for minutes (not "ని"); "కనెక్ట్ అయి లేదు" for the state Not connected.
 
 ## Bengali (bn)
 
 - [ ] **P2** tutor uses তুমি (warm) for the child while the other languages use the polite plural. Confirm that this is
       right for Bengali.
+- [ ] **P1** setup `privacy.more1`: who is responsible for the dashboard's data (honorifics তাঁরা / তাঁদের, B3).
+- [ ] **P3** setup `privacy.consent`, `privacy.agree`: "আমি রাজি" or "আমি সম্মতি দিচ্ছি" for legal consent.
 
 ## Kannada (kn)
 
 - [ ] **P1** tutor `tutor.distress`: colloquial forms (ಸಾಯ್ಬೇಕು) and Latin spellings.
+- [ ] **P1** setup `privacy.consent`: is "ಕಾನೂನುಬದ್ಧ ಪೋಷಕ" neutral for a woman guardian (K4)?
+- [ ] **P2** setup `privacy.sent2`: grammar of the "never sent" list (K3).
+- [ ] **P3** setup `link.code.hint`: "ಕೋಡ್ ರಚಿಸಿ" (not "ಕೋಡ್ ಮಾಡಿ", which reads as coding).
