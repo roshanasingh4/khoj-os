@@ -79,8 +79,48 @@ func (a *Agent) Handler() http.Handler {
 			return
 		}
 		switch err := a.AddImpact(in); {
+		case errors.Is(err, ErrNotOptedIn):
+			writeErr(w, http.StatusConflict, "not_opted_in")
 		case errors.Is(err, ErrImpactDate):
 			writeErr(w, http.StatusConflict, "date_closed")
+		case err != nil:
+			writeErr(w, http.StatusBadRequest, "bad_request")
+		default:
+			w.WriteHeader(http.StatusNoContent)
+		}
+	})
+	mux.HandleFunc("GET /v1/impact", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, a.ImpactOptIn())
+	})
+	mux.HandleFunc("/v1/impact/practice", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodOptions:
+			w.Header().Set("Access-Control-Allow-Methods", "POST")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+			w.Header().Set("Access-Control-Max-Age", "600")
+			w.WriteHeader(http.StatusNoContent)
+			return
+		case http.MethodPost:
+		default:
+			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
+			return
+		}
+		if r.Header.Get("Content-Type") != "application/json" {
+			writeErr(w, http.StatusUnsupportedMediaType, "json_only")
+			return
+		}
+		var in struct {
+			Days []PracticeDay `json:"days"`
+		}
+		dec := json.NewDecoder(io.LimitReader(r.Body, 256<<10))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&in); err != nil || len(in.Days) > 31 {
+			writeErr(w, http.StatusBadRequest, "bad_request")
+			return
+		}
+		switch err := a.AddPractice(in.Days); {
+		case errors.Is(err, ErrNotOptedIn):
+			writeErr(w, http.StatusConflict, "not_opted_in")
 		case err != nil:
 			writeErr(w, http.StatusBadRequest, "bad_request")
 		default:

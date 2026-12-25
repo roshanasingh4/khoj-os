@@ -43,6 +43,9 @@ type Collector struct {
 	Deny []*net.IPNet
 	// ImpactInbox is impact's inbox folder, or "" to refuse impact records.
 	ImpactInbox string
+	// ImpactConfig is impact's config file; it exists once the school opts
+	// in. Default /etc/khoj/impact.json.
+	ImpactConfig string
 
 	mu     sync.Mutex
 	iheads map[string]ImpactHead

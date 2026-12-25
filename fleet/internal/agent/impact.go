@@ -40,6 +40,103 @@ type impactPart struct {
 	Books       impact.Books        `json:"books"`
 }
 
+// ImpactOptIn is what the collector says about the school's learning
+// reports: opted in once the hub has /etc/khoj/impact.json.
+type ImpactOptIn struct {
+	OptIn  bool   `json:"opt_in"`
+	School string `json:"school,omitempty"`
+}
+
+// PracticeDay is one date of POST /v1/impact/practice.
+type PracticeDay struct {
+	Date        string              `json:"date"`
+	Practice    []impact.Practice   `json:"practice"`
+	Checkpoints []impact.Checkpoint `json:"checkpoints"`
+}
+
+func (a *Agent) optInPath() string { return filepath.Join(a.Dir, "impact-optin.json") }
+
+// ImpactOptIn returns the school's setting as last heard from the collector.
+func (a *Agent) ImpactOptIn() ImpactOptIn {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.optIn
+}
+
+// SetImpactOptIn keeps the collector's answer. Totals posted while the
+// school was opted in are dropped when it opts out.
+func (a *Agent) SetImpactOptIn(o ImpactOptIn) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if !o.OptIn {
+		o.School = ""
+	}
+	if o == a.optIn {
+		return nil
+	}
+	a.optIn = o
+	if !o.OptIn && len(a.pending) > 0 {
+		a.pending = map[string]impactPart{}
+		if err := a.savePendingLocked(); err != nil {
+			return err
+		}
+	}
+	b, _ := json.Marshal(o)
+	return atomicfile.Write(a.optInPath(), b, 0o644)
+}
+
+// AddPractice keeps practice's lists for each date not yet signed. Dates
+// already signed are skipped: the app resends its last 7 days each time.
+func (a *Agent) AddPractice(days []PracticeDay) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if !a.optIn.OptIn {
+		return ErrNotOptedIn
+	}
+	today := a.today(a.now())
+	next := map[string]impactPart{}
+	for _, d := range days {
+		if _, err := time.Parse("2006-01-02", d.Date); err != nil || d.Date > today {
+			return fmt.Errorf("%w: date %q", impact.ErrMalformed, d.Date)
+		}
+		if d.Date <= a.ihead.Date {
+			continue
+		}
+		p, ok := next[d.Date]
+		if !ok {
+			p = a.pending[d.Date]
+		}
+		p.Practice, p.Checkpoints = d.Practice, d.Checkpoints
+		if err := a.checkPartLocked(d.Date, p); err != nil {
+			return err
+		}
+		next[d.Date] = p
+	}
+	if a.pending == nil {
+		a.pending = map[string]impactPart{}
+	}
+	for date, p := range next {
+		a.pending[date] = p
+	}
+	// Dates the computer was never on for are not signed; keep a month.
+	cut := a.now().AddDate(0, 0, -31).In(a.Loc).Format("2006-01-02")
+	for date := range a.pending {
+		if date < cut {
+			delete(a.pending, date)
+		}
+	}
+	return a.savePendingLocked()
+}
+
+func (a *Agent) checkPartLocked(date string, p impactPart) error {
+	trial := impact.Day{Schema: impact.Schema, Type: impact.TypeDay, Seq: 1, Date: date, School: a.Conf.School,
+		Practice: p.Practice, Checkpoints: p.Checkpoints, Books: p.Books}
+	return trial.Check()
+}
+
+// ErrNotOptedIn is a hand-off while the school has not opted in.
+var ErrNotOptedIn = errors.New("the school has not opted in to learning reports")
+
 func (a *Agent) impactPath() string  { return filepath.Join(a.Dir, "impact.jsonl") }
 func (a *Agent) pendingPath() string { return filepath.Join(a.Dir, "impact-pending.json") }
 
@@ -54,7 +151,10 @@ func (a *Agent) AddImpact(in ImpactInput) error {
 	if _, err := time.Parse("2006-01-02", in.Date); err != nil {
 		return fmt.Errorf("%w: date %q", impact.ErrMalformed, in.Date)
 	}
-	if in.Date > today || in.Date <= a.ihead.Date || in.Date < a.st.Date {
+	if !a.optIn.OptIn {
+		return ErrNotOptedIn
+	}
+	if in.Date > today || in.Date <= a.ihead.Date {
 		return ErrImpactDate
 	}
 	p := a.pending[in.Date]
@@ -68,9 +168,7 @@ func (a *Agent) AddImpact(in ImpactInput) error {
 		p.Books = *in.Books
 	}
 	// The same checks the signed record gets, before anything is kept.
-	trial := impact.Day{Schema: impact.Schema, Type: impact.TypeDay, Seq: 1, Date: in.Date, School: a.Conf.School,
-		Practice: p.Practice, Checkpoints: p.Checkpoints, Books: p.Books}
-	if err := trial.Check(); err != nil {
+	if err := a.checkPartLocked(in.Date, p); err != nil {
 		return err
 	}
 	if a.pending == nil {
@@ -93,6 +191,10 @@ func (a *Agent) loadImpactLocked() error {
 	if b, err := os.ReadFile(a.pendingPath()); err == nil {
 		_ = json.Unmarshal(b, &a.pending)
 	}
+	a.optIn = ImpactOptIn{}
+	if b, err := os.ReadFile(a.optInPath()); err == nil {
+		_ = json.Unmarshal(b, &a.optIn)
+	}
 	recs, err := a.ImpactRecords(0)
 	if err != nil {
 		return err
@@ -111,8 +213,8 @@ func (a *Agent) loadImpactLocked() error {
 // signImpactLocked signs the impact record of a day just closed. A failure
 // is logged and leaves the fleet chain alone.
 func (a *Agent) signImpactLocked(s day, now time.Time) {
-	if s.Date <= a.ihead.Date {
-		return
+	if !a.optIn.OptIn || s.Date <= a.ihead.Date {
+		return // learning reports are made only once the school opts in
 	}
 	p := a.pending[s.Date]
 	apps := map[string]int{}

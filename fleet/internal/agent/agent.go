@@ -78,6 +78,7 @@ type Agent struct {
 	mu      sync.Mutex
 	ihead   Head                  // the last impact record
 	pending map[string]impactPart // impact totals posted for days not yet signed
+	optIn   ImpactOptIn
 	st      day
 	head    Head
 	fg      struct {

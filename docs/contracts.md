@@ -684,10 +684,9 @@ and `/usr/lib/khoj-os/practice/khoj-practice-open`, which opens the page as an a
     checkpoint the app sends from then on, for all 7 days resent. Dates the agent has already signed are not changed.
 
 **Asks of other components (not yet done):**
-- `fleet/`: in the agent's local API, add `GET /v1/impact` (`{ "opt_in": true, "school": "<code>" }` once the school's
-  hub has `/etc/khoj/impact.json`, else `{ "opt_in": false }`) and `POST /v1/impact/practice` as above, and put the
-  practice lists into the impact day records it signs.
-- `web/`: proxy `GET /api/fleet/v1/impact` and `POST /api/fleet/v1/impact/practice` to `http://127.0.0.1:8761/v1/...`
+- `fleet/`: done. The agent's local API has `GET /v1/impact` and `POST /v1/impact/practice` as above (see "Lab
+  reports", "Agent local API"), and the lists go into the impact day records it signs.
+- `web/`: proxy `GET /api/fleet/v1/impact` and `POST /api/fleet/v1/impact/practice` to `http://127.0.0.1:8764/v1/...`
   (same origin; the page's CSP allows no other), passing `Host: 127.0.0.1` and `Origin: http://127.0.0.1:8730`.
 - `policyd/`: add `POST /v1/practice/daily` as above, keep the days (31 at most) in its state, and add them to the next
   usage report as each day's `practice` field (see "Dashboard device-policy endpoints"). Add `khoj-practice` to the known
@@ -2764,7 +2763,9 @@ a minute per address; 2 MiB per request):
   "reason" } ] }`.
 - `POST /v1/status` takes one status record and returns 204.
 - Impact day records (see "Impact reports"; only when the collector runs with `-impact-inbox` and the folder exists,
-  else 404 `no_impact_inbox`): `GET /v1/impact/head?device=<id>` returns `{ "seq", "hash" }`, and
+  else 404 `no_impact_inbox`): `GET /v1/impact/opt-in` returns `{ "opt_in": true, "school": "<code>" }` once the
+  hub has `/etc/khoj/impact.json` (`-impact-config`), else `{ "opt_in": false }`; `POST /v1/impact` answers 409
+  `not_opted_in` until then. `GET /v1/impact/head?device=<id>` returns `{ "seq", "hash" }`, and
   `POST /v1/impact` takes impact lines, one per line, and returns `{ "accepted", "rejected": [ { "seq", "reason" } ] }`
   (`bad_record`, `bad_signature`, `wrong_school`, `gap`, `broken_link`, `date_order`). Accepted lines are added to
   `/var/lib/khoj-impact/inbox/<device_id>.jsonl` by writing a new file and renaming it over the old one, so the
@@ -2778,6 +2779,13 @@ a minute per address; 2 MiB per request):
   browser, `Origin: http://127.0.0.1:8730`. It returns 204.
 - `GET /v1/today` returns `{ "date", "on_minutes", "active_minutes", "sessions", "apps" }`.
 - `GET /v1/id` returns `{ "device_id", "fingerprint", "seat", "school", "records", "last_date" }`.
+- `GET /v1/impact` returns `{ "opt_in": true, "school": "<code>" }` or `{ "opt_in": false }`: the collector's answer
+  at the last push (every few minutes), kept across restarts. A computer that has never reached a collector says
+  `false`. While it is `false` the agent signs no impact records and drops totals it holds.
+- `POST /v1/impact/practice` with `{ "days": [ { "date", "practice": [...], "checkpoints": [...] } ] }` (at most 31
+  days; see "Maths practice"). For each date not yet signed, both lists replace what the agent holds; dates already
+  signed are skipped. It returns 204; 409 `not_opted_in`; 400 for unknown fields, a date after today, or values the
+  impact record would refuse (nothing is kept then). Lists for dates more than 31 days old are dropped.
 - `POST /v1/impact/day` with `{ "date": "YYYY-MM-DD", "practice": [...], "checkpoints": [...], "books": {...} }`
   (the impact day record's fields; each part is optional). Every part that is present replaces the one held for
   that date, so senders post running totals as often as they like. It needs `Content-Type: application/json`; from
@@ -2825,8 +2833,9 @@ collector delivers them to the inbox.
 - **Inbox.** `khoj-fleet-collect.service` runs with `-impact-inbox /var/lib/khoj-impact/inbox`,
   `SupplementaryGroups=khoj-impact` and `ReadWritePaths=-/var/lib/khoj-impact/inbox`. fleet's sysusers.d also
   declares the group `khoj-impact`, so the unit starts even when impact/ is missing.
-- **Asked of practice (`apps/practice`) and khoj-web:** post the day's totals to `POST /v1/impact/day` (see "Agent
-  local API"): practice posts `practice` and `checkpoints`; khoj-web posts `books`.
+- **Practice** hands off through `POST /v1/impact/practice` (above). **Asked of khoj-web:** post `books` to
+  `POST /v1/impact/day`, and proxy `/api/fleet/v1/*` to `http://127.0.0.1:8764/v1/*` (the agent moved from 8761,
+  which is the exam server's).
 
 ## Beta programme (`beta/`)
 

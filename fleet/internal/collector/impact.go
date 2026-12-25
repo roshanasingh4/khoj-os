@@ -45,6 +45,23 @@ func (c *Collector) loadImpactHeadsLocked() {
 // ImpactOn reports whether the collector writes an impact inbox.
 func (c *Collector) ImpactOn() bool { return c.ImpactInbox != "" }
 
+// ImpactOptedIn reports whether the school opted in to learning reports:
+// the school dashboard writes impact's config on the hub when it does.
+func (c *Collector) ImpactOptedIn() bool {
+	if !c.ImpactOn() {
+		return false
+	}
+	path := c.ImpactConfig
+	if path == "" {
+		path = "/etc/khoj/impact.json"
+	}
+	st, err := os.Stat(path)
+	return err == nil && st.Mode().IsRegular()
+}
+
+// ErrNotOptedIn refuses impact records while the school has not opted in.
+var ErrNotOptedIn = errors.New("the school has not opted in to learning reports")
+
 // ImpactHeadOf returns the last impact record accepted from a computer.
 func (c *Collector) ImpactHeadOf(id string) ImpactHead {
 	c.mu.Lock()
@@ -58,6 +75,9 @@ func (c *Collector) ImpactHeadOf(id string) ImpactHead {
 func (c *Collector) AddImpact(lines [][]byte) (accepted int, rejected []Result, err error) {
 	if !c.ImpactOn() {
 		return 0, nil, errors.New("no impact inbox")
+	}
+	if !c.ImpactOptedIn() {
+		return 0, nil, ErrNotOptedIn
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()

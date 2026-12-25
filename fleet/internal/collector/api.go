@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -70,6 +71,17 @@ func (c *Collector) LAN() http.Handler {
 		}
 		writeJSON(w, map[string]any{"accepted": acc, "seq": head, "rejected": rej})
 	})
+	mux.HandleFunc("GET /v1/impact/opt-in", func(w http.ResponseWriter, r *http.Request) {
+		if !c.ImpactOn() {
+			jsonErr(w, http.StatusNotFound, "no_impact_inbox")
+			return
+		}
+		out := map[string]any{"opt_in": false}
+		if c.ImpactOptedIn() {
+			out = map[string]any{"opt_in": true, "school": c.School.Code}
+		}
+		writeJSON(w, out)
+	})
 	mux.HandleFunc("GET /v1/impact/head", func(w http.ResponseWriter, r *http.Request) {
 		id := r.URL.Query().Get("device")
 		if !c.ImpactOn() {
@@ -104,6 +116,10 @@ func (c *Collector) LAN() http.Handler {
 			return
 		}
 		acc, rej, err := c.AddImpact(lines)
+		if errors.Is(err, ErrNotOptedIn) {
+			jsonErr(w, http.StatusConflict, "not_opted_in")
+			return
+		}
 		if err != nil {
 			c.logf("storing impact records: %v", err)
 			jsonErr(w, http.StatusInternalServerError, "store_failed")

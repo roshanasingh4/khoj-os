@@ -8,6 +8,8 @@ import (
 	"bytes"
 	"crypto/ed25519"
 	"crypto/rand"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -51,6 +53,27 @@ func TestImpactInbox(t *testing.T) {
 		t.Fatalf("without an inbox: %v %v", resp, err)
 	}
 	c.ImpactInbox = t.TempDir()
+	c.ImpactConfig = filepath.Join(t.TempDir(), "impact.json")
+	if c.ImpactOptedIn() {
+		t.Fatal("opted in without impact.json")
+	}
+	if _, _, err := c.AddImpact(days[:1]); !errors.Is(err, ErrNotOptedIn) {
+		t.Fatalf("before the opt-in: %v", err)
+	}
+	if err := os.WriteFile(c.ImpactConfig, []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	resp0, err := http.Get(srv.URL + "/v1/impact/opt-in")
+	if err != nil || resp0.StatusCode != http.StatusOK {
+		t.Fatalf("opt-in: %v %v", resp0, err)
+	}
+	var opt struct {
+		OptIn  bool   `json:"opt_in"`
+		School string `json:"school"`
+	}
+	if err := json.NewDecoder(resp0.Body).Decode(&opt); err != nil || !opt.OptIn || opt.School != c.School.Code {
+		t.Fatalf("opt-in %+v %v", opt, err)
+	}
 
 	acc, rej, err := c.AddImpact(days[:3])
 	if err != nil || acc != 3 || len(rej) != 0 {
@@ -90,7 +113,7 @@ func TestImpactInbox(t *testing.T) {
 		t.Fatalf("head %+v", h)
 	}
 	// The heads survive a restart.
-	c2 := &Collector{Dir: c.Dir, Key: c.Key, Loc: ist, School: c.School, ImpactInbox: c.ImpactInbox}
+	c2 := &Collector{Dir: c.Dir, Key: c.Key, Loc: ist, School: c.School, ImpactInbox: c.ImpactInbox, ImpactConfig: c.ImpactConfig}
 	if h := c2.ImpactHeadOf(id); h.Seq != 5 {
 		t.Fatalf("head after restart %+v", h)
 	}

@@ -137,6 +137,19 @@ func (a *Agent) Envelopes() []record.Envelope {
 // pushImpact sends the impact records the collector does not have. A
 // collector without an impact inbox answers 404, and nothing is sent.
 func (a *Agent) pushImpact(ctx context.Context, collector string) (int, error) {
+	var opt ImpactOptIn
+	if err := getJSON(ctx, collector+"/v1/impact/opt-in", &opt); err != nil {
+		if !errors.Is(err, errNotFound) {
+			return 0, err
+		}
+		opt = ImpactOptIn{} // a collector without an inbox
+	}
+	if err := a.SetImpactOptIn(opt); err != nil {
+		return 0, err
+	}
+	if !opt.OptIn {
+		return 0, nil
+	}
 	var head struct {
 		Seq int64 `json:"seq"`
 	}

@@ -130,6 +130,7 @@ func run(args []string) error {
 	uploadEvery := fs.Duration("upload-every", 6*time.Hour, "how often to try the district server")
 	mounts := fs.String("mounts", "/proc/self/mounts", "mount table, to find USB sticks")
 	deny := fs.String("deny", "10.42.0.0/24", "comma-separated networks to refuse (hub mode's phone network)")
+	impactConf := fs.String("impact-config", "/etc/khoj/impact.json", "impact's config; it exists once the school opts in")
 	inbox := fs.String("impact-inbox", "", "impact's inbox folder for impact day records (off if empty or missing)")
 	_ = fs.Parse(args)
 	col, conf, err := c.open()
@@ -138,7 +139,7 @@ func run(args []string) error {
 	}
 	if *inbox != "" {
 		if st, err := os.Stat(*inbox); err == nil && st.IsDir() {
-			col.ImpactInbox = *inbox
+			col.ImpactInbox, col.ImpactConfig = *inbox, *impactConf
 		} else {
 			log.Printf("no impact inbox at %s; impact records are refused", *inbox)
 		}
