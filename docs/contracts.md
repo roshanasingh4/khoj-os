@@ -2993,6 +2993,10 @@ See `release/README.md` and `docs/releasing.md`. What other components can rely 
     `release/copyleft-sources.txt` (source or binary names; now eSpeak NG, GoVarnam, fcitx5-varnam,
     speech-dispatcher). They go out as `copyleft-debian-sources.tar`. A release with `lang/` fails without the
     piper-tts source.
+  - **Debian packages rebuilt with Khoj patches** (`+khoj` versions: `libgovarnam1` (AGPL-3.0) and cage from
+    `lang/`): put Debian's source package (`.dsc`, `.orig.tar.*`, `.debian.tar.*`) and every `<folder>/<source>/*.patch`
+    in `<folder>/out/sources/`. `release/sources.py check-rebuilt` fails a release when a copyleft one lacks them
+    (others only warn).
   - **Notices.** Every release has `NOTICE.txt`: each non-Debian part, the attached sources, and every
     `<folder>/LICENSES.md` and `NOTICE*` verbatim. Notices that must travel with a file (the voice notices in
     `lang/LICENSES.md`) belong in those files.

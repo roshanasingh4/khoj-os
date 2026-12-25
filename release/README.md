@@ -50,7 +50,8 @@ owner's one-time setup is in [`docs/releasing.md`](../docs/releasing.md).
    - attaches the GPL source that is not kept elsewhere (piper-tts, kiwix-tools, `*/out/sources/`; a release with
      `lang/` fails without the piper-tts source), the Debian sources of the copyleft parts named in
      `copyleft-sources.txt` (eSpeak NG, GoVarnam, fcitx5-varnam, speech-dispatcher) in every release, and optionally
-     every Debian source package;
+     every Debian source package; Debian packages rebuilt with Khoj patches (`+khoj`, for example the AGPL
+     govarnam) must have their source package and our patches in `<folder>/out/sources/` (`sources.py check-rebuilt`);
    - writes **NOTICE.txt** (`notice.py`): every non-Debian part with its licence and source, the attached source
      archives, and each component's `LICENSES.md` verbatim (the voice notices, the firmware terms);
    - writes `SHA256SUMS` over every asset and **signs it with cosign, keyless** (below), adds **build provenance**

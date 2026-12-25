@@ -17,9 +17,11 @@
 import argparse
 import concurrent.futures
 import fnmatch
+import glob
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 import urllib.parse
@@ -292,6 +294,10 @@ def fetch(a):
                 line = line.split("#", 1)[0].strip()
                 if line:
                     names.add(line)
+        rebuilt = {x for r in read_tsv(a.manifest) if r.get("origin") == "khoj" for x in (r["source"], r["package"])}
+        for n in sorted(names & rebuilt):
+            print(f"sources: {n} is rebuilt by Khoj OS; its source comes from <folder>/out/sources/ (check-rebuilt)")
+        names -= rebuilt
         rows = [r for r in rows if r["source"] in names or r["package"] in names]
         missing = names - {r["source"] for r in rows} - {r["package"] for r in rows}
         for n in sorted(missing):
@@ -311,6 +317,45 @@ def fetch(a):
     return 1 if failed else 0
 
 
+COPYLEFT = re.compile(r"\b(A?GPL|LGPL|MPL|EPL|CDDL|EUPL|OSL)", re.I)
+
+
+def check_rebuilt(a):
+    """Every Debian package Khoj OS rebuilt with its own patches (+khoj) must have its corresponding source in the
+    release: the Debian source package (.dsc and its tarballs) in <folder>/out/sources/. Copyleft ones fail the
+    release without it; others (cage, MIT) only warn."""
+    files = set(os.listdir(a.sources_dir)) if os.path.isdir(a.sources_dir) else set()
+    bad = 0
+    seen = set()
+    for r in read_tsv(a.manifest):
+        if r.get("origin") != "khoj" or r["source"] in seen:
+            continue
+        seen.add(r["source"])
+        src = r["source"]
+        lic = " ".join(x.get("licences", "") for x in read_tsv(a.manifest) if x["source"] == src)
+        dsc = sorted(f for f in files if f.startswith(src + "_") and f.endswith(".dsc"))
+        orig = sorted(f for f in files if f.startswith(src + "_") and (".orig.tar." in f or ".tar." in f))
+        copyleft = bool(COPYLEFT.search(lic))
+        # Khoj's own patches for it (for example lang/govarnam/*.patch) must be there as well.
+        patches = sorted(os.path.basename(x) for x in glob.glob(os.path.join(a.repo, "*", src, "*.patch")))
+        lost = [x for x in patches if x not in files]
+        if lost:
+            level = "error" if copyleft or not lic else "warning"
+            print(f"::{level}::sources: {src}: Khoj's patches {', '.join(lost)} are not in <folder>/out/sources/")
+            bad += level == "error"
+        if dsc and orig:
+            print(f"sources: {src} {r['source_version']} (rebuilt): {', '.join(dsc + orig)}")
+            continue
+        msg = f"{src} {r['source_version']} is rebuilt by Khoj OS ({lic or 'licence unknown'}) but its source package " \
+              f"is not in <folder>/out/sources/"
+        if copyleft or not lic:
+            print(f"::error::sources: {msg}")
+            bad += 1
+        else:
+            print(f"::warning::sources: {msg} (not copyleft; attach it anyway)")
+    return 1 if bad else 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -326,8 +371,12 @@ def main():
     f.add_argument("--manifest", required=True)
     f.add_argument("--out", required=True)
     f.add_argument("--only", help="fetch only these source (or binary) packages, one per line")
+    c = sub.add_parser("check-rebuilt")
+    c.add_argument("--manifest", required=True)
+    c.add_argument("--sources-dir", required=True)
+    c.add_argument("--repo", default=".")
     a = ap.parse_args()
-    sys.exit(manifest(a) if a.cmd == "manifest" else fetch(a))
+    sys.exit({"manifest": manifest, "fetch": fetch, "check-rebuilt": check_rebuilt}[a.cmd](a))
 
 
 if __name__ == "__main__":

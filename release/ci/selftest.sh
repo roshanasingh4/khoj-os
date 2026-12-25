@@ -73,6 +73,20 @@ python3 release/sbom.py --in "$T/syft.json" --third-party "$L/third-party.tsv" -
 jq -e '[.packages[].name] | index("khoj-os-web") and index("llama.cpp llama-server (built from source in CI)")' \
   "$T/sbom.json" >/dev/null || fail "SBOM lacks our components"
 
+echo "== sources.py check-rebuilt (a +khoj package needs its source package and our patches)"
+M=$T/rebuilt.tsv; mkdir -p "$T/rs"
+printf 'package\tversion\tarchitecture\tsource\tsource_version\tsection\torigin\tsource_url\tlicences\n' > "$M"
+printf 'libgovarnam1\t1.9.0-2+khoj1\tamd64\tgovarnam\t1.9.0-2+khoj1\tlibs\tkhoj\tx\tAGPL-3.0\n' >> "$M"
+if python3 release/sources.py check-rebuilt --manifest "$M" --sources-dir "$T/rs"; then
+  fail "an AGPL rebuilt package without its source passed"
+fi
+: > "$T/rs/govarnam_1.9.0-2.dsc"; : > "$T/rs/govarnam_1.9.0.orig.tar.gz"; : > "$T/rs/govarnam_1.9.0-2.debian.tar.xz"
+if python3 release/sources.py check-rebuilt --manifest "$M" --sources-dir "$T/rs"; then
+  fail "a rebuilt package without Khoj's patch (lang/govarnam/*.patch) passed"
+fi
+for p in lang/govarnam/*.patch; do [ ! -f "$p" ] || cp "$p" "$T/rs/"; done
+python3 release/sources.py check-rebuilt --manifest "$M" --sources-dir "$T/rs" || fail "complete source was refused"
+
 echo "== notice.py"
 mkdir -p "$T/src" && : > "$T/src/piper_tts-1.9.2.tar.gz"
 python3 release/notice.py --repo . --third-party "$L/third-party.tsv" --version 2026.12.0 --tag v2026.12.0-beta \

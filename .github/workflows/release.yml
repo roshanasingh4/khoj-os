@@ -276,6 +276,11 @@ jobs:
             --out /mnt/khoj/copyleft-debian-sources
           tar -C /mnt/khoj -cf dist/sources/copyleft-debian-sources.tar copyleft-debian-sources
           rm -rf /mnt/khoj/copyleft-debian-sources
+          # Debian packages rebuilt with Khoj patches (+khoj: govarnam, AGPL-3.0; cage): their source package and
+          # our patches must be in <folder>/out/sources/ (release guard).
+          if ! python3 release/sources.py check-rebuilt --manifest dist/source-manifest.tsv --sources-dir dist/sources; then
+            if [ "$DRY" = true ]; then echo "::warning::a rebuilt package lacks its source (see above)"; else exit 1; fi
+          fi
           # GPL-3.0 section 6: piper-tts (with the espeak-ng it bundles) goes out with its source, not a link.
           if grep -qx lang /mnt/khoj/rel/components.txt && ! compgen -G 'dist/sources/piper_tts-*.tar.gz' >/dev/null; then
             if [ "$DRY" = true ]; then echo "::warning::no piper-tts source archive (lang/out/piper/)"
