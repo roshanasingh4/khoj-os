@@ -3196,15 +3196,16 @@ ever built (`docs/adr/whatsapp-notifications.md`).
 | `safety_alert` | the usage report: a day's `safety_alerts` went up | `safety` | silent | none |
 | `clock_changed` | the usage report: a day's `clock_changes` went up | `clock` | silent | none |
 | `weekly_summary` | the dashboard, Sunday 18:00 IST, once a week per computer seen that week | `weekly` | not sent | none |
-| `time_warning` (5 minutes left), `time_over`, `update_installed` | no source yet (below) | not shown | not sent | none |
+| `time_over` | the usage report: a day marked `"time_over": true` (within a day of today in India), once per computer and date | `time` | not sent | none |
+| `time_warning` (5 minutes left), `update_installed` | no source yet (below) | not shown | not sent | none |
 
 Quiet hours are one daily range per guardian (for example 21:00 to 07:00, Asia/Kolkata), off by default.
 
-**Counts, not times.** Safety alerts and clock changes come from the daily counts on the usage report (the device sends
-the report at once after a help press): the push says only that it happened, never when or what. **Open, for the
-owner:** "5 minutes left", "time is over" and "an update was installed" need a signal from the computer, and the
-events endpoint that would have carried them was retired (C14). A daily flag on the usage report (`time_over: true`
-for that date) would carry "time is over" without a time; until a contract adds one, these kinds are not offered.
+**Counts and dates, not times.** Safety alerts, clock changes and "time is over" come from the usage report: the daily
+counts and the daily `time_over` flag (see "Dashboard device-policy endpoints"). The push says only that it happened,
+never when or what. The flag is not stored; `notify_once` holds `time_over@<date>` so it is pushed once. **Open:** "5
+minutes left" and "an update was installed" need a signal from the computer; until a contract adds one, they are not
+offered.
 
 **Guardian endpoints** (dashboard session; writes need `X-CSRF-Token` and a same-origin request):
 - `GET /api/notify/config` → `{ "enabled": bool, "public_key": base64url }` (the VAPID key to subscribe with).
