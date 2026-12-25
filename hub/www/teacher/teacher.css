@@ -83,3 +83,7 @@
 .th-join-body { transition: opacity var(--k-med) var(--k-ease); }
 .th-join[data-off="true"] .th-join-body { opacity: .4; filter: grayscale(1); }
 @media (prefers-reduced-motion: reduce) { .th-join-body { transition: none; } }
+
+/* The clock key is for lab computers only: folded behind Details, and the long key wraps instead of overflowing. */
+.th-timekey summary { display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; color: var(--k-ink-2); font-size: var(--k-t-m); font-weight: var(--k-w-bold); }
+.th-timekey code { overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }

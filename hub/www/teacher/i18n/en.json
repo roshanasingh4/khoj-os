@@ -23,6 +23,7 @@
   "th.why.network_failed": "The classroom network couldn't be set up. Check the adapter or cable and start again.",
   "th.why.no_firewall": "The classroom network was not started because its firewall could not be set up. Restart the computer; if it happens again, the system needs repair.",
   "th.timekey": "Clock key for the lab computers (time from this computer):",
+  "th.timekey.show": "Details for lab computers",
   "th.why.policy_on": "The school's settings keep Phones in class on.",
   "th.join": "How students join",
   "th.join.off": "Turn on Phones in class first, then students can join.",

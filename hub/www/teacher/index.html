@@ -38,7 +38,8 @@
         <div class="th-qr-col">
           <div class="th-qr" id="qr"></div>
           <button class="k-btn th-big-open" id="big-open" type="button">
-            <svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#maximize"></use></svg><span data-i18n="th.big"></span></button>
+            <svg class="k-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5"/></svg><span data-i18n="th.big"></span></button>
         </div>
         <ol class="th-steps">
           <li><span data-i18n="th.step1"></span>
@@ -51,8 +52,11 @@
     </section>
   </div>
 
-  <p class="th-meta th-timekey" id="timekey-row" hidden><span data-i18n="th.timekey"></span>
-    <code id="timekey" lang="en"></code></p>
+  <!-- Only lab computers need the clock key, so it stays folded away. -->
+  <details class="th-timekey" id="timekey-row" hidden>
+    <summary data-i18n="th.timekey.show"></summary>
+    <p class="th-meta"><span data-i18n="th.timekey"></span> <code id="timekey" lang="en"></code></p>
+  </details>
 
   <p class="th-privacy">
     <svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#eye"></use></svg>
