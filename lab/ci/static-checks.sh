@@ -22,6 +22,16 @@ GNUPGHOME=$t/gnupg/trusted gpg --batch --export > "$t/trusted.gpg"
 dearmor < "$t/trusted.asc" > "$t/dearmored.gpg"
 cmp -s "$t/trusted.gpg" "$t/dearmored.gpg"; check "dearmor gives the same key as gpg --dearmor" $?
 
+# The real release key (updates/keys/, installed to /usr/share/khoj-os/updates/keys/, the KEYS_DIR recovery reads).
+for k in updates/keys/*.asc; do
+  [ -f "$k" ] || continue
+  gpg --batch --dearmor < "$k" > "$t/release.gpg" 2>/dev/null && dearmor < "$k" > "$t/release-ours.gpg"
+  cmp -s "$t/release.gpg" "$t/release-ours.gpg"; check "release key $k: read the same as gpg --dearmor" $?
+  gpg --batch --show-keys --with-colons "$k" 2>/dev/null | awk -F: '$1 == "fpr" { print "   fingerprint " $10; exit }'
+done
+grep -q '^KEYS_DIR=/usr/share/khoj-os/updates/keys$' lab/files/usr/lib/khoj-lab/common.sh
+check "re-image reads the keys updates/ installs (/usr/share/khoj-os/updates/keys)" $?
+
 printf 'abc' > "$t/khoj-os-test.img"
 (cd "$t" && sha256sum khoj-os-test.img > SHA256SUMS)
 sign() { GNUPGHOME=$t/gnupg/$1 gpg --batch --yes --armor --detach-sign -o "$t/SHA256SUMS.asc" "$t/SHA256SUMS"; }
