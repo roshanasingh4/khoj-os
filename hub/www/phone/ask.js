@@ -32,7 +32,7 @@ addStrings({
     'ask.sending': 'ट्यूटर से पूछ रहे हैं…', 'ask.queued': 'दूसरे छात्र भी पूछ रहे हैं। आपका सवाल अगला है…',
     'ask.loading': 'ट्यूटर तैयार हो रहा है। पहला जवाब थोड़ा समय लेता है…',
     'ask.sources': 'आपकी किताबों से', 'ask.page': '{book}, {chapter}, पेज {page}', 'ask.nopage': '{book}, {chapter}',
-    'ask.err.exam': 'परीक्षा के दौरान ट्यूटर बंद है।', 'ask.err.not_allowed': 'इस कक्षा के लिए ट्यूटर चालू नहीं है।',
+    'ask.err.exam': 'परीक्षा के समय ट्यूटर बंद है।', 'ask.err.not_allowed': 'इस कक्षा के लिए ट्यूटर चालू नहीं है।',
     'ask.err.busy': 'अभी बहुत छात्र पूछ रहे हैं। {s} सेकंड बाद फिर पूछें।',
     'ask.err.down': 'ट्यूटर अभी उपलब्ध नहीं है। एक मिनट बाद फिर कोशिश करें, या अपने शिक्षक से पूछें।',
     'ask.err.failed': 'ट्यूटर जवाब पूरा किए बिना रुक गया। फिर से पूछें।',
@@ -42,7 +42,7 @@ bindLang(document.getElementById('lang'));
 
 const $ = id => document.getElementById(id);
 const DATA = '/books/data/';
-const S = { manifest: [], cls: 0, index: null, busy: false, hits: [] };
+const S = { manifest: [], cls: 0, index: null, busy: false, hits: [], exam: false };
 
 function status(text, progress) {
   $('status').innerHTML = text ? `<span>${esc(text)}</span>${progress ? '<span class="k-progress is-indeterminate"><span></span></span>' : ''}` : '';
@@ -52,7 +52,8 @@ function renderClasses() {
   $('classes').innerHTML = S.manifest.map(m => `<button type="button" role="radio" aria-checked="${m.cls === S.cls}"
     data-cls="${m.cls}">${m.cls}</button>`).join('');
   $('classes').querySelectorAll('button').forEach(b => b.addEventListener('click', () => pick(+b.dataset.cls)));
-  $('q').disabled = $('go').disabled = !S.index || S.busy;
+  $('q').disabled = $('go').disabled = !S.index || S.busy || S.exam;
+  $('classes').querySelectorAll('button').forEach(b => { b.disabled = S.exam; });
 }
 
 async function pick(cls) {
@@ -104,6 +105,22 @@ function showAnswer(text, { refused = false, citations = null, helpline = '' } =
     ${sources ? `<h2 class="k-field-label">${esc(t('ask.sources'))}</h2><ol class="ph-sources">${sources}</ol>` : ''}`;
 }
 
+// During an exam the form is switched off and says why, before anyone types a question.
+function examOn() {
+  S.exam = true;
+  document.body.classList.add('is-exam');
+  $('answer').hidden = true;
+  status(t('ask.err.exam'));
+  renderClasses();
+}
+
+async function examMode() {
+  try {
+    const res = await fetch('/tutor/v1/status', { cache: 'no-store' });
+    return res.ok && !!(await res.json())?.exam_mode;
+  } catch { return false; }
+}
+
 function errorText(code, retry) {
   if (code === 'exam_mode') return t('ask.err.exam');
   if (code === 'not_allowed') return t('ask.err.not_allowed');
@@ -112,7 +129,7 @@ function errorText(code, retry) {
 }
 
 async function ask(q) {
-  if (!S.index || S.busy) return;
+  if (!S.index || S.busy || S.exam) return;
   q = q.trim();
   if (!q) { $('q').focus(); return; }
   S.busy = true; renderClasses();
@@ -128,7 +145,8 @@ async function ask(q) {
     });
     if (!res.ok || !res.body) {
       const e = await res.json().catch(() => ({}));
-      status(errorText(e.error, e.retry_after || +res.headers.get('Retry-After')));
+      if (e.error === 'exam_mode') examOn();
+      else status(errorText(e.error, e.retry_after || +res.headers.get('Retry-After')));
       return;
     }
     let text = '', helpline = '', buf = '';
@@ -146,7 +164,7 @@ async function ask(q) {
         else if (m.type === 'status') status(t(m.state === 'loading' ? 'ask.loading' : 'ask.queued'), true);
         else if (m.type === 'delta') { text += m.text; status(''); showAnswer(text, { helpline }); }
         else if (m.type === 'done') { status(''); showAnswer(m.answer, { refused: m.refused, citations: m.citations, helpline: m.helpline || helpline }); return; }
-        else if (m.type === 'error') { status(m.error === 'exam_mode' ? t('ask.err.exam') : t('ask.err.failed')); return; }
+        else if (m.type === 'error') { if (m.error === 'exam_mode') examOn(); else status(t('ask.err.failed')); return; }
       }
     }
     status(t('ask.err.failed'));
@@ -159,9 +177,10 @@ async function ask(q) {
 
 $('form').addEventListener('submit', e => { e.preventDefault(); ask($('q').value); });
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask($('q').value); } });
-onLang(renderClasses);
+onLang(() => { renderClasses(); if (S.exam) status(t('ask.err.exam')); });
 
 (async () => {
+  if (await examMode()) { examOn(); return; }
   try {
     const res = await fetch(DATA + 'index/manifest.json', { cache: 'no-cache' });
     S.manifest = res.ok ? await res.json() : [];

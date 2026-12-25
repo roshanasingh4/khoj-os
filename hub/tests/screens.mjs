@@ -132,6 +132,11 @@ if (mode === 'exam') await run('exam mode', async () => {
   await p.goto('http://khoj.lan/');
   await p.waitForSelector('#ask-note:not([hidden])');
   await shot(p, 'phone-home-exam');
+  if (await p.getAttribute('#app-ask', 'href')) problems.push('the Ask card is still a link during the exam');
+  await p.goto('http://khoj.lan/ask/');
+  await p.waitForSelector('body.is-exam');
+  if (!(await p.isDisabled('#q'))) problems.push('the question box is open during the exam');
+  await shot(p, 'phone-ask-exam');
   const t = await teacherPage('en');
   await t.waitForSelector('.th-now[data-state="off"]', { timeout: 20000 });
   await shot(t, 'teacher-exam-en');

@@ -45,6 +45,11 @@
 .ph-app-desc { display: block; font-size: var(--k-t-s); color: var(--k-ink-2); margin-top: 2px; }
 .ph-app-note { display: block; font-size: var(--k-t-s); color: var(--k-danger); font-weight: var(--k-w-bold); margin-top: 2px; }
 .ph-app > .k-icon:last-child { color: var(--k-ink-2); }
+/* Ask during an exam: greyed out and not tappable, with the reason under its name. */
+.ph-app.is-off { background: var(--k-surface-2); border-style: dashed; cursor: default; }
+.ph-app.is-off .ph-app-icon, .ph-app.is-off .ph-app-name, .ph-app.is-off .ph-app-desc { opacity: .55; filter: grayscale(1); }
+.ph-app.is-off > .k-icon:last-child { visibility: hidden; }
+.ph-app.is-off:active { background: var(--k-surface-2); }
 /* Books is what most students open: it leads, larger and filled. */
 .ph-app--lead { background: var(--k-primary); border-color: var(--k-primary); color: var(--k-on-primary); min-height: 6rem; }
 .ph-app--lead .ph-app-icon { background: rgb(255 255 255 / .14); color: var(--k-on-primary); width: 3.25rem; height: 3.25rem; }
@@ -78,6 +83,9 @@
 .ph-q { min-height: 6.5rem; resize: vertical; font-size: var(--k-t-l); line-height: 1.4; padding: var(--k-s3); }
 .ph-form .k-btn--primary { min-height: 3.25rem; font-size: var(--k-t-l); }
 .ph-status { color: var(--k-ink-2); min-height: 1.5rem; display: grid; gap: var(--k-s2); }
+.is-exam .ph-status { color: var(--k-ink); font-weight: var(--k-w-bold); font-size: var(--k-t-m); background: var(--k-surface);
+  border: 2px solid var(--k-line); border-radius: var(--k-r-m); padding: var(--k-s3) var(--k-s4); }
+.is-exam .ph-form { opacity: .5; }
 .ph-answer { background: var(--k-surface); border: 2px solid var(--k-line); border-radius: var(--k-r-m); padding: var(--k-s4); display: grid; gap: var(--k-s3); }
 .ph-answer-text { white-space: pre-wrap; font-size: var(--k-t-m); line-height: 1.6; }
 .ph-answer.is-refused { border-color: var(--k-accent); }
