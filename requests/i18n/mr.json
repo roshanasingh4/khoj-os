@@ -207,5 +207,18 @@
   "audit.apply_failed": "कॉम्प्युटरवर होऊ शकले नाही",
   "audit.decided_on_computer": "कॉम्प्युटरवर उत्तर दिले",
   "audit.refused": "पाठवले नाही (खूप विनंत्या, किंवा परीक्षा)",
-  "audit.rules_changed": "आपोआप उत्तरे बदलली"
+  "audit.rules_changed": "आपोआप उत्तरे बदलली",
+  "inbox.date": "{day} {month}",
+  "month.1": "जाने",
+  "month.2": "फेब्रु",
+  "month.3": "मार्च",
+  "month.4": "एप्रि",
+  "month.5": "मे",
+  "month.6": "जून",
+  "month.7": "जुलै",
+  "month.8": "ऑग",
+  "month.9": "सप्टें",
+  "month.10": "ऑक्टो",
+  "month.11": "नोव्हें",
+  "month.12": "डिसें"
 }

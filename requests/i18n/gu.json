@@ -207,5 +207,18 @@
   "audit.apply_failed": "કમ્પ્યુટર પર થઈ શક્યું નહીં",
   "audit.decided_on_computer": "કમ્પ્યુટર પર જવાબ આપ્યો",
   "audit.refused": "મોકલ્યું નહીં (ઘણી વિનંતીઓ, કે પરીક્ષા)",
-  "audit.rules_changed": "આપમેળે જવાબ બદલાયા"
+  "audit.rules_changed": "આપમેળે જવાબ બદલાયા",
+  "inbox.date": "{day} {month}",
+  "month.1": "જાન્યુ",
+  "month.2": "ફેબ્રુ",
+  "month.3": "માર્ચ",
+  "month.4": "એપ્રિલ",
+  "month.5": "મે",
+  "month.6": "જૂન",
+  "month.7": "જુલાઈ",
+  "month.8": "ઑગસ્ટ",
+  "month.9": "સપ્ટે",
+  "month.10": "ઑક્ટો",
+  "month.11": "નવે",
+  "month.12": "ડિસે"
 }
