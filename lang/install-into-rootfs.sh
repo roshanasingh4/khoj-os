@@ -69,11 +69,26 @@ APT_OPTS="-o Dir::Etc::SourceList=$REPO/sources.list -o Dir::Etc::SourceParts=/n
 pkgs=$(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$HERE/packages.txt" | tr '\n' ' ')
 patched_cage=no
 for f in "$OUT"/debs/cage_*+khoj1_*.deb; do [ -e "$f" ] && patched_cage=yes; done
-if [ $patched_cage = yes ]; then pkgs="$pkgs cage"; else echo "lang: no patched cage; keeping the image's cage"; fi
+if [ $patched_cage = yes ]; then
+  pkgs="$pkgs cage"
+elif [ -n "${KHOJ_STRICT:-}" ]; then
+  echo "lang: no patched cage (cage_*+khoj1): Hindi typing would not work in the browser" >&2; exit 1
+else
+  echo "::warning::lang: no patched cage (cage_*+khoj1); keeping the image's cage, so Hindi typing will not work in the browser"
+fi
 # shellcheck disable=SC2086 # word splitting of the option and package lists is intended
 inroot apt-get -q $APT_OPTS update
 # shellcheck disable=SC2086
 inroot apt-get -q -y $APT_OPTS install --no-install-recommends $pkgs
+if [ $patched_cage = yes ]; then
+  # ${Version} is a dpkg-query field, not a shell variable.
+  # shellcheck disable=SC2016
+  cage_ver=$(inroot dpkg-query -W -f='${Version}' cage 2>/dev/null || true)
+  case $cage_ver in
+    *+khoj1) echo "lang: cage $cage_ver (with the input method relay)" ;;
+    *) echo "lang: the installed cage is '$cage_ver', not the +khoj1 build" >&2; exit 1 ;;
+  esac
+fi
 rm -rf "$R$REPO"
 if [ -n "$R" ]; then
   # apt state from this install that the image does not keep (the package database itself stays).

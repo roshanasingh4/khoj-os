@@ -22,6 +22,7 @@ import sys
 import threading
 import time
 import unicodedata
+import urllib.error
 import urllib.request
 import wave
 from http import HTTPStatus
@@ -379,6 +380,17 @@ def serve(args):
 # ---------------------------------------------------------------- say (speech-dispatcher)
 
 
+def synthesize_alone(text, lang, voice, rate):
+    """Synthesise in this process (the service is not there), one model at a time for this user."""
+    import fcntl
+    import tempfile
+
+    lock = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir(), "khoj-tts-say.lock")
+    with open(lock, "a", encoding="utf-8") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        return synthesize(Voices(VOICES_DIR), text, lang, voice, rate)[0]
+
+
 def say(args):
     text = clean_text(sys.stdin.read())[:MAX_TEXT]
     if not text:
@@ -387,16 +399,37 @@ def say(args):
     rate = min(RATE_MAX, max(RATE_MIN, args.rate))
     voice = None if args.voice in (None, "", "no_voice") else args.voice
     wav = None
-    # The running service has the voice loaded already; fall back to synthesising here.
-    try:
-        body = json.dumps({"text": text, "lang": lang, "rate": rate, **({"voice": voice} if voice else {})}).encode()
+    # The service has the voice loaded already, so ask it. Only when nothing listens (no khoj-tts.socket) is the voice
+    # loaded here, and then under a lock, so at most one extra model is ever in memory. A busy service (429) is waited
+    # for; a timeout or an error fails this request instead of loading a second copy of the model next to the service's.
+    body = json.dumps({"text": text, "lang": lang, "rate": rate, **({"voice": voice} if voice else {})}).encode()
+    deadline = time.monotonic() + 60
+    while wav is None:
         req = urllib.request.Request(
             f"http://{DEFAULT_LISTEN}/v1/speak", body, {"Content-Type": "application/json"}, method="POST"
         )
-        with urllib.request.urlopen(req, timeout=60) as r:
-            wav = r.read()
-    except OSError:
-        wav = synthesize(Voices(VOICES_DIR), text, lang, voice, rate)[0]
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                wav = r.read()
+        except urllib.error.HTTPError as e:
+            if e.code == HTTPStatus.TOO_MANY_REQUESTS and time.monotonic() < deadline:
+                try:
+                    wait = min(10.0, max(0.5, float(e.headers.get("Retry-After", "2"))))
+                except ValueError:
+                    wait = 2.0
+                time.sleep(wait)
+                continue
+            log(f"say: the service answered {e.code}")
+            return 1
+        except (urllib.error.URLError, ConnectionRefusedError, FileNotFoundError) as e:
+            reason = getattr(e, "reason", e)
+            if not isinstance(reason, (ConnectionRefusedError, FileNotFoundError)):
+                log(f"say: {reason}")
+                return 1
+            wav = synthesize_alone(text, lang, voice, rate)
+        except OSError as e:  # timeouts and resets while reading the answer
+            log(f"say: {e}")
+            return 1
     if not args.play:
         sys.stdout.buffer.write(wav)
         return 0

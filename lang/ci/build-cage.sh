@@ -3,6 +3,9 @@
 # called by trixie-prebuild.sh). usage: build-cage.sh <work dir> <output dir>
 set -euo pipefail
 WORK=$1 OUT=$2
+# The upstream cage release cage/ime-relay.patch was made for (Debian trixie's). A new Debian cage release fails the
+# build here instead of shipping a relay patch applied to code it was not written for: refresh the patch, then this.
+CAGE_UPSTREAM=0.2.0
 export DEBIAN_FRONTEND=noninteractive
 apt-get build-dep -y -qq cage >/dev/null
 rm -rf "$WORK" && mkdir -p "$WORK" && cd "$WORK"
@@ -14,6 +17,11 @@ mkdir -p debian/patches
 cp /lang/cage/ime-relay.patch debian/patches/khoj-ime-relay.patch
 echo khoj-ime-relay.patch >> debian/patches/series
 ver=$(dpkg-parsechangelog -S Version)
+upstream=${ver#*:}; upstream=${upstream%-*}
+if [ "$upstream" != "$CAGE_UPSTREAM" ]; then
+  echo "error: Debian's cage is $ver, but cage/ime-relay.patch is for $CAGE_UPSTREAM: refresh the patch" >&2
+  exit 1
+fi
 dist=$(dpkg-parsechangelog -S Distribution)
 {
   echo "cage (${ver}+khoj1) ${dist}; urgency=medium"
