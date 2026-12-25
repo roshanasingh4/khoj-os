@@ -15,9 +15,9 @@ where: both
 
    ![The tutor starting](shot:tutor-loading)
 
-3. Restart the computer: tap the power sign in the bar, then [[Restart]].
+3. Restart the computer: open Start, choose the power sign, then [[Restart]].
 
-   ![The power menu](shot:os-power)
+   ![Turn off or lock the computer](shot:os-power)
 
 4. Check the memory. Khoj OS needs at least 4 GB. See [hardware](hardware-reports).
 

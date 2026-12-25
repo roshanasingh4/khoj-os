@@ -22,7 +22,7 @@ Khoj OS tries a new version twice. If it does not reach the home screen, the com
 
 ## Start the previous version yourself
 
-1. Turn the computer on and hold the Shift key while it starts. The start-up menu appears. The first line is the newest version, the second line is the one before it.
+1. Press Esc right after you turn the computer on (holding Shift works too). The start-up menu appears. The first line is the newest version, the second line is the one before it.
 
    ![The start-up menu with two versions](shot:os-boot-menu)
 

@@ -11,7 +11,7 @@ Every Khoj OS computer has a recovery screen in its start-up menu. It works with
 
 ## Open Khoj recovery
 
-1. Turn the computer on and hold the Shift key while it starts. In the menu, choose **Khoj recovery** with the arrow keys and press Enter. If the newest version does not start at all, choose **Khoj recovery: previous version**.
+1. Press Esc right after you turn the computer on (holding Shift works too). In the start-up menu, choose **Khoj recovery** with the arrow keys and press Enter. If the newest version does not start at all, choose **Khoj recovery: previous version**. If **Khoj recovery** is not in the list, start the computer normally once, then try again.
 
    ![The start-up menu](shot:os-boot-menu)
 

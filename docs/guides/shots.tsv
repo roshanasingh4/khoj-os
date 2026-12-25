@@ -21,12 +21,12 @@ os-guardian-wait	setup-screenshots	desktop-1366x768/guardian-02-rate-limited.png
 os-guardian-unlocked	setup-screenshots	desktop-1366x768/guardian-03-unlocked.png
 os-guardian-exam	setup-screenshots	desktop-1366x768/guardian-05-exam-on.png
 os-blocked	setup-screenshots	desktop-1366x768/blocked-01-en.png
-os-home	screenshots	home-{lang}-desktop.png
+os-home	desktop-shots	desktop-light.png
 os-books	screenshots	books-{lang}-desktop.png
 os-search	screenshots	search-{lang}-desktop.png
 os-reader	screenshots	reader-{lang}-desktop.png
-os-wifi	screenshots	wifi-{lang}.png
-os-power	screenshots	power-dialog-{lang}.png
+os-wifi	desktop-shots	quick-wifi-light.png
+os-power	desktop-shots	power-light.png
 os-soon	screenshots	soon-{lang}.png
 os-getbooks	screenshots	getbooks-{lang}-desktop.png
 os-getbooks-offline	screenshots	getbooks-offline-{lang}.png
@@ -76,8 +76,8 @@ phone-join-wifi	-	-
 hub-teacher-stop	-	-
 projector-cable	-	-
 os-wifi-password	-	-
-os-wifi-connected	-	-
-os-volume-up	-	-
+os-wifi-connected	desktop-shots	quick-settings-light.png
+os-volume-up	core-apps-shots	settings-sound-light.png
 headphones	-	-
 books-on-usb	-	-
 os-getbooks-imported	-	-
@@ -87,8 +87,8 @@ screen-cable	-	-
 os-starting	boot-shots	1366x768-light-boot-late.png
 power-hold	-	-
 tutor-loading	-	-
-os-bar	-	-
-os-bar-lang	screenshots	lang-picker.png
+os-bar	desktop-shots	start-light.png
+os-bar-lang	desktop-shots	quick-settings-light.png
 os-home-time	-	-
 tutor-answer	-	-
 tutor-refusal	-	-

@@ -1,27 +1,27 @@
 ---
 title: No sound
-summary: Check the volume in the bar at the top of the screen, the speakers and the cable.
+summary: Check the volume from the taskbar, the speakers and the cable.
 section: troubleshooting
 order: 20
 status: ready
 where: both
 ---
 
-1. Tap the speaker sign in the bar at the top of the screen. If it shows a line through the speaker, the sound is off: tap it to turn the sound on.
+1. Choose the Wi-Fi and battery signs at the right of the taskbar to open **Quick settings**. If the volume says **Muted**, choose the speaker sign to turn the sound on.
 
    ![The volume control](shot:os-volume)
 
-2. Move the slider to the right to make it louder.
+2. Move the **Volume** slider to the right. To check the speaker, open [[Settings]], then **Sound**, and choose [[Play a sound]].
 
-   ![Turning the volume up](shot:os-volume-up)
+   ![Sound in Settings](shot:os-volume-up)
 
 3. Check the speakers or headphones: are they plugged in, switched on and turned up? Try the other socket on the computer.
 
    ![Plugging in headphones](shot:headphones)
 
-4. Restart the computer: tap the power sign in the bar, then [[Restart]].
+4. Restart the computer: open Start, choose the power sign, then [[Restart]].
 
-   ![The power menu](shot:os-power)
+   ![Turn off or lock the computer](shot:os-power)
 
 > [!note]
-> If the speaker sign is missing from the bar, Khoj OS did not find a sound card. Try USB headphones or USB speakers.
+> If **Sound** in Settings says there is no sound device, Khoj OS did not find a sound card. Try USB headphones or USB speakers.
