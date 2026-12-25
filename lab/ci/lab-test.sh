@@ -276,7 +276,13 @@ if [ -n "$PINHASH" ]; then
   systemctl stop "khoj-update-usb@*" "khoj-lab-usb-sync@*" >/dev/null 2>&1
   for i in $(seq 30); do findmnt -rn --source "$dev" >/dev/null || break; umount "$dev" 2>/dev/null; sleep 2; done
   sync; blockdev --flushbufs "$dev"; echo 3 > /proc/sys/vm/drop_caches
-  mkdir -p /run/st; mount -o ro "$dev" /run/st && { echo "diag: stick has: $(ls /run/st | tr "\n" " ")"; umount /run/st; }
+  mkdir -p /run/st; mount -o ro "$dev" /run/st && { echo "diag: stick has: $(ls /run/st | tr "\n" " ")"
+    echo "diag: $(gpgv --version 2>&1 | head -1); keys: $(ls /usr/share/khoj-os/updates/keys | tr "\n" " "); date: $(date -u +%FT%TZ)"
+    if [ -f /run/st/SHA256SUMS.asc ]; then
+      (. /usr/lib/khoj-lab/common.sh; verify_signed /run/st/SHA256SUMS /run/st/SHA256SUMS.asc; echo "diag: verify_signed rc=$?") 2>&1 |
+        sed "s/^/diag: /" | head -12
+    fi
+    umount /run/st; }
   held=""
   if [ "'"${2:-}"'" = held ]; then
     dd if=/dev/zero of="$spare" bs=1M count=8 conv=fsync status=none   # the run before wrote it: start blank
@@ -289,7 +295,7 @@ if [ -n "$PINHASH" ]; then
   # 1: the only image on the stick; 1: the only disk offered (the spare; the running disk and the stick are not listed)
   { sleep 3; printf "1\n"; sleep 25; printf "1\n"; sleep 3; printf "YES\n"; sleep 30; printf "\n\n"; } |
     timeout 120 script -qfec /usr/lib/khoj-lab/reimage /dev/null > /run/ri.out 2>&1
-  tr -d "\r" < /run/ri.out | grep -a "reimage:\|Inside this computer\|इस कंप्यूटर के अंदर\|No Khoj OS image\|Choose the Khoj OS\|^  [0-9]  "
+  tr -d "\r" < /run/ri.out | grep -a "reimage:\|signature:\|Inside this computer\|इस कंप्यूटर के अंदर\|No Khoj OS image\|Choose the Khoj OS\|^  [0-9]  "
   /usr/lib/khoj-lab/reimage --check >/dev/null 2>&1; echo "check=$?"
   [ -n "$held" ] && echo "still mounted after the re-image: $(findmnt -rno TARGET --source "$dev" | head -1)"
   systemctl stop "khoj-update-usb@*" >/dev/null 2>&1; [ "$held" = /run/khoj-held ] && umount /run/khoj-held
