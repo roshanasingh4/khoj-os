@@ -180,10 +180,7 @@ code, .mono { font-family: var(--mono); font-size: .93em; }
 .topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; }
 .brand { display: inline-flex; align-items: center; gap: 8px; min-width: 0; color: var(--ink); text-decoration: none; }
 .brand:hover .brand-name { text-decoration: none; }
-.mark { width: 24px; height: 24px; flex: none; }
-.mark-n { fill: var(--needle); }
-.mark-s { fill: var(--accent); }
-.mark-c { fill: var(--bg); }
+.mark { width: 28px; height: 28px; flex: none; }
 .brand-name { font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
 .brand-sep { color: var(--line-2); font-size: 20px; font-weight: 400; margin: 0 2px; }
 .brand-server { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -301,7 +298,7 @@ legend { padding: 0; }
 /* Sign in, the link page and errors: one narrow column. */
 .auth { max-width: 448px; padding-top: 48px; padding-bottom: 64px; }
 .auth-head { display: grid; justify-items: center; gap: 8px; text-align: center; margin-bottom: 24px; }
-.auth-head .mark { width: 32px; height: 32px; margin-bottom: 8px; }
+.auth-head .mark { width: 44px; height: 44px; margin-bottom: 8px; }
 .auth-head h1 { font-size: 24px; }
 .auth-foot { margin-top: 16px; text-align: center; }
 

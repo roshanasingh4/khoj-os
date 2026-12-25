@@ -3,7 +3,7 @@
   <div class="auth-head">
     {{template "mark"}}
     <h1>{{.T "login.title"}}</h1>
-    <p class="muted">{{.T "login.intro"}}</p>
+    <p class="muted">{{.T "os.login.intro"}}</p>
   </div>
   <form method="post" action="/login" class="card card-pad form">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
