@@ -24,8 +24,10 @@ cp "$SRC/grubx64.efi" "$ESP/EFI/BOOT/grubx64.efi"
 cp "$SRC/mmx64.efi" "$ESP/EFI/BOOT/mmx64.efi"
 rm -f "$ESP/EFI/BOOT/fbx64.efi" "$ESP/EFI/BOOT/BOOTX64.CSV"
 # Only commands built into Debian's signed GRUB (search, configfile); it cannot load modules from disk under Secure Boot.
+# The superuser with no password locks the GRUB shell here too, if the root partition is not found (as /boot/grub does).
 stub() {
   cat <<'CFG'
+set superusers="khoj"
 search --no-floppy --label khoj-root --set root
 set prefix=($root)/boot/grub
 configfile $prefix/grub.cfg
