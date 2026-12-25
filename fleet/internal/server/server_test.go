@@ -358,6 +358,9 @@ func TestWeb(t *testing.T) {
 	}
 
 	// Adding a school from the page gives a join code that uploads work with.
+	if code, _, _ := get("/lang/en?next=/"); code != 200 {
+		t.Fatalf("lang: %d", code)
+	}
 	if code, body, _ := get("/schools/new"); code != 200 || !strings.Contains(body, `name="computers"`) {
 		t.Fatalf("add school page: %d", code)
 	}
