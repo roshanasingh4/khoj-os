@@ -95,8 +95,8 @@ body { background: var(--k-bg); }
 /* ---------- Bottom: question map and moves ---------- */
 .ex-foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--k-surface); box-shadow: inset 0 1px 0 var(--k-line);
   display: flex; align-items: center; gap: var(--k-s4); padding: var(--k-s3) var(--k-s5); }
-.ex-map { flex: 1; display: flex; flex-wrap: wrap; gap: var(--k-s1); min-width: 0; max-height: 5.25rem; overflow-y: auto; }
-.ex-map button { width: 2.25rem; height: 2.25rem; border: 0; border-radius: var(--k-r-s); background: var(--k-surface); cursor: pointer;
+.ex-map { flex: 1; display: flex; flex-wrap: wrap; gap: var(--k-s1); min-width: 0; max-height: 6rem; overflow-y: auto; padding: 2px; }
+.ex-map button { min-width: 2.75rem; height: 2.75rem; font-size: var(--k-t-body); border: 0; border-radius: var(--k-r-s); background: var(--k-surface); cursor: pointer;
   box-shadow: inset 0 0 0 1px var(--k-line-strong); font-size: var(--k-t-s); font-variant-numeric: tabular-nums; position: relative; }
 .ex-map button[data-done] { background: var(--k-primary); color: var(--k-on-primary); box-shadow: none; }
 .ex-map button[data-flag]::after { content: ""; position: absolute; top: 2px; right: 2px; width: .5rem; height: .5rem; border-radius: 2px; background: var(--k-accent); }
@@ -139,9 +139,10 @@ body { background: var(--k-bg); }
 .ex-roll input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--k-primary); }
 .ex-roll .k-btn { width: 100%; min-height: 3.5rem; margin-top: var(--k-s4); font-size: var(--k-t-l); }
 .ex-error { color: var(--k-danger); margin-top: var(--k-s3); min-height: 1.5em; }
-.ex-rules { list-style: none; padding: 0; margin: var(--k-s5) 0 0; display: grid; gap: var(--k-s2); font-size: var(--k-t-m); color: var(--k-ink-2); }
-.ex-rules li { display: grid; grid-template-columns: 1.25rem 1fr; gap: var(--k-s2); align-items: start; }
-.ex-rules svg { width: 1.125rem; height: 1.125rem; margin-top: .2rem; color: var(--k-ink-3); }
+.ex-rules-h { font-size: var(--k-t-body-l); font-weight: var(--k-w-bold); margin: var(--k-s4) 0 0; }
+.ex-rules { list-style: none; padding: var(--k-s4); border-radius: var(--k-r-m); background: var(--k-surface-2); margin: var(--k-s3) 0 0; display: grid; gap: var(--k-s2); font-size: var(--k-t-m); color: var(--k-ink-2); }
+.ex-rules li { display: grid; grid-template-columns: 1.5rem 1fr; gap: var(--k-s3); align-items: start; color: var(--k-ink); }
+.ex-rules svg { width: 1.25rem; height: 1.25rem; margin-top: .15rem; color: var(--k-primary); }
 .ex-big { font-size: 3.5rem; font-weight: var(--k-w-bold); font-variant-numeric: tabular-nums; line-height: 1.1; margin-top: var(--k-s4); }
 .ex-note { margin-top: var(--k-s4); color: var(--k-ink-2); }
 .ex-langs { display: flex; justify-content: flex-end; margin-bottom: var(--k-s4); }
@@ -169,3 +170,8 @@ body { background: var(--k-bg); }
   .ex-both .ex-pair > :lang(hi) { padding-left: 0; box-shadow: none; padding-top: var(--k-s4); border-top: 1px solid var(--k-line); }
   .ex-side { display: none; }
 }
+
+.ex-back { margin-top: var(--k-s6); padding-top: var(--k-s5); border-top: 1px solid var(--k-line); }
+.ex-back p { font-weight: var(--k-w-bold); font-size: var(--k-t-body-l); margin: 0 0 var(--k-s3); }
+.ex-back .k-btn { min-height: 3.5rem; width: 100%; font-size: var(--k-t-body-l); }
+.ex-strip .k-btn, .ex-langs .k-btn { min-height: 2.75rem; }

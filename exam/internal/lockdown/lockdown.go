@@ -220,6 +220,15 @@ func Ruleset(p model.Profile, uid int, sites4, sites6, resolvers []string) strin
 	}
 	b.WriteString("\t\tmeta l4proto tcp counter reject with tcp reset comment \"exam lockdown\"\n")
 	b.WriteString("\t\tcounter reject with icmpx admin-prohibited comment \"exam lockdown\"\n")
+	b.WriteString("\t}\n")
+	// Plain web requests to other sites go to the exam page's "closed during the exam" answer instead of a
+	// browser error. (Secure sites can't be answered for; the browser policy shows its own blocked page.)
+	b.WriteString("\tchain nat_output {\n\t\ttype nat hook output priority -100; policy accept;\n")
+	allowed := ""
+	if p.Internet.Mode == "allowlist" {
+		allowed = " ip daddr != @sites4"
+	}
+	fmt.Fprintf(&b, "\t\tmeta skuid %d ip daddr != 127.0.0.0/8%s tcp dport 80 counter redirect to :%d comment \"closed page\"\n", uid, allowed, ExamPort)
 	b.WriteString("\t}\n}\n")
 	return b.String()
 }

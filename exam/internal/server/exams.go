@@ -599,6 +599,7 @@ type SyncMsg struct {
 	Events    []ClientEvent           `json:"events"`
 	OfflineMs int64                   `json:"offline_ms"` // time the exam page ran while the server could not be reached
 	Submit    bool                    `json:"submit"`
+	Cancel    bool                    `json:"cancel,omitempty"` // the student took back a sign-in that waits
 	Lockdown  map[string]string       `json:"lockdown"`
 	PaperHash string                  `json:"paper_hash"`
 }
@@ -696,6 +697,11 @@ func (s *Server) agentSync(w http.ResponseWriter, r *http.Request) {
 		reply.Lockdown = &prof
 	}
 
+	if a == nil && msg.Cancel {
+		if p := e.pendingOnDevice(msg.Device); p != nil {
+			s.cancelPending(e, p, "pc:"+msg.Device)
+		}
+	}
 	if a == nil {
 		if p := e.pendingOnDevice(msg.Device); p != nil {
 			reply.Phase, reply.Roll, reply.Reason = "pending", p.Roll, p.Pending.Reason
@@ -925,4 +931,19 @@ func (s *Server) fillReply(e *Exam, a *Attempt, msg SyncMsg, reply *SyncReply, n
 		}
 	}
 	reply.Results = s.studentResult(e, a)
+}
+
+// cancelPending forgets a sign-in that waits for the invigilator, as the
+// student asked ("not my roll number"). A sitting that already began on
+// another computer keeps going there.
+func (s *Server) cancelPending(e *Exam, a *Attempt, by string) {
+	detail := map[string]any{"roll": a.Roll, "reason": a.Pending.Reason, "seat": a.Pending.Seat}
+	if a.State == "pending" {
+		delete(e.attempts, a.Roll)
+		_ = os.Remove(filepath.Join(s.examDir(e.ID), "attempts", a.Roll+".json"))
+	} else {
+		a.Pending = nil
+		s.saveAttempt(e, a)
+	}
+	s.audit(by, "", "seat.cancel", e.ID, detail)
 }

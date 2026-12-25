@@ -51,6 +51,7 @@ type Local struct {
 	Roll        string                  `json:"roll"`
 	LoginRoll   string                  `json:"login_roll,omitempty"` // typed, not yet sent
 	AskedRoll   string                  `json:"asked_roll,omitempty"` // sent, waiting for the invigilator
+	Cancel      bool                    `json:"cancel,omitempty"`     // the student took back a sign-in that waits
 	Seq         int64                   `json:"seq"`
 	AckSeq      int64                   `json:"ack_seq"`
 	Answers     map[string]model.Answer `json:"answers"`
@@ -246,6 +247,7 @@ func (a *Agent) sync(ctx context.Context) {
 	if a.l.Roll == "" && a.l.LoginRoll != "" {
 		msg.Roll, msg.Login = a.l.LoginRoll, true
 	}
+	msg.Cancel = a.l.Cancel
 	a.l.SentSeq, a.l.SentOffline = msg.Seq, msg.OfflineMs
 	a.mu.Unlock()
 
@@ -318,6 +320,9 @@ func (a *Agent) apply(sent server.SyncMsg, r server.SyncReply) {
 	}
 	if r.Phase != "pending" {
 		a.l.AskedRoll = ""
+		if msg.Cancel {
+			a.l.Cancel = false
+		}
 	}
 	if r.Phase == "login" || r.Phase == "refused" {
 		a.l.LoginRoll = ""

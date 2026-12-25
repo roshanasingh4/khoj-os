@@ -4,7 +4,7 @@ import { addStrings, t, getLang, setLang, onLang, esc, icon, dialog, confirm, to
 
 addStrings({
   en: {
-    'c.brand': 'Exams', 'c.lang': 'हिन्दी', 'c.signout': 'Sign out', 'c.as': 'Signed in as {name}',
+    'c.brand': 'Exams', 'c.lang': 'हिन्दी', 'c.signout': 'Sign out', 'c.as': 'Signed in as',
     'role.admin': 'School admin', 'role.invigilator': 'Invigilator',
     'nav.run': 'Run', 'nav.prepare': 'Prepare', 'nav.school': 'School',
     'nav.exams': 'Exams', 'nav.marking': 'Marking', 'nav.reports': 'Reports', 'nav.bank': 'Question bank', 'nav.papers': 'Papers',
@@ -32,7 +32,7 @@ addStrings({
     'live.front': 'Front of the lab', 'live.minutes': 'Minutes', 'live.extend.body': 'Added to every student’s time.',
     'live.left': '{t} left', 'live.answered': '{n} of {total} answered', 'live.focus': 'Left the page {n} times',
     'live.pick': 'Choose a seat to see it here.', 'live.seat': 'Seat {seat}',
-    'live.roll': 'Roll number', 'live.status': 'Status', 'live.time': 'Time left', 'live.device': 'Computer', 'live.lastseen': 'Last heard', 'live.lock': 'Lockdown',
+    'live.roll': 'Roll number', 'live.status': 'Status', 'live.time': 'Time left', 'live.device': 'Computer', 'live.lastseen': 'Last heard', 'live.lock': 'This computer',
     'live.extra': 'Extra time', 'live.events': 'Event log', 'live.noevents': 'Nothing logged yet.',
     'live.s.pause': 'Pause this student', 'live.s.resume': 'Resume this student', 'live.s.extend': 'Add time', 'live.s.submit': 'Submit for the student',
     'live.s.submit.q': 'Submit roll number {roll}’s answers now?', 'live.s.submit.body': 'Their last saved answers are submitted. They can’t change them after this.',
@@ -40,11 +40,15 @@ addStrings({
     'pend.roll_mismatch': 'Roll number {roll} typed at seat {seat}, which the seat plan gives to someone else.',
     'pend.other_device': 'Roll number {roll} wants to continue at seat {seat} on another computer. Their answers move with them.',
     'pend.too_late': 'Roll number {roll} arrived after the time to start.',
-    'lock.firewall': 'Firewall', 'lock.usb': 'USB storage', 'lock.policyd': 'Policy daemon', 'lock.kiosk': 'Screen',
+    'chk.rules': 'Rules applied', 'chk.net': 'Internet off', 'chk.sites': 'Only the allowed sites', 'chk.usb': 'USB off', 'chk.usb.on': 'USB allowed', 'chk.screen': 'Exam screen on',
+    'chk.not': '(not yet)', 'chk.ask': 'Check this computer, or call the lab in-charge',
+    'why.roll_mismatch': 'wrong roll number for the seat', 'why.other_device': 'already started on another computer', 'why.too_late': 'after the latest start time',
+    'why.already_submitted': 'already submitted', 'why.key_changed': 'the computer’s key changed', 'why.seat': 'at seat {seat}', 'why.chars': '{n} characters',
+    'tokens.del.title': 'Delete this token?', 'tokens.del.body': 'Anything using “{name}” stops working at once. This can’t be undone.', 'tokens.del.ok': 'Delete token',
     'ev.login': 'Signed in', 'ev.focus_lost': 'Left the exam page', 'ev.focus_back': 'Came back', 'ev.idle': 'Idle', 'ev.active': 'Active again',
     'ev.disconnect': 'Disconnected', 'ev.reconnect': 'Reconnected', 'ev.submitted': 'Submitted', 'ev.paste_blocked': 'Paste blocked',
     'ev.power_resume': 'Computer restarted, exam resumed', 'ev.offline': 'Lost the server', 'ev.online': 'Found the server again',
-    'ev.offline_time': 'Worked offline', 'ev.lockdown': 'Lockdown', 'ev.lockdown_failed': 'Lockdown problem', 'ev.break': 'Break', 'ev.break_end': 'Break over',
+    'ev.offline_time': 'Worked offline', 'ev.lockdown': 'Exam rules applied', 'ev.lockdown_failed': 'Exam rules not fully applied', 'ev.break': 'Break', 'ev.break_end': 'Break over',
     'ev.paused': 'Paused', 'ev.resumed': 'Resumed', 'ev.extended': 'Time added', 'ev.admitted': 'Let in', 'ev.refused': 'Refused',
     'ev.relogin_request': 'Asked to move computer', 'ev.admission_request': 'Asked to be let in', 'ev.usb_blocked': 'USB device blocked',
     'ev.page_open': 'Page opened', 'ev.language': 'Language changed', 'ev.submit_click': 'Pressed submit', 'ev.not_admitted': 'Not let in',
@@ -85,6 +89,8 @@ addStrings({
     'seats.csv': 'Seats as CSV', 'seats.csv.help': 'Columns: seat,row,col,device,roll,name,extra_minutes,read_aloud,large_text. device is the lab computer’s host name. roll and name may be empty.',
     'seats.id': 'Seat plan id', 'seats.name': 'Name', 'seats.empty': 'No seat plans yet', 'seats.empty.body': 'Add one for each lab.',
     'seats.col.seat': 'Seat', 'seats.col.device': 'Computer', 'seats.col.roll': 'Roll number', 'seats.col.name': 'Name', 'seats.col.acc': 'Accommodations',
+    'seats.col.row': 'Row', 'seats.col.col': 'Column', 'seats.col.extra': 'Extra minutes', 'seats.col.read': 'Read aloud', 'seats.col.large': 'Large text',
+    'seats.add': 'Add a seat', 'seats.remove': 'Remove', 'seats.import': 'Import from a spreadsheet (CSV)', 'seats.import.btn': 'Import and replace these seats',
     'dev.title': 'Lab computers', 'dev.sub': 'Every lab computer that has called this server. Each signs its answers with its own key.',
     'dev.col.host': 'Host name', 'dev.col.id': 'Device id', 'dev.col.key': 'Key', 'dev.col.seen': 'Last heard', 'dev.col.addr': 'Address',
     'dev.pending': 'New key {fp}', 'dev.accept': 'Accept the new key', 'dev.accept.q': 'Accept the new key for {host}?',
@@ -115,7 +121,7 @@ addStrings({
     'app.khoj-books': 'Books', 'app.khoj-wiki': 'Wikipedia', 'app.khoj-coding': 'Coding (Python)', 'app.libreoffice-writer': 'LibreOffice Writer', 'app.libreoffice-calc': 'LibreOffice Calc',
   },
   hi: {
-    'c.brand': 'परीक्षाएँ', 'c.lang': 'English', 'c.signout': 'साइन आउट', 'c.as': '{name} के रूप में',
+    'c.brand': 'परीक्षाएँ', 'c.lang': 'English', 'c.signout': 'साइन आउट', 'c.as': 'साइन इन:',
     'role.admin': 'स्कूल एडमिन', 'role.invigilator': 'निरीक्षक',
     'nav.run': 'चलाएँ', 'nav.prepare': 'तैयारी', 'nav.school': 'स्कूल',
     'nav.exams': 'परीक्षाएँ', 'nav.marking': 'जाँच', 'nav.reports': 'रिपोर्ट', 'nav.bank': 'प्रश्न बैंक', 'nav.papers': 'प्रश्न-पत्र',
@@ -143,7 +149,7 @@ addStrings({
     'live.front': 'लैब का आगे का हिस्सा', 'live.minutes': 'मिनट', 'live.extend.body': 'हर छात्र के समय में जुड़ जाएगा।',
     'live.left': '{t} बाकी', 'live.answered': '{total} में से {n} उत्तर', 'live.focus': 'पेज {n} बार छोड़ा',
     'live.pick': 'यहाँ देखने के लिए कोई सीट चुनें।', 'live.seat': 'सीट {seat}',
-    'live.roll': 'रोल नंबर', 'live.status': 'स्थिति', 'live.time': 'बाकी समय', 'live.device': 'कंप्यूटर', 'live.lastseen': 'आखिरी संपर्क', 'live.lock': 'लॉकडाउन',
+    'live.roll': 'रोल नंबर', 'live.status': 'स्थिति', 'live.time': 'बाकी समय', 'live.device': 'कंप्यूटर', 'live.lastseen': 'आखिरी संपर्क', 'live.lock': 'यह कंप्यूटर',
     'live.extra': 'अतिरिक्त समय', 'live.events': 'घटना लॉग', 'live.noevents': 'अभी कुछ दर्ज नहीं।',
     'live.s.pause': 'इस छात्र को रोकें', 'live.s.resume': 'इस छात्र को फिर शुरू करें', 'live.s.extend': 'समय बढ़ाएँ', 'live.s.submit': 'छात्र की ओर से जमा करें',
     'live.s.submit.q': 'रोल नंबर {roll} के उत्तर अभी जमा करें?', 'live.s.submit.body': 'उनके आखिरी सहेजे उत्तर जमा होंगे। इसके बाद वे उन्हें बदल नहीं सकेंगे।',
@@ -151,11 +157,17 @@ addStrings({
     'pend.roll_mismatch': 'सीट {seat} पर रोल नंबर {roll} लिखा गया, जो सीट योजना में किसी और का है।',
     'pend.other_device': 'रोल नंबर {roll} दूसरे कंप्यूटर पर सीट {seat} से आगे लिखना चाहते हैं। उनके उत्तर साथ आएँगे।',
     'pend.too_late': 'रोल नंबर {roll} शुरू करने का समय निकलने के बाद आए।',
-    'lock.firewall': 'फ़ायरवॉल', 'lock.usb': 'यूएसबी स्टोरेज', 'lock.policyd': 'नीति सेवा', 'lock.kiosk': 'स्क्रीन',
+    'chk.rules': 'नियम लागू', 'chk.net': 'इंटरनेट बंद', 'chk.sites': 'केवल अनुमत साइटें', 'chk.usb': 'यूएसबी बंद', 'chk.usb.on': 'यूएसबी की अनुमति', 'chk.screen': 'परीक्षा स्क्रीन चालू',
+    'chk.not': '(अभी नहीं)', 'chk.ask': 'इस कंप्यूटर को जाँचें, या लैब प्रभारी को बुलाएँ',
+    'why.roll_mismatch': 'सीट के लिए गलत रोल नंबर', 'why.other_device': 'दूसरे कंप्यूटर पर शुरू हो चुका', 'why.too_late': 'शुरू करने के आखिरी समय के बाद',
+    'why.already_submitted': 'पहले ही जमा', 'why.key_changed': 'कंप्यूटर की कुंजी बदली', 'why.seat': 'सीट {seat} पर', 'why.chars': '{n} अक्षर',
+    'tokens.del.title': 'यह टोकन हटाएँ?', 'tokens.del.body': '“{name}” का उपयोग करने वाली हर चीज़ तुरंत बंद हो जाएगी। इसे वापस नहीं किया जा सकता।', 'tokens.del.ok': 'टोकन हटाएँ',
+    'seats.col.row': 'पंक्ति', 'seats.col.col': 'कॉलम', 'seats.col.extra': 'अतिरिक्त मिनट', 'seats.col.read': 'पढ़कर सुनाना', 'seats.col.large': 'बड़े अक्षर',
+    'seats.add': 'सीट जोड़ें', 'seats.remove': 'हटाएँ', 'seats.import': 'स्प्रेडशीट (CSV) से लाएँ', 'seats.import.btn': 'लाएँ और ये सीटें बदलें',
     'ev.login': 'साइन इन किया', 'ev.focus_lost': 'परीक्षा पेज छोड़ा', 'ev.focus_back': 'लौट आए', 'ev.idle': 'निष्क्रिय', 'ev.active': 'फिर सक्रिय',
     'ev.disconnect': 'संपर्क टूटा', 'ev.reconnect': 'फिर जुड़े', 'ev.submitted': 'जमा किया', 'ev.paste_blocked': 'पेस्ट रोका गया',
     'ev.power_resume': 'कंप्यूटर फिर चालू हुआ, परीक्षा जारी', 'ev.offline': 'सर्वर से संपर्क टूटा', 'ev.online': 'सर्वर फिर मिला',
-    'ev.offline_time': 'बिना संपर्क के लिखा', 'ev.lockdown': 'लॉकडाउन', 'ev.lockdown_failed': 'लॉकडाउन में दिक्कत', 'ev.break': 'विराम', 'ev.break_end': 'विराम खत्म',
+    'ev.offline_time': 'बिना संपर्क के लिखा', 'ev.lockdown': 'परीक्षा के नियम लागू', 'ev.lockdown_failed': 'परीक्षा के नियम पूरे लागू नहीं हुए', 'ev.break': 'विराम', 'ev.break_end': 'विराम खत्म',
     'ev.paused': 'रोका गया', 'ev.resumed': 'फिर शुरू', 'ev.extended': 'समय बढ़ाया', 'ev.admitted': 'अनुमति दी', 'ev.refused': 'मना किया',
     'ev.relogin_request': 'कंप्यूटर बदलना चाहा', 'ev.admission_request': 'अनुमति माँगी', 'ev.usb_blocked': 'यूएसबी डिवाइस रोका गया',
     'ev.page_open': 'पेज खुला', 'ev.language': 'भाषा बदली', 'ev.submit_click': 'जमा दबाया', 'ev.not_admitted': 'अनुमति नहीं मिली',
@@ -269,7 +281,7 @@ function shell(section, head, body) {
   app.innerHTML = `<div class="c-shell">
     <nav class="c-nav" aria-label="Sections"><div class="c-brand"><img src="/shared/khoj-logo.svg" alt="" width="28" height="28"><div>${esc(t('c.brand'))}<small>${esc(school)}</small></div></div>
       ${nav}<div class="c-grow"></div>
-      <div class="c-me"><div>${esc(t('c.as', { name: '' }))}<b>${esc(me.display || me.name)}</b><br>${esc(t('role.' + me.role))}</div>
+      <div class="c-me"><div>${esc(t('c.as'))} <b>${esc(me.display || me.name)}</b><br>${esc(t('role.' + me.role))}</div>
         <div class="c-btns"><button class="k-btn k-btn--quiet" data-act="lang" type="button">${esc(t('c.lang'))}</button>
         <button class="k-btn k-btn--quiet" data-act="signout" type="button">${esc(t('c.signout'))}</button></div></div></nav>
     <main class="c-main"><header class="c-head"><div class="c-head-in"><div class="c-grow"><h1>${head.title}</h1>${head.sub ? `<p>${head.sub}</p>` : ''}</div>
@@ -400,14 +412,37 @@ async function examAct(e, act) {
   } catch (x) { fail(x); }
 }
 
+// Plain checks for what the lab PC reported about its lockdown.
+function lockChecks(l, p) {
+  if (!l) return '';
+  const bad = v => !v || /fail|unreach|refused|error/.test(v);
+  const items = [
+    [t('chk.rules'), !bad(l.policyd) && !/unsupported/.test(l.policyd)],
+    [t(p?.internet?.mode === 'allowlist' ? 'chk.sites' : 'chk.net'), l.firewall === 'on'],
+    [t(p?.devices?.usb_storage ? 'chk.usb.on' : 'chk.usb'), p?.devices?.usb_storage ? true : /^blocked/.test(l.usb || '')],
+    [t('chk.screen'), !bad(l.kiosk)],
+  ];
+  return `<ul class="c-checks-list">${items.map(([label, ok]) => `<li data-ok="${ok ? 1 : 0}">${icon(ok ? 'check' : 'alert')}<span>${esc(label)}${ok ? '' : ` <span class="sub">${esc(t('chk.not'))}</span>`}</span></li>`).join('')}</ul>`;
+}
+
+// Event details in plain words: reason codes become sentences, technical lockdown details stay in the export.
+function evDetail(v) {
+  if (!v.detail || ['lockdown', 'page_open', 'login', 'submitted', 'submit_click'].includes(v.kind)) return '';
+  if (v.kind === 'lockdown_failed') return t('chk.ask');
+  let d = v.detail;
+  for (const code of ['roll_mismatch', 'other_device', 'too_late', 'already_submitted', 'key_changed']) d = d.replace(code, t('why.' + code));
+  d = d.replace(/\bseat ([A-Z0-9-]+)/i, (_, x) => t('why.seat', { seat: x }));
+  if (/^\d+ chars$/.test(d)) d = t('why.chars', { n: d.split(' ')[0] });
+  return d;
+}
+
 async function drawDetail(e) {
   const el = document.getElementById('detail');
   if (!el) return;
   const s = e.seats.find(x => x.seat === selected);
   if (!s) { el.innerHTML = `<div class="c-body sub">${esc(t('live.pick'))}</div>`; return; }
   const live = e.state === 'running' || e.state === 'paused';
-  const lock = s.lockdown ? Object.entries(s.lockdown).filter(([k]) => ['firewall', 'usb', 'policyd', 'kiosk'].includes(k))
-    .map(([k, v]) => `<div>${esc(t('lock.' + k))}: <span class="c-st" data-s="${/fail|unreach|refused/.test(v) ? 'failed' : /unsupported|skipped/.test(v) ? 'pending' : 'ok'}">${esc(v)}</span></div>`).join('') : '';
+  const lock = lockChecks(s.lockdown, e.profile);
   const btns = [];
   if (s.pending) btns.push(`<button class="k-btn k-btn--primary" data-s="approve" type="button">${esc(t('live.s.approve'))}</button>`, `<button class="k-btn" data-s="deny" type="button">${esc(t('live.s.deny'))}</button>`);
   if (live && ['answering', 'disconnected', 'paused'].includes(s.status)) {
@@ -431,7 +466,7 @@ async function drawDetail(e) {
   const evs = roll ? await api(`/api/v1/exams/${encodeURIComponent(e.id)}/events?roll=${encodeURIComponent(roll)}`).catch(() => []) : [];
   const list = evs[0]?.events || [];
   const ul = document.getElementById('events');
-  if (ul) ul.innerHTML = list.length ? list.slice().reverse().map(v => `<li><time>${esc(clock(v.at))}</time><span>${esc(t('ev.' + v.kind) === 'ev.' + v.kind ? v.kind : t('ev.' + v.kind))}${v.detail ? ` <span class="sub">${esc(v.detail)}</span>` : ''}${v.by !== 'pc' && v.by !== 'server' ? ` <span class="sub">(${esc(v.by)})</span>` : ''}</span></li>`).join('')
+  if (ul) ul.innerHTML = list.length ? list.slice().reverse().map(v => `<li><time>${esc(clock(v.at))}</time><span>${esc(t('ev.' + v.kind) === 'ev.' + v.kind ? v.kind : t('ev.' + v.kind))}${evDetail(v) ? ` <span class="sub">${esc(evDetail(v))}</span>` : ''}${v.by !== 'pc' && v.by !== 'server' ? ` <span class="sub">(${esc(v.by)})</span>` : ''}</span></li>`).join('')
     : `<li class="sub">${esc(t('live.noevents'))}</li>`;
 }
 
@@ -660,22 +695,65 @@ async function seatsPage() {
   const ro = me.role !== 'admin';
   const cur = id === 'new' ? { id: '', name: '', seats: [] } : plans.find(p => p.id === id) || plans[0];
   const list = plans.map(p => `<tr data-href="#/seatplans/${esc(p.id)}"><td><b>${esc(p.name)}</b><div class="sub mono">${esc(p.id)}</div></td><td class="n">${p.seats.length}</td></tr>`).join('');
-  const seats = cur?.seats?.length ? `<table class="c-table"><thead><tr><th>${esc(t('seats.col.seat'))}</th><th>${esc(t('seats.col.device'))}</th><th>${esc(t('seats.col.roll'))}</th>
-    <th>${esc(t('seats.col.name'))}</th><th>${esc(t('seats.col.acc'))}</th></tr></thead><tbody>${cur.seats.map(s => `<tr><td>${esc(s.id)}</td><td class="mono">${esc(s.device || '')}</td>
-    <td class="k-num">${esc(s.roll || '')}</td><td>${esc(s.name || '')}</td><td class="sub">${[s.extra_minutes ? `+${s.extra_minutes} min` : '', s.read_aloud ? t('prof.readaloud').split(',')[0] : '', s.large_text ? t('prof.large') : ''].filter(Boolean).map(esc).join(', ')}</td></tr>`).join('')}</tbody></table>` : '';
+  const dis = ro ? 'disabled' : '';
+  const seatRow = (s = {}) => `<tr>
+    <td><input class="c-cell" data-c="id" value="${esc(s.id || '')}" aria-label="${esc(t('seats.col.seat'))}" spellcheck="false" style="width:4.5rem" ${dis}></td>
+    <td><input class="c-cell" data-c="row" type="number" min="1" value="${s.row || ''}" aria-label="${esc(t('seats.col.row'))}" style="width:4rem" ${dis}></td>
+    <td><input class="c-cell" data-c="col" type="number" min="1" value="${s.col || ''}" aria-label="${esc(t('seats.col.col'))}" style="width:4rem" ${dis}></td>
+    <td><input class="c-cell mono" data-c="device" value="${esc(s.device || '')}" aria-label="${esc(t('seats.col.device'))}" spellcheck="false" ${dis}></td>
+    <td><input class="c-cell" data-c="roll" value="${esc(s.roll || '')}" aria-label="${esc(t('seats.col.roll'))}" spellcheck="false" style="width:7rem" ${dis}></td>
+    <td><input class="c-cell" data-c="name" value="${esc(s.name || '')}" aria-label="${esc(t('seats.col.name'))}" ${dis}></td>
+    <td><input class="c-cell" data-c="extra_minutes" type="number" min="0" value="${s.extra_minutes || ''}" aria-label="${esc(t('seats.col.extra'))}" style="width:4.5rem" ${dis}></td>
+    <td><label class="c-check"><input type="checkbox" data-c="read_aloud" ${s.read_aloud ? 'checked' : ''} ${dis}><span class="sr">${esc(t('seats.col.read'))}</span></label></td>
+    <td><label class="c-check"><input type="checkbox" data-c="large_text" ${s.large_text ? 'checked' : ''} ${dis}><span class="sr">${esc(t('seats.col.large'))}</span></label></td>
+    <td>${ro ? '' : `<button class="k-btn k-btn--quiet" type="button" data-del-row aria-label="${esc(t('seats.remove'))}">${esc(t('seats.remove'))}</button>`}</td></tr>`;
+  const table = `<table class="c-table c-edit"><thead><tr><th>${esc(t('seats.col.seat'))}</th><th>${esc(t('seats.col.row'))}</th><th>${esc(t('seats.col.col'))}</th>
+    <th>${esc(t('seats.col.device'))}</th><th>${esc(t('seats.col.roll'))}</th><th>${esc(t('seats.col.name'))}</th><th>${esc(t('seats.col.extra'))}</th>
+    <th>${esc(t('seats.col.read'))}</th><th>${esc(t('seats.col.large'))}</th><th></th></tr></thead><tbody id="seatrows">${(cur?.seats || []).map(seatRow).join('')}</tbody></table>`;
   shell('seatplans', { title: esc(t('seats.title')), sub: esc(t('seats.sub')), actions: ro ? '' : `<a class="k-btn" href="#/seatplans/new">${esc(t('seats.new'))}</a>` }, `
     ${plans.length ? `<section class="c-card"><table class="c-table"><tbody>${list}</tbody></table></section>` : empty('home', t('seats.empty'), t('seats.empty.body'))}
-    ${cur ? `<section class="c-card"><header><h2>${esc(cur.name || t('seats.new'))}</h2></header><div class="c-scroll">${seats}</div>
-      ${ro ? '' : `<form class="c-body c-form" id="plan"><div class="c-row"><label class="c-field"><span>${esc(t('seats.id'))}</span><input name="id" value="${esc(cur.id)}" ${cur.id ? 'readonly' : ''} spellcheck="false" required></label>
-        <label class="c-field"><span>${esc(t('seats.name'))}</span><input name="name" value="${esc(cur.name)}"></label></div>
-        <label class="c-field"><span>${esc(t('seats.csv'))}</span><textarea name="csv" spellcheck="false" style="min-height:14rem">${esc(planCSV(cur))}</textarea><small>${esc(t('seats.csv.help'))}</small></label>
-        <div class="c-btns"><button class="k-btn k-btn--primary" type="submit">${esc(t('save'))}</button></div></form>`}</section>` : ''}`);
+    ${cur ? `<section class="c-card"><header><h2>${esc(cur.name || t('seats.new'))}</h2></header>
+      <form class="c-body c-form" id="plan"><div class="c-row"><label class="c-field"><span>${esc(t('seats.id'))}</span><input name="id" value="${esc(cur.id)}" ${cur.id ? 'readonly' : ''} spellcheck="false" required ${dis}></label>
+        <label class="c-field"><span>${esc(t('seats.name'))}</span><input name="name" value="${esc(cur.name)}" ${dis}></label></div>
+        <div class="c-scroll">${table}</div>
+        ${ro ? '' : `<div class="c-btns"><button class="k-btn" type="button" id="addseat">${esc(t('seats.add'))}</button><div class="c-grow"></div>
+          <button class="k-btn k-btn--primary" type="submit">${esc(t('save'))}</button></div>`}
+      </form>
+      ${ro ? '' : `<details class="c-body c-more"><summary>${esc(t('seats.import'))}</summary><form class="c-form" id="plancsv">
+        <label class="c-field"><span>${esc(t('seats.csv'))}</span><textarea name="csv" spellcheck="false" style="min-height:12rem">${esc(planCSV(cur))}</textarea><small>${esc(t('seats.csv.help'))}</small></label>
+        <div class="c-btns"><button class="k-btn" type="submit">${esc(t('seats.import.btn'))}</button></div></form></details>`}</section>` : ''}`);
+  const rows = $('#seatrows');
+  const wireRow = tr => tr.querySelector('[data-del-row]')?.addEventListener('click', () => tr.remove());
+  rows && [...rows.children].forEach(wireRow);
+  $('#addseat')?.addEventListener('click', () => {
+    const last = rows.lastElementChild;
+    const n = rows.children.length;
+    const prev = last ? Object.fromEntries([...last.querySelectorAll('[data-c]')].map(i => [i.dataset.c, i.value])) : {};
+    const next = { row: +prev.row || 1, col: (+prev.col || 0) + 1, id: prev.id ? prev.id.replace(/\d+$/, d => String(+d + 1)) : 'A1' };
+    if (!prev.id) next.id = `A${n + 1}`;
+    rows.insertAdjacentHTML('beforeend', seatRow(next));
+    wireRow(rows.lastElementChild);
+    rows.lastElementChild.querySelector('[data-c="device"]').focus();
+  });
+  const planId = () => $('#plan').id.value.trim();
   $('#plan')?.addEventListener('submit', async e => {
     e.preventDefault();
-    const f = e.target;
+    const seats = [...rows.children].map(tr => {
+      const v = c => tr.querySelector(`[data-c="${c}"]`);
+      return { id: v('id').value.trim(), row: +v('row').value || 0, col: +v('col').value || 0, device: v('device').value.trim(), roll: v('roll').value.trim().toUpperCase(),
+        name: v('name').value.trim(), extra_minutes: +v('extra_minutes').value || 0, read_aloud: v('read_aloud').checked, large_text: v('large_text').checked };
+    }).filter(x => x.id || x.device || x.roll);
     try {
-      await api(`/api/v1/seatplans/${encodeURIComponent(f.id.value.trim())}/import?name=${encodeURIComponent(f.name.value.trim())}`, { method: 'POST', raw: f.csv.value, type: 'text/csv' });
-      toast({ title: t('saved') }); location.hash = '#/seatplans/' + f.id.value.trim(); route();
+      await api(`/api/v1/seatplans/${encodeURIComponent(planId())}`, { method: 'PUT', body: { id: planId(), name: e.target.name.value.trim(), seats } });
+      toast({ title: t('saved') }); location.hash = '#/seatplans/' + planId(); route();
+    } catch (x) { fail(x); }
+  });
+  $('#plancsv')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!planId()) { fail(new Error(t('seats.id'))); return; }
+    try {
+      await api(`/api/v1/seatplans/${encodeURIComponent(planId())}/import?name=${encodeURIComponent($('#plan').name.value.trim())}`, { method: 'POST', raw: e.target.csv.value, type: 'text/csv' });
+      toast({ title: t('saved') }); location.hash = '#/seatplans/' + planId(); route();
     } catch (x) { fail(x); }
   });
 }
@@ -714,7 +792,7 @@ async function peoplePage() {
       <div class="c-foot"><span class="c-grow"></span><button class="k-btn" type="submit">${esc(t('save'))}</button></div></form>
     <section class="c-card"><header><h2>${esc(t('tokens.title'))}</h2><p>${esc(t('tokens.sub'))}</p></header><div class="c-body c-form">
       ${tokens.map(k => `<div class="c-btns"><span class="mono">${esc(k.id)}</span><span>${esc(k.name)}</span><span class="c-pill">${esc(t('tokens.scope.' + (k.scope || 'summary')))}</span><span class="sub">${esc(when(k.created))}</span>
-        <button class="k-btn k-btn--quiet" data-tdel="${esc(k.id)}" type="button">${esc(t('delete'))}</button></div>`).join('')}
+        <button class="k-btn k-btn--quiet" data-tdel="${esc(k.id)}" data-tname="${esc(k.name)}" type="button">${esc(t('delete'))}</button></div>`).join('')}
       <form id="tok" class="c-btns"><input class="c-input" name="name" placeholder="${esc(t('tokens.name'))}" style="max-width:20rem" required>
         <select class="c-input" name="scope" style="width:auto"><option value="">${esc(t('tokens.scope.summary'))}</option><option value="school">${esc(t('tokens.scope.school'))}</option></select>
         <button class="k-btn" type="submit">${esc(t('tokens.new'))}</button></form>
@@ -736,7 +814,10 @@ async function peoplePage() {
     try { const r = await api('/api/v1/tokens', { method: 'POST', body: { name: e.target.name.value, scope: e.target.scope.value } }); $('#tokout').innerHTML = `<p class="c-note mono">${esc(t('tokens.made', { tok: r.token }))}</p>`; }
     catch (x) { fail(x); }
   });
-  $$('[data-tdel]').forEach(b => b.addEventListener('click', async () => { try { await api('/api/v1/tokens/' + b.dataset.tdel, { method: 'DELETE' }); route(); } catch (x) { fail(x); } }));
+  $$('[data-tdel]').forEach(b => b.addEventListener('click', async () => {
+    if (!await confirm({ title: t('tokens.del.title'), body: t('tokens.del.body', { name: b.dataset.tname || '' }), ok: t('tokens.del.ok'), danger: true })) return;
+    try { await api('/api/v1/tokens/' + b.dataset.tdel, { method: 'DELETE' }); route(); } catch (x) { fail(x); }
+  }));
 }
 
 async function auditPage() {

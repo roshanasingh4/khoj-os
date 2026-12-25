@@ -15,7 +15,7 @@ func TestRuleset(t *testing.T) {
 	strict.Apps = []string{"khoj-coding"}
 	_ = strict.Validate()
 	rs := Ruleset(strict, 1000, nil, nil, []string{"10.0.0.1"})
-	for _, want := range []string{"table inet khoj_exam", "meta skuid != 1000 accept", "tcp dport { 8735, 8760 } accept",
+	for _, want := range []string{"table inet khoj_exam", "meta skuid != 1000 accept", "meta skuid 1000 ip daddr != 127.0.0.0/8 tcp dport 80 counter redirect to :8760", "tcp dport { 8735, 8760 } accept",
 		"tcp dport 8733 meta skuid != 0", "dport { 515, 631, 9100 }", "reject with tcp reset"} {
 		if !strings.Contains(rs, want) {
 			t.Errorf("strict ruleset lacks %q:\n%s", want, rs)
@@ -30,7 +30,7 @@ func TestRuleset(t *testing.T) {
 	open.Internet = model.Internet{Mode: "allowlist", Sites: []string{"*.wikipedia.org"}}
 	open.Devices.Printing = true
 	rs = Ruleset(open, 1000, []string{"198.51.100.7"}, []string{"2001:db8::7"}, []string{"10.0.0.1", "fd00::1"})
-	for _, want := range []string{"elements = { 198.51.100.7 }", "elements = { 2001:db8::7 }", "ip daddr 10.0.0.1 udp dport 53 accept",
+	for _, want := range []string{"ip daddr != @sites4 tcp dport 80 counter redirect to :8760", "elements = { 198.51.100.7 }", "elements = { 2001:db8::7 }", "ip daddr 10.0.0.1 udp dport 53 accept",
 		"ip6 daddr fd00::1 udp dport 53 accept", "ip daddr @sites4 tcp dport { 80, 443 } accept", "tcp dport { 631, 8734, 8760 } accept"} {
 		if !strings.Contains(rs, want) {
 			t.Errorf("open ruleset lacks %q:\n%s", want, rs)

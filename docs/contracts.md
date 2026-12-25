@@ -2720,6 +2720,9 @@ teacher's PC or the classroom hub. Every lab PC runs the exam agent (`khoj-exam-
     the profile allows (books 8730, wiki 8734, coding 8735, the print service 631), and with an internet allowlist DNS
     plus ports 80 and 443 of those sites' addresses. The tutor (8733) is refused to every non-root user. Everything else
     the student user sends is rejected. Network printing is rejected for everyone unless the profile allows it.
+    The student's plain web requests (port 80) to other sites are redirected to the agent, which answers with a calm
+    "This site is closed during the exam" page (English and Hindi). Secure sites (443) can't be answered for, so
+    policyd's browser policy (`URLBlocklist`) should show the browser's own blocked page for them.
   - USB storage, unless allowed: `/run/udev/rules.d/70-khoj-exam-usb.rules` (de-authorise class 08 interfaces),
     `/run/modprobe.d/khoj-exam-usb.conf`, and a sweep of `/sys/bus/usb/devices/*/authorized` for sticks already in.
   - The kiosk: `/run/khoj-exam/kiosk.env` sets `KHOJ_START_URL=http://127.0.0.1:8760/` through the drop-in

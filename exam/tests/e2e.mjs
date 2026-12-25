@@ -225,7 +225,8 @@ async function profileA() {
   await sleep(2000);
   for (const pc of PCS) await waitFor(`${pc} locked`, async () => policydLog(pc).some(l => l.active && l.exam_id === id));
   lockdownCheck('A', 'lab-01', { allowed: false, coding: true, wiki: false, printing: false, usb: false, clipboard: false, sites: [] });
-  check('A: a browser can’t open another site', !!step('lab-01', 'browse', 'http://blocked.test/', 'student-a-blocked-site').error);
+  const closed = step('lab-01', 'browse', 'http://blocked.test/', 'student-a-blocked-site');
+  check('A: another site shows the calm "closed during the exam" page', closed.status === 403 && /closed during the exam/.test(closed.body || ''), closed);
 
   // Sign in: lab-01 and lab-02 as planned; lab-03 types lab-02's roll number first.
   check('A: login screen (English)', step('lab-01', 'login', '1001', 'student-a-login-en', 'en').ok);
@@ -234,6 +235,11 @@ async function profileA() {
   await consoleShot(`/exam/${id}`, 'a-live-pending', { click: '[data-seat="A3"]' });
   await api(`/api/v1/exams/${id}/seats/A3/deny`, { method: 'POST', body: {} });
   await waitFor('lab-03 back at login', async () => (await agentState('lab-03')).phase === 'login');
+  // A mistyped roll number: the student takes it back from the waiting screen.
+  check('A: a mistyped roll number waits too', step('lab-03', 'login', '1001', 'student-a-mistyped', 'en', 'pending').phase === 'pending');
+  check('A: "Not your roll number?" goes back to the roll number box', step('lab-03', 'notmine', 'student-a-notmine').phase === 'login');
+  const pend = (await api(`/api/v1/exams/${id}`)).seats.find(x => x.seat === 'A3');
+  check('A: the taken-back sign-in no longer waits on the console', !pend.pending, pend);
   check('A: after a refusal the right roll number gets in', step('lab-03', 'login', '1003', 'student-a-lab03').phase === 'answering');
   const s2 = await agentState('lab-02');
   check('A: extra time from the seat plan (15 min)', s2.limit_ms === 45 * 60000, s2.limit_ms);

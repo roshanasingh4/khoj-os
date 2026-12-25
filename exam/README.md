@@ -120,11 +120,16 @@ carries on from where they were, with the time the profile allows: paused while 
 While an exam runs on a PC, the agent:
 
 - loads an nftables table (`inet khoj_exam`) so the student's programs reach only the exam page, the apps the profile
-  allows, and the allowlisted sites. The tutor is refused. The rest of the system (updates, policyd) is not affected;
+  allows, and the allowlisted sites. The tutor is refused. The rest of the system (updates, policyd) is not affected.
+  A plain web address the student tries is answered with a calm "This site is closed during the exam" page instead
+  of a browser error;
 - blocks USB storage with a runtime udev rule and modprobe rule, and turns off any USB stick already in;
 - sends the kiosk to the exam page;
 - tells khoj-policyd (`POST /v1/exam` on its admin socket) so the browser policy allows only the exam's sites, and
   printing, screenshots, clipboard and downloads follow the profile. The invigilator sees whether policyd acknowledged it.
+
+A student who mistypes their roll number waits for the invigilator, and can also press "Go back and type it again"
+on that screen, which takes the request back.
 
 All of it is runtime state under `/run`: a reboot outside an exam leaves nothing behind. If something goes wrong, the
 school admin can unlock a PC with `sudo khoj-exam unlock`.

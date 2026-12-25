@@ -19,6 +19,7 @@ func (a *Agent) Handler() http.Handler {
 	m := http.NewServeMux()
 	m.HandleFunc("GET /api/v1/state", a.getState)
 	m.HandleFunc("POST /api/v1/login", a.postLogin)
+	m.HandleFunc("POST /api/v1/login/cancel", a.postCancel)
 	m.HandleFunc("PUT /api/v1/answer", a.putAnswer)
 	m.HandleFunc("POST /api/v1/nav", a.postNav)
 	m.HandleFunc("POST /api/v1/event", a.postEvent)
@@ -68,7 +69,8 @@ func guard(next http.Handler) http.Handler {
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !origin["http://"+r.Host] {
-			http.Error(w, "wrong host", http.StatusMisdirectedRequest)
+			// The lockdown sends the student's other web traffic here: say calmly that the site is closed.
+			closedPage(w)
 			return
 		}
 		h := w.Header()
@@ -180,6 +182,22 @@ func (a *Agent) postLogin(w http.ResponseWriter, r *http.Request) {
 	a.mu.Unlock()
 	a.poke()
 	writeJSON(w, 202, map[string]string{"state": "checking"})
+}
+
+// postCancel takes back a sign-in that waits for the invigilator (a mistyped
+// roll number), so the student can type it again.
+func (a *Agent) postCancel(w http.ResponseWriter, r *http.Request) {
+	a.mu.Lock()
+	if a.l.Phase != "pending" || a.l.Roll != "" {
+		a.mu.Unlock()
+		writeJSON(w, 409, map[string]string{"error": "not_now"})
+		return
+	}
+	a.l.Cancel, a.l.LoginRoll, a.l.AskedRoll, a.l.Phase, a.l.Reason = true, "", "", "login", ""
+	a.save()
+	a.mu.Unlock()
+	a.poke()
+	writeJSON(w, 200, map[string]string{"state": "login"})
 }
 
 // putAnswer saves one answer to disk before replying, so it survives a
@@ -311,3 +329,39 @@ func emptyScript(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 	_, _ = w.Write([]byte("// No classroom tools during exams.\n"))
 }
+
+// closedPage is what the student sees for any other site during the exam.
+// It stands alone (inline style, system Noto fonts), because it shows under
+// the other site's name.
+func closedPage(w http.ResponseWriter) {
+	h := w.Header()
+	h.Set("Content-Type", "text/html; charset=utf-8")
+	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'")
+	h.Set("Cache-Control", "no-store")
+	h.Set("X-Khoj-Exam", "closed")
+	w.WriteHeader(http.StatusForbidden)
+	_, _ = w.Write([]byte(closedHTML))
+}
+
+const closedHTML = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Closed during the exam</title>
+<style>
+html { background: #eef1f8; color: #1a2233; font: 400 1.125rem/1.6 "Noto Sans", "Noto Sans Devanagari", sans-serif; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; box-sizing: border-box; }
+main { background: #fff; border-radius: 12px; padding: 2.5rem; max-width: 34rem; box-shadow: 0 1px 2px rgba(26,34,51,.08); }
+h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 .5rem; }
+p { margin: 0 0 1rem; color: #414b5e; }
+.hi { margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid #dde2ec; }
+a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.25rem; border-radius: 8px; background: #1546a0;
+  color: #fff; font-weight: 700; text-decoration: none; }
+a:focus-visible { outline: 3px solid #1a2233; outline-offset: 2px; }
+</style></head>
+<body><main>
+<h1>This site is closed during the exam.</h1>
+<p>Only the exam page and the apps your teacher chose work until the exam ends. Your answers are safe.</p>
+<div class="hi" lang="hi"><h1>परीक्षा के दौरान यह साइट बंद है।</h1>
+<p>परीक्षा खत्म होने तक केवल परीक्षा का पेज और शिक्षक के चुने ऐप चलेंगे। आपके उत्तर सुरक्षित हैं।</p></div>
+<p><a href="http://127.0.0.1:8760/">Back to the exam / परीक्षा पर लौटें</a></p>
+</main></body></html>
+`

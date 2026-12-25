@@ -88,13 +88,15 @@ body { font-size: .875rem; line-height: 1.43; -webkit-user-select: text; user-se
 .c-field textarea { min-height: 8rem; resize: vertical; font-family: var(--mono); font-size: .8125rem; line-height: 1.5; }
 .c-field input:focus, .c-field select:focus, .c-field textarea:focus, .c-input:focus { outline: none; box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-soft); }
 .c-check { display: flex; gap: .5rem; align-items: flex-start; cursor: pointer; }
-.c-check input { width: 1rem; height: 1rem; margin: .15rem 0 0; accent-color: var(--accent); }
+.c-check { min-height: 2.75rem; align-items: center; }
+.c-check input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
 .c-checks { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
 fieldset.c-set { border: 0; padding: 0; margin: 0; display: grid; gap: .75rem; }
 fieldset.c-set legend { font-weight: 600; font-size: .875rem; margin-bottom: .5rem; }
 .c-sep { height: 1px; background: var(--line); margin: .5rem 0; }
 
-.k-btn { min-height: 2.5rem; border-radius: 6px; }
+.k-btn { min-height: 2.75rem; border-radius: 6px; }
+.c-input, .c-field input, .c-field select { min-height: 2.75rem; }
 .k-btn--primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .c-btns { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
 a.k-btn { text-decoration: none; display: inline-flex; align-items: center; }
@@ -178,3 +180,18 @@ a.k-btn { text-decoration: none; display: inline-flex; align-items: center; }
   .c-shell { display: block; }
   body { background: #fff; color: #000; }
 }
+
+/* ---------- Seat plan editor ---------- */
+.c-edit td { padding: .25rem .375rem; vertical-align: middle; }
+.c-cell { width: 100%; min-width: 0; min-height: 2.75rem; border: 1px solid var(--line); border-radius: 6px; padding: 0 .5rem; font: inherit; background: var(--surface, #fff); color: inherit; }
+.c-cell:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+.c-edit .c-check { justify-content: center; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+details.c-more { border-top: 1px solid var(--line); }
+details.c-more summary { cursor: pointer; font-weight: 600; min-height: 2.75rem; display: flex; align-items: center; }
+
+/* ---------- Lockdown checks on a seat ---------- */
+.c-checks-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .375rem; }
+.c-checks-list li { display: flex; gap: .5rem; align-items: center; }
+.c-checks-list svg { width: 1.125rem; height: 1.125rem; flex: none; color: var(--needle); }
+.c-checks-list li[data-ok="0"] svg { color: var(--danger); }

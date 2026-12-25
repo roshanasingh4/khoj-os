@@ -106,6 +106,16 @@ try {
       result.phase = await page.evaluate(() => document.getElementById('app').dataset.phase);
       break;
     }
+    case 'notmine': { // notmine NAME : on the waiting screen, take the roll number back
+      await open();
+      await phase('pending');
+      await page.locator('[data-act="cancel"]').click();
+      await phase('login');
+      await page.waitForTimeout(400);
+      await shot(args[0]);
+      result.phase = await page.evaluate(() => document.getElementById('app').dataset.phase);
+      break;
+    }
     case 'answer': { // answer N NAME : answer up to N questions, moving on as the profile allows
       await open();
       await phase('answering');

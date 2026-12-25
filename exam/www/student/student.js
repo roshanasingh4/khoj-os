@@ -16,6 +16,7 @@ addStrings({
     'ex.pending.title': 'Waiting for the invigilator', 'ex.pending.roll_mismatch': 'Roll number {roll} is not the one on this seat. The invigilator will check it.',
     'ex.pending.other_device': 'Roll number {roll} has started on another computer. The invigilator will move you here.',
     'ex.pending.too_late': 'The time to start has passed. The invigilator can still let you in.',
+    'ex.notmine': 'Not your roll number?', 'ex.notmine.btn': 'Go back and type it again',
     'ex.refused.title': 'You can’t start here', 'ex.refused.already_submitted': 'Roll number {roll} has already submitted.',
     'ex.refused.key_changed': 'This computer’s exam key changed. Ask the school admin to accept it.',
     'ex.refused.other': 'Ask the invigilator.',
@@ -64,6 +65,7 @@ addStrings({
     'ex.pending.title': 'निरीक्षक का इंतज़ार करें', 'ex.pending.roll_mismatch': 'रोल नंबर {roll} इस सीट का नहीं है। निरीक्षक इसे जाँचेंगे।',
     'ex.pending.other_device': 'रोल नंबर {roll} किसी दूसरे कंप्यूटर पर शुरू हो चुका है। निरीक्षक आपको यहाँ ले आएँगे।',
     'ex.pending.too_late': 'शुरू करने का समय निकल गया है। निरीक्षक अब भी आपको अनुमति दे सकते हैं।',
+    'ex.notmine': 'यह आपका रोल नंबर नहीं है?', 'ex.notmine.btn': 'वापस जाकर फिर से लिखें',
     'ex.refused.title': 'आप यहाँ शुरू नहीं कर सकते', 'ex.refused.already_submitted': 'रोल नंबर {roll} के उत्तर पहले ही जमा हो चुके हैं।',
     'ex.refused.key_changed': 'इस कंप्यूटर की परीक्षा कुंजी बदल गई है। स्कूल एडमिन से इसे स्वीकार करने को कहें।',
     'ex.refused.other': 'निरीक्षक से पूछें।',
@@ -159,16 +161,16 @@ function rulesList(p, extra) {
   const r = [];
   r.push(['clock', t('ex.r.minutes', { n: p.timing.duration_minutes })]);
   if (extra > 0) r.push(['clock', t('ex.r.extra', { n: extra })]);
-  r.push(['wifi-off', p.internet.mode === 'allowlist' ? t('ex.r.internet.list', { sites: p.internet.sites.join(', ') }) : t('ex.r.internet.off')]);
-  r.push(['books', p.apps.length ? t('ex.r.apps', { apps: p.apps.map(a => t('app.' + a)).join(', ') }) : t('ex.r.apps.none')]);
-  r.push(['code', t('ex.r.calc.' + p.calculator)]);
-  if (p.rough_pad) r.push(['info', t('ex.r.pad')]);
-  if (!p.devices.usb_storage) r.push(['lock', t('ex.r.usb')]);
-  if (!p.devices.clipboard) r.push(['lock', t('ex.r.clip')]);
-  if (p.navigation.layout === 'one' && !p.navigation.back) r.push(['chevron-right', t('ex.r.back.no')]);
+  r.push([p.internet.mode === 'allowlist' ? 'globe' : 'wifi-off', p.internet.mode === 'allowlist' ? t('ex.r.internet.list', { sites: p.internet.sites.join(', ') }) : t('ex.r.internet.off')]);
+  r.push(['grid', p.apps.length ? t('ex.r.apps', { apps: p.apps.map(a => t('app.' + a)).join(', ') }) : t('ex.r.apps.none')]);
+  r.push([p.calculator === 'none' ? 'close' : 'plus', t('ex.r.calc.' + p.calculator)]);
+  if (p.rough_pad) r.push(['edit', t('ex.r.pad')]);
+  if (!p.devices.usb_storage) r.push(['shield', t('ex.r.usb')]);
+  if (!p.devices.clipboard) r.push(['copy', t('ex.r.clip')]);
+  if (p.navigation.layout === 'one' && !p.navigation.back) r.push(['back', t('ex.r.back.no')]);
   if (p.proctoring.focus_loss) r.push(['eye', t('ex.r.focus')]);
-  r.push(['check', t('ex.r.save', { n: p.autosave_seconds })]);
-  return `<h2 class="k-h2" style="margin-top:var(--k-s6);font-size:var(--k-t-body-l)">${esc(t('ex.rules'))}</h2>
+  r.push(['save', t('ex.r.save', { n: p.autosave_seconds })]);
+  return `<h2 class="ex-rules-h">${esc(t('ex.rules'))}</h2>
     <ul class="ex-rules">${r.map(([i, s]) => `<li>${icon(i)}<span>${esc(s)}</span></li>`).join('')}</ul>`;
 }
 
@@ -182,9 +184,9 @@ function drawLogin() {
       <input id="roll" name="roll" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" maxlength="24" required>
       <p class="ex-hint">${esc(t('ex.roll.hint'))}</p>
       <p class="ex-error" role="alert"></p>
+      ${rulesList(p, 0)}
       <button class="k-btn k-btn--primary" type="submit">${esc(t('ex.start'))}</button>
-    </form>
-    ${rulesList(p, 0)}`);
+    </form>`);
   const form = app.querySelector('form'), input = form.roll, err = form.querySelector('.ex-error');
   input.focus();
   form.addEventListener('submit', async e => {
@@ -194,6 +196,20 @@ function drawLogin() {
     form.querySelector('button').disabled = true;
     form.querySelector('button').textContent = t('ex.checking');
     try { await call('/api/v1/login', { roll }); } catch (x) { err.textContent = x.code === 'bad_roll' ? t('ex.badroll') : x.message; form.querySelector('button').disabled = false; }
+  });
+}
+
+function drawPending() {
+  const reason = st.reason || 'roll_mismatch';
+  const back = reason !== 'too_late';
+  app.innerHTML = panel(`<h1 class="ex-title">${esc(t('ex.pending.title'))}</h1>
+    <p class="ex-sub">${esc(t('ex.pending.' + reason, { roll: st.roll || st.login_roll || '' }))}</p>
+    ${back ? `<div class="ex-back"><p>${esc(t('ex.notmine'))}</p>
+      <button class="k-btn k-btn--primary" type="button" data-act="cancel">${esc(t('ex.notmine.btn'))}</button></div>` : ''}`);
+  app.querySelector('[data-act="cancel"]')?.addEventListener('click', async e => {
+    e.currentTarget.disabled = true;
+    try { await call('/api/v1/login/cancel'); } catch { /* the next poll shows the state */ }
+    screen = ''; poll();
   });
 }
 
@@ -518,7 +534,7 @@ function render() {
   switch (ph) {
     case 'answering': if (paper) drawPaper(); break;
     case 'login': drawLogin(); break;
-    case 'pending': drawMessage(t('ex.pending.title'), t('ex.pending.' + (st.reason || 'roll_mismatch'), { roll: st.roll || st.login_roll || '' })); break;
+    case 'pending': drawPending(); break;
     case 'refused': drawMessage(t('ex.refused.title'), t('ex.refused.' + (['already_submitted', 'key_changed'].includes(st.reason) ? st.reason : 'other'), { roll: st.login_roll || st.roll || '' })); break;
     case 'paused': drawMessage(t('ex.paused.title'), t('ex.paused.body'), fmtTime(st.remaining_ms)); break;
     case 'break': drawMessage(t('ex.break.title'), t('ex.break.body'), st.break_until ? fmtTime(new Date(st.break_until) - Date.now()) : ''); break;
