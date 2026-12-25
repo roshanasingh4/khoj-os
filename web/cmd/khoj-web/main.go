@@ -1,0 +1,75 @@
+// Command khoj-web serves the Khoj OS shell, the offline books and the local APIs on 127.0.0.1:8730.
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"log"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/roshanasingh4/khoj-os/web/internal/server"
+	"github.com/roshanasingh4/khoj-os/web/internal/system"
+)
+
+func main() {
+	addr := flag.String("addr", "127.0.0.1:8730", "listen address (loopback only)")
+	www := flag.String("www", "/usr/share/khoj-os/www", "static UI folder")
+	books := flag.String("books", "/usr/share/khoj-os/books", "books data folder")
+	policyd := flag.String("policyd", "http://127.0.0.1:8731", "khoj-policyd HTTP API")
+	noSystem := flag.Bool("no-system", false, "answer /api/system/* with 503 (for tests)")
+	alsaCard := flag.String("alsa-card", "0", "ALSA card for the volume control")
+	flag.Parse()
+	logger := log.New(os.Stderr, "", 0)
+
+	host, _, err := net.SplitHostPort(*addr)
+	if err != nil {
+		logger.Fatalf("bad -addr: %v", err)
+	}
+	if ip := net.ParseIP(host); host != "localhost" && (ip == nil || !ip.IsLoopback()) {
+		logger.Fatalf("-addr must be a loopback address, got %q", *addr)
+	}
+	pu, err := url.Parse(*policyd)
+	if err != nil || pu.Scheme != "http" || pu.Host == "" {
+		logger.Fatalf("bad -policyd URL %q", *policyd)
+	}
+	cfg := server.Config{WWW: *www, Books: *books, Policyd: pu, Logger: logger}
+	if !*noSystem {
+		l := system.NewLinux()
+		l.AlsaCard = *alsaCard
+		cfg.System = l
+	}
+	h, err := server.New(cfg)
+	if err != nil {
+		logger.Fatal(err)
+	}
+	defer h.Close()
+
+	srv := &http.Server{
+		Addr:              *addr,
+		Handler:           h,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    64 << 10,
+		ErrorLog:          logger,
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	go func() {
+		<-ctx.Done()
+		sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(sctx)
+	}()
+	logger.Printf("khoj-web listening on http://%s", *addr)
+	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		logger.Fatal(err)
+	}
+}

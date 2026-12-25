@@ -1,0 +1,347 @@
+// Package server is khoj-web: the local web server behind the Khoj OS shell.
+//
+// It serves the shell and other screens from the www folder, the books data (indexes, PDFs, the search model and
+// runtimes) from the books folder, proxies /api/policyd/* to khoj-policyd and answers /api/system/*.
+package server
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"log"
+	"net"
+	"net/http"
+	"net/http/httputil"
+	"net/url"
+	"os"
+	"path"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Config says where things are.
+type Config struct {
+	WWW     string   // static UI, e.g. /usr/share/khoj-os/www
+	Books   string   // book data, e.g. /usr/share/khoj-os/books (may be missing)
+	Policyd *url.URL // e.g. http://127.0.0.1:8731
+	System  System   // system state and actions; nil answers 503 on /api/system/*
+	Logger  *log.Logger
+}
+
+// Server is an http.Handler.
+type Server struct {
+	cfg    Config
+	www    *os.Root
+	books  *os.Root // nil when the books folder is missing
+	proxy  *httputil.ReverseProxy
+	client *http.Client
+	etags  sync.Map // etagKey -> string
+	log    *log.Logger
+}
+
+// ShellRoutes are the paths served by the single-page shell (www/index.html). The shell switches views itself.
+var ShellRoutes = map[string]bool{
+	"/":           true,
+	"/books/":     true,
+	"/books/page": true,
+	"/ask/":       true,
+	"/wiki/":      true,
+	"/coding/":    true,
+}
+
+// New opens the folders and builds the server.
+func New(cfg Config) (*Server, error) {
+	if cfg.Logger == nil {
+		cfg.Logger = log.New(io.Discard, "", 0)
+	}
+	if cfg.Policyd == nil {
+		return nil, errors.New("policyd URL is required")
+	}
+	www, err := os.OpenRoot(cfg.WWW)
+	if err != nil {
+		return nil, fmt.Errorf("open www: %w", err)
+	}
+	s := &Server{cfg: cfg, www: www, log: cfg.Logger,
+		client: &http.Client{Timeout: 1500 * time.Millisecond}}
+	if cfg.Books != "" {
+		if b, err := os.OpenRoot(cfg.Books); err == nil {
+			s.books = b
+		} else {
+			cfg.Logger.Printf("books folder not available: %v", err)
+		}
+	}
+	target := cfg.Policyd
+	s.proxy = &httputil.ReverseProxy{
+		Rewrite: func(r *httputil.ProxyRequest) {
+			r.SetURL(target)
+			p := strings.TrimPrefix(r.In.URL.Path, "/api/policyd")
+			r.Out.URL.Path = singleJoin(target.Path, p)
+			r.Out.URL.RawPath = ""
+			r.Out.Host = target.Host
+			r.Out.Header.Del("Cookie")
+		},
+		ModifyResponse: func(res *http.Response) error {
+			res.Header.Set("Cache-Control", "no-store")
+			return nil
+		},
+		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			s.log.Printf("policyd proxy: %v", err)
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "policyd_unavailable"})
+		},
+	}
+	return s, nil
+}
+
+func singleJoin(a, b string) string {
+	if a == "" || a == "/" {
+		if b == "" {
+			return "/"
+		}
+		return b
+	}
+	return strings.TrimSuffix(a, "/") + "/" + strings.TrimPrefix(b, "/")
+}
+
+// Close releases the folders.
+func (s *Server) Close() error {
+	if s.books != nil {
+		s.books.Close()
+	}
+	return s.www.Close()
+}
+
+// The security policy for every response. Pages must not use inline scripts (see docs/contracts.md).
+const csp = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
+	"img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; " +
+	"media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+
+func securityHeaders(h http.Header) {
+	h.Set("Content-Security-Policy", csp)
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("X-Frame-Options", "SAMEORIGIN")
+	// Cross-origin isolation: lets the books search use threaded WebAssembly (SharedArrayBuffer).
+	h.Set("Cross-Origin-Opener-Policy", "same-origin")
+	h.Set("Cross-Origin-Embedder-Policy", "require-corp")
+	h.Set("Cross-Origin-Resource-Policy", "same-origin")
+	h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+}
+
+// localHost reports whether the Host header names this machine. This blocks DNS-rebinding pages.
+func localHost(host string) bool {
+	h, _, err := net.SplitHostPort(host)
+	if err != nil {
+		h = host
+	}
+	h = strings.TrimSuffix(strings.Trim(h, "[]"), ".")
+	return h == "127.0.0.1" || h == "localhost" || h == "::1"
+}
+
+// sameOrigin reports whether a state-changing request comes from our own pages. Browsers always send Origin on
+// POST/PUT/DELETE; local tools such as curl send neither header and are allowed.
+func sameOrigin(r *http.Request) bool {
+	if o := r.Header.Get("Origin"); o != "" {
+		u, err := url.Parse(o)
+		return err == nil && u.Scheme == "http" && u.Host == r.Host
+	}
+	if sfs := r.Header.Get("Sec-Fetch-Site"); sfs != "" {
+		return sfs == "same-origin" || sfs == "none"
+	}
+	return true
+}
+
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	securityHeaders(w.Header())
+	if !localHost(r.Host) {
+		http.Error(w, "Misdirected request", http.StatusMisdirectedRequest)
+		return
+	}
+	if r.Method != http.MethodGet && r.Method != http.MethodHead && !sameOrigin(r) {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "cross_origin"})
+		return
+	}
+	p := r.URL.Path
+	switch {
+	case strings.HasPrefix(p, "/api/policyd/"):
+		s.proxy.ServeHTTP(w, r)
+	case strings.HasPrefix(p, "/api/system/"):
+		s.serveSystem(w, r)
+	case strings.HasPrefix(p, "/api/"):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not_found"})
+	case r.Method != http.MethodGet && r.Method != http.MethodHead:
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	case p == "/":
+		if s.needsSetup(r.Context()) {
+			w.Header().Set("Cache-Control", "no-store")
+			http.Redirect(w, r, "/setup/", http.StatusFound)
+			return
+		}
+		s.serveFile(w, r, s.www, "/index.html", "/index.html")
+	case ShellRoutes[p]:
+		s.serveFile(w, r, s.www, "/index.html", "/index.html")
+	case strings.HasPrefix(p, "/books/data/"):
+		if s.books == nil {
+			http.NotFound(w, r)
+			return
+		}
+		s.serveFile(w, r, s.books, strings.TrimPrefix(p, "/books/data"), p)
+	default:
+		s.serveFile(w, r, s.www, p, p)
+	}
+}
+
+// needsSetup asks khoj-policyd whether onboarding is finished. Only a clear "onboarded": false sends the kiosk to
+// /setup/, and only when the setup screen is installed: if policyd is down, the home is shown (no redirect loop).
+func (s *Server) needsSetup(ctx context.Context) bool {
+	ctx, cancel := context.WithTimeout(ctx, 1500*time.Millisecond)
+	defer cancel()
+	u := *s.cfg.Policyd
+	u.Path = singleJoin(u.Path, "/v1/state")
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	if err != nil {
+		return false
+	}
+	res, err := s.client.Do(req)
+	if err != nil {
+		s.log.Printf("policyd state: %v", err)
+		return false
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return false
+	}
+	var st struct {
+		Onboarded *bool `json:"onboarded"`
+	}
+	if err := json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&st); err != nil || st.Onboarded == nil || *st.Onboarded {
+		return false
+	}
+	if _, err := s.www.Stat("setup/index.html"); err != nil {
+		s.log.Printf("not onboarded, but no setup screen is installed")
+		return false
+	}
+	return true
+}
+
+var contentTypes = map[string]string{
+	".html":        "text/html; charset=utf-8",
+	".css":         "text/css; charset=utf-8",
+	".js":          "text/javascript; charset=utf-8",
+	".mjs":         "text/javascript; charset=utf-8",
+	".json":        "application/json",
+	".webmanifest": "application/manifest+json",
+	".svg":         "image/svg+xml",
+	".png":         "image/png",
+	".jpg":         "image/jpeg",
+	".webp":        "image/webp",
+	".ico":         "image/x-icon",
+	".woff2":       "font/woff2",
+	".ttf":         "font/ttf",
+	".otf":         "font/otf",
+	".wasm":        "application/wasm",
+	".pdf":         "application/pdf",
+	".txt":         "text/plain; charset=utf-8",
+	".bcmap":       "application/octet-stream",
+	".pfb":         "application/octet-stream",
+	".onnx":        "application/octet-stream",
+	".emb":         "application/octet-stream",
+}
+
+// serveFile serves name from root. Directories serve their index.html (never a listing), dot-files are hidden,
+// and os.Root keeps every lookup, symlinks included, inside the folder.
+func (s *Server) serveFile(w http.ResponseWriter, r *http.Request, root *os.Root, name, urlPath string) {
+	name = path.Clean("/" + name)
+	for _, seg := range strings.Split(name, "/") {
+		if strings.HasPrefix(seg, ".") {
+			http.NotFound(w, r)
+			return
+		}
+	}
+	rel := strings.TrimPrefix(name, "/")
+	if rel == "" {
+		rel = "."
+	}
+	f, err := root.Open(rel)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	if fi.IsDir() {
+		if !strings.HasSuffix(urlPath, "/") {
+			target := urlPath + "/"
+			if r.URL.RawQuery != "" {
+				target += "?" + r.URL.RawQuery
+			}
+			http.Redirect(w, r, target, http.StatusMovedPermanently)
+			return
+		}
+		f.Close()
+		rel = path.Join(rel, "index.html")
+		if f, err = root.Open(rel); err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		defer f.Close()
+		if fi, err = f.Stat(); err != nil || fi.IsDir() {
+			http.NotFound(w, r)
+			return
+		}
+		name = "/" + rel
+	}
+	if ct, ok := contentTypes[strings.ToLower(path.Ext(name))]; ok {
+		w.Header().Set("Content-Type", ct)
+	} else {
+		w.Header().Set("Content-Type", "application/octet-stream")
+	}
+	// OSTree sets every file's mtime to the epoch, so Last-Modified can't tell versions apart. Use a content hash
+	// as the ETag and make the browser revalidate (cheap: a 304 from this machine).
+	if tag, err := s.etag(root, rel, fi, f); err == nil {
+		w.Header().Set("ETag", tag)
+	}
+	w.Header().Set("Cache-Control", "no-cache")
+	http.ServeContent(w, r, name, time.Time{}, f)
+}
+
+type etagKey struct {
+	root  *os.Root
+	name  string
+	size  int64
+	mtime int64
+}
+
+func (s *Server) etag(root *os.Root, name string, fi fs.FileInfo, f *os.File) (string, error) {
+	k := etagKey{root, name, fi.Size(), fi.ModTime().UnixNano()}
+	if v, ok := s.etags.Load(k); ok {
+		return v.(string), nil
+	}
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return "", err
+	}
+	tag := `"` + hex.EncodeToString(h.Sum(nil)[:12]) + `"`
+	s.etags.Store(k, tag)
+	return tag, nil
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}

@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Download the English-medium NCERT textbooks for the given classes from ncert.nic.in into <work>/pdf/<book>/.
+# Tries each book's full zip first; if NCERT no longer serves it, falls back to the per-chapter PDFs.
+#   fetch_books.sh <work dir> <class> [<class> ...]
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+work=$1; shift
+mkdir -p "$work/pdf" "$work/zip"
+python3 -I -c '
+import json, sys
+want = {int(c) for c in sys.argv[2:]}
+for b in json.load(open(sys.argv[1])):
+    if b["cls"] in want: print(b["key"], b["chapters"])
+' "$here/catalog.json" "$@" > "$work/want.txt"
+echo "books to fetch: $(wc -l < "$work/want.txt")"
+
+fetch() {
+  work=$1 k=$2 n=$3
+  d="$work/pdf/$k"
+  if [ -f "$d/.done" ]; then echo "have $k"; return 0; fi
+  mkdir -p "$d"
+  ua="Mozilla/5.0 (X11; Linux x86_64) KhojOS-build"
+  z="$work/zip/$k.zip"
+  for try in 1 2 3; do
+    if curl -sfL -A "$ua" --retry 3 --connect-timeout 20 --max-time 900 -o "$z.part" "https://ncert.nic.in/textbook/pdf/${k}dd.zip" \
+       && unzip -tq "$z.part" >/dev/null 2>&1; then
+      unzip -oqj "$z.part" '*.pdf' -d "$d" && rm -f "$z.part" && touch "$d/.done" && echo "zip $k" && return 0
+    fi
+    head -c 2 "$z.part" 2>/dev/null | grep -q PK || break   # not a zip at all: NCERT has no zip for this book
+    sleep 5
+  done
+  rm -f "$z.part"
+  got=0
+  for i in $(seq 1 "$n"); do
+    f=$(printf '%s/%s%02d.pdf' "$d" "$k" "$i")
+    [ -s "$f" ] && { got=$((got+1)); continue; }
+    curl -sfL -A "$ua" --retry 3 --connect-timeout 20 --max-time 300 -o "$f" "https://ncert.nic.in/textbook/pdf/$(basename "$f")" || true
+    if head -c 4 "$f" 2>/dev/null | grep -q '%PDF'; then got=$((got+1)); else rm -f "$f"; fi
+  done
+  echo "chapters $k $got/$n"
+  [ "$got" -gt 0 ] && touch "$d/.done" || true
+}
+export -f fetch
+xargs -P 12 -L 1 bash -c 'fetch "$0" $1 $2' "$work" < "$work/want.txt"
+echo "fetched: $(find "$work/pdf" -name '*.pdf' | wc -l) PDFs, $(du -sh "$work/pdf" | cut -f1)"

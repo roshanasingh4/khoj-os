@@ -1,0 +1,18 @@
+// khoj-web (the Khoj OS system bar) may shut down and restart the computer and join Wi-Fi networks.
+// It runs as the dynamic user "khoj-web" (see khoj-web.service); nothing else gets these rights from this file.
+polkit.addRule(function (action, subject) {
+  if (subject.user !== "khoj-web") return polkit.Result.NOT_HANDLED;
+  var allowed = [
+    "org.freedesktop.login1.power-off",
+    "org.freedesktop.login1.power-off-multiple-sessions",
+    "org.freedesktop.login1.reboot",
+    "org.freedesktop.login1.reboot-multiple-sessions",
+    "org.freedesktop.NetworkManager.network-control",
+    "org.freedesktop.NetworkManager.wifi.scan",
+    "org.freedesktop.NetworkManager.settings.modify.system",
+    "org.freedesktop.NetworkManager.settings.modify.own",
+    "org.freedesktop.NetworkManager.enable-disable-wifi"
+  ];
+  if (allowed.indexOf(action.id) >= 0) return polkit.Result.YES;
+  return polkit.Result.NOT_HANDLED;
+});

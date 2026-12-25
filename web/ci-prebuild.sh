@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# Build everything web/ ships, on the GitHub Actions runner (never on a developer machine):
+#   - the khoj-web binary            -> web/bin/khoj-web
+#   - the offline books data         -> web/dist/books/{index,pdf,models,vendor}
+#
+# The repo is public and holds no book text, PDFs or indexes: they are downloaded from ncert.nic.in and built here.
+# Run from the repo root. Options (environment):
+#   KHOJ_BOOKS_FULL=1         all of Classes 3-12 (default: Class 6 only, for speed; "6 8" is the next step)
+#   KHOJ_BOOKS_CLASSES="6 8"  an explicit list of classes
+#   KHOJ_BOOKS_WORK=dir       download and scratch folder (default web/.work; cache it between runs)
+#   KHOJ_SKIP_BOOKS=1         build the binary and runtimes only, no books
+set -euo pipefail
+cd "$(dirname "$0")/.."
+WEB=$PWD/web
+OUT=$WEB/dist/books
+WORK=$(mkdir -p "${KHOJ_BOOKS_WORK:-$WEB/.work}" && cd "${KHOJ_BOOKS_WORK:-$WEB/.work}" && pwd)
+CLASSES=${KHOJ_BOOKS_CLASSES:-"6"}
+if [ "${KHOJ_BOOKS_FULL:-0}" = 1 ]; then CLASSES="3 4 5 6 7 8 9 10 11 12"; fi
+
+# Pinned downloads. Hugging Face files by commit and sha256; npm tarballs by their registry sha512 integrity and
+# the files used from them by sha256.
+HF_MODEL=Xenova/bge-small-en-v1.5
+HF_REV=ea104dacec62c0de699686887e3f920caeb4f3e3
+HF_FILES=(
+  "config.json fa73f90bf92c8cace1fbcb709626306f2bdbc9ea3e5b5f94b440df9b6aa56350"
+  "tokenizer.json d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66"
+  "tokenizer_config.json 9261e7d79b44c8195c1cada2b453e55b00aeb81e907a6664974b4d7776172ab3"
+  "special_tokens_map.json b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3"
+  "quantize_config.json 0e60fbafb996a0ff2656cf0e41c13fdf81c8f21faf564840c3b9d478c6e78479"
+  "onnx/model_quantized.onnx 6c9c6101a956d62dfb5e7190c538226c0c5bb9cb27b651234b6df063ee7dbfe4"
+)
+# Full-precision model, used only here to embed the passages (not shipped).
+HF_BUILD_ONLY="onnx/model.onnx 828e1496d7fabb79cfa4dcd84fa38625c0d3d21da474a00f08db0f559940cf35"
+
+TJS_VERSION=3.8.1
+TJS_INTEGRITY=sha512-tsTk4zVjImqdqjS8/AOZg2yNLd1z9S5v+7oUPpXaasDRwEDhB+xnglK1k5cad26lL5/ZIaeREgWWy0bs9y9pPA==
+TJS_FILES=(
+  "dist/transformers.min.js aa5002b70e789798da263f5f99c62bd3e8fcd0c119258a493c40c180648365fa"
+  "dist/ort-wasm-simd-threaded.jsep.mjs 08fb86ec433c78bfb032c5d84a68b8e8e5a8d81268fa39e24314179a5767a5b9"
+  "dist/ort-wasm-simd-threaded.jsep.wasm c46655e8a94afc45338d4cb2b840475f88e5012d524509916e505079c00bfa39"
+)
+PDFJS_VERSION=4.10.38
+PDFJS_INTEGRITY=sha512-/Y3fcFrXEAsMjJXeL9J8+ZG9U01LbuWaYypvDW2ycW1jL269L3js3DVBjDJ0Up9Np1uqDXsDrRihHANhZOlwdQ==
+
+PY_PACKAGES=(pymupdf==1.25.5 numpy==2.2.6 onnxruntime==1.22.0 tokenizers==0.21.1)
+
+log() { printf '\n== %s\n' "$*"; }
+
+sha_ok() { echo "$2  $1" | sha256sum -c --quiet - >/dev/null 2>&1; }
+
+fetch_pinned() { # url dest sha256
+  if [ -f "$2" ] && sha_ok "$2" "$3"; then return 0; fi
+  mkdir -p "$(dirname "$2")"
+  curl -fsSL --retry 4 --retry-delay 5 -o "$2.part" "$1"
+  if ! sha_ok "$2.part" "$3"; then
+    echo "sha256 mismatch for $1: got $(sha256sum "$2.part" | cut -d' ' -f1), want $3" >&2
+    rm -f "$2.part"; exit 1
+  fi
+  mv "$2.part" "$2"
+}
+
+fetch_npm() { # package version integrity dest.tgz
+  local name=${1##*/}
+  if [ ! -f "$4" ] || [ "sha512-$(openssl dgst -sha512 -binary "$4" | base64 -w0)" != "$3" ]; then
+    curl -fsSL --retry 4 --retry-delay 5 -o "$4.part" "https://registry.npmjs.org/$1/-/$name-$2.tgz"
+    local got="sha512-$(openssl dgst -sha512 -binary "$4.part" | base64 -w0)"
+    if [ "$got" != "$3" ]; then echo "integrity mismatch for $1@$2: $got" >&2; rm -f "$4.part"; exit 1; fi
+    mv "$4.part" "$4"
+  fi
+}
+
+log "khoj-web binary"
+(cd "$WEB" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o bin/khoj-web ./cmd/khoj-web)
+ls -l "$WEB/bin/khoj-web"
+
+rm -rf "$OUT" && mkdir -p "$OUT/vendor" "$OUT/models/bge-small" "$OUT/index" "$OUT/pdf"
+
+log "search model ($HF_MODEL @ $HF_REV)"
+MODEL_SRC=$WORK/models/bge-small
+for entry in "${HF_FILES[@]}" "$HF_BUILD_ONLY"; do
+  set -- $entry
+  fetch_pinned "https://huggingface.co/$HF_MODEL/resolve/$HF_REV/$1" "$MODEL_SRC/$1" "$2"
+done
+for entry in "${HF_FILES[@]}"; do
+  set -- $entry
+  install -Dm644 "$MODEL_SRC/$1" "$OUT/models/bge-small/$1"
+done
+
+log "transformers.js $TJS_VERSION"
+fetch_npm @huggingface/transformers "$TJS_VERSION" "$TJS_INTEGRITY" "$WORK/transformers.tgz"
+rm -rf "$WORK/tjs" && mkdir -p "$WORK/tjs" && tar -xzf "$WORK/transformers.tgz" -C "$WORK/tjs"
+for entry in "${TJS_FILES[@]}"; do
+  set -- $entry
+  f="$WORK/tjs/package/$1"
+  sha_ok "$f" "$2" || { echo "sha256 mismatch for transformers.js $1" >&2; exit 1; }
+  install -Dm644 "$f" "$OUT/vendor/$(basename "$1")"
+done
+install -Dm644 "$WORK/tjs/package/LICENSE" "$OUT/vendor/LICENSE.transformers.txt"
+
+log "pdf.js $PDFJS_VERSION"
+fetch_npm pdfjs-dist "$PDFJS_VERSION" "$PDFJS_INTEGRITY" "$WORK/pdfjs.tgz"
+rm -rf "$WORK/pdfjs" && mkdir -p "$WORK/pdfjs" && tar -xzf "$WORK/pdfjs.tgz" -C "$WORK/pdfjs"
+P=$WORK/pdfjs/package
+mkdir -p "$OUT/vendor/pdfjs"
+cp "$P/build/pdf.min.mjs" "$P/build/pdf.worker.min.mjs" "$OUT/vendor/pdfjs/"
+cp -r "$P/cmaps" "$P/standard_fonts" "$OUT/vendor/pdfjs/"
+cp "$P/LICENSE" "$OUT/vendor/pdfjs/LICENSE.txt"
+(cd "$OUT/vendor" && sha256sum pdfjs/pdf.min.mjs pdfjs/pdf.worker.min.mjs ./*.js ./*.mjs ./*.wasm)
+
+if [ "${KHOJ_SKIP_BOOKS:-0}" = 1 ]; then
+  echo '[]' > "$OUT/index/manifest.json"
+  log "books skipped (KHOJ_SKIP_BOOKS=1)"; exit 0
+fi
+
+log "Python tools"
+python3 -m venv "$WORK/venv"
+"$WORK/venv/bin/pip" install -q --disable-pip-version-check --only-binary=:all: "${PY_PACKAGES[@]}"
+PY=$WORK/venv/bin/python
+
+log "NCERT books for classes: $CLASSES"
+# shellcheck disable=SC2086
+"$WEB/books-pipeline/fetch_books.sh" "$WORK" $CLASSES
+
+log "extract, split and index"
+P=$WEB/books-pipeline
+rm -f "$WORK/pages.jsonl" "$WORK/chunks.jsonl"
+# Only the classes asked for, even if the cache holds more.
+want=$(awk '{print $1}' "$WORK/want.txt")
+mkdir -p "$WORK/sel" && rm -rf "$WORK/sel/pdf" && mkdir -p "$WORK/sel/pdf"
+for k in $want; do
+  if [ -d "$WORK/pdf/$k" ]; then ln -s "$WORK/pdf/$k" "$WORK/sel/pdf/$k"; fi
+done
+"$PY" "$P/extract.py" "$P/catalog.json" "$WORK/sel"
+"$PY" "$P/chunk.py" "$WORK/sel"
+"$PY" "$P/build_index.py" "$WORK/sel" "$MODEL_SRC" "$OUT"
+"$PY" "$P/set_examples.py" "$OUT/index/manifest.json"
+
+log "book pages (PDFs of the indexed chapters)"
+"$PY" - "$WORK/sel" "$OUT" <<'PYEOF'
+import json, os, shutil, sys
+work, out = sys.argv[1:3]
+files = sorted({(json.loads(l)['book'], json.loads(l)['file']) for l in open(os.path.join(work, 'chunks.jsonl'))})
+for book, f in files:
+    shutil.copyfile(os.path.join(work, 'pdf', book, f + '.pdf'), os.path.join(out, 'pdf', f + '.pdf'))
+print(len(files), 'chapter PDFs')
+PYEOF
+
+log "check"
+"$PY" "$P/check_index.py" "$OUT"
+du -sh "$OUT"/* "$OUT"

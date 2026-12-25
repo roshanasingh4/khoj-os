@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="color-scheme" content="light">
+<title>Khoj</title>
+<style>html{background:#F3F5F4}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/shell.css">
+<link rel="stylesheet" href="/books/books.css">
+<link rel="modulepreload" href="/shared/khoj-os.js">
+<link rel="modulepreload" href="/books/books.js">
+<link rel="modulepreload" href="/books/search.js">
+<script type="module" src="/shell.js"></script>
+</head>
+<body>
+<main id="views" class="k-screen">
+  <section class="view home" data-view="home" aria-labelledby="home-title">
+    <div class="home-hello">
+      <p class="home-device" id="home-device"></p>
+      <h1 class="home-title" id="home-title" tabindex="-1"></h1>
+      <p class="home-sub" data-i18n="home.sub"></p>
+      <p class="home-time" id="home-time" hidden></p>
+    </div>
+    <nav class="tiles" data-i18n-attr="aria-label:home.apps">
+      <a class="tile tile--main" href="/books/" data-route>
+        <svg class="k-icon tile-icon" aria-hidden="true"><use href="/shared/icons.svg#books"></use></svg>
+        <span class="tile-name" data-i18n="app.books"></span>
+        <span class="tile-desc" data-i18n="app.books.desc"></span>
+      </a>
+      <a class="tile tile--soon" href="/ask/" data-route>
+        <svg class="k-icon tile-icon" aria-hidden="true"><use href="/shared/icons.svg#ask"></use></svg>
+        <span class="tile-name" data-i18n="app.ask"></span>
+        <span class="tile-soon" data-i18n="soon"></span>
+      </a>
+      <a class="tile tile--soon" href="/wiki/" data-route>
+        <svg class="k-icon tile-icon" aria-hidden="true"><use href="/shared/icons.svg#wiki"></use></svg>
+        <span class="tile-name" data-i18n="app.wiki"></span>
+        <span class="tile-soon" data-i18n="soon"></span>
+      </a>
+      <a class="tile tile--soon" href="/coding/" data-route>
+        <svg class="k-icon tile-icon" aria-hidden="true"><use href="/shared/icons.svg#code"></use></svg>
+        <span class="tile-name" data-i18n="app.coding"></span>
+        <span class="tile-soon" data-i18n="soon"></span>
+      </a>
+      <a class="tile tile--settings" href="/guardian/">
+        <svg class="k-icon tile-icon" aria-hidden="true"><use href="/shared/icons.svg#settings"></use></svg>
+        <span class="tile-name" data-i18n="app.settings"></span>
+        <span class="tile-desc" data-i18n="app.settings.desc"></span>
+      </a>
+    </nav>
+  </section>
+
+  <section class="view books" data-view="books" aria-labelledby="books-title" hidden></section>
+  <section class="view reader" data-view="reader" aria-labelledby="reader-title" hidden></section>
+
+  <section class="view soon" data-view="soon" aria-labelledby="soon-title" hidden>
+    <div class="k-page">
+      <svg class="k-icon soon-icon" aria-hidden="true"><use id="soon-icon" href="/shared/icons.svg#ask"></use></svg>
+      <h1 class="k-h1" id="soon-title" tabindex="-1"></h1>
+      <p class="k-lede" id="soon-body"></p>
+      <p class="soon-actions"><a class="k-btn k-btn--primary" href="/" data-route data-i18n="soon.home"></a></p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

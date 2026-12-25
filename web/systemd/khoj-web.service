@@ -1,0 +1,51 @@
+[Unit]
+Description=Khoj OS local web server (shell, books, system bar API)
+Documentation=https://github.com/roshanasingh4/khoj-os
+After=network.target dbus.service
+Wants=dbus.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/khoj-web -addr 127.0.0.1:8730 -www /usr/share/khoj-os/www -books /usr/share/khoj-os/books -policyd http://127.0.0.1:8731
+Restart=on-failure
+RestartSec=1
+
+# Runs as a throwaway user. Power and Wi-Fi actions are allowed by
+# /usr/share/polkit-1/rules.d/50-khoj-web.rules for this user only.
+DynamicUser=yes
+User=khoj-web
+SupplementaryGroups=audio
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateIPC=yes
+DevicePolicy=closed
+DeviceAllow=char-alsa rw
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

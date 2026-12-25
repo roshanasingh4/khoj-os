@@ -1,0 +1,249 @@
+package system
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"testing"
+)
+
+// fakeBus answers busctl and amixer commands from a table keyed by the arguments after the common flags.
+type fakeBus struct {
+	answers map[string]string
+	calls   []string
+}
+
+func (f *fakeBus) run(_ context.Context, name string, args ...string) ([]byte, error) {
+	var key string
+	switch name {
+	case "busctl":
+		key = "busctl " + strings.Join(args[3:], " ") // drop --system --json=short --timeout=3
+	case "amixer":
+		key = "amixer " + strings.Join(args[3:], " ") // drop -c 0 -M
+	default:
+		return nil, fmt.Errorf("unexpected %s", name)
+	}
+	f.calls = append(f.calls, key)
+	out, ok := f.answers[key]
+	if !ok {
+		return nil, errors.New("no such object")
+	}
+	return []byte(out), nil
+}
+
+func newFake(answers map[string]string) (*Linux, *fakeBus) {
+	f := &fakeBus{answers: answers}
+	return &Linux{Run: f.run}, f
+}
+
+const (
+	nmState  = "busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager State PrimaryConnection PrimaryConnectionType"
+	upower   = "busctl get-property org.freedesktop.UPower /org/freedesktop/UPower/devices/DisplayDevice org.freedesktop.UPower.Device IsPresent Type Percentage State TimeToEmpty"
+	canOff   = "busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanPowerOff"
+	canBoot  = "busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanReboot"
+	devices  = "busctl call org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager GetDevices"
+	amixerMa = "amixer sget Master"
+)
+
+var wifiAnswers = map[string]string{
+	nmState: `{"type":"u","data":70}
+{"type":"o","data":"/org/freedesktop/NetworkManager/ActiveConnection/3"}
+{"type":"s","data":"802-11-wireless"}
+`,
+	"busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/ActiveConnection/3 org.freedesktop.NetworkManager.Connection.Active SpecificObject": `{"type":"o","data":"/org/freedesktop/NetworkManager/AccessPoint/7"}`,
+	"busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/AccessPoint/7 org.freedesktop.NetworkManager.AccessPoint Ssid Strength": `{"type":"ay","data":[83,104,97,114,109,97,32,72,111,109,101]}
+{"type":"y","data":64}`,
+	upower: `{"type":"b","data":true}
+{"type":"u","data":2}
+{"type":"d","data":81.6}
+{"type":"u","data":2}
+{"type":"x","data":5400}`,
+	canOff: `{"type":"s","data":["yes"]}`,
+	canBoot: `{"type":"s","data":["challenge"]}`,
+	amixerMa: `Simple mixer control 'Master',0
+  Capabilities: pvolume pswitch
+  Playback channels: Front Left - Front Right
+  Limits: Playback 0 - 87
+  Front Left: Playback 57 [65%] [-22.50dB] [on]
+  Front Right: Playback 57 [65%] [-22.50dB] [on]
+`,
+	devices: `{"type":"ao","data":[["/org/freedesktop/NetworkManager/Devices/1","/org/freedesktop/NetworkManager/Devices/2"]]}`,
+	"busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/Devices/1 org.freedesktop.NetworkManager.Device DeviceType": `{"type":"u","data":1}`,
+	"busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/Devices/2 org.freedesktop.NetworkManager.Device DeviceType": `{"type":"u","data":2}`,
+	"busctl call org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/Devices/2 org.freedesktop.NetworkManager.Device.Wireless RequestScan a{sv} 0": ``,
+	"busctl call org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/Devices/2 org.freedesktop.NetworkManager.Device.Wireless GetAllAccessPoints": `{"type":"ao","data":[["/ap/1","/ap/2","/ap/3","/ap/4"]]}`,
+	"busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/Devices/2 org.freedesktop.NetworkManager.Device.Wireless ActiveAccessPoint": `{"type":"o","data":"/ap/2"}`,
+	"busctl get-property org.freedesktop.NetworkManager /ap/1 org.freedesktop.NetworkManager.AccessPoint Ssid Strength Flags WpaFlags RsnFlags": `{"type":"ay","data":[83,99,104,111,111,108]}
+{"type":"y","data":90}
+{"type":"u","data":1}
+{"type":"u","data":0}
+{"type":"u","data":392}`,
+	"busctl get-property org.freedesktop.NetworkManager /ap/2 org.freedesktop.NetworkManager.AccessPoint Ssid Strength Flags WpaFlags RsnFlags": `{"type":"ay","data":[72,111,109,101]}
+{"type":"y","data":40}
+{"type":"u","data":1}
+{"type":"u","data":0}
+{"type":"u","data":392}`,
+	"busctl get-property org.freedesktop.NetworkManager /ap/3 org.freedesktop.NetworkManager.AccessPoint Ssid Strength Flags WpaFlags RsnFlags": `{"type":"ay","data":[83,99,104,111,111,108]}
+{"type":"y","data":30}
+{"type":"u","data":1}
+{"type":"u","data":0}
+{"type":"u","data":392}`,
+	"busctl get-property org.freedesktop.NetworkManager /ap/4 org.freedesktop.NetworkManager.AccessPoint Ssid Strength Flags WpaFlags RsnFlags": `{"type":"ay","data":[67,97,102,101]}
+{"type":"y","data":55}
+{"type":"u","data":0}
+{"type":"u","data":0}
+{"type":"u","data":0}`,
+}
+
+func TestStatus(t *testing.T) {
+	l, _ := newFake(wifiAnswers)
+	st := l.Status(context.Background())
+	n := st.Network
+	if n.State != "connected" || n.Kind == nil || *n.Kind != "wifi" || n.SSID == nil || *n.SSID != "Sharma Home" || n.Strength == nil || *n.Strength != 64 {
+		t.Fatalf("network: %+v", n)
+	}
+	b := st.Battery
+	if b == nil || b.Percent != 82 || b.Charging || b.Plugged || b.MinutesLeft == nil || *b.MinutesLeft != 90 {
+		t.Fatalf("battery: %+v", b)
+	}
+	if st.Volume == nil || st.Volume.Percent != 65 || st.Volume.Muted {
+		t.Fatalf("volume: %+v", st.Volume)
+	}
+	if !st.Power.CanPowerOff || !st.Power.CanReboot {
+		t.Fatalf("power: %+v", st.Power)
+	}
+}
+
+func TestStatusWithNothing(t *testing.T) {
+	l, _ := newFake(map[string]string{})
+	st := l.Status(context.Background())
+	if st.Network.State != "unavailable" || st.Battery != nil || st.Volume != nil || st.Power.CanPowerOff {
+		t.Fatalf("got %+v", st)
+	}
+}
+
+func TestDesktopHasNoBattery(t *testing.T) {
+	a := map[string]string{upower: `{"type":"b","data":false}
+{"type":"u","data":0}
+{"type":"d","data":0}
+{"type":"u","data":0}
+{"type":"x","data":0}`}
+	l, _ := newFake(a)
+	if b := l.battery(context.Background()); b != nil {
+		t.Fatalf("got %+v", b)
+	}
+}
+
+func TestEthernet(t *testing.T) {
+	l, _ := newFake(map[string]string{nmState: `{"type":"u","data":70}
+{"type":"o","data":"/org/freedesktop/NetworkManager/ActiveConnection/1"}
+{"type":"s","data":"802-3-ethernet"}`})
+	n := l.network(context.Background())
+	if n.State != "connected" || *n.Kind != "ethernet" || n.SSID != nil {
+		t.Fatalf("got %+v", n)
+	}
+}
+
+func TestDisconnected(t *testing.T) {
+	l, _ := newFake(map[string]string{nmState: `{"type":"u","data":20}
+{"type":"o","data":"/"}
+{"type":"s","data":""}`})
+	if n := l.network(context.Background()); n.State != "disconnected" || n.Kind != nil {
+		t.Fatalf("got %+v", n)
+	}
+}
+
+func TestWiFiList(t *testing.T) {
+	l, _ := newFake(wifiAnswers)
+	w, err := l.WiFiNetworks(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !w.Available || len(w.Networks) != 3 {
+		t.Fatalf("got %+v", w)
+	}
+	if w.Networks[0].SSID != "Home" || !w.Networks[0].Active || !w.Networks[0].Secure {
+		t.Fatalf("connected network should be first: %+v", w.Networks)
+	}
+	if w.Networks[1].SSID != "School" || w.Networks[1].Strength != 90 {
+		t.Fatalf("strongest School AP should win: %+v", w.Networks)
+	}
+	if w.Networks[2].SSID != "Cafe" || w.Networks[2].Secure {
+		t.Fatalf("open network: %+v", w.Networks)
+	}
+}
+
+func TestWiFiConnect(t *testing.T) {
+	a := map[string]string{}
+	for k, v := range wifiAnswers {
+		a[k] = v
+	}
+	call := "busctl call org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager AddAndActivateConnection a{sa{sv}}oo 1 802-11-wireless-security 2 key-mgmt s wpa-psk psk s secret123 /org/freedesktop/NetworkManager/Devices/2 /ap/1"
+	a[call] = `{"type":"oo","data":["/settings/1","/active/9"]}`
+	l, f := newFake(a)
+	if err := l.WiFiConnect(context.Background(), "School", "secret123"); err != nil {
+		t.Fatalf("connect: %v (calls %v)", err, f.calls)
+	}
+	if err := l.WiFiConnect(context.Background(), "School", ""); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("secure network without password: %v", err)
+	}
+	if err := l.WiFiConnect(context.Background(), "Nowhere", "secret123"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("unknown network: %v", err)
+	}
+	if err := l.WiFiConnect(context.Background(), "School", "short"); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("short password: %v", err)
+	}
+}
+
+func TestNoWiFiAdapter(t *testing.T) {
+	l, _ := newFake(map[string]string{devices: `{"type":"ao","data":[[]]}`})
+	w, err := l.WiFiNetworks(context.Background())
+	if err != nil || w.Available || w.Networks == nil {
+		t.Fatalf("got %+v %v", w, err)
+	}
+}
+
+func TestParseAmixer(t *testing.T) {
+	v, err := parseAmixer("  Mono: Playback 31 [100%] [0.00dB] [off]\n")
+	if err != nil || v.Percent != 100 || !v.Muted {
+		t.Fatalf("got %+v %v", v, err)
+	}
+	if _, err := parseAmixer("Simple mixer control 'Master',0\n  Capabilities: pswitch\n"); err == nil {
+		t.Fatal("no volume should be an error")
+	}
+}
+
+func TestSetVolume(t *testing.T) {
+	a := map[string]string{amixerMa: wifiAnswers[amixerMa], "amixer -q sset Master 40% unmute": ""}
+	l, f := newFake(a)
+	p, m := 40, false
+	if _, err := l.SetVolume(context.Background(), &p, &m); err != nil {
+		t.Fatalf("set: %v (%v)", err, f.calls)
+	}
+	bad := 140
+	if _, err := l.SetVolume(context.Background(), &bad, nil); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("140%%: %v", err)
+	}
+}
+
+func TestPowerAction(t *testing.T) {
+	a := map[string]string{"busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager PowerOff b false": ""}
+	l, _ := newFake(a)
+	if err := l.PowerAction(context.Background(), "poweroff"); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.PowerAction(context.Background(), "reboot"); err == nil {
+		t.Fatal("reboot should fail: no answer in the table")
+	}
+	if err := l.PowerAction(context.Background(), "halt"); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("halt: %v", err)
+	}
+}
+
+func TestRedact(t *testing.T) {
+	got := strings.Join(redact([]string{"x", "psk", "s", "hunter22", "y"}), " ")
+	if strings.Contains(got, "hunter22") {
+		t.Fatalf("password leaked: %s", got)
+	}
+}

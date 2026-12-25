@@ -1,0 +1,6 @@
+# Build outputs (made in GitHub Actions only)
+/bin/
+/dist/
+/.work/
+/tests/node_modules/
+/tests/out/

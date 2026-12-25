@@ -1,0 +1,48 @@
+/* The shell's own layout. Colours, type and motion come from /shared/khoj-os.css tokens. */
+.view { min-height: calc(100vh - var(--k-bar-h)); }
+
+.home { max-width: 72rem; margin: 0 auto; padding: var(--k-s6) var(--k-s5); display: grid; gap: var(--k-s6); align-content: start; }
+.home-hello { display: grid; gap: var(--k-s2); }
+.home-device { font-size: var(--k-t-s); color: var(--k-ink-2); font-weight: var(--k-w-bold); }
+.home-title { font-size: var(--k-t-3xl); font-weight: var(--k-w-bold); line-height: var(--k-lh-tight); }
+.home-sub { font-size: var(--k-t-l); color: var(--k-ink-2); }
+.home-time { display: inline-flex; align-items: center; gap: var(--k-s2); justify-self: start; margin-top: var(--k-s2);
+  padding: var(--k-s2) var(--k-s4); border-radius: var(--k-r-pill); background: var(--k-surface); border: 1px solid var(--k-line); font-weight: var(--k-w-bold); }
+
+.tiles { display: grid; gap: var(--k-s4); grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.tile {
+  position: relative; display: grid; align-content: start; gap: var(--k-s2);
+  min-height: 9.5rem; padding: var(--k-s5);
+  background: var(--k-surface); border: 2px solid var(--k-line); border-radius: var(--k-r-l);
+  text-decoration: none; color: var(--k-ink);
+  transition: border-color var(--k-fast) var(--k-ease), transform var(--k-fast) var(--k-ease);
+}
+.tile:hover { border-color: var(--k-primary); }
+.tile:active { transform: scale(.99); }
+.tile:focus-visible { outline-offset: 3px; border-radius: var(--k-r-l); }
+.tile-icon { width: 2.25rem; height: 2.25rem; color: var(--k-primary); }
+.tile-name { font-size: var(--k-t-l); font-weight: var(--k-w-bold); line-height: var(--k-lh-tight); }
+.tile-desc { font-size: var(--k-t-s); color: var(--k-ink-2); }
+.tile-soon { justify-self: start; font-size: var(--k-t-xs); font-weight: var(--k-w-bold); padding: 2px var(--k-s2); border-radius: var(--k-r-pill); background: var(--k-surface-2); color: var(--k-ink-2); }
+.tile--main { grid-column: span 2; grid-row: span 2; min-height: 20rem; background: var(--k-primary); border-color: var(--k-primary); color: var(--k-on-primary); }
+.tile--main .tile-icon { width: 3.5rem; height: 3.5rem; color: var(--k-accent); }
+.tile--main .tile-name { font-size: var(--k-t-2xl); }
+.tile--main .tile-desc { color: inherit; opacity: .9; font-size: var(--k-t-m); max-width: 24em; }
+.tile--main:hover { border-color: var(--k-accent); }
+.tile--soon .tile-icon { color: var(--k-ink-2); }
+.tile--settings { grid-column: span 2; min-height: 0; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--k-s3); }
+.tile--settings .tile-icon { grid-row: span 2; }
+
+.soon .k-page { display: grid; gap: var(--k-s3); justify-items: start; padding-top: var(--k-s7); }
+.soon-icon { width: 3.5rem; height: 3.5rem; color: var(--k-primary); }
+.soon-actions { margin-top: var(--k-s4); }
+
+@media (max-width: 56rem) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile--main { min-height: 12rem; grid-row: auto; }
+}
+@media (max-width: 30rem) {
+  .home { padding: var(--k-s5) var(--k-s4); gap: var(--k-s5); }
+  .home-title { font-size: var(--k-t-2xl); }
+  .tile { min-height: 8rem; padding: var(--k-s4); }
+}

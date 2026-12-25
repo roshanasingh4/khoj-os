@@ -53,15 +53,46 @@ only in GitHub Actions.
 
 | Path | What it serves |
 |---|---|
-| `/` | Student home: tiles for Books, Ask, Wikipedia (later), Coding (later) and Settings |
-| `/books/` | Offline NCERT books and search |
+| `/` | The shell (one page): student home with tiles for Books, Ask, Wikipedia (later), Coding (later) and Settings |
+| `/books/`, `/books/page` | Shell views: offline NCERT books, search and the book page reader |
+| `/ask/`, `/wiki/`, `/coding/` | Shell views ("coming soon" for now) |
+| `/books/data/*` | Book data from `/usr/share/khoj-os/books`: `index/`, `pdf/`, `models/`, `vendor/` |
+| `/shared/*` | The design system: `khoj-os.css`, `khoj-os.js`, `icons.svg` (see `web/www/shared/README.md`) |
 | `/setup/` | First-boot onboarding, shown until onboarding is finished |
 | `/guardian/` | Local guardian PIN screen, and link or unlink with a dashboard |
 | `/blocked` | The "Computer time is over" screen |
+| `/api/policyd/*` | Proxy to `http://127.0.0.1:8731/*` |
+| `/api/system/*` | System state and actions for the system bar (below) |
 
 The kiosk opens `http://127.0.0.1:8730/`. Before onboarding is finished, `khoj-web` redirects `/` to `/setup/`. It checks with
-`GET http://127.0.0.1:8731/v1/state`. `khoj-web` also proxies `/api/policyd/*` to `http://127.0.0.1:8731/*`, so the UI
-stays same-origin.
+`GET http://127.0.0.1:8731/v1/state`; if policyd can't be reached, or `/setup/index.html` isn't installed, it shows the home.
+`khoj-web` also proxies `/api/policyd/*` to `http://127.0.0.1:8731/*`, so the UI stays same-origin.
+
+Rules for every screen served by `khoj-web`:
+- Load `/shared/khoj-os.css` and `/shared/khoj-os.js` and use their tokens and components, so the OS looks like one system.
+- Responses carry `Content-Security-Policy` with `script-src 'self' 'wasm-unsafe-eval'`: **no inline scripts**, no
+  remote resources. Inline styles are allowed. They also carry COOP `same-origin` and COEP `require-corp`.
+- Requests must use the host `127.0.0.1` or `localhost` (others get 421). Writes (`POST`/`PUT`/`DELETE`, including to
+  `/api/policyd/*`) are refused with 403 unless they come from the same origin.
+- Every user-facing string has English and Hindi text. The chosen language is `localStorage['khoj.lang']` (`en`|`hi`).
+
+### khoj-web system API (`/api/system/*`, JSON)
+
+Backed by NetworkManager, UPower and logind over D-Bus (through `busctl`) and ALSA (`amixer`). Writes need
+`Content-Type: application/json`. Errors are `{ "error": "invalid"|"not_found"|"denied"|"unavailable"|"failed" }`.
+
+- `GET /api/system/status` returns
+  `{ "network": { "state": "connected"|"limited"|"connecting"|"disconnected"|"unavailable", "kind": "wifi"|"ethernet"|"other"|null, "ssid": string|null, "strength": 0-100|null }, "battery": null | { "percent", "charging": bool, "plugged": bool, "minutes_left": int|null }, "volume": null | { "percent", "muted": bool }, "power": { "can_poweroff": bool, "can_reboot": bool } }`.
+  `battery` is null on PCs without one; `volume` is null when there is no mixer.
+- `GET /api/system/wifi` returns `{ "available": bool, "networks": [ { "ssid", "strength", "secure": bool, "active": bool } ] }`
+  (one entry per name, connected first, then by signal). It also asks for a fresh scan.
+- `POST /api/system/wifi/connect` with `{ "ssid", "password" }` (password empty for open networks) returns 202
+  `{ "state": "connecting" }`; poll the status to see the result.
+- `POST /api/system/volume` with `{ "percent"?: 0-100, "muted"?: bool }` returns the new volume.
+- `POST /api/system/power` with `{ "action": "poweroff"|"reboot" }` returns 202 and asks logind.
+
+The image needs `alsa-utils` (for `amixer`) and `libnss-systemd` (so polkit can name khoj-web's dynamic user).
+`web/` installs a polkit rule that lets only khoj-web power off, restart and join Wi-Fi.
 
 ## Offline apps (`apps/`)
 
@@ -95,7 +126,9 @@ exits 0 without installing it, so the image still builds. `KHOJ_STRICT=1` makes 
 ## khoj-policyd HTTP API (v1, JSON)
 
 - `GET /v1/state` returns
-  `{ "onboarded": bool, "mode": "home"|"school", "language": "en"|"hi", "linked": bool, "dashboard_url": string|null, "device_id": string, "device_name": string, "policy": Policy, "now_allowed": bool, "next_change": RFC3339|null }`
+  `{ "onboarded": bool, "mode": "home"|"school", "language": "en"|"hi", "linked": bool, "dashboard_url": string|null, "device_id": string, "device_name": string, "policy": Policy, "now_allowed": bool, "next_change": RFC3339|null, "time_left_minutes"?: int|null }`
+  (`time_left_minutes`, optional: minutes left today under `daily_limit_minutes`; null or absent when there is no limit.
+  The UI shows time left and the 10, 5 and 1 minute warnings from it and from `next_change`.)
 - `POST /v1/onboarding` with `{ "mode", "language", "device_name", "guardian_pin" }` marks the device onboarded. The PIN is
   stored only as a salted PBKDF2-SHA256 hash.
 - `POST /v1/link/start` with `{ "dashboard_url" }` returns `{ "qr_payload": string, "pairing_hint": string, "expires_at" }`.

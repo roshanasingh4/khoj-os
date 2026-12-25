@@ -1,0 +1,110 @@
+name: web (khoj-web, shell, books)
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/web.yml']
+  pull_request:
+    paths: ['web/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 'Build the books for all of Classes 3-12'
+        type: boolean
+        default: false
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: web/go.mod, cache: false }
+      - name: gofmt
+        working-directory: web
+        run: test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
+      - name: go vet
+        working-directory: web
+        run: go vet ./...
+      - name: go test
+        working-directory: web
+        run: go test -count=1 ./...
+      - name: shell scripts
+        run: bash -n web/ci-prebuild.sh web/install-into-rootfs.sh web/books-pipeline/fetch_books.sh
+
+  books:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: web/go.mod, cache: false }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            web/.work/pdf
+            web/.work/models
+            web/.work/*.tgz
+          key: books-${{ hashFiles('web/books-pipeline/catalog.json') }}-${{ inputs.full && 'full' || 'small' }}
+          restore-keys: books-${{ hashFiles('web/books-pipeline/catalog.json') }}-
+      - name: ci-prebuild.sh
+        env:
+          KHOJ_BOOKS_FULL: ${{ inputs.full && '1' || '0' }}
+        run: ./web/ci-prebuild.sh
+      - name: install-into-rootfs.sh (dry run into a scratch root)
+        run: |
+          ROOTDIR=$RUNNER_TEMP/root ./web/install-into-rootfs.sh
+          find $RUNNER_TEMP/root -maxdepth 4 | sort | head -50
+          if find $RUNNER_TEMP/root -path "$RUNNER_TEMP/root/etc*" -o -path "$RUNNER_TEMP/root/var*" | grep -q .; then echo "wrote outside /usr"; exit 1; fi
+          systemd-analyze verify $RUNNER_TEMP/root/usr/lib/systemd/system/khoj-web.service || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-build
+          path: |
+            web/bin/
+            web/dist/
+          retention-days: 3
+
+  screens:
+    needs: books
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: web-build, path: web }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Fonts the OS ships
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core
+      - name: Playwright
+        working-directory: web/tests
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Start khoj-web and a fake policyd
+        run: |
+          chmod +x web/bin/khoj-web
+          cat > $RUNNER_TEMP/state.json <<'JSON'
+          {"onboarded":true,"mode":"home","language":"en","linked":false,"dashboard_url":null,"device_id":"test",
+           "device_name":"Asha's computer","policy":{"version":1,"daily_limit_minutes":90},"now_allowed":true,
+           "next_change":null,"time_left_minutes":45}
+          JSON
+          python3 -I web/tests/fake_policyd.py 8731 $RUNNER_TEMP/state.json &
+          web/bin/khoj-web -www web/www -books web/dist/books -policyd http://127.0.0.1:8731 -no-system &
+          for i in $(seq 30); do curl -fsS -o /dev/null http://127.0.0.1:8730/ && break; sleep 0.5; done
+          curl -fsSI http://127.0.0.1:8730/ | grep -iE 'cross-origin|content-security'
+      - name: Screenshots
+        working-directory: web/tests
+        run: node screens.mjs http://127.0.0.1:8730 out
+      - name: Redirect to setup while not onboarded
+        run: |
+          sed -i 's/"onboarded":true/"onboarded":false/' $RUNNER_TEMP/state.json
+          mkdir -p web/www/setup && [ -f web/www/setup/index.html ] || echo '<!doctype html>setup' > web/www/setup/index.html
+          code=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://127.0.0.1:8730/)
+          echo "$code"; [[ "$code" == "302 http://127.0.0.1:8730/setup/" ]]
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: web/tests/out/
