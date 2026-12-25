@@ -40,7 +40,7 @@ var version = "dev"
 
 const (
 	defaultDir    = "/var/lib/khoj-fleet"
-	defaultListen = "127.0.0.1:8761"
+	defaultListen = "127.0.0.1:8764"
 )
 
 var confFiles = []string{"/usr/lib/khoj-os/fleet/fleet.conf", "/etc/khoj/fleet.conf"}

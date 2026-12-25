@@ -130,10 +130,18 @@ func run(args []string) error {
 	uploadEvery := fs.Duration("upload-every", 6*time.Hour, "how often to try the district server")
 	mounts := fs.String("mounts", "/proc/self/mounts", "mount table, to find USB sticks")
 	deny := fs.String("deny", "10.42.0.0/24", "comma-separated networks to refuse (hub mode's phone network)")
+	inbox := fs.String("impact-inbox", "", "impact's inbox folder for impact day records (off if empty or missing)")
 	_ = fs.Parse(args)
 	col, conf, err := c.open()
 	if err != nil {
 		return err
+	}
+	if *inbox != "" {
+		if st, err := os.Stat(*inbox); err == nil && st.IsDir() {
+			col.ImpactInbox = *inbox
+		} else {
+			log.Printf("no impact inbox at %s; impact records are refused", *inbox)
+		}
 	}
 	for _, d := range strings.Split(*deny, ",") {
 		if d = strings.TrimSpace(d); d == "" {

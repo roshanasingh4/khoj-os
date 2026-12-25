@@ -62,6 +62,11 @@ lab computers --(LAN, :8762)--> hub (khoj-fleet-collect) --upload-----------> di
   the attachment's SHA-256 and the command to check it. PDFs are in English. The server's pages, in English and
   Hindi, print well for a Hindi copy.
 
+**Learning reports** (impact/, only once a school opts in) use the same keys and the same path to the hub, and stop
+there. Practice and khoj-web post the day's class totals to the agent (`POST /v1/impact/day`). The agent signs
+them, with its own lab totals, as a separate chain under `khoj-impact/day/v1`. The collector checks each record and
+writes it into impact's inbox, `/var/lib/khoj-impact/inbox/`. Impact records never go to the district server.
+
 ## Status rules
 
 School days are Monday to Saturday.
@@ -121,7 +126,7 @@ signature and every link when a report arrives. It checks every stored record ag
 | `/usr/lib/khoj-os/fleet/fleet.conf`, `/etc/khoj/fleet.conf` | Settings. The second wins. See `conf/fleet.conf`. |
 | `/var/lib/khoj-fleet/` | Agent: `device.key`, `records.jsonl` (append-only), `state.json` (today so far). |
 | `/var/lib/khoj-fleet-collect/` | Collector: `collector.key`, `devices/<id>.jsonl`, `status/`, `rejected.jsonl`. |
-| `127.0.0.1:8761` | Agent's local API: `POST /v1/foreground` from the shell, `GET /v1/today`, `GET /v1/id`. |
+| `127.0.0.1:8764` | Agent's local API: `POST /v1/foreground` from the shell, `GET /v1/today`, `GET /v1/id`. |
 | `:8762` TCP and UDP | Collector's lab API (private addresses only; hub mode's phone network `10.42.0.0/24` is refused) and its announcement. |
 | `127.0.0.1:8763` | Collector's teacher page. |
 | `:8790` | District server, by default. Put it behind HTTPS and run with `-secure`. |

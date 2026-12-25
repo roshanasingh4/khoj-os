@@ -75,10 +75,12 @@ type Agent struct {
 	// at the end.
 	Persist bool
 
-	mu   sync.Mutex
-	st   day
-	head Head
-	fg   struct {
+	mu      sync.Mutex
+	ihead   Head                  // the last impact record
+	pending map[string]impactPart // impact totals posted for days not yet signed
+	st      day
+	head    Head
+	fg      struct {
 		app string
 		at  time.Time
 	}
@@ -118,6 +120,9 @@ func (a *Agent) Start(ctx context.Context) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.head = head
+	if err := a.loadImpactLocked(); err != nil {
+		return err
+	}
 	if b, err := os.ReadFile(a.statePath()); err == nil {
 		if err := json.Unmarshal(b, &a.st); err != nil {
 			a.logf("state.json is damaged, starting the day again: %v", err)
@@ -163,6 +168,9 @@ func (a *Agent) Load() error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.head = head
+	if err := a.loadImpactLocked(); err != nil {
+		return err
+	}
 	if b, err := os.ReadFile(a.statePath()); err == nil {
 		_ = json.Unmarshal(b, &a.st)
 	}
@@ -315,6 +323,7 @@ func (a *Agent) finalizeLocked(now time.Time) error {
 	}
 	a.head = Head{Seq: a.head.Seq + 1, Hash: record.Hash(env), Date: s.Date}
 	a.logf("signed %s as record %d", s.Date, a.head.Seq)
+	a.signImpactLocked(s, now)
 	return nil
 }
 

@@ -204,19 +204,19 @@ func TestLocalAPIGuards(t *testing.T) {
 		return w.Code
 	}
 	ok := `{"app":"khoj-coding"}`
-	if c := do("POST", "127.0.0.1:8761", "http://127.0.0.1:8730", "application/json", ok); c != http.StatusNoContent {
+	if c := do("POST", "127.0.0.1:8764", "http://127.0.0.1:8730", "application/json", ok); c != http.StatusNoContent {
 		t.Fatalf("shell: %d", c)
 	}
-	if c := do("POST", "10.0.0.5:8761", "", "application/json", ok); c != http.StatusMisdirectedRequest {
+	if c := do("POST", "10.0.0.5:8764", "", "application/json", ok); c != http.StatusMisdirectedRequest {
 		t.Fatalf("LAN host: %d", c)
 	}
-	if c := do("POST", "127.0.0.1:8761", "http://evil.example", "application/json", ok); c != http.StatusForbidden {
+	if c := do("POST", "127.0.0.1:8764", "http://evil.example", "application/json", ok); c != http.StatusForbidden {
 		t.Fatalf("other origin: %d", c)
 	}
-	if c := do("POST", "127.0.0.1:8761", "", "application/json", `{"app":"https://example.com/page"}`); c != http.StatusBadRequest {
+	if c := do("POST", "127.0.0.1:8764", "", "application/json", `{"app":"https://example.com/page"}`); c != http.StatusBadRequest {
 		t.Fatalf("a URL as app: %d", c)
 	}
-	if c := do("POST", "127.0.0.1:8761", "", "text/plain", ok); c != http.StatusUnsupportedMediaType {
+	if c := do("POST", "127.0.0.1:8764", "", "text/plain", ok); c != http.StatusUnsupportedMediaType {
 		t.Fatalf("text/plain: %d", c)
 	}
 }

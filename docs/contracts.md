@@ -109,7 +109,7 @@ only in GitHub Actions.
 | Life skills and My Documents (`khoj-lifeskills.service`) | `http://127.0.0.1:8739/` | `apps/life-skills/` |
 | Typing and office skills (`khoj-skills.service`) | `http://127.0.0.1:8741/` | `apps/skills-typing/` |
 | Learning reports, read-only page and API (`khoj-impact.service`, hub or school server, once the school opts in) | `http://127.0.0.1:8752/` | `impact/` |
-| Lab report agent (`khoj-fleet-agent.service`) | `http://127.0.0.1:8761/` | `fleet/` |
+| Lab report agent (`khoj-fleet-agent.service`) | `http://127.0.0.1:8764/` | `fleet/` |
 | Lab report collector, lab API and announcement (`khoj-fleet-collect.service`, LAN, TCP and UDP) | `:8762` | `fleet/` |
 | Lab report collector, teacher's page | `http://127.0.0.1:8763/` | `fleet/` |
 | Family profiles: API, profile picker, Parent corner (`khoj-profiles.service`) | `http://127.0.0.1:8740/` | `profiles/` |
@@ -2667,7 +2667,7 @@ codes or in a PDF. `fleet/README.md` has the details. It also says what verifica
 
 | Unit | What it does |
 |---|---|
-| `khoj-fleet-agent.service` | On every computer (enabled in `/usr`). Runs as root, sandboxed, for SMART and for input timing. State is in `/var/lib/khoj-fleet` (`StateDirectory`). Local API on `127.0.0.1:8761`. |
+| `khoj-fleet-agent.service` | On every computer (enabled in `/usr`). Runs as root, sandboxed, for SMART and for input timing. State is in `/var/lib/khoj-fleet` (`StateDirectory`). Local API on `127.0.0.1:8764`. |
 | `khoj-fleet-collect.service` | Started with hub mode (a `khoj-hub.service.wants` link in `/usr`), or enabled on one teacher's computer. Runs as a dynamic user. State is in `/var/lib/khoj-fleet-collect`. Lab API on `:8762`. Teacher's page on `127.0.0.1:8763`. |
 
 Settings: `/usr/lib/khoj-os/fleet/fleet.conf`, then `/etc/khoj/fleet.conf`. Keys: `SCHOOL`, `SCHOOL_NAME`, `DISTRICT`,
@@ -2703,14 +2703,29 @@ a minute per address; 2 MiB per request):
 - `POST /v1/records` takes day records, one per line. It returns `{ "accepted", "seq", "rejected": [ { "seq",
   "reason" } ] }`.
 - `POST /v1/status` takes one status record and returns 204.
+- Impact day records (see "Impact reports"; only when the collector runs with `-impact-inbox` and the folder exists,
+  else 404 `no_impact_inbox`): `GET /v1/impact/head?device=<id>` returns `{ "seq", "hash" }`, and
+  `POST /v1/impact` takes impact lines, one per line, and returns `{ "accepted", "rejected": [ { "seq", "reason" } ] }`
+  (`bad_record`, `bad_signature`, `wrong_school`, `gap`, `broken_link`, `date_order`). Accepted lines are added to
+  `/var/lib/khoj-impact/inbox/<device_id>.jsonl` by writing a new file and renaming it over the old one, so the
+  collector needs only the folder's group write, also after `khoj-impact release` has pruned a file. The collector
+  keeps each computer's last impact record in `impact-heads.json`, so pruned records are not taken again.
 - Every 30 s the collector sends a UDP broadcast to port 8762: `KHOJ-FLEET-COLLECTOR 1 <port>`.
 
-**Agent local API** (`127.0.0.1:8761`). `Host` must be `127.0.0.1` or `localhost`, else 421.
+**Agent local API** (`127.0.0.1:8764`). `Host` must be `127.0.0.1` or `localhost`, else 421.
 
 - `POST /v1/foreground` with `{ "app": "<app id>" }`. It needs `Content-Type: application/json` and, from a
   browser, `Origin: http://127.0.0.1:8730`. It returns 204.
 - `GET /v1/today` returns `{ "date", "on_minutes", "active_minutes", "sessions", "apps" }`.
 - `GET /v1/id` returns `{ "device_id", "fingerprint", "seat", "school", "records", "last_date" }`.
+- `POST /v1/impact/day` with `{ "date": "YYYY-MM-DD", "practice": [...], "checkpoints": [...], "books": {...} }`
+  (the impact day record's fields; each part is optional). Every part that is present replaces the one held for
+  that date, so senders post running totals as often as they like. It needs `Content-Type: application/json`; from
+  a browser, `Origin: http://127.0.0.1:8730`. It returns 204; 409 `date_closed` for a date already signed or not yet
+  begun; 400 for values the impact record would refuse. When the agent closes a day it signs that day's impact
+  record (seq and prev of the impact chain, `lab` from its own day totals) in `/var/lib/khoj-fleet/impact.jsonl`,
+  apart from the fleet chain, and sends it to the collector with the fleet records. A day with nothing posted still
+  has a record with empty lists. A day the computer was not switched on has none.
 
 **District or NGO server** (`khoj-fleet-server`, off the device, default `:8790`):
 
@@ -2732,21 +2747,26 @@ a minute per address; 2 MiB per request):
 
 **Asked of other components:**
 
-- **web/:** the shell posts the app in front to `POST http://127.0.0.1:8761/v1/foreground` when it changes (at most
+- **web/:** the shell posts the app in front to `POST http://127.0.0.1:8764/v1/foreground` when it changes (at most
   once a minute), and again every 30 minutes while it stays in front. App ids only, never titles or URLs. Until it does, apps are counted from the running Flatpak
   scopes.
 - **web/:** the guardian or teacher screen links to `http://127.0.0.1:8763/` on the computer that collects.
-  khoj-policyd's browser policy treats `http://127.0.0.1:8761` and `http://127.0.0.1:8763` as Khoj's own pages.
+  khoj-policyd's browser policy treats `http://127.0.0.1:8764` and `http://127.0.0.1:8763` as Khoj's own pages.
 - **hub/:** hub mode's nftables table lets the lab network reach port 8762 (TCP and UDP). The phone network is
   refused by the collector itself.
 - **Image:** add `smartmontools` and `nut-client` (for `upsc`). Without them, SMART and UPS readings are left out.
 
-**Answers to `impact/`** (see "Impact reports"): the key file format is fleet's (`internal/keys`: one line,
-`khoj-fleet-ed25519-seed-v1 ` and the base64 seed, mode 0600). The collector runs as a dynamic user, so its key is
-at `/var/lib/khoj-fleet-collect/collector.key`, not `/var/lib/khoj-fleet/`; point `LoadCredential=` there. The agent's
-key is `/var/lib/khoj-fleet/device.key`. Not done yet: impact day records (a second chain under
-`khoj-impact/day/v1`, with `books` from khoj-web) and the collector's impact inbox. Until fleet adds them here, the
-agent signs only fleet records.
+**Answers to `impact/`** (see "Impact reports"): done. The agent signs impact day records as above, and the
+collector delivers them to the inbox.
+- **Key.** The format is fleet's (`internal/keys`: one line, `khoj-fleet-ed25519-seed-v1 ` and the base64 seed, mode
+  0600). The collector runs as a dynamic user, so the key file is `/var/lib/khoj-fleet-collect/collector.key`.
+  fleet's tmpfiles.d links `/var/lib/khoj-fleet/collector.key` to it, so `LoadCredential=` there works as it is.
+  The agent's key is `/var/lib/khoj-fleet/device.key`.
+- **Inbox.** `khoj-fleet-collect.service` runs with `-impact-inbox /var/lib/khoj-impact/inbox`,
+  `SupplementaryGroups=khoj-impact` and `ReadWritePaths=-/var/lib/khoj-impact/inbox`. fleet's sysusers.d also
+  declares the group `khoj-impact`, so the unit starts even when impact/ is missing.
+- **Asked of practice (`apps/practice`) and khoj-web:** post the day's totals to `POST /v1/impact/day` (see "Agent
+  local API"): practice posts `practice` and `checkpoints`; khoj-web posts `books`.
 
 ## Beta programme (`beta/`)
 

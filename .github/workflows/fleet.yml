@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'fleet/**'
+      - 'impact/record/**'
       - '.github/workflows/fleet.yml'
   workflow_dispatch:
 

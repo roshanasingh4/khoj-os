@@ -21,6 +21,9 @@ install -Dm644 "$FLEET/conf/fleet.conf" "$LIB/fleet.conf"
 for u in khoj-fleet-agent.service khoj-fleet-collect.service; do
   install -Dm644 "$FLEET/systemd/$u" "$UNITS/$u"
 done
+# The impact inbox's group, and the link that puts the hub's key where impact/ loads it.
+install -Dm644 "$FLEET/systemd/khoj-fleet.sysusers" "$ROOTDIR/usr/lib/sysusers.d/khoj-fleet.conf"
+install -Dm644 "$FLEET/systemd/khoj-fleet.tmpfiles" "$ROOTDIR/usr/lib/tmpfiles.d/khoj-fleet.conf"
 # Commands for people at the computer: the fingerprint an inspector compares with the report.
 mkdir -p "$ROOTDIR/usr/bin"
 ln -sf ../lib/khoj-os/fleet/khoj-fleet-agent "$ROOTDIR/usr/bin/khoj-fleet-agent"

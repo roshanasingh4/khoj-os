@@ -70,6 +70,50 @@ func (c *Collector) LAN() http.Handler {
 		}
 		writeJSON(w, map[string]any{"accepted": acc, "seq": head, "rejected": rej})
 	})
+	mux.HandleFunc("GET /v1/impact/head", func(w http.ResponseWriter, r *http.Request) {
+		id := r.URL.Query().Get("device")
+		if !c.ImpactOn() {
+			jsonErr(w, http.StatusNotFound, "no_impact_inbox")
+			return
+		}
+		if !reID.MatchString(id) {
+			jsonErr(w, http.StatusBadRequest, "bad_request")
+			return
+		}
+		h := c.ImpactHeadOf(id)
+		writeJSON(w, map[string]any{"seq": h.Seq, "hash": h.Hash})
+	})
+	mux.HandleFunc("POST /v1/impact", func(w http.ResponseWriter, r *http.Request) {
+		if !c.ImpactOn() {
+			jsonErr(w, http.StatusNotFound, "no_impact_inbox")
+			return
+		}
+		body, err := io.ReadAll(io.LimitReader(r.Body, 2<<20+1))
+		if err != nil || len(body) > 2<<20 {
+			jsonErr(w, http.StatusRequestEntityTooLarge, "too_large")
+			return
+		}
+		var lines [][]byte
+		for _, l := range bytes.Split(body, []byte("\n")) {
+			if l = bytes.TrimSpace(l); len(l) > 0 {
+				lines = append(lines, l)
+			}
+		}
+		if len(lines) > 1000 {
+			jsonErr(w, http.StatusRequestEntityTooLarge, "too_many")
+			return
+		}
+		acc, rej, err := c.AddImpact(lines)
+		if err != nil {
+			c.logf("storing impact records: %v", err)
+			jsonErr(w, http.StatusInternalServerError, "store_failed")
+			return
+		}
+		if rej == nil {
+			rej = []Result{}
+		}
+		writeJSON(w, map[string]any{"accepted": acc, "rejected": rej})
+	})
 	mux.HandleFunc("POST /v1/status", func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(io.LimitReader(r.Body, 64<<10))
 		if err != nil {

@@ -1,0 +1,5 @@
+# impact/'s release service loads the hub's key from /var/lib/khoj-fleet/collector.key (docs/contracts.md,
+# "Impact reports"). The collector is a dynamic user, so its key lives in its own state directory; this link
+# puts it where impact looks. Only root follows it (the agent's directory is 0700).
+d /var/lib/khoj-fleet 0700 root root -
+L /var/lib/khoj-fleet/collector.key - - - - /var/lib/khoj-fleet-collect/collector.key

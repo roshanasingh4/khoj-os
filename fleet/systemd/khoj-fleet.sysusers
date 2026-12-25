@@ -1,0 +1,3 @@
+# The impact inbox's group (impact/ declares it too; the first declaration wins). The collector joins it to write
+# the computers' impact day records.
+g khoj-impact -

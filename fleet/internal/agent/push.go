@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -25,6 +26,7 @@ type PushResult struct {
 	Sent     int
 	Accepted int
 	Head     int64 // the collector's head for this computer afterwards
+	Impact   int   // impact records the collector accepted
 }
 
 var client = &http.Client{Timeout: 30 * time.Second}
@@ -68,6 +70,11 @@ func (a *Agent) Push(ctx context.Context, collector string) (PushResult, error) 
 			break // the collector refused them; it keeps the reason
 		}
 	}
+	if n, err := a.pushImpact(ctx, collector); err != nil {
+		a.logf("impact records: %v", err)
+	} else {
+		res.Impact = n
+	}
 	if a.Today().Date == "" {
 		return res, nil
 	}
@@ -91,6 +98,9 @@ func getJSON(ctx context.Context, u string, v any) error {
 		return err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		return fmt.Errorf("GET %s: %w", u, errNotFound)
+	}
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("GET %s: %s", u, resp.Status)
 	}
@@ -123,3 +133,43 @@ func (a *Agent) Envelopes() []record.Envelope {
 	recs, _ := a.Records(0)
 	return recs
 }
+
+// pushImpact sends the impact records the collector does not have. A
+// collector without an impact inbox answers 404, and nothing is sent.
+func (a *Agent) pushImpact(ctx context.Context, collector string) (int, error) {
+	var head struct {
+		Seq int64 `json:"seq"`
+	}
+	if err := getJSON(ctx, collector+"/v1/impact/head?device="+url.QueryEscape(a.DeviceID()), &head); err != nil {
+		if errors.Is(err, errNotFound) {
+			return 0, nil
+		}
+		return 0, err
+	}
+	recs, err := a.ImpactRecords(head.Seq)
+	if err != nil || len(recs) == 0 {
+		return 0, err
+	}
+	accepted := 0
+	for len(recs) > 0 {
+		n := min(len(recs), pushBatch)
+		var body bytes.Buffer
+		for _, e := range recs[:n] {
+			body.Write(e.Line())
+		}
+		var out struct {
+			Accepted int `json:"accepted"`
+		}
+		if err := postJSON(ctx, collector+"/v1/impact", "application/x-ndjson", body.Bytes(), &out); err != nil {
+			return accepted, err
+		}
+		accepted += out.Accepted
+		recs = recs[n:]
+		if out.Accepted == 0 {
+			break
+		}
+	}
+	return accepted, nil
+}
+
+var errNotFound = errors.New("not found")

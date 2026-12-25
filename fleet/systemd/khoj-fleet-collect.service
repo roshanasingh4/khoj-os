@@ -10,7 +10,7 @@ Wants=network-online.target
 
 [Service]
 Type=exec
-ExecStart=/usr/lib/khoj-os/fleet/khoj-fleet-collect run -dir /var/lib/khoj-fleet-collect
+ExecStart=/usr/lib/khoj-os/fleet/khoj-fleet-collect run -dir /var/lib/khoj-fleet-collect -impact-inbox /var/lib/khoj-impact/inbox
 Restart=on-failure
 RestartSec=5
 DynamicUser=yes
@@ -19,6 +19,9 @@ StateDirectory=khoj-fleet-collect
 StateDirectoryMode=0700
 # USB sticks are mounted under /media or /run/media; the collector writes reports there when a teacher asks.
 ReadWritePaths=-/media -/run/media
+# Impact day records go to impact's inbox (group khoj-impact, mode 2770; docs/contracts.md, "Impact reports").
+SupplementaryGroups=khoj-impact
+ReadWritePaths=-/var/lib/khoj-impact/inbox
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes

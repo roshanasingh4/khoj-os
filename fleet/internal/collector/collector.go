@@ -41,8 +41,11 @@ type Collector struct {
 	// Deny lists networks the LAN API refuses even though they are private,
 	// such as hub mode's phone network.
 	Deny []*net.IPNet
+	// ImpactInbox is impact's inbox folder, or "" to refuse impact records.
+	ImpactInbox string
 
 	mu     sync.Mutex
+	iheads map[string]ImpactHead
 	devs   map[string]*device
 	marks  map[string]int64 // uploaded up to, per computer
 	upload UploadState
