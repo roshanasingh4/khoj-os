@@ -562,6 +562,10 @@ func (s *Server) handleAsk(w http.ResponseWriter, r *http.Request) {
 	}
 	s.log.Printf("ask: model=%s lang=%s maths=%v refused=%v %s prompt=%d tok gen=%d tok %.1f tok/s",
 		lease.Model.ID, lang, maths, out.Refused, out.Reason, t.PromptTokens, t.Tokens, t.TokensPerSecond)
+	if os.Getenv("KHOJ_TUTOR_LOG_RAW") == "1" {
+		// CI only: the model's own text, to see why an answer was refused or changed.
+		s.log.Printf("ask: raw model answer: %q", raw)
+	}
 	ev.send(doneEvent{Type: "done", Answer: out.Answer, Refused: out.Refused, Reason: out.Reason,
 		Citations: out.Citations, Helpline: helpline, Model: lease.Model.ID, PassagesUsed: len(passages), Timings: t})
 }

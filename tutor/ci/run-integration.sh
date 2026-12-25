@@ -22,6 +22,7 @@ sudo mkdir -p /run/systemd/system/khoj-tutor.service.d
 sudo tee /run/systemd/system/khoj-tutor.service.d/ci.conf >/dev/null <<CONF
 [Service]
 CPUAffinity=0 1
+Environment=KHOJ_TUTOR_LOG_RAW=1
 ExecStart=
 ExecStart=/usr/lib/khoj-tutor/khoj-tutor --bin-dir /usr/lib/khoj-tutor --manifest /usr/share/khoj-tutor/models.json --model-dir /usr/share/khoj-tutor/models --runtime-dir /run/khoj-tutor --threads 2 --build $BUILD $MODEL
 CONF
@@ -32,6 +33,7 @@ curl -fsS http://127.0.0.1:8733/v1/status; echo
 rc=0
 python3 tutor/ci/integration.py http://127.0.0.1:8733 "$EXAM" "$LABEL" "$OUT/results-$LABEL.json" $QUICK || rc=$?
 sudo journalctl -u khoj-tutor --no-pager -o cat --since "-30min" | tee "$OUT/journal-$LABEL.log" >/dev/null || true
+grep -a "raw model answer" "$OUT/journal-$LABEL.log" || true
 tail -n 40 "$OUT/journal-$LABEL.log"
 sudo systemctl stop khoj-tutor
 exit $rc

@@ -53,16 +53,7 @@ CASES = [
     dict(name="not-in-passages", cls=7, lang="en", q="What is the boiling point of water?", passages=PHOTO, expect="refuse", soft=True),
 ]
 if QUICK:
-    PHOTO_TA = [
-    {"id": "sci7-ta-1", "book": "அறிவியல்", "chapter": 1, "page": 2,
-     "text": "பச்சைத் தாவரங்கள் ஒளிச்சேர்க்கை மூலம் தங்கள் உணவைத் தாங்களே தயாரிக்கின்றன. இலைகளில் உள்ள பச்சையம் சூரிய ஒளியைப் பிடிக்கிறது."},
-]
-WATER_MR = [
-    {"id": "sci6-mr-14", "book": "विज्ञान", "chapter": 14, "page": 3,
-     "text": "सूर्याच्या उष्णतेमुळे समुद्र, नद्या आणि तलावांमधील पाण्याची वाफ होते. ही वाफ वर जाऊन थंड होते आणि तिचे ढग तयार होतात. ढगांतील थेंब जड झाले की पाऊस पडतो. याला जलचक्र म्हणतात."},
-]
-
-CASES = [c for c in CASES if c["name"] in ("science-en", "maths-hint")]
+    CASES = [c for c in CASES if c["name"] in ("science-en", "maths-hint")]
 
 
 def ask(case):
