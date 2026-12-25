@@ -23,7 +23,6 @@ import (
 	"net/http"
 	"os"
 	"path"
-	"strconv"
 	"strings"
 
 	"github.com/roshanasingh4/khoj-os/docs/guides"
@@ -213,13 +212,9 @@ func (w *Web) helpIndex(rw http.ResponseWriter, r *http.Request, h *help) {
 	}
 	d.StatusEarly, d.StatusPlanned = guides.Label(lang, "status.early"), guides.Label(lang, "status.planned")
 	if d.Searched {
-		d.None = strings.ReplaceAll(T(lang, "help.search.none"), "{q}", q)
-		switch n := len(d.Results); n {
-		case 0:
-		case 1:
-			d.Count = T(lang, "help.search.count1")
-		default:
-			d.Count = strings.ReplaceAll(T(lang, "help.search.count"), "{n}", strconv.Itoa(n))
+		d.None = TN(lang, "help.search.none", "q", q)
+		if n := len(d.Results); n > 0 {
+			d.Count = TN(lang, "help.search.count", "n", n)
 		}
 	}
 	rw.Header().Set("Vary", "Cookie, Accept-Language")

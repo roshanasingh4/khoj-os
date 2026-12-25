@@ -10,44 +10,56 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	catalog "github.com/roshanasingh4/khoj-os/dashboard/i18n"
+	"github.com/roshanasingh4/khoj-os/i18n"
 )
 
-// Languages are the supported UI languages, in picker order (docs/i18n.md).
-var Languages = []string{"en", "hi", "mr", "bn", "ta", "te", "gu", "kn"}
-
-// fallback is the middle step of the chain lang -> fallback -> en.
-var fallback = map[string]string{"mr": "hi", "gu": "hi"}
-
-func supported(l string) bool {
-	for _, x := range Languages {
-		if x == l {
-			return true
-		}
+// bundle holds the catalogs in dashboard/i18n. A catalog that does not
+// parse stops the server at start-up (and fails the tests), never a page.
+var bundle = func() *i18n.Bundle {
+	b, err := i18n.Load(catalog.FS, ".", i18n.Options{})
+	if err != nil {
+		panic(err)
 	}
-	return false
+	return b
+}()
+
+// Languages are the supported UI languages, in picker order (docs/i18n.md).
+var Languages = i18n.Languages
+
+func supported(l string) bool { return l != "" && i18n.Normalize(l) == l }
+
+// T returns the message for key in lang. args fill the message's
+// positional arguments {0}, {1}, ...; a plural argument takes a number.
+// Missing keys fall back along the chain (mr, gu -> hi -> en; the others
+// -> en), then to the key itself.
+func T(lang, key string, args ...any) string {
+	a := make(i18n.Args, len(args))
+	for i, v := range args {
+		a[strconv.Itoa(i)] = v
+	}
+	return bundle.For(lang).T(key, a)
 }
 
-// T returns the message for key in lang, formatted with args. Missing keys
-// fall back along lang -> hi (Marathi, Gujarati) -> English, then to the key itself.
-func T(lang, key string, args ...any) string {
-	msg, ok := messages[lang][key]
-	if !ok && fallback[lang] != "" {
-		msg, ok = messages[fallback[lang]][key]
+// TN is T with named arguments: TN(lang, "help.search.none", "q", query).
+func TN(lang, key string, kv ...any) string {
+	a := make(i18n.Args, len(kv)/2)
+	for i := 0; i+1 < len(kv); i += 2 {
+		a[fmt.Sprint(kv[i])] = kv[i+1]
 	}
-	if !ok {
-		msg, ok = messages["en"][key]
-		if !ok {
-			return key
-		}
-	}
-	if len(args) > 0 {
-		return fmt.Sprintf(msg, args...)
-	}
-	return msg
+	return bundle.For(lang).T(key, a)
+}
+
+// countTemplate is the plural message key for counts above one, with the
+// count left as the literal text {n}, for scripts that fill it in
+// (docs/guides/assets/search.js). 7 is "other" in every Khoj language.
+func countTemplate(lang, key string) string {
+	return strings.ReplaceAll(TN(lang, key, "n", 7), "7", "{n}")
 }
 
 func hasKey(key string) bool {
-	_, ok := messages["en"][key]
+	_, _, ok := bundle.For("en").Lookup(key)
 	return ok
 }
 
@@ -60,23 +72,7 @@ func (w *Web) lang(r *http.Request) string {
 	return fromAcceptLanguage(r.Header.Get("Accept-Language"))
 }
 
-func fromAcceptLanguage(h string) string {
-	best, bestQ := "en", -1.0
-	for _, part := range strings.Split(h, ",") {
-		tag, params, _ := strings.Cut(strings.TrimSpace(part), ";")
-		q := 1.0
-		if v, ok := strings.CutPrefix(strings.TrimSpace(params), "q="); ok {
-			if f, err := strconv.ParseFloat(v, 64); err == nil {
-				q = f
-			}
-		}
-		base, _, _ := strings.Cut(strings.ToLower(tag), "-")
-		if supported(base) && q > bestQ {
-			best, bestQ = base, q
-		}
-	}
-	return best
-}
+func fromAcceptLanguage(h string) string { return i18n.Negotiate(h, "") }
 
 func (w *Web) setLang(rw http.ResponseWriter, r *http.Request) {
 	l := r.PathValue("lang")
@@ -160,7 +156,8 @@ func formatMinutes(lang string, m int) string {
 	if m < 60 {
 		return T(lang, "fmt.m", m)
 	}
-	return T(lang, "fmt.hm", m/60, m%60)
+	// Minutes are zero-padded ("1 h 05 min"), so they go in as text.
+	return T(lang, "fmt.hm", m/60, fmt.Sprintf("%02d", m%60))
 }
 
 func formatAgo(lang string, t, now time.Time) string {

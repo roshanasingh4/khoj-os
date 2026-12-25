@@ -8,8 +8,8 @@
     <p class="muted">{{.T "help.intro"}}</p>
     <form class="help-search" method="get" action="/help" role="search"
       data-index="{{.Data.IndexURL}}"
-      data-none="{{.T "help.search.none"}}" data-hint="{{.T "help.search.hint"}}"
-      data-count="{{.T "help.search.count"}}" data-count1="{{.T "help.search.count1"}}"
+      data-none="{{.TN "help.search.none" "q" "{q}"}}" data-hint="{{.T "help.search.hint"}}"
+      data-count="{{.CountTemplate "help.search.count"}}" data-count1="{{.TN "help.search.count" "n" 1}}"
       data-status-early="{{.Data.StatusEarly}}" data-status-planned="{{.Data.StatusPlanned}}">
       <label class="sr-only" for="help-q">{{.T "help.search.label"}}</label>
       <div class="help-field">

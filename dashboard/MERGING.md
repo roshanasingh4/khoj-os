@@ -19,14 +19,15 @@ needs are copied here, trimmed. **Do not merge the copies**; the server already 
 | `internal/store/sqlite/migrations/0005_os_consent.sql` | new | the same, after 0004: the guardian's consent record on `os_devices` |
 | `internal/store/sqlite/migrations/0006_os_commands.sql` | new | the same, after 0005: instant commands, remote state, per-app usage |
 | `internal/api/devicepolicy.go`, `commands.go` | new | `internal/api/` |
-| `internal/web/handlers_osdevices.go`, `messages_osdevices.go` | new | `internal/web/` |
+| `internal/web/handlers_osdevices.go` | new | `internal/web/` |
+| `i18n/*.json` (the catalogs), `i18n/catalog.go` | new | merge the keys into the server's catalogs; the server loads them with the `i18n` module (`../i18n`, docs/i18n.md) |
 | `internal/web/templates/link.html`, `computers.html`, `computer.html` | new | `internal/web/templates/` |
 | `internal/web/static/osdevices.css`, `osdevices.js` | new | `internal/web/static/` |
-| `internal/web/handlers_help.go`, `messages_help.go`, `templates/help.html`, `help_guide.html`, `static/help.css`, `internal/server/help_test.go` | new (help pages) | `internal/web/`, `internal/server/`; the guides module `docs/guides` is vendored into the server or required from this repo |
+| `internal/web/handlers_help.go`, `templates/help.html`, `help_guide.html`, `static/help.css`, `internal/server/help_test.go` | new (help pages) | `internal/web/`, `internal/server/`; the guides module `docs/guides` is vendored into the server or required from this repo |
 | `internal/server/server_test.go`, `commands_test.go` | new tests | `internal/server/osdevices_test.go` (adapt `newEnv` to the server's) |
 | `internal/auth`, `ratelimit`, `hostname`, `clientip` | copies | already there |
 | `internal/store/store.go`, `internal/store/sqlite/sqlite.go`, `migrations/0001_init.sql` | trimmed copies | already there |
-| `internal/api/api.go`, `internal/web/web.go`, `i18n.go`, `i18n_test.go`, `messages.go`, `handlers_auth.go` | trimmed copies | already there |
+| `internal/api/api.go`, `internal/web/web.go`, `i18n.go`, `i18n_test.go`, `handlers_auth.go` | trimmed copies (`i18n.go` now loads the catalogs) | already there |
 | `internal/web/templates/layout.html`, `login.html`, `error.html`, `static/style.css`, `favicon.svg` | redesigned (see below) | replace the server's, keeping its own pages' blocks |
 | `internal/web/static/app.js`, `logo.svg` | copies | already there |
 | `internal/server/server.go`, `cmd/khoj-os-dashboard` | standalone only | not merged |
@@ -61,7 +62,7 @@ After copying, replace the import path `github.com/roshanasingh4/khoj-os/dashboa
    `osdevices.js` through it), and a nav item `<li><a href="/computers" ...>{{.T "nav.computers"}}</a></li>`, shown when the
    dashboard has Khoj OS computers or always.
 8. **`templates/group.html` and `device.html`**: a device with platform `khoj-os` should link to `/computers/{id}` instead
-   of the learning summary. `messages_osdevices.go` adds `platform.khoj-os`.
+   of the learning summary. The catalogs add `platform.khoj-os`.
 9. **`api.go` browser endpoints**: a Khoj OS token should not be accepted by `/api/v1/report`, `site-requests` or
    `classroom`. Add `if dev.Platform == store.PlatformKhojOS { 401 }` to `authDevice`'s callers there, or a second
    check in `authDevice` that `devicepolicy.go`'s `authOSDevice` mirrors.

@@ -186,16 +186,35 @@ code, .mono { font-family: var(--mono); font-size: .93em; }
 .brand-server { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar-tools { display: flex; align-items: center; gap: 8px; flex: none; }
 
-.langswitch, .themeswitch {
+.themeswitch {
   display: inline-flex; padding: 2px; gap: 2px;
   border: 1px solid var(--line); border-radius: 999px; background: var(--bg);
 }
-.langswitch a {
-  display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px;
-  border-radius: 999px; color: var(--ink-2); font-size: 13px; text-decoration: none;
+
+/* The language picker: eight languages, each in its own script, in a
+   menu that works without JavaScript (details/summary). */
+.langmenu { position: relative; }
+.langmenu > summary {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--bg);
+  color: var(--ink-2); font-size: 13px; cursor: pointer; list-style: none; user-select: none;
 }
-.langswitch a:hover { color: var(--ink); }
-.langswitch a[aria-current] { background: var(--fill-2); color: var(--ink); font-weight: 600; }
+.langmenu > summary::-webkit-details-marker { display: none; }
+.langmenu > summary:hover, .langmenu[open] > summary { color: var(--ink); }
+.langmenu > summary .ic { width: 16px; height: 16px; }
+.langmenu-list {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 168px;
+  margin: 0; padding: 4px; list-style: none;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.langmenu-list a {
+  display: flex; align-items: center; min-height: 36px; padding: 0 12px;
+  border-radius: 8px; color: var(--ink); font-size: 15px; text-decoration: none;
+}
+.langmenu-list a:hover { background: var(--fill-2); }
+.langmenu-list a[aria-current] { background: var(--fill-2); font-weight: 600; }
+.langmenu-list a[aria-current]::after { content: "\2713"; margin-left: auto; padding-left: 12px; color: var(--accent); }
 
 .tabs ul { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .tabs a {
@@ -326,7 +345,8 @@ legend { padding: 0; }
   :lang(hi) h1 { line-height: 36px; }
   .topbar-inner { min-height: 56px; }
   .brand-sep, .brand-server { display: none; }
-  .langswitch a { min-height: 36px; padding: 0 12px; font-size: 14px; }
+  .langmenu > summary { min-height: 44px; font-size: 14px; }
+  .langmenu-list a { min-height: 44px; font-size: 16px; }
   .pagehead { padding: 24px 0; }
   .page { padding-top: 16px; padding-bottom: 48px; }
   .btn, .btn-small { min-height: 44px; font-size: 15px; }

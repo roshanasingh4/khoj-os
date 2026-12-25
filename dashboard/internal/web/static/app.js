@@ -38,3 +38,15 @@ for (const btn of document.querySelectorAll('[data-print]')) {
   btn.hidden = false;
   btn.addEventListener('click', () => window.print());
 }
+
+// The language menu closes on a click outside it or Escape.
+document.addEventListener('click', (e) => {
+  document.querySelectorAll('details.langmenu[open]').forEach((d) => {
+    if (!d.contains(e.target)) d.open = false;
+  });
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const d = document.querySelector('details.langmenu[open]');
+  if (d) { d.open = false; d.querySelector('summary').focus(); }
+});

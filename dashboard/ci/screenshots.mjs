@@ -7,7 +7,8 @@
 // and signed in, the "Right now" controls (and a lock waiting for the
 // computer), the rules editor and each of its sections, per-app limits and
 // time per app, usage, the list
-// of computers, the empty list and an error page, in English and Hindi, at
+// of computers, the empty list and an error page, in English and Hindi (and
+// the language menu, with the computer page in Tamil and Bengali), at
 // 390 and 1366 pixels, in light and dark. File names end in
 // -{en|hi}-{phone|desktop}-{light|dark}. It fails on console errors
 // (including CSP reports), on horizontal scrolling at phone width, on tap
@@ -157,6 +158,27 @@ for (const scheme of ['light', 'dark']) {
         if (theme !== other || (await bg()) === system) problems.push(`${tag}: choosing the ${other} theme did not change the page`);
         await Promise.all([page.waitForURL(/\/computers$/), page.click('.themeswitch a[href^="/theme/system"]')]);
         if ((await page.getAttribute('html', 'data-theme')) !== null || (await bg()) !== system) problems.push(`${tag}: the system theme did not come back`);
+      }
+      // The language menu lists all eight languages; picking one reloads
+      // the page in it, and English comes back the same way.
+      if (lang === 'en' && scheme === 'light') {
+        await page.goto(demo.computer_url);
+        await page.click('.langmenu > summary');
+        const names = await page.$$eval('.langmenu-list a', (as) => as.map((a) => a.textContent.trim()));
+        if (names.length !== 8) problems.push(`${tag}: the language menu lists ${names.length} languages`);
+        await page.screenshot({ path: path.join(outDir, `langmenu-${tag}.png`) });
+        for (const code of ['ta', 'bn']) {
+          await page.click(`.langmenu-list a[lang="${code}"]`);
+          await page.waitForSelector(`html[lang="${code}"]`, { state: 'attached', timeout: 10000 })
+            .catch(() => problems.push(`${tag}: picking ${code} did not change the page`));
+          await page.waitForLoadState('load');
+          await check(page, `computer-${code}-${vp.name}`, vp);
+          await page.screenshot({ path: path.join(outDir, `computer-${code}-${vp.name}-${scheme}.png`), fullPage: true });
+          await page.click('.langmenu > summary');
+        }
+        await page.click('.langmenu-list a[lang="en"]');
+        await page.waitForSelector('html[lang="en"]', { state: 'attached', timeout: 10000 })
+          .catch(() => problems.push(`${tag}: English did not come back`));
       }
       await context.close();
 

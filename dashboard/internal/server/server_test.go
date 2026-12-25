@@ -959,7 +959,7 @@ func TestPagesRenderInBothLanguages(t *testing.T) {
 	id, _ := e.linkComputer(phone, "machine-0001", gid)
 	_, link := e.startClaim("machine-0002", "khoj-pc-2")
 	rawKey := regexp.MustCompile(`>\s*(os|link)\.[a-z.]+\s*<`)
-	for _, lang := range []string{"en", "hi"} {
+	for _, lang := range []string{"en", "hi", "mr", "bn", "ta", "te", "gu", "kn"} {
 		for _, path := range []string{"/computers", "/computers/" + id, "/link?c=" + link} {
 			for _, c := range []*http.Client{phone, e.client()} {
 				r := e.do(c, http.MethodGet, path, "", "Cookie", "khoj_lang="+lang)
@@ -978,6 +978,14 @@ func TestPagesRenderInBothLanguages(t *testing.T) {
 				}
 				if lang == "hi" && !regexp.MustCompile(`[\x{0900}-\x{097F}]`).MatchString(r.body) {
 					t.Errorf("%s: no Hindi text", path)
+				}
+				for _, l := range []string{"en", "hi", "mr", "bn", "ta", "te", "gu", "kn"} {
+					if !strings.Contains(r.body, `href="/lang/`+l+`?next=`) {
+						t.Errorf("%s %s: the language menu has no %s", lang, path, l)
+					}
+				}
+				if !strings.Contains(r.body, `lang="`+lang+`" hreflang="`+lang+`" aria-current="true"`) {
+					t.Errorf("%s %s: the language menu does not mark the page language", lang, path)
 				}
 			}
 		}

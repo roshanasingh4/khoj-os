@@ -494,7 +494,6 @@
   "help.search.none": "“{q}”-এর সঙ্গে কোনো নির্দেশিকা মেলেনি।",
   "help.search.hint": "একটি শব্দ লিখে দেখুন, যেমন সময়, পরীক্ষা বা বই। অথবা নিচের অংশগুলো দেখুন।",
   "help.search.count": "{n, plural, other {#টি নির্দেশিকা পাওয়া গেছে}}",
-  "help.search.count1": "1টি নির্দেশিকা পাওয়া গেছে",
   "help.search.results": "খোঁজার ফল",
   "help.crumbs": "আপনি এখানে আছেন",
   "help.onpage": "এই পাতায়",

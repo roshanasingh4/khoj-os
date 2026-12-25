@@ -6,33 +6,67 @@ package web
 
 import (
 	"io/fs"
+	"maps"
+	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
+
+	catalog "github.com/roshanasingh4/khoj-os/dashboard/i18n"
+	"github.com/roshanasingh4/khoj-os/i18n"
 )
 
+// catalogs reads every dashboard catalog, keyed by locale.
+func catalogs(t *testing.T) map[string]map[string]string {
+	t.Helper()
+	out := map[string]map[string]string{}
+	for _, l := range Languages {
+		data, err := fs.ReadFile(catalog.FS, l.Code+".json")
+		if err != nil {
+			continue
+		}
+		m, err := i18n.Decode(data)
+		if err != nil {
+			t.Fatalf("%s.json: %v", l.Code, err)
+		}
+		out[l.Code] = m
+	}
+	return out
+}
+
+// TestMessageParity checks that en and hi are complete and that every
+// catalog's messages use the same arguments as English.
 func TestMessageParity(t *testing.T) {
-	en, hi := messages["en"], messages["hi"]
+	all := catalogs(t)
+	en, hi := all["en"], all["hi"]
 	for k := range en {
 		if _, ok := hi[k]; !ok {
 			t.Errorf("key %q has no Hindi message", k)
 		}
 	}
-	for k := range hi {
-		if _, ok := en[k]; !ok {
-			t.Errorf("Hindi key %q has no English message", k)
-		}
-	}
-	verbs := regexp.MustCompile(`%(\[\d\])?[dsvq]`)
-	for k, e := range en {
-		if h, ok := hi[k]; ok && len(verbs.FindAllString(e, -1)) != len(verbs.FindAllString(h, -1)) {
-			t.Errorf("key %q: English and Hindi use different numbers of format arguments", k)
+	for lang, m := range all {
+		for k, v := range m {
+			e, ok := en[k]
+			if ok && lang != "hi" {
+				continue // the other languages' arguments are the i18n workflow's check
+			}
+			if !ok {
+				t.Errorf("%s key %q has no English message", lang, k)
+				continue
+			}
+			pe, _ := i18n.Placeholders(e)
+			pv, _ := i18n.Placeholders(v)
+			if !reflect.DeepEqual(slices.Sorted(maps.Keys(pe)), slices.Sorted(maps.Keys(pv))) {
+				t.Errorf("%s %q: arguments differ from English", lang, k)
+			}
 		}
 	}
 }
 
 func TestMessageStyle(t *testing.T) {
-	for lang, m := range messages {
+	all := catalogs(t)
+	for lang, m := range all {
 		for k, v := range m {
 			if strings.ContainsRune(v, '—') {
 				t.Errorf("%s %q contains an em dash", lang, k)
@@ -42,16 +76,52 @@ func TestMessageStyle(t *testing.T) {
 			}
 		}
 	}
-	for k, v := range messages["hi"] {
+	for k, v := range all["hi"] {
 		if strings.Contains(v, "माता-पिता") || strings.Contains(v, "माता पिता") {
 			t.Errorf("hi %q uses माता-पिता; use अभिभावक", k)
 		}
 	}
 }
 
+// TestPlurals checks the counts that are plural messages.
+func TestPlurals(t *testing.T) {
+	for _, c := range []struct {
+		lang, key string
+		args      []any
+		want      string
+	}{
+		{"en", "ago.days", []any{1}, "1 day ago"},
+		{"en", "ago.days", []any{3}, "3 days ago"},
+		{"en", "groups.members", []any{1}, "1 member"},
+		{"en", "os.use.total", []any{"2 h", 7}, "2 h in total over 7 days"},
+		{"en", "fmt.hm", []any{1, "05"}, "1 h 05 min"},
+		{"hi", "ago.days", []any{2}, "2 दिन पहले"},
+	} {
+		if got := T(c.lang, c.key, c.args...); got != c.want {
+			t.Errorf("T(%s, %s, %v) = %q, want %q", c.lang, c.key, c.args, got, c.want)
+		}
+	}
+	if got := TN("en", "help.search.count", "n", 1); got != "1 guide found" {
+		t.Errorf("one guide: %q", got)
+	}
+	if got := countTemplate("en", "help.search.count"); got != "{n} guides found" {
+		t.Errorf("count template: %q", got)
+	}
+	if got := TN("en", "help.search.none", "q", "{q}"); got != "No guides match “{q}”." {
+		t.Errorf("literal placeholder: %q", got)
+	}
+	if got := T("en", "no.such.key"); got != "no.such.key" {
+		t.Errorf("missing key: %q", got)
+	}
+	// Marathi falls back to Hindi, Tamil to English, key by key.
+	if bundle.For("mr").Chain()[1] != "hi" || bundle.For("ta").Chain()[1] != "en" {
+		t.Errorf("fallback chains %v %v", bundle.For("mr").Chain(), bundle.For("ta").Chain())
+	}
+}
+
 // TestTemplateKeysExist checks every literal key the templates translate.
 func TestTemplateKeysExist(t *testing.T) {
-	re := regexp.MustCompile(`\.T "([a-z0-9_.]+)"`)
+	re := regexp.MustCompile(`\.(?:T|TN|CountTemplate) "([a-z0-9_.]+)"`)
 	err := fs.WalkDir(templateFS, "templates", func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err

@@ -490,7 +490,6 @@
   "help.search.none": "“{q}”కు సరిపోయే గైడ్ లేదు.",
   "help.search.hint": "సమయం, పరీక్ష, పుస్తకాలు లాంటి ఒక పదం ప్రయత్నించండి. లేదా కింది విభాగాలు చూడండి.",
   "help.search.count": "{n, plural, one {# గైడ్ దొరికింది} other {# గైడ్‌లు దొరికాయి}}",
-  "help.search.count1": "1 గైడ్ దొరికింది",
   "help.search.results": "శోధన ఫలితాలు",
   "help.crumbs": "మీరు ఇక్కడ ఉన్నారు",
   "help.onpage": "ఈ పేజీలో",

@@ -490,7 +490,6 @@
   "help.search.none": "“{q}” से कोई गाइड नहीं मिली।",
   "help.search.hint": "एक शब्द लिखकर देखें, जैसे समय, परीक्षा या किताबें। या नीचे के हिस्से देखें।",
   "help.search.count": "{n, plural, one {# गाइड मिली} other {# गाइड मिलीं}}",
-  "help.search.count1": "1 गाइड मिली",
   "help.search.results": "खोज के नतीजे",
   "help.crumbs": "आप यहाँ हैं",
   "help.onpage": "इस पेज पर",

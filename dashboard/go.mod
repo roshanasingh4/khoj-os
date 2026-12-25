@@ -6,6 +6,7 @@ toolchain go1.27.5
 
 require (
 	github.com/roshanasingh4/khoj-os/docs/guides v0.0.0
+	github.com/roshanasingh4/khoj-os/i18n v0.0.0
 	golang.org/x/crypto v0.62.0
 	modernc.org/sqlite v1.64.0
 )
@@ -24,3 +25,6 @@ require (
 
 // The user guides (docs/guides) are one source for the dashboard's /help and the OS Help app.
 replace github.com/roshanasingh4/khoj-os/docs/guides => ../docs/guides
+
+// The message catalogs' loader and ICU formatter (docs/i18n.md), shared with the OS.
+replace github.com/roshanasingh4/khoj-os/i18n => ../i18n

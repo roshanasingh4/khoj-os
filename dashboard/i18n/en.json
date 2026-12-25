@@ -1,13 +1,4 @@
 {
-  "@staged": [
-    "ago.days",
-    "groups.members",
-    "chart.subjects.title",
-    "chart.daily.title",
-    "col.time.range",
-    "os.use.total",
-    "help.search.count"
-  ],
   "nav.skip": "Skip to content",
   "nav.label": "Main",
   "nav.groups": "Groups",
@@ -499,7 +490,6 @@
   "help.search.none": "No guides match “{q}”.",
   "help.search.hint": "Try one word, like hours, exam or books. Or look through the sections below.",
   "help.search.count": "{n, plural, one {# guide found} other {# guides found}}",
-  "help.search.count1": "1 guide found",
   "help.search.results": "Search results",
   "help.crumbs": "You are here",
   "help.onpage": "On this page",

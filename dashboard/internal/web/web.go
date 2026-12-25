@@ -3,10 +3,10 @@
 // found in the LICENSE file.
 
 // Package web is the dashboard: server-rendered pages for guardians. This
-// file and i18n.go, messages.go, handlers_auth.go and the layout, login
+// file and i18n.go, handlers_auth.go and the layout, login
 // and error templates are trimmed copies of khoj-browser
 // server/internal/web, so the module runs on its own; the Khoj OS pages
-// (handlers_osdevices.go, messages_osdevices.go, link.html,
+// (handlers_osdevices.go, link.html,
 // computers.html, computer.html, osdevices.css and osdevices.js) are the
 // part to merge. See MERGING.md.
 package web
@@ -31,6 +31,7 @@ import (
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/auth"
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/ratelimit"
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/store"
+	"github.com/roshanasingh4/khoj-os/i18n"
 )
 
 //go:embed templates/*.html
@@ -371,6 +372,18 @@ type Page struct {
 
 // T translates key into the page language.
 func (p *Page) T(key string, args ...any) string { return T(p.Lang, key, args...) }
+
+// TN translates key with named arguments: .TN "os.ctl.waiting" "time" "{time}".
+func (p *Page) TN(key string, kv ...any) string { return TN(p.Lang, key, kv...) }
+
+// CountTemplate is a plural count message for scripts, with {n} for the count.
+func (p *Page) CountTemplate(key string) string { return countTemplate(p.Lang, key) }
+
+// Languages are the header picker's languages, each named in its own script.
+func (p *Page) Languages() []i18n.Language { return Languages }
+
+// LangName is the page language's name in its own script.
+func (p *Page) LangName() string { return i18n.Lookup(p.Lang).Name }
 
 // IsAdmin reports whether the signed-in user is an admin.
 func (p *Page) IsAdmin() bool { return p.User != nil && p.User.Role == store.RoleAdmin }

@@ -34,7 +34,7 @@
   <div class="settings-main">
   {{$r := .Data.Remote}}
   <section class="card controls" id="sec-controls" aria-labelledby="ctl-h" data-device="{{$d.ID}}" data-csrf="{{.CSRF}}"
-    data-sending="{{.T "os.ctl.sending"}}" data-done="{{.T "os.ctl.done"}}" data-waiting="{{.T "os.ctl.waiting"}}"
+    data-sending="{{.T "os.ctl.sending"}}" data-done="{{.T "os.ctl.done"}}" data-waiting="{{.TN "os.ctl.waiting" "time" "{time}"}}"
     data-expired="{{.T "os.ctl.expired"}}" data-failed="{{.T "os.ctl.failed"}}" data-limit="{{.T "os.ctl.failed.limit"}}"
     data-error="{{.T "os.ctl.error"}}" data-lang="{{.Lang}}">
     <div class="card-head">
