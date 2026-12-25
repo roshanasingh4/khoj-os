@@ -56,6 +56,7 @@
       ],
       searchSettings: 'Search settings',
       sNav: [['wifi', '#2D6FE0', 'Wi-Fi and internet'], ['bt', '#3B82F6', 'Bluetooth'], ['display', '#7C5CE0', 'Display and wallpaper'], ['volume', '#E0508C', 'Sound'], ['globe', '#E59A1A', 'Language and keyboard'], ['shield', '#0D9488', 'Parental controls'], ['user', '#E5772A', 'People'], ['refresh', '#22A06B', 'Updates'], ['disk', '#6B7280', 'Storage'], ['info', '#6B7280', 'About this computer']],
+      pinH: 'Parental controls are locked', pinS: 'Enter the parent PIN to change hours, limits and apps.', pinForgot: 'Forgot the PIN? Use the recovery code from setup.',
       pcH: 'Parental controls', pcS: 'Choose when Aarav can use this computer and which apps open.',
       unlocked: 'Unlocked with the parent PIN', lockNow: 'Lock',
       runH: 'Run hours', runS: 'The computer only starts inside these hours.', edit: 'Edit hours',
@@ -64,7 +65,7 @@
       warn: 'Warn 10 minutes before', warnS: 'Shows a reminder to save work', hm: (h, m) => `${h} h${m ? ` ${m} min` : ''}`,
       instH: 'Install lock', instS: 'Ask for the parent PIN to install or remove apps', pinChange: 'Change PIN',
       appsH: 'Allowed apps', appsS: 'Turned off apps stay installed but will not open.',
-      appRows: [['browser', 'Browser', 'Safe search', 1], ['books', 'Books', 'All classes', 1], ['ask', 'Ask', 'From your books', 1], ['wiki', 'Wikipedia', 'Offline copy', 1], ['python', 'Python', 'Always', 1], ['blocks', 'Blocks', 'Always', 1], ['paint', 'Paint', 'Weekends only', 1], ['typing', 'Typing', 'Always', 1], ['clock', 'Games', 'Weekends', 0], ['atlas', 'Atlas', 'Always', 1]],
+      appRows: [['browser', 'Browser', 'Safe search', 1], ['books', 'Books', 'All classes', 1], ['ask', 'Ask', 'From your books', 1], ['wiki', 'Wikipedia', 'Offline copy', 1], ['python', 'Python', 'Always', 1], ['blocks', 'Blocks', 'Always', 1], ['paint', 'Paint', 'Weekends only', 1], ['typing', 'Typing', 'Always', 1], ['games', 'Games', 'Off', 0], ['atlas', 'Atlas', 'Always', 1]],
     },
     hi: {
       browser: 'ब्राउज़र', books: 'किताबें', ask: 'पूछें', wiki: 'विकिपीडिया', python: 'पायथन', blocks: 'ब्लॉक्स', files: 'फ़ाइलें', settings: 'सेटिंग्स', calc: 'कैलकुलेटर', notes: 'नोट्स',
@@ -108,6 +109,7 @@
       ],
       searchSettings: 'सेटिंग्स खोजें',
       sNav: [['wifi', '#2D6FE0', 'वाई-फ़ाई और इंटरनेट'], ['bt', '#3B82F6', 'ब्लूटूथ'], ['display', '#7C5CE0', 'डिस्प्ले और वॉलपेपर'], ['volume', '#E0508C', 'आवाज़'], ['globe', '#E59A1A', 'भाषा और कीबोर्ड'], ['shield', '#0D9488', 'अभिभावक नियंत्रण'], ['user', '#E5772A', 'लोग'], ['refresh', '#22A06B', 'अपडेट'], ['disk', '#6B7280', 'स्टोरेज'], ['info', '#6B7280', 'इस कंप्यूटर के बारे में']],
+      pinH: 'अभिभावक नियंत्रण लॉक है', pinS: 'घंटे, सीमा और ऐप बदलने के लिए अभिभावक PIN डालें।', pinForgot: 'PIN भूल गए? सेटअप के समय मिला रिकवरी कोड डालें।',
       pcH: 'अभिभावक नियंत्रण', pcS: 'तय करें कि आरव कब कंप्यूटर चला सकता है और कौन-से ऐप खुलेंगे।',
       unlocked: 'अभिभावक PIN से खुला है', lockNow: 'लॉक करें',
       runH: 'चलने के घंटे', runS: 'कंप्यूटर सिर्फ़ इन्हीं घंटों में चालू होता है।', edit: 'घंटे बदलें',
@@ -116,7 +118,7 @@
       warn: '10 मिनट पहले बताएँ', warnS: 'काम सहेजने की याद दिलाता है', hm: (h, m) => `${h} घंटे${m ? ` ${m} मिनट` : ''}`,
       instH: 'इंस्टॉल लॉक', instS: 'ऐप इंस्टॉल करने या हटाने के लिए अभिभावक PIN माँगें', pinChange: 'PIN बदलें',
       appsH: 'चलने वाले ऐप', appsS: 'बंद किए गए ऐप इंस्टॉल रहते हैं, पर खुलते नहीं।',
-      appRows: [['browser', 'ब्राउज़र', 'सुरक्षित खोज', 1], ['books', 'किताबें', 'सभी कक्षाएँ', 1], ['ask', 'पूछें', 'किताबों से', 1], ['wiki', 'विकिपीडिया', 'ऑफ़लाइन कॉपी', 1], ['python', 'पायथन', 'हमेशा', 1], ['blocks', 'ब्लॉक्स', 'हमेशा', 1], ['paint', 'पेंट', 'सिर्फ़ सप्ताहांत', 1], ['typing', 'टाइपिंग', 'हमेशा', 1], ['clock', 'गेम', 'सप्ताहांत', 0], ['atlas', 'एटलस', 'हमेशा', 1]],
+      appRows: [['browser', 'ब्राउज़र', 'सुरक्षित खोज', 1], ['books', 'किताबें', 'सभी कक्षाएँ', 1], ['ask', 'पूछें', 'किताबों से', 1], ['wiki', 'विकिपीडिया', 'ऑफ़लाइन कॉपी', 1], ['python', 'पायथन', 'हमेशा', 1], ['blocks', 'ब्लॉक्स', 'हमेशा', 1], ['paint', 'पेंट', 'सिर्फ़ सप्ताहांत', 1], ['typing', 'टाइपिंग', 'हमेशा', 1], ['games', 'गेम', 'बंद', 0], ['atlas', 'एटलस', 'हमेशा', 1]],
     },
   };
   const t = S[lang];
@@ -178,7 +180,7 @@
     ${grad('g-books', '#FFCB52', '#E8741A')}${grad('g-ask', '#2F6CE0', '#0B2A66', 1, 1)}${grad('g-wiki', '#FFFFFF', '#DDE1E8')}
     ${grad('g-python', '#2B3A5C', '#121A2E')}${grad('g-blocks', '#9A6BFF', '#5A23C8', 1, 1)}${grad('g-files', '#5CC0FA', '#1D74D6')}
     ${grad('g-settings', '#A4ACBA', '#596274')}${grad('g-calc', '#33C28F', '#0B7F60', 1, 1)}${grad('g-notes', '#FFF6CF', '#FFDF6E')}
-    ${grad('g-atlas', '#4CD2B4', '#0E7C86', 1, 1)}${grad('g-paint', '#FF7A8A', '#D62E5C', 1, 1)}${grad('g-typing', '#4E5A70', '#262D3B')}${grad('g-clock', '#FFB547', '#F06A2A', 1, 1)}
+    ${grad('g-atlas', '#4CD2B4', '#0E7C86', 1, 1)}${grad('g-paint', '#FF7A8A', '#D62E5C', 1, 1)}${grad('g-typing', '#4E5A70', '#262D3B')}${grad('g-clock', '#FFB547', '#F06A2A', 1, 1)}${grad('g-games', '#FF8A5B', '#E0433B', 1, 1)}
     ${grad('kbg', '#1446A0', '#0B2A66', 1, 1)}${grad('knorth', '#2DD4BF', '#0D9488')}
   </defs>
   <symbol id="ic-browser" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29.5" fill="url(#kbg)"/><circle cx="32" cy="32" r="22.5" fill="none" stroke="#fff" stroke-opacity=".92" stroke-width="2.6"/><g fill="#fff" fill-opacity=".92"><rect x="30.7" y="5" width="2.6" height="5.6" rx="1.3"/><rect x="30.7" y="53.4" width="2.6" height="5.6" rx="1.3"/><rect x="5" y="30.7" width="5.6" height="2.6" rx="1.3"/><rect x="53.4" y="30.7" width="5.6" height="2.6" rx="1.3"/></g><g transform="rotate(35 32 32)"><path d="M32 13 L37.5 32 L26.5 32 Z" fill="url(#knorth)"/><path d="M32 51 L37.5 32 L26.5 32 Z" fill="#E6EEF9"/></g><circle cx="32" cy="32" r="3.2" fill="#0B2A66" stroke="#fff" stroke-width="1.4"/><circle cx="32" cy="32" r="29.5" fill="url(#sheen)"/></symbol>
@@ -195,6 +197,7 @@
   ${tile('paint', '<path d="M32 12c-11 0-20 8.5-20 19 0 8 6 10 9 8 3-2 5-1 5.5 2 .8 5 3.3 8 9.5 7 9.5-1.5 16-9 16-17.5C52 20 43 12 32 12z" fill="#fff"/><circle cx="23" cy="26" r="3.6" fill="#1D74D6"/><circle cx="32" cy="21" r="3.6" fill="#F2A33A"/><circle cx="41.5" cy="25.5" r="3.6" fill="#0D9488"/><circle cx="43" cy="35.5" r="3.6" fill="#7C5CE0"/>')}
   ${tile('typing', '<rect x="10" y="20" width="44" height="26" rx="5" fill="#fff" fill-opacity=".96"/><g fill="#4E5A70"><rect x="15" y="25" width="5" height="4.5" rx="1"/><rect x="22" y="25" width="5" height="4.5" rx="1"/><rect x="29" y="25" width="5" height="4.5" rx="1"/><rect x="36" y="25" width="5" height="4.5" rx="1"/><rect x="43" y="25" width="6" height="4.5" rx="1"/><rect x="15" y="32" width="5" height="4.5" rx="1"/><rect x="22" y="32" width="5" height="4.5" rx="1"/><rect x="29" y="32" width="5" height="4.5" rx="1" fill="#0D9488"/><rect x="36" y="32" width="5" height="4.5" rx="1"/><rect x="43" y="32" width="6" height="4.5" rx="1"/><rect x="21" y="39" width="22" height="3.6" rx="1.2"/></g>')}
   ${tile('clock', '<circle cx="32" cy="32" r="19" fill="#fff"/><path d="M32 20v12l8 5" stroke="#1D2129" stroke-width="3.2" stroke-linecap="round" fill="none"/><circle cx="32" cy="32" r="2.4" fill="#F06A2A"/>')}
+  ${tile('games', '<path d="M21 22h22c6 0 10 5 11 12l1 6c.6 4-3.6 6.4-6.6 3.8L43 39H21l-5.4 4.8c-3 2.6-7.2.2-6.6-3.8l1-6c1-7 5-12 11-12z" fill="#fff"/><path d="M21 27v8M17 31h8" stroke="#E0433B" stroke-width="2.6" stroke-linecap="round"/><circle cx="41" cy="28.5" r="2.4" fill="#1D74D6"/><circle cx="46" cy="33.5" r="2.4" fill="#0D9488"/>')}
   <symbol id="launch" viewBox="0 0 30 30"><rect x="3" y="3" width="10.5" height="10.5" rx="3.6" fill="currentColor"/><rect x="16.5" y="3" width="10.5" height="10.5" rx="5.25" fill="url(#knorth)"/><rect x="3" y="16.5" width="10.5" height="10.5" rx="3.6" fill="currentColor"/><rect x="16.5" y="16.5" width="10.5" height="10.5" rx="3.6" fill="currentColor"/></symbol>
   <symbol id="leaf" viewBox="0 0 200 118">
     <rect width="200" height="118" fill="${dark ? '#1B2433' : '#EAF4FB'}"/>
@@ -262,7 +265,7 @@
     if (dark) {
       const r = rng(7);
       for (let i = 0; i < 170; i++) { const x = r() * W, y = r() * 420, z = r(); s += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(0.5 + z * 1.1).toFixed(2)}" fill="#fff" opacity="${(0.25 + z * 0.6 * (1 - y / 520)).toFixed(2)}"/>`; }
-      s += `<mask id="moon"><rect width="${W}" height="${H}" fill="#fff"/><circle cx="1206" cy="160" r="31" fill="#000"/></mask><circle cx="1190" cy="170" r="60" fill="#C9CCFF" opacity=".10"/><circle cx="1190" cy="170" r="34" fill="#F4F1FF" mask="url(#moon)"/>`;
+      s += `<mask id="moon"><rect width="${W}" height="${H}" fill="#fff"/><circle cx="1206" cy="160" r="31" fill="#000"/></mask><radialGradient id="mglow"><stop offset="0" stop-color="#C9CCFF" stop-opacity=".22"/><stop offset="1" stop-color="#C9CCFF" stop-opacity="0"/></radialGradient><circle cx="1190" cy="170" r="110" fill="url(#mglow)"/><circle cx="1190" cy="170" r="34" fill="#F4F1FF" mask="url(#moon)"/>`;
     } else {
       s += `<circle cx="1088" cy="452" r="46" fill="#FFF7E8"/><circle cx="1088" cy="452" r="70" fill="#FFF2DA" opacity=".35"/>`;
       s += `<filter id="cl" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="7"/></filter><g fill="#fff" opacity=".6" filter="url(#cl)"><ellipse cx="300" cy="240" rx="230" ry="14"/><ellipse cx="430" cy="262" rx="170" ry="9"/><ellipse cx="220" cy="258" rx="90" ry="8"/><ellipse cx="1320" cy="300" rx="210" ry="10"/><ellipse cx="1240" cy="316" rx="120" ry="7"/></g>`;
@@ -408,7 +411,7 @@
       </div>
       <div class="lockbar"><span class="lchip">${lang === 'hi' ? 'हि' : 'EN'}</span><span class="lchip">${g('wifi')}${g('battery')}82%</span><span class="pbtn">${g('power')}</span></div>`;
   }
-  function settings() {
+  function settings(pin) {
     const pos = (h) => ((h - 6) / 16) * 100;
     const sched = [[[7, 8], [16, 20]], [[7, 8], [16, 20]], [[7, 8], [16, 20]], [[7, 8], [16, 20]], [[7, 8], [16, 21]], [[9, 12], [15, 20.5]], [[9, 13], [16, 19]]];
     const dur = (b) => b.reduce((s, [a, c]) => s + c - a, 0);
@@ -421,7 +424,7 @@
         <aside class="side"><div class="search">${g('search')}<span>${t.searchSettings}</span></div>
           ${t.sNav.map(([i, c, n]) => `<div class="row ${i === 'shield' ? 'sel' : ''}"><span class="sico" style="background:${c}">${g(i)}</span>${n}</div>`).join('')}
         </aside>
-        <div class="pane">
+        <div class="pane">${pin ? pinCard() : `
           <div class="phead"><span class="sico big" style="background:#0D9488">${g('shield')}</span><div><h1>${t.pcH}</h1><p>${t.pcS}</p></div>
             <div class="unlock">${g('unlock')}${t.unlocked}<span class="btn">${g('lock')}${t.lockNow}</span></div></div>
           <div class="cols">
@@ -442,9 +445,17 @@
           <div class="group" style="margin-top:12px"><h3>${t.appsH}</h3><div class="sub" style="margin-bottom:2px">${t.appsS}</div>
             <div class="apps">${t.appRows.map(([i, n, s, on]) => `<div class="srow">${ic(i)}<div class="c"><b>${n}</b><span class="s">${s}</span></div><span class="tog ${on ? 'on' : ''}"></span></div>`).join('')}</div>
           </div>
-        </div>
+        `}</div>
       </div>
     </section>`;
+  }
+
+  function pinCard() {
+    return `<div class="pin"><span class="sico big" style="background:#0D9488">${g('shield')}</span>
+      <h1>${t.pinH}</h1><p>${t.pinS}</p>
+      <div class="boxes"><i class="f"></i><i class="f"></i><i class="cur"></i><i></i></div>
+      <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map((k) => `<span class="${k === '' ? 'blank' : ''}">${k}</span>`).join('')}</div>
+      <p class="forgot">${t.pinForgot}</p></div>`;
   }
 
   /* ---------------- compose ---------------- */
@@ -456,6 +467,7 @@
     case 'quick': html = desktopBase() + quick() + shelf(running, 'ask') + tray('qs'); break;
     case 'notifications': html = desktopBase() + notif() + shelf(running, 'ask') + tray('nc'); break;
     case 'lock': html = lock(); break;
+    case 'pin': html = settings(true) + shelf([...running, 'settings'], 'settings') + tray(); break;
     case 'parental': html = settings() + shelf([...running, 'settings'], 'settings') + tray(); break;
   }
   document.getElementById('root').innerHTML = `<svg class="defs" aria-hidden="true">${defs}</svg><div class="screen">${html}</div>`;
