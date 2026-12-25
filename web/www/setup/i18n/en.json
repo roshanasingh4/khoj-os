@@ -244,7 +244,7 @@
   "b.dialog.submit": "Add 30 minutes",
   "b.added": "30 minutes added. Opening home…",
   "b.locked.title": "Locked by your guardian",
-  "b.locked.body": "Your guardian has locked this computer for now.",
+  "b.locked.body": "This computer can't be used for now.",
   "b.locked.rest": "It opens again when they unlock it.",
   "b.unlock": "Guardian: unlock",
   "b.unlock.title": "Unlock this computer",

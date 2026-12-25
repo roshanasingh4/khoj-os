@@ -57,7 +57,7 @@ test("locked by a guardian: no countdown, PIN unlock", async ({ page, request },
   await reset(request, { onboarded: true, pin: PIN, now_allowed: false, locked: true, blocked_reason: "locked", shutdown_at: null });
   await page.goto("/blocked");
   await expect(page.getByRole("heading", { level: 1, name: "Locked by your guardian" })).toBeVisible();
-  await expect(page.getByTestId("next-change")).toHaveText("Your guardian has locked this computer for now.");
+  await expect(page.getByTestId("next-change")).toHaveText("This computer can't be used for now.");
   await expect(page.getByTestId("grace")).toBeHidden();
   await expect(page.getByTestId("extend")).toBeHidden();
   await expect(page.getByTestId("ask-more")).toBeHidden();
