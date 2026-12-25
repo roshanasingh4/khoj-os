@@ -17,13 +17,16 @@ button { font: inherit; color: inherit; }
 
 /* Top bar ------------------------------------------------------------------------------------------------ */
 .k-bar {
-  height: var(--k-bar-height);
+  position: sticky; top: 0; z-index: 10;
+  height: var(--k-bar-height); overflow: hidden;
   display: flex; align-items: center; gap: var(--k-space-3);
   padding: 0 var(--k-space-4);
   background: var(--k-surface);
   border-bottom: 1px solid var(--k-line);
 }
 .k-bar h1 { font-size: var(--k-step-1); font-weight: 600; margin: 0; white-space: nowrap; }
+.k-bar > * { flex: none; }
+.k-bar .k-select { flex: 0 1 auto; }
 .k-bar .k-grow { flex: 1; }
 /* Home (the Khoj OS home screen) and "← Coding" (this app's home): labelled, full-size targets. */
 a.k-button { color: var(--k-text); text-decoration: none; white-space: nowrap; }
@@ -57,7 +60,7 @@ a.k-button { color: var(--k-text); text-decoration: none; white-space: nowrap; }
 /* Main split: lesson notebook on the left, work on the right --------------------------------------------- */
 .k-split {
   height: calc(100% - var(--k-bar-height));
-  display: grid; grid-template-columns: minmax(18rem, 30rem) 1fr;
+  display: grid; grid-template-columns: minmax(16rem, min(30rem, 36%)) 1fr;
 }
 .k-lesson {
   position: relative; overflow: auto;
@@ -194,22 +197,21 @@ main.k-home h2 { margin: 0; font-size: var(--k-step-2); font-weight: 700; }
 }
 .k-mini-block i { font-style: normal; background: #fff; color: var(--k-text); border-radius: 999px; padding: 0 var(--k-space-3); }
 
-@media (max-width: 900px) {
+/* Small screens (800x600 and up): keep the two columns, so Run and the output stay in view next to the lesson. */
+@media (max-width: 1100px) {
+  .k-bar { gap: var(--k-space-2); padding: 0 var(--k-space-3); }
+  .k-bar .k-button { padding: 0 var(--k-space-3); }
+  .k-select { min-width: 7rem; max-width: 34vw; }
+  .k-lesson { padding-right: var(--k-space-4); }
+}
+/* Narrow windows: one column that scrolls. The top bar and the Run row stay at the top. */
+@media (max-width: 720px) {
   body { overflow: auto; }
-  .k-split { grid-template-columns: 1fr; grid-template-rows: auto 70vh; height: auto; }
+  .k-bar { position: sticky; top: 0; z-index: 10; }
+  .k-split { grid-template-columns: 1fr; grid-template-rows: auto 80vh; height: auto; }
+  .k-work > .k-pane-head:first-child { position: sticky; top: var(--k-bar-height); z-index: 5; }
   .k-lesson { border-right: 0; border-bottom: 1px solid var(--k-line); }
   .k-choices { grid-template-columns: 1fr; }
-  /* Toolbox: readable names, 44px rows, the category colour as a dot (no edge stripes). */
-.k-workspace .blocklyToolbox { font-size: var(--k-step-0); }
-.k-workspace .blocklyToolbox .blocklyTreeRow,
-.k-workspace .blocklyToolbox .blocklyToolboxCategory { border-left: 0 !important; border-right: 0 !important; }
-.k-workspace .blocklyToolbox .blocklyToolboxCategory {
-  min-height: 2.75rem; display: flex; align-items: center; padding: 0 var(--k-space-3);
-}
-.k-workspace .blocklyToolbox [style*="--k-cat"]::before {
-  content: ""; flex: none; width: 0.75rem; height: 0.75rem; margin-right: var(--k-space-2); border-radius: 50%;
-  background: var(--k-cat); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12);
-}
-.k-blocks-bottom { grid-template-columns: 1fr; }
+  .k-blocks-bottom { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

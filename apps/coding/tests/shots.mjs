@@ -62,6 +62,7 @@ await page.goto(`${base}/blocks.html?lang=en&lesson=table`);
 await page.locator(".blocklySvg").waitFor();
 await runAndWait("7 x 10 = 70");
 await expectDone(false, "the blocks table-of-7 starter");
+if ((await page.locator("#peek").textContent()).includes("None")) errors.push("the Python under the blocks starts with \"i = None\"");
 await page.evaluate(() => {
   for (const b of window.Blockly.getMainWorkspace().getAllBlocks(false)) {
     if (b.type === "math_number" && Number(b.getFieldValue("NUM")) === 7) b.setFieldValue(9, "NUM");
@@ -92,6 +93,21 @@ await page.fill("#code", 'marks = 20\nif marks >= 33:\n    print("Pass")\nelse:\
 await runAndWait("Try again");
 await expectDone(true, "marks = 20");
 await shot("python-marks-800x600");
+// At 800x600 the bar, Run and the output must all be on screen without scrolling.
+async function inView(what) {
+  for (const sel of [".k-bar", "#run", "#output"]) {
+    const box = await page.locator(sel).boundingBox();
+    if (!box || box.y < 0 || box.y + Math.min(box.height, 40) > 600 || box.x + Math.min(box.width, 40) > 800) {
+      errors.push(`${sel} is not on screen at 800x600 (${what}): ${JSON.stringify(box)}`);
+    }
+  }
+}
+await inView("Python");
+await page.goto(`${base}/blocks.html?lang=hi&lesson=table`);
+await page.locator(".blocklySvg").waitFor();
+await runAndWait("x 10 =");
+await inView("Blocks");
+await shot("blocks-table-hi-800x600");
 
 // A Python error: one plain line first, the traceback folded under "Details".
 await page.setViewportSize({ width: 1366, height: 768 });
@@ -102,6 +118,7 @@ const plain = await page.locator(".k-err-plain").textContent();
 if (!plain.includes("doesn’t know the word ‘namste’")) errors.push("no plain NameError line: " + plain);
 if (await page.locator(".k-err-details > .k-err").isVisible()) errors.push("the full error message is not folded away");
 await page.click(".k-err-details summary");
+if ((await page.locator(".k-err-details summary").textContent()) !== "Hide details") errors.push("the open Details toggle does not say Hide details");
 if (!(await page.locator(".k-err-details > .k-err").textContent()).includes("NameError")) errors.push("Details has no traceback");
 await shot("python-error-en");
 
