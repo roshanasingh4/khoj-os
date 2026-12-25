@@ -449,7 +449,7 @@ def build_grub():
     wpx, hpx = round(b[2] - b[0] + 4), round(b[3] - b[1] + 4)
     rasterize(svg(wpx, hpx, wm.path(DINK, 2 - b[0], 2 - b[1])), os.path.join(d, 'wordmark.png'))
     names = {}
-    chars = ['-r', '0x20-0x7E,0x2191,0x2193,0x2022']
+    chars = ['-r', '0x20-0x7E,0x2022-0x2022,0x2191-0x2191,0x2193-0x2193']
     for key, font, size in (('item', LAT_R, 16), ('selected', LAT_S, 16), ('small', LAT_R, 14), ('term', LAT_R, 16)):
         out = os.path.join(d, f'khoj-{key}-{size}.pf2')
         subprocess.run(['grub-mkfont', '-s', str(size), '-n', 'Khoj Sans', *chars, '-o', out, font.path], check=True)
