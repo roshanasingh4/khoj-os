@@ -194,7 +194,7 @@ func seedDemo(st *store.Store, key *auth.Key, base, out string) error {
 		if i == 1 {
 			o.DeviceID = id
 		}
-		st.SetUpdateStatus(id, versions[i%4], "stable", "idle", "", now.Add(-time.Duration(i%7) * time.Hour))
+		st.SetUpdateStatus(id, versions[i%4], "stable", "idle", "", now.Add(-time.Duration(i%7)*time.Hour))
 		seen := now.Add(-time.Duration(i%5) * time.Minute)
 		if i%7 == 0 {
 			seen = now.Add(-time.Duration(i) * time.Hour)
