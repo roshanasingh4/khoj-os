@@ -23,7 +23,7 @@
   <main class="b-main">
     <h1 tabindex="-1" data-i18n="b.title"></h1>
     <p class="b-next" id="next" data-testid="next-change"></p>
-    <p class="b-rest" data-i18n="b.rest"></p>
+    <p class="b-rest" id="rest" data-i18n="b.rest"></p>
     <div class="b-grace" id="grace" hidden data-testid="grace">
       <p class="b-grace-label" id="grace-label" aria-hidden="true"></p>
       <p class="b-count" id="count" role="timer" aria-hidden="true" data-testid="countdown"></p>
@@ -37,13 +37,14 @@
   </main>
   <footer class="b-foot">
     <button type="button" class="btn" id="extend" data-testid="extend" data-i18n="b.extend"></button>
+    <button type="button" class="btn" id="unlock" data-testid="unlock" data-i18n="b.unlock" hidden></button>
   </footer>
 </div>
 
 <dialog id="pin-dialog" aria-labelledby="pd-title">
   <form id="pin-form" novalidate>
     <h2 id="pd-title" data-i18n="b.dialog.title"></h2>
-    <p data-i18n="b.dialog.body"></p>
+    <p id="pd-body" data-i18n="b.dialog.body"></p>
     <div class="field">
       <label for="pin" data-i18n="g.lock.label"></label>
       <input id="pin" class="input input-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="pin-err" data-testid="extend-pin">

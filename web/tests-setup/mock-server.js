@@ -91,7 +91,7 @@ function stateBody() {
   const b = {
     onboarded: S.onboarded, mode: S.mode, language: S.language, linked: S.linked, dashboard_url: S.dashboard_url,
     device_id: S.device_id, device_name: S.device_name, policy: S.policy, now_allowed: S.now_allowed, next_change: S.next_change,
-    consent: S.consent,
+    consent: S.consent, blocked_reason: S.blocked_reason || null, locked: !!S.locked,
   };
   if (!S.omitShutdownAt) b.shutdown_at = S.shutdown_at;
   return b;
@@ -161,6 +161,11 @@ async function apiRoute(req, res, p) {
       if (!pol || typeof pol !== "object" || !Array.isArray(pol.run_hours) || !Array.isArray(pol.allowed_apps) || !Array.isArray(pol.blocked_sites))
         return send(res, 400, { error: "bad_request" });
       S.policy = { ...DEFAULT_POLICY(), ...pol };
+      return send(res, 200, stateBody());
+    }
+    case "POST /v1/unlock": {
+      if (!checkPin(res, body.guardian_pin)) return;
+      Object.assign(S, { locked: false, blocked_reason: null, now_allowed: true });
       return send(res, 200, stateBody());
     }
     case "POST /v1/extend": {

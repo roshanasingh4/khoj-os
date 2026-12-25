@@ -242,5 +242,13 @@
   "b.dialog.title": "Add 30 minutes",
   "b.dialog.body": "Enter the guardian PIN to give 30 more minutes today.",
   "b.dialog.submit": "Add 30 minutes",
-  "b.added": "30 minutes added. Opening home…"
+  "b.added": "30 minutes added. Opening home…",
+  "b.locked.title": "Locked by your guardian",
+  "b.locked.body": "Your guardian has locked this computer for now.",
+  "b.locked.rest": "It opens again when they unlock it.",
+  "b.unlock": "Guardian: unlock",
+  "b.unlock.title": "Unlock this computer",
+  "b.unlock.body": "Enter the guardian PIN to unlock this computer.",
+  "b.unlock.submit": "Unlock",
+  "b.unlocked": "Unlocked. Opening home…"
 }

@@ -52,3 +52,32 @@ test("outside the grace period there is no countdown; returns home when allowed"
   await request.post("/__mock/reset", { data: { onboarded: true, pin: PIN, now_allowed: true } });
   await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
 });
+
+test("locked by a guardian: no countdown, PIN unlock", async ({ page, request }, testInfo) => {
+  await reset(request, { onboarded: true, pin: PIN, now_allowed: false, locked: true, blocked_reason: "locked", shutdown_at: null });
+  await page.goto("/blocked");
+  await expect(page.getByRole("heading", { level: 1, name: "Locked by your guardian" })).toBeVisible();
+  await expect(page.getByTestId("next-change")).toHaveText("Your guardian has locked this computer for now.");
+  await expect(page.getByTestId("grace")).toBeHidden();
+  await expect(page.getByTestId("extend")).toBeHidden();
+  await expect(page.getByTestId("ask-more")).toBeHidden();
+  await shot(page, testInfo, "blocked-04-locked-en");
+
+  await page.getByTestId("unlock").click();
+  await expect(page.getByRole("heading", { level: 2, name: "Unlock this computer" })).toBeVisible();
+  await page.getByTestId("extend-pin").fill("1111");
+  await page.getByTestId("extend-pin").press("Enter");
+  await expect(page.getByTestId("extend-error")).toContainText("That PIN is not right.");
+  await page.getByTestId("extend-pin").fill(PIN);
+  await page.getByTestId("extend-pin").press("Enter");
+  await expect(page.getByTestId("added")).toHaveText("Unlocked. Opening home…");
+  await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
+});
+
+test("locked in Hindi", async ({ page, request }, testInfo) => {
+  await reset(request, { onboarded: true, pin: PIN, language: "hi", now_allowed: false, locked: true, blocked_reason: "locked", shutdown_at: null });
+  await page.goto("/blocked");
+  await expect(page.getByRole("heading", { level: 1, name: "आपके अभिभावक ने लॉक किया है" })).toBeVisible();
+  await expect(page.getByTestId("unlock")).toHaveText("अभिभावक: अनलॉक करें");
+  await shot(page, testInfo, "blocked-05-locked-hi");
+});

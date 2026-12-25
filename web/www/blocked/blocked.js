@@ -1,5 +1,7 @@
 // "Computer time is over": when it can be used again, the shutdown countdown,
-// and a PIN-protected "add 30 minutes" for a guardian.
+// and a PIN-protected "add 30 minutes" for a guardian. When a guardian locked
+// the computer from the dashboard (blocked_reason "locked"): "Locked by your
+// guardian", no countdown, and a PIN-protected unlock.
 import { api, getState } from "/setup/common/api.js";
 import { t, setLang, getLang, initialLang, applyI18n, onLangChange, mmss, clock, DAY_KEYS, openLanguagePicker, dateLocale } from "/setup/common/i18n.js";
 import { installOsShell } from "/setup/common/os-shell.js";
@@ -13,6 +15,9 @@ const SINCE_KEY = "khoj.blocked.since";
 let st = null;
 let shutdownAt = null;
 let leaving = false;
+// What the PIN dialog does: "extend" (add 30 minutes) or "unlock".
+let mode = "extend";
+const isLockedByGuardian = () => !!(st && st.blocked_reason === "locked");
 
 function fallbackShutdown() {
   let since = Number(sessionStorage.getItem(SINCE_KEY));
@@ -34,9 +39,25 @@ function whenText(iso) {
 }
 
 function render() {
+  const locked = isLockedByGuardian();
+  $("h1").dataset.i18n = locked ? "b.locked.title" : "b.title";
+  $("#rest").dataset.i18n = locked ? "b.locked.rest" : "b.rest";
+  $("#pd-title").dataset.i18n = mode === "unlock" ? "b.unlock.title" : "b.dialog.title";
+  $("#pd-body").dataset.i18n = mode === "unlock" ? "b.unlock.body" : "b.dialog.body";
+  $("#pin-go").dataset.i18n = mode === "unlock" ? "b.unlock.submit" : "b.dialog.submit";
   applyI18n();
-  const when = st && st.next_change ? whenText(st.next_change) : null;
-  $("#next").textContent = when ? t("b.next", { when }) : t("b.none");
+  document.title = t(locked ? "b.locked.title" : "b.title");
+  if (locked) {
+    $("#next").textContent = t("b.locked.body");
+    shutdownAt = null;
+  } else {
+    const when = st && st.next_change ? whenText(st.next_change) : null;
+    $("#next").textContent = when ? t("b.next", { when }) : t("b.none");
+  }
+  if (!$("#added").textContent) {
+    $("#extend").hidden = locked;
+    $("#unlock").hidden = !locked;
+  }
   tick();
 }
 
@@ -71,7 +92,8 @@ async function refresh() {
   st = r.data;
   if (st.now_allowed && !leaving) { leaving = true; sessionStorage.removeItem(SINCE_KEY); location.assign("/"); return; }
   const off = st.shutdown_at !== undefined ? st.shutdown_at : st.power_off_at;
-  if (off === undefined) shutdownAt = fallbackShutdown();
+  if (isLockedByGuardian()) shutdownAt = null;
+  else if (off === undefined) shutdownAt = fallbackShutdown();
   else shutdownAt = off ? Date.parse(off) : null;
   render();
 }
@@ -82,21 +104,27 @@ onLangChange(() => render());
 // Guardian: add 30 minutes
 const dialog = $("#pin-dialog"), pin = $("#pin"), errBox = $("#pin-err");
 digitsOnly(pin);
-$("#extend").addEventListener("click", () => {
+function openPin(m) {
+  mode = m;
+  render();
   if (!isLocked(errBox)) clearError(errBox);
   pin.value = "";
   dialog.showModal();
   pin.focus();
-});
+}
+$("#extend").addEventListener("click", () => openPin("extend"));
+$("#unlock").addEventListener("click", () => openPin("unlock"));
 $("#pin-cancel").addEventListener("click", () => dialog.close());
-dialog.addEventListener("close", () => $("#extend").focus());
+dialog.addEventListener("close", () => $(mode === "unlock" ? "#unlock" : "#extend").focus());
 $("#pin-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (isLocked(errBox)) return;
   if (!/^\d{4,6}$/.test(pin.value)) { showError(errBox, { kind: "pin_wrong" }); pin.focus(); return; }
   const btn = $("#pin-go");
   btn.disabled = true;
-  const r = await api("POST", "/v1/extend", { guardian_pin: pin.value, minutes: 30 });
+  const r = mode === "unlock"
+    ? await api("POST", "/v1/unlock", { guardian_pin: pin.value })
+    : await api("POST", "/v1/extend", { guardian_pin: pin.value, minutes: 30 });
   btn.disabled = false;
   pin.value = "";
   if (!r.ok) {
@@ -105,8 +133,16 @@ $("#pin-form").addEventListener("submit", async (e) => {
     return;
   }
   dialog.close();
-  $("#added").textContent = t("b.added");
+  $("#added").textContent = t(mode === "unlock" ? "b.unlocked" : "b.added");
   $("#extend").hidden = true;
+  $("#unlock").hidden = true;
+  if (mode === "unlock") {
+    // Unlocked: if the computer's time is over too, the time-over screen
+    // shows again (with its own "add 30 minutes").
+    st = r.data || st;
+    mode = "extend";
+    setTimeout(() => { $("#added").textContent = ""; render(); }, 3000);
+  }
   // Go home only once policyd reports the computer is allowed again (refresh()
   // navigates then); the kiosk may also restart on its own.
   sessionStorage.removeItem(SINCE_KEY);
@@ -130,7 +166,7 @@ function mountAsk() {
   const r = await getState();
   if (r.ok && r.data) st = r.data;
   setLang(initialLang(st && st.language));
-  document.title = t("b.title");
+  document.title = t(isLockedByGuardian() ? "b.locked.title" : "b.title");
   await refresh();
   render();
   mountAsk();
