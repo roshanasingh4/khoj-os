@@ -133,7 +133,7 @@ html.k-solid .ins-win { animation-duration: 83ms; }
 .ins-hold-wrap { margin-top: var(--k-s5); padding-bottom: var(--k-s5); display: grid; justify-items: start; gap: var(--k-s2); }
 .ins-hold-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-s3); }
 .ins-hold { position: relative; overflow: hidden; font: inherit; font-size: var(--k-t-body-l); font-weight: var(--k-w-bold);
-  width: min(26rem, 100%); min-height: 3.5rem; padding: 0 var(--k-s5); border-radius: var(--k-r-m); cursor: pointer;
+  flex: 1 1 15rem; max-width: 26rem; min-height: 3.5rem; padding: 0 var(--k-s5); border-radius: var(--k-r-m); cursor: pointer;
   border: 2px solid var(--k-danger); background: var(--k-surface); color: var(--k-danger); touch-action: none; user-select: none;
   --p: 0; }
 .ins-hold-fill { position: absolute; inset: 0; background: var(--k-danger); color: var(--k-on-danger);

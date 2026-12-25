@@ -156,6 +156,7 @@ function holdDown() {
   if (holding || installing) return;
   holding = true; t0 = performance.now();
   hold.classList.add('is-held');
+  hint.textContent = t('erase.hint'); hint.classList.remove('is-warn');
   const tick = () => {
     const p = Math.min(1, (performance.now() - t0) / HOLD_MS);
     hold.style.setProperty('--p', p);
