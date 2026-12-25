@@ -31,7 +31,7 @@ SKIP_EXT = {".md"}
 
 # The web apps: everything the Khoj browser (or a phone on the classroom hub) loads.
 WEB_GLOBS = ["web/www/*", "hub/www/*", "apps/*/www/*", "beta/www/*", "dashboard/internal/web/templates/*",
-             "dashboard/internal/web/static/*"]
+             "dashboard/internal/web/static/*", "school/internal/web/templates/*", "school/internal/web/static/*"]
 WEB_EXT = {".html", ".htm", ".js", ".mjs", ".css", ".svg", ".json", ".tmpl"}
 
 # Hosts that are not third parties: this computer, the classroom hub, and documentation-only names.

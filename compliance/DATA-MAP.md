@@ -104,6 +104,32 @@ SQLite database (`0001_init.sql`, `0004_os_devices.sql`). Secrets are stored onl
 Nothing on the dashboard holds browsing history, site visits, searches, screenshots, keystrokes, questions, files or
 location. The dashboard has no analytics, ads or third-party scripts (its CSP allows only its own origin).
 
+### 2.1 The school dashboard (`school/`, `khoj-school`, run by the school or an NGO for it)
+
+Full detail is in `school/DATA.md`. The school is the Data Fiduciary. One SQLite file (`/var/lib/khoj-school/school.db`,
+0600, user `khoj-school`); every row belongs to one school and is deleted with it.
+
+| Field | Purpose | Table or place | Retention | Who can see it | Leaves the server? |
+|---|---|---|---|---|---|
+| Student name (60 characters), roll number (12), class | Rosters, bookings, the lab sign-in screen | Students, classes | Until the student or class is deleted | Admins, head teacher, the class's teachers | Name and class go to the lab computers the class is booked into, while booked |
+| Student sign-in PIN and QR card secret, as hashes | Sign-in on a lab computer | Students | Until reset or reprinted | Nobody (shown or printed once) | The hashes, to the same computers |
+| Student photo (optional, JPEG, at most 48 KB) | Young students pick their own face to sign in | Students | Until removed | As the name | With the name (finding K1) |
+| Take-home computer's student | Which student the school gave a computer to | Computers | Until changed or released | Admins, lab in-charge | The roster entry, to that computer only |
+| Staff email, name, role, password hash (argon2id) | Sign-in, people list, audit log | Staff | Until the operator deletes the account | Admins of each school the person belongs to | No |
+| Staff sessions, sign-in codes and links, invitations (hashes) | Signing in and joining | Sessions, codes, invitations | Sessions 12 hours; codes 15 minutes; invitations 7 days (deleted 30 days later) | Nobody (hashes); admins see invitations | No |
+| Audit log (who, what, when; never a PIN, token or password) | Accountability | Audit log | 400 days | Admins | No |
+| Computers: name, own id, lab, ownership, OS version, update channel and state, last seen, lock state, commands | Running the lab | Computers, commands | Until released; commands 30 days after they end; pairing requests 15 minutes (deleted a day later) | Admins, lab in-charge | No |
+| Minutes of use per computer per day | Lab use. Not linked to a student (several share a computer) | Usage | 400 days | Admins, teachers | No |
+| Parent link for a take-home computer (hash) | The parent page shows the school's rules for that computer | Computers | Until the computer is released | The parent with the link | No |
+| Exam class summary (count, submitted, mean, median, top, four bands) | Shown from `exam/`; never one student's marks | Not stored | - | Teachers | No |
+| Learning-report opt-in (`impact.json`: school code, name, district, deciding role, date, notice version) | Turns on `impact/` reports (section 1.4) | `impact.json` | Until turned off | Admins | Read by `impact/` on the hub |
+| Rate-limit keys (IP address or email) | Limits | Memory only | At most an hour | Nobody | No |
+
+Not asked for, and dropped by the CSV import: date of birth, gender, caste or category, religion, Aadhaar or any
+government id, address, phone numbers, parents' names, health or disability, marks. Usage reports that carry
+`safety_events` are refused (decision C13); help-alert and clock-change counts are checked and dropped. The server log
+never holds a path, query, IP address, email or form data.
+
 ## 3. What tracks a child beyond daily totals
 
 The contract (`docs/contracts.md`, "Privacy rules") and DPDP s.9(3) say: daily totals only, no tracking or behavioural
@@ -130,6 +156,8 @@ monitoring. These are the places where the code on `main` goes beyond daily tota
 | B2 | Medium | beta | Reports are stored as issues in a private GitHub repository, so GitHub processes them, outside India. | Name GitHub and the transfer in the privacy notice and in `docs/beta/what-we-collect.md`; keep the 18-month limit; record the project as a Data Fiduciary in the breach runbook. | Proposed (beta owner, notice template) |
 | B3 | Low | beta | Text is scrubbed, but a picture of the screen can still show a name, a face or a message. | Keep the cover tool and the separate tick. With B1, no picture from a student session without the guardian. | Proposed (beta owner) |
 | B4 | Low | beta | The receiver sees each computer's IP address (rate limits, memory only). A reverse proxy in front of it may log addresses. | The receiver's deployment notes should turn off address logging in the proxy, or keep it for days, not months. Health counts (no device id, versions with under 5 reports hidden, 120 days) are fine as built. | Proposed (beta README) |
+| K1 | Medium | school | Student photos are a child's image, kept on the server and sent to the lab computers the class is booked into. A photo is optional and small, but it is not needed to run a lab, and the school exemption covers what is needed for education. | Keep photos off unless the school turns them on; when on, the school's notice to parents names them, and a guardian can ask for removal. Delete a photo from a lab computer when the booking ends. | Proposed (school owner) |
+| K2 | Low | school | Names (and photos) of every booked class sit on shared lab computers. | The lab computer should drop the roster when the booking ends, and erase it with "Delete my child's data". Confirm in `school/DATA.md`. | Proposed (school owner) |
 
 Nothing found sends data to Khoj, to an analytics service or to an ad network. No browsing history, screen, keystrokes,
 questions or location are collected by the OS or the dashboard.
