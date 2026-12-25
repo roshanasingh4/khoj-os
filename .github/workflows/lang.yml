@@ -8,6 +8,10 @@ on:
     paths:
       - "lang/**"
       - ".github/workflows/lang.yml"
+      # The input-method test copies the kiosk session's browser flags, and the cage patch builds on the image's cage.
+      - "overlay/rootfs/usr/local/bin/khoj-session"
+      - "overlay/rootfs/usr/lib/systemd/system/khoj-kiosk.service"
+      - "recipes/rootfs.yaml"
   workflow_dispatch:
 concurrency:
   # Keyed on the commit, so pushes to main never cancel each other's runs.

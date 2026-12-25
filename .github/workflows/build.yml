@@ -56,6 +56,14 @@ jobs:
         with:
           path: apps/wiki/zim
           key: image-zim-${{ hashFiles('apps/wiki/zims.tsv') }}
+      - name: Cache the language packages, cage build and voices (same key as lang.yml)
+        uses: actions/cache@v4
+        with:
+          path: lang/.work
+          key: >-
+            lang-work-${{ hashFiles('lang/voices.tsv', 'lang/packages.txt', 'lang/ci-prebuild.sh', 'lang/ci/**',
+            'lang/cage/**') }}
+          restore-keys: lang-work-
       - name: Component prebuild hooks (*/ci-prebuild.sh)
         env:
           # NCERT textbooks may not be redistributed, and this image is uploaded as an artifact: no books in it

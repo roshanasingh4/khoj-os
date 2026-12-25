@@ -73,6 +73,28 @@ When policyd's `policy.Parse` rejects a fetched policy, the device keeps its old
 - The hotspot password is made once and never changes (`hub/internal/ctl/ctl.go`, around 142-166); offer a PIN-gated "new
   password" in the teacher view.
 
+### Languages (Hindi typing, read-aloud)
+
+- `lang/tts/khoj-tts:368-371`: `say()` falls back to synthesising inside speech-dispatcher on any `OSError`, including a
+  429 busy reply or a 60 s timeout. Then two onnxruntime copies and voices load at once on a 4 GB, 2-core PC, the second
+  with no memory limit. Fall back only on connection refused; on 429 wait for `Retry-After`.
+- `lang/tts/khoj-tts:38`, `286-297`: a request synthesises up to 5,000 characters before sending anything, holding the
+  single synthesis lock: minutes of silence on an old PC and every other caller blocked. `docs/contracts.md` says one
+  sentence is spoken at a time; synthesise and send per sentence, or cap the text at about 500 characters.
+- `lang/ci/build-cage.sh:9`: `apt-get source cage` is not pinned, and the image build runs the lang prebuild without
+  `KHOJ_STRICT`, so a new Debian cage revision that the patch does not apply to silently ships stock cage (no Hindi
+  typing). Pin the source version, and make the install hook fail if the installed cage is not the `+khoj1` build.
+- `lang/ci-prebuild.sh:51`: a failed PyPI metadata request stops the script under `set -e` even when not strict, which
+  fails the image build instead of leaving read-aloud out. `meta=$(curl ...) || meta=""`.
+- Missing boot checks: nothing in `scripts/boot-test.sh` or `ci/integration/boot-e2e.sh` checks `khoj-tts.socket`
+  (`curl 127.0.0.1:8738/healthz`), `khoj-ime`, or the `+khoj1` cage. `lang/tests/tts-smoke.sh:13` runs `serve` directly,
+  so socket activation and the unit's sandboxing are never exercised, and `.github/workflows/lang.yml` (around 92-97) ends
+  a check with `|| true`.
+- `.github/workflows/lang.yml` (around 146-148) tests against whatever khoj-browser release is latest; pin a tag.
+- `lang/systemd/khoj-tts.service:41`: add `OOMScoreAdjust=500` and `MemoryHigh`, so under memory pressure the kernel
+  kills read-aloud before the kiosk browser. Check whether `speech-dispatcher` (`lang/install-into-rootfs.sh:76`) enables
+  a system service at boot, and mask it if so.
+
 ## Correctness
 
 - `web/internal/system/system.go` (Wi-Fi join, around `AddAndActivateConnection`): the Wi-Fi password is passed on
