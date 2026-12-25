@@ -1,9 +1,12 @@
-# OSTree swaps the /boot/loader link whenever deployments change (an update, a rollback).
+# OSTree swaps the /boot/loader link whenever deployments change (an update, a rollback), and khoj-update rewrites
+# grub.cfg (dropping the Khoj block); either runs khoj-lab grub-update again. Its own write triggers one more run,
+# which finds the stamp unchanged and stops at once.
 [Unit]
-Description=Khoj lab: watch the OSTree boot entries
+Description=Khoj lab: watch the OSTree boot entries and grub.cfg
 
 [Path]
 PathChanged=/boot/loader
+PathChanged=/boot/grub/grub.cfg
 Unit=khoj-lab-grub-refresh.service
 
 [Install]

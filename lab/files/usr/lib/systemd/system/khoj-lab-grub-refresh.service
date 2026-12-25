@@ -1,7 +1,9 @@
 [Unit]
-Description=Khoj lab: add the GRUB recovery entries again after a deployment change
-After=khoj-update-grub.service
+Description=Khoj lab: add the GRUB recovery entries again after a deployment change or a grub.cfg rewrite
+After=khoj-update-grub.service khoj-kiosk.service khoj-desktop.service
 
 [Service]
 Type=oneshot
+Nice=10
+IOSchedulingClass=idle
 ExecStart=/usr/sbin/khoj-lab grub-update

@@ -234,11 +234,6 @@ GRUB
   grub_entry "Khoj OS: check and repair the disk" "$cur" " fsck.mode=force fsck.repair=yes"
   echo "$GRUB_END"
 }
-# At start, khoj-update rewrites grub.cfg first (khoj-update-boot.service); wait for that, so the block is added after.
-wait_for_updates() {
-  systemctl -q is-active khoj-update-boot.service 2>/dev/null || return 0
-  for _ in $(seq 90); do [ -f /run/khoj-update/status.json ] && return 0; sleep 1; done
-}
 kargs_repair() { # every deployment boots with fsck.repair=yes (repair after a power cut, never an emergency shell)
   local e
   e=$(bls_entries | head -1); [ -n "$e" ] || return 0
@@ -266,17 +261,23 @@ grub_write() {
   with_rw_boot /usr/sbin/khoj-lab _boot-install "$new" grub/grub.cfg || { say "grub: could not write $cfg"; return 1; }
   say "grub: Khoj recovery entries written (${#e[@]} deployments)"
 }
+# The stamp is a hash of what the block depends on: the boot entries, grub.cfg itself and the one-time choice. When it
+# is unchanged, nothing is read or written (most starts). No waiting: if khoj-update rewrites grub.cfg later, the
+# path unit (PathChanged on grub.cfg and /boot/loader) runs this again.
+GRUB_STAMP=$KL_VAR/grub.stamp
+grub_stamp() {
+  local b; b=$(boot_dir) || return 0
+  { cat "$b"/loader/entries/*.conf "$b/grub/grub.cfg" 2>/dev/null
+    grep -a '^khoj_next=' "$b/grub/grubenv" 2>/dev/null; } | sha256sum | cut -d' ' -f1
+}
 cmd_grub_update() {
-  local b
-  if [ "${1:-}" = --boot ]; then wait_for_updates; kargs_repair; fi
-  # If khoj-update rewrites grub.cfg at the same moment, write the block again.
-  for _ in 1 2 3; do
-    grub_write || return 1
-    sleep 3
-    b=$(boot_dir) || return 0
-    if grep -q "^$GRUB_BEGIN\$" "$b/grub/grub.cfg"; then return 0; fi
-  done
-  say "grub: the Khoj recovery entries keep being replaced"; return 1
+  local st
+  st=$(grub_stamp)
+  if [ -n "$st" ] && [ "$st" = "$(cat "$GRUB_STAMP" 2>/dev/null)" ]; then say "grub: unchanged"; return 0; fi
+  if [ "${1:-}" = --boot ]; then kargs_repair; fi
+  grub_write || return 1
+  install -d -m 0755 "$KL_VAR"
+  grub_stamp > "$GRUB_STAMP.tmp" && mv -f "$GRUB_STAMP.tmp" "$GRUB_STAMP"
 }
 grubenv() { # grub-editenv arguments
   local b; b=$(boot_dir) || return 1

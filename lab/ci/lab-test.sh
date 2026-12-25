@@ -144,6 +144,18 @@ shot start-1
 vm_ok 'khoj-lab mode on && install -d /var/lib/khoj-lab-ci && cp /etc/fstab /var/lib/khoj-lab-ci/fstab.before'
 check "lab mode turned on" 1 $?
 restart; check "restart with lab mode on" 1 $?
+# khoj-lab-grub: on a start where nothing changed it stops at once ("grub: unchanged") and is not on the way to the
+# kiosk (performance).
+vm 'for i in $(seq 60); do systemctl is-active -q khoj-lab-grub.service && break; sleep 2; done
+  s=$(systemctl show -p ExecMainStartTimestampMonotonic --value khoj-lab-grub.service)
+  e=$(systemctl show -p ExecMainExitTimestampMonotonic --value khoj-lab-grub.service)
+  echo "grub-ms=$(( (e - s) / 1000 ))"
+  journalctl -b -u khoj-lab-grub.service -o cat --no-pager | tail -5
+  systemd-analyze critical-chain khoj-kiosk.service 2>/dev/null | grep -c khoj-lab-grub | sed "s/^/on-kiosk-path=/"' 150 > "$OUT/grub-timing.txt"
+ms=$(sed -n 's/^grub-ms=//p' "$OUT/grub-timing.txt" | head -1)
+if grep -q 'grub: unchanged' "$OUT/grub-timing.txt" && [ "${ms:-99999}" -lt 2000 ] &&
+   grep -q '^on-kiosk-path=0' "$OUT/grub-timing.txt"; then ok=0; else ok=1; fi
+check "khoj-lab-grub: unchanged start takes under 2 s and is off the kiosk path" 1 $ok "${ms:-?} ms"
 vm_ok 'mountpoint -q "/var/home/student/My work"'; check "lab mode: My work is mounted" 1 $?
 vm_ok 'set -e
   runuser -u student -- bash -c "echo virus > /var/home/student/virus.txt; mkdir -p /var/home/student/.config/autostart; echo x > /var/home/student/.config/autostart/bad.desktop"
