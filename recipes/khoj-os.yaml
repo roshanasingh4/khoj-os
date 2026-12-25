@@ -1,73 +1,16 @@
-# Khoj OS image: Debian trixie (amd64) -> OSTree commit -> bootable disk (UEFI + BIOS GRUB).
+# Khoj OS image: the cached rootfs (rootfs.yaml) -> Khoj files -> OSTree commit -> bootable disk (UEFI + BIOS GRUB).
 # Built only in GitHub Actions (see .github/workflows/build.yml). debos runs with --artifactdir set to the repo root,
-# so the whole repo is visible in the build: debs/khoj.deb, overlay/, component folders, and out/ for the results.
-# The workflow creates out/repo (an empty OSTree archive repo) before debos runs.
+# so the whole repo is visible in the build: overlay/, component folders, and out/ for the results.
+# The workflow creates out/repo (an empty OSTree archive repo) and out/rootfs.tar.gz before this runs.
 {{- $suite := or .suite "trixie" }}
 {{- $image := or .image "out/khoj-os.img" }}
 {{- $branch := or .branch "khoj-os/amd64/dev" }}
 architecture: amd64
 
 actions:
-  - action: debootstrap
-    description: Debian base
-    suite: {{ $suite }}
-    components: [main, contrib, non-free-firmware]
-    mirror: https://deb.debian.org/debian
-    variant: minbase
-    merged-usr: true
-
-  - action: apt
-    description: System, kiosk session, fonts, OSTree boot support
-    recommends: false
-    packages:
-      - systemd
-      - systemd-sysv
-      - systemd-resolved
-      - udev
-      - dbus
-      - dbus-user-session
-      - libpam-systemd
-      - linux-image-amd64
-      - dracut
-      - ostree
-      - ostree-boot
-      - grub-efi-amd64-bin
-      - grub-pc-bin
-      - grub-common
-      - grub2-common
-      - e2fsprogs
-      - dosfstools
-      - network-manager
-      - ca-certificates
-      - locales
-      - procps
-      - cage
-      - xwayland
-      - libgl1-mesa-dri
-      - libegl1
-      - libegl-mesa0
-      - libgles2
-      - libgbm1
-      - adwaita-icon-theme
-      - fonts-noto-core
-      - fonts-noto-color-emoji
-      - fonts-noto-ui-core
-      - zram-tools
-
-  - action: run
-    description: Install Khoj browser
-    chroot: false
-    command: >-
-      mkdir -p "$ROOTDIR/var/cache/khoj-debs" && cp "$ARTIFACTDIR/debs/khoj.deb" "$ROOTDIR/var/cache/khoj-debs/khoj.deb"
-
-  - action: run
-    description: Install Khoj browser (apt)
-    chroot: true
-    command: >-
-      apt-get install -y --no-install-recommends /var/cache/khoj-debs/khoj.deb &&
-      rm -rf /var/cache/khoj-debs &&
-      rm -f /etc/apt/sources.list.d/google-chrome.list /etc/apt/sources.list.d/khoj*.list /etc/cron.daily/khoj-browser* &&
-      ls -l /opt/khoj
+  - action: unpack
+    description: Unpack the cached rootfs
+    file: out/rootfs.tar.gz
 
   - action: overlay
     description: Khoj OS files (kiosk session, user, tmpfiles)

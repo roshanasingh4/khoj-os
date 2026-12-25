@@ -1,0 +1,78 @@
+# Khoj OS rootfs stage: Debian trixie (amd64) with every package and the Khoj browser installed, packed as a tarball.
+# This is the slow part of the build, so the workflow caches its output (out/rootfs.tar.gz), keyed by a hash of this
+# file and of the browser package. Everything Khoj-specific is applied on top by khoj-os.yaml.
+{{- $suite := or .suite "trixie" }}
+architecture: amd64
+
+actions:
+  - action: debootstrap
+    description: Debian base
+    suite: {{ $suite }}
+    components: [main, contrib, non-free-firmware]
+    mirror: https://deb.debian.org/debian
+    variant: minbase
+    merged-usr: true
+
+  - action: apt
+    description: System, kiosk session, fonts, OSTree boot support
+    recommends: false
+    packages:
+      - systemd
+      - systemd-sysv
+      - systemd-resolved
+      - udev
+      - dbus
+      - dbus-user-session
+      - libpam-systemd
+      - linux-image-amd64
+      - dracut
+      - ostree
+      - ostree-boot
+      - grub-efi-amd64-bin
+      - grub-pc-bin
+      - grub-common
+      - grub2-common
+      - e2fsprogs
+      - dosfstools
+      - network-manager
+      - ca-certificates
+      - locales
+      - procps
+      - cage
+      - xwayland
+      - libgl1-mesa-dri
+      - libegl1
+      - libegl-mesa0
+      - libgles2
+      - libgbm1
+      - adwaita-icon-theme
+      - fonts-noto-core
+      - fonts-noto-color-emoji
+      - fonts-noto-ui-core
+      - zram-tools
+      - plymouth
+      - plymouth-label
+
+  - action: run
+    description: Install Khoj browser
+    chroot: false
+    command: >-
+      mkdir -p "$ROOTDIR/var/cache/khoj-debs" && cp "$ARTIFACTDIR/debs/khoj.deb" "$ROOTDIR/var/cache/khoj-debs/khoj.deb"
+
+  - action: run
+    description: Install Khoj browser (apt)
+    chroot: true
+    command: >-
+      apt-get install -y --no-install-recommends /var/cache/khoj-debs/khoj.deb &&
+      rm -rf /var/cache/khoj-debs &&
+      rm -f /etc/apt/sources.list.d/google-chrome.list /etc/apt/sources.list.d/khoj*.list /etc/cron.daily/khoj-browser* &&
+      ls -l /opt/khoj
+
+  - action: run
+    description: Clean the apt cache
+    chroot: true
+    command: apt-get clean && rm -rf /var/lib/apt/lists/*
+
+  - action: pack
+    description: Pack the rootfs
+    file: out/rootfs.tar.gz

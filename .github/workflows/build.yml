@@ -7,24 +7,25 @@ on:
       - scripts/**
       - overlay/**
       - .github/workflows/build.yml
-      - '*/install-into-rootfs.sh'
-      - '*/ci-prebuild.sh'
   workflow_dispatch:
+  schedule:
+    - cron: '30 21 * * *'   # nightly full build (03:00 IST)
 concurrency:
-  # One build at a time; a newer push waits for the running build instead of cancelling it.
-  group: image-${{ github.ref }}
+  # Runs never cancel each other; each commit gets its own build.
+  group: image-${{ github.sha }}
   cancel-in-progress: false
+env:
+  DEBOS_IMAGE: godebos/debos:latest
 jobs:
-  image:
+  build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          ls -l /dev/kvm
       - uses: actions/setup-go@v5
         with:
           go-version: stable
@@ -44,41 +45,82 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p debs
+          mkdir -p debs out
           gh release download -R roshanasingh4/khoj-browser --pattern 'khoj-linux-x64.deb' -O debs/khoj.deb
-          dpkg-deb -I debs/khoj.deb | head -20
-          dpkg-deb -c debs/khoj.deb | grep -E 'usr/bin|opt/khoj/[^/]*$' | head -40
+          dpkg-deb -f debs/khoj.deb Package Version
+          echo "ROOTFS_KEY=rootfs-v1-$(cat recipes/rootfs.yaml debs/khoj.deb | sha256sum | cut -c1-24)" >> "$GITHUB_ENV"
+      - name: Restore the cached rootfs
+        id: rootfs
+        uses: actions/cache/restore@v4
+        with:
+          path: out/rootfs.tar.gz
+          key: ${{ env.ROOTFS_KEY }}
       - name: Host tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends ostree qemu-system-x86 ovmf imagemagick socat
-      - name: Build image with debos
-        run: |
-          mkdir -p out
-          ostree init --repo=out/repo --mode=archive
-          # The artifact dir is the repo root, so the recipe can reach debs/, overlay/ and the component folders.
-          docker run --rm --device /dev/kvm --user $(id -u) --workdir /work \
-            --mount type=bind,source=$PWD,destination=/work --security-opt label=disable \
-            godebos/debos --memory=6G --cpus=4 --scratchsize=16G --artifactdir=/work recipes/khoj-os.yaml
-          rm -rf out/repo
-          ls -lh out
-      - name: Boot test (UEFI)
-        run: ./scripts/boot-test.sh out/khoj-os.img uefi
-      - name: Boot test (BIOS)
-        if: success() || failure()
-        run: ./scripts/boot-test.sh out/khoj-os.img bios
-      - name: Compress image
-        if: success()
-        run: zstd -T0 -10 out/khoj-os.img -o out/khoj-os.img.zst
-      - uses: actions/upload-artifact@v4
-        if: always()
+          sudo apt-get install -y -qq --no-install-recommends ostree
+          docker pull -q "$DEBOS_IMAGE"
+      - name: Build the rootfs (debootstrap + packages)
+        if: steps.rootfs.outputs.cache-hit != 'true'
+        run: ./scripts/debos.sh recipes/rootfs.yaml && ls -lh out
+      - name: Save the rootfs cache
+        if: steps.rootfs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
         with:
-          name: boot-test
-          path: |
-            test-out/
+          path: out/rootfs.tar.gz
+          key: ${{ env.ROOTFS_KEY }}
+      - name: Build the image (Khoj files, OSTree commit, disk, bootloader)
+        run: |
+          rm -rf out/repo && ostree init --repo=out/repo --mode=archive
+          ./scripts/debos.sh recipes/khoj-os.yaml
+          rm -rf out/repo
+          ls -lhs out
+      - name: Pack the image for the boot tests
+        run: zstd -T0 -1 --sparse out/khoj-os.img -o khoj-os.img.zst
       - uses: actions/upload-artifact@v4
-        if: success()
+        with:
+          name: image-for-test
+          path: khoj-os.img.zst
+          compression-level: 0
+          retention-days: 2
+      - name: Compress the release image
+        if: github.event_name != 'push'
+        run: zstd -T0 -12 out/khoj-os.img -o out/khoj-os.img.zst
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'push'
         with:
           name: khoj-os-image
           path: out/khoj-os.img.zst
+          compression-level: 0
           retention-days: 7
+
+  boot-test:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [uefi, bios]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 ovmf imagemagick socat
+      - uses: actions/download-artifact@v4
+        with:
+          name: image-for-test
+      - name: Boot test (${{ matrix.mode }})
+        run: |
+          zstd -d --sparse khoj-os.img.zst -o khoj-os.img && rm khoj-os.img.zst
+          ./scripts/boot-test.sh khoj-os.img ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-test-${{ matrix.mode }}
+          path: test-out/
