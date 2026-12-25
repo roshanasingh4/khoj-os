@@ -121,19 +121,27 @@ The letter sets are content, not catalog strings: one block per language in `LET
 someone who teaches first letters to adults or children in that state) should check, for their language:
 the list of letters (a primer's order, nothing missing that a primer teaches, nothing it skips), that each example
 word is everyday, easy to picture, spelt as a primer spells it and fit for adults, and the English-letter spelling.
+**No example may be a caste, religion or community name, a god or a person, or a word that could hurt someone**
+(round 7, L1: क्षत्रिय became कक्षा). Everyday objects, animals, food and school words are best; several classic
+primer words were replaced for this (ऋषि by ऋतु, त्रिशूल by त्रिभुज, गणपती by गाजर, ঐরাবত by ঐক্য, ஔவையார் by ஔடதம்).
 Letters that never start a word use a word that has them (ण in बाण, ঙ in ব্যাঙ, ழ in பழம்); say if a primer uses a
 better one. The words are read aloud with khoj-tts (Piper for hi, mr, gu, en; eSpeak NG for bn, ta, te, kn), so also
 listen: a word eSpeak NG says badly may be worth swapping for one it says well.
 
-- [ ] **P3** `hi`: vowels, consonants (क्ष, त्र, ज्ञ included) and १ to १० (moved from the old page unchanged).
-- [ ] **P2** `mr`: ई ईडलिंबू, ळ बाळ, ज्ञ ज्ञान (`dnyan`), ष षटकोन, भ भोवरा; Marathi number words (दोन, पाच, सहा, नऊ, दहा).
-- [ ] **P2** `gu`: ખ ખડિયો, ઠ ઠળિયો, ભ ભમરડો, ળ વાળ, જ્ઞ જ્ઞાન (`gnaan`), ઓ ઓશીકું; ૧ to ૧૦.
-- [ ] **P2** `bn`: ঊ ঊষা, ঐ ঐরাবত, ষ ষাঁড়, য যব; ঞ, ৎ, ং, ঃ and ঁ are left out (say if a primer's first page
+- [x] **P1** all: no caste, religion or community names (L1, done: क्ष/ક્ષ कक्षा, ठ ठेला for ठठेरा, औ औज़ार for औरत,
+      ऋ/ঋ/ఋ/ಋ ऋतु etc. for ऋषि, शंख and சங்கு replaced). Reviewers: say if any word left still reads that way.
+- [ ] **P3** `hi`: vowels, consonants (क्ष कक्षा, त्र त्रिभुज, ज्ञ ज्ञान) and १ to १०.
+- [ ] **P2** `mr`: ई ईडलिंबू, ऋ ऋतू, ग गाजर, ळ बाळ, क्ष कक्षा, ज्ञ ज्ञान (`dnyan`), ष षटकोन, भ भोवरा; Marathi number words
+      (दोन, पाच, सहा, नऊ, दहा).
+- [ ] **P2** `gu`: ઐ ઐક્ય (not easy to picture; a better ઐ word?), ખ ખડિયો, ગ ગાજર, ઠ ઠળિયો, ભ ભમરડો, ળ વાળ,
+      ક્ષ કક્ષા, જ્ઞ જ્ઞાન (`gnaan`), ઓ ઓશીકું; ૧ to ૧૦.
+- [ ] **P2** `bn`: ঊ ঊষা, ঐ ঐক্য (a better ঐ word?), ষ ষাঁড়, য যব; ঞ, ৎ, ং, ঃ and ঁ are left out (say if a primer's first page
       has them); ড় and য় are included. Romanised spelling follows Bengali sounds (`ojogor`, `shap`).
-- [ ] **P2** `ta`: consonants are shown with their inherent `a` (க, not க்), with ங ஞ ட ண ழ ள ற ன in words that
+- [ ] **P2** `ta`: ஔ ஔடதம் (rare; a better ஔ word?); consonants are shown with their inherent `a` (க, not க்), with
+      ங (தங்கம்) ஞ ட ண ழ ள ற ன in words that
       have them; ஃ is left out. Numbers are 1 to 10 in international digits, as schools teach (not ௧ to ௰): confirm.
-- [ ] **P2** `te`: ఝ ఝరి, ఢ ఢంకా, ఠ కంఠం, ళ కళ్ళు; ఱ, ఞ and ఙ are left out; ౧ to ౧౦ (or 1 to 10?).
-- [ ] **P2** `kn`: ಓ ಓಲೆ, ಢ ಢಕ್ಕೆ, ಝ ಝರಿ, ಭ ಭರಣಿ, ಟ ಟಗರು; ಙ and ಞ are left out; ೧ to ೧೦ (or 1 to 10?).
+- [ ] **P2** `te`: ఋ ఋతువు, ఝ ఝరి, ఢ ఢంకా, ఠ కంఠం, శ శనగలు, ళ కళ్ళు; ఱ, ఞ and ఙ are left out; ౧ to ౧౦ (or 1 to 10?).
+- [ ] **P2** `kn`: ಋ ಋತು, ಓ ಓಲೆ, ಢ ಢಕ್ಕೆ, ಝ ಝರಿ, ಭ ಭರಣಿ, ಟ ಟಗರು, ಶ ಶಾಲೆ, ಷ ಷಟ್ಕೋಣ (L2, done); ಙ and ಞ are left out; ೧ to ೧೦ (or 1 to 10?).
 - [ ] **P3** profiles catalogs `lt.lang`, `lt.set`, `lt.vowels`, `lt.consonants`, `lt.letters`, `pc.letters.body8`
       in `mr` and `gu` (new keys; bn, ta, te and kn have no profiles catalog yet and show English).
 - [ ] **P2** critic L1: the क्ष/ક્ષ example "क्षत्रिय" is a caste name; suggest कक्षा (hi, mr) / કક્ષા (gu), see round 7.
