@@ -273,11 +273,11 @@ wins 1024x600 app-osk-1024x600
 wins 1366x768 app-osk-1366x768
 n=$(tail -n +"$((mark + 1))" "$OUT/session.log" | grep -c 'window: "Khoj test: app" maximized' || true)
 [ "$n" = 2 ] || { echo "small screens: the app window opened maximized $n of 2 times"; fails=$((fails + 1)); }
-if tail -n +"$((mark + 1))" "$OUT/session.log" | grep -q 'window: "Khoj test: dialog" maximized'; then
+if grep -q 'window: "Khoj test: dialog" maximized' < <(tail -n +"$((mark + 1))" "$OUT/session.log"); then
   echo "small screens: a dialog was maximized"; fails=$((fails + 1)); fi
 mark=$(wc -l < "$OUT/session.log")
 wins 1600x900 app-1600x900
-if tail -n +"$((mark + 1))" "$OUT/session.log" | grep -q 'window: "Khoj test: app" maximized'; then
+if grep -q 'window: "Khoj test: app" maximized' < <(tail -n +"$((mark + 1))" "$OUT/session.log"); then
   echo "small screens: the app window was maximized on a 1600x900 screen"; fails=$((fails + 1)); fi
 grep "labwc: app windows" "$OUT/session.log" | tail -3
 wlr-randr --output "$out" --custom-mode 1366x768 || echo "wlr-randr failed"
