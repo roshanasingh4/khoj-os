@@ -1,0 +1,8 @@
+body { font: 16px/1.5 sans-serif; margin: 0; background: #fafafa; color: #333; }
+.hero { background: linear-gradient(120deg, #ffb199, #ff0844); color: #fff; padding: 2rem; }
+.muted { color: #ffe; }
+main { padding: 2rem; max-width: 40rem; }
+a { color: #6a5acd; }
+.pale { color: #bbb; }
+.fancy { background: #ff0844; color: #fff; border: 0; padding: .6rem 1.2rem; border-radius: 2rem; }
+input { border: 1px solid #eee; padding: .4rem; }

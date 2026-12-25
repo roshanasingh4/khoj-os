@@ -39,6 +39,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `profiles/`, `.github/workflows/profiles.yml` | Family profiles: one Linux user per family member, the profile picker, the Parent corner and fair turns (`khoj-profiles`, Go) |
 | `desktop/`, `.github/workflows/desktop.yml` | The desktop session (Abhrak): labwc with the Khoj window theme, `khoj-shell` (taskbar, Start, quick settings, notifications, lock screen), apps as windows |
 | `lab/`, `.github/workflows/lab.yml` | School-lab resilience: lab mode, power cuts and UPS, GRUB recovery entries, mass imaging (`lab/README.md`) |
+| `apps/reader-mode/`, `.github/workflows/reader-mode.yml` | The reading layer: read-aloud with word and syllable highlighting, line focus, spacing, reader view, Hindi-English word help, OS-wide high contrast and large text (JS module, eSpeak NG voice, contrast extension) |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
@@ -88,6 +89,7 @@ own address (`10.42.0.1:80`) while the hub is on. See "Classroom hub mode" below
 | `/guardian/` | Local guardian PIN screen, and link or unlink with a dashboard |
 | `/blocked` | The "Computer time is over" screen |
 | `/safety/warn/`, `/safety/blocked/`, `/safety/check/`, `/safety/help/`, `/safety/calm/` | Safety screens, installed into the www folder by `safety/` (see "Child online safety") |
+| `/reader-mode/*` | The reading layer, installed into the www folder by `apps/reader-mode/` (see "Reading layer") |
 | `/api/policyd/*` | Proxy to `http://127.0.0.1:8731/*` |
 | `/api/system/*` | System state and actions for the system bar (below) |
 | `/api/books/*` | Getting NCERT books onto the device, and storing the search index built on it (below) |
@@ -1102,6 +1104,48 @@ keep My Documents under `/var/home/student/My work/` instead, which survives res
 
 **My work on the hub** (provisional, for the hub of M6): `PUT <HUB_URL>/api/hub/v1/my-work/<machine-id>/<path>` with the
 file as the body; the hub keeps one folder per computer.
+
+## Reading layer (`apps/reader-mode/`)
+
+A JS module any page served by `khoj-web` can use, installed at `/usr/share/khoj-os/www/reader-mode/` and served at
+`/reader-mode/`. How to include it: `apps/reader-mode/README.md`. It is not in `web/www/shared/` so the two folders
+keep one owner each; `web/` may move it there later.
+
+- **Module.** `/reader-mode/reader-mode.css` and `import { ReaderMode, openReaderView } from '/reader-mode/reader-mode.js'`.
+  `ReaderMode.attach(root, opts)` adds read-aloud, line focus, spacing, text size and word help to text on a page;
+  `openReaderView({ pdfPage | textContent | textLayer | paragraphs, title, lang })` opens a reader view of a pdf.js
+  page (for the Books reader, `web/www/books/books.js`: a "Reader view" button calling it with
+  `await reader.doc.getPage(reader.page)`). Settings: `localStorage['khoj.reader']`.
+- **Voices.** khoj-tts first (`/api/tts/v1/*`, else `http://127.0.0.1:8738/v1/*`), then eSpeak NG in WebAssembly in the
+  page, then the browser's speech synthesis. **Request to web:** proxy `/api/tts/*` to `http://127.0.0.1:8738/*`, as
+  the khoj-tts section allows; khoj-web's CSP (`connect-src 'self'`) blocks the direct address.
+  **Request to lang (optional, backwards compatible):** timing marks. If `GET /v1/status` lists
+  `"marks": ["word"]` or `["word", "syllable"]`, the layer sends `"marks": "word"|"syllable"` with `/v1/speak`, and the
+  answer is `200 application/json` `{ "audio": base64, "mime": "audio/wav", "duration_ms", "marks": [ { "type":
+  "word"|"syllable", "start", "end", "ms" } ] }` (`start`/`end` are UTF-16 offsets into `text`, `ms` from the start of
+  the audio). Piper's phoneme durations give these. Without it, word times are estimated from pauses in the audio.
+- **High contrast and large text** (one setting for the whole OS): `{ "contrast": bool, "large": bool }`.
+  - Khoj pages: `<html data-k-contrast>` and `<html data-k-text="large">` switch the `--k-*` tokens; the overrides are
+    in `/reader-mode/theme/tokens.css`, set from `localStorage['khoj.a11y']` by `/reader-mode/theme.js`. They win over
+    `data-theme` light and dark. **Request to web:** load `theme.js` (or `tokens.css` and the attributes) on every
+    screen, next to `khoj-os.css`; and keep new components on the tokens, so they follow.
+  - Every other page: the extension "Khoj OS contrast and text size" (MV3), packed and signed at prebuild into
+    `/usr/share/khoj-os/reader-mode/extension/` (`khoj-a11y.crx`, `khoj-a11y-updates.xml`) and force-installed from those
+    files. Its `ExtensionSettings` entry is `/usr/share/khoj-os/reader-mode/extension/chromium-extension.json`
+    (`{ "<id>": { "installation_mode": "force_installed", "update_url": "file://..." } }`); the id is in
+    `/reader-mode/ext/id.json`. **Request to safety:** merge that entry, when present in `$ROOTDIR`, into
+    `chromium-policy.json` at install time, since only safety's file may set `ExtensionSettings`. It needs no extension
+    pages, and talks only to `http://127.0.0.1:8730`.
+  - `GET /api/system/a11y` returns the setting and `PUT /api/system/a11y` with the same JSON sets it. **Request to
+    web:** keep it in `/var/lib/khoj-web/a11y.json` (shared by everyone on the computer, like a screen setting). The
+    pages and the extension follow it; until it exists they use their own copies.
+  - Quick settings: two toggles, "High contrast" / "हाई कंट्रास्ट" and "Large text" / "बड़े अक्षर".
+    `/reader-mode/quick-settings.js` gives them for the system bar in `khoj-os.js` (`tiles()`, `mountTiles(el)`).
+    **Request to desktop:** add the same two toggles to `khoj-shell`'s quick settings, setting `/api/system/a11y`; the
+    GTK side may follow `contrast` with its own high contrast theme and `large` with a 1.25 text scale.
+- **Screen readers.** Highlights use the CSS Custom Highlight API (no changes to the page's markup); the tools are
+  native buttons and dialogs with English and Hindi names; progress goes to a polite `role=status` region. Orca reads
+  the page as usual while read-aloud runs; the khoj-piper speech-dispatcher module is `lang/`'s.
 
 ## Privacy rules (all components)
 

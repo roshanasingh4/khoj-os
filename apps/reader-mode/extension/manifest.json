@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Khoj OS contrast and text size",
+  "description": "Applies the Khoj OS high contrast and large text settings to every page.",
+  "version": "1.0.0",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ],
+  "externally_connectable": {
+    "matches": [
+      "http://127.0.0.1/*",
+      "http://localhost/*"
+    ]
+  },
+  "host_permissions": [
+    "http://127.0.0.1:8730/*"
+  ]
+}

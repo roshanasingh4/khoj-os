@@ -1,0 +1,12 @@
+{
+  "name": "khoj-reader-mode-tests",
+  "private": true,
+  "type": "module",
+  "description": "Browser tests for the Khoj OS reading layer. Run in GitHub Actions only (.github/workflows/reader-mode.yml).",
+  "scripts": { "test": "playwright test" },
+  "devDependencies": {
+    "@playwright/test": "1.49.1",
+    "axe-core": "4.10.2",
+    "pdfjs-dist": "4.10.38"
+  }
+}

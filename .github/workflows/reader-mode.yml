@@ -1,0 +1,127 @@
+name: Reader mode (read-aloud, line focus, glossary, high contrast)
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/reader-mode/**"
+      - "web/www/shared/**"
+      - ".github/workflows/reader-mode.yml"
+  workflow_dispatch:
+concurrency:
+  # Keyed on the commit, so pushes to main never cancel each other's runs.
+  group: reader-mode-${{ github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  prebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - uses: actions/cache@v4
+        with:
+          path: apps/reader-mode/.work
+          # The build keys its own parts by version (eSpeak NG, emsdk); the newest cache is always restored.
+          key: reader-mode-work-${{ github.run_id }}
+          restore-keys: reader-mode-work-
+      - name: Prebuild (eSpeak NG WebAssembly, glossary, contrast extension)
+        env:
+          KHOJ_STRICT: "1"
+        run: bash apps/reader-mode/ci-prebuild.sh
+      - name: Install into a scratch root, as the image build does
+        run: |
+          root="$RUNNER_TEMP/root"
+          ROOTDIR="$root" KHOJ_STRICT=1 sh apps/reader-mode/install-into-rootfs.sh
+          find "$root" -maxdepth 5 | sort | head -60
+          test -f "$root/usr/share/khoj-os/www/reader-mode/reader-mode.js"
+          test -f "$root/usr/share/khoj-os/www/reader-mode/espeak/espeak.wasm"
+          test -f "$root/usr/share/khoj-os/www/reader-mode/glossary/LICENSE.txt"
+          test -f "$root/usr/share/khoj-os/reader-mode/extension/khoj-a11y.crx"
+          cat "$root/usr/share/khoj-os/reader-mode/extension/chromium-extension.json"
+          cat "$root/usr/share/khoj-os/reader-mode/extension/khoj-a11y-updates.xml"
+      - name: Sizes
+        run: |
+          { echo "### Reader mode prebuild"; echo '```'
+            du -sh apps/reader-mode/www/espeak apps/reader-mode/www/glossary apps/reader-mode/dist/extension
+            ls -l apps/reader-mode/www/espeak apps/reader-mode/dist/extension
+            cat apps/reader-mode/www/glossary/meta.json
+            echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Pack outputs (never the extension signing key)
+        run: |
+          tar -cf reader-prebuild.tar apps/reader-mode/www/espeak apps/reader-mode/www/glossary apps/reader-mode/www/ext \
+            apps/reader-mode/dist apps/reader-mode/.work/ext-stage
+          if tar -tf reader-prebuild.tar | grep -q 'ext-key'; then echo "signing key in the archive"; exit 1; fi
+          ls -lh reader-prebuild.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reader-prebuild
+          path: reader-prebuild.tar
+          retention-days: 3
+
+  test:
+    needs: prebuild
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: apps/reader-mode/tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: reader-prebuild
+          path: ${{ runner.temp }}
+      - name: Unpack the prebuild
+        working-directory: .
+        run: tar -xf "$RUNNER_TEMP/reader-prebuild.tar"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Fonts (Noto, as on the OS) and a virtual display for the extension tests
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-ui-core xvfb >/dev/null
+      - name: Install Playwright, axe-core and pdf.js
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Tests (mocked TTS with timing marks, eSpeak NG, reader view, glossary fixture, axe, extension, screenshots)
+        run: xvfb-run -a npx playwright test
+      - name: Glossary tests on the real Wiktionary data
+        env:
+          GLOSSARY: real
+        run: xvfb-run -a npx playwright test glossary.spec.js
+      - name: Force-install by Chromium policy (informational)
+        continue-on-error: true
+        env:
+          KHOJ_POLICY_TEST: "1"
+        run: |
+          # As on the device: the files where the image puts them, and the entry inside an ExtensionSettings policy.
+          for f in khoj-a11y.crx khoj-a11y-updates.xml; do
+            sudo install -D -m 0644 "../dist/extension/$f" "/usr/share/khoj-os/reader-mode/extension/$f"
+          done
+          jq '{ ExtensionSettings: . }' ../dist/extension/chromium-extension.json > "$RUNNER_TEMP/policy.json"
+          cat "$RUNNER_TEMP/policy.json"
+          for d in /etc/chromium /etc/opt/chrome /etc/opt/chrome_for_testing; do
+            sudo install -D -m 0644 "$RUNNER_TEMP/policy.json" "$d/policies/managed/khoj-reader-mode.json"
+          done
+          xvfb-run -a npx playwright test policy.spec.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reader-mode-screens
+          path: apps/reader-mode/tests/shots/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reader-mode-report
+          path: |
+            apps/reader-mode/tests/report/
+            apps/reader-mode/tests/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

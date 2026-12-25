@@ -1,0 +1,67 @@
+/* Khoj OS high contrast and large text: token overrides for the design system (/shared/khoj-os.css, Abhrak tokens).
+   Switched by attributes on <html>, set by /reader-mode/theme.js on Khoj's pages and by the contrast extension:
+     <html data-k-contrast>        white, yellow and cyan on black, solid surfaces; every text pair is at least 7:1
+     <html data-k-text="large">    text size tokens 125% and larger controls; spacing tokens keep their size
+   They win over the light and dark themes (html:root is more specific than :root[data-theme]). Chromium ignores the
+   system's high contrast setting, so the OS carries its own (apps/reader-mode/README.md). */
+
+html:root[data-k-contrast] {
+  color-scheme: dark;
+  --k-bg: #000000;
+  --k-surface: #000000;
+  --k-surface-2: #1C1C1C;       /* hover and sunken areas: white text 17:1 */
+  --k-surface-3: #2E2E2E;
+  --k-ink: #FFFFFF;             /* 21:1 */
+  --k-ink-2: #E6E6E6;           /* 16.6:1 */
+  --k-ink-3: #CCCCCC;
+  --k-line: #FFFFFF;            /* every edge is visible */
+  --k-line-strong: #FFFFFF;
+  --k-primary: #FFE14D;         /* 16.3:1 on black; text on it is black */
+  --k-on-primary: #000000;
+  --k-primary-soft: #3D3600;    /* selected rows: white text 12:1 */
+  --k-accent: #4DE8FF;
+  --k-on-accent: #000000;
+  --k-focus: #4DE8FF;           /* focus ring, distinct from the yellow buttons */
+  --k-needle: #4DE8FF;
+  --k-needle-ink: #4DE8FF;
+  --k-danger: #FF9C94;          /* 10.3:1 */
+  --k-on-danger: #000000;
+  --k-ok: #7DF0A0;
+  --k-mark: #5C4B00;            /* search hits: white text on it 9.6:1 */
+  --k-scrim: rgb(0 0 0 / .85);
+  --k-bar-bg: #000000; --k-bar-solid: #000000; --k-bar-ink: #FFFFFF;
+  --k-bar-hover: #333333; --k-bar-press: #4D4D4D;
+  --k-lock-bg: #000000; --k-lock-ink: #FFFFFF;
+  --k-mica: #000000; --k-sheet: #000000; --k-sheet-solid: #000000;
+  --k-blur: none; --k-noise: none;
+  --k-hairline: #FFFFFF; --k-edge: transparent;
+  --k-shadow-1: none; --k-shadow-2: none; --k-shadow-3: none; --k-shadow-4: none; --k-shadow: none;
+}
+html:root[data-k-contrast] body { background: #000000; color: #FFFFFF; }
+html:root[data-k-contrast] a { color: #FFE14D; }
+html:root[data-k-contrast] ::selection { background: #FFE14D; color: #000000; }
+html:root[data-k-contrast] :focus-visible { outline: 3px solid #4DE8FF; outline-offset: 2px; }
+html:root[data-k-contrast] :is(.k-bar, .k-pop, .k-dialog, .k-toast, .k-card, .k-context, .k-btn, .k-input, .k-chip) {
+  border-color: #FFFFFF; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+html:root[data-k-contrast] .k-bar { border-bottom: 2px solid #FFFFFF; }
+html:root[data-k-contrast] :is(.k-pop, .k-dialog, .k-toast, .k-card, .k-context) { border-width: 2px; border-style: solid; }
+
+html:root[data-k-text="large"] {
+  --k-t-xs: .9375rem;      /* 15 */
+  --k-t-s: 1.015625rem;    /* 16.25 */
+  --k-t-m: 1.09375rem;     /* 17.5, body */
+  --k-t-body-l: 1.171875rem;
+  --k-t-l: 1.5625rem;      /* 25 */
+  --k-t-xl: 2.1875rem;     /* 35 */
+  --k-t-2xl: 2.5rem;       /* 40 */
+  --k-t-3xl: 3.125rem;     /* 50 */
+  --k-target: 2.75rem;     /* 44 px controls */
+  --k-bar-h: 3.5rem;
+}
+html:root[data-k-text="large"]:lang(hi) {
+  --k-t-xs: 1.015625rem;
+  --k-t-s: 1.09375rem;
+  --k-t-m: 1.171875rem;
+  --k-t-body-l: 1.25rem;
+}

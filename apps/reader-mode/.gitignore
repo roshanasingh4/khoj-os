@@ -1,0 +1,14 @@
+.work/
+dist/
+bin/
+www/espeak/espeak.mjs
+www/espeak/espeak.wasm
+www/espeak/espeak.data
+www/espeak/LICENSE.espeak-ng.txt
+www/espeak/SOURCE.txt
+www/glossary/
+www/ext/
+tests/node_modules/
+tests/test-results/
+tests/report/
+tests/shots/

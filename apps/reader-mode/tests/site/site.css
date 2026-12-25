@@ -1,0 +1,16 @@
+/* Test pages only. */
+.story { max-width: 46rem; padding-bottom: 8rem; }
+.story-by { color: var(--k-ink-2); margin: var(--k-s2) 0 var(--k-s5); }
+.story-text { font-size: var(--k-t-l); line-height: 1.6; }
+.story-text p { margin: 0 0 1em; max-width: 64ch; }
+.story-text:lang(hi) { line-height: 1.85; }
+.story-credit { margin-top: var(--k-s6); padding-top: var(--k-s3); border-top: 1px solid var(--k-line); font-size: var(--k-t-s); color: var(--k-ink-2); }
+.story-credit a { color: var(--k-primary); }
+.book { display: grid; gap: var(--k-s3); justify-items: center; padding: var(--k-s4); background: var(--k-surface-2); min-height: calc(100vh - var(--k-bar-h)); }
+.book-bar { display: flex; gap: var(--k-s2); align-items: center; }
+.book canvas { background: #fff; box-shadow: var(--k-shadow); }
+.qs { max-width: 26rem; margin: var(--k-s6) auto; display: grid; gap: var(--k-s4); }
+.qs-demo { display: grid; gap: var(--k-s3); }
+.print { font-family: "Noto Sans", "Noto Sans Devanagari", sans-serif; font-size: 13pt; line-height: 1.5; margin: 0; padding: 0; background: #fff; color: #000; }
+.print h1 { font-size: 20pt; margin: 0 0 12pt; }
+.print p { margin: 0 0 10pt; text-indent: 1.5em; }
