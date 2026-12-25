@@ -2,7 +2,7 @@
 import { api, getState, hostOf } from "/setup/common/api.js";
 import { t, setLang, getLang, initialLang, applyI18n, onLangChange, DAY_KEYS, openLanguagePicker, dateLabel, durationLabel } from "/setup/common/i18n.js";
 import { installOsShell, transition } from "/setup/common/os-shell.js";
-import { showError, clearError, isLocked, renderRules, wirePinToggle, digitsOnly, appName, mountForgot } from "/setup/common/ui.js";
+import { showError, clearError, isLocked, renderRules, wirePinToggle, digitsOnly, appName, mountForgot, groupCode } from "/setup/common/ui.js";
 import { mountLink } from "/setup/common/link.js";
 
 installOsShell();
@@ -145,7 +145,35 @@ function renderPanel(rebuildForm) {
   else if (rebuildForm && !dirty) buildForm(st.policy || {}); // never throw away the parent's unsaved edits
   else relabelForm();
   renderConsent();
+  // "pin_reset" in the state means policyd has the forgotten-PIN endpoints; the paper code is for unlinked homes.
+  const school = ["school_lab", "school_issued"].includes(st.ownership) || (!st.ownership && st.mode === "school");
+  $("#recovery").hidden = linked || school || !("pin_reset" in st) || recoveryGone;
 }
+
+// ---------- recovery code (unlinked family computer) ----------
+let recoveryGone = false; // policyd answered 404: no such endpoint
+const recDialog = $("#recovery-dialog");
+$("#recovery-make").addEventListener("click", async () => {
+  const btn = $("#recovery-make");
+  clearError($("#panel-err"));
+  btn.disabled = true;
+  btn.textContent = t("g.recovery.making");
+  const r = await api("POST", "/v1/pin/recovery-code", { guardian_pin: pin });
+  btn.disabled = false;
+  btn.textContent = t("g.recovery.make");
+  if (r.status === 404) { recoveryGone = true; $("#recovery").hidden = true; return; }
+  if (!r.ok || !r.data || !r.data.recovery_code) { handleWriteError(r, $("#panel-err")); return; }
+  $("#recovery-code").textContent = groupCode(r.data.recovery_code);
+  $("#recovery-ok").checked = false;
+  $("#recovery-err").textContent = "";
+  recDialog.showModal();
+});
+// The code is shown once: the dialog closes only once the parent ticks that it is written down.
+$("#recovery-form").addEventListener("submit", (e) => {
+  if (!$("#recovery-ok").checked) { e.preventDefault(); $("#recovery-err").textContent = t("recovery.err"); $("#recovery-ok").focus(); }
+});
+recDialog.addEventListener("cancel", (e) => { if (!$("#recovery-ok").checked) e.preventDefault(); });
+recDialog.addEventListener("close", () => { $("#recovery-code").textContent = ""; $("#recovery-make").focus(); });
 
 // ---------- your child's data (compliance/CONSENT.md) ----------
 function renderConsent() {

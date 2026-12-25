@@ -2,7 +2,7 @@
 import { api, getState, hostOf } from "./common/api.js";
 import { t, setLang, getLang, initialLang, applyI18n, onLangChange, openLanguagePicker, LANGUAGES } from "./common/i18n.js";
 import { installOsShell, transition } from "./common/os-shell.js";
-import { showError, clearError, renderRules, wirePinToggle, digitsOnly } from "./common/ui.js";
+import { showError, clearError, renderRules, wirePinToggle, digitsOnly, weakPin, groupCode } from "./common/ui.js";
 import { mountLink } from "./common/link.js";
 import * as K from "/shared/khoj-os.js";
 
@@ -12,7 +12,7 @@ installOsShell();
 export const NOTICE_VERSION = "2026-12-v1";
 
 const STEPS = ["language", "welcome", "place", "name", "pin", "privacy", "link", "ready"];
-const NO_BACK = new Set(["language", "link", "ready", "done"]);
+const NO_BACK = new Set(["language", "recovery", "link", "ready", "done"]);
 
 const state = { step: "language", mode: null, name: "", pin: "", linkedHost: null, server: null, onboardedHere: false };
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -138,13 +138,7 @@ const pin1 = $("#pin1"), pin2 = $("#pin2");
 digitsOnly(pin1); digitsOnly(pin2);
 pinSync = wirePinToggle($("#pin-show"), [pin1, pin2]);
 
-export function weakPin(p) {
-  if (/^(\d)\1+$/.test(p)) return true;
-  if (/^(19|20)\d\d$/.test(p)) return true; // looks like a year
-
-  const up = "01234567890", down = "09876543210";
-  return up.includes(p) || down.includes(p);
-}
+export { weakPin };
 
 stepEl("pin").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -200,7 +194,20 @@ stepEl("privacy").addEventListener("submit", async (e) => {
     return;
   }
   state.onboardedHere = true;
+  // A family computer gets its paper recovery code in this reply, once (docs/contracts.md "Forgotten PIN").
+  const code = r.ok && r.data && typeof r.data.recovery_code === "string" ? r.data.recovery_code : "";
+  if (code) { $("#recovery-code").textContent = groupCode(code); go("recovery"); return; }
   next();
+});
+
+// 6b. The recovery code, shown once. The parent ticks that it is written down; then it is gone from the screen.
+const recoveryOk = $("#recovery-ok");
+recoveryOk.addEventListener("change", () => { if (recoveryOk.checked) $("#recovery-err").textContent = ""; });
+stepEl("recovery").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!recoveryOk.checked) { $("#recovery-err").textContent = t("recovery.err"); recoveryOk.focus(); return; }
+  $("#recovery-code").textContent = "";
+  go("link");
 });
 
 // 7. Link. It asks first, because most families have no dashboard: "No, continue" is the main button.

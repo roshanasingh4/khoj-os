@@ -101,6 +101,13 @@
         <button type="button" class="btn btn-danger" id="erase" data-testid="erase" data-i18n="g.data.erase"></button>
       </section>
 
+      <!-- Shown only on an unlinked family computer whose policyd has the recovery code (docs/contracts.md "Forgotten PIN"). -->
+      <section class="g-section" aria-labelledby="sec-recovery" id="recovery" hidden>
+        <h2 id="sec-recovery" data-i18n="g.recovery.title"></h2>
+        <p data-i18n="g.recovery.body"></p>
+        <button type="button" class="btn" id="recovery-make" data-testid="recovery-make" data-i18n="g.recovery.make"></button>
+      </section>
+
       <section class="g-section" aria-labelledby="sec-link">
         <h2 id="sec-link" data-i18n="g.link.section"></h2>
         <p id="link-status" data-testid="link-status"></p>
@@ -125,6 +132,19 @@
     <div class="row g-dialog-actions">
       <button type="submit" class="btn" value="keep" data-testid="idle-keep" data-i18n="g.idle.keep"></button>
       <button type="submit" class="btn btn-primary" value="save" autofocus data-testid="idle-save" data-i18n="g.idle.save"></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="recovery-dialog" aria-labelledby="rd-title" aria-describedby="rd-body">
+  <form method="dialog" id="recovery-form" novalidate>
+    <h2 id="rd-title" data-i18n="recovery.title"></h2>
+    <p id="rd-body" data-i18n="recovery.body"></p>
+    <p class="recovery-code" id="recovery-code" data-testid="recovery-code" lang="en" translate="no"></p>
+    <label class="check"><input type="checkbox" id="recovery-ok" data-testid="recovery-ok"><span data-i18n="recovery.wrote"></span></label>
+    <p class="field-error" id="recovery-err" aria-live="polite"></p>
+    <div class="row g-dialog-actions">
+      <button type="submit" class="btn btn-primary" value="ok" data-testid="recovery-done" data-i18n="g.recovery.done"></button>
     </div>
   </form>
 </dialog>

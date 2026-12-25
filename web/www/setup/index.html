@@ -146,6 +146,20 @@
       </div>
     </form>
 
+    <!-- 6b. Recovery code (unlinked family computers): shown once, right after the PIN is saved -->
+    <form class="step" data-step="recovery" hidden novalidate>
+      <h1 tabindex="-1" data-i18n="recovery.title"></h1>
+      <p class="lead" data-i18n="recovery.body"></p>
+      <p class="recovery-code" id="recovery-code" data-testid="recovery-code" lang="en" translate="no"></p>
+      <p class="muted" data-i18n="recovery.once"></p>
+      <label class="check"><input type="checkbox" id="recovery-ok" data-testid="recovery-ok" aria-describedby="recovery-err"><span data-i18n="recovery.wrote"></span></label>
+      <p class="field-error" id="recovery-err" aria-live="polite"></p>
+      <div class="actions">
+        <span></span>
+        <button type="submit" class="btn btn-primary" data-i18n="common.continue"></button>
+      </div>
+    </form>
+
     <!-- 7. Link: first ask whether there is a dashboard at all; most families have none -->
     <form class="step" data-step="link" hidden novalidate>
       <div id="link-ask" class="link-ask">

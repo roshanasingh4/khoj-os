@@ -34,6 +34,10 @@ function reset(over = {}) {
     // controls
     rateAfter: 3, retryAfter: 30, linkTtlSec: 600, validCode: "TEST2345", wrong: 0, lockedUntil: 0,
     link: null, log: [], consent: null,
+    // Forgotten PIN (docs/contracts.md "Forgotten PIN"): off by default, as policyd today (404, guidance only).
+    // forgot: true turns on the endpoints, /v1/state.pin_reset and the recovery code at onboarding.
+    forgot: false, ownership: null, pin_reset: null, resetAskedAt: 0,
+    adminCode: "ADMN2345KHJP", recoveryCode: "RCVR2345KHJM",
   };
   const { shutdownInSec, nextChangeInSec, omitShutdownAt, lockInSec, ...rest } = over;
   Object.assign(S, rest);
@@ -95,6 +99,8 @@ function stateBody() {
     device_id: S.device_id, device_name: S.device_name, policy: S.policy, now_allowed: S.now_allowed, next_change: S.next_change,
     consent: S.consent, blocked_reason: S.blocked_reason || null, locked: !!S.locked,
   };
+  if (S.ownership) b.ownership = S.ownership;
+  if (S.forgot) b.pin_reset = S.pin_reset;
   if (!S.omitShutdownAt) b.shutdown_at = S.shutdown_at;
   b.lock_at = null; b.lock_in_seconds = null;
   if (S.lockAt && Date.now() < S.lockAt) {
@@ -125,6 +131,8 @@ async function apiRoute(req, res, p) {
         return send(res, 400, { error: "bad_consent" });
       Object.assign(S, { onboarded: true, mode, language, device_name, pin: guardian_pin,
         consent: c ? { notice: c.notice, language: c.language, at: new Date().toISOString() } : null });
+      // A family computer gets its paper recovery code once, in this reply only.
+      if (S.forgot && mode === "home") return send(res, 200, { ...stateBody(), recovery_code: S.recoveryCode });
       return send(res, 200, stateBody());
     }
     case "POST /v1/pin/check":
@@ -184,15 +192,51 @@ async function apiRoute(req, res, p) {
       Object.assign(S, { now_allowed: true, shutdown_at: null, next_change: new Date(Date.now() + m * 60000).toISOString() });
       return send(res, 200, stateBody());
     }
-    default:
-      return send(res, 404, { error: "not_found" });
+    case "POST /v1/pin/reset-request": {
+      if (!S.forgot) break;
+      if (!S.linked) return send(res, 409, { error: "not_linked" });
+      const since = Date.now() - S.resetAskedAt;
+      if (since < 600000) {
+        const retry = Math.ceil((600000 - since) / 1000);
+        return send(res, 429, { error: "rate_limited", retry_after: retry }, { "Retry-After": String(retry) });
+      }
+      S.resetAskedAt = Date.now();
+      S.pin_reset = { requested_at: new Date().toISOString(), state: "waiting" };
+      return send(res, 202, { requested_at: S.pin_reset.requested_at });
+    }
+    case "POST /v1/pin/recover": {
+      if (!S.forgot) break;
+      const school = ["school_lab", "school_issued"].includes(S.ownership);
+      const given = school ? body.admin_code : body.recovery_code;
+      const want = school ? S.adminCode : S.recoveryCode;
+      if (!/^\d{4,6}$/.test(body.new_pin || "")) return send(res, 400, { error: "bad_request" });
+      // Wrong codes count like wrong PINs (same limit and lockout).
+      if (S.lockedUntil <= Date.now() && String(given || "").toUpperCase().replace(/[\s-]/g, "") === want) {
+        Object.assign(S, { pin: body.new_pin, wrong: 0, lockedUntil: 0 });
+        return send(res, 204);
+      }
+      if (!checkPin(res, "\u0000never")) return;
+      return send(res, 204);
+    }
+    case "POST /v1/pin/recovery-code":
+      if (!S.forgot) break;
+      if (!checkPin(res, body.guardian_pin)) return;
+      S.recoveryCode = "NEWC6789KHJM";
+      return send(res, 200, { recovery_code: S.recoveryCode });
   }
+  return send(res, 404, { error: "not_found" });
 }
 
 async function mockRoute(req, res, p) {
   if (p === "/__mock/reset" && req.method === "POST") { reset((await readBody(req)) || {}); return send(res, 200, { ok: true }); }
   if (p === "/__mock/approve" && req.method === "POST") {
     if (S.link) { S.link.state = "linked"; Object.assign(S, { linked: true, dashboard_url: S.link.url }); }
+    return send(res, 200, { ok: true });
+  }
+  // The parent sets a new PIN on the dashboard: policyd gets the signed set_pin command.
+  if (p === "/__mock/set-pin" && req.method === "POST") {
+    const b = (await readBody(req)) || {};
+    Object.assign(S, { pin: b.pin || S.pin, wrong: 0, lockedUntil: 0, pin_reset: S.pin_reset && { ...S.pin_reset, state: "done" } });
     return send(res, 200, { ok: true });
   }
   if (p === "/__mock/fail-link" && req.method === "POST") { if (S.link) S.link.state = "error"; return send(res, 200, { ok: true }); }

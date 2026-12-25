@@ -87,3 +87,8 @@ html[data-dir="back"]::view-transition-new(oobe-step) { animation-name: step-in-
 /* PIN step: a plain, calm reminder to keep the PIN on paper. */
 .pin-paper { display: flex; gap: 12px; align-items: center; max-width: 640px; margin: var(--ks-gap) 0 0; padding: 12px 16px;
   border: 1px solid var(--ks-line-strong); border-radius: var(--k-r-m); background: var(--ks-primary-soft); font-weight: 600; }
+
+/* The recovery code: large, monospaced, three groups of four, easy to copy onto paper. */
+.recovery-code { align-self: flex-start; margin: var(--ks-gap) 0; padding: var(--k-s3) var(--k-s5); border: 2px dashed var(--ks-line-strong);
+  border-radius: var(--k-r-l); background: var(--k-surface); font: var(--k-w-bold) clamp(1.75rem, 5vw, 2.75rem)/1.2 ui-monospace, "DejaVu Sans Mono", monospace;
+  letter-spacing: .12em; word-spacing: .4em; user-select: all; }

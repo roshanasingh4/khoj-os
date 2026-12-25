@@ -126,7 +126,7 @@ test("delete my child's data: cancel keeps everything", async ({ page, request }
 
 test("sections come in order: rules, exam mode, data, then the optional dashboard", async ({ page }) => {
   await unlock(page);
-  const heads = (await page.locator("#panel h2").allTextContents()).map((h) => h.trim());
+  const heads = (await page.locator("#panel .g-section:not([hidden]) h2").allTextContents()).map((h) => h.trim());
   expect(heads).toEqual(["Rules on this computer", "Exam mode", "Your child's data", "Manage from a phone or school (optional)"]);
 });
 
@@ -153,7 +153,7 @@ test("forgot the PIN: the child is told to ask a parent or teacher", async ({ pa
   const d = page.getByTestId("forgot-dialog");
   await expect(d.getByRole("heading", { level: 2, name: "Forgot the PIN?" })).toBeVisible();
   await expect(d).toContainText("Ask your parent or teacher.");
-  await expect(d).toContainText("not linked to a dashboard");
+  await expect(d).toContainText("Use the recovery code you wrote on paper");
   await shot(page, testInfo, "guardian-11-forgot");
   await d.getByRole("button", { name: "Close" }).click();
   await expect(page.getByTestId("forgot")).toBeFocused();
