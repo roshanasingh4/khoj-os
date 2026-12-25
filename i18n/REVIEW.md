@@ -37,6 +37,8 @@ agreement a reader will notice; **P3** word choice and tone.
 
 ## Marathi (mr)
 
+- [ ] **P1** compliance `PRIVACY-NOTICE.mr.md` and `CONSENT.md` (मराठी layers): updated to 81b1aa7 and round 15 (C1 to C4). Lawyer and native review of the legal terms: डेटा फिड्युशियरी, पडताळणीयोग्य संमती, नामनिर्देशन, भारतीय डेटा संरक्षण मंडळ, तक्रार निवारणाचा संपर्क.
+- [ ] **P3** setup `privacy.stays1` and the notices: PIN/password "बदललेल्या स्वरूपात, hash" for scrambled (C4).
 - [ ] **P1** tour `s.tell.ok` (W1): "तुम्हाला कधीच कोणी रागावणार नाही" for "never in trouble for telling".
 - [ ] **P1** safety `h.1098.when` (F1): "इजा करत आहे किंवा त्रास देत आहे" for "hurting".
 - [ ] **P1** setup `privacy.consent`: "आई, वडील किंवा कायदेशीर पालक" with मुलाची (agreement with a coordinated subject).
@@ -58,6 +60,8 @@ agreement a reader will notice; **P3** word choice and tone.
 
 ## Gujarati (gu)
 
+- [ ] **P1** compliance `PRIVACY-NOTICE.gu.md` and `CONSENT.md` (ગુજરાતી layers): updated to 81b1aa7 and round 15 (C1 to C4). Lawyer and native review of the legal terms: ડેટા ફિડ્યુશિયરી, ચકાસી શકાય તેવી સંમતિ, નામાંકન, ભારતીય ડેટા સંરક્ષણ બોર્ડ, ફરિયાદ નિવારણનો સંપર્ક.
+- [ ] **P3** setup `privacy.stays1` and the notices: PIN/password "બદલેલા રૂપમાં, hash" for scrambled (C4).
 - [ ] **P1** tour `s.tell.ok` (W1): "ક્યારેય કોઈ ઠપકો નહીં આપે" for "never in trouble for telling".
 - [ ] **P1** safety `h.1098.when` (F1): "નુકસાન પહોંચાડે છે કે હેરાન કરે છે" for "hurting".
 - [ ] **P1** setup `privacy.consent`: "હું આ બાળકની માતા, પિતા કે કાયદેસર વાલી છું".
