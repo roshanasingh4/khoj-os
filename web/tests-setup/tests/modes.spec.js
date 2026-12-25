@@ -185,7 +185,7 @@ test("school lab enrolled by QR pairing: the admin approves on a phone", async (
   await page.getByTestId("pair-qr-go").click();
   await expect(page.getByTestId("pair-qr").locator("svg")).toBeVisible();
   await expect(page.getByTestId("pair-match")).toHaveText("418203");
-  expect(await decodeQr(page, "[data-testid=pair-qr] svg")).toMatch(/^https:\/\/sunrise\.example\.in\/pair\?c=/);
+  expect(await decodeQr(page, "[data-testid=pair-qr] svg")).toMatch(/^https:\/\/sunrise\.example\/pair\?c=/);
   await shot(page, testInfo, "modes-en-23-lab-qr");
   await request.post("/__mock/approve-pair");
   await expectStep(page, "ready");
