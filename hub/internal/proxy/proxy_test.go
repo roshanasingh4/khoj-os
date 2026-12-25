@@ -37,6 +37,8 @@ func setup(t *testing.T) *fixture {
 	write("shared/README.md", "readme")
 	write("booksui/books.js", "booksjs")
 	write("booksui/secret.js", "no")
+	write("booksui/i18n/hi.json", `{"books.sub":"x"}`)
+	write("booksui/i18n/notes.json", "no")
 	write("data/index/manifest.json", "[]")
 	write("data/index/class6.json", `[{"id":"c6-1","title":"Curiosity","chapter":1,"chapter_title":"Food","page":3,"text":"Plants make food."},
 		{"id":"c6-2","title":"Curiosity","chapter":2,"chapter_title":"","page":null,"text":"Light travels."}]`)
@@ -104,6 +106,10 @@ func TestRoutes(t *testing.T) {
 		{"GET", "/shared/README.md", 404, ""},
 		{"GET", "/books/books.js", 200, "booksjs"},
 		{"GET", "/books/secret.js", 404, ""},
+		{"GET", "/books/i18n/hi.json", 200, "books.sub"},
+		{"GET", "/books/i18n/notes.json", 404, ""},
+		{"GET", "/books/i18n/../secret.js", 404, ""},
+		{"GET", "/classroom/hook.js", 200, "export {}"},
 		{"GET", "/books/data/index/class6.json", 200, "Plants"},
 		{"GET", "/books/data/pdf/fecu101.pdf", 200, "%PDF"},
 		{"GET", "/books/data/models/bge-small/config.json", 403, ""},
@@ -306,6 +312,22 @@ func TestClassroomProxy(t *testing.T) {
 	none.ServeHTTP(w, r)
 	if w.Code != http.StatusNotFound {
 		t.Errorf("without a classroom server: %d, want 404", w.Code)
+	}
+
+	// The classroom server is configured but not running: the hook every screen imports is an empty module.
+	down, err := New(Config{Hostname: "khoj.lan", Tutor: "http://127.0.0.1:1", Wiki: "http://127.0.0.1:2",
+		Coding: "http://127.0.0.1:3", Classroom: "http://127.0.0.1:4"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for target, want := range map[string]int{"/classroom/hook.js": 200, "/classroom/remote/": 503} {
+		r := httptest.NewRequest("GET", target, nil)
+		r.Host, r.RemoteAddr = "khoj.lan", "10.42.0.23:40000"
+		w := httptest.NewRecorder()
+		down.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Errorf("classroom server down, GET %s: %d, want %d", target, w.Code, want)
+		}
 	}
 }
 

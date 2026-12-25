@@ -114,7 +114,7 @@ if (mode === 'all') await run('teacher', async () => {
   await p.waitForSelector('dialog#big[open] .th-big-qr svg');
   await shot(p, 'teacher-big-code-en');
   await p.keyboard.press('Escape');
-  await p.waitForSelector('dialog#big:not([open])');
+  await p.waitForSelector('dialog#big', { state: 'hidden' });
   const ph = await teacherPage('hi');
   await shot(ph, 'teacher-on-hi');
   // A wrong PIN does not stop it: the dialog stays open and says how many tries are left.

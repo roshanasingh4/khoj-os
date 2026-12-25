@@ -72,6 +72,25 @@ var pages = map[string]string{
 // getbooks.js is imported by books.js; its downloads and imports call /api/books/*, which phones never reach.
 var booksUIFiles = map[string]bool{"books.js": true, "search.js": true, "books.css": true, "getbooks.js": true}
 
+// booksUIAllowed: those files, and the books UI's string catalogs (i18n/<code>.json), which books.js loads.
+func booksUIAllowed(rel string) bool {
+	if booksUIFiles[rel] {
+		return true
+	}
+	code, ok := strings.CutSuffix(strings.TrimPrefix(rel, "i18n/"), ".json")
+	return ok && strings.HasPrefix(rel, "i18n/") && len(code) == 2 && code[0] >= 'a' && code[0] <= 'z' && code[1] >= 'a' && code[1] <= 'z'
+}
+
+// emptyHook answers /classroom/hook.js when the classroom server isn't there: every shared screen imports it,
+// and khoj-web answers the same way on the computer.
+func emptyHook(w http.ResponseWriter) {
+	h := w.Header()
+	h.Set("Content-Type", "text/javascript; charset=utf-8")
+	h.Set("Cache-Control", "no-cache")
+	h.Set("Content-Security-Policy", csp)
+	_, _ = io.WriteString(w, "// the classroom server is not running\nexport {};\n")
+}
+
 // Book data phones may load. The search model and transformers.js stay on the computer: phones search by words,
 // which needs no 30 MB download per phone.
 func booksDataAllowed(rel string) bool {
@@ -167,6 +186,14 @@ func New(cfg Config) (*Server, error) {
 			pr.Out.Header.Set("X-Khoj-Hub-Client", clientOf(pr.In))
 		}
 		s.classroom.FlushInterval = -1 // server-sent events
+		down := s.classroom.ErrorHandler
+		s.classroom.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
+			if r.URL.Path == "/classroom/hook.js" && !errors.Is(err, context.Canceled) {
+				emptyHook(w)
+				return
+			}
+			down(w, r, err)
+		}
 	}
 	return s, nil
 }
@@ -319,7 +346,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			cache = "public, max-age=31536000, immutable"
 		}
 		s.file(w, r, s.cfg.BooksData, rel, cache)
-	case strings.HasPrefix(p, "/books/") && booksUIFiles[strings.TrimPrefix(p, "/books/")]:
+	case strings.HasPrefix(p, "/books/") && booksUIAllowed(strings.TrimPrefix(p, "/books/")):
 		s.file(w, r, s.cfg.BooksUI, strings.TrimPrefix(p, "/books/"), "no-cache")
 	case p == "/wiki" || p == "/coding" || p == "/ask" || p == "/books":
 		http.Redirect(w, r, p+"/", http.StatusMovedPermanently)
@@ -329,6 +356,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.coding.ServeHTTP(w, r)
 	case p == "/classroom" && s.classroom != nil:
 		http.Redirect(w, r, "/classroom/", http.StatusMovedPermanently)
+	case p == "/classroom/hook.js":
+		emptyHook(w)
 	case p == "/tutor/v1/status":
 		s.tutor.ServeHTTP(w, r)
 	case p == "/favicon.ico":

@@ -500,6 +500,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.file(w, r, s.cfg.WWW, "index.html")
 	case strings.HasPrefix(p, "/shared/"):
 		s.file(w, r, s.cfg.Shared, strings.TrimPrefix(p, "/shared/"))
+	case p == "/classroom/hook.js":
+		// The shared runtime imports the classroom hook on every screen; the teacher view has none (khoj-web
+		// answers the same way without the classroom component).
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		_, _ = io.WriteString(w, "// no classroom hook in the teacher view\nexport {};\n")
 	case len(p) > 1 && !strings.Contains(p[1:], "/"):
 		s.file(w, r, s.cfg.WWW, p[1:])
 	default:
@@ -554,7 +560,7 @@ func (s *Server) startStop(w http.ResponseWriter, r *http.Request, start bool) {
 func (s *Server) file(w http.ResponseWriter, r *http.Request, dir, rel string) {
 	ext := path.Ext(rel)
 	if rel == "" || strings.HasPrefix(rel, ".") || strings.Contains(rel, "..") ||
-		!map[string]bool{".html": true, ".css": true, ".js": true, ".svg": true, ".woff2": true}[ext] {
+		!map[string]bool{".html": true, ".css": true, ".js": true, ".svg": true, ".woff2": true, ".json": true}[ext] {
 		http.NotFound(w, r)
 		return
 	}
