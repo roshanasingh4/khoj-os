@@ -194,3 +194,25 @@ func TestSharedFiles(t *testing.T) {
 		t.Errorf("path outside shared = %d", w.Code)
 	}
 }
+
+// The teacher view loads its own catalogs: Marathi comes from i18n/mr.json, and nothing else is served as JSON.
+func TestTeacherCatalogs(t *testing.T) {
+	s, _, _ := setup(t)
+	dir := s.cfg.WWW
+	_ = os.MkdirAll(filepath.Join(dir, "i18n", "old"), 0o755)
+	_ = os.WriteFile(filepath.Join(dir, "i18n", "mr.json"), []byte(`{"th.title":"वर्गातील फोन"}`), 0o644)
+	_ = os.WriteFile(filepath.Join(dir, "i18n", "old", "mr.json"), []byte(`{}`), 0o644)
+	_ = os.WriteFile(filepath.Join(dir, "i18n", "notes.json"), []byte(`{}`), 0o644)
+	_ = os.WriteFile(filepath.Join(dir, "i18n", "mr.txt"), []byte(`x`), 0o644)
+	_ = os.WriteFile(filepath.Join(dir, "secret.json"), []byte(`{}`), 0o644)
+	w, _ := call(s, "GET", "/i18n/mr.json", "", nil)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "वर्गातील फोन") {
+		t.Fatalf("GET /i18n/mr.json = %d %q", w.Code, w.Body.String())
+	}
+	for _, p := range []string{"/i18n/old/mr.json", "/i18n/notes.json", "/i18n/mr.txt", "/i18n/../secret.json",
+		"/secret.json", "/shared/secret.json", "/shared/i18n/old/mr.json"} {
+		if w, _ := call(s, "GET", p, "", nil); w.Code != 404 {
+			t.Errorf("GET %s = %d, want 404", p, w.Code)
+		}
+	}
+}

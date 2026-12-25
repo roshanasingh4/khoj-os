@@ -127,6 +127,10 @@ if (mode === 'all') await run('teacher', async () => {
   await p.waitForSelector('dialog#big', { state: 'hidden' });
   const ph = await teacherPage('hi');
   await shot(ph, 'teacher-on-hi');
+  // Marathi comes from the teacher view's own catalog (hub/www/teacher/i18n/mr.json).
+  const pm = await teacherPage('mr');
+  await pm.waitForFunction(() => document.querySelector('h1[data-i18n="th.title"]')?.textContent === 'वर्गातील फोन');
+  await shot(pm, 'teacher-on-mr');
   // A wrong PIN does not stop it: the dialog stays open and says how many tries are left.
   await p.click('#action');
   await p.waitForSelector('dialog.k-dialog input');

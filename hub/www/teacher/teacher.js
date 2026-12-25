@@ -1,6 +1,6 @@
 // Teacher view of the classroom hub (http://127.0.0.1:8736/): how many phones are connected, how they join,
 // and starting or stopping the hub with the parent or teacher PIN. It never shows which phones they are.
-import { t, addStrings, onLang, api, setRouter, esc, icon } from '/shared/khoj-os.js';
+import { t, addStrings, addCatalog, onLang, api, setRouter, esc, icon } from '/shared/khoj-os.js';
 import { qrSvg } from './qr.js';
 
 addStrings({
@@ -65,6 +65,9 @@ addStrings({
     'th.pin.wait': 'बहुत बार गलत पिन डाला गया। {n} मिनट बाद फिर कोशिश करें।', 'th.err': 'यह नहीं हो पाया। फिर कोशिश करें।',
   },
 });
+
+// The other six languages (en and hi are the table above, extracted to the same folder).
+await addCatalog('/i18n/');
 
 // The system bar's Home button goes back to the Khoj home on khoj-web.
 setRouter(path => { if (path === '/') { location.assign('http://127.0.0.1:8730/'); return true; } return false; });

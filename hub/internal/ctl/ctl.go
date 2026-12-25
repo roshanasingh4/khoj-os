@@ -497,9 +497,23 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case write:
 		errJSON(w, http.StatusMethodNotAllowed, "method_not_allowed")
 	case p == "/":
-		s.file(w, r, s.cfg.WWW, "index.html")
+		s.file(w, r, s.cfg.WWW, "index.html", pageTypes)
+	case strings.HasPrefix(p, "/shared/i18n/"):
+		// The shared runtime's string catalogs: .json from that one folder.
+		if rel := strings.TrimPrefix(p, "/shared/i18n/"); catalogName(rel) {
+			s.file(w, r, s.cfg.Shared, "i18n/"+rel, catalogTypes)
+		} else {
+			http.NotFound(w, r)
+		}
 	case strings.HasPrefix(p, "/shared/"):
-		s.file(w, r, s.cfg.Shared, strings.TrimPrefix(p, "/shared/"))
+		s.file(w, r, s.cfg.Shared, strings.TrimPrefix(p, "/shared/"), pageTypes)
+	case strings.HasPrefix(p, "/i18n/"):
+		// The teacher view's own catalogs (hub/www/teacher/i18n/<code>.json), so it shows in all eight languages.
+		if rel := strings.TrimPrefix(p, "/i18n/"); catalogName(rel) {
+			s.file(w, r, s.cfg.WWW, "i18n/"+rel, catalogTypes)
+		} else {
+			http.NotFound(w, r)
+		}
 	case p == "/classroom/hook.js":
 		// The shared runtime imports the classroom hook on every screen; the teacher view has none (khoj-web
 		// answers the same way without the classroom component).
@@ -507,7 +521,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-cache")
 		_, _ = io.WriteString(w, "// no classroom hook in the teacher view\nexport {};\n")
 	case len(p) > 1 && !strings.Contains(p[1:], "/"):
-		s.file(w, r, s.cfg.WWW, p[1:])
+		s.file(w, r, s.cfg.WWW, p[1:], pageTypes)
 	default:
 		http.NotFound(w, r)
 	}
@@ -557,10 +571,21 @@ func (s *Server) startStop(w http.ResponseWriter, r *http.Request, start bool) {
 	writeJSON(w, http.StatusOK, s.status(r.Context()))
 }
 
-func (s *Server) file(w http.ResponseWriter, r *http.Request, dir, rel string) {
+// What the teacher view serves: its pages and the design system, and string catalogs from the two i18n folders only.
+var (
+	pageTypes    = map[string]bool{".html": true, ".css": true, ".js": true, ".svg": true, ".woff2": true}
+	catalogTypes = map[string]bool{".json": true}
+)
+
+// catalogName: "<code>.json" with a two-letter language code, nothing else (no folders, no other files).
+func catalogName(rel string) bool {
+	code, ok := strings.CutSuffix(rel, ".json")
+	return ok && len(code) == 2 && code[0] >= 'a' && code[0] <= 'z' && code[1] >= 'a' && code[1] <= 'z'
+}
+
+func (s *Server) file(w http.ResponseWriter, r *http.Request, dir, rel string, types map[string]bool) {
 	ext := path.Ext(rel)
-	if rel == "" || strings.HasPrefix(rel, ".") || strings.Contains(rel, "..") ||
-		!map[string]bool{".html": true, ".css": true, ".js": true, ".svg": true, ".woff2": true, ".json": true}[ext] {
+	if rel == "" || strings.HasPrefix(rel, ".") || strings.Contains(rel, "..") || !types[ext] {
 		http.NotFound(w, r)
 		return
 	}
