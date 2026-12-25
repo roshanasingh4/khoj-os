@@ -1,0 +1,247 @@
+// Copyright (c) 2026 The Khoj Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// Command khoj-policyd is the Khoj OS device policy daemon. It serves the
+// v1 API on 127.0.0.1:8731 and on a root-only admin socket, and enforces
+// the device policy below the browser.
+//
+//	khoj-policyd [flags]                         run the daemon
+//	khoj-policyd ctl METHOD PATH [JSON]          call the admin socket
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"time"
+	_ "time/tzdata" // schedules must work even without /usr/share/zoneinfo
+
+	"github.com/roshanasingh4/khoj-os/policyd/internal/daemon"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/dashboard"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/enforce"
+)
+
+var version = "dev"
+
+const (
+	defaultListen = "127.0.0.1:8731"
+	defaultSocket = "/run/khoj/policyd.sock"
+	defaultState  = "/var/lib/khoj-policyd"
+	defaultZone   = "Asia/Kolkata"
+)
+
+func main() {
+	if len(os.Args) > 1 && os.Args[1] == "ctl" {
+		os.Exit(ctl(os.Args[2:]))
+	}
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, "khoj-policyd:", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	listen := flag.String("listen", defaultListen, "loopback address for the v1 HTTP API")
+	socket := flag.String("socket", defaultSocket, "admin unix socket")
+	stateDir := flag.String("state-dir", defaultState, "state directory")
+	root := flag.String("root", "/", "root directory for enforcement files")
+	tz := flag.String("tz", "", "time zone for run hours (default: the system's, else "+defaultZone+")")
+	dryRun := flag.Bool("dry-run", false, "log commands (systemctl, nft) instead of running them")
+	showVersion := flag.Bool("version", false, "print the version and exit")
+	flag.Parse()
+	if *showVersion {
+		fmt.Println(version)
+		return nil
+	}
+	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
+
+	host, _, err := net.SplitHostPort(*listen)
+	if err != nil || !dashboard.IsLoopback(host) {
+		return fmt.Errorf("-listen must be a loopback address, got %q", *listen)
+	}
+	loc, err := location(*tz)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(*stateDir, 0o700); err != nil {
+		return err
+	}
+
+	runner := enforce.Runner(enforce.Exec)
+	if *dryRun {
+		runner = func(_ context.Context, name string, args ...string) error {
+			log.Info("dry run", "cmd", name+" "+strings.Join(args, " "))
+			return nil
+		}
+	}
+	d, err := daemon.New(daemon.Config{
+		StateDir:  *stateDir,
+		Location:  loc,
+		Enforcer:  &enforce.System{Root: *root, Run: runner, Log: log},
+		Dashboard: dashboard.New(version),
+		Log:       log,
+	})
+	if err != nil {
+		return err
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+	defer stop()
+
+	tcp, err := net.Listen("tcp", *listen)
+	if err != nil {
+		return err
+	}
+	unix, err := listenUnix(*socket)
+	if err != nil {
+		return err
+	}
+	servers := []*http.Server{newServer(d.Handler()), newServer(d.AdminHandler())}
+	errc := make(chan error, 2)
+	go func() { errc <- servers[0].Serve(tcp) }()
+	go func() { errc <- servers[1].Serve(unix) }()
+
+	d.Tick(ctx)
+	sdNotify("READY=1")
+	log.Info("khoj-policyd started", "version", version, "listen", *listen, "socket", *socket, "zone", loc.String())
+
+	runErr := make(chan error, 1)
+	go func() { runErr <- d.Run(ctx) }()
+	select {
+	case <-ctx.Done():
+	case err := <-errc:
+		if !errors.Is(err, http.ErrServerClosed) {
+			log.Error("server", "err", err)
+		}
+		stop()
+	}
+	sdNotify("STOPPING=1")
+	sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	for _, s := range servers {
+		_ = s.Shutdown(sctx)
+	}
+	<-runErr
+	_ = os.Remove(*socket)
+	return nil
+}
+
+func newServer(h http.Handler) *http.Server {
+	return &http.Server{
+		Handler:           h,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      90 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+		MaxHeaderBytes:    16 << 10,
+	}
+}
+
+// location picks the time zone for run hours: -tz, else the system's
+// (/etc/localtime or TZ), else Asia/Kolkata.
+func location(name string) (*time.Location, error) {
+	if name != "" {
+		return time.LoadLocation(name)
+	}
+	if os.Getenv("TZ") != "" {
+		return time.Local, nil
+	}
+	if _, err := os.Stat("/etc/localtime"); err == nil {
+		return time.Local, nil
+	}
+	return time.LoadLocation(defaultZone)
+}
+
+// listenUnix makes the admin socket, readable and writable by root only.
+func listenUnix(path string) (net.Listener, error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return nil, err
+	}
+	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	old := syscall.Umask(0o177)
+	l, err := net.Listen("unix", path)
+	syscall.Umask(old)
+	if err != nil {
+		return nil, err
+	}
+	if err := os.Chmod(path, 0o600); err != nil {
+		l.Close()
+		return nil, err
+	}
+	return l, nil
+}
+
+// sdNotify tells systemd about the daemon's state (Type=notify).
+func sdNotify(state string) {
+	addr := os.Getenv("NOTIFY_SOCKET")
+	if addr == "" {
+		return
+	}
+	conn, err := net.Dial("unixgram", addr)
+	if err != nil {
+		return
+	}
+	defer conn.Close()
+	_, _ = conn.Write([]byte(state))
+}
+
+// ctl calls the admin socket: khoj-policyd ctl METHOD PATH [JSON].
+func ctl(args []string) int {
+	fs := flag.NewFlagSet("ctl", flag.ExitOnError)
+	socket := fs.String("socket", defaultSocket, "admin unix socket")
+	fs.Usage = func() {
+		fmt.Fprintln(os.Stderr, "usage: khoj-policyd ctl [-socket path] METHOD PATH [JSON]")
+		fmt.Fprintln(os.Stderr, "example: khoj-policyd ctl POST /v1/pin '{\"new_pin\":\"2468\"}'")
+	}
+	_ = fs.Parse(args)
+	if fs.NArg() < 2 || fs.NArg() > 3 {
+		fs.Usage()
+		return 2
+	}
+	method, path := strings.ToUpper(fs.Arg(0)), fs.Arg(1)
+	var body io.Reader
+	if fs.NArg() == 3 {
+		body = strings.NewReader(fs.Arg(2))
+	}
+	client := &http.Client{
+		Timeout: 2 * time.Minute,
+		Transport: &http.Transport{
+			DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+				var d net.Dialer
+				return d.DialContext(ctx, "unix", *socket)
+			},
+		},
+	}
+	req, err := http.NewRequest(method, "http://localhost"+path, body)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(os.Stdout, resp.Body)
+	if resp.StatusCode >= 300 {
+		return 1
+	}
+	return 0
+}

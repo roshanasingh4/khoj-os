@@ -1,0 +1,8 @@
+# khoj-policyd runtime and config directories. /etc is writable on the device
+# (OSTree merges it), so these are made at boot rather than in the image.
+d /run/khoj 0755 root root -
+d /var/lib/khoj-policyd 0700 root root -
+d /etc/khoj 0755 root root -
+d /etc/khoj/policies 0755 root root -
+d /etc/khoj/policies/managed 0755 root root -
+d /etc/systemd/resolved.conf.d 0755 root root -

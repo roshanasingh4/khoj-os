@@ -1,0 +1,51 @@
+name: policyd
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'policyd/**'
+      - '.github/workflows/policyd.yml'
+  pull_request:
+    paths:
+      - 'policyd/**'
+      - '.github/workflows/policyd.yml'
+  workflow_dispatch:
+concurrency:
+  group: policyd-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: policyd/go.mod
+          cache: false
+      - name: gofmt
+        working-directory: policyd
+        run: |
+          out=$(gofmt -l -d .)
+          if [ -n "$out" ]; then echo "$out"; exit 1; fi
+      - name: go vet
+        working-directory: policyd
+        run: go vet ./...
+      - name: go test -race
+        working-directory: policyd
+        run: go test -race -count=1 ./...
+      - name: Build for the image (ci-prebuild.sh)
+        run: |
+          ./policyd/ci-prebuild.sh
+          file policyd/bin/khoj-policyd
+          file policyd/bin/khoj-policyd | grep -q 'statically linked'
+      - name: shellcheck
+        run: shellcheck policyd/ci-prebuild.sh policyd/install-into-rootfs.sh
+      - name: install-into-rootfs.sh into a scratch root
+        run: |
+          root=$(mktemp -d)
+          ROOTDIR="$root" ./policyd/install-into-rootfs.sh
+          find "$root" -printf '%M %p\n' | sort
+          test -x "$root/usr/bin/khoj-policyd"
+          test -L "$root/etc/systemd/system/multi-user.target.wants/khoj-policyd.service"
+          systemd-analyze verify --root="$root" khoj-policyd.service || true

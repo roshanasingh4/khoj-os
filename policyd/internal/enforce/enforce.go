@@ -1,0 +1,261 @@
+// Copyright (c) 2026 The Khoj Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// Package enforce applies the device policy to the system. The daemon only
+// talks to the Enforcer interface, so its tests run without root; System is
+// the real implementation and itself works under any root directory.
+package enforce
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/roshanasingh4/khoj-os/policyd/internal/atomicfile"
+)
+
+// Desired is what the system should look like.
+type Desired struct {
+	// Browser is the Chromium policy, written as JSON.
+	Browser map[string]any
+	// Blocked sends the kiosk to the "Computer time is over" page.
+	Blocked bool
+	// InstallLocked denies Flatpak installs and changes.
+	InstallLocked bool
+	// FamilyDNS sends all DNS to the family filter and blocks other DNS.
+	FamilyDNS bool
+}
+
+// Enforcer applies a Desired state. Apply is called often (every tick) and
+// must do nothing when nothing changed.
+type Enforcer interface {
+	Apply(ctx context.Context, d Desired) error
+	// SessionActive reports whether the student session is running.
+	SessionActive(ctx context.Context) bool
+	// PowerOff shuts the computer down.
+	PowerOff(ctx context.Context) error
+}
+
+// Paths, relative to System.Root.
+const (
+	BrowserPolicyPath = "etc/khoj/policies/managed/khoj-os.json"
+	KioskEnvPath      = "run/khoj/kiosk.env"
+	PolkitRulePath    = "etc/polkit-1/rules.d/49-khoj-policyd.rules"
+	ResolvedPath      = "etc/systemd/resolved.conf.d/50-khoj-family-dns.conf"
+	NftPath           = "run/khoj/policyd-dns.nft"
+	KioskUnit         = "khoj-kiosk.service"
+	NftTable          = "khoj_policyd"
+)
+
+// Family DNS servers: Cloudflare for Families, blocking malware and adult
+// content, as the browser's default (khoj-browser ADR 0005).
+var (
+	FamilyDNS4 = []string{"1.1.1.3", "1.0.0.3"}
+	FamilyDNS6 = []string{"2606:4700:4700::1113", "2606:4700:4700::1003"}
+)
+
+const familyDoTName = "family.cloudflare-dns.com"
+
+// Runner runs a command.
+type Runner func(ctx context.Context, name string, args ...string) error
+
+// Exec runs commands for real.
+func Exec(ctx context.Context, name string, args ...string) error {
+	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, name, args...).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("%s %s: %w: %s", name, strings.Join(args, " "), err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+// System changes the real system: files under Root and systemctl and nft
+// through Run.
+type System struct {
+	Root string
+	Run  Runner
+	Log  *slog.Logger
+
+	mu     sync.Mutex
+	nftSet bool
+	nftOn  bool
+}
+
+func (s *System) path(rel string) string { return filepath.Join(s.Root, rel) }
+
+func (s *System) write(rel string, data []byte) (bool, error) {
+	p := s.path(rel)
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		return false, err
+	}
+	return atomicfile.WriteIfChanged(p, data, 0o644)
+}
+
+// Apply implements Enforcer. Each part is applied on its own, so one
+// failing part does not stop the others; failed parts are retried on the
+// next call.
+func (s *System) Apply(ctx context.Context, d Desired) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return errors.Join(
+		s.applyBrowser(ctx, d),
+		s.applyInstallLock(d.InstallLocked),
+		s.applyDNS(ctx, d.FamilyDNS),
+	)
+}
+
+func (s *System) applyBrowser(ctx context.Context, d Desired) error {
+	data, err := json.MarshalIndent(d.Browser, "", "  ")
+	if err != nil {
+		return err
+	}
+	if _, err := s.write(BrowserPolicyPath, append(data, '\n')); err != nil {
+		return fmt.Errorf("browser policy: %w", err)
+	}
+	// The browser reloads policy files by itself. The start page is only
+	// read when the kiosk starts, so a change of Blocked restarts it.
+	var changed bool
+	if d.Blocked {
+		changed, err = s.write(KioskEnvPath, []byte("KHOJ_START_URL="+BlockedPage+"\n"))
+	} else {
+		changed, err = atomicfile.Remove(s.path(KioskEnvPath))
+	}
+	if err != nil {
+		return fmt.Errorf("kiosk start page: %w", err)
+	}
+	if changed {
+		s.Log.Info("restarting kiosk", "blocked", d.Blocked)
+		if err := s.Run(ctx, "systemctl", "try-restart", KioskUnit); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// PolkitRule is the rule written while installs are locked or allowed. The
+// image also ships a fallback rule that denies the same actions, so they
+// stay denied if this file is missing.
+func PolkitRule(locked bool) string {
+	head := `// Written by khoj-policyd. Do not edit: it is replaced when the policy changes.
+polkit.addRule(function(action, subject) {
+    var id = action.id;
+    if (id.indexOf("org.freedesktop.Flatpak.") !== 0 && id.indexOf("org.freedesktop.packagekit.") !== 0) {
+        return polkit.Result.NOT_HANDLED;
+    }
+    if (id === "org.freedesktop.Flatpak.appstream-update" || id === "org.freedesktop.Flatpak.metadata-update") {
+        return polkit.Result.NOT_HANDLED;
+    }
+`
+	if locked {
+		return head + `    // install_allowed is false.
+    return polkit.Result.NO;
+});
+`
+	}
+	return head + `    // install_allowed is true: the person at the computer may install apps.
+    if (subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});
+`
+}
+
+func (s *System) applyInstallLock(locked bool) error {
+	if _, err := os.Stat(s.path("etc/polkit-1")); err != nil {
+		return nil // polkit is not installed: nothing can ask it
+	}
+	if _, err := s.write(PolkitRulePath, []byte(PolkitRule(locked))); err != nil {
+		return fmt.Errorf("install lock: %w", err)
+	}
+	return nil
+}
+
+// ResolvedConf is the systemd-resolved drop-in for the family filter.
+func ResolvedConf() string {
+	var dns []string
+	for _, a := range append(append([]string{}, FamilyDNS4...), FamilyDNS6...) {
+		dns = append(dns, a+"#"+familyDoTName)
+	}
+	return "# Written by khoj-policyd: family DNS filter (khoj-browser ADR 0005).\n" +
+		"[Resolve]\n" +
+		"DNS=" + strings.Join(dns, " ") + "\n" +
+		"Domains=~.\n" +
+		"DNSOverTLS=opportunistic\n" +
+		"FallbackDNS=\n"
+}
+
+// NftRules replaces the khoj_policyd table: DNS (53 and 853) may only go to
+// the family servers; other DNS is rejected so resolvers fail fast.
+func NftRules() string {
+	return "table inet " + NftTable + "\n" +
+		"delete table inet " + NftTable + "\n" +
+		"table inet " + NftTable + " {\n" +
+		"\tchain output {\n" +
+		"\t\ttype filter hook output priority 0; policy accept;\n" +
+		"\t\toifname \"lo\" accept\n" +
+		"\t\tip daddr { " + strings.Join(FamilyDNS4, ", ") + " } meta l4proto { tcp, udp } th dport { 53, 853 } accept\n" +
+		"\t\tip6 daddr { " + strings.Join(FamilyDNS6, ", ") + " } meta l4proto { tcp, udp } th dport { 53, 853 } accept\n" +
+		"\t\tmeta l4proto { tcp, udp } th dport { 53, 853 } reject\n" +
+		"\t}\n" +
+		"}\n"
+}
+
+func (s *System) applyDNS(ctx context.Context, on bool) error {
+	var changed bool
+	var err error
+	if on {
+		changed, err = s.write(ResolvedPath, []byte(ResolvedConf()))
+	} else {
+		changed, err = atomicfile.Remove(s.path(ResolvedPath))
+	}
+	if err != nil {
+		return fmt.Errorf("resolved: %w", err)
+	}
+	if changed {
+		s.Log.Info("restarting systemd-resolved", "family_dns", on)
+		if err := s.Run(ctx, "systemctl", "try-restart", "systemd-resolved.service"); err != nil {
+			return err
+		}
+	}
+	if s.nftSet && s.nftOn == on {
+		return nil
+	}
+	if on {
+		if _, err := s.write(NftPath, []byte(NftRules())); err != nil {
+			return fmt.Errorf("nftables: %w", err)
+		}
+		if err := s.Run(ctx, "nft", "-f", s.path(NftPath)); err != nil {
+			return err
+		}
+	} else {
+		// Deleting a table that is not there fails; that is fine.
+		_ = s.Run(ctx, "nft", "delete", "table", "inet", NftTable)
+		if _, err := atomicfile.Remove(s.path(NftPath)); err != nil {
+			return err
+		}
+	}
+	s.nftSet, s.nftOn = true, on
+	return nil
+}
+
+// SessionActive implements Enforcer.
+func (s *System) SessionActive(ctx context.Context) bool {
+	return s.Run(ctx, "systemctl", "is-active", "--quiet", KioskUnit) == nil
+}
+
+// PowerOff implements Enforcer.
+func (s *System) PowerOff(ctx context.Context) error {
+	s.Log.Warn("powering off: outside the allowed time")
+	return s.Run(ctx, "systemctl", "poweroff")
+}

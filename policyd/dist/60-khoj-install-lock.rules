@@ -1,0 +1,13 @@
+// Khoj OS install lock, fallback rule (policyd/README.md).
+// khoj-policyd writes /etc/polkit-1/rules.d/49-khoj-policyd.rules from the device
+// policy, and that rule runs first. If it is missing, installs stay denied.
+polkit.addRule(function(action, subject) {
+    var id = action.id;
+    if (id === "org.freedesktop.Flatpak.appstream-update" || id === "org.freedesktop.Flatpak.metadata-update") {
+        return polkit.Result.NOT_HANDLED;
+    }
+    if (id.indexOf("org.freedesktop.Flatpak.") === 0 || id.indexOf("org.freedesktop.packagekit.") === 0) {
+        return polkit.Result.NO;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

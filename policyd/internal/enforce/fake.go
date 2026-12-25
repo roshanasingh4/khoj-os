@@ -1,0 +1,75 @@
+// Copyright (c) 2026 The Khoj Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+package enforce
+
+import (
+	"context"
+	"sync"
+)
+
+// Fake is an Enforcer that only records what it is asked, for tests.
+type Fake struct {
+	mu        sync.Mutex
+	last      Desired
+	applies   int
+	active    bool
+	powerOffs int
+	err       error
+}
+
+// NewFake returns a Fake whose session is active.
+func NewFake() *Fake { return &Fake{active: true} }
+
+// Apply implements Enforcer.
+func (f *Fake) Apply(_ context.Context, d Desired) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.last = d
+	f.applies++
+	return f.err
+}
+
+// SessionActive implements Enforcer.
+func (f *Fake) SessionActive(context.Context) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.active
+}
+
+// PowerOff implements Enforcer.
+func (f *Fake) PowerOff(context.Context) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.powerOffs++
+	return nil
+}
+
+// Last returns the last Desired state and how many times Apply was called.
+func (f *Fake) Last() (Desired, int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.last, f.applies
+}
+
+// PowerOffs returns how many times PowerOff was called.
+func (f *Fake) PowerOffs() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.powerOffs
+}
+
+// SetActive sets what SessionActive returns.
+func (f *Fake) SetActive(a bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.active = a
+}
+
+// SetErr sets the error Apply returns.
+func (f *Fake) SetErr(err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.err = err
+}

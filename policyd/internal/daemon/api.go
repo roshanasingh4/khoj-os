@@ -1,0 +1,634 @@
+// Copyright (c) 2026 The Khoj Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+package daemon
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"mime"
+	"net"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/roshanasingh4/khoj-os/policyd/internal/dashboard"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/pin"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/policy"
+)
+
+// MaxBodyBytes is the largest request body accepted.
+const MaxBodyBytes = 64 << 10
+
+// Origins allowed to call the API from a page: khoj-web (which also
+// proxies /api/policyd/*) and the API itself.
+var allowedOrigins = map[string]bool{
+	"http://127.0.0.1:8730": true,
+	"http://localhost:8730": true,
+	"http://127.0.0.1:8731": true,
+	"http://localhost:8731": true,
+}
+
+type apiError struct {
+	status int
+	code   string
+}
+
+func (e *apiError) Error() string { return e.code }
+
+func fail(status int, code string) *apiError { return &apiError{status, code} }
+
+// Handler serves the v1 API on the loopback TCP address. Writes need the
+// guardian PIN.
+func (d *Daemon) Handler() http.Handler { return d.guard(d.routes(false)) }
+
+// AdminHandler serves the same API on the admin socket, where the PIN is
+// not needed (the socket is root-only).
+func (d *Daemon) AdminHandler() http.Handler { return d.routes(true) }
+
+type handler func(w http.ResponseWriter, r *http.Request, admin bool) (any, error)
+
+func (d *Daemon) routes(admin bool) http.Handler {
+	mux := http.NewServeMux()
+	route := func(path, method string, h handler) {
+		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+			if r.Method != method && !(method == http.MethodGet && r.Method == http.MethodHead) {
+				w.Header().Set("Allow", method)
+				writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method_not_allowed"})
+				return
+			}
+			if method != http.MethodGet {
+				ct, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+				if ct != "application/json" {
+					writeJSON(w, http.StatusUnsupportedMediaType, map[string]string{"error": "unsupported_media_type"})
+					return
+				}
+				r.Body = http.MaxBytesReader(w, r.Body, MaxBodyBytes)
+			}
+			out, err := h(w, r, admin)
+			if err != nil {
+				if after, ok := retryAfter(err); ok {
+					w.Header().Set("Retry-After", after)
+				}
+				var ae *apiError
+				if !errors.As(err, &ae) {
+					d.cfg.Log.Error("api", "path", path, "err", err)
+					ae = fail(http.StatusInternalServerError, "internal_error")
+				}
+				writeJSON(w, ae.status, map[string]string{"error": ae.code})
+				return
+			}
+			writeJSON(w, http.StatusOK, out)
+		})
+	}
+	route("/v1/state", http.MethodGet, d.getState)
+	route("/v1/onboarding", http.MethodPost, d.postOnboarding)
+	route("/v1/link/start", http.MethodPost, d.postLinkStart)
+	route("/v1/link/status", http.MethodGet, d.getLinkStatus)
+	route("/v1/link/code", http.MethodPost, d.postLinkCode)
+	route("/v1/unlink", http.MethodPost, d.postUnlink)
+	route("/v1/policy", http.MethodPut, d.putPolicy)
+	route("/v1/extend", http.MethodPost, d.postExtend)
+	route("/v1/pin", http.MethodPost, d.postPIN)
+	route("/v1/apps/allowed", http.MethodGet, d.getAppAllowed)
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not_found"})
+	})
+	return mux
+}
+
+// guard refuses requests that did not come from a local page: the Host must
+// be a loopback name (against DNS rebinding) and a browser Origin, if sent,
+// must be khoj-web's.
+func (d *Daemon) guard(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host := r.Host
+		if h, _, err := net.SplitHostPort(host); err == nil {
+			host = h
+		}
+		host = strings.Trim(host, "[]")
+		if !dashboard.IsLoopback(host) {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "forbidden_host"})
+			return
+		}
+		if o := r.Header.Get("Origin"); o != "" && !allowedOrigins[o] {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "forbidden_origin"})
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func decode(r *http.Request, v any) error {
+	dec := json.NewDecoder(r.Body)
+	if err := dec.Decode(v); err != nil {
+		var mbe *http.MaxBytesError
+		if errors.As(err, &mbe) {
+			return fail(http.StatusRequestEntityTooLarge, "too_large")
+		}
+		return fail(http.StatusBadRequest, "bad_request")
+	}
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return fail(http.StatusBadRequest, "bad_request")
+	}
+	return nil
+}
+
+// StateResponse is GET /v1/state.
+type StateResponse struct {
+	Onboarded        bool          `json:"onboarded"`
+	Mode             string        `json:"mode"`
+	Language         string        `json:"language"`
+	Linked           bool          `json:"linked"`
+	DashboardURL     *string       `json:"dashboard_url"`
+	ServerName       *string       `json:"server_name"`
+	DeviceID         string        `json:"device_id"`
+	DeviceName       string        `json:"device_name"`
+	Policy           policy.Policy `json:"policy"`
+	NowAllowed       bool          `json:"now_allowed"`
+	NextChange       *string       `json:"next_change"`
+	BlockedReason    *string       `json:"blocked_reason"`
+	UsedMinutesToday int           `json:"used_minutes_today"`
+	MinutesLeftToday *int          `json:"minutes_left_today"`
+	PowerOffAt       *string       `json:"power_off_at"`
+}
+
+func strPtr(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+func timePtr(t time.Time, loc *time.Location) *string {
+	if t.IsZero() {
+		return nil
+	}
+	s := t.In(loc).Format(time.RFC3339)
+	return &s
+}
+
+func (d *Daemon) stateLocked() StateResponse {
+	now := d.cfg.Now()
+	s := d.statusLocked(now)
+	resp := StateResponse{
+		Onboarded:        d.st.Onboarded,
+		Mode:             d.st.Mode,
+		Language:         d.st.Language,
+		Linked:           d.st.Linked,
+		DeviceID:         d.deviceID,
+		DeviceName:       d.st.DeviceName,
+		Policy:           d.st.Policy,
+		NowAllowed:       s.Allowed,
+		NextChange:       timePtr(s.NextChange, d.cfg.Location),
+		BlockedReason:    strPtr(s.Reason),
+		UsedMinutesToday: int(d.usedSecondsLocked(now) / 60),
+	}
+	if d.st.Linked {
+		resp.DashboardURL = strPtr(d.st.DashboardURL)
+		resp.ServerName = strPtr(d.st.ServerName)
+	}
+	if d.st.Onboarded && s.MinutesLeft >= 0 {
+		m := s.MinutesLeft
+		resp.MinutesLeftToday = &m
+	}
+	if !s.Allowed && !d.blockedSince.IsZero() {
+		resp.PowerOffAt = timePtr(d.blockedSince.Add(d.cfg.Grace), d.cfg.Location)
+	}
+	return resp
+}
+
+func (d *Daemon) getState(_ http.ResponseWriter, _ *http.Request, _ bool) (any, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.stateLocked(), nil
+}
+
+// checkPIN verifies the guardian PIN for a write. On the admin socket no
+// PIN is needed. Wrong PINs are rate limited, and checks run one at a time
+// so parallel guesses cannot get around the limit.
+func (d *Daemon) checkPIN(admin bool, p string) error {
+	if admin {
+		return nil
+	}
+	d.pinMu.Lock()
+	defer d.pinMu.Unlock()
+	d.mu.Lock()
+	hash := d.st.PINHash
+	wait := d.st.PINLockout.Wait(d.cfg.Now())
+	d.mu.Unlock()
+	if hash == "" {
+		return fail(http.StatusConflict, "not_onboarded")
+	}
+	if wait > 0 {
+		return &retryError{fail(http.StatusTooManyRequests, "pin_locked"), wait}
+	}
+	if p == "" {
+		return fail(http.StatusUnauthorized, "pin_required")
+	}
+	ok := pin.Verify(p, hash)
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if ok {
+		if d.st.PINLockout.Failures > 0 {
+			d.st.PINLockout.Succeed()
+			d.saveLocked()
+		}
+		return nil
+	}
+	d.st.PINLockout.Fail(d.cfg.Now())
+	d.saveLocked()
+	return fail(http.StatusForbidden, "pin_wrong")
+}
+
+type retryError struct {
+	*apiError
+	after time.Duration
+}
+
+func (e *retryError) Unwrap() error { return e.apiError }
+
+func validName(s string) bool {
+	n := utf8.RuneCountInString(s)
+	if !utf8.ValidString(s) || n < 1 || n > 64 {
+		return false
+	}
+	for _, r := range s {
+		if unicode.IsControl(r) {
+			return false
+		}
+	}
+	return true
+}
+
+func (d *Daemon) postOnboarding(_ http.ResponseWriter, r *http.Request, _ bool) (any, error) {
+	var req struct {
+		Mode        string `json:"mode"`
+		Language    string `json:"language"`
+		DeviceName  string `json:"device_name"`
+		GuardianPIN string `json:"guardian_pin"`
+	}
+	if err := decode(r, &req); err != nil {
+		return nil, err
+	}
+	req.DeviceName = strings.TrimSpace(req.DeviceName)
+	if req.Mode != "home" && req.Mode != "school" {
+		return nil, fail(http.StatusBadRequest, "bad_mode")
+	}
+	if req.Language != "en" && req.Language != "hi" {
+		return nil, fail(http.StatusBadRequest, "bad_language")
+	}
+	if !validName(req.DeviceName) {
+		return nil, fail(http.StatusBadRequest, "bad_device_name")
+	}
+	if pin.Validate(req.GuardianPIN) != nil {
+		return nil, fail(http.StatusBadRequest, "bad_pin")
+	}
+	d.mu.Lock()
+	done := d.st.Onboarded
+	d.mu.Unlock()
+	if done {
+		return nil, fail(http.StatusConflict, "already_onboarded")
+	}
+	hash, err := pin.Hash(req.GuardianPIN)
+	if err != nil {
+		return nil, err
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.st.Onboarded {
+		return nil, fail(http.StatusConflict, "already_onboarded")
+	}
+	d.st.Onboarded = true
+	d.st.Mode = req.Mode
+	d.st.Language = req.Language
+	d.st.DeviceName = req.DeviceName
+	d.st.PINHash = hash
+	d.st.PINLockout.Succeed()
+	if err := d.saveLocked(); err != nil {
+		return nil, err
+	}
+	signal(d.kick)
+	return d.stateLocked(), nil
+}
+
+type pinRequest struct {
+	GuardianPIN string `json:"guardian_pin"`
+}
+
+func (d *Daemon) dashboardURL(raw string) (string, error) {
+	base, err := dashboard.NormalizeURL(raw)
+	if err != nil {
+		return "", fail(http.StatusBadRequest, "bad_dashboard_url")
+	}
+	return base, nil
+}
+
+func dashboardError(err error) error {
+	switch {
+	case errors.Is(err, dashboard.ErrCodeInvalid):
+		return fail(http.StatusNotFound, "code_invalid")
+	case errors.Is(err, dashboard.ErrRateLimited):
+		return fail(http.StatusTooManyRequests, "rate_limited")
+	case errors.Is(err, dashboard.ErrNotFound):
+		return fail(http.StatusBadGateway, "dashboard_unsupported")
+	}
+	var he *dashboard.HTTPError
+	if errors.As(err, &he) {
+		return fail(http.StatusBadGateway, "dashboard_error")
+	}
+	return fail(http.StatusBadGateway, "dashboard_unreachable")
+}
+
+func (d *Daemon) requireUnlinked() error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.st.Linked {
+		return fail(http.StatusConflict, "linked")
+	}
+	return nil
+}
+
+// LinkStartResponse is POST /v1/link/start.
+type LinkStartResponse struct {
+	QRPayload   string `json:"qr_payload"`
+	PairingHint string `json:"pairing_hint"`
+	ExpiresAt   string `json:"expires_at"`
+}
+
+func (d *Daemon) postLinkStart(_ http.ResponseWriter, r *http.Request, admin bool) (any, error) {
+	var req struct {
+		pinRequest
+		DashboardURL string `json:"dashboard_url"`
+	}
+	if err := decode(r, &req); err != nil {
+		return nil, err
+	}
+	if err := d.checkPIN(admin, req.GuardianPIN); err != nil {
+		return nil, err
+	}
+	if err := d.requireUnlinked(); err != nil {
+		return nil, err
+	}
+	base, err := d.dashboardURL(req.DashboardURL)
+	if err != nil {
+		return nil, err
+	}
+	d.mu.Lock()
+	name := d.st.DeviceName
+	d.mu.Unlock()
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	claim, err := d.cfg.Dashboard.ClaimStart(ctx, base, d.deviceID, name)
+	if err != nil {
+		d.cfg.Log.Warn("claim start", "err", err)
+		return nil, dashboardError(err)
+	}
+	now := d.cfg.Now()
+	expires := claim.ExpiresAt
+	if expires.Before(now) || expires.After(now.Add(MaxClaimTime)) {
+		expires = now.Add(MaxClaimTime)
+	}
+	d.mu.Lock()
+	d.cancelClaimLocked()
+	wctx, wcancel := context.WithCancel(context.Background())
+	d.linkCancel = wcancel
+	d.linkState = LinkWaiting
+	gen := d.linkGen
+	d.mu.Unlock()
+	go d.watchClaim(wctx, gen, base, claim.ClaimToken, expires)
+
+	hint := base
+	if u, err := url.Parse(base); err == nil {
+		hint = u.Host
+	}
+	return LinkStartResponse{
+		QRPayload:   claim.QRURL,
+		PairingHint: hint,
+		ExpiresAt:   expires.In(d.cfg.Location).Format(time.RFC3339),
+	}, nil
+}
+
+func (d *Daemon) getLinkStatus(_ http.ResponseWriter, _ *http.Request, _ bool) (any, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	s := d.linkState
+	if d.st.Linked {
+		s = LinkLinked
+	} else if s == LinkLinked {
+		s = LinkIdle
+	}
+	return map[string]string{"state": s}, nil
+}
+
+func (d *Daemon) postLinkCode(_ http.ResponseWriter, r *http.Request, admin bool) (any, error) {
+	var req struct {
+		pinRequest
+		DashboardURL string `json:"dashboard_url"`
+		PairingCode  string `json:"pairing_code"`
+	}
+	if err := decode(r, &req); err != nil {
+		return nil, err
+	}
+	if err := d.checkPIN(admin, req.GuardianPIN); err != nil {
+		return nil, err
+	}
+	if err := d.requireUnlinked(); err != nil {
+		return nil, err
+	}
+	base, err := d.dashboardURL(req.DashboardURL)
+	if err != nil {
+		return nil, err
+	}
+	code, err := dashboard.NormalizeCode(req.PairingCode)
+	if err != nil {
+		return nil, fail(http.StatusBadRequest, "bad_pairing_code")
+	}
+	d.mu.Lock()
+	d.cancelClaimLocked()
+	d.linkState = LinkIdle
+	name := d.st.DeviceName
+	d.mu.Unlock()
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	enr, err := d.cfg.Dashboard.Enroll(ctx, base, code, name)
+	if err != nil {
+		d.cfg.Log.Warn("enroll", "err", err)
+		return nil, dashboardError(err)
+	}
+	if err := d.completeLink(base, enr.DeviceToken, enr.DeviceID, enr.ServerName); err != nil {
+		return nil, err
+	}
+	return map[string]string{"state": LinkLinked, "server_name": enr.ServerName}, nil
+}
+
+func (d *Daemon) postUnlink(_ http.ResponseWriter, r *http.Request, admin bool) (any, error) {
+	var req pinRequest
+	if err := decode(r, &req); err != nil {
+		return nil, err
+	}
+	if err := d.checkPIN(admin, req.GuardianPIN); err != nil {
+		return nil, err
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.cancelClaimLocked()
+	if !d.st.Linked {
+		d.linkState = LinkIdle
+		return nil, fail(http.StatusConflict, "not_linked")
+	}
+	base, token := d.st.DashboardURL, d.token
+	d.clearLinkLocked()
+	// Tell the dashboard, but do not wait for it: unlinking works offline.
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		if err := d.cfg.Dashboard.Unenroll(ctx, base, token); err != nil {
+			d.cfg.Log.Warn("unenroll", "err", err)
+		}
+	}()
+	return d.stateLocked(), nil
+}
+
+func (d *Daemon) putPolicy(_ http.ResponseWriter, r *http.Request, admin bool) (any, error) {
+	var req struct {
+		pinRequest
+		Policy json.RawMessage `json:"policy"`
+	}
+	if err := decode(r, &req); err != nil {
+		return nil, err
+	}
+	if err := d.checkPIN(admin, req.GuardianPIN); err != nil {
+		return nil, err
+	}
+	p, err := policy.Parse(req.Policy)
+	if err != nil {
+		return nil, fail(http.StatusBadRequest, "bad_policy")
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.st.Linked {
+		return nil, fail(http.StatusConflict, "linked")
+	}
+	d.st.Policy = p
+	d.st.PolicyETag = ""
+	if err := d.saveLocked(); err != nil {
+		return nil, err
+	}
+	signal(d.kick)
+	return d.stateLocked(), nil
+}
+
+func (d *Daemon) postExtend(_ http.ResponseWriter, r *http.Request, admin bool) (any, error) {
+	var req struct {
+		pinRequest
+		Minutes int `json:"minutes"`
+	}
+	if err := decode(r, &req); err != nil {
+		return nil, err
+	}
+	if err := d.checkPIN(admin, req.GuardianPIN); err != nil {
+		return nil, err
+	}
+	if req.Minutes < 1 || req.Minutes > MaxExtraMinutesPerDay {
+		return nil, fail(http.StatusBadRequest, "bad_minutes")
+	}
+	now := d.cfg.Now()
+	today := policy.DateKey(now, d.cfg.Location)
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.st.ExtraDate != today {
+		d.st.ExtraDate, d.st.ExtraMinutes = today, 0
+	}
+	if d.st.ExtraMinutes+req.Minutes > MaxExtraMinutesPerDay {
+		return nil, fail(http.StatusConflict, "extend_limit")
+	}
+	from := now
+	if d.st.ExtraUntil.After(now) {
+		from = d.st.ExtraUntil
+	}
+	d.st.ExtraUntil = from.Add(time.Duration(req.Minutes) * time.Minute)
+	d.st.ExtraMinutes += req.Minutes
+	if err := d.saveLocked(); err != nil {
+		return nil, err
+	}
+	d.cfg.Log.Info("extra time given", "minutes", req.Minutes)
+	signal(d.kick)
+	return d.stateLocked(), nil
+}
+
+func (d *Daemon) postPIN(_ http.ResponseWriter, r *http.Request, admin bool) (any, error) {
+	var req struct {
+		pinRequest
+		NewPIN string `json:"new_pin"`
+	}
+	if err := decode(r, &req); err != nil {
+		return nil, err
+	}
+	if err := d.checkPIN(admin, req.GuardianPIN); err != nil {
+		return nil, err
+	}
+	if pin.Validate(req.NewPIN) != nil {
+		return nil, fail(http.StatusBadRequest, "bad_pin")
+	}
+	hash, err := pin.Hash(req.NewPIN)
+	if err != nil {
+		return nil, err
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if !d.st.Onboarded {
+		return nil, fail(http.StatusConflict, "not_onboarded")
+	}
+	d.st.PINHash = hash
+	d.st.PINLockout.Succeed()
+	if err := d.saveLocked(); err != nil {
+		return nil, err
+	}
+	return d.stateLocked(), nil
+}
+
+// AppResponse is GET /v1/apps/allowed.
+type AppResponse struct {
+	App     string  `json:"app"`
+	Allowed bool    `json:"allowed"`
+	Reason  *string `json:"reason"`
+}
+
+func (d *Daemon) getAppAllowed(_ http.ResponseWriter, r *http.Request, _ bool) (any, error) {
+	app := r.URL.Query().Get("app")
+	if !policy.ValidApp(app) {
+		return nil, fail(http.StatusBadRequest, "bad_app")
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	ok, reason := d.st.Policy.AppAllowed(app)
+	if ok && !d.statusLocked(d.cfg.Now()).Allowed {
+		ok, reason = false, "time_over"
+	}
+	return AppResponse{App: app, Allowed: ok, Reason: strPtr(reason)}, nil
+}
+
+// retryAfter returns the Retry-After seconds of a pin_locked error.
+func retryAfter(err error) (string, bool) {
+	var re *retryError
+	if errors.As(err, &re) {
+		return strconv.Itoa(int(re.after/time.Second) + 1), true
+	}
+	return "", false
+}

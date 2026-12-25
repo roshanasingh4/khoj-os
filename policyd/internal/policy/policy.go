@@ -1,0 +1,253 @@
+// Copyright (c) 2026 The Khoj Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// Package policy is the device policy of docs/contracts.md: its JSON form,
+// validation, and the schedule that decides when the computer may be used.
+package policy
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+// Limits on a policy.
+const (
+	Version         = 1
+	MaxRunHours     = 50
+	MaxApps         = 100
+	MaxSites        = 1000
+	MaxLimitMinutes = 1440
+	MaxBytes        = 64 << 10
+)
+
+// RunHours is one stretch of allowed time on some days of the week. Start
+// and End are "HH:MM" in the device's time zone. End may be "24:00". An End
+// at or before Start means the stretch goes on past midnight into the next
+// day.
+type RunHours struct {
+	Days  []string `json:"days"`
+	Start string   `json:"start"`
+	End   string   `json:"end"`
+}
+
+// Policy is the device policy.
+type Policy struct {
+	Version           int        `json:"version"`
+	InstallAllowed    bool       `json:"install_allowed"`
+	RunHours          []RunHours `json:"run_hours"`
+	DailyLimitMinutes *int       `json:"daily_limit_minutes"`
+	AllowedApps       []string   `json:"allowed_apps"`
+	BlockedSites      []string   `json:"blocked_sites"`
+	AllowedSitesOnly  bool       `json:"allowed_sites_only"`
+	AllowedSites      []string   `json:"allowed_sites"`
+	SafeSearch        bool       `json:"safe_search"`
+	FamilyFilter      bool       `json:"family_filter"`
+	ExamMode          bool       `json:"exam_mode"`
+	ExamSites         []string   `json:"exam_sites"`
+}
+
+// DefaultApps are the apps allowed by the default policy.
+var DefaultApps = []string{"khoj-browser", "khoj-books", "khoj-tutor", "khoj-coding"}
+
+// Default is the policy of a new device: any time, no daily limit, no new
+// apps, SafeSearch and the family DNS filter on.
+func Default() Policy {
+	return Policy{
+		Version:      Version,
+		RunHours:     []RunHours{},
+		AllowedApps:  slices.Clone(DefaultApps),
+		BlockedSites: []string{},
+		AllowedSites: []string{},
+		SafeSearch:   true,
+		FamilyFilter: true,
+		ExamSites:    []string{},
+	}
+}
+
+// Parse reads a policy from JSON. Fields that are missing keep the value of
+// Default, unknown fields are ignored, and the result is validated and
+// normalised.
+func Parse(data []byte) (Policy, error) {
+	if len(data) > MaxBytes {
+		return Policy{}, errors.New("policy too large")
+	}
+	data = bytes.TrimSpace(data)
+	if len(data) == 0 || data[0] != '{' {
+		return Policy{}, errors.New("policy must be a JSON object")
+	}
+	p := Default()
+	if err := json.Unmarshal(data, &p); err != nil {
+		return Policy{}, fmt.Errorf("policy: %w", err)
+	}
+	if err := p.Normalize(); err != nil {
+		return Policy{}, err
+	}
+	return p, nil
+}
+
+// Days of the week in policy form, indexed by time.Weekday.
+var dayNames = [7]string{"sun", "mon", "tue", "wed", "thu", "fri", "sat"}
+
+var appID = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
+
+// ValidApp reports whether id is a well-formed app id.
+func ValidApp(id string) bool { return appID.MatchString(id) }
+
+// Normalize checks p and puts it in canonical form: lower-case sites, no
+// duplicates, empty lists instead of null.
+func (p *Policy) Normalize() error {
+	if p.Version != Version {
+		return fmt.Errorf("policy: version must be %d", Version)
+	}
+	if len(p.RunHours) > MaxRunHours {
+		return fmt.Errorf("policy: at most %d run_hours", MaxRunHours)
+	}
+	if p.RunHours == nil {
+		p.RunHours = []RunHours{}
+	}
+	for i := range p.RunHours {
+		r := &p.RunHours[i]
+		if len(r.Days) == 0 {
+			return fmt.Errorf("policy: run_hours[%d]: days is empty", i)
+		}
+		var days []string
+		for _, d := range r.Days {
+			d = strings.ToLower(strings.TrimSpace(d))
+			if !slices.Contains(dayNames[:], d) {
+				return fmt.Errorf("policy: run_hours[%d]: unknown day %q", i, d)
+			}
+			if !slices.Contains(days, d) {
+				days = append(days, d)
+			}
+		}
+		r.Days = days
+		s, err := ParseClock(r.Start)
+		if err != nil || s == 24*60 {
+			return fmt.Errorf("policy: run_hours[%d]: bad start %q", i, r.Start)
+		}
+		e, err := ParseClock(r.End)
+		if err != nil {
+			return fmt.Errorf("policy: run_hours[%d]: bad end %q", i, r.End)
+		}
+		if s == e {
+			return fmt.Errorf("policy: run_hours[%d]: start and end are the same", i)
+		}
+	}
+	if l := p.DailyLimitMinutes; l != nil && (*l < 1 || *l > MaxLimitMinutes) {
+		return fmt.Errorf("policy: daily_limit_minutes must be 1 to %d or null", MaxLimitMinutes)
+	}
+	if len(p.AllowedApps) > MaxApps {
+		return fmt.Errorf("policy: at most %d allowed_apps", MaxApps)
+	}
+	apps := []string{}
+	for _, a := range p.AllowedApps {
+		if !ValidApp(a) {
+			return fmt.Errorf("policy: bad app id %q", a)
+		}
+		if !slices.Contains(apps, a) {
+			apps = append(apps, a)
+		}
+	}
+	p.AllowedApps = apps
+	var err error
+	if p.BlockedSites, err = normalizeSites("blocked_sites", p.BlockedSites); err != nil {
+		return err
+	}
+	if p.AllowedSites, err = normalizeSites("allowed_sites", p.AllowedSites); err != nil {
+		return err
+	}
+	if p.ExamSites, err = normalizeSites("exam_sites", p.ExamSites); err != nil {
+		return err
+	}
+	return nil
+}
+
+func normalizeSites(field string, in []string) ([]string, error) {
+	if len(in) > MaxSites {
+		return nil, fmt.Errorf("policy: at most %d %s", MaxSites, field)
+	}
+	out := []string{}
+	for _, s := range in {
+		n, ok := NormalizeSite(s)
+		if !ok {
+			return nil, fmt.Errorf("policy: %s: bad site %q", field, s)
+		}
+		if !slices.Contains(out, n) {
+			out = append(out, n)
+		}
+	}
+	return out, nil
+}
+
+// NormalizeSite checks a site pattern and returns it in lower case. A
+// pattern is a host name ("example.com", that host only) or "*." and a host
+// name ("*.example.com", the host and every subdomain), as in the browser's
+// exam files. Host names need at least two labels and are ASCII (punycode
+// for other scripts).
+func NormalizeSite(s string) (string, bool) {
+	s = strings.ToLower(strings.TrimSpace(s))
+	host := strings.TrimPrefix(s, "*.")
+	host = strings.TrimSuffix(host, ".")
+	if len(host) < 3 || len(host) > 253 {
+		return "", false
+	}
+	labels := strings.Split(host, ".")
+	if len(labels) < 2 {
+		return "", false
+	}
+	allDigits := true
+	for _, l := range labels {
+		if len(l) == 0 || len(l) > 63 || l[0] == '-' || l[len(l)-1] == '-' {
+			return "", false
+		}
+		for i := 0; i < len(l); i++ {
+			c := l[i]
+			switch {
+			case c >= 'a' && c <= 'z', c == '-':
+				allDigits = false
+			case c >= '0' && c <= '9':
+			default:
+				return "", false
+			}
+		}
+	}
+	if allDigits {
+		return "", false // an IPv4 address
+	}
+	if strings.HasPrefix(s, "*.") {
+		return "*." + host, true
+	}
+	return host, true
+}
+
+// ParseClock reads "HH:MM" (00:00 to 24:00) as minutes after midnight.
+func ParseClock(s string) (int, error) {
+	if len(s) != 5 || s[2] != ':' {
+		return 0, errors.New("want HH:MM")
+	}
+	h, err1 := strconv.Atoi(s[:2])
+	m, err2 := strconv.Atoi(s[3:])
+	if err1 != nil || err2 != nil || h < 0 || m < 0 || m > 59 || h > 24 || (h == 24 && m != 0) {
+		return 0, errors.New("want HH:MM")
+	}
+	return h*60 + m, nil
+}
+
+// AppAllowed reports whether app may start under p. In exam mode only the
+// browser may run, and only if it is listed.
+func (p *Policy) AppAllowed(app string) (bool, string) {
+	if !slices.Contains(p.AllowedApps, app) {
+		return false, "not_listed"
+	}
+	if p.ExamMode && app != "khoj-browser" {
+		return false, "exam_mode"
+	}
+	return true, ""
+}

@@ -1,0 +1,182 @@
+// Copyright (c) 2026 The Khoj Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// Package state keeps khoj-policyd's state in its state directory
+// (/var/lib/khoj-policyd): the device id, the state file and the dashboard
+// device token. Every file is written atomically and readable by root only.
+package state
+
+import (
+	"crypto/rand"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/roshanasingh4/khoj-os/policyd/internal/atomicfile"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/pin"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/policy"
+)
+
+// File names in the state directory.
+const (
+	StateFile    = "state.json"
+	DeviceIDFile = "device-id"
+	TokenFile    = "device-token"
+	Schema       = 1
+	filePerm     = 0o600
+)
+
+// State is everything khoj-policyd remembers.
+type State struct {
+	Schema    int    `json:"schema"`
+	Onboarded bool   `json:"onboarded"`
+	Mode      string `json:"mode"`
+	Language  string `json:"language"`
+
+	DeviceName string      `json:"device_name"`
+	PINHash    string      `json:"pin_hash,omitempty"`
+	PINLockout pin.Lockout `json:"pin_lockout"`
+
+	Linked            bool   `json:"linked"`
+	DashboardURL      string `json:"dashboard_url,omitempty"`
+	DashboardDeviceID string `json:"dashboard_device_id,omitempty"`
+	ServerName        string `json:"server_name,omitempty"`
+
+	Policy          policy.Policy `json:"policy"`
+	PolicyETag      string        `json:"policy_etag,omitempty"`
+	PolicyFetchedAt time.Time     `json:"policy_fetched_at"`
+
+	// UsageSeconds is the time used on each local date (YYYY-MM-DD).
+	// Only daily totals are kept, for at most KeepDays days.
+	UsageSeconds   map[string]int64 `json:"usage_seconds"`
+	LastReportDate string           `json:"last_report_date,omitempty"`
+	LastReportAt   time.Time        `json:"last_report_at"`
+
+	// ExtraUntil is the end of extra time given with the guardian PIN;
+	// ExtraMinutes is how much was given on ExtraDate.
+	ExtraUntil   time.Time `json:"extra_until"`
+	ExtraDate    string    `json:"extra_date,omitempty"`
+	ExtraMinutes int       `json:"extra_minutes,omitempty"`
+}
+
+// KeepDays is how many days of usage totals are kept.
+const KeepDays = 35
+
+// New returns the state of a device that has not been set up.
+func New() *State {
+	return &State{
+		Schema:       Schema,
+		Mode:         "home",
+		Language:     "en",
+		Policy:       policy.Default(),
+		UsageSeconds: map[string]int64{},
+	}
+}
+
+// Store reads and writes the files in Dir.
+type Store struct {
+	Dir string
+}
+
+// Load reads the state file. A missing file gives New(). A state file that
+// cannot be read is moved aside and New() is returned with the error, so
+// the device keeps working (and asks for onboarding again).
+func (s Store) Load() (*State, error) {
+	path := filepath.Join(s.Dir, StateFile)
+	data, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return New(), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	st := New()
+	if err := json.Unmarshal(data, st); err == nil {
+		err = st.Policy.Normalize()
+		if err == nil && st.Schema == Schema {
+			if st.UsageSeconds == nil {
+				st.UsageSeconds = map[string]int64{}
+			}
+			return st, nil
+		}
+	}
+	bad := fmt.Sprintf("%s.corrupt-%d", path, time.Now().Unix())
+	if rerr := os.Rename(path, bad); rerr != nil {
+		return nil, fmt.Errorf("state file unreadable and cannot be moved aside: %w", rerr)
+	}
+	return New(), fmt.Errorf("state file unreadable, moved to %s", bad)
+}
+
+// Save writes st atomically.
+func (s Store) Save(st *State) error {
+	data, err := json.MarshalIndent(st, "", "  ")
+	if err != nil {
+		return err
+	}
+	return atomicfile.Write(filepath.Join(s.Dir, StateFile), append(data, '\n'), filePerm)
+}
+
+var uuidRE = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
+
+// DeviceID returns the device id, making it the first time. It is a random
+// UUID kept in its own file, so it survives a reset of the state file.
+func (s Store) DeviceID() (string, error) {
+	path := filepath.Join(s.Dir, DeviceIDFile)
+	data, err := os.ReadFile(path)
+	if err == nil {
+		if id := strings.TrimSpace(string(data)); uuidRE.MatchString(id) {
+			return id, nil
+		}
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return "", err
+	}
+	id, err := NewUUID()
+	if err != nil {
+		return "", err
+	}
+	if err := atomicfile.Write(path, []byte(id+"\n"), filePerm); err != nil {
+		return "", err
+	}
+	return id, nil
+}
+
+// NewUUID returns a random (version 4) UUID.
+func NewUUID() (string, error) {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", err
+	}
+	b[6] = b[6]&0x0f | 0x40
+	b[8] = b[8]&0x3f | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16]), nil
+}
+
+// Token returns the dashboard device token, or "" if there is none.
+func (s Store) Token() (string, error) {
+	data, err := os.ReadFile(filepath.Join(s.Dir, TokenFile))
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(string(data)), nil
+}
+
+// SaveToken stores the device token with mode 0600.
+func (s Store) SaveToken(token string) error {
+	return atomicfile.Write(filepath.Join(s.Dir, TokenFile), []byte(token+"\n"), filePerm)
+}
+
+// DeleteToken removes the device token.
+func (s Store) DeleteToken() error {
+	_, err := atomicfile.Remove(filepath.Join(s.Dir, TokenFile))
+	return err
+}
