@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -39,6 +40,10 @@ type Desired struct {
 	// InternetPaused blocks outgoing connections except local ones and
 	// khoj-policyd's own (pause.go).
 	InternetPaused bool
+	// DNSFilter, with FamilyDNS, is the address of khoj-policyd's own DNS
+	// filter (the safety blocklists), which systemd-resolved then uses
+	// instead of the family servers. Empty: resolved asks them directly.
+	DNSFilter string
 }
 
 // Enforcer applies a Desired state. Apply is called often (every tick) and
@@ -101,9 +106,10 @@ type System struct {
 	Run  Runner
 	Log  *slog.Logger
 
-	mu     sync.Mutex
-	nftSet bool
-	nftOn  bool
+	mu        sync.Mutex
+	nftSet    bool
+	nftOn     bool
+	nftFilter bool
 
 	pauseSet bool
 	pauseOn  bool
@@ -128,7 +134,7 @@ func (s *System) Apply(ctx context.Context, d Desired) error {
 	return errors.Join(
 		s.applyBrowser(ctx, d),
 		s.applyInstallLock(d.InstallLocked),
-		s.applyDNS(ctx, d.FamilyDNS),
+		s.applyDNS(ctx, d.FamilyDNS, d.DNSFilter),
 		s.applyHub(ctx, d.HubOff),
 		s.applyPause(ctx, d.InternetPaused),
 	)
@@ -202,7 +208,25 @@ func (s *System) applyInstallLock(locked bool) error {
 }
 
 // ResolvedConf is the systemd-resolved drop-in for the family filter.
-func ResolvedConf() string {
+func ResolvedConf() string { return ResolvedConfFor("") }
+
+// ResolvedConfFor is the drop-in with khoj-policyd's DNS filter at filter
+// ("127.0.0.153:53"), or, if filter is empty, the family servers directly.
+func ResolvedConfFor(filter string) string {
+	if filter != "" {
+		host, port, err := net.SplitHostPort(filter)
+		if err == nil && port != "53" {
+			host += ":" + port
+		} else if err != nil {
+			host = filter
+		}
+		return "# Written by khoj-policyd: its DNS filter (safety blocklists), then the family DNS filter.\n" +
+			"[Resolve]\n" +
+			"DNS=" + host + "\n" +
+			"Domains=~.\n" +
+			"DNSOverTLS=no\n" +
+			"FallbackDNS=\n"
+	}
 	var dns []string
 	for _, a := range append(append([]string{}, FamilyDNS4...), FamilyDNS6...) {
 		dns = append(dns, a+"#"+familyDoTName)
@@ -217,25 +241,34 @@ func ResolvedConf() string {
 
 // NftRules replaces the khoj_policyd table: DNS (53 and 853) may only go to
 // the family servers; other DNS is rejected so resolvers fail fast.
-func NftRules() string {
+func NftRules() string { return NftRulesFor(false) }
+
+// NftRulesFor is NftRules; with filter, only root (khoj-policyd's DNS
+// filter) may reach the family servers, so nothing can go around the
+// blocklists by asking them directly.
+func NftRulesFor(filter bool) string {
+	who := ""
+	if filter {
+		who = "meta skuid 0 "
+	}
 	return "table inet " + NftTable + "\n" +
 		"delete table inet " + NftTable + "\n" +
 		"table inet " + NftTable + " {\n" +
 		"\tchain output {\n" +
 		"\t\ttype filter hook output priority 0; policy accept;\n" +
 		"\t\toifname \"lo\" accept\n" +
-		"\t\tip daddr { " + strings.Join(FamilyDNS4, ", ") + " } meta l4proto { tcp, udp } th dport { 53, 853 } accept\n" +
-		"\t\tip6 daddr { " + strings.Join(FamilyDNS6, ", ") + " } meta l4proto { tcp, udp } th dport { 53, 853 } accept\n" +
+		"\t\t" + who + "ip daddr { " + strings.Join(FamilyDNS4, ", ") + " } meta l4proto { tcp, udp } th dport { 53, 853 } accept\n" +
+		"\t\t" + who + "ip6 daddr { " + strings.Join(FamilyDNS6, ", ") + " } meta l4proto { tcp, udp } th dport { 53, 853 } accept\n" +
 		"\t\tmeta l4proto { tcp, udp } th dport { 53, 853 } reject\n" +
 		"\t}\n" +
 		"}\n"
 }
 
-func (s *System) applyDNS(ctx context.Context, on bool) error {
+func (s *System) applyDNS(ctx context.Context, on bool, filter string) error {
 	var changed bool
 	var err error
 	if on {
-		changed, err = s.write(ResolvedPath, []byte(ResolvedConf()))
+		changed, err = s.write(ResolvedPath, []byte(ResolvedConfFor(filter)))
 	} else {
 		changed, err = atomicfile.Remove(s.path(ResolvedPath))
 	}
@@ -248,11 +281,12 @@ func (s *System) applyDNS(ctx context.Context, on bool) error {
 			return err
 		}
 	}
-	if s.nftSet && s.nftOn == on {
+	useFilter := on && filter != ""
+	if s.nftSet && s.nftOn == on && s.nftFilter == useFilter {
 		return nil
 	}
 	if on {
-		if _, err := s.write(NftPath, []byte(NftRules())); err != nil {
+		if _, err := s.write(NftPath, []byte(NftRulesFor(useFilter))); err != nil {
 			return fmt.Errorf("nftables: %w", err)
 		}
 		if err := s.Run(ctx, "nft", "-f", s.path(NftPath)); err != nil {
@@ -265,7 +299,7 @@ func (s *System) applyDNS(ctx context.Context, on bool) error {
 			return err
 		}
 	}
-	s.nftSet, s.nftOn = true, on
+	s.nftSet, s.nftOn, s.nftFilter = true, on, useFilter
 	return nil
 }
 

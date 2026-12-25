@@ -60,6 +60,12 @@ type State struct {
 	LastReportDate string           `json:"last_report_date,omitempty"`
 	LastReportAt   time.Time        `json:"last_report_at"`
 
+	// SafetyEvents (warning screens plus blocked sites opened) and
+	// SafetyAlerts (the student asked for help) are counts per local date,
+	// nothing else: no site, category or time of day. Kept as usage.
+	SafetyEvents map[string]int `json:"safety_events,omitempty"`
+	SafetyAlerts map[string]int `json:"safety_alerts,omitempty"`
+
 	// ExtraUntil is the end of extra time given with the guardian PIN;
 	// ExtraMinutes is how much was given on ExtraDate.
 	ExtraUntil   time.Time `json:"extra_until"`

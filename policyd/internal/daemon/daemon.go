@@ -133,6 +133,8 @@ type Daemon struct {
 	fg foreground
 	// lockTimer wakes the loop when a lock sent with a warning is due.
 	lockTimer *time.Timer
+
+	safety safetyRuntime
 }
 
 // New loads the state and returns a Daemon. A state file that could not be
@@ -457,24 +459,11 @@ func (d *Daemon) reportUsage(ctx context.Context, base, token string) error {
 	d.mu.Lock()
 	now := d.nowLocked()
 	today := policy.DateKey(now, d.loc.Load())
-	if d.st.LastReportDate == today && now.Sub(d.st.LastReportAt) < d.cfg.ReportInterval {
+	if d.st.LastReportDate == today && now.Sub(d.st.LastReportAt) < d.cfg.ReportInterval && !d.alertDueLocked(now) {
 		d.mu.Unlock()
 		return nil
 	}
-	var days []dashboard.UsageDay
-	for date, secs := range d.st.UsageSeconds {
-		if date > today || (d.st.LastReportDate != "" && date < d.st.LastReportDate) {
-			continue
-		}
-		days = append(days, dashboard.UsageDay{Date: date, Minutes: min(int(secs/60), 1440), Apps: d.appMinutesLocked(date),
-			ClockChanges: d.st.ClockChanges[date]})
-	}
-	for date, n := range d.st.ClockChanges {
-		if _, ok := d.st.UsageSeconds[date]; ok || date > today || (d.st.LastReportDate != "" && date < d.st.LastReportDate) {
-			continue
-		}
-		days = append(days, dashboard.UsageDay{Date: date, ClockChanges: n})
-	}
+	days := d.usageDaysLocked(today)
 	d.mu.Unlock()
 	if len(days) == 0 {
 		days = append(days, dashboard.UsageDay{Date: today, Minutes: 0})
@@ -497,6 +486,7 @@ func (d *Daemon) reportUsage(ctx context.Context, base, token string) error {
 	if d.token == token {
 		d.st.LastReportDate = today
 		d.st.LastReportAt = now
+		d.safety.alertPending = false
 		d.saveLocked()
 	}
 	d.mu.Unlock()

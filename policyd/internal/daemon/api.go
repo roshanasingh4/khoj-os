@@ -119,6 +119,7 @@ func (d *Daemon) routes(admin bool) http.Handler {
 	route("/v1/apps/allowed", http.MethodGet, d.getAppAllowed)
 	route("/v1/unlock", http.MethodPost, d.postUnlock)
 	route("/v1/focus", http.MethodPost, d.postFocus)
+	d.safetyRoutes(route)
 	route("/v1/clock", http.MethodPost, d.postClock)
 	route("/v1/events/clear", http.MethodPost, d.postEventsClear)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {

@@ -13,4 +13,7 @@ import (
 // the classroom hub and child safety settings; d.mu must be held.
 func (d *Daemon) extraDesiredLocked(desired *enforce.Desired) {
 	desired.HubOff = d.st.Policy.EffectiveHub() == policy.HubOff
+	if d.st.Policy.FamilyFilter {
+		desired.DNSFilter = d.safety.dnsFilter
+	}
 }

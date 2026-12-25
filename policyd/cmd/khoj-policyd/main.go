@@ -30,7 +30,9 @@ import (
 	"github.com/roshanasingh4/khoj-os/policyd/internal/clock"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/daemon"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/dashboard"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/dnsfilter"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/enforce"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/safety"
 )
 
 var version = "dev"
@@ -61,6 +63,8 @@ func run() error {
 	tz := flag.String("tz", "", "time zone for run hours (default: the system's, else "+defaultZone+")")
 	dryRun := flag.Bool("dry-run", false, "log commands (systemctl, nft) instead of running them")
 	hubConf := flag.String("hub-time", defaultHub, "school hub time configuration (url= and key=); used if it exists")
+	blocklists := flag.String("blocklists", safety.DefaultDir, "child safety blocklists (safety/)")
+	dnsListen := flag.String("dns-listen", dnsfilter.DefaultAddr, "loopback address of the DNS filter (empty: no filter)")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
 	if *showVersion {
@@ -119,6 +123,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	startSafety(ctx, d, log, *blocklists, *dnsListen)
 	servers := []*http.Server{newServer(d.Handler()), newServer(d.AdminHandler())}
 	errc := make(chan error, 2)
 	go func() { errc <- servers[0].Serve(tcp) }()
@@ -256,4 +261,32 @@ func ctl(args []string) int {
 		return 1
 	}
 	return 0
+}
+
+// startSafety loads the safety blocklists and starts the DNS filter. If the
+// filter cannot listen, systemd-resolved keeps asking the family servers
+// directly, and the error is logged.
+func startSafety(ctx context.Context, d *daemon.Daemon, log *slog.Logger, dir, addr string) {
+	lists := safety.Open(dir, log)
+	if addr != "" {
+		host, _, err := net.SplitHostPort(addr)
+		if err != nil || !dashboard.IsLoopback(host) {
+			log.Error("-dns-listen must be a loopback address; DNS filter off", "addr", addr)
+			addr = ""
+		}
+	}
+	if addr != "" {
+		var ups []string
+		for _, a := range append(append([]string{}, enforce.FamilyDNS4...), enforce.FamilyDNS6...) {
+			ups = append(ups, net.JoinHostPort(a, "53"))
+		}
+		f := &dnsfilter.Filter{Blocked: d.SafetyBlocked, Upstreams: ups, Log: log}
+		if err := f.Listen(ctx, addr); err != nil {
+			log.Error("DNS filter not started; resolved asks the family servers directly", "addr", addr, "err", err)
+			addr = ""
+		} else {
+			log.Info("DNS filter listening", "addr", addr, "lists", lists.Version())
+		}
+	}
+	d.UseSafety(lists, addr)
 }

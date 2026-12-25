@@ -4,10 +4,14 @@ on:
     branches: [main]
     paths:
       - 'policyd/**'
+      - 'safety/blocklist/**'
+      - 'safety/go.mod'
       - '.github/workflows/policyd.yml'
   pull_request:
     paths:
       - 'policyd/**'
+      - 'safety/blocklist/**'
+      - 'safety/go.mod'
       - '.github/workflows/policyd.yml'
   workflow_dispatch:
 concurrency:

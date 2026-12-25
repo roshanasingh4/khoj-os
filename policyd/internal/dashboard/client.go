@@ -268,6 +268,9 @@ type UsageDay struct {
 	Apps map[string]int `json:"apps,omitempty"`
 	// ClockChanges is how many times the clock was changed that day.
 	ClockChanges int `json:"clock_changes,omitempty"`
+	// Child safety counts (0 is left out, which means 0).
+	SafetyEvents int `json:"safety_events,omitempty"`
+	SafetyAlerts int `json:"safety_alerts,omitempty"`
 }
 
 // ReportUsage sends daily minute totals, and nothing else.
