@@ -85,7 +85,7 @@ func TestSystemApplyDefault(t *testing.T) {
 	if err := json.Unmarshal([]byte(readFile(t, s, BrowserPolicyPath)), &browser); err != nil {
 		t.Fatal(err)
 	}
-	if browser["ForceGoogleSafeSearch"] != true || browser["DnsOverHttpsTemplates"] != FamilyDoH {
+	if browser["ForceGoogleSafeSearch"] != true || browser["DnsOverHttpsMode"] != "off" {
 		t.Errorf("browser policy %v", browser)
 	}
 	if exists(s, KioskEnvPath) {
@@ -249,21 +249,51 @@ func list(t *testing.T, m map[string]any, key string) []string {
 	return v
 }
 
+func modes() map[string]policy.Policy {
+	normal := policy.Default()
+	only := policy.Default()
+	only.AllowedSitesOnly = true
+	exam := policy.Default()
+	exam.ExamMode = true
+	return map[string]policy.Policy{"normal": normal, "allowed only": only, "exam": exam}
+}
+
+func TestLockdownInEveryMode(t *testing.T) {
+	for name, p := range modes() {
+		for _, blocked := range []bool{false, true} {
+			m := ChromiumPolicy(p, blocked)
+			if m["DeveloperToolsAvailability"] != 2 || m["IncognitoModeAvailability"] != 1 ||
+				m["BrowserGuestModeEnabled"] != false || m["BrowserAddPersonEnabled"] != false {
+				t.Errorf("%s (blocked %v): lockdown keys missing: %v", name, blocked, m)
+			}
+			bl := list(t, m, "URLBlocklist")
+			for _, b := range BaseBlocklist {
+				if !slices.Contains(bl, b) {
+					t.Errorf("%s (blocked %v): %s not blocked", name, blocked, b)
+				}
+			}
+			for _, a := range list(t, m, "URLAllowlist") {
+				if strings.HasPrefix(a, "khoj://") || a == "chrome://*" {
+					t.Errorf("%s: allowlist has %s", name, a)
+				}
+			}
+		}
+	}
+}
+
 func TestChromiumPolicy(t *testing.T) {
 	p := policy.Default()
 	p.BlockedSites = []string{"games.example.com", "*.social.example"}
 	m := ChromiumPolicy(p, false)
-	if got := list(t, m, "URLBlocklist"); !slices.Equal(got, []string{".games.example.com", "social.example"}) {
-		t.Errorf("blocklist %v", got)
+	bl := list(t, m, "URLBlocklist")
+	if !slices.Contains(bl, ".games.example.com") || !slices.Contains(bl, "social.example") || slices.Contains(bl, "*") {
+		t.Errorf("blocklist %v", bl)
 	}
-	if _, ok := m["URLAllowlist"]; ok {
-		t.Error("allowlist without allowed_sites_only")
+	if got := list(t, m, "URLAllowlist"); !slices.Equal(got, InternalAllowed) {
+		t.Errorf("allowlist %v", got)
 	}
-	if m["ForceYouTubeRestrict"] != 1 || m["ForceBingSafeSearch"] != 2 {
+	if m["ForceYouTubeRestrict"] != 1 || m["ForceBingSafeSearch"] != 2 || m["DnsOverHttpsMode"] != "off" {
 		t.Errorf("safe search %v", m)
-	}
-	if _, ok := m["DeveloperToolsAvailability"]; ok {
-		t.Error("devtools locked in normal mode")
 	}
 
 	p.SafeSearch, p.FamilyFilter = false, false
@@ -275,17 +305,38 @@ func TestChromiumPolicy(t *testing.T) {
 	}
 }
 
+func TestDisallowedAppsBlocked(t *testing.T) {
+	for name, p := range modes() {
+		p.AllowedApps = []string{"khoj-browser", "khoj-books", "khoj-wiki"}
+		m := ChromiumPolicy(p, false)
+		bl, al := list(t, m, "URLBlocklist"), list(t, m, "URLAllowlist")
+		for _, pat := range []string{"http://127.0.0.1:8735", "http://127.0.0.1:8733", "http://127.0.0.1:8730/coding"} {
+			if !slices.Contains(bl, pat) || slices.Contains(al, pat) {
+				t.Errorf("%s: %s not blocked", name, pat)
+			}
+		}
+		if slices.Contains(bl, "http://127.0.0.1:8734") || slices.Contains(bl, "http://127.0.0.1:8730/books") {
+			t.Errorf("%s: an allowed app is blocked: %v", name, bl)
+		}
+		if name != "normal" && !slices.Contains(al, "http://127.0.0.1:8734") {
+			t.Errorf("%s: allowed wiki not on the allowlist: %v", name, al)
+		}
+	}
+}
+
 func TestChromiumPolicyAllowedOnly(t *testing.T) {
 	p := policy.Default()
 	p.AllowedSitesOnly = true
 	p.AllowedSites = []string{"ncert.nic.in", "*.wikipedia.org"}
 	m := ChromiumPolicy(p, false)
-	if got := list(t, m, "URLBlocklist"); !slices.Equal(got, []string{"*"}) {
-		t.Errorf("blocklist %v", got)
+	if bl := list(t, m, "URLBlocklist"); !slices.Contains(bl, "*") {
+		t.Errorf("blocklist %v", bl)
 	}
-	want := []string{LocalPages, "khoj://*", ".ncert.nic.in", "wikipedia.org"}
-	if got := list(t, m, "URLAllowlist"); !slices.Equal(got, want) {
-		t.Errorf("allowlist %v, want %v", got, want)
+	al := list(t, m, "URLAllowlist")
+	for _, want := range []string{LocalPages, "chrome://newtab", ".ncert.nic.in", "wikipedia.org", "http://127.0.0.1:8735"} {
+		if !slices.Contains(al, want) {
+			t.Errorf("allowlist %v lacks %s", al, want)
+		}
 	}
 }
 
@@ -300,7 +351,10 @@ func TestChromiumPolicyExam(t *testing.T) {
 	if !slices.Contains(allow, "forms.example.com") || slices.Contains(allow, ".other.example.com") || !slices.Contains(allow, LocalPages) {
 		t.Errorf("exam allowlist %v", allow)
 	}
-	if m["DeveloperToolsAvailability"] != 2 || m["DownloadRestrictions"] != 3 || m["IncognitoModeAvailability"] != 1 {
+	if !slices.Contains(list(t, m, "URLBlocklist"), "http://127.0.0.1:8733") {
+		t.Error("tutor open in exam mode")
+	}
+	if m["DownloadRestrictions"] != 3 {
 		t.Errorf("exam lock %v", m)
 	}
 }
@@ -310,8 +364,8 @@ func TestChromiumPolicyBlocked(t *testing.T) {
 	p.AllowedSitesOnly = true
 	p.AllowedSites = []string{"ncert.nic.in"}
 	m := ChromiumPolicy(p, true)
-	if got := list(t, m, "URLBlocklist"); !slices.Equal(got, []string{"*"}) {
-		t.Errorf("blocklist %v", got)
+	if bl := list(t, m, "URLBlocklist"); !slices.Contains(bl, "*") {
+		t.Errorf("blocklist %v", bl)
 	}
 	if got := list(t, m, "URLAllowlist"); !slices.Equal(got, []string{BlockedPage, LocalAPI}) {
 		t.Errorf("allowlist %v", got)

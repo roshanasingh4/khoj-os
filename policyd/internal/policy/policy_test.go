@@ -175,8 +175,10 @@ func TestAppAllowed(t *testing.T) {
 	if ok, why := p.AppAllowed("khoj-tutor"); ok || why != "exam_mode" {
 		t.Errorf("tutor in exam mode: %v %q", ok, why)
 	}
-	if ok, _ := p.AppAllowed("khoj-browser"); !ok {
-		t.Error("browser refused in exam mode")
+	for _, app := range []string{"khoj-browser", "khoj-books", "khoj-wiki"} {
+		if ok, _ := p.AppAllowed(app); !ok {
+			t.Errorf("%s refused in exam mode", app)
+		}
 	}
 	p.AllowedApps = []string{}
 	if ok, _ := p.AppAllowed("khoj-browser"); ok {

@@ -6,6 +6,8 @@ package dashboard
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -74,18 +76,24 @@ func reply(w http.ResponseWriter, status int, v any) {
 
 func TestClaim(t *testing.T) {
 	var srv *httptest.Server
+	var secretHash string
 	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/api/devices/claim/start":
 			m := readJSON(t, r)
-			if m["device_id"] != "dev-1" || m["device_name"] != "Lab PC" || len(m) != 2 {
+			if m["device_id"] != "dev-1" || m["device_name"] != "Lab PC" || len(m) != 3 {
 				t.Errorf("claim start body %v", m)
 			}
+			secretHash, _ = m["claim_secret_sha256"].(string)
 			reply(w, 201, map[string]any{"claim_token": "tok/1", "qr_url": srv.URL + "/link?c=tok%2F1",
 				"expires_at": "2026-12-25T10:10:00Z"})
 		case "/api/devices/claim/status":
 			if got := r.URL.Query().Get("c"); got != "tok/1" {
 				t.Errorf("status c=%q", got)
+			}
+			sum := sha256.Sum256([]byte(r.Header.Get(ClaimSecretHeader)))
+			if hex.EncodeToString(sum[:]) != secretHash {
+				t.Error("claim secret does not match the hash sent at start")
 			}
 			reply(w, 200, map[string]any{"state": "linked", "device_token": "DT"})
 		default:
@@ -103,7 +111,10 @@ func TestClaim(t *testing.T) {
 		!claim.ExpiresAt.Equal(time.Date(2026, 12, 25, 10, 10, 0, 0, time.UTC)) {
 		t.Errorf("claim %+v", claim)
 	}
-	st, err := c.ClaimState(ctx, srv.URL, claim.ClaimToken)
+	if len(claim.Secret) < 40 {
+		t.Errorf("claim secret %q", claim.Secret)
+	}
+	st, err := c.ClaimState(ctx, srv.URL, claim)
 	if err != nil || st.State != "linked" || st.DeviceToken != "DT" {
 		t.Errorf("status %+v, %v", st, err)
 	}
@@ -225,6 +236,15 @@ func TestReportUsageSendsOnlyTotals(t *testing.T) {
 	}
 }
 
+func TestErrorsDoNotLogTheClaimToken(t *testing.T) {
+	srv := httptest.NewServer(http.NotFoundHandler())
+	srv.Close()
+	_, err := New("test").ClaimState(context.Background(), srv.URL, &Claim{ClaimToken: "secret-claim-token"})
+	if err == nil || strings.Contains(err.Error(), "secret-claim-token") {
+		t.Errorf("error %v", err)
+	}
+}
+
 func TestErrorsAndLimits(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
@@ -251,7 +271,7 @@ func TestErrorsAndLimits(t *testing.T) {
 	if _, err := c.ClaimStart(ctx, srv.URL, "d", "n"); !errors.As(err, &he) || he.Status != 500 || he.Code != "internal_error" {
 		t.Errorf("500: %v", err)
 	}
-	if _, err := c.ClaimState(ctx, srv.URL, "x"); err == nil {
+	if _, err := c.ClaimState(ctx, srv.URL, &Claim{ClaimToken: "x"}); err == nil {
 		t.Error("redirect was followed or accepted")
 	}
 	if _, err := c.FetchPolicy(ctx, srv.URL, "DT", ""); err == nil {

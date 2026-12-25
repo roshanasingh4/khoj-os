@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"path/filepath"
 	"sort"
 	"sync"
 	"time"
@@ -50,6 +51,10 @@ type Config struct {
 	ClaimPoll      time.Duration
 }
 
+// ReasonStateError is the blocked_reason while the state file is
+// unreadable.
+const ReasonStateError = "state_error"
+
 // Link flow states for GET /v1/link/status.
 const (
 	LinkIdle    = "idle"
@@ -68,6 +73,12 @@ type Daemon struct {
 	mu    sync.Mutex
 	st    *state.State
 	token string
+
+	// readOnly: the state file is not ours to write (newer schema or
+	// unreadable). broken: it is unreadable, so the device stays blocked
+	// until root repairs or removes it.
+	readOnly bool
+	broken   bool
 
 	// The QR link flow in progress.
 	linkGen    int
@@ -116,11 +127,20 @@ func New(cfg Config) (*Daemon, error) {
 		return nil, err
 	}
 	st, err := store.Load()
-	if err != nil {
-		if st == nil {
-			return nil, err
-		}
-		cfg.Log.Error("state reset", "err", err)
+	readOnly, broken := false, false
+	switch {
+	case err == nil:
+	case errors.Is(err, state.ErrNewerSchema):
+		cfg.Log.Warn("state file is from a newer version; using it read-only", "err", err)
+		readOnly = true
+	case errors.Is(err, state.ErrUnreadable):
+		cfg.Log.Error("state file unreadable; the computer stays blocked until root repairs or removes "+
+			filepath.Join(cfg.StateDir, state.StateFile), "err", err)
+		st = state.New()
+		st.Onboarded = true
+		readOnly, broken = true, true
+	default:
+		return nil, err
 	}
 	token, err := store.Token()
 	if err != nil {
@@ -137,11 +157,15 @@ func New(cfg Config) (*Daemon, error) {
 		st:        st,
 		token:     token,
 		linkState: LinkIdle,
+		readOnly:  readOnly,
+		broken:    broken,
 		kick:      make(chan struct{}, 1),
 		pollNow:   make(chan struct{}, 1),
 	}
-	if err := store.Save(st); err != nil {
-		return nil, err
+	if !readOnly {
+		if err := store.Save(st); err != nil {
+			return nil, err
+		}
 	}
 	return d, nil
 }
@@ -161,6 +185,9 @@ func signal(c chan struct{}) {
 
 // saveLocked writes the state; d.mu must be held.
 func (d *Daemon) saveLocked() error {
+	if d.readOnly {
+		return nil
+	}
 	if err := d.store.Save(d.st); err != nil {
 		d.cfg.Log.Error("saving state", "err", err)
 		return err
@@ -191,6 +218,9 @@ func (d *Daemon) Run(ctx context.Context) error {
 // statusLocked evaluates the policy now. Before onboarding the computer is
 // always allowed, so setup can finish.
 func (d *Daemon) statusLocked(now time.Time) policy.Status {
+	if d.broken {
+		return policy.Status{Reason: ReasonStateError, MinutesLeft: -1}
+	}
 	if !d.st.Onboarded {
 		return policy.Status{Allowed: true, MinutesLeft: -1}
 	}
@@ -237,7 +267,7 @@ func (d *Daemon) Tick(ctx context.Context) {
 			d.blockedSince = now
 			d.cfg.Log.Info("computer time is over", "reason", status.Reason, "grace", d.cfg.Grace)
 		}
-		if now.Sub(d.blockedSince) >= d.cfg.Grace && !d.poweredOff {
+		if now.Sub(d.blockedSince) >= d.cfg.Grace && !d.poweredOff && !d.broken {
 			d.poweredOff = true
 			powerOff = true
 		}
@@ -441,7 +471,7 @@ func (d *Daemon) cancelClaimLocked() {
 
 // watchClaim polls the claim status until the parent approves the device,
 // the claim expires or the flow is cancelled.
-func (d *Daemon) watchClaim(ctx context.Context, gen int, base, claimToken string, expires time.Time) {
+func (d *Daemon) watchClaim(ctx context.Context, gen int, base string, claim *dashboard.Claim, expires time.Time) {
 	t := time.NewTicker(d.cfg.ClaimPoll)
 	defer t.Stop()
 	failures := 0
@@ -464,7 +494,7 @@ func (d *Daemon) watchClaim(ctx context.Context, gen int, base, claimToken strin
 			return
 		}
 		rctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-		cs, err := d.cfg.Dashboard.ClaimState(rctx, base, claimToken)
+		cs, err := d.cfg.Dashboard.ClaimState(rctx, base, claim)
 		cancel()
 		if ctx.Err() != nil {
 			return

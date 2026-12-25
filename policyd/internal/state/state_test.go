@@ -5,6 +5,7 @@
 package state
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -49,33 +50,36 @@ func TestSaveLoad(t *testing.T) {
 	}
 }
 
-func TestCorruptStateMovedAside(t *testing.T) {
-	s := Store{Dir: t.TempDir()}
-	path := filepath.Join(s.Dir, StateFile)
-	if err := os.WriteFile(path, []byte("{not json"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	st, err := s.Load()
-	if err == nil || st == nil || st.Onboarded {
-		t.Fatalf("Load = %+v, %v; want new state and an error", st, err)
-	}
-	if _, err := os.Stat(path); !os.IsNotExist(err) {
-		t.Error("corrupt file still in place")
-	}
-	matches, _ := filepath.Glob(path + ".corrupt-*")
-	if len(matches) != 1 {
-		t.Errorf("corrupt copy: %v", matches)
+func TestUnreadableStateIsKept(t *testing.T) {
+	for name, data := range map[string]string{
+		"garbage":    "{not json",
+		"bad policy": `{"schema":1,"onboarded":true,"policy":{"version":7}}`,
+		"no schema":  `{"onboarded":true}`,
+	} {
+		s := Store{Dir: t.TempDir()}
+		path := filepath.Join(s.Dir, StateFile)
+		if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		st, err := s.Load()
+		if !errors.Is(err, ErrUnreadable) || st != nil {
+			t.Errorf("%s: Load = %+v, %v; want ErrUnreadable", name, st, err)
+		}
+		if got, _ := os.ReadFile(path); string(got) != data {
+			t.Errorf("%s: file changed", name)
+		}
 	}
 }
 
-func TestBadPolicyInStateMovedAside(t *testing.T) {
+func TestNewerSchema(t *testing.T) {
 	s := Store{Dir: t.TempDir()}
-	data := `{"schema":1,"onboarded":true,"policy":{"version":7}}`
+	data := `{"schema":2,"onboarded":true,"pin_hash":"h","policy":{"version":1,"new_field":true},"usage_seconds":{"2026-12-25":60}}`
 	if err := os.WriteFile(filepath.Join(s.Dir, StateFile), []byte(data), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Load(); err == nil {
-		t.Error("a state with an invalid policy was accepted")
+	st, err := s.Load()
+	if !errors.Is(err, ErrNewerSchema) || st == nil || !st.Onboarded || st.PINHash != "h" {
+		t.Errorf("Load = %+v, %v", st, err)
 	}
 }
 

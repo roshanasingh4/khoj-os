@@ -5,6 +5,8 @@
 package enforce
 
 import (
+	"slices"
+	"sort"
 	"strings"
 
 	"github.com/roshanasingh4/khoj-os/policyd/internal/policy"
@@ -15,57 +17,94 @@ const (
 	BlockedPage = "http://127.0.0.1:8730/blocked"
 	LocalAPI    = "http://127.0.0.1:8730/api/policyd"
 	LocalPages  = "http://127.0.0.1:8730"
-	FamilyDoH   = "https://family.cloudflare-dns.com/dns-query"
 )
+
+// Internal pages stay chrome:// inside the browser; it only shows them as
+// khoj:// (khoj-browser ADR 0006). Policy patterns use chrome://.
+var (
+	// BaseBlocklist is in every mode: local files, internal pages,
+	// developer tools and extensions.
+	BaseBlocklist = []string{"file://*", "chrome://*", "view-source:*", "devtools://*", "chrome-extension://*", "javascript:*"}
+	// InternalAllowed are the internal pages the kiosk still needs: the new
+	// tab page and the browser's own block page.
+	InternalAllowed = []string{"chrome://newtab", "chrome://new-tab-page", "chrome://blocked"}
+)
+
+// AppPatterns maps app ids to the addresses that serve them, so an app the
+// policy does not allow cannot be reached by a link either.
+var AppPatterns = map[string][]string{
+	"khoj-books":  {"http://127.0.0.1:8730/books"},
+	"khoj-tutor":  {"http://127.0.0.1:8733", "http://127.0.0.1:8730/ask", "http://127.0.0.1:8730/api/tutor"},
+	"khoj-wiki":   {"http://127.0.0.1:8734", "http://127.0.0.1:8730/wiki"},
+	"khoj-coding": {"http://127.0.0.1:8735", "http://127.0.0.1:8730/coding"},
+}
 
 // ChromiumPolicy builds the Chromium policy file for p. When blocked (the
 // computer may not be used now) only the "Computer time is over" page and
-// the local API it needs are open.
+// the local API it needs are open. The browser is locked down in every mode:
+// no developer tools, private or guest windows, new profiles, local files
+// or internal pages.
 func ChromiumPolicy(p policy.Policy, blocked bool) map[string]any {
-	out := map[string]any{}
+	out := map[string]any{
+		"DeveloperToolsAvailability": 2,
+		"IncognitoModeAvailability":  1,
+		"BrowserGuestModeEnabled":    false,
+		"BrowserAddPersonEnabled":    false,
+	}
 	if p.SafeSearch {
 		out["ForceGoogleSafeSearch"] = true
 		out["ForceBingSafeSearch"] = 2
 		out["ForceYouTubeRestrict"] = 1 // moderate
 	}
 	if p.FamilyFilter {
-		// Same filter as the browser's default secure DNS (khoj-browser ADR
-		// 0005). "automatic" falls back to the system resolver, which is
-		// filtered too, on networks that block DNS over HTTPS.
-		out["DnsOverHttpsMode"] = "automatic"
-		out["DnsOverHttpsTemplates"] = FamilyDoH
+		// Use the system resolver, which sends everything to the family
+		// filter (and nftables blocks other DNS), so the browser cannot
+		// get around it with DNS over HTTPS.
+		out["DnsOverHttpsMode"] = "off"
 	}
+	block := slices.Clone(BaseBlocklist)
+	allow := slices.Clone(InternalAllowed)
+	allowedApps, blockedApps := appPatterns(p)
 	switch {
 	case blocked:
-		out["URLBlocklist"] = []string{"*"}
-		out["URLAllowlist"] = []string{BlockedPage, LocalAPI}
-		lockDown(out)
+		block = append(block, "*")
+		allow = []string{BlockedPage, LocalAPI}
 	case p.ExamMode:
-		// Khoj's own pages (home, books) stay open; the tutor is off
-		// through the allowed apps.
-		allow := []string{LocalPages, "khoj://newtab"}
-		allow = append(allow, chromiumPatterns(p.ExamSites)...)
-		out["URLBlocklist"] = []string{"*"}
-		out["URLAllowlist"] = allow
-		lockDown(out)
+		block = append(append(block, "*"), blockedApps...)
+		allow = append(append(append(allow, LocalPages), allowedApps...), chromiumPatterns(p.ExamSites)...)
 		out["DownloadRestrictions"] = 3
 	case p.AllowedSitesOnly:
-		allow := []string{LocalPages, "khoj://*"}
-		allow = append(allow, chromiumPatterns(p.AllowedSites)...)
-		out["URLBlocklist"] = []string{"*"}
-		out["URLAllowlist"] = allow
+		block = append(append(block, "*"), blockedApps...)
+		allow = append(append(append(allow, LocalPages), allowedApps...), chromiumPatterns(p.AllowedSites)...)
 	default:
-		out["URLBlocklist"] = chromiumPatterns(p.BlockedSites)
+		block = append(append(block, blockedApps...), chromiumPatterns(p.BlockedSites)...)
 	}
+	out["URLBlocklist"] = block
+	out["URLAllowlist"] = allow
 	return out
 }
 
-// lockDown turns off what could be used to get around a lock.
-func lockDown(out map[string]any) {
-	out["DeveloperToolsAvailability"] = 2
-	out["IncognitoModeAvailability"] = 1
-	out["BrowserGuestModeEnabled"] = false
-	out["BrowserAddPersonEnabled"] = false
+// appPatterns returns the addresses of apps on other ports that p allows
+// (needed where everything else is blocked) and of every app it does not
+// allow.
+func appPatterns(p policy.Policy) (allowed, blocked []string) {
+	ids := make([]string, 0, len(AppPatterns))
+	for id := range AppPatterns {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		if ok, _ := p.AppAllowed(id); ok {
+			for _, pat := range AppPatterns[id] {
+				if !strings.HasPrefix(pat, LocalPages+"/") {
+					allowed = append(allowed, pat)
+				}
+			}
+		} else {
+			blocked = append(blocked, AppPatterns[id]...)
+		}
+	}
+	return allowed, blocked
 }
 
 // chromiumPatterns turns site patterns into Chromium URL filter patterns.

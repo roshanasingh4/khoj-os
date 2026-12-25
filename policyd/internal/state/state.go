@@ -85,9 +85,19 @@ type Store struct {
 	Dir string
 }
 
-// Load reads the state file. A missing file gives New(). A state file that
-// cannot be read is moved aside and New() is returned with the error, so
-// the device keeps working (and asks for onboarding again).
+// Errors from Load.
+var (
+	// ErrNewerSchema: the file was written by a newer khoj-policyd (for
+	// example after booting an older OSTree deployment). The state is
+	// returned and must be used read-only, so the newer file is kept.
+	ErrNewerSchema = errors.New("state file is from a newer khoj-policyd")
+	// ErrUnreadable: the file exists but cannot be parsed. It is left in
+	// place for recovery and no state is returned. The device must fail
+	// closed, never fall back to first-boot setup.
+	ErrUnreadable = errors.New("state file unreadable")
+)
+
+// Load reads the state file. A missing file gives New().
 func (s Store) Load() (*State, error) {
 	path := filepath.Join(s.Dir, StateFile)
 	data, err := os.ReadFile(path)
@@ -98,20 +108,22 @@ func (s Store) Load() (*State, error) {
 		return nil, err
 	}
 	st := New()
-	if err := json.Unmarshal(data, st); err == nil {
-		err = st.Policy.Normalize()
-		if err == nil && st.Schema == Schema {
-			if st.UsageSeconds == nil {
-				st.UsageSeconds = map[string]int64{}
-			}
-			return st, nil
-		}
+	if err := json.Unmarshal(data, st); err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrUnreadable, err)
 	}
-	bad := fmt.Sprintf("%s.corrupt-%d", path, time.Now().Unix())
-	if rerr := os.Rename(path, bad); rerr != nil {
-		return nil, fmt.Errorf("state file unreadable and cannot be moved aside: %w", rerr)
+	if st.Schema < 1 {
+		return nil, fmt.Errorf("%w: schema %d", ErrUnreadable, st.Schema)
 	}
-	return New(), fmt.Errorf("state file unreadable, moved to %s", bad)
+	if err := st.Policy.Normalize(); err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrUnreadable, err)
+	}
+	if st.UsageSeconds == nil {
+		st.UsageSeconds = map[string]int64{}
+	}
+	if st.Schema > Schema {
+		return st, ErrNewerSchema
+	}
+	return st, nil
 }
 
 // Save writes st atomically.

@@ -240,13 +240,13 @@ func ParseClock(s string) (int, error) {
 	return h*60 + m, nil
 }
 
-// AppAllowed reports whether app may start under p. In exam mode only the
-// browser may run, and only if it is listed.
+// AppAllowed reports whether app may start under p. Exam mode turns the
+// tutor off (PLAN.md, M5); other apps follow the list.
 func (p *Policy) AppAllowed(app string) (bool, string) {
 	if !slices.Contains(p.AllowedApps, app) {
 		return false, "not_listed"
 	}
-	if p.ExamMode && app != "khoj-browser" {
+	if p.ExamMode && app == "khoj-tutor" {
 		return false, "exam_mode"
 	}
 	return true, ""

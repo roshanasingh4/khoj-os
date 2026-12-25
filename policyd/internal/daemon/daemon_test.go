@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -174,6 +175,8 @@ func TestOnboarding(t *testing.T) {
 		{"mode": "home", "language": "en", "device_name": strings.Repeat("x", 65), "guardian_pin": testPIN},
 		{"mode": "home", "language": "en", "device_name": "PC", "guardian_pin": "12"},
 	}
+	e.want(e.do("POST", "/v1/onboarding", map[string]string{
+		"mode": "home", "language": "en", "device_name": "PC", "guardian_pin": "1234"}), 400, "weak_pin")
 	for _, b := range bad {
 		e.want(e.do("POST", "/v1/onboarding", b), 400, "")
 	}
@@ -190,7 +193,7 @@ func TestOnboarding(t *testing.T) {
 		t.Error("state file does not hold a PIN hash only")
 	}
 	e.want(e.do("POST", "/v1/onboarding", map[string]string{
-		"mode": "school", "language": "en", "device_name": "X", "guardian_pin": "9999"}), 409, "already_onboarded")
+		"mode": "school", "language": "en", "device_name": "X", "guardian_pin": "8642"}), 409, "already_onboarded")
 
 	// Survives a restart, with the same device id.
 	id := r.body["device_id"]
@@ -198,6 +201,56 @@ func TestOnboarding(t *testing.T) {
 	r = e.do("GET", "/v1/state", nil)
 	if r.body["onboarded"] != true || r.body["device_id"] != id {
 		t.Errorf("after restart %s", r.raw)
+	}
+}
+
+func TestUnreadableStateFailsClosed(t *testing.T) {
+	for name, data := range map[string]string{"garbage": "{not json", "bad policy": `{"schema":1,"policy":{"version":9}}`} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			path := filepath.Join(e.dir, state.StateFile)
+			if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			e.start()
+			e.want(e.do("POST", "/v1/onboarding", map[string]string{
+				"mode": "home", "language": "en", "device_name": "PC", "guardian_pin": "8642"}), 409, "already_onboarded")
+			r := e.do("GET", "/v1/state", nil)
+			if r.body["now_allowed"] != false || r.body["blocked_reason"] != "state_error" {
+				t.Errorf("state %s", r.raw)
+			}
+			e.want(e.do("POST", "/v1/extend", map[string]any{"guardian_pin": "8642", "minutes": 30}), 503, "state_error")
+			ctx := context.Background()
+			e.d.Tick(ctx)
+			e.clock.Advance(10 * time.Minute)
+			e.d.Tick(ctx)
+			if d, _ := e.fake.Last(); !d.Blocked || e.fake.PowerOffs() != 0 {
+				t.Errorf("blocked %v, power offs %d", d.Blocked, e.fake.PowerOffs())
+			}
+			if got, _ := os.ReadFile(path); string(got) != data {
+				t.Error("unreadable state file overwritten")
+			}
+		})
+	}
+}
+
+func TestNewerStateUsedReadOnly(t *testing.T) {
+	e := newEnv(t)
+	e.onboard()
+	path := filepath.Join(e.dir, state.StateFile)
+	data, _ := os.ReadFile(path)
+	newer := strings.Replace(string(data), `"schema": 1`, `"schema": 2`, 1)
+	if err := os.WriteFile(path, []byte(newer), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e.start()
+	r := e.do("GET", "/v1/state", nil)
+	if r.body["onboarded"] != true || r.body["now_allowed"] != true {
+		t.Errorf("state %s", r.raw)
+	}
+	e.want(e.do("POST", "/v1/extend", map[string]any{"guardian_pin": testPIN, "minutes": 30}), 200, "")
+	if got, _ := os.ReadFile(path); string(got) != newer {
+		t.Error("newer state file overwritten")
 	}
 }
 
@@ -308,7 +361,7 @@ func TestRunHoursBlockAndPowerOff(t *testing.T) {
 	if !d.Blocked {
 		t.Fatal("not blocked")
 	}
-	if bl, _ := d.Browser["URLBlocklist"].([]string); len(bl) != 1 || bl[0] != "*" {
+	if bl, _ := d.Browser["URLBlocklist"].([]string); !slices.Contains(bl, "*") {
 		t.Errorf("browser policy while blocked %v", d.Browser)
 	}
 	r = e.do("GET", "/v1/state", nil)

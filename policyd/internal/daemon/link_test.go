@@ -6,6 +6,8 @@ package daemon
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -17,6 +19,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/roshanasingh4/khoj-os/policyd/internal/dashboard"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/state"
 )
 
@@ -29,6 +32,7 @@ type fakeDashboard struct {
 	mu          sync.Mutex
 	claimState  string
 	claimDevice map[string]string
+	badSecrets  int
 	policy      string
 	etag        string
 	revoked     bool
@@ -70,6 +74,12 @@ func (f *fakeDashboard) serve(w http.ResponseWriter, r *http.Request) {
 	case "GET /api/devices/claim/status":
 		if r.URL.Query().Get("c") != "claim-1" {
 			reply(404, map[string]string{"error": "not_found"})
+			return
+		}
+		sum := sha256.Sum256([]byte(r.Header.Get(dashboard.ClaimSecretHeader)))
+		if hex.EncodeToString(sum[:]) != f.claimDevice["claim_secret_sha256"] {
+			f.badSecrets++
+			reply(403, map[string]string{"error": "forbidden"})
 			return
 		}
 		out := map[string]any{"state": f.claimState}
@@ -307,6 +317,11 @@ func TestLinkWithQR(t *testing.T) {
 	if err := e.d.Poll(context.Background()); err != nil {
 		t.Errorf("poll with QR token: %v", err)
 	}
+	f.set(func(f *fakeDashboard) {
+		if f.badSecrets != 0 {
+			t.Errorf("%d claim status calls without the right secret", f.badSecrets)
+		}
+	})
 }
 
 func TestLinkWithQRExpires(t *testing.T) {

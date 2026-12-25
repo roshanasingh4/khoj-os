@@ -11,6 +11,10 @@ package dashboard
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -131,15 +135,31 @@ type Claim struct {
 	ClaimToken string    `json:"claim_token"`
 	QRURL      string    `json:"qr_url"`
 	ExpiresAt  time.Time `json:"expires_at"`
+	// Secret never leaves the device except in ClaimState's header. The
+	// QR code (which anyone near the screen can photograph) carries only
+	// the claim token.
+	Secret string `json:"-"`
 }
 
-// ClaimStart starts the QR flow.
+// ClaimSecretHeader carries the claim secret to claim/status.
+const ClaimSecretHeader = "X-Khoj-Claim-Secret"
+
+// ClaimStart starts the QR flow. It makes a random claim secret and sends
+// only its SHA-256, so the device token can be collected only with the
+// secret, not with the claim token shown in the QR code.
 func (c *Client) ClaimStart(ctx context.Context, base, deviceID, deviceName string) (*Claim, error) {
+	var raw [32]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		return nil, err
+	}
+	secret := base64.RawURLEncoding.EncodeToString(raw[:])
+	sum := sha256.Sum256([]byte(secret))
 	var out Claim
-	body := map[string]string{"device_id": deviceID, "device_name": deviceName}
+	body := map[string]string{"device_id": deviceID, "device_name": deviceName, "claim_secret_sha256": hex.EncodeToString(sum[:])}
 	if _, err := c.do(ctx, http.MethodPost, base+"/api/devices/claim/start", "", "", body, &out); err != nil {
 		return nil, err
 	}
+	out.Secret = secret
 	if out.ClaimToken == "" || len(out.ClaimToken) > 512 {
 		return nil, errors.New("dashboard: no claim token in reply")
 	}
@@ -162,10 +182,11 @@ type ClaimStatus struct {
 }
 
 // ClaimState asks whether the parent has approved the device.
-func (c *Client) ClaimState(ctx context.Context, base, claimToken string) (*ClaimStatus, error) {
+func (c *Client) ClaimState(ctx context.Context, base string, claim *Claim) (*ClaimStatus, error) {
 	var out ClaimStatus
-	u := base + "/api/devices/claim/status?c=" + url.QueryEscape(claimToken)
-	if _, err := c.do(ctx, http.MethodGet, u, "", "", nil, &out); err != nil {
+	u := base + "/api/devices/claim/status?c=" + url.QueryEscape(claim.ClaimToken)
+	hdr := http.Header{ClaimSecretHeader: {claim.Secret}}
+	if _, err := c.doHeader(ctx, http.MethodGet, u, "", "", hdr, nil, &out); err != nil {
 		return nil, err
 	}
 	return &out, nil
@@ -233,6 +254,13 @@ func (c *Client) FetchPolicy(ctx context.Context, base, token, etag string) (*Po
 	return &PolicyReply{Policy: p, ETag: resp.Header.Get("ETag")}, nil
 }
 
+func redact(u string) string {
+	if i := strings.IndexByte(u, '?'); i >= 0 {
+		return u[:i] + "?..."
+	}
+	return u
+}
+
 // UsageDay is one day's total.
 type UsageDay struct {
 	Date    string `json:"date"`
@@ -247,6 +275,10 @@ func (c *Client) ReportUsage(ctx context.Context, base, token string, days []Usa
 }
 
 func (c *Client) do(ctx context.Context, method, u, token, etag string, in, out any) (*http.Response, error) {
+	return c.doHeader(ctx, method, u, token, etag, nil, in, out)
+}
+
+func (c *Client) doHeader(ctx context.Context, method, u, token, etag string, hdr http.Header, in, out any) (*http.Response, error) {
 	var body io.Reader
 	if in != nil {
 		data, err := json.Marshal(in)
@@ -269,8 +301,17 @@ func (c *Client) do(ctx context.Context, method, u, token, etag string, in, out 
 	if etag != "" {
 		req.Header.Set("If-None-Match", etag)
 	}
+	for k, v := range hdr {
+		req.Header[k] = v
+	}
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
+		// Drop the query (it can hold the claim token) from the error,
+		// which ends up in the journal.
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			return nil, fmt.Errorf("dashboard: %s %s: %w", method, redact(u), ue.Err)
+		}
 		return nil, err
 	}
 	defer resp.Body.Close()

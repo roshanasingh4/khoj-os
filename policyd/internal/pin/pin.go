@@ -39,10 +39,15 @@ const (
 // not change it.
 var Iterations = DefaultIterations
 
-// ErrBadPIN is returned by Validate.
-var ErrBadPIN = errors.New("the PIN must be 4 to 64 characters, without control characters")
+// Errors returned by Validate.
+var (
+	ErrBadPIN  = errors.New("the PIN must be 4 to 64 characters, without control characters")
+	ErrWeakPIN = errors.New("the PIN is too easy to guess")
+)
 
-// Validate checks a new PIN.
+// Validate checks a new PIN. Besides length, it refuses the PINs that are
+// tried first: one digit repeated, a run such as 1234 or 9876, and a
+// four-digit year from 1900 to 2099. The setup screen refuses the same.
 func Validate(p string) error {
 	if !utf8.ValidString(p) {
 		return ErrBadPIN
@@ -56,7 +61,28 @@ func Validate(p string) error {
 			return ErrBadPIN
 		}
 	}
+	if weak(p) {
+		return ErrWeakPIN
+	}
 	return nil
+}
+
+func weak(p string) bool {
+	for i := 0; i < len(p); i++ {
+		if p[i] < '0' || p[i] > '9' {
+			return false
+		}
+	}
+	if len(p) == 4 && (strings.HasPrefix(p, "19") || strings.HasPrefix(p, "20")) {
+		return true
+	}
+	same, up, down := true, true, true
+	for i := 1; i < len(p); i++ {
+		same = same && p[i] == p[0]
+		up = up && p[i] == p[i-1]+1
+		down = down && p[i] == p[i-1]-1
+	}
+	return same || up || down
 }
 
 // Hash returns "pbkdf2-sha256$<iterations>$<salt>$<key>" with base64url

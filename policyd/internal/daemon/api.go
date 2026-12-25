@@ -240,6 +240,9 @@ func (d *Daemon) checkPIN(admin bool, p string) error {
 	if admin {
 		return nil
 	}
+	if d.broken {
+		return fail(http.StatusServiceUnavailable, ReasonStateError)
+	}
 	d.pinMu.Lock()
 	defer d.pinMu.Unlock()
 	d.mu.Lock()
@@ -316,8 +319,8 @@ func (d *Daemon) postOnboarding(_ http.ResponseWriter, r *http.Request, _ bool) 
 	if !validName(req.DeviceName) {
 		return nil, fail(http.StatusBadRequest, "bad_device_name")
 	}
-	if pin.Validate(req.GuardianPIN) != nil {
-		return nil, fail(http.StatusBadRequest, "bad_pin")
+	if err := pinError(req.GuardianPIN); err != nil {
+		return nil, err
 	}
 	d.mu.Lock()
 	done := d.st.Onboarded
@@ -345,6 +348,18 @@ func (d *Daemon) postOnboarding(_ http.ResponseWriter, r *http.Request, _ bool) 
 	}
 	signal(d.kick)
 	return d.stateLocked(), nil
+}
+
+// pinError checks a new PIN: 400 bad_pin, or 400 weak_pin for one that is
+// easy to guess.
+func pinError(p string) error {
+	switch pin.Validate(p) {
+	case nil:
+		return nil
+	case pin.ErrWeakPIN:
+		return fail(http.StatusBadRequest, "weak_pin")
+	}
+	return fail(http.StatusBadRequest, "bad_pin")
 }
 
 type pinRequest struct {
@@ -431,7 +446,7 @@ func (d *Daemon) postLinkStart(_ http.ResponseWriter, r *http.Request, admin boo
 	d.linkState = LinkWaiting
 	gen := d.linkGen
 	d.mu.Unlock()
-	go d.watchClaim(wctx, gen, base, claim.ClaimToken, expires)
+	go d.watchClaim(wctx, gen, base, claim, expires)
 
 	hint := base
 	if u, err := url.Parse(base); err == nil {
@@ -603,8 +618,8 @@ func (d *Daemon) postPIN(_ http.ResponseWriter, r *http.Request, admin bool) (an
 	if err := d.checkPIN(admin, req.GuardianPIN); err != nil {
 		return nil, err
 	}
-	if pin.Validate(req.NewPIN) != nil {
-		return nil, fail(http.StatusBadRequest, "bad_pin")
+	if err := pinError(req.NewPIN); err != nil {
+		return nil, err
 	}
 	hash, err := pin.Hash(req.NewPIN)
 	if err != nil {

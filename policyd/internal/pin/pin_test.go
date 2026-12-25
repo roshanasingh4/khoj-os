@@ -79,14 +79,19 @@ func TestVerifyRejectsMalformed(t *testing.T) {
 }
 
 func TestValidate(t *testing.T) {
-	for _, ok := range []string{"1234", "246813", "my secret pin", "पिन१२३४", strings.Repeat("9", 64)} {
+	for _, ok := range []string{"2468", "246813", "1357", "8642", "my secret pin", "पिन१२३४", "1111a", strings.Repeat("ab", 32)} {
 		if err := Validate(ok); err != nil {
 			t.Errorf("Validate(%q) = %v", ok, err)
 		}
 	}
-	for _, bad := range []string{"", "123", strings.Repeat("9", 65), "12\n34", "12\x0034", string([]byte{0xff, 0xfe, 0xfd, 0xfc})} {
-		if err := Validate(bad); err == nil {
-			t.Errorf("Validate(%q) accepted", bad)
+	for _, bad := range []string{"", "123", strings.Repeat("a", 65), "12\n34", "12\x0034", string([]byte{0xff, 0xfe, 0xfd, 0xfc})} {
+		if err := Validate(bad); err != ErrBadPIN {
+			t.Errorf("Validate(%q) = %v, want ErrBadPIN", bad, err)
+		}
+	}
+	for _, weak := range []string{"0000", "999999", "1234", "0123", "123456", "4321", "9876", "1987", "2011", "2099", "1900"} {
+		if err := Validate(weak); err != ErrWeakPIN {
+			t.Errorf("Validate(%q) = %v, want ErrWeakPIN", weak, err)
 		}
 	}
 }
