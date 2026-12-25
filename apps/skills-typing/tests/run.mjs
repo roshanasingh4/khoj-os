@@ -311,12 +311,13 @@ async function typing() {
     const sid = await page.evaluate(async (layout) => (await import('/js/lessons.js')).lessonsFor(layout).find(l => l.kind === 'sentences').id, layout);
     await page.goto(`${base}/practice.html?lesson=${sid}&lang=${lang}`);
     await page.locator('.sk-key').first().waitFor();
-    await typeLesson(page, { limit: 24 });
+    // A key can type several code points (Kannada ೀ), so the clock counts key presses, not characters.
+    const k1 = await typeLesson(page, { limit: 24 });
     await shot(page, `practice-${layout}-typing`);
-    await typeLesson(page, {});
+    const k2 = await typeLesson(page, {});
     const r = await page.evaluate(() => ({ typed: window.__skills.typed, text: window.__skills.lesson.text, done: window.__skills.session.done }));
     ok(r.done && r.typed.normalize('NFD') === r.text.normalize('NFD'), `${sid}: the keys typed the lesson text exactly (${r.typed.slice(0, 24)}…)`);
-    checkStats(sid, await result(page), { wrong: 0, step: 150 });
+    checkStats(sid, await result(page), { wrong: 0, step: 150, timedMs: (k1.n + k2.n - 1) * 150 });
 
     // Phonetic: English letters give the script; the preview shows the word being typed.
     const pid = `${lang}-ph-01`;
@@ -460,6 +461,7 @@ async function check() {
     await shot(p, `task-${id}-${variant}-${lang}`, { fullPage: true });
   }
   await p.goto(base + '/office.html?lang=en');
+  await p.locator('.sk-task').first().waitFor();
   const done = await p.locator('.sk-task.is-done').count();
   ok(done === 3, `office list shows 3 tasks done (got ${done})`);
   await shot(p, 'office-en-progress', { fullPage: true });
