@@ -1,0 +1,11 @@
+// khoj-beta (Send feedback and Settings > Software updates) may start exactly two units, and nothing else:
+//   khoj-update.service          "Check for updates" (khoj-update check; it keeps off metered links and honours a pause)
+//   khoj-update-approve.service  "Restart now", started only after khoj-beta checked the guardian PIN with khoj-policyd
+polkit.addRule(function (action, subject) {
+  if (action.id === "org.freedesktop.systemd1.manage-units" && subject.user === "khoj-beta") {
+    var unit = action.lookup("unit"), verb = action.lookup("verb");
+    if (verb === "start" && (unit === "khoj-update.service" || unit === "khoj-update-approve.service")) {
+      return polkit.Result.YES;
+    }
+  }
+});

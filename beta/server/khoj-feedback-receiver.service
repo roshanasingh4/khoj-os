@@ -1,0 +1,40 @@
+# Example unit for the feedback receiver on a small Linux server (the project's, not a Khoj OS computer).
+# Put it behind a TLS proxy you run (Caddy, nginx) that forwards https://<feedback host>/ to 127.0.0.1:8080.
+# Secrets: the token (or App key) is a file readable only by root, passed in with LoadCredential.
+[Unit]
+Description=Khoj OS feedback receiver (feedback reports to private GitHub issues, opt-in health totals)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=khoj-feedback-receiver
+Environment=KHOJ_FEEDBACK_REPO=OWNER/khoj-os-feedback
+Environment=KHOJ_TRUST_PROXY=1
+# Either a fine-grained token:
+LoadCredential=github-token:/etc/khoj-feedback-receiver/github-token
+Environment=KHOJ_GITHUB_TOKEN_FILE=%d/github-token
+# or a GitHub App (comment out the two lines above):
+#LoadCredential=github-app-key:/etc/khoj-feedback-receiver/app-key.pem
+#Environment=KHOJ_GITHUB_APP_ID=123456 KHOJ_GITHUB_APP_INSTALLATION_ID=7890123 KHOJ_GITHUB_APP_KEY_FILE=%d/github-app-key
+ExecStart=/usr/local/bin/khoj-feedback-receiver -addr 127.0.0.1:8080 -state /var/lib/khoj-feedback-receiver
+Restart=on-failure
+MemoryMax=256M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

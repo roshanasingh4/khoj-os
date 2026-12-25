@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Send feedback</title>
+<style>html{background:#EDF1F7}@media (prefers-color-scheme:dark){html:not([data-theme=light]){background:#131826}}</style>
+<script src="/js/boot.js"></script>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/css/beta.css">
+<link rel="icon" href="/img/app.svg">
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/feedback/feedback.js"></script>
+</head>
+<body>
+<main class="k-screen"><div class="k-page b-page">
+  <header class="b-head">
+    <h1 class="k-h1" data-i18n="fb.title"></h1>
+    <p class="k-lede" data-i18n="fb.lede"></p>
+  </header>
+  <ol class="b-steps" id="steps" aria-label="">
+    <li data-step="1"><span data-i18n="fb.step1"></span></li>
+    <li data-step="2"><span data-i18n="fb.step2"></span></li>
+    <li data-step="3"><span data-i18n="fb.step3"></span></li>
+    <li data-step="4"><span data-i18n="fb.step4"></span></li>
+  </ol>
+  <div id="view" tabindex="-1"></div>
+</div></main>
+</body>
+</html>

@@ -1,0 +1,166 @@
+name: Beta programme (feedback, software updates, health counts)
+on:
+  push:
+    branches: [main]
+    paths:
+      - "beta/**"
+      - "web/www/shared/**"
+      - ".github/workflows/beta.yml"
+  workflow_dispatch:
+concurrency:
+  # Keyed on the commit, so pushes to main never cancel each other's runs.
+  group: beta-${{ github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: Go tests (scrubber, report, device service, receiver)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: beta/go.mod
+          cache-dependency-path: beta/go.mod
+      - name: gofmt and vet
+        working-directory: beta
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
+          go vet ./...
+      - name: Personal data is scrubbed from sample journals (device and receiver)
+        working-directory: beta
+        run: |
+          go test -count=1 -v -run 'TestJournalSampleHasNoPersonalData|TestText|TestUserText|TestRawJournalIsScrubbedByTheReceiver' \
+            ./scrub ./report ./server | tee scrub-test.txt
+          grep -q '^--- PASS: TestJournalSampleHasNoPersonalData' scrub-test.txt
+      - name: All tests (race detector)
+        working-directory: beta
+        run: go test -race -count=1 ./...
+      - name: Fuzz the scrubber for a minute
+        working-directory: beta
+        run: go test -run '^$' -fuzz FuzzText -fuzztime 60s ./scrub
+
+  flow:
+    name: Feedback and updates in a browser (Playwright)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      KHOJ_STRICT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: beta/go.mod
+          cache-dependency-path: beta/go.mod
+      - name: Prebuild (device service) and build the receiver
+        run: |
+          beta/ci-prebuild.sh
+          (cd beta && CGO_ENABLED=0 go build -trimpath -o bin/khoj-feedback-receiver ./server)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('beta/tests/package.json') }}-chromium-shell
+      - name: Run the flows (English and Hindi, light and dark)
+        working-directory: beta/tests
+        env:
+          PW_CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
+          BETA_BIN: ${{ github.workspace }}/beta/bin/khoj-beta
+          RECEIVER_BIN: ${{ github.workspace }}/beta/bin/khoj-feedback-receiver
+          SHARED: ${{ github.workspace }}/web/www/shared
+          WWW: ${{ github.workspace }}/beta/www
+        run: |
+          sudo apt-get install -y -qq fonts-noto-core fonts-noto-color-emoji >/dev/null
+          npm install --no-audit --no-fund
+          if [ "$PW_CACHE_HIT" = true ]; then npx playwright install-deps chromium >/dev/null
+          else npx playwright install --with-deps --only-shell chromium >/dev/null; fi
+          node flow.mjs out
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Beta programme flows"; echo '```'
+            cat beta/tests/out/results.txt 2>/dev/null || echo "no results"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: beta-screenshots
+          path: beta/tests/out/
+
+  service:
+    name: Installed, hardened service on this runner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      KHOJ_STRICT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: beta/go.mod
+          cache-dependency-path: beta/go.mod
+      - name: Prebuild, install (ROOTDIR=/) and start
+        run: |
+          set -eu
+          beta/ci-prebuild.sh
+          sudo install -d -m 0755 /usr/share/khoj-os/www
+          sudo cp -R web/www/shared /usr/share/khoj-os/www/shared
+          sudo -E ROOTDIR=/ beta/install-into-rootfs.sh
+          sudo systemctl daemon-reload
+          sudo systemctl start khoj-beta.service
+          for _ in $(seq 1 30); do curl -fs http://127.0.0.1:8742/healthz && break; sleep 1; done
+          systemctl status --no-pager khoj-beta.service ||
+            { sudo journalctl -u khoj-beta.service --no-pager | tail -40; exit 1; }
+          python3 -m json.tool /usr/share/khoj-os/apps.d/khoj-feedback.json >/dev/null
+          desktop-file-validate /usr/share/applications/khoj-feedback.desktop 2>/dev/null || true
+      - name: Smoke tests (headers, host and origin checks, journal access, no feedback URL)
+        run: |
+          set -eu
+          curl -fsSI http://127.0.0.1:8742/feedback/ | tee headers.txt
+          grep -qi "^content-security-policy:.*script-src 'self'" headers.txt
+          grep -qi '^cross-origin-embedder-policy: require-corp' headers.txt
+          curl -fsS http://127.0.0.1:8742/shared/khoj-os.css | head -c 100 >/dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: evil.example' http://127.0.0.1:8742/)" = 421
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: http://evil.example' \
+            -H 'Content-Type: application/json' --data '{}' http://127.0.0.1:8742/api/feedback/v1/prepare)" = 403
+          curl -fsS http://127.0.0.1:8742/api/feedback/v1/config | tee config.json
+          grep -q '"sending":false' config.json
+          # A real system report, made by the hardened service from this runner's journal.
+          curl -fsS -X POST -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8742' \
+            --data '{"category":"other","description":"CI check","include_system":true}' \
+            http://127.0.0.1:8742/api/feedback/v1/prepare > prepared.json
+          python3 - <<'PY'
+          import json, socket
+          p = json.load(open("prepared.json"))["payload"]
+          s = json.dumps(p)
+          host = socket.gethostname()
+          assert p["system"] is not None, "no system report"
+          assert host not in s, "the runner's host name is in the report"
+          print("journal entries:", len(p["system"]["journal"]), "failed units:", p["system"]["failed_units"])
+          print("hidden:", p.get("hidden"))
+          PY
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+            -H 'Origin: http://127.0.0.1:8742' --data '{"id":"x","sha256":"y"}' \
+            http://127.0.0.1:8742/api/feedback/v1/send)" != 200
+          systemd-analyze security --no-pager khoj-beta.service | tail -3
+          sudo journalctl -u khoj-beta.service --no-pager | tail -20
+
+  skip-cleanly:
+    # Without the prebuild output, the install script must exit 0 and install nothing, so the image still builds.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          root=$(mktemp -d)
+          ROOTDIR=$root beta/install-into-rootfs.sh
+          test -z "$(ls -A "$root")"

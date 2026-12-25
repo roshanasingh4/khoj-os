@@ -1,0 +1,13 @@
+{
+  "id": "khoj-feedback",
+  "url": "http://127.0.0.1:8742/feedback/",
+  "icon": "/shared/icons.svg#info",
+  "app_icon": "http://127.0.0.1:8742/img/app.svg",
+  "name": { "en": "Send feedback", "hi": "फ़ीडबैक भेजें" },
+  "description": {
+    "en": "Tell the Khoj OS team what went wrong, with a picture if you like",
+    "hi": "Khoj OS टीम को बताइए कि क्या गड़बड़ हुई, चाहें तो तस्वीर के साथ"
+  },
+  "category": "system",
+  "offline": true
+}

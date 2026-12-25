@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Software updates</title>
+<style>html{background:#EDF1F7}@media (prefers-color-scheme:dark){html:not([data-theme=light]){background:#131826}}</style>
+<script src="/js/boot.js"></script>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/css/beta.css">
+<link rel="icon" href="/img/app.svg">
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/updates/updates.js"></script>
+</head>
+<body>
+<main class="k-screen"><div class="k-page b-page">
+  <header class="b-head">
+    <a class="k-btn k-btn--quiet" href="http://127.0.0.1:8730/guardian/" style="justify-self:start" id="to-settings">
+      <svg class="k-icon b-icon-sm" aria-hidden="true"><use href="/shared/icons.svg#chevron-left"></use></svg>
+      <span data-i18n="up.settings"></span></a>
+    <h1 class="k-h1" data-i18n="up.title"></h1>
+  </header>
+  <div id="view" aria-live="polite"></div>
+</div></main>
+</body>
+</html>

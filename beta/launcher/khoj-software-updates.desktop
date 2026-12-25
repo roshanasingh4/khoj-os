@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Software updates
+Name[hi]=सॉफ़्टवेयर अपडेट
+Comment=Version, update channel and checking for updates
+Comment[hi]=संस्करण, अपडेट चैनल और अपडेट खोजना
+Exec=/usr/lib/khoj-os/beta/khoj-beta-open updates
+Terminal=false
+X-Khoj-Url=http://127.0.0.1:8742/updates/
+Icon=khoj-feedback
+Categories=Settings;
+NoDisplay=true
+X-Khoj-App-Id=khoj-software-updates

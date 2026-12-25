@@ -1,0 +1,7 @@
+#!/bin/sh
+# Stand-in for systemctl: one failed unit; "start" is written to $KHOJ_TEST_STARTED for the test to check.
+case "$1" in
+  list-units) echo "khoj-tutor.service loaded failed failed Khoj tutor" ;;
+  is-active) echo inactive; exit 3 ;;
+  start) echo "$*" >> "${KHOJ_TEST_STARTED:-/dev/null}" ;;
+esac

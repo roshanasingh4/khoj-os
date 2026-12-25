@@ -1,0 +1,9 @@
+#!/bin/sh
+# Stand-in for journalctl in the browser test: the sample journal (with planted personal data) for the system
+# report, and two crash records for the health counts.
+here=$(cd "$(dirname "$0")" && pwd)
+case "$*" in
+  *MESSAGE_ID=*) printf '%s\n' '{"UNIT":"khoj-tutor.service","EXIT_CODE":"dumped","EXIT_STATUS":"11"}' \
+                              '{"UNIT":"khoj-web.service","EXIT_CODE":"exited","EXIT_STATUS":"0"}' ;;
+  *) cat "$here/../../../scrub/testdata/journal-sample.jsonl" ;;
+esac

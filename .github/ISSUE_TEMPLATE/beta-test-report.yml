@@ -1,0 +1,141 @@
+name: Beta test report
+description: The results of the test checklist (docs/beta/test-checklist.md) for one new Beta or Canary version.
+title: "[beta] <version>: <computer model>"
+labels: ["beta-test-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing. Go through `docs/beta/test-checklist.md` first; one report per version and computer.
+
+        **Everything in this issue is public.** Do not write children's names, the school's address, phone numbers,
+        Wi-Fi names or passwords, and do not attach photos that show people, names or asset stickers. For a single
+        problem with a picture, use **Send feedback** on the computer instead: those reports are private.
+  - type: input
+    id: version
+    attributes:
+      label: Khoj OS version
+      description: Settings > Software updates shows it at the top.
+      placeholder: 2026.12.24.3
+    validations:
+      required: true
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Channel
+      options: [Beta, Canary, Stable]
+    validations:
+      required: true
+  - type: dropdown
+    id: tester
+    attributes:
+      label: Tested as
+      options: [Home tester, Pilot school, Volunteer, Developer]
+    validations:
+      required: true
+  - type: input
+    id: computer
+    attributes:
+      label: Computer
+      description: Make and model, memory and disk if you know them.
+      placeholder: Lenovo ThinkCentre M73, 4 GB, 128 GB SSD
+    validations:
+      required: true
+  - type: dropdown
+    id: boot
+    attributes:
+      label: 1. Starting the computer
+      options: [Pass, Problem, Skipped]
+    validations:
+      required: true
+  - type: input
+    id: boot-time
+    attributes:
+      label: Seconds from the power button to the student's screen
+      placeholder: "75"
+  - type: dropdown
+    id: wifi
+    attributes:
+      label: 2. Wi-Fi and internet
+      options: [Pass, Problem, Skipped]
+    validations:
+      required: true
+  - type: dropdown
+    id: sound
+    attributes:
+      label: 3. Sound
+      options: [Pass, Problem, Skipped]
+    validations:
+      required: true
+  - type: dropdown
+    id: books
+    attributes:
+      label: 4. Books download
+      options: [Pass, Problem, Skipped]
+    validations:
+      required: true
+  - type: dropdown
+    id: tutor
+    attributes:
+      label: 5. Ask (the tutor)
+      options: [Pass, Problem, Skipped]
+    validations:
+      required: true
+  - type: input
+    id: tutor-time
+    attributes:
+      label: Seconds to the tutor's first answer
+      placeholder: "20"
+  - type: dropdown
+    id: rules
+    attributes:
+      label: 6. Parental rules
+      options: [Pass, Problem, Skipped]
+    validations:
+      required: true
+  - type: dropdown
+    id: linking
+    attributes:
+      label: 7. Linking to a dashboard
+      options: [Pass, Problem, Skipped]
+    validations:
+      required: true
+  - type: dropdown
+    id: updates
+    attributes:
+      label: 8. Updates
+      options: [Pass, Problem, Skipped]
+    validations:
+      required: true
+  - type: dropdown
+    id: power
+    attributes:
+      label: 9. Power cut
+      options: [Pass, "Pass, went back to the older version", Problem, Skipped]
+    validations:
+      required: true
+  - type: dropdown
+    id: privacy
+    attributes:
+      label: The system report in Send feedback showed nothing private
+      options: ["Yes, nothing private", "No, something private showed (say what kind, not the value)", Did not check]
+    validations:
+      required: true
+  - type: textarea
+    id: problems
+    attributes:
+      label: Problems
+      description: For each Problem above, what you did and what happened. Feedback report numbers help.
+      placeholder: |
+        4. Books: the Class 8 maths download stopped at 60% and did not resume after the Wi-Fi came back.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+  - type: checkboxes
+    id: public
+    attributes:
+      label: Before you send
+      options:
+        - label: I understand this issue is public, and it has no names, photos, numbers or Wi-Fi names in it.
+          required: true
