@@ -33,8 +33,8 @@ KIWIX_TOOLS_URL=https://download.kiwix.org/release/kiwix-tools/kiwix-tools_linux
 ZIM_BASE=https://download.kiwix.org/zim/wikipedia
 ZIM_ARCHIVE=https://archive.download.kiwix.org/zim/wikipedia
 
-fetch() { # url out
-  curl -fL --retry 5 --retry-delay 10 --connect-timeout 30 -C - -o "$2" "$1"
+fetch() { # url out (progress hidden, errors shown)
+  curl -fsSL --retry 5 --retry-delay 10 --connect-timeout 30 -C - -o "$2" "$1"
 }
 
 check_sha() { # file sha256
