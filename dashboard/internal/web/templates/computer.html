@@ -20,7 +20,7 @@
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <input type="hidden" name="revision" value="{{$f.Revision}}">
 
-    <section class="card rules-sec" aria-labelledby="time-h">
+    <section class="card rules-sec" id="sec-time" aria-labelledby="time-h">
       <h2 id="time-h">{{.T "os.time.h"}}</h2>
       <p class="muted">{{.T "os.time.intro"}}</p>
       {{if $f.MultiRange}}<p class="notice notice-info">{{.T "os.time.multi"}}</p>{{end}}
@@ -49,7 +49,7 @@
       <p class="js-only-block"><button type="button" class="btn btn-secondary" data-copy-monday data-copied="{{.T "os.time.copied"}}">{{.T "os.time.copy"}}</button></p>
       <p class="hint">{{.T "os.time.midnight"}}</p>
 
-      <fieldset class="limit"{{with $f.Err "limit"}} aria-describedby="err-limit"{{end}}>
+      <fieldset class="limit" id="sec-limit"{{with $f.Err "limit"}} aria-describedby="err-limit"{{end}}>
         <legend>{{.T "os.limit.h"}}</legend>
         <p class="hint" id="limit-hint">{{.T "os.limit.hint"}}</p>
         <div class="chips">
@@ -67,7 +67,7 @@
       </fieldset>
     </section>
 
-    <section class="card rules-sec" aria-labelledby="sites-h">
+    <section class="card rules-sec" id="sec-sites" aria-labelledby="sites-h">
       <h2 id="sites-h">{{.T "os.sites.h"}}</h2>
       <div class="row">
         <div class="row-text"><label for="safe_search">{{.T "os.safesearch"}}</label><p class="hint" id="safe_search-hint">{{.T "os.safesearch.hint"}}</p></div>
@@ -95,7 +95,7 @@
       </div>
     </section>
 
-    <section class="card rules-sec" aria-labelledby="apps-h">
+    <section class="card rules-sec" id="sec-apps" aria-labelledby="apps-h">
       <h2 id="apps-h">{{.T "os.apps.h"}}</h2>
       <div class="row">
         <div class="row-text"><label for="install_allowed">{{.T "os.install"}}</label><p class="hint" id="install-hint">{{.T "os.install.hint"}}</p></div>
@@ -121,7 +121,7 @@
       </details>
     </section>
 
-    <section class="card rules-sec rules-exam" aria-labelledby="exam-h">
+    <section class="card rules-sec rules-exam" id="sec-exam" aria-labelledby="exam-h">
       <h2 id="exam-h">{{.T "os.exam.h"}}</h2>
       <div class="row">
         <div class="row-text"><label for="exam_mode">{{.T "os.exam"}}</label><p class="hint" id="exam-hint">{{.T "os.exam.hint"}}</p></div>
@@ -141,7 +141,7 @@
     </div>
   </form>
 
-  <section class="card" aria-labelledby="use-h">
+  <section class="card" id="sec-use" aria-labelledby="use-h">
     <h2 id="use-h">{{.T "os.use.h"}}</h2>
     <p class="muted">{{.T "os.use.intro"}}</p>
     {{if .Data.Days}}<p class="use-total">{{.T "os.use.total" (.Minutes .Data.Total) .Data.Days}}</p>{{end}}

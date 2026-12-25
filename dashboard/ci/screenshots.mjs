@@ -76,7 +76,27 @@ for (const lang of ['en', 'hi']) {
     await shot('link-approve');
 
     await page.goto(demo.computer_url);
-    await shot('policy-editor');
+    // The whole editor in one picture: the save bar is sticky, so put it
+    // in place (CSSOM, allowed by the CSP) or it lands mid-page.
+    await check(page, `policy-editor-${lang}-${vp.name}`, vp);
+    await page.screenshot({ path: path.join(outDir, `policy-editor-${lang}-${vp.name}-viewport.png`) });
+    await page.evaluate(() => { const b = document.querySelector('.savebar'); if (b) b.style.position = 'static'; });
+    await page.screenshot({ path: path.join(outDir, `policy-editor-${lang}-${vp.name}.png`), fullPage: true });
+    // Each part of the editor, and the usage list, on its own.
+    const part = async (name, sel) => {
+      await page.locator(sel).screenshot({ path: path.join(outDir, `${name}-${lang}-${vp.name}.png`) });
+    };
+    await part('rules-hours', '#sec-time');
+    await part('rules-limit', '#sec-limit');
+    await part('rules-sites', '#sec-sites');
+    await part('rules-apps', '#sec-apps');
+    await page.check('#exam_mode', { force: true });
+    await page.fill('#exam_sites', 'exam.example.org');
+    await part('rules-exam-on', '#sec-exam');
+    await part('usage', '#sec-use');
+    await page.evaluate(() => { const b = document.querySelector('.savebar'); if (b) b.style.position = ''; });
+    await page.locator('#sec-exam').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(outDir, `rules-exam-on-${lang}-${vp.name}-unsaved.png`) });
     // The editor's script: switch Sunday to set hours and see the ribbon.
     await page.check('input[name="day_sun"][value="hours"]', { force: true });
     await page.fill('#start_sun', '10:00');

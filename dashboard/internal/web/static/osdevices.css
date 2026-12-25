@@ -88,7 +88,12 @@
 .day .times, .day .day-ribbon, .day .field-error { grid-column: 1 / -1; }
 .times { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: .5rem; align-items: center; }
 .times label { font-weight: 550; font-size: .92rem; color: var(--muted); }
-.times input { min-width: 0; padding: .4rem .5rem; }
+.times input { min-width: 0; min-height: 2.75rem; padding: .4rem .5rem; }
+@media (max-width: 479px) {
+  /* Stacked, so a phone's time field shows "07:00 AM" and its clock button in full. */
+  .times { grid-template-columns: auto 1fr; }
+}
+.rules .btn { min-height: 2.75rem; }
 .js .day[data-mode="off"] .times, .js .day[data-mode="all"] .times { display: none; }
 .day[data-mode="off"] .day-name { color: var(--muted); }
 @media (min-width: 760px) {
