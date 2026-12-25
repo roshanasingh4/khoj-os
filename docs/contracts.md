@@ -562,7 +562,13 @@ Pages are in `/usr/share/khoj-os/apps/life-skills/`. It works with no network.
 - `GET /api/docs/v1/files` returns `{ "location": "Documents/My Documents", "folders": [...], "files": [ { "folder",
   "name", "size", "modified": RFC3339, "type" } ], "used": bytes, "quota": bytes }`, newest first.
 - `GET /api/docs/v1/files/<folder>/<name>` returns the file. `PUT` the same path with the file as the body saves it
-  (`201` with the entry; `409 exists` unless `?replace=1`). `DELETE` removes it (`204`).
+  (`201` with the entry; `409 exists` unless `?replace=1`). `DELETE` moves it to a hidden trash (`204`), so the page
+  can offer "Undo" for 10 seconds.
+- `POST /api/docs/v1/restore` with `{ "folder", "name" }` brings a deleted document back from the trash (`200` with
+  the entry). `404 not_found` if it is not in the trash, `409 exists` if a document with that name was saved since,
+  `507 quota` if it no longer fits. The trash (`.trash/` in My Documents) is never listed or served, does not count
+  towards the quota (the oldest go first when a save needs the room), is emptied when the service starts, and keeps
+  nothing longer than a day.
 - `POST /api/docs/v1/rename` with `{ "folder", "name", "to_folder"?, "to_name" }` renames or moves it.
 - Names: `^[A-Za-z0-9][A-Za-z0-9 _.()-]{0,78}\.(jpg|jpeg|png|pdf)$`. **ID numbers are never stored:** a name with
   nine or more digits in a row (spaces, dots, dashes or underscores may separate them) or the PAN layout is refused
