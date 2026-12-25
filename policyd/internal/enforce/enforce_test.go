@@ -310,12 +310,14 @@ func TestDisallowedAppsBlocked(t *testing.T) {
 		p.AllowedApps = []string{"khoj-browser", "khoj-books", "khoj-wiki"}
 		m := ChromiumPolicy(p, false)
 		bl, al := list(t, m, "URLBlocklist"), list(t, m, "URLAllowlist")
-		for _, pat := range []string{"http://127.0.0.1:8735", "http://127.0.0.1:8733", "http://127.0.0.1:8730/coding"} {
+		for _, pat := range []string{"http://127.0.0.1:8735", "http://127.0.0.1:8733", "http://127.0.0.1:8730/coding",
+			"http://localhost:8735", "http://localhost.:8733", "http://[::1]:8735", "http://localhost:8730/coding"} {
 			if !slices.Contains(bl, pat) || slices.Contains(al, pat) {
 				t.Errorf("%s: %s not blocked", name, pat)
 			}
 		}
-		if slices.Contains(bl, "http://127.0.0.1:8734") || slices.Contains(bl, "http://127.0.0.1:8730/books") {
+		if slices.Contains(bl, "http://127.0.0.1:8734") || slices.Contains(bl, "http://localhost:8734") ||
+			slices.Contains(bl, "http://127.0.0.1:8730/books") {
 			t.Errorf("%s: an allowed app is blocked: %v", name, bl)
 		}
 		if name != "normal" && !slices.Contains(al, "http://127.0.0.1:8734") {

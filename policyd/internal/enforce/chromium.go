@@ -101,10 +101,23 @@ func appPatterns(p policy.Policy) (allowed, blocked []string) {
 				}
 			}
 		} else {
-			blocked = append(blocked, AppPatterns[id]...)
+			for _, pat := range AppPatterns[id] {
+				blocked = append(blocked, loopbackNames(pat)...)
+			}
 		}
 	}
 	return allowed, blocked
+}
+
+// loopbackNames writes a 127.0.0.1 pattern for every name the local
+// services answer to. Chromium matches host names literally, so
+// "localhost" needs its own entry.
+func loopbackNames(pat string) []string {
+	out := []string{pat}
+	for _, name := range []string{"localhost", "localhost.", "[::1]"} {
+		out = append(out, strings.Replace(pat, "127.0.0.1", name, 1))
+	}
+	return out
 }
 
 // chromiumPatterns turns site patterns into Chromium URL filter patterns.
