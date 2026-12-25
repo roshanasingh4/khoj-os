@@ -20,12 +20,19 @@ static GDateTime *time_member(JsonObject *o, const char *name) {
 /* What the guardian or the school did from the dashboard, said to the student (docs/contracts.md, "Desktop session",
  * remote commands): a lock coming in a minute, the internet paused, time added. */
 static void remote_notices(JsonObject *o, gboolean was_paused, GDateTime *old_lock_at) {
-  if (st.lock_at && !st.locked && (!old_lock_at || !g_date_time_equal(old_lock_at, st.lock_at))) {
-    GDateTime *now = g_date_time_new_now_utc();
-    GTimeSpan left = g_date_time_difference(st.lock_at, now);
-    g_date_time_unref(now);
-    if (left > 0) toast_for("lock", tr("lock_soon_title"), tr("lock_soon_body"), 60);
+  (void)old_lock_at;
+  /* the countdown (lockwarn.c): lock_in_seconds from khoj-policyd, else worked out from lock_at */
+  int in = -1;
+  if (st.lock_at && !st.locked) {
+    if (st.lock_in >= 0) in = st.lock_in;
+    else {
+      GDateTime *now = g_date_time_new_now_utc();
+      GTimeSpan left = g_date_time_difference(st.lock_at, now) / G_TIME_SPAN_SECOND;
+      g_date_time_unref(now);
+      in = left > 0 ? (int)left : 0;
+    }
   }
+  lockwarn_update(in);
   if (st.internet_paused && !was_paused && st.known) toast("lock", tr("internet_paused_title"), tr("internet_paused_body"));
   /* events: { "kind": "time_added", "at", "minutes" } */
   JsonArray *ev = json_object_has_member(o, "events") ? json_object_get_array_member(o, "events") : NULL;
@@ -96,11 +103,15 @@ static void got_state(int status, const char *body, gpointer d) {
     st.locked = !g_strcmp0(json_object_get_string_member(o, "blocked_reason"), "locked");
   st.internet_paused = json_object_get_boolean_member_with_default(o, "internet_paused", FALSE);
   st.lock_at = time_member(o, "lock_at");
+  st.lock_in = json_object_has_member(o, "lock_in_seconds") && !json_object_get_null_member(o, "lock_in_seconds")
+                 ? (int)json_object_get_int_member(o, "lock_in_seconds") : -1;
   remote_notices(o, was_paused, old_lock_at);
   if (old_lock_at) g_date_time_unref(old_lock_at);
   st.exam_mode = FALSE;
   JsonObject *pol = json_object_has_member(o, "policy") ? json_object_get_object_member(o, "policy") : NULL;
   if (pol) st.exam_mode = json_object_get_boolean_member_with_default(pol, "exam_mode", FALSE);
+  g_clear_pointer(&st.exam_until, g_date_time_unref);
+  if (pol) st.exam_until = time_member(pol, "exam_until");
   static gboolean was_exam;
   if (st.exam_mode != was_exam) { was_exam = st.exam_mode; apps_exam_changed(st.exam_mode); }
   const char *lang = json_object_get_string_member_with_default(o, "language", "en");
@@ -151,13 +162,7 @@ static gboolean tick(gpointer d) {
 static void schedule(void) {
   if (timer) g_source_remove(timer);
   int secs = (st.time_left >= 0 && st.time_left <= 11) ? 10 : 30;
-  if (st.lock_at) {   /* look again when the lock is due */
-    GDateTime *now = g_date_time_new_now_utc();
-    GTimeSpan left = g_date_time_difference(st.lock_at, now) / G_TIME_SPAN_SECOND + 1;
-    g_date_time_unref(now);
-    if (left > 0 && left < secs) secs = (int)left;
-    if (left <= 0) secs = 5;
-  }
+  if (st.lock_at) secs = MIN(secs, 5);   /* a lock is coming: every 5 s (the contract), so the lock and a call-off show at once */
   timer = g_timeout_add_seconds(secs, tick, NULL);
 }
 

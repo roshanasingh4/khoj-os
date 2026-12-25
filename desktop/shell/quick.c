@@ -14,6 +14,7 @@ static char *lang_sig;
 static char *tiles_sig;
 static GtkWidget *row_bright, *s_bright, *v_bright, *row_vol, *s_vol, *v_vol, *vol_icon;
 static GtkWidget *time_card, *time_ring, *time_b, *time_s, *bat_box, *bat_icon, *bat_l;
+static GtkWidget *act_lock, *act_reboot, *act_off, *nm_bright, *nm_vol, *time_bat, *time_bat_icon;   /* Lock, Restart, Shut down: the last row */
 static GtkWidget *net_list, *net_note;
 static char *net_sig, *join_ssid;
 static gboolean updating;
@@ -28,12 +29,15 @@ static GtkWidget *tile(const char *icon, gboolean split, GtkWidget **qt, GtkWidg
   GtkWidget *mb = gtk_button_new();
   gtk_widget_add_css_class(mb, "main");
   gtk_widget_set_hexpand(mb, TRUE);
+  GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+  GtkWidget *ic = k_icon_new(icon, 20);
+  gtk_widget_add_css_class(ic, "qi");
+  gtk_widget_set_valign(ic, GTK_ALIGN_CENTER);
+  gtk_box_append(GTK_BOX(row), ic);
   GtkWidget *col = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_set_valign(col, GTK_ALIGN_CENTER);
-  GtkWidget *ic = k_icon_new(icon, 18);
-  gtk_widget_set_halign(ic, GTK_ALIGN_START);
-  gtk_widget_set_margin_bottom(ic, 6);
-  gtk_box_append(GTK_BOX(col), ic);
+  gtk_widget_set_hexpand(col, TRUE);
+  gtk_box_append(GTK_BOX(row), col);
   *label = gtk_label_new(NULL);
   gtk_widget_add_css_class(*label, "qlabel");
   gtk_label_set_xalign(GTK_LABEL(*label), 0);
@@ -43,9 +47,9 @@ static GtkWidget *tile(const char *icon, gboolean split, GtkWidget **qt, GtkWidg
   gtk_widget_add_css_class(*sub, "qsub");
   gtk_label_set_xalign(GTK_LABEL(*sub), 0);
   gtk_label_set_ellipsize(GTK_LABEL(*sub), PANGO_ELLIPSIZE_END);
-  gtk_label_set_max_width_chars(GTK_LABEL(*sub), 12);
+  gtk_label_set_max_width_chars(GTK_LABEL(*sub), 14);
   gtk_box_append(GTK_BOX(col), *sub);
-  gtk_button_set_child(GTK_BUTTON(mb), col);
+  gtk_button_set_child(GTK_BUTTON(mb), row);
   g_signal_connect(mb, "clicked", main_cb, NULL);
   gtk_box_append(GTK_BOX(face), mb);
   if (split) {
@@ -69,7 +73,7 @@ static void set_tile(GtkWidget *qt, gboolean on, const char *name) {
                               on ? GTK_ACCESSIBLE_TRISTATE_TRUE : GTK_ACCESSIBLE_TRISTATE_FALSE, -1);
 }
 
-/* Three to a row, in a fixed order; a tile whose hardware is missing (Bluetooth) leaves no hole. */
+/* Two to a row (the mockups' repeat(2, minmax(0, 1fr))), in a fixed order; a tile whose hardware is missing (Bluetooth) leaves no hole. */
 static void lay_tiles(void) {
   GtkWidget *all[] = { t_wifi, t_bt, t_vol, t_dark, t_night, t_lang, t_ty, t_osk, t_sr, t_hc, t_lt };
   GString *sig = g_string_new(NULL);
@@ -80,7 +84,7 @@ static void lay_tiles(void) {
   int n = 0;   /* quick_init holds a reference on every tile, so one out of the grid lives on */
   for (guint i = 0; i < G_N_ELEMENTS(all); i++) {
     if (gtk_widget_get_parent(all[i])) gtk_grid_remove(GTK_GRID(tile_grid), all[i]);
-    if (tiles_sig[i] == '1') { gtk_grid_attach(GTK_GRID(tile_grid), all[i], n % 3, n / 3, 1, 1); n++; }
+    if (tiles_sig[i] == '1') { gtk_grid_attach(GTK_GRID(tile_grid), all[i], n % 2, n / 2, 1, 1); n++; }
   }
 }
 
@@ -187,24 +191,38 @@ static void on_bright(GtkRange *r, gpointer d) {
   (void)d;
   if (updating) return;
   system_set_backlight((int)gtk_range_get_value(r));
-  g_autofree char *v = g_strdup_printf("%d", (int)gtk_range_get_value(r));
+  g_autofree char *n = g_strdup_printf("%d", (int)gtk_range_get_value(r));
+  g_autofree char *v = g_strdup_printf("%s%%", n);
   gtk_label_set_text(GTK_LABEL(v_bright), v);
 }
 static void on_mute(GtkButton *b, gpointer d) { (void)b; (void)d; audio_set_muted(!audio_muted()); }
 
-static void on_settings(GtkButton *b, gpointer d) {
-  (void)b; (void)d;
-  KApp *a = apps_find("settings");
-  if (a) apps_launch(a);
-}
-static void on_power(GtkButton *b, gpointer d) {
-  (void)b; (void)d;
+static void on_act(GtkButton *b, gpointer d) {
+  (void)b;
+  const char *what = d;
   quick_show(FALSE);
-  power_show(TRUE);
+  if (!strcmp(what, "lock")) lock_show(FALSE);
+  else system_power(what);   /* "reboot" | "poweroff" */
+}
+
+static GtkWidget *act_button(const char *icon, const char *what, GtkWidget **label) {
+  GtkWidget *b = gtk_button_new();
+  gtk_widget_add_css_class(b, "qs-act");
+  gtk_widget_set_hexpand(b, TRUE);
+  GtkWidget *bx = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+  gtk_widget_set_halign(bx, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign(bx, GTK_ALIGN_CENTER);
+  gtk_box_append(GTK_BOX(bx), k_icon_new(icon, 18));
+  *label = gtk_label_new(NULL);
+  gtk_box_append(GTK_BOX(bx), *label);
+  gtk_button_set_child(GTK_BUTTON(b), bx);
+  g_object_set_data(G_OBJECT(b), "l", *label);
+  g_signal_connect(b, "clicked", G_CALLBACK(on_act), (gpointer)what);
+  return b;
 }
 
 static GtkWidget *slider(const char *icon, GtkWidget **row, GtkWidget **scale, GtkWidget **val, GCallback cb,
-                         GtkWidget **icon_out, GCallback icon_cb) {
+                         GtkWidget **icon_out, GCallback icon_cb, GtkWidget **name) {
   *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
   gtk_widget_add_css_class(*row, "slider");
   GtkWidget *ic = k_icon_new(icon, 18);
@@ -217,6 +235,11 @@ static GtkWidget *slider(const char *icon, GtkWidget **row, GtkWidget **scale, G
     gtk_box_append(GTK_BOX(*row), ic);
   }
   if (icon_out) *icon_out = ic;
+  *name = gtk_label_new(NULL);
+  gtk_widget_add_css_class(*name, "nm");
+  gtk_label_set_xalign(GTK_LABEL(*name), 0);
+  gtk_widget_set_size_request(*name, 76, -1);
+  gtk_box_append(GTK_BOX(*row), *name);
   *scale = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 100, 1);
   gtk_scale_set_draw_value(GTK_SCALE(*scale), FALSE);
   gtk_widget_add_css_class(*scale, "k-scale");
@@ -224,6 +247,7 @@ static GtkWidget *slider(const char *icon, GtkWidget **row, GtkWidget **scale, G
   g_signal_connect(*scale, "value-changed", cb, NULL);
   gtk_box_append(GTK_BOX(*row), *scale);
   *val = gtk_label_new("0");
+  gtk_label_set_width_chars(GTK_LABEL(*val), 4);
   gtk_widget_add_css_class(*val, "v");
   gtk_widget_add_css_class(*val, "num");
   gtk_label_set_xalign(GTK_LABEL(*val), 1);
@@ -349,6 +373,7 @@ void quick_update(void) {
   gtk_label_set_text(GTK_LABEL(t_night_sub), !nl ? tr("night_none") : tr(nightlight_on() ? "on" : "off"));
   if (nl) gtk_widget_remove_css_class(t_night, "off"); else gtk_widget_add_css_class(t_night, "off");
   gtk_widget_set_sensitive(t_night, nl);
+  gtk_widget_set_visible(t_night, nl);   /* a tile only for what this computer can do */
   gtk_widget_set_visible(t_sr, screenreader_known());
   gboolean sra = screenreader_available();
   set_tile(t_sr, sra && screenreader_on(), tr("screen_reader"));
@@ -379,17 +404,32 @@ void quick_update(void) {
   if (!g_strcmp0(gtk_stack_get_visible_child_name(GTK_STACK(stack)), "lang")) build_langs();
   lay_tiles();
 
+  gtk_label_set_text(GTK_LABEL(nm_bright), tr("brightness"));
+  gtk_label_set_text(GTK_LABEL(nm_vol), tr("volume_tile"));
+  gtk_widget_set_visible(time_bat, s->battery);
+  if (s->battery) {
+    g_autofree char *bp = g_strdup_printf("%d%%", s->bat_percent);
+    gtk_label_set_text(GTK_LABEL(g_object_get_data(G_OBJECT(time_bat), "l")), bp);
+    k_icon_set_name(K_ICON(time_bat_icon), battery_icon(s));
+  }
+  gtk_label_set_text(GTK_LABEL(g_object_get_data(G_OBJECT(act_lock), "l")), tr("lock"));
+  gtk_label_set_text(GTK_LABEL(g_object_get_data(G_OBJECT(act_reboot), "l")), tr("reboot_short"));
+  gtk_label_set_text(GTK_LABEL(g_object_get_data(G_OBJECT(act_off), "l")), tr("poweroff_short"));
+  gtk_widget_set_visible(act_reboot, s->can_reboot);
+  gtk_widget_set_visible(act_off, s->can_poweroff);
   gtk_widget_set_visible(row_bright, s->backlight >= 0);
   if (s->backlight >= 0) {
     gtk_range_set_value(GTK_RANGE(s_bright), s->backlight);
-    g_autofree char *v = g_strdup_printf("%d", s->backlight);
+    g_autofree char *n = g_strdup_printf("%d", s->backlight);
+    g_autofree char *v = g_strdup_printf("%s%%", n);
     gtk_label_set_text(GTK_LABEL(v_bright), v);
   }
   gtk_widget_set_visible(row_vol, audio_available());
   if (audio_available()) {
     int v = audio_muted() ? 0 : audio_percent();
     gtk_range_set_value(GTK_RANGE(s_vol), v);
-    g_autofree char *vs = g_strdup_printf("%d", v);
+    g_autofree char *n = g_strdup_printf("%d", v);
+    g_autofree char *vs = g_strdup_printf("%s%%", n);
     gtk_label_set_text(GTK_LABEL(v_vol), vs);
     gtk_widget_set_opacity(vol_icon, audio_muted() ? 0.45 : 1);
   }
@@ -470,14 +510,18 @@ void quick_init(void) {
   gtk_widget_set_visible(t_vol, FALSE);
   gtk_widget_set_visible(t_osk, FALSE);
   lay_tiles();
-  gtk_box_append(GTK_BOX(page), tile_grid);
-  gtk_box_append(GTK_BOX(page), slider("sun", &row_bright, &s_bright, &v_bright, G_CALLBACK(on_bright), NULL, NULL));
-  gtk_box_append(GTK_BOX(page), slider("volume", &row_vol, &s_vol, &v_vol, G_CALLBACK(on_vol), &vol_icon,
-                                       G_CALLBACK(on_mute)));
   time_card = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
   gtk_widget_add_css_class(time_card, "qs-time");
-  time_ring = k_ring_new(40, 4);
-  gtk_box_append(GTK_BOX(time_card), time_ring);
+  GtkWidget *tro = gtk_overlay_new();
+  time_ring = k_ring_new(44, 4);
+  gtk_overlay_set_child(GTK_OVERLAY(tro), time_ring);
+  GtkWidget *thg = k_icon_new("hourglass", 16);
+  gtk_widget_add_css_class(thg, "hg");
+  gtk_widget_set_halign(thg, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign(thg, GTK_ALIGN_CENTER);
+  gtk_overlay_add_overlay(GTK_OVERLAY(tro), thg);
+  gtk_widget_set_valign(tro, GTK_ALIGN_CENTER);
+  gtk_box_append(GTK_BOX(time_card), tro);
   GtkWidget *tt = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_set_valign(tt, GTK_ALIGN_CENTER);
   time_b = gtk_label_new(NULL);
@@ -492,7 +536,37 @@ void quick_init(void) {
   gtk_box_append(GTK_BOX(tt), time_b);
   gtk_box_append(GTK_BOX(tt), time_s);
   gtk_box_append(GTK_BOX(time_card), tt);
+  gtk_widget_set_hexpand(tt, TRUE);
+  /* the battery, top right of the time card */
+  time_bat = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+  gtk_widget_add_css_class(time_bat, "bat");
+  gtk_widget_set_valign(time_bat, GTK_ALIGN_START);
+  time_bat_icon = k_icon_new("battery", 16);
+  gtk_box_append(GTK_BOX(time_bat), time_bat_icon);
+  GtkWidget *tbl = gtk_label_new(NULL);
+  gtk_widget_add_css_class(tbl, "num");
+  gtk_box_append(GTK_BOX(time_bat), tbl);
+  g_object_set_data(G_OBJECT(time_bat), "l", tbl);
+  gtk_box_append(GTK_BOX(time_card), time_bat);
   gtk_box_append(GTK_BOX(page), time_card);
+  gtk_box_append(GTK_BOX(page), tile_grid);
+  GtkWidget *sliders = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+  gtk_widget_add_css_class(sliders, "sliders");
+  gtk_box_append(GTK_BOX(sliders), slider("sun", &row_bright, &s_bright, &v_bright, G_CALLBACK(on_bright), NULL, NULL, &nm_bright));
+  gtk_box_append(GTK_BOX(sliders), slider("volume", &row_vol, &s_vol, &v_vol, G_CALLBACK(on_vol), &vol_icon,
+                                          G_CALLBACK(on_mute), &nm_vol));
+  gtk_box_append(GTK_BOX(page), sliders);
+  GtkWidget *acts = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+  gtk_box_set_homogeneous(GTK_BOX(acts), TRUE);
+  gtk_widget_add_css_class(acts, "qs-acts");
+  GtkWidget *l;
+  act_lock = act_button("lock", "lock", &l);
+  act_reboot = act_button("restart", "reboot", &l);
+  act_off = act_button("power", "poweroff", &l);
+  gtk_box_append(GTK_BOX(acts), act_lock);
+  gtk_box_append(GTK_BOX(acts), act_reboot);
+  gtk_box_append(GTK_BOX(acts), act_off);
+  gtk_box_append(GTK_BOX(page), acts);
   gtk_stack_add_named(GTK_STACK(stack), page, "main");
 
   /* Wi-Fi page */
@@ -533,32 +607,10 @@ void quick_init(void) {
   gtk_stack_add_named(GTK_STACK(stack), lp, "lang");
   gtk_box_append(GTK_BOX(card), stack);
 
-  /* foot: battery, Settings, power */
-  GtkWidget *foot = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
-  gtk_widget_add_css_class(foot, "qs-foot");
-  bat_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-  bat_icon = k_icon_new("battery", 20);
-  bat_l = gtk_label_new(NULL);
-  gtk_box_append(GTK_BOX(bat_box), bat_icon);
-  gtk_box_append(GTK_BOX(bat_box), bat_l);
-  gtk_widget_set_valign(bat_box, GTK_ALIGN_CENTER);
-  gtk_box_append(GTK_BOX(foot), bat_box);
-  GtkWidget *sp = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
-  gtk_widget_set_hexpand(sp, TRUE);
-  gtk_box_append(GTK_BOX(foot), sp);
-  GtkWidget *gear = gtk_button_new();
-  gtk_widget_add_css_class(gear, "icon-btn");
-  gtk_widget_set_valign(gear, GTK_ALIGN_CENTER);
-  gtk_button_set_child(GTK_BUTTON(gear), k_icon_new("gear", 16));
-  g_signal_connect(gear, "clicked", G_CALLBACK(on_settings), NULL);
-  gtk_box_append(GTK_BOX(foot), gear);
-  GtkWidget *pw = gtk_button_new();
-  gtk_widget_add_css_class(pw, "icon-btn");
-  gtk_widget_set_valign(pw, GTK_ALIGN_CENTER);
-  gtk_button_set_child(GTK_BUTTON(pw), k_icon_new("power", 16));
-  g_signal_connect(pw, "clicked", G_CALLBACK(on_power), NULL);
-  gtk_box_append(GTK_BOX(foot), pw);
-  gtk_box_append(GTK_BOX(card), foot);
+  /* no foot: the battery is in the time card, Lock, Restart and Shut down are the last row, Settings is in Start */
+  bat_box = g_object_ref_sink(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0));
+  bat_icon = g_object_ref_sink(k_icon_new("battery", 16));
+  bat_l = g_object_ref_sink(gtk_label_new(NULL));
 
   gtk_widget_set_size_request(card, shell_token("qs_width", 372), -1);
   gtk_widget_set_margin_end(card, shell_token("fly_margin", 12));

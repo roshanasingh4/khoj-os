@@ -178,6 +178,7 @@ static int dow0(GDateTime *t) { return g_date_time_get_day_of_week(t) % 7; } /* 
 
 const char *month_name(int m) { return nth("months", CLAMP(m, 1, 12) - 1); }
 const char *weekday_short2(int d) { return nth("d2", d % 7); }
+const char *weekday_short(int d) { return nth("dshort", d % 7); }
 
 char *fmt_clock(GDateTime *t) {
   int h = g_date_time_get_hour(t), m = g_date_time_get_minute(t), h12 = h % 12 ? h % 12 : 12;

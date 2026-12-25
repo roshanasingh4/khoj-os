@@ -22,6 +22,11 @@ cp "$data/labwc/"* "$cfg/"
 theme=$(sed -n 's/^theme=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/khoj-desktop/settings.ini" 2>/dev/null || true)
 if [ -n "${KHOJ_DESKTOP_THEME:-}" ]; then theme=$KHOJ_DESKTOP_THEME; fi
 if [ "$theme" = dark ]; then sed -i 's|<name>Khoj-Light</name>|<name>Khoj-Dark</name>|' "$cfg/rc.xml"; fi
+# KHOJ_DESKTOP_CURSOR_THEME replaces the pointer theme (CI uses an empty one, so screenshots have no pointer).
+if [ -n "${KHOJ_DESKTOP_CURSOR_THEME:-}" ]; then
+  sed -i "s|^XCURSOR_THEME=.*|XCURSOR_THEME=$KHOJ_DESKTOP_CURSOR_THEME|" "$cfg/environment"
+  export XCURSOR_THEME="$KHOJ_DESKTOP_CURSOR_THEME"
+fi
 export KHOJ_LABWC_CONFIG="$cfg"
 # Noto Sans and Noto Sans Devanagari for everything in the session (the shell, labwc's titles, the apps), never
 # DejaVu; greyscale antialiasing with slight hinting.

@@ -151,9 +151,27 @@ void portal_init(void) {
   }
   owner = g_bus_own_name(G_BUS_TYPE_SESSION, "org.freedesktop.portal.Desktop", G_BUS_NAME_OWNER_FLAGS_DO_NOT_QUEUE,
                          on_bus, NULL, on_lost, NULL, NULL);
+  portal_theme_changed();   /* the interface settings for the theme the session starts in */
+}
+
+/* GTK 3 apps and Chromium's GTK frame follow GNOME's interface settings live (gtk-theme, color-scheme), so the pages'
+ * prefers-color-scheme changes in windows that are already open. Set only when the schema is installed. */
+static void interface_settings(gboolean dark) {
+  GSettingsSchemaSource *src = g_settings_schema_source_get_default();
+  GSettingsSchema *sc = src ? g_settings_schema_source_lookup(src, "org.gnome.desktop.interface", TRUE) : NULL;
+  if (!sc) return;
+  GSettings *s = g_settings_new("org.gnome.desktop.interface");
+  if (g_settings_schema_has_key(sc, "color-scheme")) g_settings_set_string(s, "color-scheme", dark ? "prefer-dark" : "default");
+  if (g_settings_schema_has_key(sc, "gtk-theme")) g_settings_set_string(s, "gtk-theme", dark ? "Adwaita-dark" : "Adwaita");
+  g_settings_sync();
+  g_object_unref(s);
+  g_settings_schema_unref(sc);
+  g_message("portal: interface settings %s", dark ? "dark" : "light");
 }
 
 void portal_theme_changed(void) {
+  static int last_iface = -1;
+  if (last_iface != shell_dark()) { last_iface = shell_dark(); interface_settings(shell_dark()); }
   if (!conn) return;
   if (last_contrast != a11y_contrast()) {
     last_contrast = a11y_contrast();

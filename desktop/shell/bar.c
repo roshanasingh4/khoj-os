@@ -17,6 +17,14 @@ static void on_tray(GtkButton *b, gpointer d) { (void)b; (void)d; quick_toggle()
 static void on_clock(GtkButton *b, gpointer d) { (void)b; (void)d; notify_toggle(); }
 /* The language the button switches to: English from any other language; from English, the computer's own
  * language (policyd's, set in setup), else Hindi. The full list of eight is in quick settings. */
+/* The current language as a short mark in its own script: EN, हि, म, বা, த, తె, ગુ, ಕ. */
+static const char *lang_mark(const char *code) {
+  static const char *marks[][2] = { { "en", "EN" }, { "hi", "हि" }, { "mr", "म" }, { "bn", "বা" }, { "ta", "த" },
+                                    { "te", "తె" }, { "gu", "ગુ" }, { "kn", "ಕ" } };
+  for (guint i = 0; i < G_N_ELEMENTS(marks); i++) if (!g_strcmp0(code, marks[i][0])) return marks[i][1];
+  return "EN";
+}
+
 static const char *lang_target(void) {
   if (strcmp(shell_lang(), "en")) return "en";
   const char *own = policy()->lang;
@@ -194,14 +202,22 @@ void bar_update(void) {
   gtk_widget_set_tooltip_text(paused_btn, tr("internet_paused_body"));
   gboolean limit = p->known && p->time_left >= 0;
   gtk_widget_set_visible(timeleft, limit);
-  if (limit) {
-    g_autofree char *m = fmt_minutes_short(p->time_left);
-    gtk_label_set_text(GTK_LABEL(tl1), m);
-    gtk_label_set_text(GTK_LABEL(tl2), tr("left_today"));
+  if (limit) {   /* in the tray: the ring with an hourglass and "1:20"; the words in the tooltip */
+    g_autofree char *hm = g_strdup_printf("%d:%02d", p->time_left / 60, p->time_left % 60);
+    gtk_label_set_text(GTK_LABEL(tl1), hm);
+    g_autofree char *m = fmt_minutes(p->time_left);
+    g_autofree char *tip = g_strdup_printf("%s %s", m, tr("left_today"));
+    gtk_widget_set_tooltip_text(timeleft, tip);
     k_ring_set(K_RING(tl_ring), policy_time_fraction());
+  } else {
+    gtk_widget_set_tooltip_text(timeleft, NULL);
   }
   /* Only the language it switches to, in that language's own script. */
-  gtk_label_set_text(GTK_LABEL(lang1), lang_display_name(lang_target()));
+  /* a bordered pill with the language now in use; clicking switches to English, or from English to the computer's
+   * language (the full list is in quick settings) */
+  gtk_label_set_text(GTK_LABEL(lang1), lang_mark(shell_lang()));
+  g_autofree char *tip = g_strdup_printf("%s → %s", lang_display_name(shell_lang()), lang_display_name(lang_target()));
+  gtk_widget_set_tooltip_text(lang_btn, tip);
   gtk_widget_set_visible(lang2, FALSE);
   int n = notify_count();
   gtk_widget_set_visible(badge, n > 0);
@@ -262,15 +278,25 @@ void bar_init(void) {
   gtk_widget_add_css_class(cb, "k-bar");
   gtk_widget_set_size_request(cb, -1, h);
 
-  /* left: time left today */
-  GtkWidget *tl = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 9);
-  tl_ring = k_ring_new(26, 3);
-  gtk_box_append(GTK_BOX(tl), tl_ring);
-  gtk_box_append(GTK_BOX(tl), two_lines(&tl1, &tl2, "t1", "t2", 0));
-  timeleft = flat_button("timeleft", tl, G_CALLBACK(on_tray));
+  /* time left today: in the tray (below), an hourglass ring and "1:20" */
+  GtkWidget *tlb = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+  GtkWidget *ring_ov = gtk_overlay_new();
+  tl_ring = k_ring_new(24, 3);
+  gtk_overlay_set_child(GTK_OVERLAY(ring_ov), tl_ring);
+  GtkWidget *hg = k_icon_new("hourglass", 12);
+  gtk_widget_add_css_class(hg, "hg");
+  gtk_widget_set_halign(hg, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign(hg, GTK_ALIGN_CENTER);
+  gtk_overlay_add_overlay(GTK_OVERLAY(ring_ov), hg);
+  gtk_widget_set_valign(ring_ov, GTK_ALIGN_CENTER);
+  gtk_box_append(GTK_BOX(tlb), ring_ov);
+  tl1 = gtk_label_new(NULL);
+  gtk_widget_add_css_class(tl1, "t1");
   gtk_widget_add_css_class(tl1, "num");
+  gtk_box_append(GTK_BOX(tlb), tl1);
+  tl2 = NULL;
+  timeleft = flat_button("timeleft", tlb, G_CALLBACK(on_tray));
   gtk_widget_set_visible(timeleft, FALSE);
-  gtk_center_box_set_start_widget(GTK_CENTER_BOX(cb), timeleft);
 
   /* centre: the needle, then the apps */
   GtkWidget *center = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
@@ -291,6 +317,7 @@ void bar_init(void) {
   osk_btn = flat_button("osk-btn", k_icon_new("osk", ti + 3), G_CALLBACK(on_osk));
   gtk_widget_set_visible(osk_btn, FALSE);
   gtk_box_append(GTK_BOX(end), osk_btn);
+  gtk_box_append(GTK_BOX(end), timeleft);   /* time left: the first thing in the tray, as in the mockups */
   lang_btn = flat_button("lang-btn", two_lines(&lang1, &lang2, "l1", "l2", 0.5), G_CALLBACK(on_lang));
   gtk_box_append(GTK_BOX(end), lang_btn);
 

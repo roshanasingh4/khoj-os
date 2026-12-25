@@ -1250,7 +1250,10 @@ received with `ttl_seconds` of 0 or less is acknowledged as `expired` and not ca
 khoj-shell (`desktop/`) show one notice the child cannot miss, above any app: EN "Save your work" / "This computer locks in
 {n} seconds." and HI "अपना काम सहेज लें" / "यह कंप्यूटर {n} सेकंड में लॉक हो जाएगा।" (`lockwarn.title` and `lockwarn.body`
 in `web/www/shared/i18n`; `n` from `lock_in_seconds`, counting down), with no button that hides it. Done in `web/` by
-`shared/khoj-os.js` (an alert toast on every page that loads it). Both read `/v1/state` at least every 5 seconds while a lock waits (they
+`shared/khoj-os.js` (an alert toast on every page that loads it). Done in `desktop/` by khoj-shell (`desktop/shell/lockwarn.c`):
+a layer-shell surface at the top centre in the overlay layer (above windows, Start and quick settings), counting down
+each second from `lock_in_seconds` (from `lock_at` when that is missing), shown again with the new count on each read and
+gone when `lock_at` goes; `desktop.yml` shoots it over an app and over quick settings. Both read `/v1/state` at least every 5 seconds while a lock waits (they
 already poll it); when `locked` turns `true` the kiosk shows `/blocked`.
 
 **Lock screen.** `/blocked` with `blocked_reason: "locked"` shows "Locked by your guardian" / "आपके माता-पिता ने लॉक किया है",
@@ -1663,6 +1666,24 @@ for the local apps).
 - **Files.** `apps.json` has a `files` entry (Nautilus, `nautilus --new-window <folder>`), offered when
   `/usr/bin/nautilus` exists; core-apps' `50-core-apps.json` entry with the same id replaces it (its tile, names and
   policy id), so the Files app has one entry either way. Links use the id `files`.
+- **Start feed (asked of `web/`).** Start's Today pane and the Today panel (from the clock) show continue reading,
+  homework, recent files and school events from `GET http://127.0.0.1:8730/api/start` (no `Origin`), read when either
+  opens and at most every 5 minutes (`desktop/shell/feed.c`):
+  `{ "continue": null | { "title", "detail", "progress": 0..1, "link": "khoj://app/..." }, "homework": [ { "text", "done" } ],
+  "homework_from": string|null, "recent": [ { "app": "<Start id>", "title", "when": RFC3339, "link" } ],
+  "events": [ { "date": "YYYY-MM-DD", "title", "detail", "kind": "test"|"festival"|"holiday"|"event" } ], "day_note": string|null }`,
+  every string already in the student's language. Every part is optional, and a section with nothing in it is not
+  shown, so until khoj-web answers Start shows the time and the apps only. `desktop.yml` serves a sample from its mock.
+- **Dark mode for web content (for `web/` and `browser/`).** Pages see `prefers-color-scheme: dark` when the session is
+  dark: khoj-shell starts browser app windows with `--force-dark-mode`, answers the portal's
+  `org.freedesktop.appearance color-scheme`, and sets `org.gnome.desktop.interface color-scheme` (`prefer-dark` /
+  `default`) and `gtk-theme`, which Chromium follows live. Pages should style from `prefers-color-scheme`, not from a
+  setting of their own.
+- **Remote commands, what the shell reads from `/v1/state`.** `locked` (the guardian's or school's lock; the PIN unlocks
+  with `POST /v1/unlock`), `internet_paused` (a status pill and a notice), `lock_at` / `lock_in_seconds` (the warning
+  above), `events: [ { "kind": "time_added", "at": RFC3339, "minutes" } ]` (a notice "Your parent or teacher added
+  {n} minutes", each event once) and `policy.exam_until` (RFC3339, so a blocked app can say "until the exam ends at
+  11:00 am"). **Asked of `policyd/`:** keep `events` for 10 minutes and add `exam_until` while exam mode is on.
 - **Fonts.** `FONTCONFIG_FILE=/usr/share/khoj-os/desktop/fonts.conf` for the whole session: Noto Sans, then Noto Sans
   Devanagari, Bengali, Tamil, Telugu, Gujarati and Kannada for every generic family (`fonts-noto-core`), DejaVu
   rejected, greyscale antialiasing with slight hinting.

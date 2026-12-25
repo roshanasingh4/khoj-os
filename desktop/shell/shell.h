@@ -3,6 +3,7 @@
  * The look is the identity in design/desktop/ (Abhrak), built from its tokens by desktop/theme/gen-theme.py. */
 #pragma once
 #include <gtk/gtk.h>
+#include <json-glib/json-glib.h>
 
 #define KHOJ_DATA_DIR_DEFAULT "/usr/share/khoj-os/desktop"
 #define POLICYD_PORT 8731
@@ -25,6 +26,7 @@ char *fmt_clock(GDateTime *t);             /* "4:35 pm" / "शाम 4:35" */
 char *fmt_date_short(GDateTime *t);        /* "Tue, 14 Jul" */
 char *fmt_date_long(GDateTime *t);         /* "Tuesday, 14 July" */
 const char *month_name(int month);         /* 1..12 */
+const char *weekday_short(int dow);        /* 0 = Sunday: "Sun" */
 const char *weekday_short2(int dow);       /* 0 = Sunday: "Su" / "र" */
 
 /* ---- icons (icon.c) ---- */
@@ -66,7 +68,8 @@ KApp *apps_for_window(const char *app_id);
 const char *app_name(const KApp *app);
 void apps_launch(KApp *app);                /* asks policyd first, then starts it or says why not */
 void apps_launch_arg(KApp *app, const char *arg);   /* the same, with one more argument (open:, settings:) */
-void apps_exam_changed(gboolean exam);      /* policy.c: closes the exam_off apps when exam mode starts */
+void apps_exam_changed(gboolean exam);
+char *app_off_body(const char *name, const char *reason);   /* "Wikipedia is off until the exam ends at 11:00 am." */      /* policy.c: closes the exam_off apps when exam mode starts */
 /* Other components' apps and icons (docs/contracts.md, "Desktop session"): <dir>/apps/*.json, <dir>/icons/ */
 #define KHOJ_DESKTOP_EXTRA_DEFAULT "/usr/share/khoj-os/desktop.d"
 const char *shell_extra_dir(void);
@@ -91,6 +94,8 @@ typedef struct {
   GDateTime *next_change;  /* when the computer may next be used (or stops being allowed) */
   gboolean locked;         /* locked by the guardian or the school (dashboard command): the PIN unlocks (/v1/unlock) */
   gboolean internet_paused;
+  GDateTime *exam_until;   /* when exam mode ends, if policyd says (policy "exam_until") */
+  int lock_in;             /* lock_in_seconds, or -1 */
   GDateTime *lock_at;      /* a lock is coming (the dashboard's lock with a delay): when it starts */
 } PolicyState;
 void policy_init(void);
@@ -161,6 +166,14 @@ void focus_init(void);
 void focus_changed(void);
 /* khoj://app/<id>[?path=<file or folder in the home folder>] links (khojurl.c) */
 void shell_open_url(const char *url);
+/* Start's and the Today panel's feed from khoj-web (feed.c): continue reading, homework, recent files, school events */
+void feed_refresh(gboolean force);
+JsonObject *feed_object(void);
+JsonObject *feed_member(const char *name);
+JsonArray *feed_array(const char *name);
+const char *feed_string(JsonObject *o, const char *name);
+void launcher_feed_changed(void);
+void notify_feed_changed(void);
 
 /* ---- surfaces ---- */
 void background_init(void);
@@ -224,6 +237,7 @@ void osd_volume(void);
 
 /* notifications: a popup above the tray, kept in the notification centre */
 void toast(const char *icon, const char *title, const char *body);
+void lockwarn_update(int seconds);   /* the "Save your work" countdown above everything; < 0 hides it */
 void toast_for(const char *icon, const char *title, const char *body, int seconds);   /* shown for longer */
 void notify_full(const char *from_icon, const char *from, const char *title, const char *body, gboolean urgent);
 

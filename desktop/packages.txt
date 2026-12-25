@@ -15,3 +15,6 @@ fonts-noto-core
 # khoj:// links from app windows: the browser hands them to xdg-open (khoj-desktop-links.desktop)
 xdg-utils
 desktop-file-utils
+# the session's light/dark theme for GTK 3 apps and the browser's frame, live (shell/portal.c)
+gsettings-desktop-schemas
+dconf-gsettings-backend

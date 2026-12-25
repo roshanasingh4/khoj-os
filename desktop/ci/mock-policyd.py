@@ -58,6 +58,8 @@ class H(BaseHTTPRequestHandler):
             with lock:
                 count(time.monotonic())
                 return self.send(200, {"seconds": seconds, "front": front(time.monotonic()), "reports": log[-20:]})
+        if u.path == "/mock/start":   # khoj-web's Start feed, for khoj-shell's Start and Today panel (KHOJ_START_FEED)
+            return self.send(200, st.get("start_feed", {}))
         if u.path == "/v1/state":
             return self.send(200, st["state"])
         if u.path == "/v1/apps/allowed":

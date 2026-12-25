@@ -177,6 +177,9 @@ static gboolean spawn(char **exec, const char *extra) {
       if (!b) { g_warning("the Khoj browser is not installed"); g_ptr_array_free(argv, TRUE); return FALSE; }
       g_ptr_array_add(argv, (gpointer)b);
       for (char **f = browser_flags; f && *f; f++) g_ptr_array_add(argv, *f);
+      /* The session's theme for the pages (prefers-color-scheme) and the browser's own frame: a window opened in the
+       * dark theme is dark. Chromium reads it when it starts, so windows already open keep theirs until reopened. */
+      if (shell_dark()) g_ptr_array_add(argv, "--force-dark-mode");
     } else {
       g_ptr_array_add(argv, *e);
     }
@@ -201,9 +204,35 @@ char **apps_browser_argv(const char *const *extra) {
   GPtrArray *a = g_ptr_array_new();
   g_ptr_array_add(a, g_strdup(b));
   for (char **f = browser_flags; f && *f; f++) g_ptr_array_add(a, g_strdup(*f));
+  if (shell_dark()) g_ptr_array_add(a, g_strdup("--force-dark-mode"));
   for (const char *const *e = extra; e && *e; e++) g_ptr_array_add(a, g_strdup(*e));
   g_ptr_array_add(a, NULL);
   return (char **)g_ptr_array_free(a, FALSE);
+}
+
+/* The toast's body for an app that may not open now, with the specifics the shell knows: when the exam ends
+ * (policyd "exam_until", once it gives it), when the computer opens again, which rule. */
+char *app_off_body(const char *name, const char *reason) {
+  const PolicyState *ps = policy();
+  if (reason && !strcmp(reason, "exam_mode")) {
+    if (ps->exam_until) {
+      GDateTime *l = g_date_time_to_local(ps->exam_until);
+      g_autofree char *at = fmt_clock(l);
+      g_date_time_unref(l);
+      return trf("app_off_exam_at", name, at, NULL);
+    }
+    return trf("app_off_exam", name, NULL);
+  }
+  if (reason && !strcmp(reason, "time_over") && ps->next_change) {
+    GDateTime *l = g_date_time_to_local(ps->next_change);
+    g_autofree char *at = fmt_clock(l);
+    g_date_time_unref(l);
+    return trf("app_off_until", name, at, NULL);
+  }
+  if (reason && !strcmp(reason, "app_limit")) return trf("app_off_limit", name, NULL);
+  if (reason && !strcmp(reason, "app_hours")) return g_strdup(tr("app_hours"));
+  if (reason && !strcmp(reason, "time_over")) return g_strdup(tr("time_over"));
+  return g_strdup(tr("not_listed"));
 }
 
 static void allowed_answer(int status, const char *body, gpointer d) {
@@ -238,12 +267,9 @@ static void allowed_answer(int status, const char *body, gpointer d) {
   } else if (status != 200) {
     toast("alert", app_name(a), tr("policy_down"));
   } else {
-    const char *why = "not_listed";
-    if (reason && (!strcmp(reason, "exam_mode") || !strcmp(reason, "time_over") || !strcmp(reason, "app_limit") ||
-                   !strcmp(reason, "app_hours")))
-      why = reason;
     g_autofree char *t = trf("app_not_allowed", app_name(a), NULL);
-    toast("lock", t, tr(why));
+    g_autofree char *why = app_off_body(app_name(a), reason);
+    toast("lock", t, why);
   }
   g_object_unref(p);
 }

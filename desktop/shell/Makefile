@@ -13,7 +13,7 @@ PROTO = protocol/wlr-foreign-toplevel-management-unstable-v1.xml
 GAMMA = protocol/wlr-gamma-control-unstable-v1.xml
 HDRS = build/wlr-foreign-toplevel-management-unstable-v1-client-protocol.h build/wlr-gamma-control-unstable-v1-client-protocol.h
 SRC = main.c i18n.c icon.c http.c apps.c policy.c system.c audio.c toplevels.c panel.c background.c bar.c \
-      launcher.c quick.c notify.c power.c lock.c nightlight.c portal.c classroom.c screenreader.c setup.c a11y.c osk.c focus.c khojurl.c khoj-i18n.c
+      launcher.c quick.c notify.c power.c lock.c nightlight.c portal.c classroom.c screenreader.c setup.c a11y.c osk.c focus.c khojurl.c feed.c lockwarn.c khoj-i18n.c
 OBJ = $(SRC:%.c=build/%.o) build/foreign-toplevel.o build/gamma-control.o
 
 build/khoj-shell: $(OBJ)

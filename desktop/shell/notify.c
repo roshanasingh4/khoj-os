@@ -1,8 +1,9 @@
 /* Notifications (Abhrak): a popup above the tray for each new one, and the notification centre (from the clock or
- * the bell) with the list and a month calendar. Notifications come from the shell itself: app blocks, computer
+ * the bell): one Today panel with the date, this week, school events (khoj-web's Start feed) and the list. Notifications come from the shell itself: app blocks, computer
  * time warnings, network and power errors. They live only in memory and are never sent anywhere. */
 #include "panel.h"
 #include <gtk4-layer-shell.h>
+#include <stdio.h>
 #include <string.h>
 
 typedef struct {
@@ -13,8 +14,7 @@ typedef struct {
 
 static GPtrArray *notes;      /* Note*, newest first */
 static Panel *panel;
-static GtkWidget *list, *empty, *head_l, *clear_btn, *cal_title, *cal_grid;
-static int cal_y, cal_m;      /* month shown */
+static GtkWidget *list, *empty, *head_l, *clear_btn, *cal_title, *cal_grid, *day_note, *agenda;
 static GtkWindow *pop;
 static GtkWidget *pop_box;
 static int next_secs;   /* toast_for: how long the next popup stays */
@@ -76,52 +76,104 @@ static GtkWidget *note_card(Note *n) {
   return c;
 }
 
-/* ---- calendar ---- */
-static void build_calendar(void) {
+/* ---- the Today panel: the date, this week, school events from the Start feed (feed.c) ---- */
+static char *ymd(GDateTime *d) { return g_date_time_format(d, "%Y-%m-%d"); }
+
+static gboolean has_event(const char *day) {
+  JsonArray *ev = feed_array("events");
+  for (guint i = 0; ev && i < json_array_get_length(ev); i++)
+    if (!g_strcmp0(feed_string(json_array_get_object_element(ev, i), "date"), day)) return TRUE;
+  return FALSE;
+}
+
+static void build_today(void) {
+  GDateTime *now = g_date_time_new_now_local();
+  g_autofree char *long_d = fmt_date_long(now);
+  g_autofree char *h = trf("today_title", long_d, NULL);
+  gtk_label_set_text(GTK_LABEL(cal_title), h);
+  const char *note = feed_string(feed_object(), "day_note");
+  gtk_label_set_text(GTK_LABEL(day_note), note ? note : "");
+  gtk_widget_set_visible(day_note, note != NULL);
   GtkWidget *c;
   while ((c = gtk_widget_get_first_child(cal_grid))) gtk_grid_remove(GTK_GRID(cal_grid), c);
-  GDateTime *now = g_date_time_new_now_local();
-  if (cal_m == g_date_time_get_month(now) && cal_y == g_date_time_get_year(now)) {
-    g_autofree char *t = fmt_date_long(now);
-    gtk_label_set_text(GTK_LABEL(cal_title), t);
-  } else {
-    g_autofree char *t = g_strdup_printf("%s %d", month_name(cal_m), cal_y);
-    gtk_label_set_text(GTK_LABEL(cal_title), t);
-  }
-  for (int d = 0; d < 7; d++) {
-    GtkWidget *l = gtk_label_new(weekday_short2(d));
-    gtk_widget_add_css_class(l, "dow");
-    gtk_grid_attach(GTK_GRID(cal_grid), l, d, 0, 1, 1);
-  }
-  GDateTime *first = g_date_time_new_local(cal_y, cal_m, 1, 0, 0, 0);
-  int lead = g_date_time_get_day_of_week(first) % 7;      /* Sunday = 0 */
-  GDateTime *start = g_date_time_add_days(first, -lead);
-  for (int i = 0; i < 42; i++) {
-    GDateTime *d = g_date_time_add_days(start, i);
-    if (i >= 35 && g_date_time_get_month(d) != cal_m) { g_date_time_unref(d); break; }
-    g_autofree char *s = g_strdup_printf("%d", g_date_time_get_day_of_month(d));
-    GtkWidget *l = gtk_label_new(s);
-    gtk_widget_add_css_class(l, "day");
-    gtk_widget_add_css_class(l, "num");
-    gtk_widget_set_halign(l, GTK_ALIGN_CENTER);
-    if (g_date_time_get_month(d) != cal_m) gtk_widget_add_css_class(l, "mute");
-    else if (i % 7 == 0) gtk_widget_add_css_class(l, "sun");
-    if (g_date_time_get_year(d) == g_date_time_get_year(now) && g_date_time_get_day_of_year(d) == g_date_time_get_day_of_year(now))
-      gtk_widget_add_css_class(l, "today");
-    gtk_grid_attach(GTK_GRID(cal_grid), l, i % 7, 1 + i / 7, 1, 1);
+  int dow = g_date_time_get_day_of_week(now) % 7;   /* Sunday = 0 */
+  for (int i = 0; i < 7; i++) {
+    GDateTime *d = g_date_time_add_days(now, i - dow);
+    GtkWidget *col = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+    gtk_widget_add_css_class(col, "wd");
+    if (i == dow) gtk_widget_add_css_class(col, "today");
+    if (i == 0) gtk_widget_add_css_class(col, "hol");
+    GtkWidget *dl = gtk_label_new(weekday_short2(i));
+    g_autofree char *n = g_strdup_printf("%d", g_date_time_get_day_of_month(d));
+    GtkWidget *nl = gtk_label_new(n);
+    gtk_widget_add_css_class(nl, "b");
+    gtk_widget_add_css_class(nl, "num");
+    GtkWidget *dot = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    gtk_widget_set_halign(dot, GTK_ALIGN_CENTER);
+    g_autofree char *key = ymd(d);
+    gtk_widget_add_css_class(dot, has_event(key) ? "ev" : "noev");
+    gtk_box_append(GTK_BOX(col), dl);
+    gtk_box_append(GTK_BOX(col), nl);
+    gtk_box_append(GTK_BOX(col), dot);
+    gtk_grid_attach(GTK_GRID(cal_grid), col, i, 0, 1, 1);
     g_date_time_unref(d);
   }
-  g_date_time_unref(start);
-  g_date_time_unref(first);
+  /* coming school events: today and later, the first three */
+  while ((c = gtk_widget_get_first_child(agenda))) gtk_box_remove(GTK_BOX(agenda), c);
+  g_autofree char *today = ymd(now);
+  JsonArray *ev = feed_array("events");
+  int shown = 0;
+  for (guint i = 0; ev && i < json_array_get_length(ev) && shown < 3; i++) {
+    JsonObject *e = json_array_get_object_element(ev, i);
+    const char *date = feed_string(e, "date"), *title = feed_string(e, "title");
+    if (!date || !title || strcmp(date, today) < 0) continue;
+    int y, m, dd;
+    if (sscanf(date, "%d-%d-%d", &y, &m, &dd) != 3) continue;
+    GDateTime *d = g_date_time_new_local(y, m, dd, 12, 0, 0);
+    if (!d) continue;
+    GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+    gtk_widget_add_css_class(row, "ag");
+    const char *kind = feed_string(e, "kind");
+    if (kind && (!strcmp(kind, "festival") || !strcmp(kind, "holiday"))) gtk_widget_add_css_class(row, "fest");
+    GtkWidget *when = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    gtk_widget_add_css_class(when, "when");
+    gtk_widget_set_size_request(when, 40, -1);
+    gtk_widget_set_valign(when, GTK_ALIGN_CENTER);
+    GtkWidget *wl = gtk_label_new(weekday_short(g_date_time_get_day_of_week(d) % 7));
+    g_autofree char *dn = g_strdup_printf("%d", dd);
+    GtkWidget *wn = gtk_label_new(dn);
+    gtk_widget_add_css_class(wn, "b");
+    gtk_widget_add_css_class(wn, "num");
+    gtk_box_append(GTK_BOX(when), wl);
+    gtk_box_append(GTK_BOX(when), wn);
+    gtk_box_append(GTK_BOX(row), when);
+    GtkWidget *what = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    gtk_widget_set_valign(what, GTK_ALIGN_CENTER);
+    gtk_widget_set_hexpand(what, TRUE);
+    GtkWidget *tl = gtk_label_new(title);
+    gtk_widget_add_css_class(tl, "b");
+    gtk_label_set_xalign(GTK_LABEL(tl), 0);
+    gtk_label_set_wrap(GTK_LABEL(tl), TRUE);
+    gtk_box_append(GTK_BOX(what), tl);
+    const char *detail = feed_string(e, "detail");
+    if (detail) {
+      GtkWidget *dl = gtk_label_new(detail);
+      gtk_widget_add_css_class(dl, "s");
+      gtk_label_set_xalign(GTK_LABEL(dl), 0);
+      gtk_label_set_wrap(GTK_LABEL(dl), TRUE);
+      gtk_box_append(GTK_BOX(what), dl);
+    }
+    gtk_box_append(GTK_BOX(row), what);
+    gtk_box_append(GTK_BOX(agenda), row);
+    g_date_time_unref(d);
+    shown++;
+  }
+  gtk_widget_set_visible(agenda, shown > 0);
   g_date_time_unref(now);
 }
 
-static void cal_move(GtkButton *b, gpointer d) {
-  (void)b;
-  cal_m += GPOINTER_TO_INT(d);
-  if (cal_m < 1) { cal_m = 12; cal_y--; }
-  if (cal_m > 12) { cal_m = 1; cal_y++; }
-  build_calendar();
+void notify_feed_changed(void) {
+  if (notify_visible()) build_today();
 }
 
 static void build_list(void) {
@@ -201,67 +253,62 @@ void toast(const char *icon, const char *title, const char *body) {
 
 void notify_init(void) {
   notes = g_ptr_array_new_with_free_func(note_free);
-  GDateTime *now = g_date_time_new_now_local();
-  cal_y = g_date_time_get_year(now);
-  cal_m = g_date_time_get_month(now);
-  g_date_time_unref(now);
-
-  GtkWidget *card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+  GtkWidget *card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+  gtk_widget_add_css_class(card, "sheet");
   gtk_widget_add_css_class(card, "nc");
+  gtk_widget_set_overflow(card, GTK_OVERFLOW_HIDDEN);
+  GtkWidget *top = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+  gtk_widget_add_css_class(top, "nc-top");
+  cal_title = gtk_label_new(NULL);
+  gtk_widget_add_css_class(cal_title, "h2");
+  gtk_label_set_xalign(GTK_LABEL(cal_title), 0);
+  gtk_box_append(GTK_BOX(top), cal_title);
+  day_note = gtk_label_new(NULL);
+  gtk_widget_add_css_class(day_note, "sub");
+  gtk_label_set_xalign(GTK_LABEL(day_note), 0);
+  gtk_box_append(GTK_BOX(top), day_note);
+  cal_grid = gtk_grid_new();
+  gtk_widget_add_css_class(cal_grid, "week");
+  gtk_grid_set_column_homogeneous(GTK_GRID(cal_grid), TRUE);
+  gtk_grid_set_column_spacing(GTK_GRID(cal_grid), 4);
+  gtk_box_append(GTK_BOX(top), cal_grid);
+  gtk_box_append(GTK_BOX(card), top);
+  agenda = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
+  gtk_widget_add_css_class(agenda, "agenda");
+  gtk_widget_set_visible(agenda, FALSE);
+  gtk_box_append(GTK_BOX(card), agenda);
 
-  GtkWidget *np = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
-  gtk_widget_add_css_class(np, "sheet");
-  gtk_widget_add_css_class(np, "notes");
   GtkWidget *head = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
-  gtk_widget_add_css_class(head, "nc-head");
+  gtk_widget_add_css_class(head, "nc-sec");
   head_l = gtk_label_new(NULL);
-  gtk_widget_add_css_class(head_l, "k-section");
+  gtk_widget_add_css_class(head_l, "h3");
   gtk_widget_set_hexpand(head_l, TRUE);
   gtk_label_set_xalign(GTK_LABEL(head_l), 0);
   gtk_box_append(GTK_BOX(head), head_l);
   clear_btn = gtk_button_new_with_label("");
-  gtk_widget_add_css_class(clear_btn, "btn");
-  gtk_widget_add_css_class(clear_btn, "compact");
+  gtk_widget_add_css_class(clear_btn, "link-btn");
   g_signal_connect(clear_btn, "clicked", G_CALLBACK(on_clear), NULL);
   gtk_box_append(GTK_BOX(head), clear_btn);
-  gtk_box_append(GTK_BOX(np), head);
+  gtk_box_append(GTK_BOX(card), head);
+  GtkWidget *scroll = gtk_scrolled_window_new();
+  gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+  gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(scroll), TRUE);
+  gtk_widget_set_vexpand(scroll, TRUE);
+  GtkWidget *np = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
+  gtk_widget_add_css_class(np, "nc-list");
   list = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
   gtk_box_append(GTK_BOX(np), list);
   empty = gtk_label_new(NULL);
   gtk_widget_add_css_class(empty, "nc-empty");
   gtk_box_append(GTK_BOX(np), empty);
-  gtk_box_append(GTK_BOX(card), np);
+  gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scroll), np);
+  gtk_box_append(GTK_BOX(card), scroll);
 
-  GtkWidget *cal = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
-  gtk_widget_add_css_class(cal, "sheet");
-  gtk_widget_add_css_class(cal, "cal");
-  GtkWidget *ch = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
-  gtk_widget_add_css_class(ch, "cal-head");
-  cal_title = gtk_label_new(NULL);
-  gtk_widget_add_css_class(cal_title, "b");
-  gtk_widget_set_hexpand(cal_title, TRUE);
-  gtk_label_set_xalign(GTK_LABEL(cal_title), 0);
-  gtk_box_append(GTK_BOX(ch), cal_title);
-  const char *ic[] = { "up", "down" };
-  for (int i = 0; i < 2; i++) {
-    GtkWidget *b = gtk_button_new();
-    gtk_widget_add_css_class(b, "icon-btn");
-    gtk_button_set_child(GTK_BUTTON(b), k_icon_new(ic[i], 12));
-    g_signal_connect(b, "clicked", G_CALLBACK(cal_move), GINT_TO_POINTER(i ? 1 : -1));
-    gtk_box_append(GTK_BOX(ch), b);
-  }
-  gtk_box_append(GTK_BOX(cal), ch);
-  cal_grid = gtk_grid_new();
-  gtk_grid_set_column_homogeneous(GTK_GRID(cal_grid), TRUE);
-  gtk_grid_set_row_spacing(GTK_GRID(cal_grid), 2);
-  gtk_box_append(GTK_BOX(cal), cal_grid);
-  gtk_box_append(GTK_BOX(card), cal);
-
-  gtk_widget_set_size_request(card, 380, -1);
+  gtk_widget_set_size_request(card, 384, -1);
   gtk_widget_set_margin_end(card, shell_token("fly_margin", 12));
   gtk_widget_set_margin_top(card, shell_token("fly_margin", 12));
   gtk_widget_set_margin_bottom(card, shell_token("start_bottom", 10));
-  panel = panel_new("khoj-notifications", card, GTK_ALIGN_END, GTK_ALIGN_END, FALSE);
+  panel = panel_new("khoj-notifications", card, GTK_ALIGN_END, GTK_ALIGN_FILL, FALSE);
   panel_on_hide(panel, bar_update);
 
   /* popup */
@@ -294,12 +341,9 @@ void notify_show(gboolean show) {
     quick_show(FALSE);
     power_show(FALSE);
     pop_hide(NULL);
-    GDateTime *now = g_date_time_new_now_local();
-    cal_y = g_date_time_get_year(now);
-    cal_m = g_date_time_get_month(now);
-    g_date_time_unref(now);
     build_list();
-    build_calendar();
+    build_today();
+    feed_refresh(FALSE);
     panel_show(panel, TRUE);
   } else {
     panel_show(panel, FALSE);

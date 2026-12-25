@@ -282,6 +282,13 @@ static void run_command(const char *cmd) {
       KTop *t = tops->pdata[i];
       if (t->ready && apps_for_window(t->app_id) == a) { toplevel_activate(t); break; }
     }
+  } else if (g_str_has_prefix(cmd, "minimize:")) {   /* minimize:<app id>: every window of that app */
+    KApp *a = apps_find(cmd + 9);
+    GPtrArray *tops = toplevels();
+    for (guint i = 0; a && tops && i < tops->len; i++) {
+      KTop *t = tops->pdata[i];
+      if (t->ready && apps_for_window(t->app_id) == a) toplevel_minimize(t);
+    }
   } else if (g_str_has_prefix(cmd, "volume:")) {
     const char *v = cmd + 7;
     if (!strcmp(v, "up")) audio_step(5);

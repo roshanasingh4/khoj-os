@@ -91,12 +91,9 @@ static void answered(int status, const char *body, gpointer d) {
   /* Only act on the answer for the app that is still in front. */
   if (sent && !g_strcmp0(sent, current)) {
     if (!allowed && strcmp(sent, "khoj-browser")) {   /* the browser itself: the time-over lock covers it */
-      const char *why = "not_listed";
-      if (reason && (!strcmp(reason, "exam_mode") || !strcmp(reason, "time_over") || !strcmp(reason, "app_limit") ||
-                     !strcmp(reason, "app_hours")))
-        why = reason;
       g_autofree char *t = trf("app_not_allowed", app_label(sent), NULL);
-      toast("lock", t, tr(why));
+      g_autofree char *why = app_off_body(app_label(sent), reason);
+      toast("lock", t, why);
       close_windows_of(sent);
       g_hash_table_remove(warned, sent);
     } else if (warning && left >= 0 && !g_hash_table_contains(warned, sent)) {

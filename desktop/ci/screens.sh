@@ -21,6 +21,18 @@ for s in hi:Devanagari:0915 bn:Bengali:0995 ta:Tamil:0b95 te:Telugu:0c15 gu:Guja
 done
 if grep -qi dejavu <<< "$(FONTCONFIG_FILE=/usr/share/khoj-os/desktop/fonts.conf fc-list)"; then echo "DejaVu is visible to the session"; exit 1; fi
 python3 -I "$SRC/desktop/ci/mock-agents.py" > "$OUT/mock-agents.log" 2>&1 &
+# A pointer theme whose cursors are one transparent pixel, so the pointer is not in the screenshots.
+python3 -I - "$HOME/.local/share/icons/khoj-ci-blank" <<'PY'
+import os, struct, sys
+d = os.path.join(sys.argv[1], "cursors"); os.makedirs(d, exist_ok=True)
+img = struct.pack("<9I", 36, 0xFFFD0002, 24, 1, 1, 1, 0, 0, 0) + struct.pack("<I", 0)
+data = b"Xcur" + struct.pack("<3I", 16, 0x10000, 1) + struct.pack("<3I", 0xFFFD0002, 24, 16 + 12) + img
+for n in ("default", "left_ptr", "text", "xterm", "pointer", "hand2", "grabbing", "move", "wait", "watch"):
+    open(os.path.join(d, n), "wb").write(data)
+open(os.path.join(sys.argv[1], "index.theme"), "w").write("[Icon Theme]\nName=khoj-ci-blank\n")
+PY
+export KHOJ_DESKTOP_CURSOR_THEME=khoj-ci-blank
+export KHOJ_START_FEED=8731/mock/start   # Start's and the Today panel's feed from the mock instead of khoj-web
 export KHOJ_FOCUS_HEARTBEAT=2   # the foreground app reports every 2 s instead of 15 for the focus test
 /usr/lib/khoj-os/desktop/khoj-desktop-session > "$OUT/session.log" 2>&1 &
 session=$!
@@ -92,9 +104,13 @@ round() { # light|dark
     sleep 6
     cmd launch:ask
     sleep 8
+    focus_test
+    # Books stays running (its taskbar dot) but out of the shots: a window behind another one is not always fully
+    # painted by Chromium on the headless backend.
+    cmd minimize:books
+    cmd activate:ask
   fi
   shot "desktop-$t" 2
-  [ "$t" = light ] && focus_test
   cmd start;          shot "start-$t";          cmd close
   cmd quick;          shot "quick-settings-$t"; cmd quick:wifi; shot "quick-wifi-$t"; cmd close
   cmd launch:wiki;    shot "toast-$t" 1.5
@@ -123,13 +139,15 @@ sleep 7
 state 'import datetime as D; s["events"]=[{"kind": "time_added", "at": D.datetime.now(D.timezone.utc).isoformat(), "minutes": 30}]'
 shot time-added-light 2
 sleep 7
-state 'import datetime as D; s["lock_at"]=(D.datetime.now(D.timezone.utc) + D.timedelta(seconds=60)).isoformat()'
-shot lock-soon-light 2
-state 's["lock_at"]=None; s["locked"]=True; s["blocked_reason"]="locked"'
+# the warning before the lock ("Warning before the lock"): above the app in front, with no way to hide it
+state 'import datetime as D; s["lock_at"]=(D.datetime.now(D.timezone.utc) + D.timedelta(seconds=45)).isoformat(); s["lock_in_seconds"]=45'
+shot lock-warn-light 2
+cmd quick; shot lock-warn-over-panel-light 1; cmd close
+state 's["lock_at"]=None; s["lock_in_seconds"]=None; s["locked"]=True; s["blocked_reason"]="locked"'
 shot remote-lock-light 2.5
 state 's["locked"]=False; s["blocked_reason"]=None'
 sleep 2
-for want in "lock: locked by the guardian" "lock: the guardian's lock lifted"; do
+for want in "lockwarn: shown, 45 s" "lockwarn: gone" "lock: locked by the guardian" "lock: the guardian's lock lifted"; do
   grep -q "$want" "$OUT/session.log" || { echo "remote commands: no \"$want\" in the log"; fails=$((fails + 1)); }
 done
 round dark
@@ -140,7 +158,7 @@ cmd start; shot start-hi-light; cmd close
 cmd quick; shot quick-settings-hi-light; cmd close
 cmd lang:en
 alive
-grep -E 'window: |policyd: |focus: |khoj-url: |lock: |portal: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
+grep -E 'window: |policyd: |focus: |khoj-url: |lock: |lockwarn: |portal: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
 ls /usr/share/applications/khoj-desktop-*.desktop
 kill $session 2>/dev/null
 sleep 1
