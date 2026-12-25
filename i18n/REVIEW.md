@@ -127,6 +127,7 @@ agreement a reader will notice; **P3** word choice and tone.
 - [ ] **P2** setup `privacy.sent2`: grammar of the "never sent" list (K3).
 - [ ] **P3** setup `link.code.hint`: "ಕೋಡ್ ರಚಿಸಿ" (not "ಕೋಡ್ ಮಾಡಿ", which reads as coding).
 - [ ] **P2** welcome tour `o.time.*`: "ವೃತ್ತ" for the progress ring, not ಉಂಗುರ (K5).
+- [ ] **P2** tutor `tutor.distress.latn`: colloquial romanised forms (saaybeku, saayabekide, jeeva tegedukoltini) (U9).
 
 ## Parent corner "Learn letters" (`profiles/www/p/letters-data.js`)
 
