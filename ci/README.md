@@ -9,8 +9,8 @@ file types that don't exist yet, so new components (`policyd/`, `web/`, `dashboa
 | Privacy scan | `privacy-scan.py`, gitleaks with [`.gitleaks.toml`](../.gitleaks.toml) | Yes, always |
 | Large files, documents and book data | `check-files.py` | Yes, always |
 | shellcheck | `shellcheck.sh` | Warnings until `STRICT_SHELLCHECK` is `"1"` |
-| yamllint | `yamllint.sh`, `yamllint.yml`, `yaml_detemplate.py` | Yes (`STRICT_YAMLLINT` is `"1"`) |
-| actionlint | `actionlint.sh`, `actionlint.yaml` | Yes (`STRICT_ACTIONLINT` is `"1"`) |
+| yamllint | `yamllint.sh`, `yamllint.yml`, `yaml_detemplate.py` | Warnings until `STRICT_YAMLLINT` is `"1"` |
+| actionlint | `actionlint.sh`, `actionlint.yaml` | Warnings until `STRICT_ACTIONLINT` is `"1"` |
 | gofmt and go vet | `go-modules.sh`, `go-check.sh` | Warnings until `STRICT_GO` is `"1"` |
 
 The style checks start as warnings, because several components are being written at the same time. When the warnings for
@@ -37,7 +37,7 @@ so a broken pattern can't pass silently. Add a case there when you change a patt
 | Check | Finds | Allowed |
 |---|---|---|
 | `local-path` | macOS and Windows home folders, and Linux home folders of a named person | `/home/student` and other generic accounts listed in `GENERIC_HOMES` (`runner`, `user`, ...) |
-| `email` | email addresses | `<id>+<login>` at `users.noreply.github.com`, GitHub's own `noreply` address, `example.com`, `example.org`, `example.net`, and the `.example`, `.invalid`, `.test`, `.localhost` domains. systemd units like `getty` + `@tty1.service` are not addresses. |
+| `email` | email addresses | `<id>+<login>` at `users.noreply.github.com`, GitHub's own `noreply` address, any domain with `example` as one of its labels (`example.com`, `dash.example.in`), and the `.invalid`, `.test`, `.localhost` domains. Prefer `example.com`, `example.org`, `example.net` or `.invalid`, which are reserved. systemd units like `getty` + `@tty1.service` are not addresses. |
 | `phone` | numbers with `+91` or another `+` country code, and `(NNN) NNN-NNNN` | A bare 10-digit Indian mobile number is only reported on a line that mentions a phone, mobile, call, contact, SMS or WhatsApp, to keep false positives low. |
 | `ai-credit` | the name of the AI coding assistant, and co-author trailers, in any case | Nothing. Never allowlisted. |
 | `identity` | pushed commits whose author or committer email is not a `users.noreply.github.com` address | Commits that GitHub itself commits (its `noreply` address) as committer only. Never allowlisted. |

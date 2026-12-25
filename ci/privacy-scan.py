@@ -30,7 +30,6 @@ GENERIC_HOMES = {"student", "runner", "user", "username", "khoj", "build", "buil
 EMAIL = re.compile(r"(?<![\w.%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?![\w-])")
 NOREPLY_DOMAIN = "users.noreply" + ".github.com"
 ALLOWED_ADDRESSES = {"noreply@" + "github.com", "git@" + "github.com"}
-PLACEHOLDER_DOMAINS = {"example.com", "example.org", "example.net"}
 PLACEHOLDER_TLDS = {"example", "invalid", "test", "localhost"}
 # systemd template units (getty@tty1.service) and similar look like addresses but are not.
 UNIT_SUFFIXES = {"service", "socket", "target", "timer", "mount", "automount", "path", "slice", "scope",
@@ -83,7 +82,8 @@ def email_ok(addr):
     domain = addr.rsplit("@", 1)[1]
     if addr in ALLOWED_ADDRESSES or domain == NOREPLY_DOMAIN:
         return True
-    if domain in PLACEHOLDER_DOMAINS or any(domain.endswith("." + d) for d in PLACEHOLDER_DOMAINS):
+    # "example" as any label (example.com, dash.example.in, example.co.in) is a placeholder.
+    if "example" in domain.split("."):
         return True
     tld = domain.rsplit(".", 1)[-1]
     return tld in PLACEHOLDER_TLDS or tld in UNIT_SUFFIXES

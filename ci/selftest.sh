@@ -34,11 +34,12 @@ expect() {
 }
 
 P=privacy-scan.py
-expect pass clean            $P docs/ok.md 'getty@tty1.service /home/student /var/home/student 0+x@users.noreply.github.com a@example.com b@x.invalid\nsize 8589934592 nofile 65536 65536\n'
+expect pass clean            $P docs/ok.md 'getty@tty1.service /home/student /var/home/student 0+x@users.noreply.github.com a@example.com b@x.invalid p@dash.example.in\nsize 8589934592 nofile 65536 65536\n'
 expect fail mac-path         $P a.md "path /Us""ers/someone/project\n"
 expect fail windows-path     $P a.md 'C:\\Us''ers\\someone\\x\n'
 expect fail linux-home       $P a.md "/ho""me/someone/x\n"
 expect fail email            $P a.md "mail someone@""real-mail.in\n"
+expect fail email-lookalike  $P a.md "mail someone@""examples.in\n"
 expect fail phone-in         $P a.md "+91 98""765 43210\n"
 expect fail phone-context    $P a.md "mobile: 98""76543210\n"
 expect fail ai-name          $P a.md "made with Cla""ude\n"
