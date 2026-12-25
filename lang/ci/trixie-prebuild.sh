@@ -27,6 +27,8 @@ echo "CAGE_BUILD=$cage_status"
 
 # Download the closure of packages.txt against an empty package database.
 mapfile -t pkgs < <(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' /lang/packages.txt)
+# cage too, for the runtime dependencies of the patched build (apt prefers <version>+khoj1 over Debian's).
+pkgs+=(cage)
 empty=$(mktemp -d)
 touch "$empty/status"
 apt_closure() {
