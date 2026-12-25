@@ -31,6 +31,7 @@ type UpdateResponse struct {
 }
 
 func (d *Daemon) updateRoutes(route func(path, method string, h handler)) {
+	route("/v1/update/check", http.MethodPost, d.postUpdateCheck)
 	route("/v1/update", http.MethodGet+" "+http.MethodPut, func(w http.ResponseWriter, r *http.Request, admin bool) (any, error) {
 		if r.Method == http.MethodPut {
 			return d.putUpdate(w, r, admin)

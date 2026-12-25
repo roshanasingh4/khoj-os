@@ -47,6 +47,22 @@ const (
 	ClassroomPages = "http://127.0.0.1:8745"
 )
 
+// LoopbackHosts are the names of this computer. In normal mode every port
+// on them is blocked (security review P9), except Khoj's own services
+// (OwnPages) and the apps the policy allows, so a program a student starts
+// on a local port is closed by default.
+var LoopbackHosts = []string{"127.0.0.1", "localhost", "localhost.", "[::1]", "0.0.0.0"}
+
+// OwnPages are Khoj's own local services with pages or APIs that pages
+// use (docs/contracts.md, "Local services"); not policyd's 8731, which
+// pages reach through khoj-web, and not the apps, which follow the policy.
+var OwnPages = []string{
+	LocalPages, HubPages, "http://127.0.0.1:8737", ReadAloudPages, ProfilesPages,
+	"http://127.0.0.1:8742", ClassroomPages, "http://127.0.0.1:8746", StorePages, "http://127.0.0.1:8748",
+	"http://127.0.0.1:8751", "http://127.0.0.1:8752", BetaPages,
+	"http://127.0.0.1:8760", "http://127.0.0.1:8761", FleetPages[0], FleetPages[1],
+}
+
 // Internal pages stay chrome:// inside the browser; it only shows them as
 // khoj:// (khoj-browser ADR 0006). Policy patterns use chrome://.
 var (
@@ -149,6 +165,14 @@ func chromiumPolicy(p policy.Policy, blocked bool, apps map[string][]string) map
 		allow = append(allow, BookSources...)
 	default:
 		block = append(append(block, blockedApps...), chromiumPatterns(p.BlockedSites)...)
+		block = append(block, LoopbackHosts...)
+		for _, pat := range append(slices.Clone(OwnPages), allowedApps...) {
+			for _, q := range loopbackNames(pat) {
+				if !slices.Contains(allow, q) {
+					allow = append(allow, q)
+				}
+			}
+		}
 		allow = append(allow, BookSources...)
 	}
 	out["URLBlocklist"] = block

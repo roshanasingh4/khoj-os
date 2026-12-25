@@ -290,8 +290,11 @@ func TestChromiumPolicy(t *testing.T) {
 	if !slices.Contains(bl, ".games.example.com") || !slices.Contains(bl, "social.example") || slices.Contains(bl, "*") {
 		t.Errorf("blocklist %v", bl)
 	}
-	if got := list(t, m, "URLAllowlist"); !slices.Equal(got, append(slices.Clone(InternalAllowed), BookSources...)) {
-		t.Errorf("allowlist %v", got)
+	al := list(t, m, "URLAllowlist")
+	for _, want := range append(append(slices.Clone(InternalAllowed), BookSources...), OwnPages...) {
+		if !slices.Contains(al, want) {
+			t.Errorf("allowlist misses %s: %v", want, al)
+		}
 	}
 	if m["ForceYouTubeRestrict"] != 1 || m["ForceBingSafeSearch"] != 2 || m["DnsOverHttpsMode"] != "off" {
 		t.Errorf("safe search %v", m)
@@ -402,5 +405,32 @@ func TestSystemLabConf(t *testing.T) {
 	}
 	if fi, _ := os.Stat(p); fi.Mode().Perm() != 0o644 {
 		t.Errorf("lab.conf mode %v", fi.Mode().Perm())
+	}
+}
+
+// Security review P9: in normal mode every local port is closed except
+// Khoj's own services and the allowed apps, under every loopback name.
+func TestUnknownLoopbackPortsClosed(t *testing.T) {
+	p := policy.Default()
+	p.AllowedApps = slices.DeleteFunc(slices.Clone(p.AllowedApps), func(a string) bool { return a == "khoj-wiki" })
+	m := ChromiumPolicy(p, false)
+	bl, al := list(t, m, "URLBlocklist"), list(t, m, "URLAllowlist")
+	for _, h := range LoopbackHosts {
+		if !slices.Contains(bl, h) {
+			t.Errorf("blocklist misses %s", h)
+		}
+	}
+	for _, want := range []string{"http://127.0.0.1:8730", "http://localhost:8730", "http://[::1]:8740", "http://127.0.0.1:8733", "http://localhost.:8735"} {
+		if !slices.Contains(al, want) {
+			t.Errorf("allowlist misses %s", want)
+		}
+	}
+	for _, not := range []string{"http://127.0.0.1:8731", "http://127.0.0.1:8734", "http://localhost:8734", "http://127.0.0.1:8000"} {
+		if slices.Contains(al, not) {
+			t.Errorf("allowlist has %s", not)
+		}
+	}
+	if !slices.Contains(bl, "http://127.0.0.1:8734") {
+		t.Error("the wiki, not allowed, is not blocked")
 	}
 }

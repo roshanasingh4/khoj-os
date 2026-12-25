@@ -569,7 +569,11 @@ unused. It runs as a hardened `DynamicUser` service with loopback-only IP access
   with the session user's ids and no other groups (set by policyd itself: no `runuser`, no PAM) and that user's
   `XDG_RUNTIME_DIR`, so the student's PipeWire never talks to a root client. Root's own session and sessions that are
   not `active` count as none. `khoj-policyd.service` keeps `/run/user` visible read-only (`/home` and `/root` stay
-  hidden) and gains `CAP_SETUID CAP_SETGID` for this. With `-dry-run` there is no mixer and `/v1/volume` answers `404`,
+  hidden) and has `CAP_SETUID CAP_SETGID`. Exactly two calls need them, so they stay: this `wpctl` (khoj-web's
+  `system.Session` uses `/v1/volume` for the kiosk's volume keys and slider; the desktop does not) and
+  `runuser -u student -- env XDG_RUNTIME_DIR=/run/user/<uid> flatpak kill <app>` (`enforce/pause.go`), which closes a
+  Flatpak app that is over its app rule (time or hours). Without them neither works: before this
+  change the unit had `ProtectHome=yes` and no `CAP_SETUID`, so `flatpak kill` could never run. With `-dry-run` there is no mixer and `/v1/volume` answers `404`,
   so khoj-web keeps its fallback.
 
 ## Life skills and My Documents (`apps/life-skills/`)
@@ -1352,9 +1356,13 @@ socket takes the same API without a PIN (`khoj-profiles ctl METHOD PATH [JSON]`)
     file, the computer's total counts, as before.
   - ~~Answer `/v1/apps/allowed` from khoj-profiles' answer when a profile is active.~~ Done through `effective_policy`
     (its `allowed_apps`); the picker still answers from the device policy.
-  - Add the per-profile days to the usage report:
+  - ~~Add the per-profile days to the usage report:
     `POST /api/devices/usage` gains `"profiles": [ { "id", "name", "kind", "days": [ { "date", "minutes" } ] } ]`, read
-    from `GET http://127.0.0.1:8740/v1/usage?since=...`.
+    from `GET http://127.0.0.1:8740/v1/usage?since=...`.~~ Done: policyd reads it on `/run/khoj/profiles.sock` with each
+    report (`since` = the report's first date) and sends, for at most 8 profiles, only `id`, `name` (64 characters at
+    most), `kind` (`student` or `parent`) and the minutes on the report's own dates (no `avatar`). Without khoj-profiles
+    the field is left out. A dashboard that answers `400` to it gets the report without it, and it is not sent again
+    until khoj-policyd restarts.
   - Until this is done, khoj-profiles enforces each child's limit, hours and turn by ending the session. It also blocks
     the apps a child may not use with nftables for that child's user (`inet khoj_profiles`, ports 8733, 8734, 8735 and
     8739). A device `daily_limit_minutes` then also counts the Parent corner's time, so guardians should set limits per
@@ -2493,7 +2501,11 @@ online accounts, no stores or streaming plugins, no xdg-desktop-portal).
 - Exam mode turns the camera off: refuse `khoj-camera` in `/v1/apps/allowed` with `exam_mode`, and take the student's
   access to `/dev/video*` away while `exam_mode` is true (a udev rule or ACL), so no app can use it. Until then the shell
   refuses Camera and closes it when exam mode starts (`exam_off`).
-- `POST /v1/update/check` (no PIN, `202`): start `khoj-update.service`. And `GET`/`PUT /v1/update` as asked in "OS updates".
+- ~~`POST /v1/update/check` (no PIN, `202`): start `khoj-update.service`. And `GET`/`PUT /v1/update` as asked in "OS updates".~~
+  Done in `policyd/`: `POST /v1/update/check` with `{}` answers `202 { "started": true }` after
+  `systemctl start --no-block khoj-update.service`; `409 updates_paused` while the policy pauses updates, `429
+  rate_limited` (with `retry_after`) within a minute of the last check, `503 update_unavailable` when systemd
+  refuses. No PIN: a check installs only what the channel the guardian chose already offers.
 
 **Asked of `web/`:** `PUT /api/system/a11y` (`{ "contrast", "large" }`), as asked in "Reading layer"; the shell already
 sends it. Done in `web/`: see "Reading layer".
@@ -2622,7 +2634,7 @@ switch it. **Asked of `policyd/`:**
   none is stored), at home the guardian PIN; no PIN on the admin socket. `"dev"` is read as `"canary"`; any other value
   or field is `400 invalid_update`; `409 linked` while linked (the dashboard sets them in the policy). The PIN rules and
   wrong-PIN waits are those of the guardian PIN. `status` is `null` when the file is missing or not a JSON object.
-  `POST /v1/update/check` is not built yet.
+  `POST /v1/update/check` is done (see "Core apps").
 
 **Asked of `dashboard/`:** a per-lab (device group) `update_channel` for school admins, applied to every device in the lab
 unless set on the device itself; guardians set it per device.

@@ -173,6 +173,8 @@ type Daemon struct {
 	prules    profileRules
 	storeApps storeScan
 	exam      examRuntime
+	// lastUpdateCheck is when "Update now" last ran (boot clock).
+	lastUpdateCheck time.Duration
 }
 
 // New loads the state and returns a Daemon. A state file that could not be
@@ -582,7 +584,18 @@ func (d *Daemon) reportUsage(ctx context.Context, base, token string) error {
 	if len(days) > MaxReportDays {
 		days = days[len(days)-MaxReportDays:]
 	}
-	err := d.sendUsage(ctx, base, token, days)
+	var profiles []dashboard.ProfileUsage
+	d.mu.Lock()
+	noProfiles := d.usage.noProfiles
+	d.mu.Unlock()
+	if !noProfiles {
+		dates := map[string]bool{}
+		for _, day := range days {
+			dates[day.Date] = true
+		}
+		profiles = profilesUsage(ctx, days[0].Date, dates)
+	}
+	err := d.sendUsage(ctx, base, token, days, profiles)
 	if errors.Is(err, dashboard.ErrUnauthorized) {
 		d.forgetLink(token, "dashboard revoked the device token")
 		return err

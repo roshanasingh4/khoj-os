@@ -18,6 +18,8 @@ type usageRuntime struct {
 	// noPractice, noTimeOver: the dashboard refused that field.
 	noPractice bool
 	noTimeOver bool
+	// noProfiles: the dashboard refused the per-profile days.
+	noProfiles bool
 	// profile is who was at the computer at the last tick (profile.go).
 	profile activeProfile
 }
@@ -45,8 +47,21 @@ var optionalUsage = []struct {
 }
 
 // sendUsage sends the report, dropping optional fields the dashboard does
-// not take (see optionalUsage).
-func (d *Daemon) sendUsage(ctx context.Context, base, token string, days []dashboard.UsageDay) error {
+// not take (see optionalUsage). profiles, the newest field, is tried first:
+// a dashboard that refuses it gets the days without it.
+func (d *Daemon) sendUsage(ctx context.Context, base, token string, days []dashboard.UsageDay, profiles []dashboard.ProfileUsage) error {
+	if len(profiles) == 0 {
+		return d.sendUsageDays(ctx, base, token, days, nil)
+	}
+	err := d.sendUsageDays(ctx, base, token, slices.Clone(days), profiles)
+	if !isBadRequest(err) {
+		return err
+	}
+	d.refuseUsageField("profiles", func(d *Daemon) { d.usage.noProfiles = true })
+	return d.sendUsageDays(ctx, base, token, days, nil)
+}
+
+func (d *Daemon) sendUsageDays(ctx context.Context, base, token string, days []dashboard.UsageDay, profiles []dashboard.ProfileUsage) error {
 	d.mu.Lock()
 	for i := range days {
 		if d.rc.noAppUsage {
@@ -57,7 +72,7 @@ func (d *Daemon) sendUsage(ctx context.Context, base, token string, days []dashb
 		}
 	}
 	d.mu.Unlock()
-	err := d.cfg.Dashboard.ReportUsage(ctx, base, token, days)
+	err := d.cfg.Dashboard.ReportUsage(ctx, base, token, days, profiles)
 	if !isBadRequest(err) {
 		return err
 	}
@@ -79,7 +94,7 @@ func (d *Daemon) sendUsage(ctx context.Context, base, token string, days []dashb
 			for i := range try {
 				f.strip(&try[i])
 			}
-			if err = d.cfg.Dashboard.ReportUsage(ctx, base, token, try); !isBadRequest(err) {
+			if err = d.cfg.Dashboard.ReportUsage(ctx, base, token, try, profiles); !isBadRequest(err) {
 				d.refuseUsageField(f.name, f.off)
 				return err
 			}
@@ -92,7 +107,7 @@ func (d *Daemon) sendUsage(ctx context.Context, base, token string, days []dashb
 			f.strip(&days[i])
 		}
 		d.refuseUsageField(f.name, f.off)
-		if err = d.cfg.Dashboard.ReportUsage(ctx, base, token, days); !isBadRequest(err) {
+		if err = d.cfg.Dashboard.ReportUsage(ctx, base, token, days, profiles); !isBadRequest(err) {
 			return err
 		}
 	}

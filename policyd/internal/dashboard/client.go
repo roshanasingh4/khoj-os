@@ -295,9 +295,28 @@ type Practice struct {
 	SkillsMastered int `json:"skills_mastered"`
 }
 
-// ReportUsage sends daily minute totals, and nothing else.
-func (c *Client) ReportUsage(ctx context.Context, base, token string, days []UsageDay) error {
+// ProfileUsage is one family profile's minutes per day (optional in the
+// report; docs/contracts.md, "Family profiles").
+type ProfileUsage struct {
+	ID   string       `json:"id"`
+	Name string       `json:"name"`
+	Kind string       `json:"kind"`
+	Days []ProfileDay `json:"days"`
+}
+
+// ProfileDay is a profile's minutes on one date.
+type ProfileDay struct {
+	Date    string `json:"date"`
+	Minutes int    `json:"minutes"`
+}
+
+// ReportUsage sends daily minute totals, and nothing else; profiles, when
+// there are any, are each family profile's minutes per day.
+func (c *Client) ReportUsage(ctx context.Context, base, token string, days []UsageDay, profiles []ProfileUsage) error {
 	body := map[string]any{"schema": 1, "days": days}
+	if len(profiles) > 0 {
+		body["profiles"] = profiles
+	}
 	_, err := c.do(ctx, http.MethodPost, base+"/api/devices/usage", token, "", body, nil)
 	return err
 }

@@ -80,7 +80,13 @@ type Enforcer interface {
 	// the student's data (khoj-lab-wipe.service, from lab/) and starts the
 	// kiosk again on the start page Apply wrote.
 	EndSession(ctx context.Context) error
+	// StartUpdate starts an update check now (khoj-update.service),
+	// without waiting for it.
+	StartUpdate(ctx context.Context) error
 }
+
+// UpdateUnit is khoj-update's service (updates/).
+const UpdateUnit = "khoj-update.service"
 
 // Paths, relative to System.Root.
 const (
@@ -378,6 +384,12 @@ func (s *System) EndSession(ctx context.Context) error {
 	_ = s.Run(ctx, "systemctl", append([]string{"stop"}, SessionUnits...)...)
 	wipe := s.Run(ctx, "systemctl", "start", LabWipeUnit)
 	return errors.Join(wipe, s.Run(ctx, "systemctl", "start", KioskUnit))
+}
+
+// StartUpdate implements Enforcer.
+func (s *System) StartUpdate(ctx context.Context) error {
+	s.Log.Info("update check asked for")
+	return s.Run(ctx, "systemctl", "start", "--no-block", UpdateUnit)
 }
 
 // PowerOff implements Enforcer.

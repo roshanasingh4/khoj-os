@@ -110,3 +110,22 @@ func TestHealthReportsField(t *testing.T) {
 	}
 	e.want(e.putPolicy(map[string]any{"update_channel": "nightly"}), 400, "bad_policy")
 }
+
+func TestUpdateCheck(t *testing.T) {
+	e := newEnv(t)
+	e.onboard()
+	r := e.do("POST", "/v1/update/check", map[string]any{})
+	e.want(r, 202, "")
+	if r.body["started"] != true || e.fake.Updates() != 1 {
+		t.Fatalf("check: %s, %d", r.raw, e.fake.Updates())
+	}
+	e.want(e.do("POST", "/v1/update/check", map[string]any{}), 429, "rate_limited")
+	e.clock.Advance(UpdateCheckGap)
+	e.want(e.do("POST", "/v1/update/check", map[string]any{}), 202, "")
+	e.want(e.putPolicy(map[string]any{"updates_paused": true}), 200, "")
+	e.clock.Advance(UpdateCheckGap)
+	e.want(e.do("POST", "/v1/update/check", map[string]any{}), 409, "updates_paused")
+	if e.fake.Updates() != 2 {
+		t.Errorf("checks %d", e.fake.Updates())
+	}
+}

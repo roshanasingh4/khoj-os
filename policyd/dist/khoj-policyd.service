@@ -21,9 +21,11 @@ UMask=0022
 # Hardening. Writes are limited to the paths below.
 ProtectSystem=strict
 ReadWritePaths=-/etc/khoj -/etc/polkit-1/rules.d -/etc/systemd/resolved.conf.d -/run/khoj
-# /v1/volume runs wpctl as the active session's user (dropped ids, no PAM),
-# which needs that user's /run/user/<uid>: it stays visible, read-only.
-# /home and /root stay hidden as ProtectHome=yes did.
+# Two calls run as the student and need that user's /run/user/<uid> (kept
+# visible, read-only) and CAP_SETUID CAP_SETGID below: /v1/volume's wpctl
+# (khoj-web's volume keys and slider; ids dropped by policyd, no PAM) and
+# "runuser -u student -- flatpak kill" when a Flatpak app is over its rule
+# (enforce/pause.go). /home and /root stay hidden as ProtectHome=yes did.
 InaccessiblePaths=-/home -/root
 ReadOnlyPaths=-/run/user
 PrivateTmp=yes

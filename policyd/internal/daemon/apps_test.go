@@ -238,3 +238,91 @@ func TestUsageReportsMinutesPerApp(t *testing.T) {
 		}
 	}
 }
+
+// The report carries each family profile's minutes per day from
+// khoj-profiles, only for the report's dates and only id, name, kind and
+// minutes; a dashboard that refuses them still gets the days.
+func TestUsageReportsProfiles(t *testing.T) {
+	for _, old := range []bool{false, true} {
+		e, src := newClockEnv(t, "2026-12-25 10:00")
+		kp := serveProfiles(t)
+		kp.mu.Lock()
+		kp.usage = `{"schema":1,"profiles":[` +
+			`{"id":"asha","name":"Asha","kind":"student","avatar":"owl","days":[{"date":"2026-12-25","minutes":7},{"date":"2026-01-01","minutes":9}]},` +
+			`{"id":"../x","name":"bad","kind":"student","days":[]},` +
+			`{"id":"amma","name":"Amma","kind":"parent","days":[]}]}`
+		kp.mu.Unlock()
+		e.onboard()
+		u := &profilesDashboard{old: old}
+		srv := httptest.NewServer(http.HandlerFunc(u.serve))
+		e.linkTo(srv.URL)
+		e.d.Tick(context.Background())
+		e.focusFor(src, FocusShell, "khoj-books", 3*time.Minute)
+		src.pass(2 * time.Hour)
+		if err := e.d.Poll(context.Background()); err != nil {
+			t.Fatalf("old=%v: %v", old, err)
+		}
+		u.mu.Lock()
+		reports := slices.Clone(u.reports)
+		u.mu.Unlock()
+		srv.Close()
+		if len(reports) == 0 {
+			t.Fatal("no report")
+		}
+		last := reports[len(reports)-1]
+		var body struct {
+			Days     []map[string]any `json:"days"`
+			Profiles []map[string]any `json:"profiles"`
+		}
+		if err := json.Unmarshal([]byte(last), &body); err != nil {
+			t.Fatal(err)
+		}
+		if len(body.Days) == 0 {
+			t.Fatalf("old=%v: no days in %s", old, last)
+		}
+		if old {
+			if body.Profiles != nil || !strings.Contains(reports[len(reports)-2], `"profiles"`) {
+				t.Errorf("old dashboard: %q", reports)
+			}
+			continue
+		}
+		want := `[{"days":[{"date":"2026-12-25","minutes":7}],"id":"asha","kind":"student","name":"Asha"},{"days":[],"id":"amma","kind":"parent","name":"Amma"}]`
+		if b, _ := json.Marshal(body.Profiles); string(b) != want {
+			t.Errorf("profiles %s", b)
+		}
+		kp.mu.Lock()
+		since := kp.since
+		kp.mu.Unlock()
+		if since == "" || since > "2026-12-25" {
+			t.Errorf("since %q", since)
+		}
+	}
+}
+
+// profilesDashboard takes usage reports and, when old, refuses profiles.
+type profilesDashboard struct {
+	mu      sync.Mutex
+	old     bool
+	reports []string
+}
+
+func (u *profilesDashboard) serve(w http.ResponseWriter, r *http.Request) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	switch r.URL.Path {
+	case "/api/devices/policy":
+		w.Header().Set("ETag", `"p"`)
+		_, _ = io.WriteString(w, `{"version":1}`)
+	case "/api/devices/usage":
+		b, _ := io.ReadAll(r.Body)
+		u.reports = append(u.reports, string(b))
+		if u.old && strings.Contains(string(b), `"profiles"`) {
+			w.WriteHeader(400)
+			_, _ = io.WriteString(w, `{"error":"bad_request"}`)
+			return
+		}
+		_, _ = io.WriteString(w, `{"accepted_days":1}`)
+	default:
+		w.WriteHeader(404)
+	}
+}

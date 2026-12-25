@@ -20,6 +20,8 @@ import (
 type fakeProfiles struct {
 	mu     sync.Mutex
 	answer string
+	// usage answers GET /v1/usage; since is the last since= asked.
+	usage, since string
 }
 
 func (f *fakeProfiles) set(s string) { f.mu.Lock(); f.answer = s; f.mu.Unlock() }
@@ -38,13 +40,17 @@ func serveProfiles(t *testing.T) *fakeProfiles {
 	}
 	f := &fakeProfiles{}
 	srv := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/active" {
-			http.NotFound(w, r)
-			return
-		}
 		f.mu.Lock()
 		defer f.mu.Unlock()
-		w.Write([]byte(f.answer))
+		switch r.URL.Path {
+		case "/v1/active":
+			w.Write([]byte(f.answer))
+		case "/v1/usage":
+			f.since = r.URL.Query().Get("since")
+			w.Write([]byte(f.usage))
+		default:
+			http.NotFound(w, r)
+		}
 	})}
 	go srv.Serve(l)
 	old := ProfilesSocket

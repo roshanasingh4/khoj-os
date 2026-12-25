@@ -73,6 +73,9 @@ The daemon checks the policy every 15 seconds (and at once after a change). Time
 | Khoj Apps | Catalog apps installed with the store (`/usr/share/khoj-os/store/catalog.json` and `/var/lib/flatpak/app`) are allowed unless `blocked_apps` names them; exam mode refuses them. `127.0.0.1:8747` is one of Khoj's pages. |
 | Lab exams | `POST /v1/exam` on the admin socket (the exam agent, every 30 s): only the exam page, its sites and its apps open (https gets the browser's blocked page), downloads off, printing, screenshots and clipboard as sent, no time limit or power-off during the exam. It ends when the agent says so or 2 minutes after its last call. |
 | Volume | `GET`/`POST /v1/volume` (no PIN) run `wpctl` on `@DEFAULT_AUDIO_SINK@` as the active seat0 session's user, with that user's `XDG_RUNTIME_DIR` (cap 100%). `503 no_session` without one. |
+| Update now | `POST /v1/update/check` (no PIN, `202`) starts `khoj-update.service`; refused while updates are paused and within a minute of the last check. |
+| Profile usage | The usage report carries `profiles` (id, name, kind, minutes per date) from khoj-profiles' `/v1/usage` on its admin socket. |
+| Local ports | In normal mode every loopback name is in `URLBlocklist`; only Khoj's own services and the allowed apps are on `URLAllowlist`, so an unknown local port is closed (security review P9). |
 | Classroom hub | The policy's `hub` (`off`, `teacher`, `on`) is kept and returned in `/v1/state`; khoj-hub-ctl is the switch. While it is `off`, or exam mode is on, khoj-policyd also stops `khoj-hub.service` if it runs. |
 
 All enforcement goes through the `enforce.Enforcer` interface; tests use a fake, and `enforce.System` takes a root

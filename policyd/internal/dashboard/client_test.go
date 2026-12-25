@@ -208,7 +208,7 @@ func TestReportUsageSendsOnlyTotals(t *testing.T) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	defer srv.Close()
-	err := New("test").ReportUsage(context.Background(), srv.URL, "DT", []UsageDay{{Date: "2026-12-24", Minutes: 50}, {Date: "2026-12-25", Minutes: 12}})
+	err := New("test").ReportUsage(context.Background(), srv.URL, "DT", []UsageDay{{Date: "2026-12-24", Minutes: 50}, {Date: "2026-12-25", Minutes: 12}}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -276,7 +276,7 @@ func TestDateHeaderOnlyOverTLS(t *testing.T) {
 	c := New("test")
 	c.HTTP = tlsSrv.Client()
 	c.OnTime = func(t time.Time) { got = append(got, t) }
-	if err := c.ReportUsage(context.Background(), tlsSrv.URL, "tok", []UsageDay{{Date: "2026-12-25"}}); err != nil {
+	if err := c.ReportUsage(context.Background(), tlsSrv.URL, "tok", []UsageDay{{Date: "2026-12-25"}}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if len(got) != 1 || !got[0].Equal(date.Add(500*time.Millisecond)) {
@@ -285,7 +285,7 @@ func TestDateHeaderOnlyOverTLS(t *testing.T) {
 	plain := httptest.NewServer(h)
 	defer plain.Close()
 	c.HTTP = plain.Client()
-	if err := c.ReportUsage(context.Background(), plain.URL, "tok", []UsageDay{{Date: "2026-12-25", Minutes: 1}}); err != nil {
+	if err := c.ReportUsage(context.Background(), plain.URL, "tok", []UsageDay{{Date: "2026-12-25", Minutes: 1}}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if len(got) != 1 {

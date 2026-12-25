@@ -16,6 +16,7 @@ type Fake struct {
 	applies   int
 	active    bool
 	powerOffs int
+	updates   int
 	ends      int
 	err       error
 	closed    []string
@@ -83,6 +84,21 @@ func (f *Fake) Last() (Desired, int) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.last, f.applies
+}
+
+// StartUpdate implements Enforcer.
+func (f *Fake) StartUpdate(context.Context) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.updates++
+	return nil
+}
+
+// Updates returns how many update checks were started.
+func (f *Fake) Updates() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.updates
 }
 
 // PowerOffs returns how many times PowerOff was called.
