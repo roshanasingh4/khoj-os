@@ -50,6 +50,8 @@ jobs:
             node --check "$RUNNER_TEMP/check.mjs" || { echo "::error::$f"; exit 1; }
           done
           sh -n "$APP/ci-prebuild.sh" "$APP/install-into-rootfs.sh" "$APP/launcher/khoj-reading-open" "$APP/tests/fetch-ci.sh"
+          sudo apt-get install -y -qq desktop-file-utils >/dev/null
+          desktop-file-validate "$APP/launcher/khoj-reading.desktop"
           python3 -I -m py_compile "$APP"/tests/*.py
           python3 -I - "$APP" <<'PY'
           import json, os, re, sys
