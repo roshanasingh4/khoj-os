@@ -71,8 +71,13 @@ async function check(page, label, phone) {
 async function loadImages(page) {
   await page.evaluate(async () => {
     const imgs = [...document.images];
-    imgs.forEach((i) => { i.loading = 'eager'; });
-    await Promise.all(imgs.map((i) => (i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; }))));
+    // A lazy image below the fold can report complete before it has loaded,
+    // so set the source again and wait for it to decode.
+    await Promise.all(imgs.map((i) => {
+      i.loading = 'eager';
+      if (!i.naturalWidth) { const s = i.src; i.src = ''; i.src = s; }
+      return i.decode().catch(() => null);
+    }));
   });
 }
 
