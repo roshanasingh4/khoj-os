@@ -163,6 +163,7 @@ type Org struct {
 	TZ        string
 	ParentURL string // the parent dashboard families use
 	OpenRing  int    // labs in rings up to this one take updates
+	Photos    bool   // student photos are kept (compliance K1); off by default
 }
 
 // Location is the school's time zone.
@@ -188,8 +189,8 @@ func (s *Store) CreateOrg(o Org) (int64, error) {
 // Org reads a school.
 func (s *Store) Org(id int64) (Org, error) {
 	var o Org
-	err := s.DB.QueryRow(`SELECT id, name, udise, district, state, tz, parent_url, open_ring FROM orgs WHERE id = ?`, id).
-		Scan(&o.ID, &o.Name, &o.UDISE, &o.District, &o.State, &o.TZ, &o.ParentURL, &o.OpenRing)
+	err := s.DB.QueryRow(`SELECT id, name, udise, district, state, tz, parent_url, open_ring, photos FROM orgs WHERE id = ?`, id).
+		Scan(&o.ID, &o.Name, &o.UDISE, &o.District, &o.State, &o.TZ, &o.ParentURL, &o.OpenRing, &o.Photos)
 	return o, one(err)
 }
 
@@ -197,6 +198,17 @@ func (s *Store) Org(id int64) (Org, error) {
 func (s *Store) UpdateOrg(o Org) error {
 	return affected(s.DB.Exec(`UPDATE orgs SET name=?, udise=?, district=?, state=?, parent_url=? WHERE id=?`,
 		o.Name, o.UDISE, o.District, o.State, o.ParentURL, o.ID))
+}
+
+// SetPhotos turns student photos on or off (compliance K1). Turning them
+// off deletes every photo the school has.
+func (s *Store) SetPhotos(orgID int64, on bool) error {
+	if !on {
+		if _, err := s.DB.Exec(`UPDATE students SET photo=NULL, photo_type='' WHERE org_id=?`, orgID); err != nil {
+			return err
+		}
+	}
+	return affected(s.DB.Exec(`UPDATE orgs SET photos=? WHERE id=?`, b2i(on), orgID))
 }
 
 // SetOpenRing opens update rings 1 to ring.

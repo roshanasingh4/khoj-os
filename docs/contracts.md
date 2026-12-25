@@ -2341,10 +2341,13 @@ with `Retry-After`. Bodies are at most 64 KiB; unknown fields are refused.
     setting). `update_channel` is `stable`, `beta` or `canary`; a computer reporting `dev` is stored as `canary`.
   - `valid_until` is the next period start or end: the config may change then without anything being edited, so fetch it
     again at that moment (as well as every 5 minutes). `Cache-Control: max-age` says the same in seconds.
-  - `roster`: a lab computer gets the classes booked into its lab; a take-home computer its own student. `id` is
+  - `roster`: a lab computer gets only the classes the timetable puts in its lab **now** (compliance K2): when the
+    booking ends (`valid_until`), the next config comes back without them, and the computer deletes the roster entries
+    it no longer gets (names, hashes and photos), as it does on "Delete my child's data". A take-home computer gets its
+    own student. `id` is
     `s<number>`; `pin_hash` is in the guardian PIN format (`pbkdf2-sha256$<iterations>$<salt>$<key>`); `card_hash` is the
     hex SHA-256 of the secret on the student's card, whose QR code is `KHOJCARD1:<id>:<secret>`; `photo` is a JPEG of at
-    most 48 KiB, base64. Nothing else about a student leaves the server.
+    most 48 KiB, base64, sent only when the school admin has turned student photos on (compliance K1; off by default). Nothing else about a student leaves the server.
   - `exam.active` is the lab's exam switch (set from the dashboard or by an exam schedule), until `exam.until`.
   - Updates: each lab has a channel and a pause, and a rollout ring (1 pilot, 2, 3). The school opens rings in turn
     ("the pilot lab runs the new version well: open ring 2"); a lab whose ring is not open gets `updates_paused: true`.

@@ -354,6 +354,9 @@ type Effective struct {
 	Lab    store.Lab
 	Org    store.Org
 	Rules  []policy.Rule
+	// Classes are the classes this computer serves now: for a lab
+	// computer, those the timetable puts in its lab at this moment.
+	Classes []int64
 }
 
 // effective runs the cascade for one computer now.
@@ -396,6 +399,7 @@ func (s *Server) effective(d store.Device) (Effective, error) {
 			}
 		}
 	}
+	e.Classes = classes
 	rules, err := s.St.Rules(d.OrgID)
 	if err != nil {
 		return e, err
@@ -532,8 +536,14 @@ func (s *Server) config(d store.Device) (DeviceConfig, error) {
 		return DeviceConfig{}, err
 	}
 	for _, st := range students {
+		// A lab computer holds a class's names (and photos) only while the
+		// class is booked into its lab: at the booking's end (valid_until)
+		// the roster comes back without them (compliance K2).
+		if d.Ownership != store.OwnIssued && !slices.Contains(e.Classes, st.ClassID) {
+			continue
+		}
 		re := rosterEntry{ID: "s" + strconv.FormatInt(st.ID, 10), Name: st.Name, Class: clean(st.ClassName, 32), PINHash: st.PINHash, CardHash: st.CardHash}
-		if st.HasPhoto {
+		if st.HasPhoto && e.Org.Photos { // compliance K1
 			if b, typ, err := s.St.StudentPhoto(d.OrgID, st.ID); err == nil && typ == "image/jpeg" && len(b) <= 48<<10 {
 				re.Photo = base64.StdEncoding.EncodeToString(b)
 			}

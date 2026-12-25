@@ -13,13 +13,22 @@ and a way to sign in. Everything is in one SQLite file (`/var/lib/khoj-school/sc
 
 | Field | Why | Retention | Who sees it | Leaves the server? |
 |---|---|---|---|---|
-| Name (at most 60 characters) | The teacher knows who is who; the sign-in screen shows it | Until the student or class is deleted | Admins, head teacher, the class's teachers | Yes, to the lab computers the class is booked into, while it is |
+| Name (at most 60 characters) | The teacher knows who is who; the sign-in screen shows it | Until the student or class is deleted | Admins, head teacher, the class's teachers | Yes, to a lab computer only during the class's booking in that lab (finding K2) |
 | Roll number (at most 12 characters) | Two students with the same name | As above | As above | No |
 | Class | Rosters and bookings | As above | As above | Yes, with the name |
 | Sign-in PIN, as a hash (PBKDF2-SHA256, 100 000 rounds) | Student sign-in on a lab computer | Until reset | Nobody: shown once when made, then only the hash | The hash, to the same computers |
 | Sign-in card secret, as a SHA-256 hash | Sign-in by QR card | Until a new card is printed | Nobody: printed once | The hash, to the same computers |
-| Photo (optional, JPEG, at most 48 KB) | Young students pick their own face | Until removed | As the name | Yes, with the name |
+| Photo (JPEG, at most 48 KB), **off by default** (finding K1) | Young students pick their own face | Until removed, or all at once when an admin turns photos off | As the name | Yes, with the name, while the class is booked |
 | Take-home computer's student | Which student the school gave a computer to | Until changed or the computer is released | Admins, lab in-charge | The roster entry, to that computer only |
+
+**Photos (K1).** Off until a school admin turns them on in School settings, ticking that the school's notice to
+parents names them (a small photo of each student, kept to help them sign in, removable on a guardian's request).
+Turning photos off deletes every photo at once. A teacher can remove one photo at any time.
+
+**Lab computers hold names only during the booking (K2).** A lab computer's roster lists only the classes the
+timetable puts in its lab at that moment. The config's `valid_until` is the period's end; the next config comes back
+without the class, and the computer drops its names, PIN and card hashes and photos (policyd's side, see
+`docs/contracts.md`). A take-home computer keeps its own student's entry only.
 
 **Not asked for, and refused by the CSV import:** date of birth, gender, caste or category, religion, Aadhaar or any
 government id, address, phone numbers, parents' names, health or disability, marks. The import reads the roll number,

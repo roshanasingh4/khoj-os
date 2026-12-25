@@ -645,3 +645,16 @@ audit.code.revoke|Revoked %v …%v|%v …%v रद्द किया
 audit.token.create|Enrolment file for %v (%v): %v computers, %v days|%v के लिए नामांकन फ़ाइल (%v): %v कंप्यूटर, %v दिन
 audit.command|Sent "%v" to %v computers|%[2]v कंप्यूटरों को "%[1]v" भेजा
 labmode.inherit|as the level above|ऊपर के स्तर के अनुसार
+photos.title|Student photos|छात्रों की फ़ोटो
+photos.off.lead|Off. Students sign in with their PIN or card; no photo is kept.|बंद। छात्र अपने PIN या कार्ड से साइन इन करते हैं; कोई फ़ोटो नहीं रखी जाती।
+photos.on.lead|Teachers may add a small photo for each student, shown on the lab sign-in screen while the class is in the lab. A guardian can ask for it to be removed.|शिक्षक हर छात्र की छोटी फ़ोटो जोड़ सकते हैं, जो कक्षा के लैब में रहने तक लैब के साइन-इन स्क्रीन पर दिखती है। अभिभावक इसे हटाने के लिए कह सकते हैं।
+photos.notice|Our notice to parents says a small photo of each student is kept to help them sign in, and that a guardian can ask for it to be removed|अभिभावकों को दी गई हमारी सूचना में लिखा है कि साइन इन में मदद के लिए हर छात्र की छोटी फ़ोटो रखी जाती है, और अभिभावक इसे हटाने के लिए कह सकते हैं
+photos.turnon|Turn on student photos|छात्रों की फ़ोटो चालू करें
+photos.turnoff|Turn off and delete all photos|बंद करें और सभी फ़ोटो हटाएँ
+photos.off.confirm|Delete every student photo? This cannot be undone.|सभी छात्रों की फ़ोटो हटाएँ? यह वापस नहीं होगा।
+photos.offnote|Student photos are off for this school. A school admin can turn them on in School settings.|इस स्कूल के लिए छात्रों की फ़ोटो बंद हैं। स्कूल एडमिन इन्हें स्कूल सेटिंग में चालू कर सकते हैं।
+err.photosoff|Student photos are off for this school.|इस स्कूल के लिए छात्रों की फ़ोटो बंद हैं।
+err.photosnotice|Tick that your notice to parents names the photos.|टिक करें कि अभिभावकों की सूचना में फ़ोटो का उल्लेख है।
+audit.photos.on|Turned on student photos|छात्रों की फ़ोटो चालू कीं
+audit.photos.off|Turned off student photos and deleted them|छात्रों की फ़ोटो बंद करके हटाईं
+audit.student.photoremove|Removed the photo of the student with roll number %v|रोल नंबर %v वाले छात्र की फ़ोटो हटाई

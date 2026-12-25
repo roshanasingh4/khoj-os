@@ -25,6 +25,20 @@
     <button class="btn" type="submit">{{.T "school.adminpin.save"}}</button>
   </form>
 </section>
+<section class="panel">
+  <h2>{{.T "photos.title"}}</h2>
+  {{if .Ctx.Org.Photos}}
+  <p><span class="tag ok">{{.T "on"}}</span> {{.T "photos.on.lead"}}</p>
+  <form method="post" action="/school/photos" class="confirm" data-confirm="{{.T "photos.off.confirm"}}">{{template "csrf" .}}<input type="hidden" name="photos" value="off"><button class="btn" type="submit">{{.T "photos.turnoff"}}</button></form>
+  {{else}}
+  <p><span class="tag">{{.T "off"}}</span> {{.T "photos.off.lead"}}</p>
+  <form method="post" action="/school/photos" class="stack narrow">
+    {{template "csrf" .}}<input type="hidden" name="photos" value="on">
+    <label class="check"><input type="checkbox" name="notice" value="1" required> {{.T "photos.notice"}}</label>
+    <button class="btn" type="submit">{{.T "photos.turnon"}}</button>
+  </form>
+  {{end}}
+</section>
 {{if $d.Impact.Enabled}}<section class="panel">
   <h2>{{.T "impact.title"}}</h2>
   {{if $d.Impact.On}}

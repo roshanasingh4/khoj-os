@@ -1,7 +1,7 @@
 {{define "content"}}{{$d := .Data}}{{$s := $d.Student}}
 <nav class="crumbs" aria-label="{{.T "nav.crumbs"}}"><a href="/classes">{{.T "nav.classes"}}</a> / <a href="/classes/{{$d.Class.ID}}">{{$d.Class.Name}}</a></nav>
 <header class="page-head person">
-  {{if $s.HasPhoto}}<img class="avatar" src="/students/{{$s.ID}}/photo" alt="" width="72" height="72">{{else}}<span class="avatar blank" aria-hidden="true">{{template "ic-user"}}</span>{{end}}
+  {{if and $s.HasPhoto .Ctx.Org.Photos}}<img class="avatar" src="/students/{{$s.ID}}/photo" alt="" width="72" height="72">{{else}}<span class="avatar blank" aria-hidden="true">{{template "ic-user"}}</span>{{end}}
   <div><h1>{{$s.Name}}</h1><p class="lead">{{.T "f.roll"}} {{$s.Roll}}</p></div>
 </header>
 {{if .Can "roster.edit"}}
@@ -24,6 +24,7 @@
 </section>
 <section class="panel">
   <h2>{{.T "student.photo"}}</h2>
+  {{if not .Ctx.Org.Photos}}<p class="muted">{{.T "photos.offnote"}}</p>{{else}}
   <p>{{.T "student.photo.lead"}}</p>
   <form method="post" action="/students/{{$s.ID}}/photo" enctype="multipart/form-data" class="inline-form">
     {{template "csrf" .}}
@@ -31,6 +32,7 @@
     <button class="btn" type="submit">{{.T "student.photo.save"}}</button>
   </form>
   {{if $s.HasPhoto}}<form method="post" action="/students/{{$s.ID}}/photo">{{template "csrf" .}}<input type="hidden" name="remove" value="1"><button class="btn small" type="submit">{{.T "student.photo.remove"}}</button></form>{{end}}
+  {{end}}
 </section>
 <section class="panel">
   <form method="post" action="/students/{{$s.ID}}/delete" class="danger-zone confirm" data-confirm="{{.T "student.delete.confirm" $s.Name}}">

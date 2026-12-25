@@ -26,6 +26,7 @@ func (s *Server) routesStaff(m *http.ServeMux) {
 	m.HandleFunc("GET /school", s.staff(PermOrg, s.schoolPage))
 	m.HandleFunc("POST /school", s.staff(PermOrg, s.schoolPost))
 	m.HandleFunc("POST /school/pin", s.staff(PermOrg, s.adminPINPost))
+	m.HandleFunc("POST /school/photos", s.staff(PermOrg, s.photosPost))
 	m.HandleFunc("GET /people", s.staff(PermPeople, s.peoplePage))
 	m.HandleFunc("POST /people/invite", s.staff(PermPeople, s.invitePost))
 	m.HandleFunc("POST /people/invites/{id}/revoke", s.staff(PermPeople, s.inviteRevoke))
@@ -715,7 +716,12 @@ func (s *Server) photoPost(w http.ResponseWriter, r *http.Request, c *Ctx) {
 	}
 	if r.FormValue("remove") == "1" {
 		s.St.SetStudentPhoto(c.Org.ID, st.ID, nil, "")
+		s.St.Audit(c.Org.ID, c.User.ID, "student.photoremove", st.Roll)
 		done(w, r, "/students/"+r.PathValue("id"), "photoremoved")
+		return
+	}
+	if !c.Org.Photos { // compliance K1: only after a school admin turns photos on
+		s.fail(w, r, c, http.StatusForbidden, "err.photosoff")
 		return
 	}
 	f, _, err := r.FormFile("photo")
@@ -740,6 +746,10 @@ func (s *Server) photoGet(w http.ResponseWriter, r *http.Request, c *Ctx) {
 	if !ok {
 		return
 	}
+	if !c.Org.Photos {
+		s.fail(w, r, c, http.StatusNotFound, "err.notfound")
+		return
+	}
 	b, typ, err := s.St.StudentPhoto(c.Org.ID, st.ID)
 	if s.notFound(w, r, c, err) {
 		return
@@ -759,4 +769,20 @@ func (s *Server) studentDelete(w http.ResponseWriter, r *http.Request, c *Ctx) {
 	}
 	s.St.Audit(c.Org.ID, c.User.ID, "student.delete", st.Roll)
 	done(w, r, "/classes/"+strconv.FormatInt(st.ClassID, 10), "deleted")
+}
+
+// photosPost turns student photos on or off (compliance K1). On needs the
+// admin to confirm that the notice to parents names the photos; off
+// deletes every photo.
+func (s *Server) photosPost(w http.ResponseWriter, r *http.Request, c *Ctx) {
+	on := r.FormValue("photos") == "on"
+	if on && r.FormValue("notice") != "1" {
+		s.fail(w, r, c, http.StatusBadRequest, "err.photosnotice")
+		return
+	}
+	if err := s.St.SetPhotos(c.Org.ID, on); s.notFound(w, r, c, err) {
+		return
+	}
+	s.St.Audit(c.Org.ID, c.User.ID, map[bool]string{true: "photos.on", false: "photos.off"}[on])
+	done(w, r, "/school", "saved")
 }

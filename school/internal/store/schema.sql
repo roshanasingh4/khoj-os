@@ -10,6 +10,7 @@ CREATE TABLE orgs (
   tz TEXT NOT NULL DEFAULT 'Asia/Kolkata',
   parent_url TEXT NOT NULL DEFAULT '',
   open_ring INTEGER NOT NULL DEFAULT 3,
+  photos INTEGER NOT NULL DEFAULT 0, -- student photos (compliance K1): off unless a school admin turns them on
   admin_pin_hash TEXT NOT NULL DEFAULT '',
   created_at INTEGER NOT NULL
 ) STRICT;
