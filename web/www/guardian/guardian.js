@@ -1,6 +1,6 @@
 // Guardian settings: PIN first, then dashboard link, exam mode and local rules.
 import { api, getState, hostOf } from "/setup/common/api.js";
-import { t, setLang, getLang, initialLang, applyI18n, DAY_KEYS } from "/setup/common/i18n.js";
+import { t, setLang, getLang, initialLang, applyI18n, onLangChange, DAY_KEYS } from "/setup/common/i18n.js";
 import { installOsShell, transition } from "/setup/common/os-shell.js";
 import { showError, clearError, isLocked, renderRules, wirePinToggle, digitsOnly, appName } from "/setup/common/ui.js";
 import { mountLink } from "/setup/common/link.js";
@@ -27,6 +27,7 @@ function relabel() {
   if (pin && st) renderPanel(false);
 }
 $("#lang-switch").addEventListener("click", () => { setLang(getLang() === "en" ? "hi" : "en"); relabel(); });
+onLangChange(() => relabel());
 
 // ---------- lock ----------
 const pinInput = $("#pin");

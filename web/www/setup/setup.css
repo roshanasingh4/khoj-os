@@ -1,58 +1,58 @@
 /* First-boot setup layout. Token-driven; visual identity comes later. */
 html, body { height: 100%; overflow: hidden; }
 .oobe { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
-.oobe-top { display: flex; align-items: center; gap: var(--k-gap); padding: 16px var(--k-pad); view-transition-name: oobe-top; }
+.oobe-top { display: flex; align-items: center; gap: var(--ks-gap); padding: 16px var(--ks-pad); view-transition-name: oobe-top; }
 .brand { display: flex; align-items: baseline; gap: 10px; }
-.brand-mark { font-size: var(--k-text-lg); font-weight: 700; color: var(--k-accent); }
+.brand-mark { font-size: var(--ks-text-lg); font-weight: 700; color: var(--k-primary); }
 .brand-name { font-weight: 700; }
 .progress { flex: 1; display: grid; gap: 6px; max-width: 420px; margin-inline: auto; }
-.progress-text { font-size: var(--k-text-sm); color: var(--k-ink-2); text-align: center; }
-.progress-track { display: block; height: 8px; border-radius: 8px; background: var(--k-line-soft); overflow: hidden; }
-.progress-fill { display: block; height: 100%; width: 0; background: var(--k-accent); border-radius: 8px; transition: width var(--k-dur) ease; }
+.progress-text { font-size: var(--ks-text-sm); color: var(--k-ink-2); text-align: center; }
+.progress-track { display: block; height: 8px; border-radius: 8px; background: var(--k-line); overflow: hidden; }
+.progress-fill { display: block; height: 100%; width: 0; background: var(--k-primary); border-radius: 8px; transition: width var(--k-med) ease; }
 .lang-switch { margin-inline-start: auto; }
 .oobe[data-step="language"] .oobe-top, .oobe[data-step="done"] .oobe-top { justify-content: flex-start; }
 
-.oobe-main { overflow-y: auto; overflow-x: hidden; padding: 0 var(--k-pad); view-transition-name: oobe-step; }
+.oobe-main { overflow-y: auto; overflow-x: hidden; padding: 0 var(--ks-pad); view-transition-name: oobe-step; }
 .step { display: flex; flex-direction: column; min-height: 100%; max-width: 820px; margin: 0 auto; padding-top: clamp(8px, 4vh, 40px); }
-.actions { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--k-gap);
-  margin-top: auto; padding: var(--k-gap) 0 calc(var(--k-gap) + 8px); background: var(--k-bg); }
+.actions { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--ks-gap);
+  margin-top: auto; padding: var(--ks-gap) 0 calc(var(--ks-gap) + 8px); background: var(--k-bg); }
 .actions > :only-child, .actions > .btn-primary:last-child { margin-inline-start: auto; }
 .skip-note { margin: 0; }
 
-.points { margin: 0 0 var(--k-gap); padding-inline-start: 1.2em; display: grid; gap: 6px; }
+.points { margin: 0 0 var(--ks-gap); padding-inline-start: 1.2em; display: grid; gap: 6px; }
 
 /* Language: full-screen welcome with the Khoj OS identity */
 .step-hero { align-items: center; text-align: center; justify-content: center; }
-.hero-mark { font-size: clamp(4rem, 14vh, 8rem); font-weight: 700; line-height: 1; color: var(--k-accent); margin-bottom: var(--k-gap); }
+.hero-mark { font-size: clamp(4rem, 14vh, 8rem); font-weight: 700; line-height: 1; color: var(--k-primary); margin-bottom: var(--ks-gap); }
 .hero-title { display: grid; gap: 4px; }
-.lang-choices { display: grid; grid-template-columns: repeat(2, minmax(220px, 300px)); gap: var(--k-gap); margin: var(--k-gap) 0; }
+.lang-choices { display: grid; grid-template-columns: repeat(2, minmax(220px, 300px)); gap: var(--ks-gap); margin: var(--ks-gap) 0; }
 .lang-choice { text-align: center; justify-items: center; min-height: 120px; }
-.lang-name { font-size: var(--k-text-xl); }
+.lang-name { font-size: var(--ks-text-xl); }
 .oobe[data-step="language"] .brand { visibility: hidden; }
 
-.pin-pair { display: flex; flex-wrap: wrap; gap: 0 var(--k-pad); }
+.pin-pair { display: flex; flex-wrap: wrap; gap: 0 var(--ks-pad); }
 .privacy-lead { font-weight: 700; color: var(--k-ink); }
-.privacy-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--k-gap) var(--k-pad); }
-.privacy-cols h2 { font-size: var(--k-text); }
+.privacy-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--ks-gap) var(--ks-pad); }
+.privacy-cols h2 { font-size: var(--ks-text); }
 
 /* Link widget */
 .link-widget { max-width: 820px; }
-.lk-qr { display: flex; gap: var(--k-pad); align-items: flex-start; flex-wrap: wrap; }
-.lk-qr-tile { width: clamp(170px, 30vh, 240px); aspect-ratio: 1; background: #fff; border-radius: var(--k-radius); padding: 0; flex: none; }
-.lk-qr-tile svg { display: block; width: 100%; height: 100%; border-radius: var(--k-radius); }
+.lk-qr { display: flex; gap: var(--ks-pad); align-items: flex-start; flex-wrap: wrap; }
+.lk-qr-tile { width: clamp(170px, 30vh, 240px); aspect-ratio: 1; background: #fff; border-radius: var(--k-r-m); padding: 0; flex: none; }
+.lk-qr-tile svg { display: block; width: 100%; height: 100%; border-radius: var(--k-r-m); }
 .lk-qr.is-expired .lk-qr-tile { opacity: .15; }
 .lk-qr-text { flex: 1; min-width: 260px; }
-.lk-steps { margin: 0 0 var(--k-gap); padding-inline-start: 1.4em; display: grid; gap: 4px; }
-.lk-hint { display: block; font-size: var(--k-text-xl); letter-spacing: .15em; }
+.lk-steps { margin: 0 0 var(--ks-gap); padding-inline-start: 1.4em; display: grid; gap: 4px; }
+.lk-hint { display: block; font-size: var(--ks-text-xl); letter-spacing: .15em; }
 .lk-hint-wrap { margin-bottom: 8px; }
 .lk-status { font-weight: 700; margin-bottom: 4px; }
 
-.ready-mark { width: 72px; height: 72px; border-radius: 50%; background: var(--k-ok); margin-bottom: var(--k-gap); position: relative; }
+.ready-mark { width: 72px; height: 72px; border-radius: 50%; background: var(--k-ok); margin-bottom: var(--ks-gap); position: relative; }
 .ready-mark::after { content: ""; position: absolute; left: 24px; top: 14px; width: 18px; height: 32px; border: solid var(--k-surface); border-width: 0 6px 6px 0; transform: rotate(45deg); }
 
 /* Step transitions */
-::view-transition-old(oobe-step) { animation: step-out var(--k-dur) ease both; }
-::view-transition-new(oobe-step) { animation: step-in var(--k-dur) ease both; }
+::view-transition-old(oobe-step) { animation: step-out var(--k-med) ease both; }
+::view-transition-new(oobe-step) { animation: step-in var(--k-med) ease both; }
 html[data-dir="back"]::view-transition-old(oobe-step) { animation-name: step-out-back; }
 html[data-dir="back"]::view-transition-new(oobe-step) { animation-name: step-in-back; }
 @keyframes step-out { to { opacity: 0; transform: translateX(-32px); } }

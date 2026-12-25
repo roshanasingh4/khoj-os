@@ -1,3 +1,5 @@
+import * as K from "/shared/khoj-os.js";
+
 // Strings for setup, guardian and the time-over screen. Every key exists in
 // both English ("en") and Hindi ("hi"). tests-setup checks that the two match.
 
@@ -465,39 +467,44 @@ export const STRINGS = {
   }
 };
 
-const LS_KEY = "khoj.lang";
-let current = "en";
+// Language state lives in the shared design system (/shared/khoj-os.js), so
+// the system bar's language button and these screens always agree.
+K.addStrings(STRINGS);
 
-export function getLang() { return current; }
+export function getLang() { return K.getLang(); }
 
 export function initialLang(stateLang) {
   let saved = null;
-  try { saved = localStorage.getItem(LS_KEY); } catch (_) { /* storage off */ }
+  try { saved = localStorage.getItem("khoj.lang"); } catch (_) { /* storage off */ }
   if (saved === "en" || saved === "hi") return saved;
   if (stateLang === "en" || stateLang === "hi") return stateLang;
   return "en";
 }
 
-export function setLang(lang, root = document) {
-  current = lang === "hi" ? "hi" : "en";
-  try { localStorage.setItem(LS_KEY, current); } catch (_) { /* storage off */ }
-  document.documentElement.lang = current;
-  applyI18n(root);
+export function setLang(lang) {
+  const l = lang === "hi" ? "hi" : "en";
+  if (l !== K.getLang() || document.documentElement.lang !== l) K.setLang(l);
+  document.documentElement.lang = l;
+  applyI18n();
 }
 
+// Called when the language changes anywhere (system bar, another screen).
+export function onLangChange(fn) { return K.onLang(fn); }
+
 export function t(key, vars) {
-  let s = STRINGS[current][key];
+  const lang = K.getLang();
+  let s = STRINGS[lang] && STRINGS[lang][key];
   if (s === undefined) s = STRINGS.en[key];
-  if (s === undefined) return key;
+  if (s === undefined) return K.t(key, vars || {});
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m));
   return s;
 }
 
-// data-i18n="key" sets textContent; data-i18n-attr="attr:key;attr2:key2" sets attributes.
+// data-i18n="key" sets textContent; data-i18n-attr="attr:key,attr2:key2" sets attributes.
 export function applyI18n(root = document) {
   root.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
   root.querySelectorAll("[data-i18n-attr]").forEach((el) => {
-    el.dataset.i18nAttr.split(";").forEach((pair) => {
+    el.dataset.i18nAttr.split(/[;,]/).forEach((pair) => {
       const [attr, key] = pair.split(":");
       if (attr && key) el.setAttribute(attr.trim(), t(key.trim()));
     });
@@ -515,7 +522,7 @@ export function clock(hhmm) {
   const [h, m] = hhmm.split(":").map(Number);
   const h12 = ((h + 11) % 12) + 1;
   const tt = `${h12}:${String(m).padStart(2, "0")}`;
-  if (current === "hi") {
+  if (K.getLang() === "hi") {
     const part = h < 4 ? "रात" : h < 12 ? "सुबह" : h < 16 ? "दोपहर" : h < 20 ? "शाम" : "रात";
     return `${part} ${tt}`;
   }

@@ -1,6 +1,6 @@
 // First-boot setup: one page, one step at a time, with view transitions.
 import { api, getState, hostOf } from "./common/api.js";
-import { t, setLang, getLang, initialLang, applyI18n } from "./common/i18n.js";
+import { t, setLang, getLang, initialLang, applyI18n, onLangChange } from "./common/i18n.js";
 import { installOsShell, transition } from "./common/os-shell.js";
 import { showError, clearError, renderRules, wirePinToggle, digitsOnly } from "./common/ui.js";
 import { mountLink } from "./common/link.js";
@@ -65,6 +65,7 @@ document.addEventListener("keydown", (e) => {
   if (e.altKey && e.key === "ArrowLeft" && !NO_BACK.has(state.step) && STEPS.indexOf(state.step) > 0) { e.preventDefault(); prev(); }
 });
 
+onLangChange(() => refreshText());
 $("#lang-switch").addEventListener("click", () => {
   setLang(getLang() === "en" ? "hi" : "en");
   refreshText();

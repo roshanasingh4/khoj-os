@@ -1,14 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-khoj-no-lock>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>Khoj OS</title>
+<style>html{background:#F3F5F4}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
 <link rel="stylesheet" href="/setup/common/tokens.css">
 <link rel="stylesheet" href="/setup/common/base.css">
 <link rel="stylesheet" href="/setup/setup.css">
 <link rel="stylesheet" href="/guardian/guardian.css">
+<script type="module" src="/shared/khoj-os.js"></script>
 <script type="module" src="/guardian/guardian.js"></script>
 </head>
 <body>
@@ -16,9 +19,9 @@
   <header class="oobe-top">
     <div class="brand" aria-hidden="true"><span class="brand-mark">खोज</span><span class="brand-name" data-i18n="g.title"></span></div>
     <div class="g-top-actions">
-      <button type="button" class="btn btn-quiet lang-switch" id="lang-switch" data-i18n="lang.switch" data-i18n-attr="aria-label:lang.switchLabel"></button>
+      <button type="button" class="btn btn-quiet lang-switch" id="lang-switch" hidden data-i18n="lang.switch" data-i18n-attr="aria-label:lang.switchLabel"></button>
       <button type="button" class="btn" id="lock" hidden data-i18n="g.lock.again"></button>
-      <button type="button" class="btn" id="home" data-i18n="common.home"></button>
+      <button type="button" class="btn" id="home" hidden data-i18n="common.home"></button>
     </div>
   </header>
 

@@ -5,6 +5,8 @@ const EDITABLE = "input, textarea, select, [contenteditable='true']";
 const BLOCKED_CTRL = new Set(["p", "s", "u", "l", "o", "n", "t", "f", "g", "h", "j", "d", "+", "=", "-", "0"]);
 
 export function installOsShell() {
+  // The shared design system already removes the browser tells.
+  if (window.KhojOS) { document.documentElement.classList.add("os"); return; }
   document.addEventListener("contextmenu", (e) => e.preventDefault());
   document.addEventListener("selectstart", (e) => {
     if (!(e.target instanceof Element && e.target.closest(EDITABLE))) e.preventDefault();

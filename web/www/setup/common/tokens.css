@@ -1,44 +1,24 @@
 /*
-  Khoj OS screen tokens for setup, guardian and the time-over screen.
-  Placeholder values only: these names will be mapped onto
-  web/www/shared/khoj-os.css once the shared design system lands.
-  Components below read only these variables.
+  Setup, guardian and time-over screens: a few screen-specific tokens derived
+  from the shared design system (/shared/khoj-os.css). No raw colours here:
+  a new OS identity there restyles these screens too.
 */
 :root {
-  --k-bg: #f4f6fa;
-  --k-surface: #ffffff;
-  --k-ink: #18213f;
-  --k-ink-2: #4a5470;
-  --k-line: #8791ad;
-  --k-line-soft: #dde2ee;
-  --k-accent: #2747c7;
-  --k-accent-ink: #ffffff;
-  --k-accent-soft: #e6ebfb;
-  --k-ok: #17703f;
-  --k-ok-soft: #e3f3e9;
-  --k-danger: #b3261e;
-  --k-danger-soft: #fbe9e7;
-  --k-focus: #f2b300;
-  --k-night: #1c2547;
-  --k-night-ink: #f4f6fa;
-
-  --k-font: "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif;
-  --k-font-display: "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif;
-  --k-text: 1.1875rem;   /* 19px */
-  --k-text-sm: 1rem;
-  --k-text-lg: 1.5rem;
-  --k-text-xl: 2.25rem;
-  --k-text-2xl: 3rem;
-  --k-leading: 1.55;
-  --k-leading-hi: 1.7;
-
-  --k-radius: 12px;
-  --k-radius-lg: 20px;
-  --k-target: 56px;
-  --k-gap: 16px;
-  --k-pad: 40px;
-  --k-dur: 220ms;
+  --ks-text: calc(var(--k-t-m) * 1.12);     /* body copy, a little larger for first-time users */
+  --ks-text-sm: var(--k-t-s);
+  --ks-text-lg: var(--k-t-xl);
+  --ks-text-xl: var(--k-t-2xl);
+  --ks-text-2xl: var(--k-t-3xl);
+  --ks-leading: var(--k-lh);
+  --ks-leading-hi: calc(var(--k-lh) + .2);
+  --ks-gap: var(--k-s4);
+  --ks-pad: var(--k-s6);
+  --ks-target: 3.5rem;                       /* large targets: 56px */
+  --ks-line-strong: color-mix(in srgb, var(--k-ink) 55%, var(--k-surface));  /* field borders, 3:1 or better */
+  --ks-primary-soft: color-mix(in srgb, var(--k-primary) 10%, var(--k-surface));
+  --ks-ok-soft: color-mix(in srgb, var(--k-ok) 12%, var(--k-surface));
+  --ks-danger-soft: color-mix(in srgb, var(--k-danger) 10%, var(--k-surface));
 }
 @media (max-height: 680px) {
-  :root { --k-text-xl: 1.875rem; --k-text-2xl: 2.25rem; --k-pad: 24px; --k-gap: 12px; --k-target: 52px; }
+  :root { --ks-text-xl: var(--k-t-xl); --ks-text-2xl: var(--k-t-2xl); --ks-pad: var(--k-s5); --ks-gap: var(--k-s3); --ks-target: 3.25rem; }
 }

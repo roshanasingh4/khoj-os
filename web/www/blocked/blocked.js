@@ -1,7 +1,7 @@
 // "Computer time is over": when it can be used again, the shutdown countdown,
 // and a PIN-protected "add 30 minutes" for a guardian.
 import { api, getState } from "/setup/common/api.js";
-import { t, setLang, getLang, initialLang, applyI18n, mmss, clock, DAY_KEYS } from "/setup/common/i18n.js";
+import { t, setLang, getLang, initialLang, applyI18n, onLangChange, mmss, clock, DAY_KEYS } from "/setup/common/i18n.js";
 import { installOsShell } from "/setup/common/os-shell.js";
 import { showError, clearError, isLocked, digitsOnly } from "/setup/common/ui.js";
 
@@ -67,6 +67,7 @@ async function refresh() {
 }
 
 $("#lang-switch").addEventListener("click", () => { setLang(getLang() === "en" ? "hi" : "en"); render(); });
+onLangChange(() => render());
 
 // Guardian: add 30 minutes
 const dialog = $("#pin-dialog"), pin = $("#pin"), errBox = $("#pin-err");
