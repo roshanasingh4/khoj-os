@@ -29,6 +29,10 @@ test -f "$U/khoj-installer.service"
 mkdir -p "$E/multi-user.target.wants" "$E/local-fs.target.wants" "$E/khoj-kiosk.service.d"
 cp "$U/khoj-installer.service" "$U/khoj-live-overlay.service" "$E/"
 cp "$U/khoj-kiosk.service.d/50-khoj-live.conf" "$E/khoj-kiosk.service.d/"
+# No first-boot setup on the stick: the kiosk shows the installer (setup runs on the installed PC).
+mkdir -p "$E/khoj-session-pick.service.d"
+cp "$U/khoj-session-pick.service.d/50-khoj-live.conf" "$E/khoj-session-pick.service.d/"
+ln -sf /dev/null "$E/khoj-desktop-setup.service"
 ln -sf ../khoj-installer.service "$E/multi-user.target.wants/khoj-installer.service"
 ln -sf ../khoj-live-overlay.service "$E/local-fs.target.wants/khoj-live-overlay.service"
 find "$E" -name 'khoj-installer*' -o -name 'khoj-live*' -o -name '50-khoj-live.conf'

@@ -30,4 +30,5 @@ SHARE=$ROOTDIR/usr/share/khoj-os/installer/units
 install -Dm644 "$INS/systemd/khoj-installer.service" "$SHARE/khoj-installer.service"
 install -Dm644 "$INS/systemd/khoj-live-overlay.service" "$SHARE/khoj-live-overlay.service"
 install -Dm644 "$INS/systemd/khoj-kiosk.service.d/50-khoj-live.conf" "$SHARE/khoj-kiosk.service.d/50-khoj-live.conf"
+install -Dm644 "$INS/systemd/khoj-session-pick.service.d/50-khoj-live.conf" "$SHARE/khoj-session-pick.service.d/50-khoj-live.conf"
 echo "khoj-installer installed ($(du -h "$LIB/khoj-installer" | cut -f1))"
