@@ -1,0 +1,123 @@
+# Guardian consent, withdrawal and erasure
+
+> **DRAFT. A template, not legal advice.** To be reviewed by a lawyer. The analysis of Rule 10 below explains how the
+> design is meant to work; it is not an opinion that the design is compliant.
+
+## 1. The flow
+
+1. **Setup on the computer (`web/www/setup/`, step "Guardian consent").** Before the computer is set up, the guardian
+   reads a short layered notice and ticks "I am this child's parent or legal guardian (or I set this computer up for the
+   school), and I agree". Without the tick, setup cannot continue. The computer stores which notice version was agreed
+   to, in which language, and when (`consent` in policyd's `state.json`). This is consent for what stays **on the
+   computer**.
+2. **Linking with the dashboard (QR code or pairing code).** Nothing about the child leaves the computer until a guardian
+   links it. With a QR code, the guardian signs in to **their own dashboard account** on their phone, reads the same short
+   notice, ticks the same declaration and approves the computer. The dashboard records who approved, when, and which
+   notice (`os_devices.consent_by`, `consent_at`, `consent_notice`). **That linking record is the consent artefact** for
+   what goes to the dashboard. With a pairing code, the code itself was made by a signed-in guardian on the dashboard,
+   so the same account made the decision; the dashboard records the code's creator.
+3. **Using the computer.** The dashboard receives the computer's name and its minutes per day. Nothing else.
+4. **Withdraw or erase**, at any time, from either side:
+   - **On the dashboard:** the computer's page, "Delete this child's data". It unlinks the computer and deletes
+     everything the dashboard holds about it: the name, rules, daily totals, the consent record, link requests, and the
+     name in the audit log.
+   - **On the computer:** Guardian settings, "Delete my child's data" (PIN needed). It deletes the daily totals, extra
+     time and the consent record on the computer, resets the computer's name, unlinks, and asks the dashboard to delete
+     its copy (`POST /api/devices/erase`). If the dashboard cannot be reached, the computer keeps asking until it can.
+   - **Unlinking** on either side also deletes the dashboard's copy, because unlinking withdraws consent for the
+     dashboard to hold the data.
+
+The interfaces are in `docs/contracts.md` ("Guardian consent and erasure").
+
+## 2. The notices
+
+Short and layered: the first layer fits on one screen, the second opens on request. The text below is the text in the
+code (`web/www/setup/common/i18n.js`, `dashboard/internal/web/messages_osdevices.go`); change both together. The notice
+version is `2026-12-v1`; bump it when the meaning changes, so the stored consent says which text was agreed to.
+
+### Layer 1 (English)
+
+**Before your child uses this computer.** A parent or guardian should read this. It takes a minute.
+
+- **Stored on this computer.** Computer time each day (kept 35 days), the computer's name, the rules and your PIN
+  (scrambled). Websites, searches, questions to the tutor and files stay on this computer and are never sent anywhere
+  by Khoj.
+- **Sent to your dashboard, only if you link one.** The computer's name and the minutes used each day. Nothing else: no
+  websites, no screen, no typing, no questions.
+- **Your rights.** You can see this data, correct it, delete it, and withdraw your consent at any time: in Guardian
+  settings on this computer ("Delete my child's data"), or on your dashboard.
+
+[ ] I am this child's parent or legal guardian, or I set this computer up for the school, and I agree.
+
+### Layer 1 (हिन्दी)
+
+**आपका बच्चा इस कंप्यूटर का इस्तेमाल करे, उससे पहले।** माता-पिता या अभिभावक इसे पढ़ें। एक मिनट लगेगा।
+
+- **इस कंप्यूटर पर रखा जाता है।** हर दिन का कंप्यूटर समय (35 दिन तक), कंप्यूटर का नाम, नियम और आपका PIN (बदले
+  हुए रूप में)। वेबसाइटें, खोज, ट्यूटर से पूछे सवाल और फ़ाइलें इसी कंप्यूटर पर रहती हैं; Khoj इन्हें कहीं नहीं भेजता।
+- **आपके डैशबोर्ड पर जाता है, सिर्फ़ तब जब आप उसे जोड़ें।** कंप्यूटर का नाम और हर दिन इस्तेमाल हुए मिनट। इसके
+  अलावा कुछ नहीं: न वेबसाइटें, न स्क्रीन, न टाइपिंग, न सवाल।
+- **आपके अधिकार।** आप यह डेटा देख सकते हैं, सुधार सकते हैं, मिटा सकते हैं और कभी भी अपनी सहमति वापस ले सकते हैं:
+  इस कंप्यूटर की अभिभावक सेटिंग में ("मेरे बच्चे का डेटा मिटाएँ"), या अपने डैशबोर्ड पर।
+
+[ ] मैं इस बच्चे का/की माता-पिता या कानूनी अभिभावक हूँ, या स्कूल के लिए यह कंप्यूटर सेट कर रहा/रही हूँ, और मैं सहमत हूँ।
+
+### Layer 2 ("Read the full notice")
+
+- **Who is responsible.** There is no Khoj company server. Whoever runs your dashboard (your family, school or NGO) is
+  responsible for the data it holds. Ask them for their privacy notice and grievance contact.
+- **Family filter.** When the family filter is on (the default), the names of websites the browser opens are checked
+  by Cloudflare for Families, a DNS service, to block adult sites. You can turn it off in the rules.
+- **Searches.** Searches typed in the browser go to the search engine, as on any computer. SafeSearch is turned on.
+- **School computers.** In a school lab several children share a computer. The browser's history on it can be seen by
+  the next child.
+- **How long.** On this computer: 35 days of daily totals. On the dashboard: as long as its operator sets (400 days by
+  default), or until you delete it.
+
+## 3. Rule 10: verifiable consent of a parent
+
+DPDP Act s.9(1) and Rule 10 ask the Data Fiduciary to take technical and organisational measures so that verifiable
+consent of the parent is obtained before a child's personal data is processed, with due diligence that the person
+identifying as the parent is an identifiable adult. Rule 10 lets the fiduciary rely on reliable details of identity and
+age that it already has, or that are voluntarily provided, or on a virtual token from an authorised entity (such as a
+Digital Locker service provider).
+
+How the design is meant to meet it:
+
+| Rule 10 element | How Khoj does it | Confidence |
+|---|---|---|
+| Consent before processing | Nothing leaves the computer before linking; the dashboard holds nothing about a computer until a signed-in guardian approves it with the consent tick. On the computer, setup stops at the consent step without the tick. | Good |
+| The person is the parent | The guardian ticks a declaration. Approval needs a dashboard account. The dashboard has **no open sign-up**: an account exists only because the operator (the school admin, or the family itself) invited that email address. | Partial: see below |
+| The parent is an identifiable adult, using details the fiduciary already holds | **School:** the school invites parents from its own admission records, which already hold the parent's identity and the child's relationship to them. The invitation is "reliable details of identity available with the Data Fiduciary". **Family:** the parent who installs the dashboard is the operator and the account holder; there is no third party to verify against. | Partial: see below |
+| Verifiable record | `os_devices.consent_by` (account email), `consent_at`, `consent_notice` (version), plus the audit log entry "approved computer". The computer keeps its own record of the setup consent. | Good |
+| Withdrawal as easy as giving consent | One control on each side; it deletes the data, not only stops it. | Good |
+
+**Where it is uncertain (for the lawyer):**
+
+1. **Who is the fiduciary in family use.** When a parent runs a dashboard for their own child at home, processing may
+   fall under the personal or domestic purpose exclusion in s.3(c)(i), so the Act may not apply at all. If it does
+   apply, the parent is both the fiduciary and the person giving consent, and "verifying" themselves is circular.
+2. **No age check.** The dashboard does not check that the account holder is over 18. For schools, the inviting school's
+   records are meant to cover this; the DPA template asks the school to invite only parents or guardians whose identity
+   and relationship it holds on record. Whether an emailed invitation plus a declaration is enough "due diligence", or
+   whether a token such as DigiLocker is expected, is not settled.
+3. **Teachers approving lab computers.** In a school lab the teacher or admin approves the computer, not each parent.
+   That is consent for the computer, not for each child on it. Schools must collect parental consent through their own
+   enrolment process (paper or digital) before children use the lab, and the DPA template says so. The Fourth Schedule
+   exemption for educational institutions covers some tracking and monitoring "for educational activities" and
+   "safety"; it does not remove the need for consent, and it belongs to the school, not to Khoj.
+4. **Shared computers.** The OS records time per computer, not per child. In a family with siblings, one consent covers
+   the computer; that is only consistent if the guardian of each child using it agrees.
+5. **Pairing code flow.** The code is made by a signed-in guardian, but the declaration tick is shown only on the QR
+   link page. The pairing-code page on the dashboard (`server/` in the browser repository) should show the same notice
+   and tick before it makes a code.
+6. **Exam mode, run hours and site rules** are restrictions applied by the guardian, not monitoring. The dashboard's
+   "last seen" time (DATA-MAP finding C1) is closer to monitoring and should be coarsened.
+
+## 4. What "really deletes" means
+
+| Place | Deleted by "Delete my child's data" | Kept, and why |
+|---|---|---|
+| Dashboard database | The `devices` row and, by cascade, `os_devices` (rules, consent record), `os_usage` (daily totals), browser tables `days`, `day_minutes`; every `device_claims` row for that computer; the computer's name in `audit_log` entries is replaced with "erased computer" | One audit entry "erased a computer" with the guardian's email and time, as the record that the request was carried out (Rule 6 logs) |
+| SQLite files | `secure_delete` is on, so deleted rows are overwritten in the database file; the WAL is checkpointed after an erase | Operator backups. The privacy notice template tells operators to keep backups no longer than 30 days, so erased data leaves backups within 30 days |
+| The computer | Daily totals, extra time, the consent record, the link and device token; the computer's name becomes "Khoj OS computer" | The guardian PIN, home or school, language and the current rules, so the computer stays set up and protected. The browser's own history is cleared in the browser (its owner should add this to the same control). |

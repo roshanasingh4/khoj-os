@@ -1,0 +1,40 @@
+name: compliance
+
+# Fails if code adds telemetry or analytics calls, if a web app loads anything from a third-party host, or if a
+# Content-Security-Policy allows one (compliance/scan.py). Runs on every push, since new code can land in any folder.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compliance-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    name: No telemetry, no third-party hosts, strict CSP
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Self-test the scanner
+        run: python3 compliance/scan.py --self-test
+      - name: Telemetry, third-party hosts and CSP
+        run: python3 compliance/scan.py
+      - name: Compliance documents are marked as drafts for legal review
+        run: |
+          status=0
+          for f in compliance/*.md; do
+            if ! grep -q "DRAFT" "$f"; then
+              echo "::error file=$f::missing the DRAFT / legal review banner"
+              status=1
+            fi
+          done
+          exit "$status"

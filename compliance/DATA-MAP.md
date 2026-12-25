@@ -1,0 +1,124 @@
+# Data map
+
+> **DRAFT. A template, not legal advice.** To be reviewed by a lawyer before a school, NGO or family relies on it.
+
+This map lists every piece of personal data that Khoj OS and the Khoj dashboard handle. It was made by reading the code on
+`main` (25 Dec 2026): `policyd/`, `web/`, `tutor/`, `hub/`, `apps/`, `overlay/` and `dashboard/`. When the code changes,
+update this file in the same push.
+
+"Child" means the student who uses the computer. In a school lab several children share one computer.
+"Guardian" means the parent, or the teacher or school admin, who signs in to the dashboard.
+"Operator" means whoever runs the dashboard: the family, the school or the NGO. The operator is the Data Fiduciary.
+
+**Leaves the device?** is about the child's computer. *No* means the data never leaves that computer. *Dashboard* means it
+goes only to the dashboard that the guardian linked, over HTTPS, and only through the endpoints in `docs/contracts.md`.
+
+## 1. On the child's computer
+
+### 1.1 khoj-policyd (`/var/lib/khoj-policyd/`, directory 0700, files 0600, root only)
+
+| Field | Purpose | Stored in | Retention | Who can see it | Leaves the device? |
+|---|---|---|---|---|---|
+| `device_name` | Name shown in setup, the guardian screen and the dashboard. Setup suggests a name like "Aarav's computer", so it often holds the child's first name. | `state.json` | Until the guardian erases the child's data (then a neutral name), or the OS is reinstalled | Root; anyone at the computer (shown on screen) | Dashboard, at linking (`device_name`) |
+| `device-id` | A random UUID for this computer, so a relink keeps its rules | `device-id` | Life of the install | Root | Dashboard, QR linking (`device_id`) |
+| `pin_hash`, `pin_lockout` | Guardian PIN (salted PBKDF2-SHA256, never the PIN), wrong-PIN counter | `state.json` | Until changed | Root | No |
+| `mode`, `language` | Home or school; English or Hindi | `state.json` | Life of the install | Root; shown on screen | No |
+| `consent` (new, see `CONSENT.md`) | Which notice version the guardian agreed to, in which language, and when | `state.json` | Until withdrawn or erased | Root; shown in guardian settings | No |
+| `usage_seconds` | Computer time per local date. Daily totals only. | `state.json` | 35 days (`KeepDays`), or until erased | Root; the child and guardian see today's time left | Dashboard, as whole minutes per day |
+| `extra_until`, `extra_date`, `extra_minutes` | Extra time a guardian gave today | `state.json` | Replaced the next day | Root | No |
+| `linked`, `dashboard_url`, `dashboard_device_id`, `server_name`, `policy_etag`, `last_report_*` | The link with the dashboard | `state.json` | Until unlinked | Root | No (they come from the dashboard) |
+| `device-token` | Bearer secret for the dashboard | `device-token` | Until unlinked | Root | Sent to the dashboard as `Authorization` |
+| `policy` | Rules: hours, daily limit, allowed apps, site lists, exam mode, hub | `state.json`, and `/etc/khoj/policies/managed/khoj-os.json` for the browser | Until changed | Root; rules are shown on screen | No (they come from the dashboard, or are set locally behind the PIN) |
+| Journal lines | "computer time is over", "extra time given (minutes)", "linked to dashboard (URL)", errors | systemd journal | journald defaults; see finding C9 | Root | No |
+
+### 1.2 The browser and local pages (the `student` account)
+
+| Field | Purpose | Stored in | Retention | Who can see it | Leaves the device? |
+|---|---|---|---|---|---|
+| Browsing history, cookies, sign-ins, saved passwords, downloads | The Khoj browser's own profile | `/home/student/` (browser profile) | Until cleared in the browser. **Shared by every child in a lab** (security review S1) | Anyone using the computer | Only to the sites the child visits. Never to the dashboard |
+| Site names looked up while browsing | DNS lookups. With `family_filter` on (the default) they go to Cloudflare for Families | Not stored by Khoj OS | Not stored by Khoj OS | Cloudflare (third party, see finding C7) | **Yes, to Cloudflare**, when the family filter is on |
+| Web searches | With SafeSearch on, the browser is forced to SafeSearch on Google, Bing and YouTube | The search engine | The search engine's policy | The search engine | **Yes, to the search engine the child uses** (finding C11) |
+| `khoj.lang`, `khoj.theme`, `khoj.effects` | Language and look | `localStorage` (origin `127.0.0.1:8730`) | Until changed | Anyone at the computer | No |
+| `khoj.books.class`, `khoj.books.announced` | The child's class (grade), and which book classes were announced as ready | `localStorage` | Until changed | Anyone at the computer | No |
+| Books search queries | Searching NCERT books | Not stored. The query is in the page address (`/books/?q=`) and so in browser history | Browser history (above) | Anyone at the computer | No |
+| Questions to the tutor, and answers | Ask the tutor | Not stored and not logged (contract). Kept in the page only while it is open | None | The child | No |
+| Python and block programs | Offline coding saves the child's work | `localStorage` (origin `127.0.0.1:8735`) | Until changed. Shared by every child in a lab | Anyone at the computer | No |
+| Wi-Fi network names and passwords | Joining Wi-Fi in setup and the system bar | NetworkManager connection files (root only) | Until the network is forgotten | Root | No |
+
+### 1.3 Local services
+
+| Service | Personal data | Retention | Leaves the device? |
+|---|---|---|---|
+| `khoj-web` (8730) | Downloads NCERT PDFs from `ncert.nic.in` (the site sees the computer's IP address). Logs errors only, not request paths | Journal | Only the download request to ncert.nic.in |
+| `khoj-tutor` (8733) | One journal line per question: time, model, language, maths yes or no, refused and its reason (for example `companion`, `off_topic`), token counts. No question or answer text | Journal (finding C9) | No |
+| `khoj-hub` (classroom hub) | Phones' IP addresses, in memory only, for rate limits. The teacher view shows a count of phones from the ARP table. No phone is named, listed or logged | Memory only | Phones reach only the hub; no NAT to the internet |
+| `khoj-hub-ctl` | Hub Wi-Fi password, teacher's on or off choice | `/var/lib/khoj-hub-ctl/` | No |
+| Boot report | OSTree status and whether the browser runs, on the serial console only | Not kept | No |
+
+## 2. On the dashboard (run by the family, school or NGO)
+
+SQLite database (`0001_init.sql`, `0004_os_devices.sql`). Secrets are stored only as SHA-256 hashes.
+
+| Field | Purpose | Table | Retention | Who can see it | Comes from |
+|---|---|---|---|---|---|
+| Guardian email | Sign-in, audit log actor | `users.email` | Until the account is deleted | Admins | The admin who invites the guardian |
+| Password hash | Sign-in | `users.password_hash` | Until changed | Nobody (hash) | The guardian |
+| Session | Signed-in browser: token hash, CSRF token, created and last-seen times. No IP address or user agent | `sessions` | 7 days at most (`SessionMaxAge`), less if idle | Nobody | The guardian's browser |
+| Group name | A family or a class | `groups.name` | Until deleted | Admins; members of the group | The admin or guardian |
+| Group members | Which guardians see which computers | `group_members` | Until removed | Admins | The admin |
+| Computer nickname | Name chosen on the link page. The hint suggests "Asha's computer", so it often holds the child's first name | `devices.nickname`, `device_claims.nickname` | Until the computer is unlinked or its data erased | Admins; members of the group | The guardian |
+| Computer name and own id | What the computer called itself, and its UUID | `devices.device_name`, `os_devices.os_device_id`, `device_claims` | As above. Unused claims: 24 hours after they end | Admins; members of the group | The computer |
+| Rules (policy), revision, who saved them and when | Device policy | `os_devices.policy`, `updated_by` (guardian email), `updated_at` | Until unlinked | Admins; members of the group | The guardian |
+| Last policy fetch | Shows whether the computer is checking in | `os_devices.last_seen_at` | Overwritten every 5 minutes while the computer is on | Admins; members of the group | The computer (finding C1) |
+| Last usage report | Shows when time was last reported | `devices.last_report_at` | Overwritten, at most once an hour | Admins; members of the group | The computer |
+| **Computer minutes per day** | Daily computer time, the only usage data | `os_usage (date, minutes)` | `retention_days` setting, default 400 days (security review D2), or until unlinked or erased | Admins; members of the group | The computer |
+| Audit log | Who linked, approved, changed rules or unlinked which computer, and when | `audit_log (at, actor, action, detail)` | See finding C4 | Admins | The dashboard |
+| Request log | Method, route pattern, status, time taken. Never the path, query or IP address | Server log (stderr) | The operator's log setup | The operator | The dashboard |
+| Rate-limit keys | Client IP address, sign-in email | Memory only | 15 minutes to 1 hour | Nobody | The request |
+| Browser dashboard tables `days`, `day_minutes` | Blocked-page count per day, and learning minutes per day and subject. **Only filled if the Khoj browser is also linked** to the same dashboard with its own pairing; Khoj OS itself never writes them | `days`, `day_minutes` | `retention_days` | Admins; members of the group | The Khoj browser (finding C12) |
+
+Nothing on the dashboard holds browsing history, site visits, searches, screenshots, keystrokes, questions, files or
+location. The dashboard has no analytics, ads or third-party scripts (its CSP allows only its own origin).
+
+## 3. What tracks a child beyond daily totals
+
+The contract (`docs/contracts.md`, "Privacy rules") and DPDP s.9(3) say: daily totals only, no tracking or behavioural
+monitoring. These are the places where the code on `main` goes beyond daily totals, or could be used that way.
+
+| # | Severity | Where | Problem | Proposed fix | Status |
+|---|---|---|---|---|---|
+| C1 | Medium | dashboard | `os_devices.last_seen_at` is updated on every policy poll (every 5 minutes) and shown as "seen 3 minutes ago". A guardian who keeps the page open can watch when the child's computer is on, to within minutes. That is presence monitoring, not a daily total. | Store and show only the date of the last check-in ("checked in today", "last checked in 23 Dec"), or round to the hour. The device's online state is not needed to manage rules. | Proposed to the dashboard owner (contracts) |
+| C2 | Medium | dashboard, policyd | Unlinking **on the computer** (guardian settings) calls `POST /api/v1/unenroll`, which this dashboard module does not implement for Khoj OS computers (and `MERGING.md` item 9 tells the merged server to refuse Khoj OS tokens on browser endpoints). The dashboard keeps the child's daily totals and the computer's name for up to 400 days after the guardian withdrew. | New device endpoint `POST /api/devices/erase` that deletes the computer and all its data. policyd calls it on unlink and on erase. | **Fixed in this change** (contract and both sides) |
+| C3 | Medium | dashboard | Erasure was incomplete. After a computer is unlinked on the dashboard, its nickname (often the child's name) stays in `audit_log.detail` and in `device_claims` (up to 24 hours), and SQLite keeps deleted rows in free pages and the WAL until they are reused. | Erase also deletes the computer's claims and replaces its nickname in old audit entries; audit entries name the computer by its id; the database runs with `secure_delete` on. | **Fixed in this change** |
+| C4 | Medium | dashboard | Audit log retention follows the data retention setting (30 to 3650 days) in the browser server, and in this module the audit log is never purged. Rule 6 asks for logs to be kept for one year, and data minimisation asks for no more than needed. | Keep the audit log for a fixed 400 days, independent of usage retention, and never put the child's name in it. | Proposed (retention); names fixed in this change |
+| C5 | Low | setup, dashboard | Setup and the link page suggest a computer name with the child's first name. There is no way to correct the name later on the computer or the dashboard (right to correction). | Hint text: "a name you will recognise, such as Room 2 or Asha"; add rename on the dashboard computer page and in guardian settings. Erase resets the name. | Proposed; erase resets the name in this change |
+| C6 | Low | policyd, dashboard | Today's total is reported up to once an hour, so a guardian who looks every hour can see roughly when the child used the computer today. | Accept as a daily total (it is the same number the child sees), and say so in the notice. Optional: report today's total only every 3 hours. | Documented in the notice |
+| C7 | Low | policyd | With the family filter on (default), every site name the child's browser looks up is sent to Cloudflare for Families (security review S2). | Say so in the setup notice and the privacy notice; offer to turn the family filter off. | **Fixed in this change** (notice) |
+| C8 | Medium | image, browser | School labs share one browser profile: one child's sign-ins, history and saved passwords are left for the next child (security review S1). | Per-session ephemeral profile in school mode, or a guest session wiped at logout. | Open (image and browser owners) |
+| C9 | Low | tutor, image | The tutor writes one journal line per question (time, language, refusal reason such as `companion`). The journal has no retention cap set by Khoj OS, and the contract promise "a guardian can erase logs" has no control yet. | Log hourly counts instead of one line per question; ship a journald drop-in with `MaxRetentionSec=30day`; have "Delete my child's data" rotate and vacuum the journal. | Proposed |
+| C10 | Low | dashboard | `users` has no "delete my account" for a guardian, and the admin cannot remove a guardian in this module. | Account deletion for guardians (the browser server's admin pages). | Proposed (dashboard owner) |
+| C11 | Low | policyd | The OS browser policy does not turn off the browser's own reporting (metrics, URL-keyed data collection, search suggestions, spell-check service). The Khoj browser may turn these off itself; the OS should not rely on it. | Add `MetricsReportingEnabled: false`, `UrlKeyedAnonymizedDataCollectionEnabled: false`, `SearchSuggestEnabled: false`, `SpellCheckServiceEnabled: false`, `SafeBrowsingExtendedReportingEnabled: false` to `ChromiumPolicy`. | Proposed (policyd owner) |
+| C12 | Low | dashboard (browser tables) | If the Khoj browser on the same computer is also linked, the dashboard stores learning minutes per subject per day and a blocked-page count. These are still daily totals, but the Khoj OS notice does not mention them. | The privacy notice template covers them; setup tells the guardian that only Khoj OS links. | Documented |
+
+Nothing found sends data to Khoj, to an analytics service or to an ad network. No browsing history, screen, keystrokes,
+questions or location are collected by the OS or the dashboard.
+
+## 4. Data flows
+
+```
+child's computer                                               dashboard (run by the operator)
+------------------                                             -------------------------------
+policyd  -- POST /api/devices/claim/start {device_id, device_name} -->  device_claims
+         -- GET  /api/devices/claim/status                       -->  (token, once)
+         -- GET  /api/devices/policy (every 5 min)               -->  os_devices.last_seen_at
+         -- POST /api/devices/usage {days: [{date, minutes}]}    -->  os_usage
+         -- POST /api/devices/erase (unlink or erase)            -->  deletes the computer and its data
+browser  -- DNS lookups (family filter on)                       -->  Cloudflare for Families (third party)
+khoj-web -- GET ncert.nic.in/textbook/pdf/...                    -->  NCERT (third party, no personal data)
+guardian's phone or PC -- HTTPS, signed in --------------------->  the dashboard pages
+```
+
+## 5. Keeping this map true
+
+- `compliance.yml` fails if code adds analytics or telemetry calls, or a web page loads anything from another host.
+- When a component adds a field that is stored or sent, add a row here in the same push.
