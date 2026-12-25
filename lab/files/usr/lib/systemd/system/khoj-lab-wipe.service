@@ -1,0 +1,11 @@
+# Lab sign-out (docs/contracts.md, "Device ownership modes" > "Lab sessions"): khoj-policyd starts this and waits for
+# it before the next session. It stops the student's processes and resets /var/home/student like a lab-mode start
+# (template copy, My work kept and mounted again).
+[Unit]
+Description=Khoj lab: reset the student home at lab sign-out
+After=khoj-lab-boot.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/khoj-lab wipe
+TimeoutStartSec=5min

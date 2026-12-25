@@ -278,6 +278,16 @@ else
   check "security checks L1-L3 (no test keys)" 1 1
 fi
 
+# ---- lab sign-out (info): khoj-lab-wipe.service resets the home without a restart; My work stays
+vm 'h=/var/home/student; echo x > $h/signout-test; chown student: $h/signout-test
+  mkdir -p "/var/lib/khoj-lab/my-work"; echo keep > "/var/lib/khoj-lab/my-work/signout-keep"
+  systemctl start khoj-lab-wipe.service; echo "rc=$?"
+  [ -e $h/signout-test ] && echo "home file still there"
+  [ -f "/var/lib/khoj-lab/my-work/signout-keep" ] && echo "my work kept"
+  rm -f "/var/lib/khoj-lab/my-work/signout-keep"' 120 > "$OUT/signout.txt"
+if grep -q 'rc=0' "$OUT/signout.txt" && ! grep -q 'still there' "$OUT/signout.txt" && grep -q 'my work kept' "$OUT/signout.txt"; then ok=0; else ok=1; fi
+check "lab sign-out: khoj-lab-wipe.service resets the home, keeps My work" 0 $ok
+
 # ---- 6. UPS (info): a simulated UPS from the test hook
 vm_ok 'for i in $(seq 30); do [ -f /run/khoj-lab/nut/driver ] && exit 0; sleep 2; done; systemctl status khoj-ups --no-pager; exit 1' 90
 check "UPS: Network UPS Tools monitors the (simulated) UPS" 0 $?

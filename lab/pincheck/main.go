@@ -9,7 +9,8 @@
 // kept in its own file, and khoj-policyd's own "pin_lockout" in the state file is honoured too.
 //
 // Exit status: 0 right PIN, 1 wrong PIN, 3 locked (the seconds to wait are printed), 4 no readable hash,
-// 2 usage or other errors. With -probe no PIN is read: 0 when a hash can be read, else 4.
+// 2 usage or other errors. With -probe no PIN is read: 0 when a hash can be read, else 4. With -admin only the
+// school admin PIN is accepted (factory reset of a school computer).
 package main
 
 import (
@@ -146,7 +147,7 @@ func writeLockout(path string, l lockout) error {
 }
 
 // readHashes returns the well-formed PIN hashes in the state file, and the state.
-func readHashes(statePath string) ([]string, state, string) {
+func readHashes(statePath string, adminOnly bool) ([]string, state, string) {
 	var st state
 	b, err := os.ReadFile(statePath)
 	if err != nil {
@@ -156,7 +157,11 @@ func readHashes(statePath string) ([]string, state, string) {
 		return nil, st, "the state file is damaged"
 	}
 	var hashes []string
-	for _, h := range []string{st.PINHash, st.AdminPINHash} {
+	candidates := []string{st.PINHash, st.AdminPINHash}
+	if adminOnly {
+		candidates = []string{st.AdminPINHash}
+	}
+	for _, h := range candidates {
 		if wellFormed(h) {
 			hashes = append(hashes, h)
 		}
@@ -168,8 +173,8 @@ func readHashes(statePath string) ([]string, state, string) {
 }
 
 // check runs one PIN check and returns the exit status and a message.
-func check(statePath, lockPath, pin string, now time.Time) (int, string) {
-	hashes, st, why := readHashes(statePath)
+func check(statePath, lockPath, pin string, adminOnly bool, now time.Time) (int, string) {
+	hashes, st, why := readHashes(statePath, adminOnly)
 	if len(hashes) == 0 {
 		return exitNoHash, why
 	}
@@ -210,9 +215,10 @@ func main() {
 	statePath := flag.String("state", "/var/lib/khoj-policyd/state.json", "khoj-policyd state file")
 	lockPath := flag.String("lockout", "/var/lib/khoj-lab/pin-lockout.json", "wrong-PIN count of this tool")
 	probe := flag.Bool("probe", false, "only report whether a PIN hash can be read")
+	adminOnly := flag.Bool("admin", false, "accept only the school admin PIN")
 	flag.Parse()
 	if *probe {
-		if hashes, _, why := readHashes(*statePath); len(hashes) == 0 {
+		if hashes, _, why := readHashes(*statePath, *adminOnly); len(hashes) == 0 {
 			fmt.Fprintln(os.Stderr, "khoj-lab-pincheck:", why)
 			os.Exit(exitNoHash)
 		}
@@ -223,7 +229,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "khoj-lab-pincheck:", err)
 		os.Exit(exitUsage)
 	}
-	code, msg := check(*statePath, *lockPath, pin, time.Now())
+	code, msg := check(*statePath, *lockPath, pin, *adminOnly, time.Now())
 	if code == exitLocked {
 		fmt.Println(msg)
 	} else if code != exitOK {

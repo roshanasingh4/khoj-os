@@ -2202,6 +2202,14 @@ file when rewriting it, so grub.cfg is not written twice at every boot; and leav
 image belong in `/var/lib/khoj-os/books/` and `/var/lib/khoj-os/wiki/`, which are kept. Components must recreate their
 state directories (`StateDirectory=` or tmpfiles.d) and treat a missing state file as "not set up".
 
+**Lab sign-out and school computers** (answering "Device ownership modes" > "Lab sessions"):
+`khoj-lab-wipe.service` (oneshot, `khoj-lab wipe`) stops every process of `student` and resets `/var/home/student`
+as a lab-mode start does (template, `My work` kept and mounted again). khoj-policyd starts it with `systemctl start`,
+which returns when the reset is done, and starts the next session after. On a computer whose `state.json` has
+`"ownership": "school_lab"` or `"school_issued"`, the recovery factory reset needs the school admin PIN (`admin_pin_hash`,
+checked with `khoj-lab-pincheck -admin`) and keeps `/var/lib/khoj-policyd/school-enrolment.json` and
+`/var/lib/khoj-policyd/device-id`.
+
 **Asked of `apps/life-skills/`:** in lab mode (`LAB_MODE=on` in `/var/lib/khoj-lab/lab.conf`) the home is temporary;
 keep My Documents under `/var/home/student/My work/` instead, which survives restarts.
 

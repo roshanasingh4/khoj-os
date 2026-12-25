@@ -142,7 +142,39 @@ do_rollback() {
   say "recovery: rollback chosen, restarting"
   systemctl reboot
 }
+admin_pin() { # the school admin PIN, checked against the disk (khoj-lab-pincheck -admin)
+  local pin out rc
+  if [ ! -x "$PINCHECK" ] || ! "$PINCHECK" -admin -probe 2>/dev/null; then
+    t "This school computer can only be reset with the school admin PIN, and it cannot be checked here. Ask the school." \
+      "यह स्कूल का कंप्यूटर सिर्फ़ स्कूल एडमिन पिन से रीसेट हो सकता है, और उसकी जाँच यहाँ नहीं हो सकती। स्कूल से पूछें।" \
+      "Yeh school ka computer sirf school admin PIN se reset ho sakta hai, aur uski jaanch yahan nahi ho sakti. School se poochhiye."
+    pause; return 1
+  fi
+  for _ in 1 2 3; do
+    t "This is a school computer. Type the school admin PIN, then press Enter:" \
+      "यह स्कूल का कंप्यूटर है। स्कूल एडमिन पिन लिखें, फिर Enter दबाएँ:" \
+      "Yeh school ka computer hai. School admin PIN likhiye, phir Enter dabaiye:"
+    read -r -s -p "PIN: " pin || return 1; echo
+    [ -n "$pin" ] || continue
+    out=$(printf '%s\n' "$pin" | "$PINCHECK" -admin 2>/dev/null); rc=$?
+    pin=""
+    case $rc in
+      0) say "recovery: school admin PIN checked"; return 0 ;;
+      1) t "Wrong PIN." "गलत पिन।" "Galat PIN." ;;
+      3) t "Too many wrong PINs. Wait $out seconds." "बहुत बार गलत पिन। $out सेकंड रुकें।" \
+             "Bahut baar galat PIN. $out second rukiye."; return 1 ;;
+      *) return 1 ;;
+    esac
+  done
+  return 1
+}
 do_factory_reset() {
+  if school_owned; then
+    admin_pin || return
+    t "The school's link stays: after the reset this computer is still the school's." \
+      "स्कूल का लिंक बना रहेगा: रीसेट के बाद भी यह कंप्यूटर स्कूल का ही रहेगा।" \
+      "School ka link bana rahega: reset ke baad bhi yeh computer school ka hi rahega."
+  fi
   t "Factory reset erases all files, settings, Wi-Fi networks and the parent or school link." \
     "फ़ैक्टरी रीसेट सारी फ़ाइलें, सेटिंग, वाई-फ़ाई नेटवर्क और माता-पिता, टीचर या स्कूल का लिंक मिटा देगा।" \
     "Factory reset saari files, settings, Wi-Fi networks aur parent ya school ka link mita dega."

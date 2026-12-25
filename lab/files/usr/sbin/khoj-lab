@@ -20,9 +20,10 @@ khoj-lab boot-once rollback|recovery|repair
                                      Khoj recovery, or a full disk check with repair
 khoj-lab etc-diff                    /etc changes that a lab-mode start would undo
 khoj-lab factory-reset --yes         erase /var (settings, files, Wi-Fi, parent link; keeps the books) at the next start
-khoj-lab lan-update URL     install a newer signed Khoj OS from a LAN mirror (khoj-update's checks; khoj-lab-imaging serve)
+khoj-lab lan-update URL              install a newer signed Khoj OS from a LAN mirror (khoj-update's checks; khoj-lab-imaging serve)
 khoj-lab grub-update                 add the Khoj recovery entries to grub.cfg (after the khoj-update entries)
 khoj-lab fs-health                   check the disk; schedule a repair start if it has errors
+khoj-lab wipe                        reset the student home now (lab sign-out; khoj-lab-wipe.service)
 Used by units: boot, etc-reset --boot, factory-reset-run, usb-sync <dev>, hub-sync
 EOF
 }
@@ -60,6 +61,24 @@ mount_my_work() {
   install -d -m 0700 -o "$STUDENT" -g "$STUDENT" "$STUDENT_HOME/$MYWORK_NAME"
   mount --bind "$MYWORK_STORE" "$STUDENT_HOME/$MYWORK_NAME" &&
     mount -o remount,bind,nosuid,nodev "$STUDENT_HOME/$MYWORK_NAME"
+}
+# At lab sign-out (khoj-lab-wipe.service, started by khoj-policyd): the same reset as a lab-mode start, without a
+# restart. Every process of the student account is stopped first; khoj-policyd starts the next session afterwards.
+cmd_wipe() {
+  local i
+  say "lab sign-out: resetting the student home"
+  loginctl terminate-user "$STUDENT" 2>/dev/null
+  pkill -TERM -u "$STUDENT" 2>/dev/null
+  for i in $(seq 20); do
+    pgrep -u "$STUDENT" >/dev/null || break
+    [ "$i" = 10 ] && pkill -KILL -u "$STUDENT" 2>/dev/null
+    sleep 0.5
+  done
+  if pgrep -u "$STUDENT" >/dev/null; then die "lab sign-out: student processes are still running; home not reset"; fi
+  reset_home
+  clean_student_files
+  mount_my_work || say "lab sign-out: could not mount My work"
+  say "lab sign-out: home reset done"
 }
 cmd_boot() {
   if ! lab_mode_on; then say "lab mode off"; return 0; fi
@@ -172,6 +191,11 @@ cmd_factory_reset_run() {
   if ! grep -qx "$FR_MAGIC" "$FR_MARK"; then rm -f "$FR_MARK"; return 0; fi
   say "factory reset: erasing /var (books are kept)"
   local -a keep; mapfile -t keep < <(var_keep_patterns)
+  # A school computer stays the school's: its enrolment and device id are kept (docs/contracts.md, "Lab sessions").
+  if school_owned; then
+    keep+=(lib/khoj-policyd/school-enrolment.json lib/khoj-policyd/device-id)
+    say "factory reset: school computer; the school enrolment is kept"
+  fi
   umount -R "$STUDENT_HOME/$MYWORK_NAME" 2>/dev/null
   wipe_except /var "${keep[@]}"
   etc_reset factory
@@ -400,6 +424,7 @@ case ${1:-help} in
   my-work)
     case ${2:-} in off|usb|hub) conf_set MY_WORK "$2"; say "My work: $2" ;; *) die "my-work off|usb|hub" ;; esac ;;
   boot) cmd_boot ;;
+  wipe) cmd_wipe ;;
   etc-reset) cmd_etc_reset "${2:-}" ;;
   etc-diff) etc_reset lab --dry-run ;;
   factory-reset) cmd_factory_reset "${2:-}" ;;

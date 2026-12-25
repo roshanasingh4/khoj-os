@@ -136,3 +136,9 @@ verify_signed() { # SUMS-FILE SIGNATURE-FILE: is the file signed by a trusted Kh
   rm -rf "$tmp"
   return $rc
 }
+
+# ---- device ownership (khoj-policyd's state.json, docs/contracts.md "Device ownership modes")
+POLICYD_STATE=/var/lib/khoj-policyd/state.json
+school_owned() { # a school_lab or school_issued computer
+  [ -f "$POLICYD_STATE" ] && grep -qE '"ownership" *: *"school_(lab|issued)"' "$POLICYD_STATE"
+}
