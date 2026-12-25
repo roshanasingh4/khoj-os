@@ -267,7 +267,13 @@ function paint() {
   if (cur && R.state !== 'idle') {
     // Rects, not offsets: a word is an inline box, and its offsetTop can belong to the wrong line.
     const pr = page.getBoundingClientRect(), wr = cur.getClientRects()[0] || cur.getBoundingClientRect();
-    needle.style.transform = `translate(${wr.left - pr.left + wr.width / 2}px, ${wr.bottom - pr.top + 4}px)`;
+    const to = `translate(${wr.left - pr.left + wr.width / 2}px, ${wr.bottom - pr.top + 4}px)`;
+    if (!needle.classList.contains('is-on')) { // appear under the word, do not glide in from the corner
+      needle.style.transition = 'none';
+      needle.style.transform = to;
+      void needle.offsetWidth;
+      needle.style.transition = '';
+    } else needle.style.transform = to;
     needle.classList.add('is-on');
     const r = cur.getBoundingClientRect();
     if (r.bottom > innerHeight - 180 || r.top < 80) cur.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });

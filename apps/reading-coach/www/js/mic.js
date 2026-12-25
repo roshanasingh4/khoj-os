@@ -12,7 +12,7 @@ export class Mic {
   /** Start listening. onPiece(Int16Array) gets each piece; onLevel(0..1) the loudness, for the listening ring. */
   async start({ onPiece, onLevel, keep = false }) {
     this.stream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: false, autoGainControl: true }, // noise suppression smears the words the recogniser needs
     });
     this.ctx = new AudioContext({ sampleRate: RATE, latencyHint: 'interactive' });
     await this.ctx.audioWorklet.addModule(new URL('./pcm-worklet.js', import.meta.url));
