@@ -13,3 +13,19 @@ for s in */install-into-rootfs.sh; do
   ( cd "$(dirname "$s")" && bash -eu ./install-into-rootfs.sh )
 done
 [ $found = 1 ] || echo "no component hooks found"
+
+# The finished root must not hold packages Khoj OS keeps out (core-apps' stand-ins meet the Depends on them, df7c6dc):
+# GNOME's and GTK's portal backends (the session's are xdg-desktop-portal-wlr and khoj-shell) and gvfs-backends
+# (network shares, phones, online accounts). Checked after every hook, test hooks included, so none brings them back.
+bad=
+for p in xdg-desktop-portal-gnome xdg-desktop-portal-gtk gvfs-backends; do
+  st=$(dpkg-query --admindir="$ROOTDIR/var/lib/dpkg" -W -f='${db:Status-Status}' "$p" 2>/dev/null || true)
+  if [ "$st" = installed ] || [ "$st" = unpacked ] || [ "$st" = half-configured ]; then bad="$bad $p"; fi
+done
+if [ -n "$bad" ]; then
+  echo "error: the image holds packages Khoj OS keeps out:$bad" >&2
+  # shellcheck disable=SC2086 # one argument per package name
+  dpkg-query --admindir="$ROOTDIR/var/lib/dpkg" -W -f='${Package} ${Version} ${db:Status-Status}\n' $bad >&2 || true
+  exit 1
+fi
+echo "kept out: xdg-desktop-portal-gnome, xdg-desktop-portal-gtk, gvfs-backends"
