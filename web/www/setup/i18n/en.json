@@ -112,7 +112,7 @@
   "link.qr.failed": "The dashboard could not link this computer. Make a new QR code and try again.",
   "link.qr.new": "Make a new QR code",
   "link.code.label": "Pairing code",
-  "link.code.hint": "Make a code on your dashboard, under Devices. It has 8 letters and numbers, like ABCD-2345.",
+  "link.code.hint": "Make a code on your dashboard, under Computers. It has 8 letters and numbers, like ABCD-2345.",
   "link.code.err.format": "The code has 8 letters and numbers, like ABCD-2345.",
   "link.code.submit": "Link this computer",
   "link.code.linking": "Linking…",
