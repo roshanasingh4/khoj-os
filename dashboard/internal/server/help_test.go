@@ -6,6 +6,7 @@ package server
 
 import (
 	"encoding/json"
+	"html"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -78,7 +79,10 @@ func TestHelpLocales(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for lang, note := range map[string]string{"ta": "not in Tamil yet", "kn": "not in Kannada yet", "mr": "मराठी"} {
+	// Every language the dashboard offers has a help index; a guide not
+	// translated yet says so, in the words of that language's labels.tsv
+	// (or English or Hindi until the translators add one).
+	for _, lang := range []string{"mr", "bn", "ta", "te", "gu", "kn"} {
 		hdr := []string{"Cookie", "khoj_lang=" + lang}
 		idx := e.do(nil, http.MethodGet, "/help", "", hdr...)
 		e.want(idx, http.StatusOK, lang+" help index")
@@ -92,7 +96,11 @@ func TestHelpLocales(t *testing.T) {
 			}
 			g := e.do(nil, http.MethodGet, "/help/"+gd.Slug, "", hdr...)
 			e.want(g, http.StatusOK, lang+" "+gd.Slug)
-			if !strings.Contains(g.body, "help-fallback") || !strings.Contains(g.body, note) {
+			note := guides.FallbackNote(lang, gd.Lang)
+			if note == "" {
+				t.Fatalf("%s: no fallback note", lang)
+			}
+			if !strings.Contains(g.body, "help-fallback") || !strings.Contains(html.UnescapeString(g.body), note) {
 				t.Errorf("%s %s: no fallback note (%q)", lang, gd.Slug, note)
 			}
 			break
