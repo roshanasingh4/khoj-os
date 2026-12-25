@@ -11,9 +11,11 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
+	bookstore "github.com/roshanasingh4/khoj-os/web/internal/books"
 	"github.com/roshanasingh4/khoj-os/web/internal/server"
 	"github.com/roshanasingh4/khoj-os/web/internal/system"
 )
@@ -21,7 +23,9 @@ import (
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8730", "listen address (loopback only)")
 	www := flag.String("www", "/usr/share/khoj-os/www", "static UI folder")
-	books := flag.String("books", "/usr/share/khoj-os/books", "books data folder")
+	books := flag.String("books", "/usr/share/khoj-os/books", "shipped books runtime folder (models, vendor)")
+	booksState := flag.String("books-state", "/var/lib/khoj-web/books", "where books got on the device are kept (empty: none)")
+	booksManifest := flag.String("books-manifest", "", "NCERT books manifest (default: <books>/ncert-manifest.json)")
 	policyd := flag.String("policyd", "http://127.0.0.1:8731", "khoj-policyd HTTP API")
 	noSystem := flag.Bool("no-system", false, "answer /api/system/* with 503 (for tests)")
 	alsaCard := flag.String("alsa-card", "0", "ALSA card for the volume control")
@@ -40,6 +44,20 @@ func main() {
 		logger.Fatalf("bad -policyd URL %q", *policyd)
 	}
 	cfg := server.Config{WWW: *www, Books: *books, Policyd: pu, Logger: logger}
+	if *booksState != "" {
+		mpath := *booksManifest
+		if mpath == "" {
+			mpath = filepath.Join(*books, "ncert-manifest.json")
+		}
+		if m, err := bookstore.LoadManifest(mpath); err != nil {
+			logger.Printf("books: no manifest (%v); getting books is off", err)
+		} else if st, err := bookstore.NewStore(m, *booksState); err != nil {
+			logger.Printf("books: %v; getting books is off", err)
+		} else {
+			st.Log = logger
+			cfg.BooksState, cfg.BookStore = *booksState, st
+		}
+	}
 	if !*noSystem {
 		l := system.NewLinux()
 		l.AlsaCard = *alsaCard

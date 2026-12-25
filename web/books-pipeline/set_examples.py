@@ -26,11 +26,12 @@ EXAMPLES = {
          "what is origin of replication", "what is a monopoly market"],
 }
 
-path = sys.argv[1]
-manifest = json.load(open(path))
-for m in manifest:
-    if m['cls'] in EXAMPLES:
-        m['examples'] = EXAMPLES[m['cls']]
-with open(path, 'w') as f:
-    json.dump(manifest, f, ensure_ascii=False, indent=1)
-print('examples set for classes', sorted(m['cls'] for m in manifest if m['cls'] in EXAMPLES))
+if __name__ == '__main__':
+    path = sys.argv[1]
+    manifest = json.load(open(path))
+    for m in manifest:
+        if m['cls'] in EXAMPLES:
+            m['examples'] = EXAMPLES[m['cls']]
+    with open(path, 'w') as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=1)
+    print('examples set for classes', sorted(m['cls'] for m in manifest if m['cls'] in EXAMPLES))

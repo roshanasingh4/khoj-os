@@ -1,10 +1,13 @@
-# web/ci-prebuild.sh on the self-hosted runner: ncert.nic.in refuses GitHub-hosted runners, and the runner keeps the
-# NCERT PDFs and built indexes in $KHOJ_CACHE/ncert between runs.
+# web/ci-prebuild.sh outputs for the image, and a test of the NCERT book pipeline on the self-hosted runner.
 #
-# Hand-off: the artifact `web-prebuild` holds web/bin/ (khoj-web) and web/dist/ (books data). Download it into web/
-# before running web/ci-prebuild.sh or web/install-into-rootfs.sh; ci-prebuild.sh then sees the outputs match the
-# sources and keeps them. Other workflows can call this one (workflow_call) and download the artifact in a later job.
-name: web prebuild (books, self-hosted)
+# Hand-off: the artifact `web-prebuild` holds web/bin/ (khoj-web) and web/dist/ (books runtime and the NCERT manifest;
+# no books). Download it into web/ before running web/ci-prebuild.sh or web/install-into-rootfs.sh; ci-prebuild.sh then
+# sees the outputs match the sources and keeps them. ci-prebuild.sh is also quick to run directly.
+#
+# NCERT books are copyrighted: nothing made from them is ever uploaded from this public repo. The `ncert-test` job
+# indexes the runner cache's PDFs (an earlier legitimate download) to test the pipeline, keeps its results in the runner
+# cache, and deletes its outputs from the workspace.
+name: web prebuild
 on:
   push:
     branches: [main]
@@ -18,21 +21,10 @@ on:
   workflow_dispatch:
     inputs:
       classes:
-        description: 'Classes to build, e.g. "6 8" (empty: the default, Class 6)'
+        description: 'ncert-test: classes to index from the runner cache, e.g. "6 8" (empty: Class 6)'
         type: string
         default: ''
-      full:
-        description: 'All of Classes 3-12'
-        type: boolean
-        default: false
   workflow_call:
-    inputs:
-      classes:
-        type: string
-        default: ''
-      full:
-        type: boolean
-        default: false
 concurrency:
   group: web-prebuild-${{ github.sha }}
   cancel-in-progress: false
@@ -40,34 +32,18 @@ permissions:
   contents: read
 jobs:
   prebuild:
-    # Self-hosted: push and workflow_dispatch only, never pull requests (docs/ci-runners.md).
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    runs-on: [self-hosted, khoj-cache]
-    timeout-minutes: 120
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with: {go-version-file: web/go.mod, cache-dependency-path: web/go.mod}
-      - uses: actions/setup-python@v5
-        with: {python-version: '3.12'}
-      - name: What the cache holds, and what ncert.nic.in answers
-        continue-on-error: true
+      - name: ci-prebuild.sh (as for a release image)
         run: |
-          echo "KHOJ_CACHE=${KHOJ_CACHE:-unset}"
-          ls -la "${KHOJ_CACHE:-/nonexistent}/ncert/"
-          find "${KHOJ_CACHE:-/nonexistent}/ncert" -maxdepth 3 | head -40
-          find "${KHOJ_CACHE:-/nonexistent}/ncert" -name '*.pdf' | wc -l
-          curl -s -o /dev/null -w 'ncert: %{http_code} %{content_type}\n' --max-time 30 \
-            -A "Mozilla/5.0 (X11; Linux x86_64) KhojOS-build" https://ncert.nic.in/textbook/pdf/fecu101.pdf
-      - name: ci-prebuild.sh (books from ncert.nic.in, cached in $KHOJ_CACHE/ncert)
-        env:
-          KHOJ_BOOKS_CLASSES: ${{ inputs.classes }}
-          KHOJ_BOOKS_FULL: ${{ inputs.full && '1' || '0' }}
-          KHOJ_BOOKS_REQUIRED: '1'
-        run: |
-          if [ -z "$KHOJ_BOOKS_CLASSES" ]; then unset KHOJ_BOOKS_CLASSES; fi
-          echo "cache: ${KHOJ_CACHE:-none}"
           ./web/ci-prebuild.sh
+          if find web/dist -name '*.pdf' | grep -q . || [ "$(cat web/dist/books/index/manifest.json)" != "[]" ]; then
+            echo "web/dist holds book content"; exit 1
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: web-prebuild
@@ -76,3 +52,42 @@ jobs:
             web/dist/
           include-hidden-files: true
           retention-days: 7
+
+  ncert-test:
+    # Self-hosted: push and workflow_dispatch only, never pull requests (docs/ci-runners.md).
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: [self-hosted, khoj-cache]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version-file: web/go.mod, cache-dependency-path: web/go.mod}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: The cached PDFs match the shipped manifest
+        run: |
+          python3 -I - web/books-pipeline/ncert-manifest.json "$KHOJ_CACHE/ncert/pdf" <<'PY'
+          import hashlib, json, os, sys
+          m = json.load(open(sys.argv[1]))
+          pinned = {f["name"]: f for b in m["books"] for f in b["files"] if "sha256" in f}
+          seen = bad = 0
+          for root, _, names in os.walk(sys.argv[2]):
+              for n in names:
+                  if n in pinned:
+                      seen += 1
+                      if hashlib.sha256(open(os.path.join(root, n), "rb").read()).hexdigest() != pinned[n]["sha256"]:
+                          bad += 1; print("mismatch:", n)
+          print(f"{seen} cached PDFs checked against {len(pinned)} pinned hashes, {bad} mismatches")
+          sys.exit(1 if bad or not seen else 0)
+          PY
+      - name: ci-prebuild.sh with a test index of the cached NCERT PDFs (not uploaded)
+        env:
+          KHOJ_BOOKS_NCERT_TEST: '1'
+          KHOJ_BOOKS_REQUIRED: '1'
+          KHOJ_BOOKS_CLASSES: ${{ inputs.classes }}
+        run: |
+          if [ -z "$KHOJ_BOOKS_CLASSES" ]; then unset KHOJ_BOOKS_CLASSES; fi
+          ./web/ci-prebuild.sh
+      - name: Remove the test outputs from the workspace
+        if: always()
+        run: rm -rf web/dist web/bin web/.work

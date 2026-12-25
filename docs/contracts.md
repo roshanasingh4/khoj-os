@@ -56,13 +56,14 @@ only in GitHub Actions.
 | `/` | The shell (one page): student home with tiles for Books, Ask, Wikipedia (later), Coding (later) and Settings |
 | `/books/`, `/books/page` | Shell views: offline NCERT books, search and the book page reader |
 | `/ask/`, `/wiki/`, `/coding/` | Shell views ("coming soon" for now) |
-| `/books/data/*` | Book data from `/usr/share/khoj-os/books`: `index/`, `pdf/`, `models/`, `vendor/` |
+| `/books/data/*` | Book data: `index/` and `pdf/` from the device's own copy (`/var/lib/khoj-web/books`) first, then `/usr/share/khoj-os/books` (`models/`, `vendor/`, `ncert-manifest.json`) |
 | `/shared/*` | The design system: `khoj-os.css`, `khoj-os.js`, `icons.svg` (see `web/www/shared/README.md`) |
 | `/setup/` | First-boot onboarding, shown until onboarding is finished |
 | `/guardian/` | Local guardian PIN screen, and link or unlink with a dashboard |
 | `/blocked` | The "Computer time is over" screen |
 | `/api/policyd/*` | Proxy to `http://127.0.0.1:8731/*` |
 | `/api/system/*` | System state and actions for the system bar (below) |
+| `/api/books/*` | Getting NCERT books onto the device, and storing the search index built on it (below) |
 
 The kiosk opens `http://127.0.0.1:8730/`. Before onboarding is finished, `khoj-web` redirects `/` to `/setup/`. It checks with
 `GET http://127.0.0.1:8731/v1/state`; if policyd can't be reached, or `/setup/index.html` isn't installed, it shows the home.
@@ -93,6 +94,34 @@ Backed by NetworkManager, UPower and logind over D-Bus (through `busctl`) and AL
 
 The image needs `alsa-utils` (for `amixer`) and `libnss-systemd` (so polkit can name khoj-web's dynamic user).
 `web/` installs a polkit rule that lets only khoj-web power off, restart and join Wi-Fi.
+
+### NCERT books (`/api/books/*`, JSON)
+
+NCERT books are copyrighted and may not be redistributed. **No image or release contains them or anything made from them**
+(PDFs, text, index, embeddings). The image ships only `ncert-manifest.json`: book codes, titles, chapter file names, and
+the size and sha256 of each file where pinned. The device gets the books itself, on the family's or school's connection:
+
+- `GET /api/books/status` returns `{ "job": { "state": "idle"|"downloading"|"done"|"challenge"|"offline"|"error"|"cancelled", "classes": [int], "file", "done", "total", "failed", "bytes_done", "bytes", "error"?, "open_url"? }, "classes": [ { "cls", "books", "files", "downloaded", "indexed", "bytes", "subjects": [string] } ] }`.
+- `POST /api/books/download` with `{ "classes": [6, 7], "source"?: "http(s)://hub/pdf" }` returns 202 and downloads in the
+  background from `https://ncert.nic.in/textbook/pdf/<file>` (or a school hub with the same layout). Partial files resume
+  after a power cut; each file is checked against its pinned sha256 (unpinned files: must be a PDF). 409 `busy` if a
+  download is running.
+- `state: "challenge"`: the site answered with a bot check instead of the PDF. khoj-web never tries to get past it. The UI
+  then offers to open `open_url` (ncert.nic.in) in the browser so the user downloads the books there, then imports them.
+- `POST /api/books/cancel` stops the download (done files are kept). `POST /api/books/remove` with `{ "classes": [...] }`
+  deletes those classes' books and index.
+- `POST /api/books/import?name=<file name>` with the file itself as the body and the header `X-Khoj-Import: 1` imports a
+  chapter PDF (matched by sha256, else by its NCERT name, e.g. `fecu101 (1).pdf`) or an NCERT book zip (`fecu1dd.zip`), from
+  a USB stick, the Downloads folder or a school copy. Returns `{ "imported": [names], "skipped": [names] }`.
+- Indexing runs in the browser, in a background worker (`/books/indexer.js`, one thread, started by the shell): it takes
+  `GET /api/books/pending`, reads each chapter with pdf.js, splits it into passages, embeds them with bge-small (q8) and
+  sends `POST /api/books/indexed` `{ "name", "chunks": [ { "chapter_title", "page", "pdf_page", "text" } ], "emb": base64 int8[384 × chunks] }`.
+  khoj-web merges the chapters into `index/class<N>.json`/`.emb` and `index/manifest.json`. A finished chapter is saved,
+  so a power cut loses at most the chapter in progress.
+- The setup screen can embed the same "Get books" panel: `import { mountGetBooks } from '/books/getbooks.js'` and call
+  `mountGetBooks(element)`.
+
+For this the browser policy must allow `ncert.nic.in` (download fallback), and the DNS filter must let khoj-web reach it.
 
 ## Offline apps (`apps/`)
 

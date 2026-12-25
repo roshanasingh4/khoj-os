@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # Build everything web/ ships, on the GitHub Actions runner (never on a developer machine):
 #   - the khoj-web binary            -> web/bin/khoj-web
-#   - the offline books data         -> web/dist/books/{index,pdf,models,vendor}
+#   - the books runtime              -> web/dist/books/{models,vendor} (bge-small, transformers.js, pdf.js: open licences)
+#   - the NCERT books manifest       -> web/dist/books/ncert-manifest.json (book codes, file names, sizes, sha256; no content)
 #
-# The repo is public and holds no book text, PDFs or indexes: they are downloaded from ncert.nic.in and built here.
-# Run from the repo root. Options (environment):
-#   KHOJ_BOOKS_FULL=1         all of Classes 3-12 (default: Class 6 only, for speed; "6 8" is the next step)
-#   KHOJ_BOOKS_CLASSES="6 8"  an explicit list of classes
-#   KHOJ_BOOKS_WORK=dir       download and scratch folder (default $KHOJ_CACHE/ncert on the self-hosted runner,
-#                             else web/.work)
-#   KHOJ_SKIP_BOOKS=1         build the binary and runtimes only, no books
-#   KHOJ_BOOKS_MIRROR=url     download from a mirror with ncert.nic.in's layout (<url>/<book>dd.zip, <url>/<file>.pdf)
-#   KHOJ_BOOKS_REQUIRED=1     fail if no books could be built (default: warn and ship without books)
-#   KHOJ_BOOKS_DEMO=1         CI tests only: index a small made-up demo book instead of NCERT
+# NCERT books are copyrighted and may not be redistributed, so images never contain them or anything made from them
+# (PDFs, text, index, embeddings). Devices download them from ncert.nic.in and index them themselves ("Get books").
+# Run from the repo root. Options (environment), for CI tests only; their outputs must never be uploaded or shipped:
+#   KHOJ_BOOKS_DEMO=1         index a small made-up demo book (our own text, not NCERT) so the UI can be tested
+#   KHOJ_BOOKS_NCERT_TEST=1   index the NCERT PDFs already in the self-hosted runner's cache ($KHOJ_CACHE/ncert/pdf)
+#   KHOJ_BOOKS_CLASSES="6 8"  classes for KHOJ_BOOKS_NCERT_TEST (default 6)
+#   KHOJ_BOOKS_WORK=dir       scratch folder (default $KHOJ_CACHE/ncert on the self-hosted runner, else web/.work)
+#   KHOJ_BOOKS_REQUIRED=1     fail if a test index could not be built
+#   KHOJ_SKIP_BOOKS=1         binary only
 set -euo pipefail
 cd "$(dirname "$0")/.."
 WEB=$PWD/web
@@ -21,14 +21,13 @@ DEFAULT_WORK=$WEB/.work
 if [ -n "${KHOJ_CACHE:-}" ]; then DEFAULT_WORK=$KHOJ_CACHE/ncert; fi
 WORK=$(mkdir -p "${KHOJ_BOOKS_WORK:-$DEFAULT_WORK}" && cd "${KHOJ_BOOKS_WORK:-$DEFAULT_WORK}" && pwd)
 CLASSES=${KHOJ_BOOKS_CLASSES:-"6"}
-if [ "${KHOJ_BOOKS_FULL:-0}" = 1 ]; then CLASSES="3 4 5 6 7 8 9 10 11 12"; fi
 
 # Outputs already here and built from these same sources (e.g. the web-prebuild artifact from the self-hosted runner,
 # downloaded by the image workflow): keep them.
 STAMP_FILE=$WEB/dist/.prebuilt
 stamp() {
   { git -C "$WEB/.." ls-tree -r HEAD -- web/cmd web/internal web/go.mod web/books-pipeline web/ci-prebuild.sh 2>/dev/null || echo nogit
-    echo "classes=$CLASSES full=${KHOJ_BOOKS_FULL:-0} demo=${KHOJ_BOOKS_DEMO:-0}"; } | sha256sum | cut -d' ' -f1
+    echo "classes=$CLASSES ncert=${KHOJ_BOOKS_NCERT_TEST:-0} demo=${KHOJ_BOOKS_DEMO:-0}"; } | sha256sum | cut -d' ' -f1
 }
 if [ "${KHOJ_WEB_REBUILD:-0}" != 1 ] && [ -f "$STAMP_FILE" ] && [ -f "$WEB/bin/khoj-web" ] && [ "$(cat "$STAMP_FILE")" = "$(stamp)" ] \
    && [ "$(cut -d' ' -f1 <<<"$(stamp)")" != "" ] && [ -s "$WEB/dist/books/index/manifest.json" ]; then
@@ -134,8 +133,14 @@ cp -R "$P/cmaps" "$P/standard_fonts" "$OUT/vendor/pdfjs/"
 cp "$P/LICENSE" "$OUT/vendor/pdfjs/LICENSE.txt"
 (cd "$OUT/vendor" && sha256sum pdfjs/pdf.min.mjs pdfjs/pdf.worker.min.mjs ./*.js ./*.mjs ./*.wasm)
 
-echo '[]' > "$OUT/index/manifest.json"   # replaced below when books are built
-if [ "${KHOJ_SKIP_BOOKS:-0}" = 1 ]; then log "books skipped (KHOJ_SKIP_BOOKS=1)"; exit 0; fi
+echo '[]' > "$OUT/index/manifest.json"   # no books in the image; replaced only by the CI test modes below
+cp "$WEB/books-pipeline/ncert-manifest.json" "$OUT/ncert-manifest.json"
+if [ "${KHOJ_BOOKS_DEMO:-0}" != 1 ] && [ "${KHOJ_BOOKS_NCERT_TEST:-0}" != 1 ]; then
+  log "no books in the image (devices get them themselves)"
+  stamp > "$STAMP_FILE"
+  du -sh "$OUT"/* "$OUT"
+  exit 0
+fi
 
 # No books is not a build failure (the books screen then says they aren't installed), unless KHOJ_BOOKS_REQUIRED=1.
 no_books() {
@@ -160,11 +165,17 @@ if [ "${KHOJ_BOOKS_DEMO:-0}" = 1 ]; then
   CATALOG=$WORK/catalog_demo.json
   awk '{print}' <<<"demo1 3" > "$WORK/want.txt"
 else
-  log "NCERT books for classes: $CLASSES (from ${KHOJ_BOOKS_MIRROR:-ncert.nic.in})"
+  # CI test only: the runner cache's PDFs (an earlier legitimate download). Nothing is downloaded here.
+  log "NCERT test index for classes: $CLASSES (from the runner cache)"
   # shellcheck disable=SC2086
-  "$P/fetch_books.sh" "$WORK" $CLASSES
-  n=$(find "$WORK/pdf" -name '*.pdf' | wc -l)
-  [ "$n" -gt 0 ] || no_books "no NCERT PDFs could be downloaded (ncert.nic.in may refuse this network; set KHOJ_BOOKS_MIRROR)"
+  python3 -I -c '
+import json, sys
+want = {int(c) for c in sys.argv[2:]}
+for b in json.load(open(sys.argv[1])):
+    if b["cls"] in want: print(b["key"], b["chapters"])
+' "$CATALOG" $CLASSES > "$WORK/want.txt"
+  n=$(find "$WORK/pdf" -name '*.pdf' 2>/dev/null | wc -l)
+  [ "$n" -gt 0 ] || no_books "no NCERT PDFs in $WORK/pdf"
 fi
 
 # A built index for exactly these books, pipeline and model is reused from the cache.
@@ -206,7 +217,7 @@ PYEOF
 
 log "check"
 "$PY" "$P/check_index.py" "$OUT"
-if [ "${KHOJ_BOOKS_DEMO:-0}" != 1 ]; then
+if [ "${KHOJ_BOOKS_DEMO:-0}" != 1 ]; then   # cached on the runner only
   rm -rf "$INDEX_CACHE.part" && mkdir -p "$INDEX_CACHE.part"
   cp -a "$OUT/index" "$OUT/pdf" "$INDEX_CACHE.part/"
   rm -rf "$INDEX_CACHE" && mv "$INDEX_CACHE.part" "$INDEX_CACHE"

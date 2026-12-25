@@ -1,6 +1,7 @@
 // Offline NCERT books: pick a class, browse the shelf, search (BM25 + bge-small in the browser), read a page.
 // Data is served by khoj-web under /books/data/ (built in CI by web/ci-prebuild.sh).
 import { ClassIndex, QUERY_PREFIX, tokens } from './search.js';
+import { mountGetBooks, onIndex } from './getbooks.js';
 import { t, addStrings, onLang, esc, icon, getLang, applyI18n } from '/shared/khoj-os.js';
 
 const DATA = '/books/data/';
@@ -64,7 +65,7 @@ const subjectName = s => (getLang() === 'hi' && SUBJECT_HI[s]) || s;
 const chapterName = c => Number.isInteger(c.chapter) ? t('books.chapter', { n: c.chapter }) + (c.title || c.chapter_title ? `: ${c.title || c.chapter_title}` : '') : t('books.appendix');
 
 let ui = null;
-const S = { manifest: null, cls: null, index: null, subject: '', book: null, embedder: null, embedFailed: false,
+const S = { getBooks: false, manifest: null, cls: null, index: null, subject: '', book: null, embedder: null, embedFailed: false,
   busy: false, query: '', results: null, far: false, status: '', loading: null };
 
 export function init({ books, reader, navigate }) {
@@ -73,8 +74,11 @@ export function init({ books, reader, navigate }) {
     <header class="bk-head">
       <div><h1 class="k-h1" id="books-title" tabindex="-1" data-i18n="books.title"></h1>
       <p class="bk-sub"><span data-i18n="books.sub"></span> <span data-i18n="books.english"></span></p></div>
-      <div class="bk-class"><span class="k-field-label" id="bk-class-label" data-i18n="books.class"></span>
-        <div class="k-seg" role="radiogroup" aria-labelledby="bk-class-label" id="bk-classes"></div></div>
+      <div class="bk-head-end">
+        <div class="bk-class" id="bk-class"><span class="k-field-label" id="bk-class-label" data-i18n="books.class"></span>
+          <div class="k-seg" role="radiogroup" aria-labelledby="bk-class-label" id="bk-classes"></div></div>
+        <button type="button" class="k-btn" id="bk-get">${icon('books')}<span data-i18n="get.more"></span></button>
+      </div>
     </header>
     <form class="bk-search" id="bk-form" role="search" autocomplete="off">
       <label for="bk-q" class="k-visually-hidden" data-i18n="books.search"></label>
@@ -89,6 +93,19 @@ export function init({ books, reader, navigate }) {
   ui.$ = id => books.querySelector('#' + id);
   ui.$('bk-form').addEventListener('submit', e => { e.preventDefault(); search(ui.$('bk-q').value); });
   ui.$('bk-classes').addEventListener('keydown', classKeys);
+  ui.$('bk-get').addEventListener('click', () => { S.getBooks = !S.getBooks; renderAll(); });
+  onIndex(async ev => {
+    if (ev.type !== 'chapter' && ev.type !== 'idle') return;
+    const hadNone = !S.manifest?.length;
+    if (ev.type === 'chapter' && !hadNone) return;
+    const old = S.manifest?.find(x => x.cls === S.cls)?.v;
+    S.manifest = null;
+    await loadManifest();
+    const cur = S.manifest.find(x => x.cls === S.cls);
+    if (hadNone && S.manifest.length) { S.getBooks = false; await pickClass(S.manifest[0].cls); }
+    else if (cur && cur.v !== old && !S.busy && !S.results) await pickClass(S.cls);
+    else renderAll();
+  });
   onLang(() => { renderAll(); if (!ui.readerRoot.hidden && reader.state) renderReaderChrome(); });
   initReader();
   applyI18n(books);
@@ -107,7 +124,7 @@ async function loadManifest() {
 
 export async function showBooks(params) {
   const m = await loadManifest();
-  if (!m.length) { setStatus(t('books.nodata')); renderAll(); return; }
+  if (!m.length) { setStatus(''); renderAll(); return; }
   const want = +params.get('class') || S.cls || +localStorage.getItem('khoj.books.class') || (m.length === 1 ? m[0].cls : 0);
   if (want && m.some(x => x.cls === want) && want !== S.cls) await pickClass(want);
   else renderAll();
@@ -142,7 +159,16 @@ function renderAll() {
 
 function renderMain(cur) {
   const main = ui.$('bk-main');
-  if (!cur) { main.innerHTML = S.manifest?.length ? `<p class="bk-empty">${esc(t('books.pick'))}</p>` : ''; return; }
+  const none = !S.manifest?.length;
+  ui.$('bk-form').hidden = none;
+  ui.$('bk-class').hidden = none;
+  ui.$('bk-get').hidden = none;
+  ui.$('bk-get').setAttribute('aria-expanded', String(S.getBooks));
+  if (none || S.getBooks) {
+    if (!main.querySelector('.gb')) { main.innerHTML = '<div class="gb-root"></div>'; mountGetBooks(main.firstChild); }
+    return;
+  }
+  if (!cur) { main.innerHTML = `<p class="bk-empty">${esc(t('books.pick'))}</p>`; return; }
   if (S.results) { main.innerHTML = resultsHTML(); bindResults(main); return; }
   const examples = (cur.examples || []).slice(0, 4);
   const shelf = (cur.shelf || []).filter(b => !S.subject || b.subject === S.subject);

@@ -111,3 +111,5 @@ onState(st => { state = st; renderHome(); });
 onLang(() => { renderHome(); if (current) render(location.href, false); });
 renderHome();
 render(location.href, false);
+// Prepare downloaded books for search in the background, a little after start-up.
+setTimeout(() => import('/books/getbooks.js').then(m => m.startIndexer()).catch(() => {}), 8000);

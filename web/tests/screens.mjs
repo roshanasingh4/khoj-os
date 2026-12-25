@@ -2,9 +2,9 @@
 //   node screens.mjs <base url> <out dir>
 // /api/system/status is answered with a fixture (the runner has no Wi-Fi or battery); policyd is a fake.
 import { chromium } from 'playwright';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 
-const [base = 'http://127.0.0.1:8730', out = 'out'] = process.argv.slice(2);
+const [base = 'http://127.0.0.1:8730', out = 'out', fresh = '', demoPdf = ''] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 
 const status = {
@@ -84,6 +84,51 @@ for (const size of Object.keys(sizes)) {
     }
     await p.context().close();
   }
+}
+// A fresh release image: no books. The Books screen offers to get them; job states are mocked for the pictures, then
+// the demo book's PDFs are imported for real and indexed in the browser, and searched.
+if (fresh) {
+  const job = (state, extra = {}) => ({ state, classes: [6], file: 'fecu103.pdf', done: 2, total: 14, failed: 0, bytes_done: 9e6, bytes: 40e6, ...extra });
+  for (const size of Object.keys(sizes)) {
+    for (const lang of ['en', 'hi']) {
+      const p = await page(size, lang);
+      await p.goto(fresh + '/books/');
+      await p.waitForSelector('.gb', { timeout: 20000 });
+      await shot(p, `getbooks-${lang}-${size}`);
+      if (size !== 'desktop') { await p.context().close(); continue; }
+      for (const [name, j] of [['downloading', job('downloading')], ['challenge', job('challenge', { open_url: 'https://ncert.nic.in/textbook.php' })], ['offline', job('offline')]]) {
+        await p.route('**/api/books/status', async r => {
+          const real = await (await r.fetch()).json();
+          await r.fulfill({ json: { ...real, job: j } });
+        });
+        await p.reload();
+        await p.waitForSelector('.gb-status p', { timeout: 10000 });
+        await shot(p, `getbooks-${name}-${lang}`);
+        await p.unroute('**/api/books/status');
+      }
+      await p.context().close();
+    }
+  }
+  // Import the demo PDFs as a user would (file picker), then wait for the background indexer.
+  const p = await page('desktop', 'en');
+  await p.goto(fresh + '/books/');
+  await p.waitForSelector('.gb [data-import]');
+  const files = readdirSync(demoPdf).filter(f => f.startsWith('demo1')).map(f => `${demoPdf}/${f}`);
+  await p.setInputFiles('.gb [data-import]', files);
+  await shot(p, 'getbooks-importing-en');
+  try {
+    await p.waitForSelector('.bk-spine', { timeout: 300000 });
+    await shot(p, 'getbooks-indexed-en');
+    await p.fill('#bk-q', 'what is a map');
+    await p.click('#bk-go');
+    await p.waitForSelector('.bk-hit, .bk-empty', { timeout: 120000 });
+    await shot(p, 'getbooks-search-en');
+    if (!(await p.$('.bk-hit'))) problems.push('[fresh] search over the books indexed on the device found nothing');
+  } catch (e) {
+    await shot(p, 'getbooks-failed-en');
+    problems.push(`[fresh] indexing in the browser did not finish: ${e.message.split('\n')[0]}`);
+  }
+  await p.context().close();
 }
 await browser.close();
 writeFileSync(`${out}/problems.txt`, problems.join('\n') + '\n');

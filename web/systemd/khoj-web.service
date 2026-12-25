@@ -6,7 +6,7 @@ Wants=dbus.service
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/khoj-web -addr 127.0.0.1:8730 -www /usr/share/khoj-os/www -books /usr/share/khoj-os/books -policyd http://127.0.0.1:8731
+ExecStart=/usr/bin/khoj-web -addr 127.0.0.1:8730 -www /usr/share/khoj-os/www -books /usr/share/khoj-os/books -books-state /var/lib/khoj-web/books -policyd http://127.0.0.1:8731
 Restart=on-failure
 RestartSec=1
 
@@ -15,6 +15,9 @@ RestartSec=1
 DynamicUser=yes
 User=khoj-web
 SupplementaryGroups=audio
+# Books the device downloads or imports, and the search index it builds (/var/lib/khoj-web, kept across updates).
+StateDirectory=khoj-web
+StateDirectoryMode=0700
 
 NoNewPrivileges=yes
 CapabilityBoundingSet=
@@ -33,8 +36,8 @@ ProtectClock=yes
 ProtectHostname=yes
 ProtectProc=invisible
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
-IPAddressDeny=any
-IPAddressAllow=localhost
+# Outbound network is needed to download books from ncert.nic.in (or a school hub) on the device's own connection.
+# The server itself listens on 127.0.0.1 only.
 RestrictNamespaces=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=yes

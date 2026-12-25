@@ -23,15 +23,19 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/roshanasingh4/khoj-os/web/internal/books"
 )
 
 // Config says where things are.
 type Config struct {
-	WWW     string   // static UI, e.g. /usr/share/khoj-os/www
-	Books   string   // book data, e.g. /usr/share/khoj-os/books (may be missing)
-	Policyd *url.URL // e.g. http://127.0.0.1:8731
-	System  System   // system state and actions; nil answers 503 on /api/system/*
-	Logger  *log.Logger
+	WWW        string       // static UI, e.g. /usr/share/khoj-os/www
+	Books      string       // shipped book runtime (models, vendor; test images also an index), e.g. /usr/share/khoj-os/books
+	BooksState string       // books got on the device (pdf/, index/), e.g. /var/lib/khoj-web/books; served first
+	BookStore  *books.Store // /api/books/*; nil answers 503
+	Policyd    *url.URL     // e.g. http://127.0.0.1:8731
+	System     System       // system state and actions; nil answers 503 on /api/system/*
+	Logger     *log.Logger
 }
 
 // Server is an http.Handler.
@@ -39,6 +43,7 @@ type Server struct {
 	cfg    Config
 	www    *os.Root
 	books  *os.Root // nil when the books folder is missing
+	state  *os.Root // nil when there is no books state folder
 	proxy  *httputil.ReverseProxy
 	client *http.Client
 	etags  sync.Map // etagKey -> string
@@ -74,6 +79,13 @@ func New(cfg Config) (*Server, error) {
 			s.books = b
 		} else {
 			cfg.Logger.Printf("books folder not available: %v", err)
+		}
+	}
+	if cfg.BooksState != "" {
+		if b, err := os.OpenRoot(cfg.BooksState); err == nil {
+			s.state = b
+		} else {
+			cfg.Logger.Printf("books state folder not available: %v", err)
 		}
 	}
 	target := cfg.Policyd
@@ -112,6 +124,9 @@ func singleJoin(a, b string) string {
 func (s *Server) Close() error {
 	if s.books != nil {
 		s.books.Close()
+	}
+	if s.state != nil {
+		s.state.Close()
 	}
 	return s.www.Close()
 }
@@ -170,6 +185,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case strings.HasPrefix(p, "/api/policyd/"):
 		s.proxy.ServeHTTP(w, r)
+	case strings.HasPrefix(p, "/api/books/"):
+		s.serveBooks(w, r)
 	case strings.HasPrefix(p, "/api/system/"):
 		s.serveSystem(w, r)
 	case strings.HasPrefix(p, "/api/"):
@@ -187,11 +204,20 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case ShellRoutes[p]:
 		s.serveFile(w, r, s.www, "/index.html", "/index.html")
 	case strings.HasPrefix(p, "/books/data/"):
+		rel := strings.TrimPrefix(p, "/books/data")
+		// Books got on the device win over anything shipped (test images ship an index).
+		if s.state != nil && (strings.HasPrefix(rel, "/index/") || strings.HasPrefix(rel, "/pdf/")) {
+			clean := strings.TrimPrefix(path.Clean(rel), "/")
+			if fi, err := s.state.Stat(clean); err == nil && !fi.IsDir() && !strings.HasSuffix(clean, ".part") && !strings.HasSuffix(clean, "verified.json") {
+				s.serveFile(w, r, s.state, rel, p)
+				return
+			}
+		}
 		if s.books == nil {
 			http.NotFound(w, r)
 			return
 		}
-		s.serveFile(w, r, s.books, strings.TrimPrefix(p, "/books/data"), p)
+		s.serveFile(w, r, s.books, rel, p)
 	default:
 		s.serveFile(w, r, s.www, p, p)
 	}

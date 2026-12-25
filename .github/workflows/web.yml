@@ -20,15 +20,6 @@ on:
       - '!web/tests-setup/**'
       - '.github/workflows/web.yml'
   workflow_dispatch:
-    inputs:
-      ncert:
-        description: 'Try the real NCERT download (ncert.nic.in refuses GitHub runners today) instead of the demo book'
-        type: boolean
-        default: false
-      full:
-        description: 'With ncert: all of Classes 3-12'
-        type: boolean
-        default: false
 concurrency:
   # Keyed on the commit, so pushes to main never cancel each other's runs.
   group: web-${{ github.sha }}
@@ -53,7 +44,10 @@ jobs:
         working-directory: web
         run: go test -count=1 ./...
       - name: shell scripts
-        run: bash -n web/ci-prebuild.sh web/install-into-rootfs.sh web/books-pipeline/fetch_books.sh
+        run: |
+          bash -n web/ci-prebuild.sh
+          sh -n web/install-into-rootfs.sh   # the image build may run it with sh
+          python3 -I -c 'import json,sys; m=json.load(open(sys.argv[1])); print(len(m["books"]), "books in the NCERT manifest")' web/books-pipeline/ncert-manifest.json
 
   books:
     runs-on: ubuntu-24.04
@@ -68,25 +62,29 @@ jobs:
             web/.work/models
             web/.work/*.tgz
           key: web-models-${{ hashFiles('web/ci-prebuild.sh') }}
-      - name: Probe ncert.nic.in
-        continue-on-error: true
+      - name: ci-prebuild.sh, as for a release image (no books)
         run: |
-          curl -sv -o /dev/null --max-time 30 -A "Mozilla/5.0 (X11; Linux x86_64) KhojOS-build" \
-            https://ncert.nic.in/textbook/pdf/fecu101.pdf 2>&1 | grep -vE '^\* (TLS|ALPN|SSL|  )' | head -40
-          curl -s4 --max-time 10 https://ifconfig.co/country || true
-      - name: ci-prebuild.sh
-        env:
-          KHOJ_BOOKS_DEMO: ${{ inputs.ncert && '0' || '1' }}
-          KHOJ_BOOKS_FULL: ${{ inputs.full && '1' || '0' }}
-        run: ./web/ci-prebuild.sh
-      - name: install-into-rootfs.sh (dry run into a scratch root)
+          ./web/ci-prebuild.sh
+          test ! -e web/dist/books/pdf || [ -z "$(ls -A web/dist/books/pdf)" ]
+          test "$(cat web/dist/books/index/manifest.json)" = "[]"
+          test -s web/dist/books/ncert-manifest.json
+      - name: install-into-rootfs.sh (dry run with sh into a scratch root)
         run: |
           root=$RUNNER_TEMP/root
-          ROOTDIR=$root ./web/install-into-rootfs.sh
+          ROOTDIR=$root sh ./web/install-into-rootfs.sh
+          if find "$root" -name '*.pdf' | grep -q .; then echo "the image would contain PDFs"; exit 1; fi
           find "$root" -maxdepth 4 | sort | head -50
           outside=$(find "$root" -path "$root/etc*" -o -path "$root/var*")
           if [ -n "$outside" ]; then echo "wrote outside /usr: $outside"; exit 1; fi
           systemd-analyze verify "$root/usr/lib/systemd/system/khoj-web.service" || true
+          cp -R web/dist/books "$RUNNER_TEMP/release-books"
+      - name: ci-prebuild.sh with the demo book (our own text, for the screenshots only)
+        env:
+          KHOJ_BOOKS_DEMO: '1'
+          KHOJ_WEB_REBUILD: '1'
+        run: |
+          ./web/ci-prebuild.sh
+          mv "$RUNNER_TEMP/release-books" web/dist/release-books
       - uses: actions/upload-artifact@v4
         with:
           name: web-build
@@ -130,12 +128,27 @@ jobs:
            "next_change":null,"time_left_minutes":45}
           JSON
           python3 -I web/tests/fake_policyd.py 8731 "$RUNNER_TEMP/state.json" &
-          web/bin/khoj-web -www web/www -books web/dist/books -policyd http://127.0.0.1:8731 -no-system &
-          for _ in $(seq 30); do curl -fsS -o /dev/null http://127.0.0.1:8730/ && break; sleep 0.5; done
+          web/bin/khoj-web -www web/www -books web/dist/books -books-state "$RUNNER_TEMP/state1" -policyd http://127.0.0.1:8731 -no-system &
+          # A second khoj-web as on a fresh release image: no books, so the Books screen offers to get them. Its
+          # manifest is the NCERT one plus the demo book, so the demo PDFs can be imported and indexed in the browser.
+          python3 -I - web/books-pipeline/ncert-manifest.json web/dist/books/pdf "$RUNNER_TEMP/manifest2.json" <<'PY'
+          import hashlib, json, os, sys
+          m = json.load(open(sys.argv[1])); d = sys.argv[2]
+          files = [{"name": f, "size": os.path.getsize(os.path.join(d, f)),
+                    "sha256": hashlib.sha256(open(os.path.join(d, f), "rb").read()).hexdigest()}
+                   for f in sorted(os.listdir(d)) if f.startswith("demo1")]
+          m["books"].insert(0, {"key": "demo1", "cls": 6, "subject": "Science", "title": "Demo Book (not NCERT)", "files": files})
+          json.dump(m, open(sys.argv[3], "w"))
+          print(len(files), "demo files")
+          PY
+          web/bin/khoj-web -addr 127.0.0.1:8740 -www web/www -books web/dist/release-books -books-state "$RUNNER_TEMP/state2" \
+            -books-manifest "$RUNNER_TEMP/manifest2.json" -policyd http://127.0.0.1:8731 -no-system &
+          for _ in $(seq 30); do curl -fsS -o /dev/null http://127.0.0.1:8730/ && curl -fsS -o /dev/null http://127.0.0.1:8740/ && break; sleep 0.5; done
+          curl -fsS http://127.0.0.1:8740/api/books/status | head -c 300; echo
           curl -fsSI http://127.0.0.1:8730/ | grep -iE 'cross-origin|content-security'
       - name: Screenshots
         working-directory: web/tests
-        run: node screens.mjs http://127.0.0.1:8730 out
+        run: node screens.mjs http://127.0.0.1:8730 out http://127.0.0.1:8740 ../dist/books/pdf
       - name: Redirect to setup while not onboarded
         run: |
           sed -i 's/"onboarded":true/"onboarded":false/' "$RUNNER_TEMP/state.json"
