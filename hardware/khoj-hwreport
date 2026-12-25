@@ -6,6 +6,8 @@
 #   sudo bash khoj-hwreport --out F    writes the report to F (a file, or a folder such as a USB stick)
 #   bash khoj-hwreport --stdout        prints the report instead (without sudo the kernel log may be missing)
 #   bash khoj-hwreport --scrub         reads text on stdin and prints it anonymised (used by the tests)
+#   khoj-hwreport summary --json       a short JSON summary in general terms, without root (for khoj-beta; see
+#                                      docs/contracts.md, "Beta programme" and "Hardware support")
 #   --remove WORD                      also removes WORD everywhere, e.g. your school's name (repeatable;
 #                                      KHOJ_HWREPORT_REMOVE="word1 word2" does the same)
 #
@@ -19,7 +21,7 @@ set -u
 VERSION=1
 export LC_ALL=C
 
-usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; }
 
 # ------------------------------------------------------------------------------------------------- anonymiser
 # Hostname and user names to remove, besides the patterns below. Generic names are kept, because they say nothing.
@@ -67,12 +69,15 @@ command -v perl >/dev/null 2>&1 || { echo "khoj-hwreport: perl is needed (Debian
 OUTPUT=""
 TO_STDOUT=0
 SCRUB_ONLY=0
+SUMMARY=0
 while [ $# -gt 0 ]; do
   case $1 in
     --scrub) SCRUB_ONLY=1; shift ;;
     --remove) add_word "${2:?--remove needs a word}"; shift 2 ;;
     --out) OUTPUT=${2:?--out needs a file or folder}; shift 2 ;;
     --stdout) TO_STDOUT=1; shift ;;
+    summary) SUMMARY=1; shift ;;
+    --json) shift ;;   # the only summary format
     -h|--help) usage; exit 0 ;;
     *) echo "khoj-hwreport: unknown option $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -86,6 +91,79 @@ section() { printf '\n## %s\n\n' "$1"; }
 code() { printf '```\n'; cat; printf '```\n'; }
 WARN=()
 warn() { WARN+=("$1"); }
+
+# ------------------------------------------------------------------------------------------------- summary --json
+# General terms only, no root needed: never serial numbers, UUIDs, MAC or IP addresses. Every string is scrubbed too.
+jstr() { # a JSON string, scrubbed
+  printf '%s' "$1" | tr -d '\000-\037' | scrub | perl -0777 -pe 's/\\/\\\\/g; s/"/\\"/g; $_ = "\"$_\""'
+}
+summary_json() {
+  local cpu cores flags class=x86-64 memkb ram disk_gb=0 disk_type=unknown b best=0 size rot fw sb product
+  local wifi=false sound=null graphics=null gvendor=null battery=false avx2=false n d drv v
+  cpu=$(sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo | head -1 | tr -s ' ')
+  cores=$(grep -c '^processor' /proc/cpuinfo)
+  flags=" $(sed -n 's/^flags[[:space:]]*: //p' /proc/cpuinfo | head -1) "
+  case $flags in *" sse4_2 "*) case $flags in *" popcnt "*) class=x86-64-v2 ;; esac ;; esac
+  case $flags in *" avx2 "*) avx2=true; case $flags in *" fma "*) [ $class = x86-64-v2 ] && class=x86-64-v3 ;; esac ;; esac
+  case $flags in *" avx512f "*) [ $class = x86-64-v3 ] && class=x86-64-v4 ;; esac
+  memkb=$(sed -n 's/^MemTotal: *\([0-9]*\) kB/\1/p' /proc/meminfo)
+  ram=$(awk -v k="${memkb:-0}" 'BEGIN { printf "%.1f", k/1048576 }')
+  # The largest internal disk (not removable, not loop/zram/optical): its size and type.
+  for b in /sys/block/*; do
+    n=${b##*/}
+    case $n in loop*|ram*|zram*|sr*|fd*|dm-*|md*) continue ;; esac
+    [ "$(cat "$b/removable" 2>/dev/null)" = 1 ] && continue
+    case $(readlink -f "$b/device" 2>/dev/null) in */usb*) continue ;; esac   # USB sticks and the live USB
+    size=$(( $(cat "$b/size" 2>/dev/null || echo 0) / 2097152 ))
+    [ "$size" -gt "$best" ] || continue
+    best=$size; rot=$(cat "$b/queue/rotational" 2>/dev/null)
+    case $n in nvme*) disk_type=nvme ;; mmcblk*) disk_type=emmc ;; *) if [ "$rot" = 1 ]; then disk_type=hdd; else disk_type=ssd; fi ;; esac
+  done
+  disk_gb=$best
+  if [ -d /sys/firmware/efi ]; then
+    fw=uefi; sb=unknown
+    d=/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c
+    if [ -r "$d" ]; then case $(od -An -t u1 -j4 -N1 "$d" 2>/dev/null | tr -d ' ') in 1) sb=on ;; 0) sb=off ;; esac; fi
+  else
+    fw=bios; sb=off
+  fi
+  product="$(rd /sys/class/dmi/id/sys_vendor) $(rd /sys/class/dmi/id/product_name)"
+  if [ -n "$(rd /sys/class/dmi/id/product_version)" ] && [ "$(rd /sys/class/dmi/id/sys_vendor)" = LENOVO ]; then
+    product="LENOVO $(rd /sys/class/dmi/id/product_version)"   # Lenovo keeps the friendly model name here
+  fi
+  # Wi-Fi: the chip's name (from lspci or lsusb) and driver, never its address.
+  for n in /sys/class/net/*; do
+    [ -e "$n/wireless" ] || [ -e "$n/phy80211" ] || continue
+    drv=$(basename "$(readlink "$n/device/driver" 2>/dev/null)" 2>/dev/null)
+    v=""
+    if have lspci && [ -e "$n/device/vendor" ]; then
+      v=$(lspci -mm -s "$(basename "$(readlink -f "$n/device")")" 2>/dev/null | awk -F'"' '{ print $4 " " $6 }')
+    fi
+    wifi=$(jstr "${v:-wifi} (${drv:-no driver})")
+    break
+  done
+  if [ -r /proc/asound/cards ]; then
+    v=$(sed -n 's/^ *[0-9]* \[[^]]*\]: \(.*\)$/\1/p' /proc/asound/cards | paste -sd ',' - | sed 's/,/, /g')
+    [ -n "$v" ] && sound=$(jstr "$v")
+  fi
+  for d in /sys/class/drm/card[0-9]; do
+    [ -e "$d/device/vendor" ] || continue
+    case $(cat "$d/device/vendor") in 0x8086) v=intel ;; 0x1002) v=amd ;; 0x10de) v=nvidia ;; 0x1af4|0x1234|0x1b36|0x15ad|0x80ee) v=virtual ;; *) v=other ;; esac
+    drv=$(basename "$(readlink "$d/device/driver" 2>/dev/null)" 2>/dev/null)
+    n=""
+    if have lspci; then n=$(lspci -mm -s "$(basename "$(readlink -f "$d/device")")" 2>/dev/null | awk -F'"' '{ print $4 " " $6 }'); fi
+    gvendor="\"$v\""; graphics=$(jstr "${n:-$v} (${drv:-no driver})")
+    break
+  done
+  for b in /sys/class/power_supply/*; do [ "$(cat "$b/type" 2>/dev/null)" = Battery ] && battery=true; done
+  printf '{"schema":1,"source":"khoj-hwreport","cpu":%s,"cpu_class":"%s","cores":%s,"avx2":%s,"ram_gb":%s,' \
+    "$(jstr "$cpu")" "$class" "${cores:-0}" "$avx2" "$ram"
+  printf '"disk_gb":%s,"disk_type":"%s","firmware":"%s","secure_boot":"%s","product":%s,' \
+    "$disk_gb" "$disk_type" "$fw" "$sb" "$(jstr "$product")"
+  printf '"wifi":%s,"sound":%s,"graphics":%s,"graphics_vendor":%s,"battery":%s}\n' \
+    "$wifi" "$sound" "$graphics" "$gvendor" "$battery"
+}
+if [ $SUMMARY = 1 ]; then summary_json; exit 0; fi
 
 # Kernel log: dmesg needs root on Debian (kernel.dmesg_restrict). journalctl -k is the fallback.
 KLOG=$(dmesg 2>/dev/null || true)

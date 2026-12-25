@@ -2290,7 +2290,15 @@ prebuild output the hook skips the packages with a warning; `KHOJ_STRICT=1` (in 
 
 Khoj's own files, all under `/usr`:
 
-- `/usr/bin/khoj-hwreport`, the anonymised hardware report (see `hardware/REPORTING.md`)
+- `/usr/bin/khoj-hwreport`, the anonymised hardware report (see `hardware/REPORTING.md`).
+  `khoj-hwreport summary --json` (for `beta/`) runs without root, reads only `/proc`, `/sys` and `lspci`, and prints
+  one JSON object in general terms: `schema` (1), `source`, `cpu` (model name), `cpu_class` (`x86-64`,
+  `x86-64-v2`/`v3`/`v4`), `cores`, `avx2`, `ram_gb` (one decimal), `disk_gb` and `disk_type`
+  (`ssd`|`hdd`|`nvme`|`emmc`|`unknown`, the largest internal disk), `firmware` (`uefi`|`bios`), `secure_boot`
+  (`on`|`off`|`unknown`), `product` (vendor and model), `wifi` (chip and driver, or `false`), `sound` (card names or
+  `null`), `graphics` (chip and driver), `graphics_vendor` (`intel`|`amd`|`nvidia`|`virtual`|`other`) and `battery`.
+  No serial numbers, UUIDs, MAC or IP addresses; every string also goes through the report's scrubber.
+  `khoj-hwreport-summary.service` (multi-user) writes it to `/run/khoj/hwreport-summary.json` (0644) at boot.
 - `khoj-hwcheck.service`, wanted by `graphical.target`. It runs `/usr/lib/khoj-os/hardware/khoj-hwcheck`, which prints
   `khoj-hw: ...` lines to `ttyS0`. It does nothing unless the machine is a VM and QEMU passed
   `-fw_cfg name=opt/khoj/hwcheck,string=1`, so it never runs on a real PC.
@@ -2729,7 +2737,8 @@ with fewer than 5 reports. `beta/release-gate.py` turns them into a promote / do
   Settings; make **Print Screen** save a PNG to `~/Pictures/Screenshots/` (Send feedback tells people to do that).
 - `hardware/`: `khoj-hwreport summary --json` that runs without root and prints only `cpu`, `cores`, `ram_gb`,
   `disk_gb`, `firmware`, `secure_boot`, `product` (vendor and model), `wifi`, `sound`, `graphics`, `battery`; no
-  serials, MAC addresses or UUIDs. Until then khoj-beta reads `/proc` and `/sys` itself (much the same fields, without root).
+  serials, MAC addresses or UUIDs. **Done** (it adds `cpu_class`, `avx2`, `disk_type` and `graphics_vendor`; see
+  "Hardware support"), with `/run/khoj/hwreport-summary.json` written at boot.
 - `release/` (with `updates/`): before `promote` to `stable` (and, if wanted, `beta`), run
   `beta/release-gate.py --channel <from> --version <V>` when the repository variable `KHOJ_HEALTH_URL` is set; stop on
   exit 1, and on exit 2 unless the run has `force`.

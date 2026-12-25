@@ -3,7 +3,8 @@
 #   packages   the Debian packages in packages.txt (firmware, microcode, Wi-Fi supplicant, audio UCM, VA-API
 #              drivers, CUPS and scanning) with apt, from the local repository in out/debs (offline). Their own
 #              files land where Debian puts them, as for rootfs.yaml.
-#   tools      /usr/bin/khoj-hwreport, the anonymised hardware report testers run on real PCs
+#   tools      /usr/bin/khoj-hwreport, the anonymised hardware report testers run on real PCs, and
+#              khoj-hwreport-summary.service (/run/khoj/hwreport-summary.json at boot, for khoj-beta)
 #   CI check   /usr/lib/khoj-os/hardware/khoj-hwcheck and khoj-hwcheck.service: prints device checks to the serial
 #              console, only in a VM whose QEMU passes -fw_cfg name=opt/khoj/hwcheck (never on a real PC)
 #   initramfs  /usr/lib/dracut/dracut.conf.d/90-khoj-hardware.conf (keeps the large GPU firmware out of it)
@@ -108,6 +109,9 @@ install -d -m 0755 "$R/usr/bin" "$LIB" "$UNITS/graphical.target.wants" "$R/usr/l
 install -m 0755 "$HERE/khoj-hwreport" "$R/usr/bin/khoj-hwreport"
 install -m 0755 "$HERE/ci/khoj-hwcheck" "$LIB/khoj-hwcheck"
 install -m 0644 "$HERE/systemd/khoj-hwcheck.service" "$UNITS/khoj-hwcheck.service"
+install -m 0644 "$HERE/systemd/khoj-hwreport-summary.service" "$UNITS/khoj-hwreport-summary.service"
+install -d -m 0755 "$UNITS/multi-user.target.wants"
+ln -sf ../khoj-hwreport-summary.service "$UNITS/multi-user.target.wants/khoj-hwreport-summary.service"
 ln -sf ../khoj-hwcheck.service "$UNITS/graphical.target.wants/khoj-hwcheck.service"
 install -m 0644 "$HERE/dracut/90-khoj-hardware.conf" "$R/usr/lib/dracut/dracut.conf.d/90-khoj-hardware.conf"
 install -m 0644 "$HERE/tmpfiles/khoj-hardware.conf" "$R/usr/lib/tmpfiles.d/khoj-hardware.conf"

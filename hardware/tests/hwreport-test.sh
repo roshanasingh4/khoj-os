@@ -68,6 +68,25 @@ if [ "$kept" != "$keep" ]; then
   bad "the anonymiser changed lines it must keep:"; diff <(echo "$keep") <(echo "$kept") || true
 fi
 
+echo "== summary --json (as $(id -un), no root)"
+sum=$(bash "$TOOL" summary --json)
+echo "$sum"
+printf '%s' "$sum" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+need = ["schema", "cpu", "cpu_class", "cores", "ram_gb", "disk_gb", "disk_type", "firmware", "secure_boot",
+        "product", "wifi", "sound", "graphics", "graphics_vendor", "battery"]
+miss = [k for k in need if k not in d]
+assert not miss, miss
+extra = set(d) - set(need) - {"source", "avx2"}
+assert not extra, extra
+assert d["firmware"] in ("uefi", "bios") and d["disk_type"] in ("ssd", "hdd", "nvme", "emmc", "unknown")
+' || bad "summary --json is not the agreed JSON"
+for a in /sys/class/net/*/address; do
+  a=$(cat "$a"); case $a in 00:00:00:00:00:00|'') continue ;; esac
+  grep -qi -- "$a" <<< "$sum" && bad "summary --json contains a MAC address"
+done
+
 echo "== a full report on this machine (as $(id -un))"
 tmp=$(mktemp -d)
 bash "$TOOL" --stdout > "$tmp/user.md"

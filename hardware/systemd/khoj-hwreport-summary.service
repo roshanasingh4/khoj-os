@@ -1,0 +1,17 @@
+# Writes khoj-hwreport's general hardware summary to /run/khoj/hwreport-summary.json at boot, for khoj-beta
+# (docs/contracts.md, "Beta programme"). No serial numbers, UUIDs, MAC or IP addresses. Nothing leaves the computer.
+[Unit]
+Description=Khoj OS hardware summary for feedback reports
+After=local-fs.target systemd-udev-settle.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'mkdir -p /run/khoj && /usr/bin/khoj-hwreport summary --json > /run/khoj/hwreport-summary.json.tmp && chmod 0644 /run/khoj/hwreport-summary.json.tmp && mv /run/khoj/hwreport-summary.json.tmp /run/khoj/hwreport-summary.json'
+# The summary needs no privileges beyond reading /proc and /sys.
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateNetwork=yes
+
+[Install]
+WantedBy=multi-user.target

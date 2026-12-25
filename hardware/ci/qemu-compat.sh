@@ -121,6 +121,11 @@ lines=$(wc -l < "$OUT/report.md")
 check "report written" 1 "$(yes_if grep -q 'CompatPC' "$OUT/report.md")" "$lines lines"
 clean=0; if [ -z "$leaks" ] && [ "$lines" -gt 20 ]; then clean=1; fi
 check "report is anonymised" 1 "$clean" "${leaks:-no serials, UUIDs or MAC address}"
+sumj=$(log | sed -n 's/.*khoj-hw: summary \({.*}\)$/\1/p' | head -1)
+sumok=0
+if [ -n "$sumj" ] && jq -e '.ram_gb > 0 and .cores > 0 and (.cpu_class | startswith("x86-64")) and .graphics_vendor != null' \
+     <<< "$sumj" >/dev/null 2>&1 && ! grep -qiE 'KHOJSERIAL|KHOJASSET|4b484f4a-0000|52:54:00:4b:48:4a' <<< "$sumj"; then sumok=1; fi
+check "summary --json without root" 1 "$sumok" "${sumj:0:150}"
 check "missing firmware (info)" 0 "$(yes_if grep -q '^## Missing firmware' "$OUT/report.md")" \
   "$(sed -n '/^## Missing firmware/,/^## /p' "$OUT/report.md" | sed -n '3p')"
 check "image facts (info)" 0 1 "$(line 'khoj-hw: firmware ')"

@@ -92,6 +92,10 @@ initrd=$(find /boot/ostree -name 'initramfs-*.img' 2>/dev/null | head -1)
 say "firmware files=$fw initramfs=$( [ -n "$initrd" ] && du -m "$initrd" | cut -f1)MB"
 if grep -q microcode /proc/cpuinfo; then say "microcode $(sed -n 's/^microcode[[:space:]]*: //p' /proc/cpuinfo | head -1)"; fi
 
+# ---------------------------------------------------------------- summary --json (as an unprivileged user)
+say "summary $(setpriv --reuid=nobody --regid=nogroup --clear-groups /usr/bin/khoj-hwreport summary --json 2>&1 | tr -d '\n')"
+[ -s /run/khoj/hwreport-summary.json ] && say "summary-file $(tr -d '\n' < /run/khoj/hwreport-summary.json)"
+
 # ---------------------------------------------------------------- the anonymised report
 say "report begin"
 /usr/bin/khoj-hwreport --stdout 2>&1 | sed 's/^/khoj-hwr| /'
