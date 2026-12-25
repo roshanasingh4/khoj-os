@@ -213,7 +213,7 @@ run.
    - "Keep 9:00 pm" became "Install tonight at 9 pm".
    - "Run hours" became "When Meera can use the computer".
    - "Install lock" became "Ask for my PIN before adding apps".
-   - "खोज OS" became "खोज ओएस".
+   - "खोज ओएस" reverted to "Khoj OS": the product name stays in Latin script in every language.
 
 ## desktop shell (`desktop/`)
 
@@ -250,7 +250,7 @@ run.
 
 10. **[S3] Copy fixes.**
     - "त्वरित सेटिंग" becomes "झटपट सेटिंग".
-    - "खोज OS" becomes "खोज ओएस" in `i18n.c`.
+    - The shell's `khoj_os` should read "Khoj OS" in Hindi too: the product name stays in Latin script.
     - The power dialog title should be "Turn off or lock the computer?".
 
 ## web: home, books, reader (`web/www`)
@@ -461,3 +461,29 @@ Taps for a teacher with 40 students, with the phone remote already paired:
     - "No one signed in" became "Empty" / "खाली".
     - The leave-class dialog says who types the PIN.
     - "Done" became "Done, that is me".
+
+## Fixed in round 2
+
+- **coding:** the lesson check passes only when the task is done, and the test now proves it. Labelled Home and
+  "← Coding" buttons at 44 px. Python errors open with one plain sentence. "Start this lesson again". Block text at
+  16 px, with no category stripes. Plainer Hindi.
+- **life skills:** date of birth uses Day, Month and Year lists. Delete goes to a trash, with Undo. The trap copy no
+  longer blames the child. Zoom works. No side stripes. 44 px text buttons. "Start again" asks first.
+- **safety:** calm copy that says exactly what to do. "Go back" is the only primary button. The "uncomfortable"
+  control is a 48 px button. No side stripes. The help page lists 1098 first and tells the child they can call
+  themselves.
+- **classroom:** "Mark everyone else present", with Undo. Students keep their IDs when renamed, and removals are
+  confirmed. Roll numbers on the chips. Desk selection clears on a tab change. A sticky "End quiz". The QR code comes
+  first. The answer key prints only when asked. "Parent or teacher PIN".
+- **typing:** a Backspace hint, ★ stars, a plain office intro, and a learner list with search and "Remove learner".
+- **hub:** tries left on a wrong PIN, with the dialog kept open. A numeric pad and "Show PIN". "Phones in class"
+  instead of "Hub". The join card dims while it is off. The exam state is clear on the phone. A full-screen join
+  code. "Open page" buttons under each source.
+
+Still open, needing a design decision:
+
+- **typing:** "Open in LibreOffice". The server is a sandboxed system service, so it cannot start LibreOffice in the
+  student's session. This needs a per-user helper or a browser setting.
+- **coding:** the shared OS bar. Coding is served on its own port, so it uses its own Home button for now.
+- **Other languages:** mr, gu, bn, kn, ta and te need retranslation wherever the en and hi meaning changed. That
+  covers the safety, hub, classroom and typing office intros, and the life-skills trap copy.
