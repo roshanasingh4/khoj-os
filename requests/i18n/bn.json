@@ -207,5 +207,18 @@
   "audit.apply_failed": "কম্পিউটারে করা যায়নি",
   "audit.decided_on_computer": "কম্পিউটারে উত্তর দেওয়া",
   "audit.refused": "পাঠানো হয়নি (অনেকবার, বা পরীক্ষা)",
-  "audit.rules_changed": "নিজে থেকে উত্তর বদলানো হয়েছে"
+  "audit.rules_changed": "নিজে থেকে উত্তর বদলানো হয়েছে",
+  "inbox.date": "{day} {month}",
+  "month.1": "জানু",
+  "month.2": "ফেব্রু",
+  "month.3": "মার্চ",
+  "month.4": "এপ্রিল",
+  "month.5": "মে",
+  "month.6": "জুন",
+  "month.7": "জুলাই",
+  "month.8": "আগস্ট",
+  "month.9": "সেপ্টে",
+  "month.10": "অক্টো",
+  "month.11": "নভে",
+  "month.12": "ডিসে"
 }
