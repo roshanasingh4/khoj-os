@@ -30,12 +30,12 @@ PIPER_SDIST=piper_tts-1.9.2.tar.gz
 PIPER_SDIST_SHA256=cc3504e9e0d2e38e24526830a665a62b50e9e428787f0bf8aecde59f3243593e
 VOICES_REV=$(sed -n 's/^# revision[[:space:]]*//p' voices.tsv)
 # The Dakshina dataset (Google Research, CC BY-SA 4.0), for the GoVarnam word lists. Size and md5 as published by
-# Google Cloud Storage; sha256 pinned from the first CI download.
+# Google Cloud Storage; sha256 from the first CI download (which matched the md5).
 DAKSHINA_VERSION=1.0
 DAKSHINA_URL=https://storage.googleapis.com/gresearch/dakshina/dakshina_dataset_v1.0.tar
 DAKSHINA_SIZE=2008340480
 DAKSHINA_MD5=a560868b1d6702602c4ea4e83794fa26
-DAKSHINA_SHA256=
+DAKSHINA_SHA256=83530bec211893d9df429298f42e63c350c25ad56f9f5172f85edb0575ee5b03
 VARNAM_WORDS_LANGS="hi mr gu"
 # Each word must be among the first three suggestions (tests/varnam-top3.py; ime-test.sh checks them again).
 VARNAM_CHECK_HI="namaste=नमस्ते bharat=भारत pani=पानी school=स्कूल kitab=किताब"

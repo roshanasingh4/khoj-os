@@ -125,10 +125,10 @@ if [ "$EXPECT" = ime ]; then
   for spec in mr:namaskar:Devanagari gu:namaste:Gujarati bn:bhalo:Bengali kn:namaskara:Kannada \
               ta:vanakkam:Tamil te:namaskaram:Telugu; do
     IFS=: read -r id word script <<<"$spec"
-    fcitx5-remote -s "$id"; sleep 0.5
+    fcitx5-remote -s "$id" || echo "fcitx5-remote -s $id: exit $?"; sleep 0.5
     if [ "$(im)" != "$id" ]; then echo "FAIL phonetic:$id: input method is $(im)"; fail=1; continue; fi
-    clear_field; type_text "$word "
-    got=$(value)
+    clear_field || echo "clear_field failed"; type_text "$word "
+    got=$(value) || got="<no value: the page did not answer>"
     results+=("$id:$word=$got")
     check "phonetic:$id:$word" "$got" "^[\\p{$script}\\x{200c}\\x{200d}]+\\s?\$"
   done

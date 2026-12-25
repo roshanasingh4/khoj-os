@@ -18,11 +18,6 @@ VARNAM_SUCCESS = 0
 FCITX5_CONFIG = {107: 0, 104: 4, 105: 3, 106: 10}
 
 
-class Varray(ctypes.Structure):
-    _fields_ = [("memory", ctypes.POINTER(ctypes.c_void_p)), ("allocated", ctypes.c_size_t),
-                ("used", ctypes.c_size_t), ("index", ctypes.c_int)]
-
-
 class Suggestion(ctypes.Structure):
     _fields_ = [("Word", ctypes.c_char_p), ("Weight", ctypes.c_int), ("LearnedOn", ctypes.c_int)]
 
@@ -36,8 +31,12 @@ def library():
         name = found[0]
     lib = ctypes.CDLL(name)
     lib.varnam_init.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.POINTER(ctypes.c_int)]
-    lib.varnam_transliterate.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_char_p,
-                                         ctypes.POINTER(ctypes.POINTER(Varray))]
+    # The result is a varray, read with libgovarnam's own varray_length and varray_get (as fcitx5-varnam does).
+    lib.varnam_transliterate.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_char_p, ctypes.POINTER(ctypes.c_void_p)]
+    lib.varray_length.argtypes = [ctypes.c_void_p]
+    lib.varray_length.restype = ctypes.c_int
+    lib.varray_get.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    lib.varray_get.restype = ctypes.c_void_p
     lib.varnam_get_last_error.argtypes = [ctypes.c_int]
     lib.varnam_get_last_error.restype = ctypes.c_char_p
     lib.varnam_close.argtypes = [ctypes.c_int]
@@ -56,14 +55,17 @@ class Varnam:
             self.lib.varnam_config(self.handle.value, key, value)
 
     def suggestions(self, pattern):
-        out = ctypes.POINTER(Varray)()
-        if self.lib.varnam_transliterate(self.handle.value, 1, pattern.encode(), ctypes.byref(out)) != VARNAM_SUCCESS:
+        out = ctypes.c_void_p()
+        rv = self.lib.varnam_transliterate(self.handle.value, 1, pattern.encode(), ctypes.byref(out))
+        if rv != VARNAM_SUCCESS or not out.value:
+            print(f"varnam_transliterate {pattern}: {rv}", file=sys.stderr)
             return []
-        arr = out.contents
         words = []
-        for i in range(arr.used):
-            s = ctypes.cast(arr.memory[i], ctypes.POINTER(Suggestion)).contents
-            words.append(s.Word.decode("utf-8"))
+        for i in range(self.lib.varray_length(out)):
+            ptr = self.lib.varray_get(out, i)
+            if ptr:
+                w = ctypes.cast(ptr, ctypes.POINTER(Suggestion)).contents.Word
+                words.append(w.decode("utf-8") if w else "")
         return words
 
     def close(self):
