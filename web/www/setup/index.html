@@ -73,24 +73,13 @@
       </div>
     </form>
 
-    <!-- 4. Internet -->
-    <form class="step" data-step="wifi" hidden novalidate>
-      <h1 tabindex="-1" data-i18n="wifi.title"></h1>
-      <p class="lead" data-i18n="wifi.body"></p>
-      <p class="muted" data-i18n="wifi.note"></p>
-      <div class="actions">
-        <button type="button" class="btn" data-back data-i18n="common.back"></button>
-        <button type="submit" class="btn btn-primary" data-i18n="common.continue"></button>
-      </div>
-    </form>
-
-    <!-- 5. Name -->
+    <!-- 4. Name -->
     <form class="step" data-step="name" hidden novalidate>
       <h1 tabindex="-1" data-i18n="name.title"></h1>
       <p class="lead" data-i18n="name.body"></p>
       <div class="field">
         <label for="device-name" data-i18n="name.label"></label>
-        <input id="device-name" class="input" type="text" maxlength="80" autocomplete="off" aria-describedby="name-hint name-err" data-testid="device-name">
+        <input id="device-name" class="input" type="text" maxlength="64" autocomplete="off" aria-describedby="name-hint name-err" data-testid="device-name">
         <span class="hint" id="name-hint"></span>
         <span class="field-error" id="name-err" aria-live="polite"></span>
       </div>
@@ -100,7 +89,7 @@
       </div>
     </form>
 
-    <!-- 6. PIN -->
+    <!-- 5. PIN -->
     <form class="step" data-step="pin" hidden novalidate>
       <h1 tabindex="-1" data-i18n="pin.title"></h1>
       <p class="lead" data-i18n="pin.body"></p>
@@ -116,13 +105,14 @@
       </div>
       <p class="field-error" id="pin-err" aria-live="polite"></p>
       <button type="button" class="btn btn-quiet" id="pin-show" aria-pressed="false"></button>
+      <p class="pin-paper" data-i18n="pin.paper"></p>
       <div class="actions">
         <button type="button" class="btn" data-back data-i18n="common.back"></button>
         <button type="submit" class="btn btn-primary" data-i18n="common.continue"></button>
       </div>
     </form>
 
-    <!-- 7. Guardian consent (compliance/CONSENT.md), then POST /v1/onboarding -->
+    <!-- 6. Consent (compliance/CONSENT.md), then POST /v1/onboarding -->
     <form class="step" data-step="privacy" hidden novalidate>
       <h1 tabindex="-1" data-i18n="privacy.title"></h1>
       <p class="lead privacy-lead" data-i18n="privacy.lead"></p>
@@ -147,7 +137,7 @@
           <li data-i18n="privacy.more4"></li><li data-i18n="privacy.more5"></li>
         </ul>
       </details>
-      <label class="check consent-check"><input type="checkbox" id="consent" data-testid="consent" aria-describedby="consent-err"><span data-i18n="privacy.consent"></span></label>
+      <label class="check consent-check"><input type="checkbox" id="consent" data-testid="consent" aria-describedby="consent-err"><span id="consent-text"></span></label>
       <p class="field-error" id="consent-err" aria-live="polite"></p>
       <div class="msg msg-error" role="alert" id="privacy-err"></div>
       <div class="actions">
@@ -156,18 +146,29 @@
       </div>
     </form>
 
-    <!-- 8. Link -->
+    <!-- 7. Link: first ask whether there is a dashboard at all; most families have none -->
     <form class="step" data-step="link" hidden novalidate>
-      <h1 tabindex="-1" id="link-title"></h1>
-      <p class="lead" data-i18n="link.lead"></p>
-      <div id="link-widget" class="link-widget"></div>
-      <div class="actions">
-        <p class="muted small skip-note" data-i18n="link.skipNote"></p>
-        <button type="submit" class="btn" id="link-skip" data-testid="link-skip" data-i18n="link.skip"></button>
+      <div id="link-ask" class="link-ask">
+        <h1 tabindex="-1" data-i18n="link.ask.title"></h1>
+        <p class="lead" data-i18n="link.ask.body"></p>
+        <p class="muted" data-i18n="link.ask.later"></p>
+        <div class="actions">
+          <button type="button" class="btn" id="link-yes" data-testid="link-yes" data-i18n="link.ask.yes"></button>
+          <button type="submit" class="btn btn-primary" id="link-no" data-testid="link-no" data-i18n="link.ask.no"></button>
+        </div>
+      </div>
+      <div id="link-form" class="link-form" hidden>
+        <h1 tabindex="-1" id="link-title"></h1>
+        <p class="lead" data-i18n="link.lead"></p>
+        <div id="link-widget" class="link-widget"></div>
+        <div class="actions">
+          <p class="muted small skip-note" data-i18n="link.skipNote"></p>
+          <button type="submit" class="btn" id="link-skip" data-testid="link-skip" data-i18n="link.skip"></button>
+        </div>
       </div>
     </form>
 
-    <!-- 9. Ready -->
+    <!-- 8. Ready -->
     <form class="step" data-step="ready" hidden novalidate>
       <div class="ready-mark" aria-hidden="true"></div>
       <h1 tabindex="-1" data-i18n="ready.title"></h1>

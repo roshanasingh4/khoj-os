@@ -79,3 +79,11 @@ html[data-dir="back"]::view-transition-new(oobe-step) { animation-name: step-in-
   .lk-steps { gap: 0; }
   .lk-hint { font-size: var(--ks-text-lg); }
 }
+
+/* Link step: the question, then (on "Yes") the link form. Each fills the step so its buttons sit at the bottom. */
+.link-ask, .link-form { display: flex; flex-direction: column; flex: 1; }
+.link-ask[hidden], .link-form[hidden] { display: none; }
+
+/* PIN step: a plain, calm reminder to keep the PIN on paper. */
+.pin-paper { display: flex; gap: 12px; align-items: center; max-width: 640px; margin: var(--ks-gap) 0 0; padding: 12px 16px;
+  border: 1px solid var(--ks-line-strong); border-radius: var(--k-r-m); background: var(--ks-primary-soft); font-weight: 600; }

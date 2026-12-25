@@ -91,3 +91,13 @@ dialog::backdrop { background: var(--k-scrim); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* "Forgot the PIN?" and its panel. The child's part comes first and stands out: it is the answer most people need. */
+.forgot-link { align-self: flex-start; margin-top: 4px; }
+dialog.forgot h2 { margin-bottom: var(--ks-gap); }
+.forgot-who { padding: var(--ks-gap); border: 1px solid var(--k-line); border-radius: var(--k-r-m); margin-bottom: var(--ks-gap); }
+.forgot-who h3 { margin: 0 0 4px; }
+.forgot-who p { margin: 0; }
+.forgot-child { background: var(--ks-primary-soft); border-color: color-mix(in srgb, var(--k-primary) 35%, var(--k-surface)); }
+.forgot-child p { font-size: calc(var(--ks-text) * 1.08); font-weight: 600; }
+.forgot-actions { justify-content: flex-end; }

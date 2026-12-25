@@ -6,7 +6,7 @@ test.beforeEach(async ({ page, request }) => {
   await calm(page);
 });
 
-test("wrong guardian PINs get friendly messages and a short wait", async ({ page }, testInfo) => {
+test("wrong parent or teacher PINs get friendly messages and a short wait", async ({ page }, testInfo) => {
   await page.goto("/guardian/");
   await shot(page, testInfo, "guardian-01-locked");
   const pin = page.getByTestId("guardian-pin");
@@ -33,7 +33,7 @@ test("wrong guardian PINs get friendly messages and a short wait", async ({ page
 test("wrong PIN messages in Hindi", async ({ page, request }) => {
   await reset(request, { onboarded: true, pin: PIN, language: "hi" });
   await page.goto("/guardian/");
-  await expect(page.getByRole("heading", { level: 1, name: "अभिभावक PIN डालें" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "माता-पिता का PIN डालें" })).toBeVisible();
   const pin = page.getByTestId("guardian-pin");
   await pin.fill("1111");
   await pin.press("Enter");

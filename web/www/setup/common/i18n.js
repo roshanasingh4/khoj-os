@@ -1,5 +1,5 @@
 import * as K from "/shared/khoj-os.js";
-import { load, normalize, LANGUAGES } from "/shared/i18n/i18n.js";
+import { load, normalize, LANGUAGES, clockText, durationText, countdownText, dateText } from "/shared/i18n/i18n.js";
 
 // Strings: /setup/i18n/<code>.json (docs/i18n.md), one catalog for setup, guardian and time-over.
 const BASE = "/setup/i18n/";
@@ -28,8 +28,6 @@ export async function setLang(lang) {
 }
 
 export { LANGUAGES };
-/** BCP 47 tag for dates, with Latin digits (as on every screen). */
-export function dateLocale() { return (LANGUAGES.find((l) => l.code === K.getLang()) || LANGUAGES[0]).bcp47 + "-u-nu-latn"; }
 
 /** Open the list of languages under the language switch. */
 export function openLanguagePicker(btn) { K.openLanguagePicker(btn); }
@@ -59,21 +57,14 @@ export function applyI18n(root = document) {
   });
 }
 
-export function mmss(totalSeconds) {
-  const s = Math.max(0, Math.ceil(totalSeconds));
-  const m = Math.floor(s / 60);
-  return t("common.minSec", { m, ss: String(s % 60).padStart(2, "0") });
-}
+// Times and durations come from the shared formatter (/shared/i18n/i18n.js), worded by this catalog's keys.
+export function mmss(totalSeconds) { return countdownText(totalSeconds); }
 
 // "06:00" -> "6:00 AM" / "सुबह 6:00" (time.morning, time.afternoon, time.evening, time.night, time.lateNight)
-export function clock(hhmm) {
-  const [h, m] = hhmm.split(":").map(Number);
-  const h12 = ((h + 11) % 12) + 1;
-  const tt = `${h12}:${String(m).padStart(2, "0")}`;
-  // One key per part of the day, so each language words it its own way ("सुबह 6:00", "6:00 AM").
-  const part = h < 4 ? "lateNight" : h < 12 ? "morning" : h < 16 ? "afternoon" : h < 20 ? "evening" : "night";
-  return t("time." + part, { t: tt });
-}
+export function clock(hhmm) { return clockText(t, hhmm); }
+
+/** "25 December" / "25 दिसंबर" (full month names), with year on request. */
+export function dateLabel(date, opts) { return dateText(K.getLang(), date, opts); }
 
 export const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
@@ -85,10 +76,10 @@ export function daysLabel(days) {
   return DAY_KEYS.filter((d) => set.has(d)).map((d) => t("day." + d)).join(", ");
 }
 
+// "1 hour", "2 hours", "1 hour 20 minutes" / "1 घंटा", "2 घंटे" (rule.h, rule.m, rule.hm; zero minutes dropped).
+export function durationLabel(n) { return durationText(t, n, "rule."); }
+
 export function minutesLabel(n) {
   if (n === null || n === undefined) return t("rule.noLimit");
-  const h = Math.floor(n / 60), m = n % 60;
-  if (h === 0) return t("rule.m", { m });
-  if (m === 0) return t("rule.h", { h });
-  return t("rule.hm", { h, m });
+  return durationLabel(n);
 }

@@ -94,3 +94,53 @@ export function digitsOnly(input, max = 6) {
     if (v !== input.value) input.value = v;
   });
 }
+
+// "Forgot the PIN?" under a PIN field: who can help, in plain words. The child is told to ask a grown-up; a parent
+// is pointed to the dashboard (if linked) or to whoever gave the computer; a school to its admin recovery code.
+// getState returns the last /v1/state (or null). Returns the link button.
+export function mountForgot(field, getState) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "btn btn-quiet forgot-link";
+  btn.dataset.i18n = "forgot.link";
+  btn.dataset.testid = "forgot";
+  btn.textContent = t("forgot.link");
+  field.after(btn);
+  btn.addEventListener("click", () => openForgot(getState && getState(), btn));
+  return btn;
+}
+
+let forgotDialog = null;
+function openForgot(st, opener) {
+  if (!forgotDialog) {
+    forgotDialog = document.createElement("dialog");
+    forgotDialog.className = "forgot";
+    forgotDialog.setAttribute("aria-labelledby", "forgot-title");
+    forgotDialog.dataset.testid = "forgot-dialog";
+    document.body.append(forgotDialog);
+    forgotDialog.addEventListener("close", () => forgotDialog.opener && forgotDialog.opener.focus());
+  }
+  const s = st || {};
+  const school = s.mode === "school";
+  const host = s.linked && s.dashboard_url ? new URL(s.dashboard_url).host : null;
+  const grown = school
+    ? [t("forgot.school.title"), t("forgot.school")]
+    : [t("forgot.home.title"), host ? t("forgot.home.linked", { host }) : t("forgot.home.local")];
+  forgotDialog.opener = opener;
+  forgotDialog.innerHTML = `
+    <form method="dialog">
+      <h2 id="forgot-title"></h2>
+      <section class="forgot-who forgot-child"><h3></h3><p></p></section>
+      <section class="forgot-who"><h3></h3><p></p></section>
+      <div class="row forgot-actions"><button type="submit" class="btn btn-primary" autofocus></button></div>
+    </form>`;
+  const [h2] = forgotDialog.querySelectorAll("h2");
+  h2.textContent = t("forgot.title");
+  const [child, adult] = forgotDialog.querySelectorAll(".forgot-who");
+  child.querySelector("h3").textContent = t("forgot.child.title");
+  child.querySelector("p").textContent = t("forgot.child");
+  adult.querySelector("h3").textContent = grown[0];
+  adult.querySelector("p").textContent = grown[1];
+  forgotDialog.querySelector("button").textContent = t("forgot.close");
+  forgotDialog.showModal();
+}

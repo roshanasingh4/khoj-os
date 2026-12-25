@@ -28,8 +28,9 @@ async function submitStep(page, id) { await step(page, id).locator('button[type=
 // Tick the guardian consent box on the privacy step (compliance/CONSENT.md).
 async function agreeConsent(page) { await page.getByTestId("consent").check(); }
 
-// Walk the setup flow up to the link step. Screenshots when testInfo is given.
-async function walkToLink(page, { lang = "en", mode = "home", name = "Aarav's computer", pin = PIN, testInfo = null } = {}) {
+// Walk the setup flow up to the link step. Screenshots when testInfo is given. The link step first asks whether
+// there is a dashboard; linkNow answers "Yes, link now" (the default), else the question stays on screen.
+async function walkToLink(page, { lang = "en", mode = "home", name = "Aarav's computer", pin = PIN, testInfo = null, linkNow = true } = {}) {
   const s = async (n) => { if (testInfo) await shot(page, testInfo, `setup-${lang}-${n}`); };
   await page.goto("/setup/");
   await expectStep(page, "language");
@@ -43,23 +44,24 @@ async function walkToLink(page, { lang = "en", mode = "home", name = "Aarav's co
   await s("03-place");
   await page.getByTestId("place-" + mode).click();
   await submitStep(page, "place");
-  await expectStep(page, "wifi");
-  await s("04-wifi");
-  await submitStep(page, "wifi");
   await expectStep(page, "name");
   await page.getByTestId("device-name").fill(name);
-  await s("05-name");
+  await s("04-name");
   await submitStep(page, "name");
   await expectStep(page, "pin");
   await page.getByTestId("pin1").fill(pin);
   await page.getByTestId("pin2").fill(pin);
-  await s("06-pin");
+  await s("05-pin");
   await submitStep(page, "pin");
   await expectStep(page, "privacy");
-  await s("07-privacy");
+  await s("06-privacy");
   await agreeConsent(page);
   await submitStep(page, "privacy");
   await expectStep(page, "link");
+  await s("07-link-ask");
+  if (!linkNow) return;
+  await page.getByTestId("link-yes").click();
+  await expect(page.getByTestId("dashboard-url")).toBeVisible();
   await s("08-link");
 }
 

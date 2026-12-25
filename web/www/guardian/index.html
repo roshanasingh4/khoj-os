@@ -48,24 +48,6 @@
       <div class="msg msg-ok" role="status" id="panel-ok"></div>
       <div class="msg msg-error" role="alert" id="panel-err"></div>
 
-      <section class="g-section" aria-labelledby="sec-link">
-        <h2 id="sec-link" data-i18n="g.link.title"></h2>
-        <p id="link-status" data-testid="link-status"></p>
-        <div class="row">
-          <button type="button" class="btn" id="unlink" hidden data-i18n="g.link.unlink"></button>
-          <button type="button" class="btn btn-primary" id="link-open" hidden data-i18n="g.link.start"></button>
-        </div>
-        <div id="link-widget" class="link-widget" hidden></div>
-      </section>
-
-      <section class="g-section" aria-labelledby="sec-exam">
-        <h2 id="sec-exam" data-i18n="g.exam.title"></h2>
-        <p data-i18n="g.exam.body"></p>
-        <p id="exam-status" class="g-strong" data-testid="exam-status"></p>
-        <p id="exam-linked" class="muted" hidden data-i18n="g.exam.linked"></p>
-        <button type="button" class="btn" id="exam-toggle" data-testid="exam-toggle"></button>
-      </section>
-
       <section class="g-section" aria-labelledby="sec-rules">
         <h2 id="sec-rules"></h2>
         <dl class="rules" id="rules-read" hidden></dl>
@@ -94,13 +76,22 @@
               <span class="field-error" id="sites-err" aria-live="polite"></span>
             </div>
           </fieldset>
-          <div class="msg msg-error" role="alert" id="rules-err"></div>
-          <div class="msg msg-ok" role="status" id="rules-ok"></div>
-          <div class="actions">
-            <span></span>
+          <!-- The save bar stays on screen while the rules scroll. -->
+          <div class="g-savebar" id="savebar">
+            <div class="msg msg-error" role="alert" id="rules-err"></div>
+            <div class="msg msg-ok" role="status" id="rules-ok"></div>
+            <p class="g-unsaved" id="unsaved" data-testid="unsaved" hidden data-i18n="g.unsaved"></p>
             <button type="submit" class="btn btn-primary" id="save" data-testid="save" data-i18n="g.save"></button>
           </div>
         </form>
+      </section>
+
+      <section class="g-section" aria-labelledby="sec-exam">
+        <h2 id="sec-exam" data-i18n="g.exam.title"></h2>
+        <p data-i18n="g.exam.body"></p>
+        <p id="exam-status" class="g-strong" data-testid="exam-status"></p>
+        <p id="exam-linked" class="muted" hidden data-i18n="g.exam.linked"></p>
+        <button type="button" class="btn" id="exam-toggle" data-testid="exam-toggle"></button>
       </section>
 
       <section class="g-section" aria-labelledby="sec-data">
@@ -109,9 +100,34 @@
         <p id="consent-status" class="muted" data-testid="consent-status"></p>
         <button type="button" class="btn btn-danger" id="erase" data-testid="erase" data-i18n="g.data.erase"></button>
       </section>
+
+      <section class="g-section" aria-labelledby="sec-link">
+        <h2 id="sec-link" data-i18n="g.link.section"></h2>
+        <p id="link-status" data-testid="link-status"></p>
+        <div class="row">
+          <button type="button" class="btn" id="unlink" hidden data-i18n="g.link.unlink"></button>
+          <button type="button" class="btn btn-primary" id="link-open" hidden data-i18n="g.link.start"></button>
+        </div>
+        <div id="link-widget" class="link-widget" hidden></div>
+      </section>
+
+
+
+
     </div>
   </main>
 </div>
+
+<dialog id="idle-dialog" aria-labelledby="id-title" aria-describedby="id-body">
+  <form method="dialog">
+    <h2 id="id-title" data-i18n="g.idle.title"></h2>
+    <p id="id-body" data-i18n="g.idle.body"></p>
+    <div class="row g-dialog-actions">
+      <button type="submit" class="btn" value="keep" data-testid="idle-keep" data-i18n="g.idle.keep"></button>
+      <button type="submit" class="btn btn-primary" value="save" autofocus data-testid="idle-save" data-i18n="g.idle.save"></button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="unlink-dialog" aria-labelledby="ud-title">
   <form method="dialog">

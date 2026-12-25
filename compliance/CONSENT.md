@@ -6,8 +6,9 @@
 ## 1. The flow
 
 1. **Setup on the computer (`web/www/setup/`, step "Guardian consent").** Before the computer is set up, the guardian
-   reads a short layered notice and ticks "I am this child's parent or legal guardian (or I set this computer up for the
-   school), and I agree". Without the tick, setup cannot continue. The computer stores which notice version was agreed
+   reads a short layered notice and ticks the declaration for the place chosen in setup: at home "I am this child's
+   parent or legal guardian, and I agree"; in a school "I am setting up this computer for the school. The school collects
+   the parents' consent itself. I agree." (see section 3, point 3). Without the tick, setup cannot continue. The computer stores which notice version was agreed
    to, in which language, and when (`consent` in policyd's `state.json`). This is consent for what stays **on the
    computer**.
 2. **Linking with the dashboard (QR code or pairing code).** Nothing about the child leaves the computer until a guardian
@@ -47,14 +48,15 @@ version is `2026-12-v1`; bump it when the meaning changes, so the stored consent
 - **Sent to your dashboard, only if you link one.** Daily totals only: the computer's name, the minutes used each day
   (in all and per app), how many times your child asked for help, and how many times the clock was changed. Never
   which websites, and never the screen, typing or questions.
-- **Your rights.** You can see this data, correct it, delete it, and withdraw your consent at any time: in Guardian
-  settings on this computer ("Delete my child's data"), or on your dashboard.
+- **Your rights.** You can see this data, correct it, delete it, and withdraw your consent at any time: in Parent and
+  teacher settings on this computer ("Delete my child's data"), or on your dashboard.
 
-[ ] I am this child's parent or legal guardian, or I set this computer up for the school, and I agree.
+Home: [ ] I am this child's parent or legal guardian, and I agree.
+School: [ ] I am setting up this computer for the school. The school collects the parents' consent itself. I agree.
 
 ### Layer 1 (हिन्दी)
 
-**आपका बच्चा इस कंप्यूटर का इस्तेमाल करे, उससे पहले।** माता-पिता या अभिभावक इसे पढ़ें। एक मिनट लगेगा।
+**आपका बच्चा इस कंप्यूटर का इस्तेमाल करे, उससे पहले।** माता-पिता या शिक्षक इसे पढ़ें। एक मिनट लगेगा।
 
 - **इस कंप्यूटर पर रखा जाता है।** हर दिन का कंप्यूटर समय (35 दिन तक), कंप्यूटर का नाम, नियम और आपका PIN (बदले
   हुए रूप में)। वेबसाइटें, खोज, ट्यूटर से पूछे सवाल और फ़ाइलें इसी कंप्यूटर पर रहती हैं; Khoj इन्हें कहीं नहीं भेजता।
@@ -62,9 +64,10 @@ version is `2026-12-v1`; bump it when the meaning changes, so the stored consent
   इस्तेमाल हुए मिनट, और कितनी बार सुरक्षा चेतावनी दिखी या आपके बच्चे ने मदद माँगी। कौन-सी वेबसाइटें खुलीं, यह कभी
   नहीं; न स्क्रीन, न टाइपिंग, न सवाल।
 - **आपके अधिकार।** आप यह डेटा देख सकते हैं, सुधार सकते हैं, मिटा सकते हैं और कभी भी अपनी सहमति वापस ले सकते हैं:
-  इस कंप्यूटर की अभिभावक सेटिंग में ("मेरे बच्चे का डेटा मिटाएँ"), या अपने डैशबोर्ड पर।
+  इस कंप्यूटर की माता-पिता वाली सेटिंग में ("मेरे बच्चे का डेटा मिटाएँ"), या अपने डैशबोर्ड पर।
 
-[ ] मैं इस बच्चे का/की माता-पिता या कानूनी अभिभावक हूँ, या स्कूल के लिए यह कंप्यूटर सेट कर रहा/रही हूँ, और मैं सहमत हूँ।
+घर: [ ] मैं इस बच्चे का/की माता-पिता या कानूनी संरक्षक हूँ, और मैं सहमत हूँ।
+स्कूल: [ ] मैं यह कंप्यूटर स्कूल के लिए सेट कर रहा/रही हूँ। माता-पिता की सहमति स्कूल खुद लेता है। मैं सहमत हूँ।
 
 The Marathi and Gujarati Layer 1 is the setup screen's own lines (`web/www/setup/i18n/mr.json`, `gu.json`, keys
 `privacy.*`), word for word; change the catalogs and this section together. Their Layer 2 follows the en Layer 2

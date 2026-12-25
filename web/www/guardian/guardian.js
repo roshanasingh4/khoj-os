@@ -1,8 +1,8 @@
-// Guardian settings: PIN first, then dashboard link, exam mode and local rules.
+// Parent and teacher settings: PIN first, then the rules, exam mode, the child's data and (optional) the dashboard link.
 import { api, getState, hostOf } from "/setup/common/api.js";
-import { t, setLang, getLang, initialLang, applyI18n, onLangChange, DAY_KEYS, openLanguagePicker, dateLocale } from "/setup/common/i18n.js";
+import { t, setLang, getLang, initialLang, applyI18n, onLangChange, DAY_KEYS, openLanguagePicker, dateLabel, durationLabel } from "/setup/common/i18n.js";
 import { installOsShell, transition } from "/setup/common/os-shell.js";
-import { showError, clearError, isLocked, renderRules, wirePinToggle, digitsOnly, appName } from "/setup/common/ui.js";
+import { showError, clearError, isLocked, renderRules, wirePinToggle, digitsOnly, appName, mountForgot } from "/setup/common/ui.js";
 import { mountLink } from "/setup/common/link.js";
 
 installOsShell();
@@ -16,6 +16,8 @@ const DEFAULT_RULE = { days: ["mon", "tue", "wed", "thu", "fri"], start: "06:00"
 let pin = "";
 let st = null; // last /v1/state
 let idleTimer = null;
+let warnTimer = null;
+let dirty = false; // the rules form has changes that are not saved
 let linkWidget = null;
 let pinSync = null;
 
@@ -33,6 +35,7 @@ onLangChange(() => relabel());
 const pinInput = $("#pin");
 digitsOnly(pinInput);
 pinSync = wirePinToggle($("#pin-show"), [pinInput]);
+mountForgot(pinInput.closest(".field"), () => st);
 
 $("#lock-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -74,6 +77,9 @@ async function unlock() {
 function lock(auto) {
   pin = "";
   clearTimeout(idleTimer);
+  clearTimeout(warnTimer);
+  if (idleDialog.open) idleDialog.close("locked");
+  setDirty(false);
   if (linkWidget) { linkWidget.destroy(); linkWidget = null; }
   transition(() => {
     $("#panel").hidden = true;
@@ -87,10 +93,26 @@ function lock(auto) {
 $("#lock").addEventListener("click", () => lock(false));
 $("#home").addEventListener("click", () => location.assign("/"));
 
+// The page locks after 5 minutes without use. A minute before, if the rules have unsaved changes, it asks.
+const WARN_BEFORE_MS = 60 * 1000;
+const idleDialog = $("#idle-dialog");
 function armIdle() {
   clearTimeout(idleTimer);
-  if (pin) idleTimer = setTimeout(() => lock(true), IDLE_MS);
+  clearTimeout(warnTimer);
+  if (!pin) return;
+  idleTimer = setTimeout(() => lock(true), IDLE_MS);
+  warnTimer = setTimeout(() => { if (dirty && !idleDialog.open) idleDialog.showModal(); }, IDLE_MS - WARN_BEFORE_MS);
 }
+idleDialog.addEventListener("close", () => {
+  if (idleDialog.returnValue === "save") $("#rules-form").requestSubmit();
+  else if (idleDialog.returnValue !== "locked") $("#save").focus();
+});
+
+function setDirty(v) {
+  dirty = v;
+  $("#unsaved").hidden = !v;
+}
+["input", "change"].forEach((ev) => $("#rules-form").addEventListener(ev, () => setDirty(true)));
 ["pointerdown", "keydown", "wheel"].forEach((ev) => document.addEventListener(ev, armIdle, { passive: true }));
 
 // ---------- state ----------
@@ -120,7 +142,7 @@ function renderPanel(rebuildForm) {
   $("#rules-read").hidden = !linked;
   $("#rules-form").hidden = linked;
   if (linked) renderRules($("#rules-read"), st.policy);
-  else if (rebuildForm) buildForm(st.policy || {});
+  else if (rebuildForm && !dirty) buildForm(st.policy || {}); // never throw away the parent's unsaved edits
   else relabelForm();
   renderConsent();
 }
@@ -130,7 +152,7 @@ function renderConsent() {
   const c = st && st.consent;
   const at = c && c.at ? new Date(c.at) : null;
   $("#consent-status").textContent = at && !isNaN(at)
-    ? t("g.data.consent", { date: at.toLocaleDateString(dateLocale(), { day: "numeric", month: "long", year: "numeric" }) })
+    ? t("g.data.consent", { date: dateLabel(at, { year: true }) })
     : t("g.data.noConsent");
 }
 
@@ -221,6 +243,7 @@ function ruleBlock(rule) {
     if (list.children.length <= 1) return;
     div.remove();
     syncRemove();
+    setDirty(true);
     $("#hours-add").focus();
   });
   return div;
@@ -243,12 +266,7 @@ function relabelForm() {
   document.querySelectorAll("#apps-list [data-always]").forEach((s) => { s.textContent = " (" + t("g.apps.always") + ")"; });
 }
 
-function labelMinutes(v) {
-  const h = Math.floor(v / 60), m = v % 60;
-  if (!h) return t("rule.m", { m });
-  if (!m) return t("rule.h", { h });
-  return t("rule.hm", { h, m });
-}
+const labelMinutes = (v) => durationLabel(v);
 
 function buildForm(p) {
   const list = $("#hours-list");
@@ -284,6 +302,7 @@ function buildForm(p) {
     apps.append(label);
   });
   relabelForm();
+  setDirty(false);
 }
 
 $("#hours-add").addEventListener("click", () => {
@@ -291,6 +310,7 @@ $("#hours-add").addEventListener("click", () => {
   $("#hours-list").append(block);
   syncRemove();
   relabelForm();
+  setDirty(true);
   block.querySelector("input").focus();
 });
 
@@ -348,6 +368,7 @@ $("#rules-form").addEventListener("submit", async (e) => {
   if (!r.ok) { handleWriteError(r, errBox); return; }
   const s = await getState();
   if (s.ok && s.data) st = s.data;
+  setDirty(false);
   okBox.textContent = t("g.saved");
 });
 

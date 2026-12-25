@@ -24,10 +24,6 @@ test("complete onboarding with the keyboard only", async ({ page, request }) => 
   await tabTo(page, step(page, "place").locator('button[type="submit"]'));
   await page.keyboard.press("Enter");
 
-  await expectStep(page, "wifi");
-  await tabTo(page, step(page, "wifi").locator('button[type="submit"]'));
-  await page.keyboard.press("Space");
-
   await expectStep(page, "name");
   await tabTo(page, page.getByTestId("device-name"));
   await page.keyboard.type("Aarav's computer");
@@ -47,6 +43,8 @@ test("complete onboarding with the keyboard only", async ({ page, request }) => 
   await page.keyboard.press("Enter");
 
   await expectStep(page, "link");
+  await tabTo(page, page.getByTestId("link-yes"));
+  await page.keyboard.press("Enter");
   await tabTo(page, page.getByTestId("dashboard-url"));
   await page.keyboard.press("Control+A");
   await page.keyboard.type("https://dashboard.example.in");

@@ -1,11 +1,11 @@
 // "Computer time is over": when it can be used again, the shutdown countdown,
-// and a PIN-protected "add 30 minutes" for a guardian. When a guardian locked
+// and a PIN-protected "add 30 minutes" for a parent or teacher. When they locked
 // the computer from the dashboard (blocked_reason "locked"): "Locked by your
-// guardian", no countdown, and a PIN-protected unlock.
+// parent or teacher", no countdown, and a PIN-protected unlock.
 import { api, getState } from "/setup/common/api.js";
-import { t, setLang, getLang, initialLang, applyI18n, onLangChange, mmss, clock, DAY_KEYS, openLanguagePicker, dateLocale } from "/setup/common/i18n.js";
+import { t, setLang, getLang, initialLang, applyI18n, onLangChange, mmss, clock, DAY_KEYS, openLanguagePicker, dateLabel } from "/setup/common/i18n.js";
 import { installOsShell } from "/setup/common/os-shell.js";
-import { showError, clearError, isLocked, digitsOnly } from "/setup/common/ui.js";
+import { showError, clearError, isLocked, digitsOnly, mountForgot } from "/setup/common/ui.js";
 
 installOsShell();
 
@@ -34,7 +34,7 @@ function whenText(iso) {
   if (days <= 0) return t("b.today", { time });
   if (days === 1) return t("b.tomorrow", { time });
   if (days < 7) return t("b.weekday", { day: t("dayl." + DAY_KEYS[(d.getDay() + 6) % 7]), time });
-  const date = d.toLocaleDateString(dateLocale(), { day: "numeric", month: "long" });
+  const date = dateLabel(d);
   return t("b.date", { date, time });
 }
 
@@ -101,9 +101,10 @@ async function refresh() {
 $("#lang-switch").addEventListener("click", (e) => openLanguagePicker(e.currentTarget));
 onLangChange(() => render());
 
-// Guardian: add 30 minutes
+// For parents and teachers: add 30 minutes
 const dialog = $("#pin-dialog"), pin = $("#pin"), errBox = $("#pin-err");
 digitsOnly(pin);
+mountForgot(pin.closest(".field"), () => st);
 function openPin(m) {
   mode = m;
   render();

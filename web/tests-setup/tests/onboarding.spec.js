@@ -63,8 +63,48 @@ test("skip linking shows the local rules", async ({ page }, testInfo) => {
   await walkToLink(page);
   await page.getByTestId("link-skip").click();
   await expectStep(page, "ready");
-  await expect(page.locator("#ready-lead")).toContainText("A guardian can change them with the PIN");
+  await expect(page.locator("#ready-lead")).toContainText("A parent or teacher can change them with the PIN");
   await shot(page, testInfo, "setup-en-10-ready-local");
+});
+
+test("the link step asks first, and \"No, continue\" is the main button", async ({ page, request }, testInfo) => {
+  await walkToLink(page, { linkNow: false });
+  await expect(page.getByRole("heading", { level: 1, name: "Do you have a dashboard address from your school or NGO?" })).toBeFocused();
+  await expect(page.getByTestId("dashboard-url")).toBeHidden();
+  await expect(page.getByTestId("link-no")).toHaveClass(/btn-primary/);
+  await expect(page.getByTestId("link-yes")).not.toHaveClass(/btn-primary/);
+  await shot(page, testInfo, "setup-en-08-link-ask");
+  await page.getByTestId("link-no").click();
+  await expectStep(page, "ready");
+  expect((await mockLog(request)).some((e) => e.path.startsWith("/v1/link"))).toBe(false);
+});
+
+test("setup has eight steps and no Wi-Fi step; the consent line follows home or school", async ({ page }) => {
+  await page.goto("/setup/");
+  await expect(page.locator(".step")).toHaveCount(9); // eight steps and "already set up"
+  await expect(page.locator('.step[data-step="wifi"]')).toHaveCount(0);
+  await page.getByTestId("lang-en").click();
+  await submitStep(page, "welcome");
+  await page.getByTestId("place-school").click();
+  await submitStep(page, "place");
+  await expect(page.locator("#progress-text")).toHaveText("Step 4 of 8");
+  await expect(page.getByTestId("device-name")).toHaveAttribute("maxlength", "64");
+  await page.getByTestId("device-name").fill("Lab PC 3");
+  await submitStep(page, "name");
+  await expect(step(page, "pin")).toContainText("Write this PIN on paper and keep it safe");
+  await expect(page.getByText("PIN (4 to 6 numbers)")).toBeVisible();
+  await page.getByTestId("pin1").fill(PIN);
+  await page.getByTestId("pin2").fill(PIN);
+  await submitStep(page, "pin");
+  await expect(step(page, "privacy").locator(".consent-check")).toContainText("I am setting up this computer for the school.");
+  await page.locator("#oobe [data-back]:visible").click();
+  await page.locator("#oobe [data-back]:visible").click();
+  await page.locator("#oobe [data-back]:visible").click();
+  await page.getByTestId("place-home").click();
+  await submitStep(page, "place");
+  await submitStep(page, "name");
+  await submitStep(page, "pin");
+  await expect(step(page, "privacy").locator(".consent-check")).toContainText("I am this child's parent or legal guardian, and I agree.");
 });
 
 test("language can be switched mid-flow and every string changes", async ({ page }) => {
@@ -75,7 +115,7 @@ test("language can be switched mid-flow and every string changes", async ({ page
   await expect(page.locator(".k-pop [data-lang]")).toHaveCount(8);
   await page.locator('.k-pop [data-lang="hi"]').click();
   await expect(page.getByRole("heading", { level: 1, name: "Khoj OS में आपका स्वागत है" })).toBeVisible();
-  await expect(page.locator("#progress-text")).toHaveText("चरण 2 / 9");
+  await expect(page.locator("#progress-text")).toHaveText("चरण 2 / 8");
 });
 
 test("the language step lists the eight languages, each in its own script", async ({ page }) => {
@@ -95,7 +135,6 @@ test("setup validates name and PIN with clear messages", async ({ page }, testIn
   await expect(page.locator("#place-err")).toHaveText("Choose home or school to continue.");
   await page.getByTestId("place-home").click();
   await submitStep(page, "place");
-  await submitStep(page, "wifi");
   await submitStep(page, "name");
   await expect(page.locator("#name-err")).toHaveText("Please type a name.");
   await page.getByTestId("device-name").fill("Aarav's computer");
@@ -122,7 +161,6 @@ test("onboarding error is shown and can be retried", async ({ page, request }, t
   await submitStep(page, "welcome");
   await page.getByTestId("place-home").click();
   await submitStep(page, "place");
-  await submitStep(page, "wifi");
   await page.getByTestId("device-name").fill("Aarav's computer");
   await submitStep(page, "name");
   await page.getByTestId("pin1").fill(PIN);
@@ -150,7 +188,6 @@ test("guardian consent is required before setup goes on", async ({ page, request
   await submitStep(page, "welcome");
   await page.getByTestId("place-home").click();
   await submitStep(page, "place");
-  await submitStep(page, "wifi");
   await page.getByTestId("device-name").fill("Aarav's computer");
   await submitStep(page, "name");
   await page.getByTestId("pin1").fill(PIN);
@@ -171,4 +208,15 @@ test("guardian consent is required before setup goes on", async ({ page, request
   await expect(page.locator("#consent-err")).toHaveText("");
   await submitStep(page, "privacy");
   await expectStep(page, "link");
+});
+
+test("times and durations read naturally in Hindi (the shared formatter)", async ({ page }) => {
+  await page.goto("/setup/");
+  const out = await page.evaluate(async () => {
+    const m = await import("/setup/common/i18n.js");
+    await m.setLang("hi");
+    return [m.minutesLabel(60), m.minutesLabel(120), m.minutesLabel(80), m.minutesLabel(45), m.clock("21:00"), m.clock("06:30"),
+      m.dateLabel(new Date(2026, 11, 25)), m.mmss(125)];
+  });
+  expect(out).toEqual(["1 घंटा", "2 घंटे", "1 घंटा 20 मिनट", "45 मिनट", "रात 9:00", "सुबह 6:30", "25 दिसंबर", "2:05"]);
 });

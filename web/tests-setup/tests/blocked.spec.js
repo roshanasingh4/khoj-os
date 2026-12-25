@@ -40,7 +40,7 @@ test("time over in Hindi", async ({ page, request }, testInfo) => {
 test("no shutdown time from policyd: falls back to a 5 minute grace", async ({ page, request }) => {
   await reset(request, { onboarded: true, pin: PIN, now_allowed: false, omitShutdownAt: true });
   await page.goto("/blocked");
-  await expect(page.getByTestId("next-change")).toHaveText("A guardian can give more time.");
+  await expect(page.getByTestId("next-change")).toHaveText("A parent or teacher can give more time.");
   await expect(page.getByTestId("countdown")).toHaveText(/^(5:00|4:5\d)$/);
 });
 
@@ -53,10 +53,10 @@ test("outside the grace period there is no countdown; returns home when allowed"
   await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
 });
 
-test("locked by a guardian: no countdown, PIN unlock", async ({ page, request }, testInfo) => {
+test("locked by a parent or teacher: no countdown, PIN unlock", async ({ page, request }, testInfo) => {
   await reset(request, { onboarded: true, pin: PIN, now_allowed: false, locked: true, blocked_reason: "locked", shutdown_at: null });
   await page.goto("/blocked");
-  await expect(page.getByRole("heading", { level: 1, name: "Locked by your guardian" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Locked by your parent or teacher" })).toBeVisible();
   await expect(page.getByTestId("next-change")).toHaveText("This computer can't be used for now.");
   await expect(page.getByTestId("grace")).toBeHidden();
   await expect(page.getByTestId("extend")).toBeHidden();
@@ -77,8 +77,8 @@ test("locked by a guardian: no countdown, PIN unlock", async ({ page, request },
 test("locked in Hindi", async ({ page, request }, testInfo) => {
   await reset(request, { onboarded: true, pin: PIN, language: "hi", now_allowed: false, locked: true, blocked_reason: "locked", shutdown_at: null });
   await page.goto("/blocked");
-  await expect(page.getByRole("heading", { level: 1, name: "आपके माता-पिता ने लॉक किया है" })).toBeVisible();
-  await expect(page.getByTestId("unlock")).toHaveText("माता-पिता: अनलॉक करें");
+  await expect(page.getByRole("heading", { level: 1, name: "आपके माता-पिता या शिक्षक ने लॉक किया है" })).toBeVisible();
+  await expect(page.getByTestId("unlock")).toHaveText("माता-पिता या शिक्षक के लिए: अनलॉक करें");
   await shot(page, testInfo, "blocked-05-locked-hi");
 });
 
@@ -104,4 +104,12 @@ test("a lock with a warning in Hindi", async ({ page, request }, testInfo) => {
   await expect(warn).toContainText("अपना काम सहेज लें");
   await expect(warn).toContainText(/यह कंप्यूटर \d+ सेकंड में लॉक हो जाएगा।/);
   await shot(page, testInfo, "lock-warning-hi");
+});
+
+test("the grown-ups' button says who it is for", async ({ page, request }) => {
+  await reset(request, { onboarded: true, pin: PIN, now_allowed: false, shutdownInSec: 200 });
+  await page.goto("/blocked");
+  await expect(page.getByTestId("extend")).toHaveText("For parents and teachers: add 30 minutes");
+  await page.getByTestId("extend").click();
+  await expect(page.getByTestId("forgot")).toBeVisible();
 });

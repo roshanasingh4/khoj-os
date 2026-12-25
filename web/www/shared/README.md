@@ -149,3 +149,14 @@ do nothing. Links never open new windows.
 - `setScreenReader(on)` switches the screen reader (Orca) through `/api/a11y/`. Ctrl+Alt+N (on) and Super+Alt+S (toggle)
   work on every page; the power menu has the same switch.
 - Every page imports `/classroom/hook.js` (the classroom lock, pushed pages and quizzes; empty without classroom).
+
+## Times and durations (`/shared/i18n/i18n.js`)
+
+One formatter for every screen, so "1 घंटा", "2 घंटे" and "सुबह 6:00" read the same everywhere. The words come from the
+screen's own catalog through its `t(key, vars)`; digits stay Latin.
+- `clockText(t, h, m)` or `clockText(t, "21:00")`: "9:00 PM" / "रात 9:00", from the five `time.<part>` keys
+  (`dayPart(h)` names the part: lateNight 0-3, morning 4-11, afternoon 12-15, evening 16-19, night 20-23).
+- `durationText(t, minutes, prefix = "dur.")`: "45 minutes", "1 hour", "2 hours", "1 hour 20 minutes"; zero minutes are
+  dropped. Keys `<prefix>m`, `<prefix>h` and `<prefix>hm` are plural messages (setup uses `rule.`).
+- `countdownText(seconds)`: "4:05".
+- `dateText(locale, date, { year })`: full month names, "25 December" / "25 दिसंबर".

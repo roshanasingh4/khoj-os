@@ -19,11 +19,11 @@ test("setup steps pass axe in English and Hindi", async ({ page, request }) => {
     await expectStep(page, "welcome"); await axe(page, lang + " welcome"); await submitStep(page, "welcome");
     await expectStep(page, "place"); await axe(page, lang + " place");
     await page.getByTestId("place-home").click(); await submitStep(page, "place");
-    await expectStep(page, "wifi"); await axe(page, lang + " wifi"); await submitStep(page, "wifi");
     await expectStep(page, "name"); await page.getByTestId("device-name").fill("PC"); await axe(page, lang + " name"); await submitStep(page, "name");
     await expectStep(page, "pin"); await page.getByTestId("pin1").fill(PIN); await page.getByTestId("pin2").fill(PIN); await axe(page, lang + " pin"); await submitStep(page, "pin");
     await expectStep(page, "privacy"); await axe(page, lang + " privacy"); await page.getByTestId("consent").check(); await submitStep(page, "privacy");
-    await expectStep(page, "link"); await axe(page, lang + " link");
+    await expectStep(page, "link"); await axe(page, lang + " link-ask");
+    await page.getByTestId("link-yes").click(); await axe(page, lang + " link");
     await page.getByTestId("dashboard-url").fill("https://dashboard.example.in");
     await page.locator("#lk-qr-show").click();
     await expect(page.getByTestId("qr").locator("svg")).toBeVisible();
@@ -51,4 +51,6 @@ test("guardian and blocked pass axe", async ({ page, request }) => {
   await axe(page, "blocked");
   await page.getByTestId("extend").click();
   await axe(page, "blocked dialog");
+  await page.getByTestId("forgot").click();
+  await axe(page, "forgot the PIN");
 });

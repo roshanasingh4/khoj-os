@@ -187,6 +187,46 @@ export function format(msg, vars = {}, locale = 'en') {
   return out(ast, null);
 }
 
+/* ---------- Times and durations: one formatter for every screen (docs/i18n.md) ---------- */
+// The words come from the screen's own catalog through `t(key, vars)`, so each language orders them its own way;
+// digits stay Latin (setNumbering). Hindi: "सुबह 6:00", "1 घंटा", "2 घंटे", "1 घंटा 20 मिनट", "25 दिसंबर".
+
+/** The part of the day for an hour, as in the `time.<part>` keys: lateNight 0-3, morning 4-11, afternoon 12-15,
+ *  evening 16-19, night 20-23. */
+export function dayPart(h) {
+  return h < 4 ? 'lateNight' : h < 12 ? 'morning' : h < 16 ? 'afternoon' : h < 20 ? 'evening' : 'night';
+}
+
+/** A time of day, "6:00 AM" / "सुबह 6:00", from an hour and minute or "HH:MM". Needs the five `time.<part>` keys. */
+export function clockText(t, h, m = 0) {
+  if (typeof h === 'string') [h, m] = h.split(':').map(Number);
+  const h12 = ((h + 11) % 12) + 1;
+  return t('time.' + dayPart(h), { t: `${h12}:${String(m).padStart(2, '0')}` });
+}
+
+/** A duration in whole minutes: "45 minutes", "1 hour", "2 hours", "1 hour 20 minutes" ("1 घंटा", "2 घंटे").
+ *  Zero minutes are dropped. Keys `<prefix>h`, `<prefix>m` and `<prefix>hm` are plural messages on {h} and {m}. */
+export function durationText(t, minutes, prefix = 'dur.') {
+  const n = Math.max(0, Math.round(minutes));
+  const h = Math.floor(n / 60), m = n % 60;
+  if (h === 0) return t(prefix + 'm', { m });
+  if (m === 0) return t(prefix + 'h', { h });
+  return t(prefix + 'hm', { h, m });
+}
+
+/** A countdown, "4:05" (minutes and seconds). */
+export function countdownText(seconds) {
+  const s = Math.max(0, Math.ceil(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** A date with the full month name: "25 December" / "25 दिसंबर", with `year` "25 December 2026". */
+export function dateText(locale, date, { year = false } = {}) {
+  const opts = { day: 'numeric', month: 'long' };
+  if (year) opts.year = 'numeric';
+  return cached('DateTimeFormat', tagFor(locale), opts).format(new Date(date));
+}
+
 /* ---------- Catalogs ---------- */
 
 /** Strip metadata keys ("@..."); keep string values only. */

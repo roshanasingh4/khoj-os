@@ -4,13 +4,14 @@ import { t, setLang, getLang, initialLang, applyI18n, onLangChange, openLanguage
 import { installOsShell, transition } from "./common/os-shell.js";
 import { showError, clearError, renderRules, wirePinToggle, digitsOnly } from "./common/ui.js";
 import { mountLink } from "./common/link.js";
+import * as K from "/shared/khoj-os.js";
 
 installOsShell();
 
 // The guardian notice version (compliance/CONSENT.md). Bump it, here and on the dashboard, when its meaning changes.
 export const NOTICE_VERSION = "2026-12-v1";
 
-const STEPS = ["language", "welcome", "place", "wifi", "name", "pin", "privacy", "link", "ready"];
+const STEPS = ["language", "welcome", "place", "name", "pin", "privacy", "link", "ready"];
 const NO_BACK = new Set(["language", "link", "ready", "done"]);
 
 const state = { step: "language", mode: null, name: "", pin: "", linkedHost: null, server: null, onboardedHere: false };
@@ -27,6 +28,8 @@ function refreshText() {
   $("#device-name").placeholder = t("name.example." + mode).replace(/^[^:]*:\s*/, "");
   if (pinSync) pinSync();
   if (linkWidget) linkWidget.relabel();
+  // The declaration says who is agreeing: a parent at home, the person setting up a school computer.
+  $("#consent-text").textContent = t("privacy.consent." + (mode === "school" ? "school" : "home"));
   if ($("#consent-err").textContent) $("#consent-err").textContent = t("privacy.consent.err");
   renderProgress();
   if (state.step === "ready") renderReady();
@@ -52,7 +55,7 @@ async function go(step, { back = false } = {}) {
     $("#oobe").dataset.step = step;
     stepEl(step).querySelectorAll("[data-back]").forEach((b) => { b.hidden = NO_BACK.has(step); });
     renderProgress();
-    if (step === "link") ensureLinkWidget();
+    if (step === "link") showLinkAsk(!linkWidget);
     if (step === "ready") renderReady();
   });
   const h = $("h1", stepEl(step));
@@ -69,7 +72,17 @@ document.addEventListener("keydown", (e) => {
   if (e.altKey && e.key === "ArrowLeft" && !NO_BACK.has(state.step) && STEPS.indexOf(state.step) > 0) { e.preventDefault(); prev(); }
 });
 
-onLangChange(() => refreshText());
+// Languages whose good reading voice is not in the image (lang/, docs/contracts.md "On-demand voices"): ask for it
+// in the background as soon as the family picks one. Until it arrives the computer reads with a simpler voice.
+const ON_DEMAND_VOICES = new Set(["mr", "gu", "bn", "kn", "ta", "te"]);
+const voiceAsked = new Set();
+function wantVoice(code) {
+  if (!ON_DEMAND_VOICES.has(code) || voiceAsked.has(code)) return;
+  voiceAsked.add(code);
+  try { Promise.resolve(K.installVoice?.(code)).catch(() => {}); } catch (_) { /* no voice service: reading still works */ }
+}
+
+onLangChange(() => { refreshText(); wantVoice(getLang()); });
 $("#lang-switch").addEventListener("click", (e) => openLanguagePicker(e.currentTarget));
 
 // 1. Language: the eight languages in the shared order, each named in its own script.
@@ -80,14 +93,15 @@ document.querySelectorAll(".lang-choice").forEach((btn) => {
   btn.addEventListener("click", async () => {
     document.querySelectorAll(".lang-choice").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
     await setLang(btn.dataset.lang);
+    wantVoice(btn.dataset.lang);
     refreshText();
     next();
   });
 });
 stepEl("language").addEventListener("submit", (e) => e.preventDefault());
 
-// 2. Welcome, 4. Internet
-["welcome", "wifi"].forEach((id) => stepEl(id).addEventListener("submit", (e) => { e.preventDefault(); next(); }));
+// 2. Welcome
+stepEl("welcome").addEventListener("submit", (e) => { e.preventDefault(); next(); });
 
 // 3. Home or school
 stepEl("place").addEventListener("change", (e) => {
@@ -102,7 +116,7 @@ stepEl("place").addEventListener("submit", (e) => {
   next();
 });
 
-// 5. Name
+// 4. Name
 stepEl("name").addEventListener("submit", (e) => {
   e.preventDefault();
   const input = $("#device-name");
@@ -119,7 +133,7 @@ stepEl("name").addEventListener("submit", (e) => {
   next();
 });
 
-// 6. PIN
+// 5. PIN
 const pin1 = $("#pin1"), pin2 = $("#pin2");
 digitsOnly(pin1); digitsOnly(pin2);
 pinSync = wirePinToggle($("#pin-show"), [pin1, pin2]);
@@ -152,7 +166,7 @@ stepEl("pin").addEventListener("submit", (e) => {
   next();
 });
 
-// 7. Guardian consent: this is where the device is marked onboarded.
+// 6. Consent: this is where the device is marked onboarded.
 const consentBox = $("#consent");
 consentBox.addEventListener("change", () => {
   if (consentBox.checked) { $("#consent-err").textContent = ""; consentBox.removeAttribute("aria-invalid"); }
@@ -189,7 +203,14 @@ stepEl("privacy").addEventListener("submit", async (e) => {
   next();
 });
 
-// 8. Link
+// 7. Link. It asks first, because most families have no dashboard: "No, continue" is the main button.
+function showLinkAsk(ask) {
+  $("#link-ask").hidden = !ask;
+  $("#link-form").hidden = ask;
+}
+$("#link-yes").addEventListener("click", () => {
+  transition(() => { showLinkAsk(false); ensureLinkWidget(); }).then(() => $("#link-title").focus());
+});
 function ensureLinkWidget() {
   if (linkWidget) return;
   linkWidget = mountLink($("#link-widget"), {
@@ -210,7 +231,7 @@ stepEl("link").addEventListener("submit", (e) => {
   go("ready");
 });
 
-// 9. Ready
+// 8. Ready
 async function renderReady() {
   const r = await getState();
   if (r.ok && r.data) state.server = r.data;
