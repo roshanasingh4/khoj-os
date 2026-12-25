@@ -187,7 +187,7 @@
       <div class="nc-sec"><h3>${t('Notifications', 'सूचनाएँ')}</h3><span class="link">${t('Clear all', 'सब हटाएँ')}</span></div>
       <div class="nc-list">
         <div class="toast"><div class="from">${tile('guard', 16)}${t('Guardian', 'अभिभावक')}<time>${t('Now', 'अभी')}</time></div><b>${t('Computer time ends at 5:55 pm', 'कंप्यूटर का समय शाम 5:55 पर खत्म होगा')}</b><p>${t('1 h 20 min left today. Save your work before then.', 'आज 1 घंटा 20 मिनट बाकी है। उससे पहले अपना काम सेव कर लें।')}</p></div>
-        <div class="toast"><div class="from">${tile('update', 16)}${t('Khoj OS update', 'खोज OS अपडेट')}<time>${t('10 min ago', '10 मिनट पहले')}</time></div><b>${t('Version 1.3 is ready', 'वर्ज़न 1.3 तैयार है')}</b><p>${t('Installs tonight at 9:00 pm, in about 10 min.', 'आज रात 9:00 बजे इंस्टॉल होगा, लगभग 10 मिनट में।')}</p><div class="acts"><button class="btn primary">${t('Keep 9:00 pm', 'रात 9:00 ठीक है')}</button><button class="btn">${t('Install now', 'अभी इंस्टॉल करें')}</button></div></div>
+        <div class="toast"><div class="from">${tile('update', 16)}${t('Khoj OS update', 'खोज ओएस अपडेट')}<time>${t('10 min ago', '10 मिनट पहले')}</time></div><b>${t('Version 1.3 is ready', 'वर्ज़न 1.3 तैयार है')}</b><p>${t('Installs tonight at 9:00 pm, in about 10 min.', 'आज रात 9:00 बजे इंस्टॉल होगा, लगभग 10 मिनट में।')}</p><div class="acts"><button class="btn primary">${t('Install tonight at 9 pm', 'आज रात 9 बजे इंस्टॉल करें')}</button><button class="btn">${t('Install now', 'अभी इंस्टॉल करें')}</button></div></div>
         <div class="toast"><div class="from">${tile('notes', 16)}${N.notes}<time>${t('4:00 pm', 'शाम 4:00')}</time></div><b>${t('Hindi homework', 'हिंदी का गृहकार्य')}</b><p lang="hi">पाठ 3, कठपुतली: प्रश्न 1 से 4 कॉपी में लिखने हैं।</p></div>
       </div></div>`;
   }
@@ -200,7 +200,7 @@
     const R = { sd: t('4–6, 7–8:30 pm', 'शाम 4–6, 7–8:30'), wed: t('3–6 pm', 'दोपहर 3–शाम 6'), fri: t('4–6, 7–9 pm', 'शाम 4–6, 7–9'), we: t('9–12, 4–7 pm', 'सुबह 9–12, शाम 4–7') };
     const days = [[D[0], [[16, 18], [19, 20.5]], R.sd], [D[1], [[16, 18], [19, 20.5]], R.sd, 'today'], [D[2], [[15, 18]], R.wed], [D[3], [[16, 18], [19, 20.5]], R.sd], [D[4], [[16, 18], [19, 21]], R.fri], [D[5], [[9, 12], [16, 19]], R.we, 'w'], [D[6], [[9, 12], [16, 19]], R.we, 'w']];
     const ticks = hi ? [[6, 'सुबह 6'], [10, '10'], [14, 'दोपहर 2'], [18, 'शाम 6'], [22, 'रात 10']] : [[6, '6 am'], [10, '10'], [14, '2 pm'], [18, '6'], [22, '10 pm']];
-    const nav = [['monitor', t('System', 'सिस्टम')], ['wifi', t('Network', 'नेटवर्क')], ['palette', t('Personalise', 'रूप-रंग')], ['grid', t('Apps', 'ऐप')], ['user', t('Accounts', 'खाते')], ['shield', t('Parental controls', 'अभिभावक नियंत्रण'), 'sel'], ['globe', t('Time and language', 'समय और भाषा')], ['access', t('Accessibility', 'सुगमता')], ['update', t('Khoj OS update', 'खोज OS अपडेट')]];
+    const nav = [['monitor', t('System', 'सिस्टम')], ['wifi', t('Network', 'नेटवर्क')], ['palette', t('Personalise', 'रूप-रंग')], ['grid', t('Apps', 'ऐप')], ['user', t('Accounts', 'खाते')], ['shield', t('Parental controls', 'अभिभावक नियंत्रण'), 'sel'], ['globe', t('Time and language', 'समय और भाषा')], ['access', t('Accessibility', 'सुगमता')], ['update', t('Khoj OS update', 'खोज ओएस अपडेट')]];
     const allowed = [['browser', N.browser, t('School sites only', 'सिर्फ़ स्कूल की साइटें')], ['books', N.books, ''], ['ask', N.ask, ''], ['wiki', N.wiki, t('Offline copy', 'ऑफ़लाइन कॉपी')], ['python', N.python, ''], ['blocks', N.blocks, ''], ['files', N.files, t('No USB drives', 'USB ड्राइव नहीं')], ['notes', N.notes, ''], ['calc', N.calc, ''], ['atlas', N.atlas, '', 'off']];
     const wk = [1.9, 2.3, 1.2, 2.1, 2.4, 3.6, 0];
     const body = `<div class="set">
@@ -213,11 +213,11 @@
         <div class="set-crumb">${t('Accounts', 'खाते')}${ic('chevron-right')}${NAME}</div>
         <h1>${t('Parental controls', 'अभिभावक नियंत्रण')}</h1>
         <div class="cols"><div>
-          <section class="card"><div class="card-h">${ic('clock')}<div><b>${t('Run hours', 'चलाने के घंटे')}</b><span>${t('Meera can use the computer only in these hours.', 'मीरा सिर्फ़ इन घंटों में कंप्यूटर चला सकती है।')}</span></div><button class="btn sm">${ic('edit')}${t('Edit', 'बदलें')}</button></div>
+          <section class="card"><div class="card-h">${ic('clock')}<div><b>${t('When Meera can use the computer', 'मीरा कब कंप्यूटर चला सकती है')}</b><span>${t('Meera can use the computer only in these hours.', 'मीरा सिर्फ़ इन घंटों में कंप्यूटर चला सकती है।')}</span></div><button class="btn sm">${ic('edit')}${t('Edit', 'बदलें')}</button></div>
             <div class="hours"><div class="scale"><span></span><span class="ticks">${ticks.map(([h, l]) => `<span style="left:${pos(h)}">${l}</span>`).join('')}</span><span></span></div>
               ${days.map(([d, segs, txt, f]) => `<div class="day ${f === 'today' ? 'today' : ''}"><b>${d}</b><span class="lane">${segs.map(([a, b]) => seg(a, b, f === 'w')).join('')}</span><span class="txt num">${txt}</span></div>`).join('')}</div></section>
-          <section class="card"><div class="card-h">${ic('lock')}<div><b>${t('Install lock and safety', 'इंस्टॉल लॉक और सुरक्षा')}</b><span>${t('These need the guardian PIN to change.', 'इन्हें बदलने के लिए अभिभावक PIN चाहिए।')}</span></div></div>
-            <div class="row"><div>${t('Install lock', 'इंस्टॉल लॉक')}<small>${t('Apps can be added or removed only with the PIN', 'ऐप सिर्फ़ PIN से जोड़े या हटाए जा सकते हैं')}</small></div><span class="toggle on"></span></div>
+          <section class="card"><div class="card-h">${ic('lock')}<div><b>${t('Adding apps and safety', 'ऐप जोड़ना और सुरक्षा')}</b><span>${t('These need the guardian PIN to change.', 'इन्हें बदलने के लिए अभिभावक PIN चाहिए।')}</span></div></div>
+            <div class="row"><div>${t('Ask for my PIN before adding apps', 'ऐप जोड़ने से पहले मेरा PIN माँगें')}<small>${t('Apps can be added or removed only with the PIN', 'ऐप सिर्फ़ PIN से जोड़े या हटाए जा सकते हैं')}</small></div><span class="toggle on"></span></div>
             <div class="row"><div>${t('SafeSearch', 'सेफ़सर्च')}<small>${t('Always on in Browser and Wikipedia', 'ब्राउज़र और विकिपीडिया में हमेशा चालू')}</small></div><span class="toggle on"></span></div>
             <div class="row"><div>${t('Exam mode', 'परीक्षा मोड')}<small>${t('Turns off Ask during exams. Next: 17 to 24 July', 'परीक्षा में पूछें बंद रहता है। अगली: 17 से 24 जुलाई')}</small></div><span class="toggle on"></span></div>
           </section></div>
@@ -307,7 +307,7 @@
       <div class="lock-clock" style="top:32px"><div class="dt num" style="font-size:var(--t-m);opacity:.9">${t('5:55 pm, Tuesday 14 July', 'शाम 5:55, मंगलवार 14 जुलाई')}</div></div>
       <div class="over"><div class="over-card">${tring(1, 96, 6, '#F5B841')}
         <h1>${t('Computer time is over for today', 'आज का कंप्यूटर समय खत्म हुआ')}</h1>
-        <p>${t('You used 2 h 30 min today. Khoj OS opens again tomorrow, Wednesday, at 3:00 pm.', 'आज आपने 2 घंटे 30 मिनट कंप्यूटर चलाया। खोज OS कल, बुधवार, दोपहर 3:00 बजे फिर खुलेगा।')}</p>
+        <p>${t('You used 2 h 30 min today. Khoj OS opens again tomorrow, Wednesday, at 3:00 pm.', 'आज आपने 2 घंटे 30 मिनट कंप्यूटर चलाया। खोज ओएस कल, बुधवार, दोपहर 3:00 बजे फिर खुलेगा।')}</p>
         <div class="saved"><h3>${t('Your work is saved', 'आपका काम सेव हो गया')}</h3>
           <div>${tile('notes', 20)}${t('Photosynthesis notes', 'प्रकाश संश्लेषण के नोट्स')}<span>${ic('check')}${t('Saved', 'सेव हुआ')}</span></div>
           <div>${tile('python', 20)}star_pattern.py<span>${ic('check')}${t('Saved', 'सेव हुआ')}</span></div>
@@ -319,13 +319,13 @@
     const steps = [t('Language', 'भाषा'), t('Wi-Fi', 'वाई-फ़ाई'), t('Who uses this computer', 'कौन चलाएगा'), t('Guardian PIN', 'अभिभावक PIN'), t('Books', 'किताबें')];
     return `<div class="setup"><div class="setup-card">
       <div class="setup-side">${tile('khoj', 48).replace('class="tile"', 'class="tile mark"')}
-        <h2>${t('Welcome to Khoj OS', 'खोज OS में आपका स्वागत है')}</h2><p>${t('Let’s get this computer ready for study. It takes about 3 minutes.', 'चलिए यह कंप्यूटर पढ़ाई के लिए तैयार करें। इसमें लगभग 3 मिनट लगेंगे।')}</p>
+        <h2>${t('Welcome to Khoj OS', 'खोज ओएस में आपका स्वागत है')}</h2><p>${t('Let’s get this computer ready for study. It takes about 3 minutes.', 'चलिए यह कंप्यूटर पढ़ाई के लिए तैयार करें। इसमें लगभग 3 मिनट लगेंगे।')}</p>
         <div class="steps">${steps.map((s, i) => `<div class="stp ${i === 0 ? 'cur' : ''}"><i class="num">${i + 1}</i>${s}</div>`).join('')}</div>
         <svg class="ridge" viewBox="0 0 280 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70C30 64 50 52 80 52L110 52C130 52 140 66 170 68C200 70 220 50 250 48L280 46V120H0Z" fill="#fff" fill-opacity=".08"/><path d="M0 92C40 94 60 80 90 78L130 77C160 77 170 92 200 94C230 96 250 84 280 82V120H0Z" fill="#fff" fill-opacity=".1"/></svg>
       </div>
       <div class="setup-main"><div class="kicker num">${t('Step 1 of 5', 'चरण 1 / 5')}</div>
         <h1>${t('Choose your language', 'अपनी भाषा चुनें')}</h1>
-        <p class="lede">${t('Khoj OS works fully in English and Hindi. You can change this later in Settings.', 'खोज OS अंग्रेज़ी और हिंदी, दोनों में पूरा चलता है। इसे बाद में सेटिंग्स में बदल सकते हैं।')}</p>
+        <p class="lede">${t('Khoj OS works fully in English and Hindi. You can change this later in Settings.', 'खोज ओएस अंग्रेज़ी और हिंदी, दोनों में पूरा चलता है। इसे बाद में सेटिंग्स में बदल सकते हैं।')}</p>
         <div class="langs"><div class="lang ${hi ? '' : 'sel focusring'}"><span class="radio"></span><div class="big">English</div><span>${t('Books, Ask and menus in English', 'किताबें, पूछें और मेन्यू अंग्रेज़ी में')}</span></div>
           <div class="lang ${hi ? 'sel focusring' : ''}"><span class="radio"></span><div class="big" lang="hi">हिंदी</div><span>${t('Books, Ask and menus in Hindi', 'किताबें, पूछें और मेन्यू हिंदी में')}</span></div></div>
         <div class="kb">${ic('keyboard')}<div>${t('Keyboard: English (India) and Hindi (Inscript)', 'कीबोर्ड: अंग्रेज़ी (भारत) और हिंदी (इनस्क्रिप्ट)')}<small>${t('Switch with the EN/हि button on the taskbar', 'टास्कबार के EN/हि बटन से बदलें')}</small></div><span class="link">${t('Change', 'बदलें')}</span></div>

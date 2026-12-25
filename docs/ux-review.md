@@ -1,0 +1,463 @@
+# Usability review backlog
+
+Ranked findings from the usability review of every Khoj OS screen. Each screen was reviewed as three people: a
+9-year-old who has never used a computer, a Hindi-first parent who reads little, and a busy teacher with 40 students.
+
+- **S1:** blocks or confuses a first-timer, or loses data.
+- **S2:** slows or misleads.
+- **S3:** polish.
+
+Each item gives the screen, the problem, who it hurts, and the fix. Items marked **fixed** have landed on main. The
+rest are for the owner of that folder. Round 1 used the CI screenshots from 25 December 2026 plus the source; the
+dashboard, coding and life-skills captures predate some later commits, so recheck the visual items against the next
+run.
+
+## Across the whole OS
+
+1. **[S1] Wrong logo everywhere.**
+   - **Problem:** The system bar's Home button and the hub, web, life skills and classroom pages use `icon('khoj')`,
+     a magnifier with a plus sign. It is the same drawing as the reader's zoom-in button, so it reads as "zoom".
+     Setup, guardian, safety and the time-over screen set the word "खोज" in type instead of a logo. The desktop Start
+     button is the bare needle. The dashboard favicon has no folded corner.
+   - **Hurts:** everyone.
+   - **Fix:** Use `branding/logo/khoj-os-symbol-small.svg` (the folded-corner tile with the needle) in the bar, the
+     Start button and the favicons. Use the lockup in page headers, with the `-hi-` version on Hindi pages. Delete
+     `dashboard/internal/web/static/logo.svg`, which is the browser's round compass.
+   - **Owners:** `web/www/shared/icons.svg`, `desktop/shell/bar.c`, `safety/www/*/index.html`,
+     `web/www/setup/index.html`, `dashboard/.../static/favicon.svg`.
+
+2. **[S1] Coloured side stripes remain.**
+   - **Problem:** These all draw a coloured bar on one edge:
+     - Toasts (`web/www/shared/khoj-os.css`, `inset 3px 0 0` in three variants) and the selected menu item (same file).
+     - Desktop notifications (`desktop/theme/shell.css.in`, `.toast.now`).
+     - Book cards (`.bk-spine`) and get-books warnings (`.gb-warn`).
+     - The hub exam reason (`.th-reason`).
+     - Life skills: the open email row, the scam result and the opened search result.
+     - Safety: `.s-note` and `.s-photos`.
+     - The profiles rota "now" row.
+     - The Blockly category rows.
+   - **Hurts:** the owner's visual rule.
+   - **Fix:** Use a full 1 to 2 px border with a tinted background. Show the kind (ok, warning, error) by the icon colour.
+
+3. **[S2] Click and touch targets are below 44 px.**
+   - **Problem:**
+     - Shared: `--k-target` is 36 px, and `.k-chip` and `.k-seg button` are 32 px.
+     - Desktop shell: `.btn` is 26 px, `.icon-btn` 32 px and the calendar arrows 28 px.
+     - Coding: buttons are 36 px.
+     - Life skills: text buttons are 32 px.
+     - Profiles: the "Add or change profiles" link is 36 px.
+   - **Hurts:** children, and teachers on a touchpad.
+   - **Fix:** `--k-target: 2.75rem`, and a 44 px minimum on every button, chip and icon button.
+
+4. **[S2] Body text is too small for this audience.**
+   - **Problem:** Hints, captions and status lines are 11 to 13 px across the desktop shell, dashboard, life skills,
+     profiles and the PIN pad error. Devanagari at 13 px is hard to read.
+   - **Hurts:** parents and children.
+   - **Fix:** Secondary text at least 14 to 15 px. Body text 16 px, plus 1 to 2 px more and line-height 1.7 under
+     `:lang(hi)`.
+
+5. **[S2] "Guardian PIN" means nothing to a family or a lab.**
+   - **Problem:** "अभिभावक" is formal, PIN is spelt both "PIN" and "पिन", and nothing says which PIN is meant.
+   - **Hurts:** parents and teachers.
+   - **Fix:** In English, "Parent or teacher PIN". In Hindi, "माता-पिता या टीचर का पिन". Spell it one way across the
+     OS. Say once where it came from: "the PIN set when this computer was first started".
+
+6. **[S2] Hindi time and duration formats are broken.**
+   - **Problem:**
+     - "1 घंटे" should be "1 घंटा".
+     - "2 घंटे 00 मिनट" should be "2 घंटे".
+     - The taskbar shows "1 घं 20 मि".
+     - Hindi pages mix "9:00 PM" with "सुबह 6:00".
+     - The dashboard shows "20:30" and "08:30 PM" on the same page.
+     - The month is written "दिस॰".
+   - **Hurts:** parents.
+   - **Fix:** One shared formatter: सुबह, दोपहर, शाम, रात plus h:mm; घंटा or घंटे by count; drop zero minutes; full
+     month names.
+
+7. **[S2] There is no way to recover a forgotten guardian PIN.**
+   - **Problem:** Nothing on setup, guardian, profiles or time-over says what to do if the PIN is forgotten.
+   - **Hurts:** parents.
+   - **Fix:** On the setup PIN step: "Write this PIN on paper and keep it safe." Under every PIN field, add a
+     "Forgot the PIN?" link to the real recovery path.
+
+## setup, guardian, blocked (`web/www/setup`, `guardian`, `blocked`)
+
+1. **[S1] The link step comes first for families who have no dashboard.**
+   - **Problem:** Most home families have no dashboard, but the step opens with an address field, and "Skip" is the
+     weak button.
+   - **Hurts:** parents.
+   - **Fix:** Ask first: "Do you have a dashboard address from your school or NGO?" Primary button "No, continue" /
+     "नहीं, आगे बढ़ें". Secondary "Yes, link now".
+
+2. **[S2] Setup has nine steps, and the Wi-Fi step does nothing.**
+   - **Problem:** The Wi-Fi step has no way to connect.
+   - **Fix:** Put a Wi-Fi list in it, or drop the step.
+
+3. **[S2] The guardian page opens on "Dashboard".**
+   - **Fix:** Order the sections: Rules, Exam mode, Your child's data, then "Manage from a phone or school (optional)".
+
+4. **[S2] "Save rules" is not sticky, and the idle lock throws edits away.**
+   - **Fix:** Make the save bar sticky. Before the idle lock, ask "You have changes. Save them?"
+
+5. **[S2] On the time-over screen, "Guardian: add 30 minutes" looks like the child's button.**
+   - **Fix:** "For parents and teachers: add 30 minutes" / "माता-पिता या शिक्षक के लिए: 30 मिनट और दें".
+
+6. **[S2] The consent sentence covers three roles at once.**
+   - **Fix:** Word it by the home or school choice. Home: "I am the child's parent or guardian. I agree."
+
+7. **[S2] The pairing-code hint says "under Devices".**
+   - **Fix:** Use the dashboard's real label, "Computers" / "कंप्यूटर".
+
+8. **[S2] Tamil and Telugu exist but cannot be chosen.**
+   - **Fix:** Show four language buttons.
+
+9. **[S3] Name length limits disagree.** The input allows 80 characters but the error says 64. Set `maxlength="64"`.
+
+10. **[S3] Copy fixes.**
+    - "New PIN" on first setup: drop "New".
+    - "PIN (scrambled)": "PIN (kept secret)" / "पिन (गुप्त रूप में)".
+
+## profiles (`profiles/`)
+
+1. **[S1] Tapping a blocked profile only shakes it.**
+   - **Fix:** Say why: "Aarav's time is over for today. Ask a parent for more time."
+
+2. **[S1] The PIN pad lockout has no countdown, and the error is 13 px.**
+   - **Fix:** Count down live: "Wait 25 seconds" / "25 सेकंड रुको". Make the error text bigger and bold.
+
+3. **[S2] Hindi "to" field label is wrong.** In the turns form, `m.rota.to` is "से" ("from"). It should be "तक".
+
+4. **[S2] One lock icon means two things.** It marks both "has a PIN" and "blocked". Use a key icon for "has a PIN".
+
+5. **[S2] Errors use jargon and offer no retry.**
+   - **Problem:** One error says "repair it from the admin console". There is no "Try again" button.
+   - **Fix:** Plain copy plus a "Try again" button.
+
+6. **[S2] The picker has no empty state.**
+   - **Fix:** "No children added yet. Add a child."
+
+7. **[S2] The parent PIN prompt mentions two PINs, and the pad takes 8 digits.**
+   - **Fix:** "Type your PIN", with a small note that the parent or teacher PIN also works. Cap the pad at 6 digits.
+
+8. **[S2] The parent corner tells parents to press Alt and the left arrow.**
+   - **Fix:** Point to the on-screen Back button instead.
+
+9. **[S2] Side stripe on the rota "now" row.** Remove it (`profiles.css`, `inset 4px 0 0`).
+
+10. **[S3] Copy fixes.**
+    - "{name} has switched off" becomes "{name} has finished".
+    - "profile picker" becomes "Done".
+    - Make the SafeSearch line plain Hindi.
+
+## dashboard (`dashboard/`)
+
+1. **[S1] The shipped look is the developer-dashboard style that `design/dashboard/research.md` rejected.**
+   - **Problem:** Grey hairlines, 13 px hints, monospace host names.
+   - **Fix:** Rebuild on direction A, Aangan: one card per child, three fixed big actions, ready-made routines.
+     Borrow B's "सुनें" (listen) button and its one-question-at-a-time first setup.
+
+2. **[S1] Switching language after a failed save loses the edits.**
+   - **Problem:** The page is on the POST-only URL `/computers/{id}/policy`, so switching language there loses the
+     edits.
+   - **Fix:** Render the error at `/computers/{id}`, or strip `/policy` in `safeNext`.
+
+3. **[S1] The rules page is about 6.5 phone screens long, with seven identical day rows.**
+   - **Fix:** Show two groups, "School days" and "Sunday", with "Set each day" behind a disclosure. Put "Right now"
+     (lock, add time, pause internet) above the fold.
+
+4. **[S1] The approve form pre-fills the name "khoj-pc-21bd".**
+   - **Fix:** Leave it empty, with the placeholder "Asha's computer" / "आशा का कंप्यूटर".
+
+5. **[S2] Three different privacy statements contradict each other.**
+   - **Fix:** Use one sentence everywhere: daily minutes, minutes per app, and how often a warning was shown. Never
+     websites, screen, typing or questions.
+
+6. **[S2] There is no "Link another computer" once one is linked.**
+
+7. **[S2] The day meter has no legend, and red usage bars are explained only to screen readers.**
+
+8. **[S2] Exam mode has no end date.**
+   - **Problem:** The exam websites box also shows when exam mode is off.
+   - **Fix:** Add "Until: today / tomorrow / pick a date". Show the box only while exam mode is on.
+
+9. **[S2] Jargon in error and help text.**
+   - "Check the server log" (`err.internal`).
+   - "Ask your dashboard admin" (`login.forgot`, `link.noaccount`).
+   - The midnight hint is unreadable (`os.time.midnight`).
+
+10. **[S2] Fonts are not bundled.** iPhone and Windows parents get mismatched Devanagari. Self-host subsetted Noto
+    Sans and Noto Sans Devanagari.
+
+11. **[S3] Copy fixes.**
+    - "Last check-in" becomes "Last online".
+    - "No report" becomes "Not used, or no internet".
+    - "Same as this device" becomes "Same as my phone".
+    - "Other apps" becomes "For schools: other apps".
+
+## design (`design/`)
+
+1. **[S1] The Abhrak spec defines the Start button as the bare needle.**
+   - **Problem:** That contradicts `branding/README.md`, where the needle alone is the browser's mark.
+   - **Fix:** In `design/desktop/2-abhrak/index.md` and `os.js`, use the Khoj OS symbol.
+
+2. **[S2] The dashboard mockups say "studied" when the data is computer minutes.**
+   - **Problem:** A's home card and B's feed both say "studied".
+   - **Fix:** "used the computer" / "कंप्यूटर चलाया". The A HTML files are generated, so change `build.mjs` and
+     regenerate them.
+
+3. **[S2] Both dashboard mockups use a round logo.** It should be the folded-corner tile.
+
+4. **[S2] The Abhrak quick settings sliders have no words.** Add "Brightness" / "चमक" and "Volume" / "आवाज़".
+
+5. **Fixed:** In the Abhrak mock:
+   - "Keep 9:00 pm" became "Install tonight at 9 pm".
+   - "Run hours" became "When Meera can use the computer".
+   - "Install lock" became "Ask for my PIN before adding apps".
+   - "खोज OS" became "खोज ओएस".
+
+## desktop shell (`desktop/`)
+
+1. **[S1] Wrong logo and generic window icons.**
+   - **Problem:** The Start button is the bare needle. Windows show a fallback "V" icon and the title "Khoj", not the
+     app's name.
+   - **Fix:** Use the symbol for Start. Give each app a `.desktop` file with the right `StartupWMClass` and icon, and
+     a real page `<title>`.
+
+2. **[S1] The lock screen's Unlock button looks like a PIN box.**
+   - **Fix:** A filled 48 px button, "Start using the computer" / "कंप्यूटर चलाएँ".
+
+3. **[S1] The time-over screen is a dead end.**
+   - **Fix:** "Your work is saved. Ask a parent or teacher to type their PIN here for more time." Add "You can use the
+     computer again tomorrow at …". Put a label on the power icon.
+
+4. **[S1] Blocked-app notifications don't say which app.**
+   - **Fix:** Use the app name as the title, and merge repeat notifications.
+
+5. **[S2] The avatar cuts the vowel sign off the first letter.**
+   - **Problem:** "वि" shows as "व".
+   - **Fix:** Take a whole grapheme cluster.
+
+6. **[S2] The device name shows as the student's subtitle.** "Class 7 · Khoj PC" stays English in Hindi mode.
+
+7. **[S2] The language button shows two languages stacked.**
+   - **Fix:** Name only the language it switches to.
+
+8. **[S2] Quick settings: unclear time line and missing tiles.**
+   - **Problem:** "Today ends at 8:58 am" is ambiguous.
+   - **Fix:** "The computer locks at … today". Add the Large text and Volume tiles.
+
+9. **[S2] "Pinned" is jargon.** Use "Your apps" / "आपके ऐप".
+
+10. **[S3] Copy fixes.**
+    - "त्वरित सेटिंग" becomes "झटपट सेटिंग".
+    - "खोज OS" becomes "खोज ओएस" in `i18n.c`.
+    - The power dialog title should be "Turn off or lock the computer?".
+
+## web: home, books, reader (`web/www`)
+
+1. **[S1] The books shelf waits for search to be ready.**
+   - **Problem:** After an import, "0 done, 3 to go" can sit for over 5 minutes, and the shelf shows nothing until it
+     finishes.
+   - **Fix:** Show the shelf as soon as chapters arrive. After 60 s with no progress: "You can read your books now;
+     search will work later."
+
+2. **[S2] Search results have no way back to the shelf.**
+   - **Fix:** An "All books" button.
+
+3. **[S2] Search results are 600-character blocks.**
+   - **Fix:** About 220 characters. Make the whole card open the page, and make "Open page" the primary button.
+
+4. **[S2] Reader problems.**
+   - **Problem:** "Previous" is greyed out on "Page 11 of 12" with no reason given. The last page has no "Next
+     chapter". On a phone the page text is about 6 px.
+   - **Fix:** Label the greyed button "Start of chapter". Add "Next chapter" on the last page. Open at a readable zoom
+     on phones.
+
+5. **[S2] Get books gives no size or time estimate.**
+   - **Problem:** "Downloading fecu103" shows a raw file code.
+   - **Fix:** "about 380 MB" on each class and on the Download button. "Downloading your books: 2 of 14 chapters".
+
+6. **[S2] The offline message has no "Connect to Wi-Fi" button.**
+
+7. **[S2] Hindi "बंद करें" means both Close and Shut down.**
+   - **Fix:** `power.off` "कंप्यूटर बंद करें".
+
+8. **[S3] Copy fixes.**
+   - "Class 6: 1 books" and "1 Chapters" need singular forms.
+   - "यह Asha's computer है" mixes English into the Hindi sentence.
+   - "Coming soon" tiles look tappable.
+   - The power menu shows the shortcut "Alt+Shift+H" to children.
+
+## hub (`hub/`)
+
+1. **[S2] Wrong-PIN messages never show the tries left.**
+   - **Problem:** `api()` drops the server's reply. The PIN dialog also closes.
+   - **Fix:** Keep the reply on the error, and keep the dialog open.
+
+2. **[S2] The QR code and password still show while the hub is off.**
+   - **Fix:** Dim the join card: "Start the hub first, then students can join."
+
+3. **[S2] The QR code is 176 px, too small for a projector.**
+   - **Fix:** Add "Show code on full screen".
+
+4. **[S2] "Ask the tutor" looks active during an exam.**
+   - **Fix:** Grey it out, and check exam status when the ask page loads.
+
+5. **[S2] Source links on ask are 12 px.**
+   - **Fix:** An "Open page 22" button under each source.
+
+6. **[S2] The PIN dialog is confusing.**
+   - **Problem:** "Enter the guardian PIN" doesn't say which PIN, the field says "Show password", and there is no
+     number pad.
+   - **Fix:** "Settings PIN (set when this computer was first started)", "Show PIN", `inputmode="numeric"`.
+
+7. **[S3] Teacher screen polish.**
+   - The "on" dot is amber; make it green.
+   - The password is shown with spaces; add "type it without spaces".
+   - "Hub" is jargon; use "Phones in class".
+
+## life skills (`apps/life-skills`)
+
+1. **[S2] Date of birth shows mm/dd/yyyy.**
+   - **Fix:** Day, month and year selects, or the `en-IN` locale.
+
+2. **[S2] My Documents delete is permanent.**
+   - **Fix:** Move to a trash, with "Undo" for about 10 seconds.
+
+3. **[S2] The photo mission's main button is below the fold at 1366x768.** Stack the columns below 1400 px.
+
+4. **[S2] The trap copy blames the child.**
+   - **Problem:** "Stop. This is what the scammer wanted."
+   - **Fix:** "Good thing this is practice." plus what to do next.
+
+5. **[S2] Zoom is blocked** (`user-scalable=no`). Remove it.
+
+6. **[S3] Polish.**
+   - Toasts carry over between missions.
+   - The chosen answer is not marked.
+   - "Start again" clears ticks without asking.
+   - "नकली जानकारी भरें" should be "अपने मन से कोई भी नाम-नंबर भरें".
+
+## safety (`safety/`)
+
+1. **[S2] The warning doesn't say what to do.**
+   - **Fix:** "Don't type anything here. Press 'Go back', then tell a grown-up you trust." Keep Go back as the only
+     primary button.
+
+2. **[S2] Some reasons frighten instead of guiding.**
+   - **Problem:** For example, "can empty a bank account".
+   - **Fix:** End each reason with the rule: "A UPI PIN is typed only inside a UPI app, when you pay."
+
+3. **[S2] Blocked-page text is jargon.**
+   - **Problem:** It says "family filter" and "the computer may be offline".
+   - **Fix:** Say what to do.
+
+4. **[S2] "Something made me uncomfortable" is a small grey link.** Make it a 48 px button.
+
+5. **[S2] The unknown-site verdict uses a double negative.**
+   - **Fix:** "We can't tell if this site is real. Don't type an OTP, UPI PIN, Aadhaar or bank details unless a
+     grown-up says it is OK."
+
+6. **[S3] Help page.**
+   - Put Childline 1098 first.
+   - Add "Ask a grown-up to call from their phone".
+   - Change the panic button's eye icon.
+
+## coding (`apps/coding`)
+
+1. **[S1] The lesson check is backwards.**
+   - **Problem:** "Well done! Your output matches" shows for the untouched starter code, and disappears once the
+     child does the task.
+   - **Fix:** Make `expected` the finished task's output, or use a rule check. Update `tests/shots.mjs`.
+
+2. **[S1] There is no OS bar and no labelled back button.**
+   - **Fix:** Load the shared bar. Use "← Coding" at 44 px.
+
+3. **[S2] Python errors are raw English tracebacks.**
+   - **Fix:** One plain line by error type, with the details behind a toggle.
+
+4. **[S2] There is no "Start this lesson again".**
+
+5. **[S2] Blockly text is 12 px, and the categories have side stripes.**
+
+6. **[S3] Hindi wording.**
+   - "चर" becomes "डिब्बे (वेरिएबल)".
+   - "तर्क" becomes "अगर-तो".
+   - Use one form of address for the child ("तुम" or "आप").
+
+## typing and office (`apps/skills-typing`)
+
+1. **[S1] An office task takes about 8 steps across apps.**
+   - **Fix:** An "Open in LibreOffice Writer" button after saving the starter file.
+
+2. **[S2] Backspace is silently ignored.**
+   - **Fix:** On the first press: "No need to delete. Just press the yellow key."
+
+3. **[S2] The learner dialog is a list of buttons.**
+   - **Problem:** 40 learners make 40 buttons, with Cancel in the middle, and no way to remove one.
+   - **Fix:** Name chips with search, Cancel last, and "Remove learner" with a confirmation.
+
+4. **[S2] Lesson stars are 8 px dots.**
+   - **Fix:** ★ characters at body size.
+
+5. **[S3] The office page says "CBSE IT (402)" and "ODF".**
+   - **Fix:** "Practise for the computer (IT) practical exam in Class 9 and 10."
+
+6. **Fixed:**
+   - "WPM" became "words/min".
+   - The wrong-format error now says what to press.
+   - Hindi finger names are now plain words, not अनामिका or तर्जनी.
+   - "धाराप्रवाह" became "तेज़".
+
+## classroom (`classroom/`)
+
+Taps for a teacher with 40 students, with the phone remote already paired:
+
+| Task | Taps |
+| --- | --- |
+| Take attendance | 1 to 41: one per present student who did not sign in at a PC |
+| Start a quiz | 2 |
+| Lock all PCs | 2, or 3 if desks are still chosen from the Show tab |
+
+1. **[S1] There is no "Mark everyone else present".** Add it above the register list.
+
+2. **[S1, data loss] Editing the class list replaces the whole roster.**
+   - **Problem:** Students are matched by exact name, so fixing a spelling breaks their history. Removing a line
+     drops the student with no confirmation.
+   - **Fix:** Match by roll number. Confirm before removing: "{n} students will be removed: …".
+
+3. **[S1] On the PC, "Who is here" is 40 identical chips with no roll numbers.**
+   - **Problem:** A 7th tap is silently ignored, and "Done" is small and hidden until a tap.
+   - **Fix:** Show roll numbers on the chips. Make "Done" a full-width button that is always visible. Say "Up to 6
+     names on one computer".
+
+4. **[S2] Desks chosen on the Show tab carry over to Lock.**
+   - **Fix:** Clear the choice on a tab change, or say "Lock 1 chosen computer".
+
+5. **[S2] "End quiz" sits below every chart.** Make it sticky.
+
+6. **[S2] Children are shown a raw IP address.**
+   - **Problem:** "open http://172.18.0.2:8744/…".
+   - **Fix:** Lead with the QR code.
+
+7. **[S2] The board and pairing code take up to 46% of the phone screen after every PC has joined.** Collapse them.
+
+8. **[S2] The PC quiz is hard to use.**
+   - **Problem:** Previous and Next are about 31 px, and the score page has no ✓ or ✗ marks.
+   - **Fix:** Bigger buttons and per-question marks.
+
+9. **[S2] The paper quiz prints the answer key with the questions.**
+   - **Fix:** A "Print answer key" checkbox, off by default.
+
+10. **[S2] The quiz list has icon-only print and edit buttons.**
+    - **Problem:** It also lists other classes' sample quizzes.
+    - **Fix:** Add word labels, and filter by the class's grade.
+
+11. **Fixed:**
+    - The selection clear button "All" became "Send to all" / "सब पर भेजें".
+    - The Hindi register count reads "5 / 6 हाज़िर".
+    - "खोज पेज" (which reads as "search pages") became "Khoj OS के पेज".
+    - The download toast says where the file went.
+    - "No one signed in" became "Empty" / "खाली".
+    - The leave-class dialog says who types the PIN.
+    - "Done" became "Done, that is me".

@@ -17,9 +17,9 @@ addStrings({
     'pc.err.other': 'Could not join the class. Try again.',
     'pc.in': 'This computer is in {cls}', 'pc.on': 'Connected to the class', 'pc.off': 'Looking for the teacher\'s computer…',
     'pc.who': 'Who is at this computer?', 'pc.who.lede': 'Tap your name. If you share the computer, tap every name.',
-    'pc.done': 'Done', 'pc.saved': 'Thank you. Your teacher can see you are here.', 'pc.noroster': 'Your teacher has not added the class list yet.',
+    'pc.done': 'Done, that is me', 'pc.saved': 'Thank you. Your teacher can see you are here.', 'pc.noroster': 'Your teacher has not added the class list yet.',
     'pc.here': 'At this computer: {names}', 'pc.quiz': 'Go to the quiz', 'pc.leave': 'Leave this class',
-    'pc.leave.q': 'Leave this class?', 'pc.leave.body': 'A parent or the lab in-charge types the guardian PIN.', 'pc.pin': 'Guardian PIN',
+    'pc.leave.q': 'Leave this class?', 'pc.leave.body': 'Only your teacher or the lab in-charge can do this. They type the PIN.', 'pc.pin': 'Guardian PIN',
     'pc.leave.wrong': 'That PIN is not right.', 'pc.exam': 'Exam mode is on. The class can only lock this screen.',
   },
   hi: {
@@ -36,9 +36,9 @@ addStrings({
     'pc.err.other': 'कक्षा से नहीं जुड़ पाए। फिर से कोशिश करें।',
     'pc.in': 'यह कंप्यूटर {cls} में है', 'pc.on': 'कक्षा से जुड़ा है', 'pc.off': 'शिक्षक का कंप्यूटर ढूँढ रहे हैं…',
     'pc.who': 'इस कंप्यूटर पर कौन है?', 'pc.who.lede': 'अपना नाम छुएँ। अगर कंप्यूटर साझा कर रहे हैं, तो सबके नाम छुएँ।',
-    'pc.done': 'हो गया', 'pc.saved': 'धन्यवाद। शिक्षक देख सकते हैं कि आप यहाँ हैं।', 'pc.noroster': 'शिक्षक ने अभी कक्षा की सूची नहीं जोड़ी है।',
+    'pc.done': 'हो गया, यही मैं हूँ', 'pc.saved': 'धन्यवाद। शिक्षक देख सकते हैं कि आप यहाँ हैं।', 'pc.noroster': 'शिक्षक ने अभी कक्षा की सूची नहीं जोड़ी है।',
     'pc.here': 'इस कंप्यूटर पर: {names}', 'pc.quiz': 'क्विज़ पर जाएँ', 'pc.leave': 'यह कक्षा छोड़ें',
-    'pc.leave.q': 'यह कक्षा छोड़ें?', 'pc.leave.body': 'माता-पिता या लैब के प्रभारी अभिभावक PIN लिखें।', 'pc.pin': 'अभिभावक PIN',
+    'pc.leave.q': 'यह कक्षा छोड़ें?', 'pc.leave.body': 'यह सिर्फ़ शिक्षक या लैब प्रभारी कर सकते हैं। वे PIN लिखें।', 'pc.pin': 'अभिभावक PIN',
     'pc.leave.wrong': 'यह PIN सही नहीं है।', 'pc.exam': 'परीक्षा मोड चालू है। कक्षा सिर्फ़ यह स्क्रीन लॉक कर सकती है।',
   },
 });

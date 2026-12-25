@@ -3,13 +3,13 @@ import { addStrings, t, esc } from '/shared/khoj-os.js';
 
 addStrings({
   en: {
-    'seat.offline': 'Off', 'seat.locked': 'Locked', 'seat.showing': 'Showing', 'seat.free': 'No one signed in',
+    'seat.offline': 'Off', 'seat.locked': 'Locked', 'seat.showing': 'Showing', 'seat.free': 'Empty',
     'seat.answered': '{n} answered', 'seats.none': 'No computers in this class yet.',
     'seats.online': '{on} of {n} computers on', 'pair.code': 'To add computers, open Classroom on each one and type',
     'pair.closed': 'Adding computers is off.',
   },
   hi: {
-    'seat.offline': 'बंद', 'seat.locked': 'लॉक', 'seat.showing': 'दिखा रहे', 'seat.free': 'कोई नहीं बैठा',
+    'seat.offline': 'बंद', 'seat.locked': 'लॉक', 'seat.showing': 'दिखा रहे', 'seat.free': 'खाली',
     'seat.answered': '{n} जवाब', 'seats.none': 'इस कक्षा में अभी कोई कंप्यूटर नहीं है।',
     'seats.online': '{n} में से {on} कंप्यूटर चालू', 'pair.code': 'कंप्यूटर जोड़ने के लिए हर कंप्यूटर पर कक्षा खोलें और लिखें',
     'pair.closed': 'कंप्यूटर जोड़ना बंद है।',
