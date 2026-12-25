@@ -55,7 +55,7 @@ jobs:
           import json, os, re, sys
           app = sys.argv[1]
           en = json.load(open(f"{app}/www/i18n/en.json"))
-          ph = lambda s: sorted(set(re.findall(r"\{(\w+)", s)))
+          ph = lambda s: sorted(set(re.findall(r"\{(\w+)\s*[},]", s)))  # argument names, not words inside plural forms
           bad = 0
           for loc in ["hi", "mr", "bn", "ta", "te", "gu", "kn"]:
               cat = json.load(open(f"{app}/www/i18n/{loc}.json"))
