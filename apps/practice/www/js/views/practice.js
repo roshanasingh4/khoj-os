@@ -80,13 +80,16 @@ export async function viewPlacement(nav) {
     const ctl = renderItem(app.main.querySelector('.q'), item, { onEnter: () => submit(false) });
     app.item = { item, ctl, skill };
     ctl.focus();
+    let busy = false;
     const submit = async skip => {
+      if (busy) return;
       let correct = false;
       if (!skip) {
         const res = check(item.answer, ctl.response());
         if (res.status === 'retry') { ctl.feedback(`<p>${h('q.retry.' + (res.why === 'empty' ? 'empty' : res.why in RETRY ? res.why : 'format'))}</p>`, 'retry'); return; }
         correct = res.status === 'right';
       }
+      busy = true;
       rec.state = recordPlacement(rec.state, app.graph, { sid, correct, guess: skip ? 0 : guessRate(item) });
       rec.current = null;
       await store.saveAnswer({ pid: app.profile.id, day: day(), attempt: { sid, correct, hinted: false, bucket: 'placement' }, meta: { [plKey()]: rec } });
@@ -101,7 +104,7 @@ export async function viewPlacement(nav) {
     const result = placementResult(rec.state, app.graph);
     const fresh = initialStates(rec.state, app.graph, day());
     // Skills learnt by practice before stay learnt when placement is done again.
-    for (const [sid, old] of app.states) if (old.mastered && !old.placed && !fresh.get(sid).mastered) fresh.set(sid, old);
+    for (const [sid, old] of app.states) if (old.mastered && !old.placed && fresh.has(sid) && !fresh.get(sid).mastered) fresh.set(sid, old);
     app.profile = { ...app.profile, placed: true, theta: result.theta, placedOn: day() };
     await store.saveStates(app.profile.id, fresh, { [plKey()]: undefined, [sessKey()]: undefined });
     await store.putProfile(app.profile);

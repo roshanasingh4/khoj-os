@@ -26,10 +26,10 @@ jobs:
     env:
       APP: apps/practice
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: "22"
       - name: Prebuild (check and merge the skill graph)
@@ -41,7 +41,10 @@ jobs:
           ls -l "$APP/www/data/skills.json"
       - name: Unit tests (generators, answer checking, mastery, placement, sessions, progress)
         working-directory: apps/practice
-        run: node --test --test-reporter=spec tests/unit/ 2>&1 | tee unit.log | grep -v '^ *✔ generator' | tail -400
+        shell: bash
+        run: |
+          set -o pipefail
+          node --test --test-reporter=spec tests/unit/ 2>&1 | tee unit.log | grep -v '^ *✔ generator' | tail -400
       - name: Unit test summary
         if: always()
         working-directory: apps/practice
@@ -50,6 +53,7 @@ jobs:
             grep -E '^ℹ (tests|pass|fail)|placed within' unit.log || true
             grep -E '✖' unit.log | head -40 || true
             echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          node tests/annotate.mjs unit.log
           ! grep -qE '^ℹ fail [1-9]' unit.log
       - name: Install hook skips cleanly without the prebuild, and installs only under /usr
         run: |
@@ -78,10 +82,10 @@ jobs:
     env:
       APP: apps/practice
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: "22"
       - name: Prebuild and install into a scratch root, with the shared design system beside it (as khoj-web serves it)
@@ -99,7 +103,7 @@ jobs:
           curl -fsS http://127.0.0.1:8730/practice/ | head -5
       - name: Cache Playwright browsers
         id: pw-cache
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('apps/practice/package.json') }}-chromium-shell
@@ -116,7 +120,7 @@ jobs:
       - name: Server log
         if: always()
         run: tail -50 "$RUNNER_TEMP/server.log" || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
           name: practice-screenshots

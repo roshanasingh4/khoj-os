@@ -13,7 +13,7 @@ mkdirSync(out, { recursive: true });
 const PIN = '4826';
 const THETA = 2.5;          // the simulated student: knows every skill easier than this (end of Class 2, into Class 3)
 const errors = [];
-const fail = msg => { errors.push(msg); console.error('FAIL', msg); };
+const fail = msg => { errors.push(msg); console.log(`::error title=flow::${String(msg).slice(0, 800)}`); };
 
 const browser = await chromium.launch();
 
@@ -57,7 +57,7 @@ async function run({ lang, width, height, tag }) {
   }
   const level = Number(await page.getByTestId('placement-done').getAttribute('data-level'));
   const theta = Number(await page.getByTestId('placement-done').getAttribute('data-theta'));
-  console.log(`${tag}: placed at level ${level} (theta ${theta}) after ${asked} questions; true level ${Math.floor(THETA) + 1}`);
+  console.log(`::notice title=flow ${tag}::placed at level ${level} (theta ${theta}) after ${asked} questions; true level ${Math.floor(THETA) + 1}`);
   if (Math.abs(level - (Math.floor(THETA) + 1)) > 1) fail(`${tag}: placed at level ${level}, true level ${Math.floor(THETA) + 1}`);
   await shot('placement-done');
   await page.getByTestId('to-home').click();
@@ -171,7 +171,7 @@ async function run({ lang, width, height, tag }) {
   if (!posted.length) fail(`${tag}: no daily totals were sent`);
   else {
     const last = posted.at(-1).days.at(-1);
-    console.log(`${tag}: daily totals sent:`, JSON.stringify(posted.at(-1)));
+    console.log(`::notice title=flow ${tag}::daily totals sent: ${JSON.stringify(posted.at(-1))}`);
     if (!(last.minutes >= 15)) fail(`${tag}: daily minutes ${last.minutes}, expected at least 15`);
   }
   await ctx.close();
