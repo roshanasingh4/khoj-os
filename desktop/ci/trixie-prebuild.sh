@@ -33,8 +33,12 @@ debs() {
       install -y --no-install-recommends "$@" "${pkgs[@]}"
   }
   apt_closure -qq --download-only >/dev/null || return 1
-  # "Inst libc6 (2.41-12 Debian:13.2/stable [amd64])" -> libc6_2.41-12_amd64.deb (epoch "1:" is "1%3a" in file names)
-  apt_closure --simulate | sed -n 's/^Inst \([^ ]*\) (\([^ ]*\) .*\[\([a-z0-9]*\)\])$/\1 \2 \3/p' > /tmp/closure
+  # "Inst libc6 (2.41-12 Debian:13.2/stable [amd64])" -> libc6_2.41-12_amd64.deb (epoch "1:" is "1%3a" in file names).
+  # apt may append " [other packages]" (the ones it breaks for a moment) after the closing parenthesis.
+  apt_closure --simulate > /tmp/simulate || return 1
+  sed -n 's/^Inst \([^ ]*\) (\([^ ]*\) .*\[\([a-z0-9]*\)\]).*$/\1 \2 \3/p' /tmp/simulate > /tmp/closure
+  [ "$(grep -c '^Inst ' /tmp/simulate)" = "$(wc -l < /tmp/closure)" ] ||
+    { echo "closure: some Inst lines were not understood" >&2; grep '^Inst ' /tmp/simulate | head >&2; return 1; }
   while read -r p v a; do
     cp "$CACHE/${p}_${v/:/%3a}_${a}.deb" "$OUT/" || { echo "missing ${p}_${v}_${a}.deb" >&2; return 1; }
   done < /tmp/closure
