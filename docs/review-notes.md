@@ -171,9 +171,6 @@ cores; an old Celeron is slower (`cpu_quota` input to try).
   artifact"): it replaces the demo book whenever `wp/dist/books/index` exists, also when that index is empty (`[]`), so
   the test image ends up with no books and the Books checks have nothing to search. Check `jq -e 'length > 0'` on
   `index/manifest.json` first, as `perf.yml` does.
-- **`core-apps/install-into-rootfs.sh` fails the image build** (apt exit 100: `libheif1` needs
-  `libheif-plugin-libde265`/`-dav1d`, not in `core-apps`' local repository), so `integration.yml` and `build.yml` fail
-  at the hooks. `perf.yml` leaves failing hooks out and lists them in its report.
 - **Printing and disk services start at every boot** (`hardware/install-into-rootfs.sh`): `cups.service`,
   `avahi-daemon.service` and `udisks2.service` start beside the kiosk (2.1 s for udisks2 on the second boot). All three
   can start on first use: keep `cups.socket`/`cups.path` and disable `cups.service`; `avahi-daemon.socket`; udisks2 is

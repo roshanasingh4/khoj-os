@@ -56,6 +56,20 @@ debs() {
         printf '%s\t%s\t%s\n' "$(dpkg-deb -f "$d" Package)" "$(dpkg-deb -f "$d" Version)" "$(sha256sum "$d" | cut -d' ' -f1)"
       done; } > manifest.tsv) || return 1
   echo "debs: $(find "$OUT" -name '*.deb' | wc -l) packages, $(du -sh "$OUT" | cut -f1)"
+  # The repository by itself must install packages.txt from nothing, as the image's hook installs it: a package the
+  # closure left out (libheif1 without its libheif-plugin-* Depends, as before 3395c544) fails here, not in an image.
+  local lists=/tmp/local-lists
+  rm -rf "$lists" && mkdir -p "$lists/partial"
+  printf 'deb [trusted=yes] file:%s ./\n' "$OUT" > /tmp/local.list
+  local only=(-o Dir::Etc::SourceList=/tmp/local.list -o Dir::Etc::SourceParts=/nonexistent -o Dir::State::Lists="$lists"
+              -o Dir::State::status="$empty/status" -o Acquire::Languages=none)
+  apt-get -qq "${only[@]}" update || return 1
+  apt-get "${only[@]}" --simulate install --no-install-recommends "${pkgs[@]}" > /tmp/local-simulate 2>&1 ||
+    { echo "the local repository cannot install packages.txt by itself:" >&2; tail -20 /tmp/local-simulate >&2; return 1; }
+  for p in libheif1 libheif-plugin-dav1d libheif-plugin-libde265; do
+    grep -q "^Inst $p " /tmp/local-simulate || { echo "the local repository does not install $p" >&2; return 1; }
+  done
+  echo "debs: the repository installs packages.txt by itself ($(grep -c '^Inst ' /tmp/local-simulate) packages)"
   # Which packages bring a portal (Khoj OS wants none: khoj-shell answers the Settings portal itself)
   awk '$1 == "Package:" {p = $2} $1 == "Depends:" && /xdg-desktop-portal/ {print "portal wanted by " p ": " $0}' \
     "$OUT/Packages" || true

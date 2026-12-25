@@ -26,6 +26,8 @@ KHOJ_STRICT=1 ROOTDIR=/ sh -eu desktop/install-into-rootfs.sh
 KHOJ_STRICT=1 ROOTDIR=/ sh -eu core-apps/install-into-rootfs.sh
 khoj-shell --version
 khoj-settings --version
+# Photos' HEIF/AVIF decoding: libheif1 Depends on its decoder plugins, so they must come from the local repository.
+dpkg-query -W -f='${Package} ${Version} ${Status}\n' glycin-loaders libheif1 libheif-plugin-dav1d libheif-plugin-libde265
 for b in nautilus gnome-calculator gnome-text-editor papers loupe snapshot amberol showtime grim slurp; do
   printf '%-18s %s\n' "$b" "$(command -v "$b" || echo MISSING)"
 done
