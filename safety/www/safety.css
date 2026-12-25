@@ -99,7 +99,8 @@ html:has(.s-stop) { background: var(--k-lock-bg); }
 .s-stop .k-btn--primary:hover { background: color-mix(in srgb, var(--k-accent) 88%, white); }
 .s-quiet {
   appearance: none; background: none; border: 0; padding: var(--k-s2) 0; cursor: pointer;
-  color: var(--s-ink-2); text-decoration: underline; text-underline-offset: 3px; font-size: var(--k-t-s);
+  display: inline-flex; align-items: center; min-height: 2.75rem;
+  color: var(--s-ink-2); text-decoration: underline; text-underline-offset: 3px; font-size: 1rem;
 }
 .s-quiet:hover { color: var(--s-ink); }
 .s-foot { display: flex; flex-wrap: wrap; gap: var(--k-s5); align-items: center; border-top: 1px solid var(--s-line); padding-top: var(--k-s4); }
