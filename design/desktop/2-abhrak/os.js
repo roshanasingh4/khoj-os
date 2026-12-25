@@ -244,7 +244,7 @@
     const shelf = ['sci', 'math', 'honey', 'vasant', 'past', 'spl', 'env', 'alien', 'mbh', 'durva'];
     const names = { sci: t('Science', 'विज्ञान'), math: t('Mathematics', 'गणित'), honey: 'Honeycomb', alien: 'An Alien Hand', vasant: 'वसंत भाग 2', mbh: 'बाल महाभारत कथा', past: t('Our Pasts II', 'हमारे अतीत II'), spl: t('Social and Political Life II', 'सामाजिक एवं राजनैतिक जीवन II'), env: t('Our Environment', 'हमारा पर्यावरण'), durva: 'दूर्वा भाग 2' };
     const subjOf = { sci: t('Science', 'विज्ञान'), math: t('Maths', 'गणित'), honey: t('English', 'अंग्रेज़ी'), alien: t('English', 'अंग्रेज़ी'), vasant: t('Hindi', 'हिंदी'), mbh: t('Hindi', 'हिंदी'), past: t('History', 'इतिहास'), spl: t('Civics', 'नागरिक शास्त्र'), env: t('Geography', 'भूगोल'), durva: t('Hindi', 'हिंदी') };
-    const items = shelf.map((k) => `<div class="bk">${cover(k)}<b>${names[k]}</b>${k === 'env' ? `<div class="bar teal"><i style="width:64%"></i></div><span class="num">${t('Downloading, 64%', 'डाउनलोड हो रही है, 64%')}</span>` : `<span>${ic('check')}${subjOf[k]}</span>`}</div>`).join('');
+    const items = shelf.map((k) => `<div class="bk">${cover(k)}<b>${names[k]}</b>${k === 'env' ? `<div class="bar teal"><i style="width:64%"></i></div><span class="num">${t('Downloading, 64%', 'डाउनलोड: 64%')}</span>` : `<span>${ic('check')}${subjOf[k]}</span>`}</div>`).join('');
     const body = `<div class="lib"><aside class="lib-nav">
         ${subj.map(([i, l, s]) => `<div class="nav-i ${s || ''}">${ic(i)}${l}</div>`).join('')}
         <h4>${t('Subjects', 'विषय')}</h4>${subs.map((s) => `<div class="nav-i" style="padding-left:16px">${s}</div>`).join('')}

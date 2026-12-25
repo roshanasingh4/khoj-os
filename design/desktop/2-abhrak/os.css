@@ -507,11 +507,11 @@ html[lang="hi"] .lib-head h1 { line-height: 44px; letter-spacing: 0; }
 .hero-read .bar { margin-top: 12px; width: 320px; }
 .shelf-h { display: flex; align-items: center; gap: 8px; margin: 20px 0 12px; }
 .shelf-h h3 { margin: 0 8px 0 0; font-size: var(--t-m); font-weight: 600; }
-.shelf { display: grid; grid-template-columns: repeat(auto-fill, 104px); gap: 12px 24px; }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, 96px); gap: 16px 24px; padding-bottom: 24px; }
 .bk { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.bk .cover { width: 104px; height: 139px; border-radius: 4px; box-shadow: var(--shadow-2); }
+.bk .cover { width: 96px; height: 128px; border-radius: 4px; box-shadow: var(--shadow-2); }
 .bk b { display: block; font-size: var(--t-s); line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bk span { display: flex; align-items: center; gap: 4px; font-size: var(--t-cap); color: var(--ink-2); line-height: 16px; }
+.bk span { display: flex; align-items: center; gap: 4px; white-space: nowrap; font-size: var(--t-cap); color: var(--ink-2); line-height: 16px; }
 html[lang="hi"] .bk b, html[lang="hi"] .bk span { line-height: 20px; }
 .bk span .ic { width: 12px; height: 12px; color: var(--needle-ink); }
 .bk .bar { margin-top: 2px; }
