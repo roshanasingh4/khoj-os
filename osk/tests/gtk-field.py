@@ -58,9 +58,11 @@ class App(Gtk.Application):
         self.scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.scroll.set_child(box)  # a GtkViewport, which scrolls to the focused widget when focus moves
         self.win.set_child(self.scroll)
-        # The keyboard opened and the window got shorter: the page size changes, then the field is brought back.
-        self.page = 0
-        self.scroll.get_vadjustment().connect("changed", lambda *_: self.follow())
+        # The keyboard opened and the window got shorter: once the size has settled, the field is brought back.
+        self.stable = 0       # the page size the field was last placed for
+        self.seen = 0         # the page size now
+        self.settle = 0       # polls since it last changed
+        GLib.timeout_add(50, self.follow)
         self.win.maximize()
         self.win.present()
         self.entry.grab_focus()
@@ -75,10 +77,16 @@ class App(Gtk.Application):
         """The window got shorter (the keyboard opened): keep the focused field in view, as GtkViewport does
         when focus moves. GTK does not do this on a resize by itself; apps with long pages should."""
         page = self.scroll.get_vadjustment().get_page_size()
-        if page < self.page - 1 and self.focused():
-            GLib.idle_add(self.bring)  # after this allocation, when the field has its new place
-        self.page = page
-        GLib.idle_add(lambda: (self.report(), False)[1])
+        if page != self.seen:
+            self.seen, self.settle = page, 0
+            return True
+        self.settle += 1
+        if self.settle == 3 and page != self.stable:  # 150 ms without a change
+            if page < self.stable and self.focused():
+                self.bring()
+            self.stable = page
+            self.report()
+        return True
 
     def bring(self):
         adj = self.scroll.get_vadjustment()
