@@ -8,8 +8,10 @@ section.parents	વાલી માટે
 section.parents.intro	તમારા બાળકનું કમ્પ્યુટર જોડો, તેના નિયમો નક્કી કરો અને તેનો સમય જુઓ.
 section.teachers	શિક્ષકો માટે
 section.teachers.intro	વર્ગમાં Khoj OS વાપરો: ફોન માટે હબ અને પરીક્ષા મોડ.
-section.admins	લૅબ ઍડમિન માટે
-section.admins.intro	લૅબનાં કમ્પ્યુટર પર Khoj OS ઇન્સ્ટોલ કરો, તેને અપડેટ રાખો અને ફરી સેટ કરો.
+section.admins	શાળાઓ અને જાણકાર વપરાશકર્તાઓ માટે
+section.admins.intro	લૅબનાં કમ્પ્યુટર પર Khoj OS ઇન્સ્ટોલ કરો, તેમને અપડેટ અને સુરક્ષિત રાખો, અને ફરી સેટ કરો.
+section.later	પછી આવશે
+section.later.intro	આ હજી Khoj OS માં નથી. દરેક માર્ગદર્શિકા જણાવે છે કે આજે તમે શું કરી શકો છો.
 section.troubleshooting	મુશ્કેલી ઉકેલો
 section.troubleshooting.intro	સામાન્ય મુશ્કેલીઓ માટે નાની તપાસ. ઇન્ટરનેટ ન હોય ત્યારે પણ કામ આવે તે માટે આ માર્ગદર્શિકાઓ દરેક Khoj OS કમ્પ્યુટર પર પણ છે.
 section.students	વિદ્યાર્થીઓ માટે
