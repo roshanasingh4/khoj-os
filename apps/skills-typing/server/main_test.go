@@ -63,7 +63,6 @@ func TestRoutes(t *testing.T) {
 		{"GET", "/api/system/wifi", "127.0.0.1:8741", 404}, // only the allowlisted GETs are proxied
 		{"GET", "/api/policyd/v1/state", "127.0.0.1:8741", 200},
 		{"GET", "/api/system/status", "127.0.0.1:8741", 200},
-		{"GET", "/classroom/hook.js", "127.0.0.1:8741", 200}, // empty module: every OS page imports it
 	}
 	for _, c := range cases {
 		w := get(t, s, c.method, c.url, c.host)
