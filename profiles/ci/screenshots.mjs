@@ -51,8 +51,9 @@ async function shoot(lang, vp, name, fn, { full = false } = {}) {
   await context.addInitScript((l) => localStorage.setItem('khoj.lang', l), lang);
   const page = await context.newPage();
   const label = `${name}-${lang}-${vp.name}`;
-  page.on('console', (m) => { if (m.type() === 'error' && !/api\/system|503|502/.test(m.text()) && !(name === '03-pin-wrong' && /403/.test(m.text()))) problems.push(`${label}: console: ${m.text()}`); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/api\/system|503|502|404/.test(m.text()) && !(name === '03-pin-wrong' && /403/.test(m.text()))) problems.push(`${label}: console: ${m.text()}`); });
   page.on('pageerror', (e) => problems.push(`${label}: ${e.message}`));
+  page.on('response', (r) => { if (r.status() >= 400 && ![502, 503].includes(r.status()) && !/api\/system/.test(r.url()) && !(name === '03-pin-wrong' && r.status() === 403)) problems.push(`${label}: HTTP ${r.status()} ${r.url()}`); });
   await fn(page);
   await page.waitForTimeout(400);
   await check(page, label);
