@@ -41,6 +41,11 @@ static GtkWidget *tile(const char *icon, gboolean split, GtkWidget **qt, GtkWidg
   *label = gtk_label_new(NULL);
   gtk_widget_add_css_class(*label, "qlabel");
   gtk_label_set_xalign(GTK_LABEL(*label), 0);
+  /* the main line never stops mid-word: it wraps to a second line, and only then is clamped */
+  gtk_label_set_wrap(GTK_LABEL(*label), TRUE);
+  gtk_label_set_wrap_mode(GTK_LABEL(*label), PANGO_WRAP_WORD);
+  gtk_label_set_lines(GTK_LABEL(*label), 2);
+  gtk_label_set_max_width_chars(GTK_LABEL(*label), 14);
   gtk_label_set_ellipsize(GTK_LABEL(*label), PANGO_ELLIPSIZE_END);
   gtk_box_append(GTK_BOX(col), *label);
   *sub = gtk_label_new(NULL);
@@ -67,7 +72,9 @@ static GtkWidget *tile(const char *icon, gboolean split, GtkWidget **qt, GtkWidg
 
 static void set_tile(GtkWidget *qt, gboolean on, const char *name) {
   if (on) gtk_widget_add_css_class(qt, "on"); else gtk_widget_remove_css_class(qt, "on");
-  gtk_label_set_text(GTK_LABEL(g_object_get_data(G_OBJECT(qt), "label")), name);
+  GtkWidget *lbl = g_object_get_data(G_OBJECT(qt), "label");
+  gtk_label_set_text(GTK_LABEL(lbl), name);
+  if (shell_lang_indic()) gtk_widget_add_css_class(lbl, "indic"); else gtk_widget_remove_css_class(lbl, "indic");
   GtkWidget *mb = g_object_get_data(G_OBJECT(qt), "main");
   gtk_accessible_update_state(GTK_ACCESSIBLE(mb), GTK_ACCESSIBLE_STATE_PRESSED,
                               on ? GTK_ACCESSIBLE_TRISTATE_TRUE : GTK_ACCESSIBLE_TRISTATE_FALSE, -1);
@@ -399,8 +406,9 @@ void quick_update(void) {
   gtk_widget_set_visible(t_osk, osk_installed());
   set_tile(t_osk, osk_auto(), tr("osk"));
   gtk_label_set_text(GTK_LABEL(t_osk_sub), tr(osk_auto() ? "osk_auto" : "osk_manual"));
-  set_tile(t_lang, FALSE, tr("language"));
-  gtk_label_set_text(GTK_LABEL(t_lang_sub), lang_display_name(shell_lang()));
+  /* the main line is the language in its own script ("English", "हिंदी"), the small line says what the tile is */
+  set_tile(t_lang, FALSE, lang_display_name(shell_lang()));
+  gtk_label_set_text(GTK_LABEL(t_lang_sub), tr("language"));
   if (!g_strcmp0(gtk_stack_get_visible_child_name(GTK_STACK(stack)), "lang")) build_langs();
   lay_tiles();
 
