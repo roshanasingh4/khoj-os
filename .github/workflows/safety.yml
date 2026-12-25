@@ -1,0 +1,216 @@
+name: safety
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'safety/**'
+      - '.github/workflows/safety.yml'
+  pull_request:
+    paths:
+      - 'safety/**'
+      - '.github/workflows/safety.yml'
+  workflow_dispatch:
+concurrency:
+  group: safety-${{ github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: safety/go.mod
+          cache-dependency-path: safety/go.mod
+      - name: gofmt
+        working-directory: safety
+        run: test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
+      - name: go vet
+        working-directory: safety
+        run: go vet ./...
+      - name: go test -race
+        working-directory: safety
+        run: go test -race -count=1 ./...
+      - name: Lookup speed (300,000 entries)
+        working-directory: safety
+        run: go test -run '^$' -bench Lookup -benchmem ./blocklist
+      - name: shellcheck
+        run: shellcheck safety/ci-prebuild.sh safety/install-into-rootfs.sh safety/extension/prepare.sh
+
+  build:
+    # Blocklists from the pinned sources, size checks, and the packed extension.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: safety/go.mod
+          cache-dependency-path: safety/go.mod
+      - name: Cache the pinned source files (named by their sha256)
+        uses: actions/cache@v4
+        with:
+          path: safety/.work/sources
+          key: safety-sources-${{ hashFiles('safety/lists/sources.json') }}
+      - name: ci-prebuild.sh (strict)
+        env:
+          KHOJ_STRICT: '1'
+          KHOJ_SAFETY_EXTENSION_KEY: ${{ secrets.KHOJ_SAFETY_EXTENSION_KEY }}
+        run: ./safety/ci-prebuild.sh
+      - name: Blocklist sizes and spot checks
+        run: |
+          cd safety
+          du -b dist/blocklists/* | sort -n
+          bin/khoj-safety-build lookup -dir dist/blocklists 1xbet.com m.dafabet.com scholarships.gov.in ncert.nic.in \
+            en.wikipedia.org example.com
+          head -c 600 dist/blocklists/manifest.json; echo
+          # Each list file stays small enough for a 4 GB PC (and for the repo's 5 MiB artifact rule, if ever needed).
+          for f in dist/blocklists/*.txt; do
+            s=$(stat -c %s "$f"); echo "$f $s"; [ "$s" -le $((4 * 1024 * 1024)) ] || { echo "$f is over 4 MiB"; exit 1; }
+          done
+      - name: install-into-rootfs.sh into a scratch root
+        run: |
+          root=$(mktemp -d)
+          ROOTDIR="$root" bash -eu ./safety/install-into-rootfs.sh
+          (cd "$root" && find . -type f -o -type l | sort | grep -v '/www/safety/' ; find ./usr/share/khoj-os/www/safety | wc -l)
+          test -f "$root/usr/share/khoj/safety/blocklists/manifest.json"
+          test -f "$root/usr/share/khoj/extensions/khoj-safety.crx"
+          test -f "$root/usr/share/khoj-os/www/safety/warn/index.html"
+          test -f "$root/usr/lib/tmpfiles.d/khoj-safety.conf"
+          if find "$root" -name key.pem | grep -q .; then echo "signing key leaked into the image"; exit 1; fi
+          if find "$root" -path "$root/etc/*" | grep -q .; then echo "wrote to /etc"; exit 1; fi
+          if [ -d "$root/var" ]; then echo "wrote to /var"; exit 1; fi
+          python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))' "$root/usr/share/khoj/safety/chromium-policy.json"
+          cat "$root/usr/share/khoj/safety/chromium-policy.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: safety-dist
+          # The signing key stays out of the artifact.
+          path: |
+            safety/dist/blocklists/
+            safety/dist/extension/*.crx
+            safety/dist/extension/*.xml
+            safety/dist/extension/*.json
+            safety/dist/extension/id.txt
+          retention-days: 7
+
+  detector:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: safety/tests/package.json}
+      - name: Playwright (headless shell)
+        working-directory: safety/tests
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps --only-shell chromium
+      - name: Detector on fixture pages (positive and negative)
+        working-directory: safety/tests
+        run: node detector.test.mjs
+
+  screens:
+    # The real khoj-web serves the safety screens; a fake policyd answers the safety API.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: web/go.mod
+          cache-dependency-path: web/go.mod
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: safety/tests/package.json}
+      - name: Fonts the OS ships
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core xvfb
+      - name: Playwright (Chromium with extensions)
+        working-directory: safety/tests
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Start khoj-web (web/ and safety/ screens) and a fake policyd
+        run: |
+          (cd web && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/khoj-web" ./cmd/khoj-web)
+          www=$RUNNER_TEMP/www
+          mkdir -p "$www/safety" "$RUNNER_TEMP/books"
+          cp -a web/www/. "$www/"
+          cp -a safety/www/. "$www/safety/"
+          python3 -I safety/tests/fake_policyd.py 8731 &
+          "$RUNNER_TEMP/khoj-web" -www "$www" -books "$RUNNER_TEMP/books" -policyd http://127.0.0.1:8731 -no-system &
+          for _ in $(seq 30); do curl -fsS -o /dev/null http://127.0.0.1:8730/safety/help/ && break; sleep 0.5; done
+          curl -fsSI http://127.0.0.1:8730/safety/warn/ | grep -iE 'content-security|200'
+      - name: Screenshots of the safety screens
+        working-directory: safety/tests
+        run: node screens.mjs http://127.0.0.1:8730 out
+      - name: Extension end to end (warning, continue, blocked, frames, calm)
+        run: |
+          ./safety/extension/prepare.sh
+          cd safety/tests
+          xvfb-run -a node extension.test.mjs http://127.0.0.1:8730 http://127.0.0.1:8731 "$GITHUB_WORKSPACE/safety/extension" out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: safety-screenshots
+          path: safety/tests/out/
+
+  browser:
+    # The packed extension in the released Khoj browser, installed by policy from local files, as on the device.
+    # Informational until the browser's policy folder and file:// installs are confirmed on a real image.
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: safety-dist, path: safety/dist}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: safety/tests/package.json}
+      - name: Install the released Khoj browser
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download -R roshanasingh4/khoj-browser --pattern 'khoj-linux-x64.deb' -O "$RUNNER_TEMP/khoj.deb"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq "$RUNNER_TEMP/khoj.deb" xvfb
+          dpkg -L "$(dpkg-deb -f "$RUNNER_TEMP/khoj.deb" Package)" | grep -E 'bin/|/opt/' | head -20
+      - name: Where the browser looks for policies and external extensions
+        run: |
+          b=$(ls /opt/khoj/khoj-browser /usr/bin/khoj-browser-stable /opt/khoj/chrome 2>/dev/null | head -1)
+          echo "browser: $b"
+          dir=$(dirname "$(readlink -f "$b")")
+          ls "$dir"
+          find "$dir" -maxdepth 1 -type f -size +50M -exec strings -n 10 {} + |
+            grep -E '^/(etc|usr/share)/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?/(policies|extensions)' | sort -u | head -20 || true
+      - name: Install the extension and policy as the image does
+        run: |
+          id=$(cat safety/dist/extension/id.txt)
+          sudo install -Dm644 safety/dist/extension/khoj-safety.crx /usr/share/khoj/extensions/khoj-safety.crx
+          sudo install -Dm644 safety/dist/extension/khoj-safety-updates.xml /usr/share/khoj/extensions/khoj-safety-updates.xml
+          sudo install -Dm644 "safety/dist/extension/$id.json" "/usr/share/khoj/extensions/$id.json"
+          sudo install -Dm644 safety/dist/extension/chromium-policy.json /etc/khoj/policies/managed/20-khoj-safety.json
+          # policyd's own file blocks extension pages; the extension must still run.
+          echo '{"URLBlocklist":["file://*","chrome://*","view-source:*","devtools://*","chrome-extension://*","javascript:*"]}' |
+            sudo tee /etc/khoj/policies/managed/khoj-os.json
+          echo "EXT_ID=$id" >> "$GITHUB_ENV"
+      - name: Start the browser and look for the extension
+        working-directory: safety/tests
+        run: |
+          npm install --no-audit --no-fund
+          b=$(ls /opt/khoj/khoj-browser /usr/bin/khoj-browser-stable /opt/khoj/chrome 2>/dev/null | head -1)
+          xvfb-run -a "$b" --no-first-run --user-data-dir="$RUNNER_TEMP/profile" --remote-debugging-port=9222 \
+            --password-store=basic about:blank > "$RUNNER_TEMP/browser.log" 2>&1 &
+          for _ in $(seq 30); do curl -fsS http://127.0.0.1:9222/json/version && break; sleep 1; done
+          found=
+          for _ in $(seq 45); do
+            if curl -fsS http://127.0.0.1:9222/json/list | grep -q "chrome-extension://$EXT_ID/"; then found=1; break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:9222/json/list
+          ls -la "$RUNNER_TEMP/profile/Default/Extensions" 2>/dev/null || true
+          tail -50 "$RUNNER_TEMP/browser.log"
+          [ -n "$found" ] || { echo "extension $EXT_ID did not start"; exit 1; }

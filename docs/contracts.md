@@ -29,6 +29,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `tutor/`, `.github/workflows/tutor.yml` | `khoj-tutor`, the local tutor service (Go), supervising llama.cpp `llama-server` |
 | `hub/`, `.github/workflows/hub.yml` | Classroom hub mode: hotspot, DHCP and DNS, the LAN proxy for phones, phone pages and the teacher view (Go) |
 | `lang/`, `.github/workflows/lang.yml` | Indian languages: Hindi typing (Fcitx5, GoVarnam, InScript), read-aloud (`khoj-tts`, Piper), Noto Indic fonts, `hi_IN`/`en_IN` locales |
+| `safety/`, `.github/workflows/safety.yml` | Child online safety: DNS blocklists, the safety screens (`/safety/*`), and the Khoj Safety browser extension |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
@@ -72,6 +73,7 @@ own address (`10.42.0.1:80`) while the hub is on. See "Classroom hub mode" below
 | `/setup/` | First-boot onboarding, shown until onboarding is finished |
 | `/guardian/` | Local guardian PIN screen, and link or unlink with a dashboard |
 | `/blocked` | The "Computer time is over" screen |
+| `/safety/warn/`, `/safety/blocked/`, `/safety/check/`, `/safety/help/`, `/safety/calm/` | Safety screens, installed into the www folder by `safety/` (see "Child online safety") |
 | `/api/policyd/*` | Proxy to `http://127.0.0.1:8731/*` |
 | `/api/system/*` | System state and actions for the system bar (below) |
 | `/api/books/*` | Getting NCERT books onto the device, and storing the search index built on it (below) |
@@ -385,6 +387,13 @@ most 64 KiB; unknown fields are refused. Errors are `{ "error": "<code>" }` with
   61 days back; unknown fields are refused (`400`); at most 60 reports an hour.
 - Linking with a pairing code uses the browser protocol's `POST /api/v1/enroll` with `"platform": "linux"`; its
   `device_token` is used for the endpoints above too.
+- Safety counts ride on the usage report. Each day may also carry `"safety_events": 0..1000` (warning screens shown
+  plus blocked sites opened, one number, no kinds) and `"safety_alerts": 0..100` (times the student pressed "Something
+  made me uncomfortable"). They are counts only: never a site, address, category or time of day. Missing means 0. The
+  dashboard shows the alert count to the guardian as a plain notice ("Your child asked for help on the computer
+  today") and must accept both fields; a dashboard that answers `400` to them predates this, and the device resends
+  the report without them. After an alert the device sends the report at once (still at most 60 reports an hour),
+  so the guardian hears about it within minutes.
 
 Policy checks on the dashboard, beyond the rules under "Policy" above: at most 28 `run_hours` ranges and 4 starting on
 one day, 1 to 7 distinct days each, `start` `00:00` to `23:59`, no two ranges overlapping (a range past midnight counts on
@@ -461,6 +470,57 @@ need `Content-Type: application/json` and, from a browser, the same origin):
 **Asked of other components:** the guardian screen (`web/www/guardian/`) shows a "Classroom hub" item in school mode that
 opens `http://127.0.0.1:8736/`; khoj-policyd's browser policy treats `http://127.0.0.1:8736` as one of Khoj's own pages;
 khoj-policyd and the dashboard keep and validate the policy's `hub` field; the image adds the packages above.
+
+## Child online safety (`safety/`)
+
+**Blocklists, format version 1.** `safety/ci-prebuild.sh` builds them from pinned, openly licensed lists
+(`safety/lists/sources.json`, licences in `safety/LICENSES.md`) and installs them read-only at
+`/usr/share/khoj/safety/blocklists/`. They change only with an OS update, so USB and LAN-mirror updates bring new lists.
+- `manifest.json`: `{ "schema": 1, "version": "YYYY.MM.DD", "categories": { "<category>": { "file", "count", "sha256" } }, "allow": { "file", "count", "sha256" }, "sources": [ { "name", "category", "url", "licence", "sha256", "entries" } ] }`.
+- Categories: `phishing`, `malware`, `gambling`, `adult` (a name in several lists is reported in this order). Readers
+  ignore categories they don't know.
+- `<category>.txt` and `allow.txt`: UTF-8, one domain per line, lower-case ASCII (punycode), no trailing dot, sorted
+  bytewise, no duplicates, no entry under another entry; lines starting with `#` are comments. A name is listed when
+  it equals an entry or ends with `.` plus an entry. A name covered by `allow.txt` (gov.in, nic.in, official exam bodies,
+  Wikipedia) is never blocked.
+- Check each file's SHA-256 against the manifest before use, and keep the last good set if a check fails.
+- Go reader: `github.com/roshanasingh4/khoj-os/safety/blocklist` (`Load(dir)`, `(*Set).Lookup(name) category`), with
+  no dependencies. About 300,000 domains, under 8 MiB in all; lookups binary-search the files in memory.
+
+**What khoj-policyd does with them** (policyd owns the code; this is the contract):
+- While `family_filter` is on, its DNS filter answers `NXDOMAIN` for every listed name (all four categories), before
+  forwarding anything else to the family resolver. The browser then fails with `ERR_NAME_NOT_RESOLVED`, and the
+  extension shows `/safety/blocked/`.
+- `GET /v1/safety/lookup?host=<name>` (no PIN, loopback only) returns
+  `{ "blocked": bool, "category": "phishing"|"malware"|"gambling"|"adult"|null, "lists_version": string|null }`.
+- `POST /v1/safety/event` with `{ "kind": "warning"|"blocked"|"alert" }` (no PIN, like onboarding; the same Host,
+  Origin and Content-Type checks as every write) returns `200 { "counted": bool, "notified": bool }`. Nothing but the
+  kind is accepted (`400 bad_request` for any other field). policyd keeps per-day counts in its state (`warning` and
+  `blocked` add to `safety_events`, `alert` to `safety_alerts`), at most 1000 events and 100 alerts a day, and sends
+  them in the usage report above. `notified` is true when the device is linked and the alert will be reported.
+  Unlinked devices count locally only, and the guardian screen may show the counts.
+
+**Browser extension.** Khoj Safety (MV3) is packed and signed at build time (`/usr/share/khoj/extensions/khoj-safety.crx`,
+`khoj-safety-updates.xml`, `<id>.json`) and force-installed from those local files by
+`/etc/khoj/policies/managed/20-khoj-safety.json`, a tmpfiles.d link to `/usr/share/khoj/safety/chromium-policy.json`.
+That file sets `ExtensionSettings` (`"*"` blocked, the Khoj Safety id force-installed): no other policy file may set
+`ExtensionSettings`, `ExtensionInstallForcelist`, `ExtensionInstallBlocklist` or `ExtensionInstallAllowlist`. The id
+comes from the signing key (`KHOJ_SAFETY_EXTENSION_KEY` secret; otherwise a new key per build), so nothing may hard-code
+it. The extension needs no extension pages, so policyd's `chrome-extension://*` block stays.
+- It reads pages only on this computer and sends nothing anywhere. When a form field asks for a UPI PIN, OTP, card or
+  bank details, or an Aadhaar number, it replaces the page with `/safety/warn/` (on official sites, gov.in, nic.in and
+  `safety/www/data/official.json`, only a UPI PIN request warns). The screens get their details after `#`
+  (`k` kinds, `h` host, `t` a one-time token, `l` lure words), so they never reach a server, not even khoj-web; the
+  page address stays in the extension's storage for at most an hour, for "Continue".
+- A main-frame `ERR_NAME_NOT_RESOLVED` (and the other DNS-block errors) opens `/safety/blocked/#h=<host>`, which asks
+  policyd's lookup and counts a `blocked` event only when the name is on a list.
+- Alt+Shift+H opens `/safety/help/` from any page.
+
+**Help is always reachable.** `/safety/help/` lists 1930 (cyber crime), 14416 (Tele-MANAS), 1098 (Childline) and 112,
+and has the "Something made me uncomfortable" button: it replaces the page in history with `/safety/calm/` (Back does
+not bring the content back) and posts one `alert` event, nothing else. The system bar (`web/www/shared/khoj-os.js`)
+should show a Help item, for example in the power menu, opening `/safety/help/`, in English and Hindi ("Help",
+"मदद"); every safety screen also links to it.
 
 ## Privacy rules (all components)
 

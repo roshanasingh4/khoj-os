@@ -1,0 +1,190 @@
+/* Safety screens. Only the shared tokens from /shared/khoj-os.css; nothing here sets its own colour values except
+   through color-mix of those tokens. */
+
+/* ---------- Full-screen stop screens (warning, blocked, calm) ---------- */
+.s-stop {
+  --s-ink: var(--k-bar-ink);
+  --s-ink-2: color-mix(in srgb, var(--k-bar-ink) 78%, var(--k-bar-bg));
+  --s-line: color-mix(in srgb, var(--k-bar-ink) 22%, var(--k-bar-bg));
+  background: var(--k-bar-bg);
+  color: var(--s-ink);
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+html:has(.s-stop) { background: var(--k-bar-bg); }
+.s-top {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--k-s4) var(--k-s5);
+}
+.s-mark { font-weight: var(--k-w-bold); font-size: var(--k-t-l); letter-spacing: .01em; }
+.s-lang {
+  appearance: none; border: 1px solid var(--s-line); background: transparent; color: inherit;
+  min-height: var(--k-target); padding: 0 var(--k-s4); border-radius: var(--k-r-pill); font-weight: var(--k-w-bold); cursor: pointer;
+}
+.s-lang:hover { background: var(--k-bar-hover); }
+
+.s-main {
+  width: 100%; max-width: 46rem; margin: 0 auto;
+  padding: var(--k-s5) var(--k-s5) var(--k-s7);
+  display: grid; align-content: center; gap: var(--k-s5);
+}
+.s-where { color: var(--s-ink-2); font-size: var(--k-t-s); }
+.s-where b { color: var(--s-ink); font-weight: var(--k-w-bold); word-break: break-all; }
+.s-title { font-size: var(--k-t-3xl); font-weight: var(--k-w-bold); line-height: var(--k-lh-tight); max-width: 20ch; text-wrap: balance; }
+.s-body { font-size: var(--k-t-l); line-height: 1.45; color: var(--s-ink-2); max-width: 36em; }
+.s-body + .s-body { margin-top: calc(-1 * var(--k-s3)); }
+.s-note {
+  border-left: 4px solid var(--k-accent);
+  padding: var(--k-s2) 0 var(--k-s2) var(--k-s4);
+  color: var(--s-ink); max-width: 36em;
+}
+.s-ask { font-size: var(--k-t-l); font-weight: var(--k-w-bold); color: var(--k-accent); }
+
+/* The specimen: a copy of what the page asked for, crossed out, so a child sees exactly which box not to fill in. */
+.s-specimen { display: grid; gap: var(--k-s2); max-width: 26rem; }
+.s-field {
+  position: relative;
+  background: var(--k-surface); color: var(--k-ink);
+  border-radius: var(--k-r-m);
+  padding: var(--k-s3) var(--k-s4) var(--k-s3);
+  box-shadow: 0 0 0 1px var(--k-line);
+  overflow: hidden;
+}
+.s-field-label { display: block; font-size: var(--k-t-xs); font-weight: var(--k-w-bold); color: var(--k-ink-2); }
+.s-field-box {
+  display: block; margin-top: var(--k-s1);
+  border: 2px solid var(--k-line); border-radius: var(--k-r-s);
+  padding: var(--k-s1) var(--k-s3); min-height: 2.5rem;
+  font-size: var(--k-t-l); letter-spacing: .35em; color: var(--k-ink-2);
+}
+.s-field::after {           /* the strike */
+  content: ""; position: absolute; left: -5%; right: -5%; top: 58%;
+  height: 5px; background: var(--k-danger); transform: rotate(-7deg); border-radius: 3px;
+}
+.s-field:first-child .s-field-stamp { display: inline-flex; }
+.s-field-stamp {
+  display: none; position: absolute; right: var(--k-s3); top: var(--k-s2); z-index: 1;
+  align-items: center; gap: var(--k-s1);
+  background: var(--k-danger); color: var(--k-on-danger);
+  font-size: var(--k-t-xs); font-weight: var(--k-w-bold);
+  padding: 2px var(--k-s2); border-radius: var(--k-r-pill);
+}
+.s-field-stamp .k-icon { width: 1rem; height: 1rem; }
+.s-specimen .s-field:nth-child(n+2) { opacity: .85; }
+
+/* Address pill for the blocked screen */
+.s-address {
+  display: inline-flex; align-items: center; gap: var(--k-s3); max-width: 100%;
+  background: var(--k-surface); color: var(--k-ink);
+  border-radius: var(--k-r-pill); padding: var(--k-s2) var(--k-s2) var(--k-s2) var(--k-s4);
+  font-size: var(--k-t-l);
+}
+.s-address-host { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: line-through; text-decoration-color: var(--k-danger); text-decoration-thickness: 3px; }
+.s-address-tag {
+  flex: none; background: var(--k-danger); color: var(--k-on-danger); border-radius: var(--k-r-pill);
+  padding: 2px var(--k-s3); font-size: var(--k-t-s); font-weight: var(--k-w-bold);
+}
+.s-address.is-unknown .s-address-host { text-decoration: none; }
+.s-address.is-unknown .s-address-tag { background: var(--k-surface-2); color: var(--k-ink); }
+
+.s-actions { display: flex; flex-wrap: wrap; gap: var(--k-s3); align-items: center; }
+.s-stop .k-btn { border-color: var(--s-line); background: transparent; color: var(--s-ink); }
+.s-stop .k-btn:hover { background: var(--k-bar-hover); }
+.s-stop .k-btn--primary { background: var(--k-accent); border-color: var(--k-accent); color: var(--k-on-accent); }
+.s-stop .k-btn--primary:hover { background: color-mix(in srgb, var(--k-accent) 88%, white); }
+.s-quiet {
+  appearance: none; background: none; border: 0; padding: var(--k-s2) 0; cursor: pointer;
+  color: var(--s-ink-2); text-decoration: underline; text-underline-offset: 3px; font-size: var(--k-t-s);
+}
+.s-quiet:hover { color: var(--s-ink); }
+.s-foot { display: flex; flex-wrap: wrap; gap: var(--k-s5); align-items: center; border-top: 1px solid var(--s-line); padding-top: var(--k-s4); }
+
+/* ---------- Light screens (help, check) ---------- */
+.s-page { max-width: 60rem; }
+.s-page .k-h1 { font-size: var(--k-t-3xl); }
+.s-lede { font-size: var(--k-t-l); color: var(--k-ink-2); margin-top: var(--k-s2); max-width: 38em; }
+
+/* Helplines: the numbers are the content, so they are the biggest thing on the page. */
+.s-lines { list-style: none; margin: var(--k-s6) 0 0; padding: 0; display: grid; }
+.s-line {
+  display: grid; grid-template-columns: minmax(8.5rem, 12rem) 1fr; gap: var(--k-s2) var(--k-s5); align-items: baseline;
+  padding: var(--k-s4) 0; border-top: 1px solid var(--k-line);
+}
+.s-line:last-child { border-bottom: 1px solid var(--k-line); }
+.s-num {
+  font-size: 3.5rem; line-height: 1; font-weight: var(--k-w-bold); font-variant-numeric: tabular-nums;
+  color: var(--k-primary); letter-spacing: -.01em;
+}
+.s-line-name { font-size: var(--k-t-l); font-weight: var(--k-w-bold); }
+.s-line-when { color: var(--k-ink-2); margin-top: var(--k-s1); max-width: 38em; }
+.s-line--112 .s-num { color: var(--k-danger); font-size: var(--k-t-3xl); }
+
+.s-photos { margin-top: var(--k-s6); padding: var(--k-s4) var(--k-s5); border-left: 4px solid var(--k-accent); background: var(--k-surface); border-radius: 0 var(--k-r-m) var(--k-r-m) 0; }
+.s-photos h2 { font-size: var(--k-t-l); font-weight: var(--k-w-bold); }
+.s-photos p { margin-top: var(--k-s2); color: var(--k-ink-2); max-width: 40em; }
+
+.s-panic {
+  margin-top: var(--k-s6);
+  display: grid; grid-template-columns: auto 1fr; gap: var(--k-s1) var(--k-s4); align-items: center;
+  width: 100%; text-align: left; cursor: pointer;
+  appearance: none; border: 0; border-radius: var(--k-r-l);
+  background: var(--k-bar-bg); color: var(--k-bar-ink);
+  padding: var(--k-s5);
+}
+.s-panic:hover { background: color-mix(in srgb, var(--k-bar-bg) 88%, white); }
+.s-panic .k-icon { grid-row: span 2; width: 2.5rem; height: 2.5rem; color: var(--k-accent); }
+.s-panic-title { font-size: var(--k-t-xl); font-weight: var(--k-w-bold); line-height: var(--k-lh-tight); }
+.s-panic-body { color: color-mix(in srgb, var(--k-bar-ink) 80%, var(--k-bar-bg)); }
+
+.s-links { display: flex; flex-wrap: wrap; gap: var(--k-s3); margin-top: var(--k-s5); }
+
+/* Is this real? */
+.s-checkform { display: flex; flex-wrap: wrap; gap: var(--k-s3); align-items: end; margin-top: var(--k-s5); max-width: 40rem; }
+.s-checkform .k-field { flex: 1 1 18rem; }
+.s-verdict {
+  margin-top: var(--k-s5); max-width: 40rem;
+  display: grid; grid-template-columns: auto 1fr; gap: var(--k-s4); align-items: start;
+  padding: var(--k-s5); border-radius: var(--k-r-l); background: var(--k-surface); box-shadow: 0 0 0 1px var(--k-line);
+}
+.s-seal {
+  width: 4.5rem; height: 4.5rem; border-radius: 50%;
+  display: grid; place-items: center;
+  border: 4px double currentColor; color: var(--k-ok);
+}
+.s-seal .k-icon { width: 2.25rem; height: 2.25rem; }
+.s-verdict[data-v="lookalike"] .s-seal { color: var(--k-danger); }
+.s-verdict[data-v="unknown"] .s-seal, .s-verdict[data-v="academic"] .s-seal { color: var(--k-ink-2); }
+.s-verdict-host { font-size: var(--k-t-s); color: var(--k-ink-2); word-break: break-all; }
+.s-verdict-title { font-size: var(--k-t-xl); font-weight: var(--k-w-bold); line-height: var(--k-lh-tight); margin-top: var(--k-s1); }
+.s-verdict[data-v="lookalike"] .s-verdict-title { color: var(--k-danger); }
+.s-verdict-body { margin-top: var(--k-s2); color: var(--k-ink-2); }
+
+.s-rules { margin-top: var(--k-s6); }
+.s-rules h2, .s-official h2 { font-size: var(--k-t-l); font-weight: var(--k-w-bold); }
+.s-rules ul { margin: var(--k-s2) 0 0; padding-left: 1.25rem; color: var(--k-ink-2); display: grid; gap: var(--k-s1); }
+.s-official { margin-top: var(--k-s6); }
+.s-official ul { list-style: none; margin: var(--k-s3) 0 0; padding: 0; columns: 2 18rem; column-gap: var(--k-s6); }
+.s-official li { break-inside: avoid; padding: var(--k-s2) 0; border-top: 1px solid var(--k-line); }
+.s-official b { display: block; font-weight: var(--k-w-bold); }
+.s-official span { color: var(--k-ink-2); font-size: var(--k-t-s); }
+
+/* ---------- Calm screen ---------- */
+.s-calm .s-main { justify-items: center; text-align: center; max-width: 40rem; }
+.s-breath {
+  width: 9rem; height: 9rem; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--k-accent) 70%, var(--k-bar-bg)) 0 40%, color-mix(in srgb, var(--k-accent) 25%, var(--k-bar-bg)) 41% 100%);
+  animation: s-breathe 10s ease-in-out infinite;
+}
+@keyframes s-breathe { 0%, 100% { transform: scale(.72); } 50% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .s-breath { animation: none; transform: scale(.86); } }
+.s-calm .s-title { max-width: none; }
+.s-calm .s-body { margin-inline: auto; }
+.s-status { min-height: 1.5em; }
+
+@media (max-width: 40rem) {
+  .s-title { font-size: var(--k-t-2xl); }
+  .s-line { grid-template-columns: 1fr; }
+  .s-num { font-size: var(--k-t-3xl); }
+  .s-main { padding-inline: var(--k-s4); }
+}

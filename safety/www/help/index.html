@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" >
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Khoj OS</title>
+<style>html{background:#F3F5F4}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/safety/safety.css">
+<script defer src="/safety/official-check.js"></script>
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/safety/help/help.js"></script>
+</head>
+<body>
+<main class="k-screen"><div class="k-page s-page" data-testid="help">
+  <h1 class="k-h1" tabindex="-1" data-i18n="h.title"></h1>
+  <p class="s-lede" data-i18n="h.lede"></p>
+  <ul class="s-lines">
+    <li class="s-line"><span class="s-num">1930</span><div><p class="s-line-name" data-i18n="h.1930.name"></p><p class="s-line-when" data-i18n="h.1930.when"></p></div></li>
+    <li class="s-line"><span class="s-num">14416</span><div><p class="s-line-name" data-i18n="h.14416.name"></p><p class="s-line-when" data-i18n="h.14416.when"></p></div></li>
+    <li class="s-line"><span class="s-num">1098</span><div><p class="s-line-name" data-i18n="h.1098.name"></p><p class="s-line-when" data-i18n="h.1098.when"></p></div></li>
+    <li class="s-line s-line--112"><span class="s-num">112</span><div><p class="s-line-name" data-i18n="h.112.name"></p><p class="s-line-when" data-i18n="h.112.when"></p></div></li>
+  </ul>
+  <section class="s-photos">
+    <h2 data-i18n="h.photos.title"></h2>
+    <p data-i18n="h.photos.body"></p>
+  </section>
+  <button type="button" class="s-panic" id="uncomfortable" data-testid="uncomfortable">
+    <svg class="k-icon" aria-hidden="true" focusable="false"><use href="/shared/icons.svg#eye"></use></svg>
+    <span class="s-panic-title" data-i18n="s.uncomfortable"></span>
+    <span class="s-panic-body" data-i18n="h.button.body"></span>
+  </button>
+  <div class="s-links">
+    <a class="k-btn" href="/safety/check/" data-i18n="s.check"></a>
+    <a class="k-btn k-btn--quiet" href="/" data-i18n="s.home"></a>
+  </div>
+</div></main>
+</body>
+</html>

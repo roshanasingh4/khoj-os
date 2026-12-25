@@ -1,0 +1,7 @@
+bin/
+dist/
+.work/
+tests/node_modules/
+tests/out/
+extension/official-check.js
+extension/official-data.js

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" >
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Khoj OS</title>
+<style>html{background:#F3F5F4}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/safety/safety.css">
+<script defer src="/safety/official-check.js"></script>
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/safety/check/check.js"></script>
+</head>
+<body>
+<main class="k-screen"><div class="k-page s-page" data-testid="check">
+  <h1 class="k-h1" tabindex="-1" data-i18n="c.title"></h1>
+  <p class="s-lede" data-i18n="c.lede"></p>
+  <form class="s-checkform" id="form" novalidate>
+    <div class="k-field">
+      <label class="k-field-label" for="site" data-i18n="c.field"></label>
+      <input class="k-input" id="site" type="text" inputmode="url" autocomplete="off" spellcheck="false" data-testid="site" data-i18n-attr="placeholder:c.placeholder">
+    </div>
+    <button type="submit" class="k-btn k-btn--primary" data-testid="go" data-i18n="c.go"></button>
+  </form>
+  <p class="k-field-error" id="err" role="alert"></p>
+  <div class="s-verdict" id="verdict" hidden role="status" data-testid="verdict">
+    <span class="s-seal" id="seal"></span>
+    <div>
+      <p class="s-verdict-host" id="vhost"></p>
+      <p class="s-verdict-title" id="vtitle"></p>
+      <p class="s-verdict-body" id="vbody"></p>
+    </div>
+  </div>
+  <section class="s-rules">
+    <h2 data-i18n="c.rules"></h2>
+    <ul><li data-i18n="c.rule1"></li><li data-i18n="c.rule2"></li><li data-i18n="c.rule3"></li></ul>
+  </section>
+  <section class="s-official">
+    <h2 data-i18n="c.list"></h2>
+    <ul id="list"></ul>
+  </section>
+  <div class="s-links"><a class="k-btn" href="/safety/help/" data-i18n="s.help"></a></div>
+</div></main>
+</body>
+</html>

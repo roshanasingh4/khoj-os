@@ -1,0 +1,14 @@
+# Names that are never blocked, whatever an upstream list says. Same match rule as the lists: a name is covered when
+# it equals an entry or is a subdomain of one. Keep this short: official sites and the sites Khoj itself needs.
+# Government of India and state governments, and the National Informatics Centre.
+gov.in
+nic.in
+# Official exam and education bodies that are not under gov.in or nic.in (also in ../www/data/official.json).
+nta.ac.in
+cisce.org
+nios.ac.in
+ignou.ac.in
+aicte-india.org
+# Reference sites the books and tutor link to.
+wikipedia.org
+wikimedia.org

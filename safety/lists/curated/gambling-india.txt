@@ -1,0 +1,24 @@
+# Betting, casino and real-money gaming sites aimed at Indian players, kept by Khoj OS. One domain per line; a domain
+# also covers its subdomains. Add only sites whose main purpose is betting, casino games or real-money games.
+10cric.com
+1xbet.com
+22bet.com
+4rabet.com
+a23.com
+adda52.com
+babu88.com
+bet365.com
+betway.com
+betwinner.com
+dafabet.com
+fun88.com
+jeetwin.com
+jungleerummy.com
+leovegas.com
+melbet.com
+mostbet.com
+parimatch.com
+pokerbaazi.com
+rajabets.com
+rummycircle.com
+stake.com

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-khoj-no-bar>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Khoj OS</title>
+<style>html{background:#15382E}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/safety/safety.css">
+<script defer src="/safety/official-check.js"></script>
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/safety/warn/warn.js"></script>
+</head>
+<body>
+<div class="s-stop">
+<header class="s-top">
+  <span class="s-mark" data-i18n="s.brand"></span>
+  <button type="button" class="s-lang" id="lang" data-i18n="s.lang" data-i18n-attr="aria-label:s.langLabel"></button>
+</header>
+<main class="s-main" data-testid="warn">
+  <div class="s-specimen" id="specimen" aria-hidden="true"></div>
+  <p class="s-where" id="where"></p>
+  <h1 class="s-title" id="title" tabindex="-1"></h1>
+  <div id="why"></div>
+  <p class="s-note" id="lure" hidden data-i18n="w.lure"></p>
+  <p class="s-ask" data-i18n="s.ask"></p>
+  <div class="s-actions">
+    <button type="button" class="k-btn k-btn--primary" id="back" data-testid="back" data-i18n="s.back"></button>
+    <a class="k-btn" id="check" data-testid="check" data-i18n="s.check" href="/safety/check/"></a>
+    <a class="k-btn" href="/safety/help/" data-i18n="s.help"></a>
+  </div>
+  <div class="s-foot">
+    <button type="button" class="s-quiet" id="continue" data-testid="continue" hidden data-i18n="w.continue"></button>
+    <p class="s-where" id="gone" hidden role="status" data-i18n="w.gone"></p>
+  </div>
+</main>
+</div>
+</body>
+</html>

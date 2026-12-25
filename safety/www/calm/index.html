@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en" data-khoj-no-bar data-khoj-no-lock>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Khoj OS</title>
+<style>html{background:#15382E}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/safety/safety.css">
+<script defer src="/safety/official-check.js"></script>
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/safety/calm/calm.js"></script>
+</head>
+<body>
+<div class="s-stop s-calm">
+<header class="s-top">
+  <span class="s-mark" data-i18n="s.brand"></span>
+  <button type="button" class="s-lang" id="lang" data-i18n="s.lang" data-i18n-attr="aria-label:s.langLabel"></button>
+</header>
+<main class="s-main" data-testid="calm">
+  <div class="s-breath" aria-hidden="true"></div>
+  <h1 class="s-title" tabindex="-1" data-i18n="k.title"></h1>
+  <p class="s-body" data-i18n="k.closed"></p>
+  <p class="s-body s-status" id="status" role="status" aria-live="polite" data-testid="calm-status"></p>
+  <p class="s-where" data-i18n="k.breathe"></p>
+  <p class="s-note" data-i18n="k.call"></p>
+  <div class="s-actions">
+    <a class="k-btn k-btn--primary" id="home" href="/" data-i18n="k.ok"></a>
+  </div>
+</main>
+</div>
+</body>
+</html>

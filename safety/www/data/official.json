@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "about": "Official scholarship, exam and education sites for the 'Is this real?' check. Every gov.in and nic.in site is official; sites listed here are official too. Add a site only from the body's own gov.in or nic.in page.",
+  "government": ["gov.in", "nic.in"],
+  "academic": ["ac.in", "edu.in"],
+  "sites": [
+    { "domain": "scholarships.gov.in", "en": "National Scholarship Portal", "hi": "राष्ट्रीय छात्रवृत्ति पोर्टल" },
+    { "domain": "nta.ac.in", "en": "National Testing Agency (JEE Main, NEET, CUET)", "hi": "राष्ट्रीय परीक्षा एजेंसी (JEE Main, NEET, CUET)" },
+    { "domain": "cbse.gov.in", "en": "CBSE", "hi": "सीबीएसई" },
+    { "domain": "ncert.nic.in", "en": "NCERT", "hi": "एनसीईआरटी" },
+    { "domain": "cisce.org", "en": "CISCE (ICSE and ISC boards)", "hi": "सीआईएससीई (ICSE और ISC बोर्ड)" },
+    { "domain": "nios.ac.in", "en": "National Institute of Open Schooling", "hi": "राष्ट्रीय मुक्त विद्यालयी शिक्षा संस्थान" },
+    { "domain": "ignou.ac.in", "en": "IGNOU", "hi": "इग्नू" },
+    { "domain": "aicte-india.org", "en": "AICTE", "hi": "एआईसीटीई" },
+    { "domain": "ugc.gov.in", "en": "University Grants Commission", "hi": "विश्वविद्यालय अनुदान आयोग" },
+    { "domain": "upsc.gov.in", "en": "UPSC", "hi": "संघ लोक सेवा आयोग" },
+    { "domain": "ssc.gov.in", "en": "Staff Selection Commission", "hi": "कर्मचारी चयन आयोग" },
+    { "domain": "ibps.in", "en": "IBPS (bank exams)", "hi": "आईबीपीएस (बैंक परीक्षाएँ)" },
+    { "domain": "josaa.nic.in", "en": "JoSAA (IIT and NIT seats)", "hi": "जोसा (IIT और NIT सीटें)" },
+    { "domain": "icai.org", "en": "ICAI (CA exams)", "hi": "आईसीएआई (CA परीक्षाएँ)" },
+    { "domain": "natboard.edu.in", "en": "National Board of Examinations in Medical Sciences", "hi": "राष्ट्रीय चिकित्सा विज्ञान परीक्षा बोर्ड" },
+    { "domain": "digilocker.gov.in", "en": "DigiLocker", "hi": "डिजिलॉकर" },
+    { "domain": "uidai.gov.in", "en": "Aadhaar (UIDAI)", "hi": "आधार (UIDAI)" },
+    { "domain": "kvsangathan.nic.in", "en": "Kendriya Vidyalaya Sangathan", "hi": "केंद्रीय विद्यालय संगठन" },
+    { "domain": "navodaya.gov.in", "en": "Navodaya Vidyalaya Samiti", "hi": "नवोदय विद्यालय समिति" },
+    { "domain": "cybercrime.gov.in", "en": "National Cyber Crime Reporting Portal", "hi": "राष्ट्रीय साइबर अपराध रिपोर्टिंग पोर्टल" }
+  ],
+  "lookalike_words": ["scholarship", "scholarships", "chhatravriti", "sarkari", "yojana", "aadhaar", "aadhar", "uidai", "digilocker", "navodaya", "ncert", "cbse", "gov", "govt", "nsp", "nta", "neet", "jee", "cuet", "upsc", "ssc", "ibps", "icse", "kvs", "pmkisan"]
+}

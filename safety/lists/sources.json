@@ -1,0 +1,58 @@
+{
+  "sources": [
+    {
+      "name": "StevenBlack gambling-only",
+      "category": "gambling",
+      "format": "hosts",
+      "url": "https://raw.githubusercontent.com/StevenBlack/hosts/3.16.138/alternates/gambling-only/hosts",
+      "sha256": "",
+      "date": "2026-12-18",
+      "licence": "MIT (StevenBlack/hosts; gambling sources bigdargon hostsVN and Sinfonietta, both MIT)",
+      "licence_url": "https://github.com/StevenBlack/hosts/blob/3.16.138/license.txt"
+    },
+    {
+      "name": "HaGeZi gambling mini",
+      "category": "gambling",
+      "format": "domains",
+      "url": "https://raw.githubusercontent.com/hagezi/dns-blocklists/6d461940c07e38818b7fc983bf6bd9ce64ee0449/wildcard/gambling.mini-onlydomains.txt",
+      "sha256": "",
+      "date": "2026-12-24",
+      "licence": "GPL-3.0",
+      "licence_url": "https://github.com/hagezi/dns-blocklists/blob/6d461940c07e38818b7fc983bf6bd9ce64ee0449/LICENSE"
+    },
+    {
+      "name": "StevenBlack porn-only",
+      "category": "adult",
+      "format": "hosts",
+      "url": "https://raw.githubusercontent.com/StevenBlack/hosts/3.16.138/alternates/porn-only/hosts",
+      "sha256": "",
+      "date": "2026-12-18",
+      "licence": "MIT (StevenBlack/hosts; sources bigdargon, clefspeare13, Sinfonietta: MIT; brijrajparmar27 and tiuxo: CC BY 4.0)",
+      "licence_url": "https://github.com/StevenBlack/hosts/blob/3.16.138/license.txt"
+    },
+    {
+      "name": "HaGeZi threat intelligence mini",
+      "category": "malware",
+      "format": "domains",
+      "url": "https://raw.githubusercontent.com/hagezi/dns-blocklists/6d461940c07e38818b7fc983bf6bd9ce64ee0449/wildcard/tif.mini-onlydomains.txt",
+      "sha256": "",
+      "date": "2026-12-24",
+      "licence": "GPL-3.0",
+      "licence_url": "https://github.com/hagezi/dns-blocklists/blob/6d461940c07e38818b7fc983bf6bd9ce64ee0449/LICENSE"
+    },
+    {
+      "name": "HaGeZi fake (scam shops and sites)",
+      "category": "phishing",
+      "format": "domains",
+      "url": "https://raw.githubusercontent.com/hagezi/dns-blocklists/6d461940c07e38818b7fc983bf6bd9ce64ee0449/wildcard/fake-onlydomains.txt",
+      "sha256": "",
+      "date": "2026-12-24",
+      "licence": "GPL-3.0",
+      "licence_url": "https://github.com/hagezi/dns-blocklists/blob/6d461940c07e38818b7fc983bf6bd9ce64ee0449/LICENSE"
+    }
+  ],
+  "curated": [
+    { "category": "gambling", "file": "curated/gambling-india.txt", "licence": "MIT (this repository)" }
+  ],
+  "allow": "allow.txt"
+}
