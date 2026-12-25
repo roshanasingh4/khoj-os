@@ -9,7 +9,7 @@ on:
       - "web/www/blocked/**"
       - "web/www/shared/**"
       - "web/tests-setup/**"
-      - "compliance/CONSENT.md"
+      - "compliance/CONSENT*.md"
       - ".github/workflows/ui-setup.yml"
   pull_request:
     paths:
@@ -17,7 +17,7 @@ on:
       - "web/www/guardian/**"
       - "web/www/blocked/**"
       - "web/tests-setup/**"
-      - "compliance/CONSENT.md"
+      - "compliance/CONSENT*.md"
       - ".github/workflows/ui-setup.yml"
   workflow_dispatch:
 
@@ -38,7 +38,7 @@ jobs:
         working-directory: web/tests-setup
     steps:
       - uses: actions/checkout@v4
-      - name: Consent notice on screen equals compliance/CONSENT.md Layer 1 (en, hi), word for word
+      - name: Consent notice on screen equals compliance/CONSENT.md Layer 1 (every language), word for word
         run: python3 -I consent_match.py ../..
       - uses: actions/setup-node@v4
         with:

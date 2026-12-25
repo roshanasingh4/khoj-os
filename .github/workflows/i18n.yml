@@ -7,6 +7,9 @@ on:
       - 'i18n/**'
       - 'web/www/shared/**'
       - '.github/workflows/i18n.yml'
+      # Layer 1 consent notices must equal the setup screen's privacy.* lines (web/tests-setup/consent_match.py)
+      - 'compliance/CONSENT*.md'
+      - 'web/tests-setup/consent_match.py'
       # Screens the overflow pass renders
       - 'web/www/**'
       - 'web/tests-setup/mock-server.js'
@@ -55,6 +58,8 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with: {node-version: 22}
+      - name: Consent notices (CONSENT.md and CONSENT.<lang>.md Layer 1) equal the setup screen, word for word
+        run: python3 -I web/tests-setup/consent_match.py .
       # Components whose strings still live in code: their en/hi catalogs must equal the code (i18n/sources.tsv).
       - name: Catalogs match the code they were extracted from
         run: node i18n/tools/extract.mjs --check --all
