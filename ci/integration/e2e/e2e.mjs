@@ -141,8 +141,8 @@ if (page) {
       return c > 0 ? c : null;
     }, null, { timeout: 180000, polling: 1000 }).then((h) => h.jsonValue());
     await sleep(1000);
-    const sample = await page.locator('.bk-results > li, [data-result], .result, .results > *, #results > *, a[href*="/books/page"]').first().innerText().catch(() => '');
-    record('books_search', n > 0, `[${via}] query "${QUERY}": ${n} results; first: "${sample.slice(0, 120)}"`);
+    // No result text in the results: the books may be copyrighted NCERT books (test builds only).
+    record('books_search', n > 0, `[${via}] query "${QUERY}": ${n} results`);
     await snap('kiosk-5-books-search');
   } catch (e) { record('books_search', false, e.message); await snap('kiosk-5-books-search'); }
   // Leave the kiosk on the home screen.

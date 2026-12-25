@@ -73,20 +73,11 @@ jobs:
             ${{ matrix.dir }}/models
           key: integration-prebuild-${{ matrix.name }}-${{ hashFiles(format('{0}/**', matrix.dir)) }}
           restore-keys: integration-prebuild-${{ matrix.name }}-
-      - name: Books from the self-hosted runner (web-prebuild artifact; ncert.nic.in refuses GitHub-hosted runners)
-        if: matrix.dir == 'web'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow web-prebuild.yml --branch main --status success -L 1 \
-            --json databaseId -q '.[0].databaseId' || true)
-          if [ -n "$id" ] && gh run download "$id" -R "$GITHUB_REPOSITORY" -n web-prebuild -D web; then
-            chmod +x web/bin/* 2>/dev/null || true   # artifacts do not keep the executable bit
-            echo "web-prebuild artifact from run $id:"; du -sh web/bin web/dist/* 2>/dev/null || true
-          else
-            echo "::warning::no web-prebuild artifact; books are built here (may be empty)"
-          fi
       - name: ${{ matrix.dir }}/ci-prebuild.sh
+        # NCERT books are copyrighted: they never go through this workflow's artifacts or into a release image.
+        # The test image gets them straight from the self-hosted web-prebuild artifact, inside its own job.
+        env:
+          KHOJ_SKIP_BOOKS: ${{ matrix.dir == 'web' && '1' || '0' }}
         run: bash -eu "${{ matrix.dir }}/ci-prebuild.sh"
       - name: Pack the outputs (also after a failed prebuild, so the parts that did build still reach the image)
         if: ${{ !cancelled() }}
@@ -99,14 +90,11 @@ jobs:
           name: prebuild-${{ matrix.name }}
           path: prebuild-${{ matrix.name }}.tar
           compression-level: 0
-          retention-days: 2
-      - name: No NCERT books? A demo book for the TEST image only, so books search is still exercised
+          retention-days: 1
+      - name: A made-up demo book (not NCERT) for the TEST image, used when no NCERT books are available to it
         id: demo
         if: ${{ !cancelled() && matrix.dir == 'web' }}
         run: |
-          if jq -e 'length > 0' web/dist/books/index/manifest.json >/dev/null 2>&1; then
-            echo "NCERT books built; no demo"; exit 0
-          fi
           KHOJ_BOOKS_DEMO=1 KHOJ_WEB_REBUILD=1 bash -eu web/ci-prebuild.sh
           tar -cf testonly-web-books.tar web/dist/books && echo "made=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
@@ -188,6 +176,28 @@ jobs:
           shopt -s nullglob
           for t in prebuilt/*.tar prebuilt-test/*.tar; do echo "$t"; tar -xf "$t"; done
           rm -rf prebuilt prebuilt-test
+      - name: TEST image only - NCERT books from the self-hosted web-prebuild artifact (they never leave this job)
+        if: matrix.flavor == 'test'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow web-prebuild.yml --branch main --status success -L 1 \
+            --json databaseId -q '.[0].databaseId' || true)
+          rm -rf wp && mkdir wp
+          if [ -n "$id" ] && gh run download "$id" -R "$GITHUB_REPOSITORY" -n web-prebuild -D wp && [ -d wp/dist/books/index ]; then
+            rm -rf web/dist/books && mkdir -p web/dist && mv wp/dist/books web/dist/books
+            echo "NCERT books from web-prebuild run $id"
+          else
+            echo "::warning::no web-prebuild books; the test image uses the demo book"
+          fi
+          rm -rf wp
+      - name: RELEASE image - no NCERT content (copyright)
+        if: matrix.flavor == 'release'
+        run: |
+          rm -rf web/dist/books/index web/dist/books/pdf web/dist/books/pages
+          if [ -n "$(find web/dist -iname '*.pdf' 2>/dev/null)" ] || [ -e web/dist/books/index ]; then
+            echo "book content found in a release build" >&2; exit 1
+          fi
       - name: Get the Khoj browser package
         env:
           GH_TOKEN: ${{ github.token }}
@@ -232,46 +242,39 @@ jobs:
           ./scripts/debos.sh recipes/khoj-os.yaml
           rm -rf out/repo out/rootfs.tar.gz
           ls -lhs out
-      - name: Compress
+      - name: Compress the release image
+        if: matrix.flavor == 'release'
         run: |
-          if [ "${{ matrix.flavor }}" = release ]; then lvl=-12; else lvl=-1; fi
-          zstd -T0 $lvl --sparse out/khoj-os.img -o khoj-os.img.zst && rm out/khoj-os.img
+          zstd -T0 -12 --sparse out/khoj-os.img -o khoj-os.img.zst && rm out/khoj-os.img
           ls -lh khoj-os.img.zst
       - uses: actions/upload-artifact@v4
+        if: matrix.flavor == 'release'
         with:
-          # The test image has remote debugging and LAN forwards: never publish it (docs/security-review.md T1).
-          name: ${{ matrix.flavor == 'test' && 'image-TEST-ONLY-do-not-publish' || 'image-release' }}
+          name: image-release
           path: |
             khoj-os.img.zst
             components.txt
           compression-level: 0
-          retention-days: ${{ matrix.flavor == 'test' && 1 || 3 }}
-
-  e2e:
-    needs: image
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - name: Enable KVM
+          retention-days: 3
+      # The test image (remote debugging, LAN forwards, maybe NCERT books) is never uploaded: it is booted here.
+      - name: TEST image - QEMU and Playwright
+        if: matrix.flavor == 'test'
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Host tools
-        run: |
-          sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 ovmf imagemagick socat
           cd ci/integration/e2e && npm install --no-audit --no-fund && npx playwright-core install --with-deps chromium
-      - uses: actions/download-artifact@v4
-        with:
-          name: image-TEST-ONLY-do-not-publish
-      - name: Boot the test image and run the end-to-end checks
+      - name: TEST image - boot and end-to-end checks
+        if: matrix.flavor == 'test'
         run: |
-          zstd -d --sparse khoj-os.img.zst -o khoj-os.img && rm khoj-os.img.zst
-          ci/integration/boot-e2e.sh khoj-os.img
+          ci/integration/boot-e2e.sh out/khoj-os.img
+      - name: TEST image - keep no book content in the uploaded results
+        if: always() && matrix.flavor == 'test'
+        run: |
+          rm -f out/khoj-os.img
+          [ -d test-out/e2e ] || exit 0
+          cp components.txt test-out/e2e/
+          if ! grep -q '^books: demo' components.txt; then rm -f test-out/e2e/kiosk-4-books.png test-out/e2e/kiosk-5-books-search.png; fi
       - name: Summary
-        if: always()
+        if: always() && matrix.flavor == 'test'
         run: |
           f=test-out/e2e/results.json
           [ -f "$f" ] || exit 0
@@ -281,7 +284,7 @@ jobs:
               " | \(.detail | gsub("\\|"; "/") | gsub("\n"; " ") | .[0:160]) |"' "$f"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && matrix.flavor == 'test'
         with:
           name: e2e-results
           path: test-out/e2e/
@@ -317,7 +320,7 @@ jobs:
           retention-days: 7
 
   release:
-    needs: [e2e, boot-release]
+    needs: [image, boot-release]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -354,7 +357,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          python3 ci/integration/release-notes.py e2e/results.json rel/components.txt "$GITHUB_SHA" "$RUN_URL" > notes.md
+          python3 ci/integration/release-notes.py e2e/results.json rel/components.txt "$GITHUB_SHA" "$RUN_URL" e2e/components.txt > notes.md
           cat notes.md
           cd rel
           sha256sum khoj-os.img.zst > SHA256SUMS
