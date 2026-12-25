@@ -121,7 +121,7 @@ func TestSystemBlockedRestartsKioskOnce(t *testing.T) {
 	if got := readFile(t, s, KioskEnvPath); got != "KHOJ_START_URL="+BlockedPage+"\n" {
 		t.Errorf("kiosk env %q", got)
 	}
-	if got := rec.take(); !slices.Equal(got, []string{"systemctl try-restart " + KioskUnit}) {
+	if got := rec.take(); !slices.Equal(got, []string{"systemctl try-restart " + strings.Join(SessionUnits, " ")}) {
 		t.Errorf("block: %q", got)
 	}
 	_ = s.Apply(ctx, desired(p, true))
@@ -132,7 +132,7 @@ func TestSystemBlockedRestartsKioskOnce(t *testing.T) {
 	if exists(s, KioskEnvPath) {
 		t.Error("kiosk env left after unblock")
 	}
-	if got := rec.take(); !slices.Equal(got, []string{"systemctl try-restart " + KioskUnit}) {
+	if got := rec.take(); !slices.Equal(got, []string{"systemctl try-restart " + strings.Join(SessionUnits, " ")}) {
 		t.Errorf("unblock: %q", got)
 	}
 }
@@ -198,7 +198,7 @@ func TestSessionAndPowerOff(t *testing.T) {
 	if !s.SessionActive(ctx) {
 		t.Error("session not active")
 	}
-	rec.fail["systemctl is-active --quiet "+KioskUnit] = errors.New("inactive")
+	rec.fail["systemctl is-active --quiet "+strings.Join(SessionUnits, " ")] = errors.New("inactive")
 	if s.SessionActive(ctx) {
 		t.Error("session active")
 	}

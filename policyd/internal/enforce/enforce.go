@@ -56,8 +56,15 @@ const (
 	ResolvedPath      = "etc/systemd/resolved.conf.d/50-khoj-family-dns.conf"
 	NftPath           = "run/khoj/policyd-dns.nft"
 	KioskUnit         = "khoj-kiosk.service"
+	DesktopUnit       = "khoj-desktop.service"
 	NftTable          = "khoj_policyd"
 )
+
+// SessionUnits are the student sessions: the kiosk, the desktop session
+// (desktop/), and per-user instances of either. A start page change
+// restarts whichever runs (systemctl try-restart leaves stopped units
+// alone), and time counts while any of them is active.
+var SessionUnits = []string{KioskUnit, DesktopUnit, "khoj-kiosk@*.service", "khoj-desktop@*.service"}
 
 // Family DNS servers: Cloudflare for Families, blocking malware and adult
 // content, as the browser's default (khoj-browser ADR 0005).
@@ -139,7 +146,7 @@ func (s *System) applyBrowser(ctx context.Context, d Desired) error {
 	}
 	if changed {
 		s.Log.Info("restarting kiosk", "blocked", d.Blocked)
-		if err := s.Run(ctx, "systemctl", "try-restart", KioskUnit); err != nil {
+		if err := s.Run(ctx, "systemctl", append([]string{"try-restart"}, SessionUnits...)...); err != nil {
 			return err
 		}
 	}
@@ -253,16 +260,22 @@ func (s *System) applyDNS(ctx context.Context, on bool) error {
 	return nil
 }
 
-// SessionActive implements Enforcer. systemd keeps an invocation link in
-// /run/systemd/units for each running unit, so no process is started each
-// tick; systemctl is the fallback where that directory is missing.
+// SessionActive implements Enforcer: the kiosk or the desktop session (or
+// an instance of either, per profile user) is running. systemd keeps an
+// invocation link in /run/systemd/units for each running unit, so no
+// process is started each tick; systemctl is the fallback where that
+// directory is missing.
 func (s *System) SessionActive(ctx context.Context) bool {
 	units := s.path("run/systemd/units")
 	if _, err := os.Stat(units); err == nil {
-		_, err := os.Lstat(filepath.Join(units, "invocation:"+KioskUnit))
-		return err == nil
+		for _, u := range SessionUnits {
+			if m, _ := filepath.Glob(filepath.Join(units, "invocation:"+u)); len(m) > 0 {
+				return true
+			}
+		}
+		return false
 	}
-	return s.Run(ctx, "systemctl", "is-active", "--quiet", KioskUnit) == nil
+	return s.Run(ctx, "systemctl", append([]string{"is-active", "--quiet"}, SessionUnits...)...) == nil
 }
 
 // PowerOff implements Enforcer.
