@@ -28,6 +28,8 @@ The repo is public. Nothing private may be pushed, not even in a commit that is 
 The scan covers every tracked file (its content and its path), every line added by the pushed commits, and the pushed
 commits' messages, author and committer. The pushed commits are `github.event.before..github.sha`. On the first push,
 when `before` is all zeros, or after a force push, only the pushed commit is checked (`ci/commit-range.sh`).
+Newer pushes cancel older lint runs, so the range starts at the commit of the last push run that ran to the end
+(`ci/last-good.sh`) when that is further back than `before`: the commits of cancelled runs are still checked.
 To check the whole history once, run the workflow by hand with **full_history** ticked
 (Actions, Lint and privacy, Run workflow).
 

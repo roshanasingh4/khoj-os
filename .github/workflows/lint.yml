@@ -10,6 +10,7 @@ on:
         default: false
 permissions:
   contents: read
+  actions: read  # ci/last-good.sh: the range starts at the last finished run, since newer pushes cancel older ones
 concurrency:
   # One run per workflow per branch: a newer push cancels older queued or running ones.
   group: lint-${{ github.ref }}
@@ -37,7 +38,11 @@ jobs:
           BEFORE: ${{ github.event.before }}
           SHA: ${{ github.sha }}
           FULL_HISTORY: ${{ inputs.full_history || false }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
+          LAST_GOOD=$(ci/last-good.sh) || LAST_GOOD=""
+          export LAST_GOOD
           range=$(ci/commit-range.sh)
           echo "range=$range" >> "$GITHUB_OUTPUT"
           echo "Checking commits: $range"
@@ -76,7 +81,12 @@ jobs:
           BEFORE: ${{ github.event.before }}
           SHA: ${{ github.sha }}
           FULL_HISTORY: ${{ inputs.full_history || false }}
-        run: echo "range=$(ci/commit-range.sh)" >> "$GITHUB_OUTPUT"
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          LAST_GOOD=$(ci/last-good.sh) || LAST_GOOD=""
+          export LAST_GOOD
+          echo "range=$(ci/commit-range.sh)" >> "$GITHUB_OUTPUT"
       - env:
           RANGE: ${{ steps.range.outputs.range }}
         run: python3 ci/check-files.py --range "$RANGE"
