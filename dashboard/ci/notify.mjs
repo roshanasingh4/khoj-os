@@ -254,7 +254,7 @@ try {
     let n = [];
     for (let i = 0; i < 25 && !n.length; i++) { await page.waitForTimeout(200); n = await shown(p.tag); }
     if (n.length !== 1) throw new Error('the service worker showed no notification for the request');
-    if (n[0].title !== "More time asked on Asha's computer" || !n[0].requireInteraction) fail('shown: ' + JSON.stringify(n[0]));
+    if (n[0].title !== "More time asked on Asha" || !n[0].requireInteraction) fail('shown: ' + JSON.stringify(n[0]));
     if (!n[0].actions.includes('deny')) fail('shown without "Say no": ' + n[0].actions);
     console.log('notification shown:', JSON.stringify(n[0]));
     console.log(`pushes delivered: ${viaCDP} through DevTools, ${viaHandler} through the push handler`);
@@ -265,7 +265,7 @@ try {
       await self.khojClick(note, 'approve');
       return (await self.registration.getNotifications({ tag })).map((x) => x.title);
     }, p.tag);
-    if (after[0] !== "Asha's computer: 30 more minutes given") fail('after Give 30 min: ' + JSON.stringify(after));
+    if (after[0] !== "Asha: 30 more minutes given") fail('after Give 30 min: ' + JSON.stringify(after));
 
     // The computer's request poll sees the answer (khoj-requests gives the time).
     const poll = await page.request.post(base + '/api/devices/requests/poll', { headers: dev, data: { wait: 0, ids: [rid] } });
@@ -319,7 +319,7 @@ try {
     // Offline: pages fall back to the cached offline page.
     await context.setOffline(true);
     await page.goto(demo.list_url).catch(() => {});
-    const offline = await page.textContent('h1').catch(() => '');
+    const offline = await page.textContent('main h1').catch(() => '');
     if (offline !== 'You are offline') fail('offline page: ' + offline);
     await page.screenshot({ path: path.join(outDir, 'offline-en-phone.png'), fullPage: true });
     await context.setOffline(false);
