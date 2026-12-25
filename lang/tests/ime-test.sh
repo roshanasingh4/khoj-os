@@ -94,7 +94,9 @@ check() { # name got want-regex
 
 # 1. Ctrl+Space turns on the default input method (Hinglish, "hi"), as a student would.
 wtype -M ctrl -k space -m ctrl
-sleep 1
+sleep 0.3
+shot "$COMP-switched"   # no input-method name pop-up under the text box (fcitx5 config: ShowInputMethodInformation)
+sleep 0.7
 started_im=$(im)
 echo "after Ctrl+Space: $started_im"
 

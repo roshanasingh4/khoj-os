@@ -20,4 +20,9 @@ EnumerateSkipFirst=False
 [Behavior]
 ActiveByDefault=False
 ShareInputState=All
-ShowInputMethodInformation=True
+# No input-method name pop-up ("Varnam-Hindi") when switching or focusing: students should not see engine names,
+# and the shell's tray already shows the typing language.
+ShowInputMethodInformation=False
+showInputMethodInformationWhenFocusIn=False
+ShowFirstInputMethodInformation=False
+CompactInputMethodInformation=True
