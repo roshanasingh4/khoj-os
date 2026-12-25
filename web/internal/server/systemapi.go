@@ -16,6 +16,7 @@ type System interface {
 	Status(ctx context.Context) system.Status
 	WiFiNetworks(ctx context.Context) (system.WiFi, error)
 	WiFiConnect(ctx context.Context, ssid, password string) error
+	WiFiForget(ctx context.Context, ssid string) error
 	SetVolume(ctx context.Context, percent *int, muted *bool) (system.Volume, error)
 	PowerAction(ctx context.Context, action string) error
 }
@@ -50,6 +51,18 @@ func (s *Server) serveSystem(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeJSON(w, http.StatusAccepted, map[string]string{"state": "connecting"})
+	case "POST /api/system/wifi/forget":
+		var body struct {
+			SSID string `json:"ssid"`
+		}
+		if !readJSON(w, r, &body) {
+			return
+		}
+		if err := sys.WiFiForget(r.Context(), body.SSID); err != nil {
+			s.systemError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]string{"state": "forgotten"})
 	case "POST /api/system/volume":
 		var body struct {
 			Percent *int  `json:"percent"`

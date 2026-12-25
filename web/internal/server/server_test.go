@@ -44,6 +44,13 @@ func (f *fakeSystem) WiFiConnect(_ context.Context, ssid, pw string) error {
 	}
 	return nil
 }
+func (f *fakeSystem) WiFiForget(_ context.Context, ssid string) error {
+	f.lastSSID = ssid
+	if ssid != "Home" {
+		return system.ErrNotFound
+	}
+	return nil
+}
 func (f *fakeSystem) SetVolume(_ context.Context, p *int, m *bool) (system.Volume, error) {
 	v := system.Volume{Percent: 50}
 	if p != nil {
@@ -380,6 +387,15 @@ func TestSystemAPI(t *testing.T) {
 	}
 	if res, body := e.post(t, "/api/system/volume", `{"percent":30}`); res.StatusCode != 200 || !strings.Contains(body, `"percent":30`) {
 		t.Fatalf("volume: %d %s", res.StatusCode, body)
+	}
+	if res, body := e.post(t, "/api/system/wifi/forget", `{"ssid":"Home"}`); res.StatusCode != 200 || e.sys.lastSSID != "Home" {
+		t.Fatalf("forget: %d %s", res.StatusCode, body)
+	}
+	if res, _ := e.post(t, "/api/system/wifi/forget", `{"ssid":"Other"}`); res.StatusCode != 404 {
+		t.Fatalf("forget unknown: %d", res.StatusCode)
+	}
+	if res, _ := e.get(t, "/api/system/wifi/forget"); res.StatusCode == 200 {
+		t.Fatalf("GET forget: %d", res.StatusCode)
 	}
 	if res, _ := e.post(t, "/api/system/wifi/connect", `{"ssid":"missing","password":"12345678"}`); res.StatusCode != 404 {
 		t.Fatalf("connect missing: %d", res.StatusCode)

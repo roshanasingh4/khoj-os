@@ -15,7 +15,19 @@ await addCatalog('/books/i18n/');
 
 // Subject names are catalog keys: 'Social Science' -> subject.social_science (English if a language lacks it).
 const subjectName = s => { const k = 'subject.' + s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''); const v = t(k); return v === k ? s : v; };
-const chapterName = c => Number.isInteger(c.chapter) ? t('books.chapter', { n: c.chapter }) + (c.title || c.chapter_title ? `: ${c.title || c.chapter_title}` : '') : t('books.appendix');
+// A title read off the chapter's first page can start with its own number ("1. Food", "Chapter 1 Food"); the label
+// already says "Chapter 1", so drop it there, never "Chapter 1: 1. Food".
+export function cleanChapterTitle(title, n) {
+  const s = String(title || '').trim();
+  if (!s || !Number.isInteger(n)) return s;
+  const m = s.match(new RegExp(`^(?:(?:chapter|unit|lesson)\\s*)?0*${n}(?:\\s*[.:)\\-–—]\\s*|\\s+)(?=\\D)`, 'i'));
+  return m ? s.slice(m[0].length) : s;
+}
+const chapterName = c => {
+  if (!Number.isInteger(c.chapter)) return t('books.appendix');
+  const title = cleanChapterTitle(c.title || c.chapter_title, c.chapter);
+  return t('books.chapter', { n: c.chapter }) + (title ? `: ${title}` : '');
+};
 
 let ui = null;
 const S = { getBooks: false, manifest: null, cls: null, index: null, subject: '', book: null, embedder: null, embedFailed: false,

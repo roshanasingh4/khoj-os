@@ -69,6 +69,7 @@ type WiFiNetwork struct {
 	Strength int    `json:"strength"`
 	Secure   bool   `json:"secure"`
 	Active   bool   `json:"active"`
+	Saved    bool   `json:"saved"` // a "Khoj Wi-Fi: <ssid>" connection exists (Settings shows Forget)
 }
 
 // Errors the API maps to codes.
@@ -548,7 +549,81 @@ func (l *Linux) WiFiNetworks(ctx context.Context) (WiFi, error) {
 	if err != nil {
 		return WiFi{}, err
 	}
-	return WiFi{Available: true, Networks: dedupe(aps)}, nil
+	nets := dedupe(aps)
+	if saved, err := l.savedWiFi(ctx); err == nil {
+		for i := range nets {
+			nets[i].Saved = saved[nets[i].SSID]
+		}
+	}
+	return WiFi{Available: true, Networks: nets}, nil
+}
+
+// savedWiFi lists the networks khoj-web has a saved connection for (its "Khoj Wi-Fi: <ssid>" profiles).
+func (l *Linux) savedWiFi(ctx context.Context) (map[string]bool, error) {
+	if l.RunIn == nil {
+		return nil, ErrUnavailable
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	out, err := l.RunIn(ctx, nil, "nmcli", "-t", "-f", "NAME,TYPE", "connection", "show")
+	if err != nil {
+		return nil, err
+	}
+	saved := map[string]bool{}
+	for _, line := range strings.Split(string(out), "\n") {
+		f := splitTerse(line)
+		if len(f) != 2 || f[1] != "802-11-wireless" {
+			continue
+		}
+		if ssid, ok := strings.CutPrefix(f[0], WiFiProfile("")); ok && ssid != "" {
+			saved[ssid] = true
+		}
+	}
+	return saved, nil
+}
+
+// splitTerse splits one line of `nmcli -t` output: fields are separated by ':', and ':' and '\' inside a field are
+// escaped with '\'.
+func splitTerse(line string) []string {
+	var f []string
+	var b strings.Builder
+	for i := 0; i < len(line); i++ {
+		switch c := line[i]; {
+		case c == '\\' && i+1 < len(line):
+			i++
+			b.WriteByte(line[i])
+		case c == ':':
+			f = append(f, b.String())
+			b.Reset()
+		default:
+			b.WriteByte(c)
+		}
+	}
+	if line != "" {
+		f = append(f, b.String())
+	}
+	return f
+}
+
+// WiFiForget deletes khoj-web's saved connection for a network. ErrNotFound when there is none.
+func (l *Linux) WiFiForget(ctx context.Context, ssid string) error {
+	if ssid == "" || len(ssid) > 32 {
+		return ErrInvalid
+	}
+	saved, err := l.savedWiFi(ctx)
+	if err != nil {
+		return err
+	}
+	if !saved[ssid] {
+		return ErrNotFound
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	if _, err := l.RunIn(ctx, nil, "nmcli", "connection", "delete", "id", WiFiProfile(ssid)); err != nil {
+		log.Printf("wifi forget: %v", err)
+		return ErrUnavailable
+	}
+	return nil
 }
 
 func dedupe(aps []apInfo) []WiFiNetwork {

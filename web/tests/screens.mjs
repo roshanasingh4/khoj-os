@@ -59,6 +59,16 @@ for (const size of Object.keys(sizes)) {
     const loads = await p.evaluate(() => performance.getEntriesByType('navigation').length);
     if (loads !== 1) problems.push(`[${size} ${lang}] opening books reloaded the page`);
 
+    if (await p.$('.bk-spine') && size === 'desktop' && lang === 'en') {
+      // A book's chapter list: "Chapter 1: Title", never the number twice ("Chapter 1: 1. Title").
+      await p.click('.bk-spine');
+      await p.waitForSelector('.bk-chapter');
+      await shot(p, 'book-chapters-en');
+      for (const c of await p.$$eval('.bk-chapter', els => els.map(e => e.textContent.trim())))
+        if (/^Chapter (\d+):\s*(?:chapter\s*)?\1\b/i.test(c)) problems.push(`[books] chapter number shown twice: ${c}`);
+      await p.click('[data-back]');
+      await p.waitForSelector('.bk-spine');
+    }
     if (await p.$('.bk-spine')) {
       await p.fill('#bk-q', 'what is a map');
       await p.click('#bk-go');

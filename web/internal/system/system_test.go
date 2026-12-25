@@ -326,3 +326,54 @@ func TestSessionVolumeFallsBackToAmixer(t *testing.T) {
 		t.Fatalf("%+v %v %q", v, err, calls)
 	}
 }
+
+const savedList = "Wired connection 1:802-3-ethernet\n" +
+	"Khoj Wi-Fi\\: Home:802-11-wireless\n" +
+	"Khoj Wi-Fi\\: Cafe\\:2:802-11-wireless\n" +
+	"School:802-11-wireless\n" // saved by someone else: not khoj-web's to forget
+
+func TestWiFiSavedAndForget(t *testing.T) {
+	l, _ := newFake(wifiAnswers)
+	var calls []string
+	l.RunIn = func(_ context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
+		calls = append(calls, name+" "+strings.Join(args, " "))
+		if strings.Join(args, " ") == "-t -f NAME,TYPE connection show" {
+			return []byte(savedList), nil
+		}
+		return nil, nil
+	}
+	saved, err := l.savedWiFi(context.Background())
+	if err != nil || !saved["Home"] || !saved["Cafe:2"] || saved["School"] || len(saved) != 2 {
+		t.Fatalf("%v %v", saved, err)
+	}
+	w, err := l.WiFiNetworks(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range w.Networks {
+		if n.Saved != (n.SSID == "Home") {
+			t.Fatalf("saved flags: %+v", w.Networks)
+		}
+	}
+	calls = nil
+	if err := l.WiFiForget(context.Background(), "Home"); err != nil {
+		t.Fatal(err)
+	}
+	if len(calls) != 2 || calls[1] != "nmcli connection delete id Khoj Wi-Fi: Home" {
+		t.Fatalf("%q", calls)
+	}
+	calls = nil
+	if err := l.WiFiForget(context.Background(), "School"); !errors.Is(err, ErrNotFound) || len(calls) != 1 {
+		t.Fatalf("not ours: %v %q", err, calls)
+	}
+	if err := l.WiFiForget(context.Background(), ""); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("empty: %v", err)
+	}
+}
+
+func TestSplitTerse(t *testing.T) {
+	got := splitTerse(`a\:b:c\\d:`)
+	if len(got) != 3 || got[0] != "a:b" || got[1] != `c\d` || got[2] != "" {
+		t.Fatalf("%q", got)
+	}
+}

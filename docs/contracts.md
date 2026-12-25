@@ -208,9 +208,11 @@ Backed by NetworkManager, UPower and logind over D-Bus (through `busctl`) and AL
   `{ "state": "connecting" }`; poll the status to see the result. khoj-web keeps one saved connection per network,
   `Khoj Wi-Fi: <ssid>` (made afresh on each join), gives the password to `nmcli` on stdin, never on a command line, and
   deletes the connection if the join fails.
-- **Asked of `web/` (for Settings, round 4):** each network in `GET /api/system/wifi` also says `"saved": bool` (a
+- **Asked of `web/` (for Settings, round 4), done:** each network in `GET /api/system/wifi` also says `"saved": bool` (a
   `Khoj Wi-Fi: <ssid>` connection exists), and `POST /api/system/wifi/forget` with `{ "ssid" }` deletes that
-  connection and returns 200 (404 when there is none). Settings shows Forget on saved networks and already calls it;
+  connection and returns 200 `{ "state": "forgotten" }` (404 when there is none; 400 for an empty or over-long name).
+  Only khoj-web's own `Khoj Wi-Fi: <ssid>` connections count as saved or can be forgotten; no PIN, like joining.
+  Settings shows Forget on saved networks and already calls it;
   until khoj-web answers, the toast says it could not forget the network.
 - `POST /api/system/volume` with `{ "percent"?: 0-100, "muted"?: bool }` returns the new volume.
 - `POST /api/system/power` with `{ "action": "poweroff"|"reboot" }` returns 202 and asks logind.
