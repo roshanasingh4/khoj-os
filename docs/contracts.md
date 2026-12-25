@@ -951,7 +951,7 @@ See `updates/README.md`. What other components can rely on, and what they are as
   `# <<< khoj-update`. If `install-bootloader.sh` changes its header, nothing here needs to change; if it changes the entry
   form, change `khoj-grub-cfg` too. `install-bootloader.sh` may call `khoj-grub-cfg --boot "$M/boot"` instead of its loop.
 - **Boot counting:** GRUB environment variable `khoj_trial` in `/boot/grub/grubenv` (only khoj-update and GRUB write it). A
-  boot is good when `khoj-kiosk.service` is active and a `/opt/khoj/` process of `student` has run for 20 seconds. Staged
+  boot is good when `khoj-kiosk.service` or `khoj-desktop.service` is active and a `/opt/khoj/` process of `student` has run for 20 seconds. Staged
   deployments get the kernel arguments `panic=30` and `rd.emergency=reboot` if they are missing.
 - **Restart policy:** a staged version starts at the next boot, after a restart or a shutdown. khoj-update restarts the
   computer itself only when the policy is not in exam mode and nobody has used an input device for 20 minutes, or

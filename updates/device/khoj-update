@@ -528,8 +528,10 @@ cmd_approve() {
 
 # ---------------------------------------------------------------- boot counting and rollback
 
+# The student's session is up: the kiosk (overlay/) or the desktop session (desktop/), with the Khoj browser running.
 kiosk_running() {
-  systemctl is-active --quiet khoj-kiosk.service && pgrep -u student -f '/opt/khoj/' >/dev/null
+  { systemctl is-active --quiet khoj-kiosk.service || systemctl is-active --quiet khoj-desktop.service; } &&
+    pgrep -u student -f '/opt/khoj/' >/dev/null
 }
 
 rollback() { # BAD_CHECKSUM: GRUB started the previous version because BAD did not boot
