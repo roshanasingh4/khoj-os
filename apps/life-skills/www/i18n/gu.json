@@ -24,6 +24,8 @@
   "mission.quiz": "ક્વિઝ આપો",
   "mission.quiz.locked": "ક્વિઝ ખોલવા માટે પહેલાં કામ પૂરાં કરો.",
   "mission.restart": "ફરી શરૂ કરો",
+  "mission.restart.q": "આ મિશનનાં ટિક ભૂંસવાં છે? તમારો બૅજ રહેશે.",
+  "mission.restart.ok": "ટિક ભૂંસો",
   "mission.taskdone": "થઈ ગયું: {task}",
   "badge.title": "બૅજ મળ્યો: {name}",
   "badge.body": "તમે દરેક કામ પૂરું કર્યું અને ક્વિઝ પાસ કરી. આ બૅજ આ કમ્પ્યુટર પર સચવાયો છે.",
