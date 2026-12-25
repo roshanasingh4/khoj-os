@@ -170,6 +170,13 @@ The kiosk opens `http://127.0.0.1:8730/`. Before onboarding is finished, `khoj-w
 
 Rules for every screen served by `khoj-web`:
 - Load `/shared/khoj-os.css` and `/shared/khoj-os.js` and use their tokens and components, so the OS looks like one system.
+- **Design tokens changed on 25 December 2026** (docs/ux-review.md; spec `design/IDENTITY.md`):
+  - Targets: `--k-target` is 44 px, and the new `--k-target-s` 40 px is for chips, segmented buttons and context-menu rows.
+  - Type: `--k-t-xs` 14, `-s` 15, `-m` 16 and `-body-l` 17, which is 15, 16, 17 and 18 under `:lang(hi)`, with a line
+    height of 1.7.
+  - No toast, menu item, card or row has a coloured side stripe. Show the kind with a tinted fill or the icon.
+  - Screens that hard-code a size below these values, or draw a stripe of their own, should move to the tokens.
+  - Web agent: check your screens at the new sizes.
 - Responses carry `Content-Security-Policy` with `script-src 'self' 'wasm-unsafe-eval'`: **no inline scripts**, no
   remote resources. Inline styles are allowed. They also carry COOP `same-origin` and COEP `require-corp`.
 - Requests must use the host `127.0.0.1` or `localhost` (others get 421). Writes (`POST`/`PUT`/`DELETE`, including to

@@ -168,8 +168,8 @@
         ${tl(dark, 'moon', t('Dark theme', 'डार्क थीम'), dark ? t('On', 'चालू') : t('Off', 'बंद'), false)}
         ${tl(false, 'focus', t('Study mode', 'पढ़ाई मोड'), t('Off', 'बंद'), false)}
       </div>
-      <div class="sliders"><div class="slider">${ic('sun')}<span class="track"><i style="width:70%"></i><b style="left:70%"></b></span><span class="v num">70%</span></div>
-        <div class="slider">${ic('volume')}<span class="track"><i style="width:45%"></i><b style="left:45%"></b></span><span class="v num">45%</span></div></div>
+      <div class="sliders"><div class="slider">${ic('sun')}<span class="nm">${t('Brightness', 'चमक')}</span><span class="track"><i style="width:70%"></i><b style="left:70%"></b></span><span class="v num">70%</span></div>
+        <div class="slider">${ic('volume')}<span class="nm">${t('Volume', 'आवाज़')}</span><span class="track"><i style="width:45%"></i><b style="left:45%"></b></span><span class="v num">45%</span></div></div>
       <div class="qs-power"><button>${ic('lock')}${t('Lock', 'लॉक')}</button><button>${ic('restart')}${t('Restart', 'रीस्टार्ट')}</button><button>${ic('power')}${t('Shut down', 'बंद करें')}</button></div>
     </div>`;
   }

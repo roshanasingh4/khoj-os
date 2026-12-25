@@ -63,10 +63,11 @@
      html[lang] puts the page language's script first (below). */
   --k-font: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu",
     "Noto Sans Gujarati", "Noto Sans Kannada", "Nirmala UI", system-ui, sans-serif;
-  --k-t-xs: .75rem;      /* 12 caption */
-  --k-t-s: .8125rem;     /* 13 body small */
-  --k-t-m: .875rem;      /* 14 body */
-  --k-t-body-l: .9375rem;/* 15 reading */
+  /* Sizes for children and parents (docs/ux-review.md): secondary text never under 14 px, body 16. */
+  --k-t-xs: .875rem;     /* 14 caption, hints, status lines */
+  --k-t-s: .9375rem;     /* 15 secondary, lists, buttons */
+  --k-t-m: 1rem;         /* 16 body */
+  --k-t-body-l: 1.0625rem;/* 17 reading */
   --k-t-l: 1.25rem;      /* 20 subtitle */
   --k-t-xl: 1.75rem;     /* 28 title */
   --k-t-2xl: 2rem;       /* 32 large title */
@@ -96,7 +97,8 @@
   --k-r-l: 8px;          /* cards, windows, dialogs (0 when maximised) */
   --k-r-xl: 14px;        /* flyouts, launcher, quick settings, notifications */
   --k-r-pill: 999px;
-  --k-target: 2.25rem;   /* 36px controls; touch-first screens use larger tokens */
+  --k-target: 2.75rem;   /* 44px: every button, icon button, row and field */
+  --k-target-s: 2.5rem;  /* 40px: chips and segmented buttons, the smallest a control may be */
   --k-bar-h: 3rem;
 
   /* Motion: one decelerate curve in, one accelerate curve out */
@@ -109,11 +111,11 @@
   --k-window: 250ms;     /* windows scale from 96% and fade */
 }
 :root:lang(hi), :root:lang(mr), :root:lang(bn), :root:lang(ta), :root:lang(te), :root:lang(gu), :root:lang(kn) {
-  --k-t-xs: .8125rem;    /* 13 */
-  --k-t-s: .875rem;      /* 14 */
-  --k-t-m: .9375rem;     /* 15 */
-  --k-t-body-l: 1rem;    /* 16 */
-  --k-lh: 1.6;
+  --k-t-xs: .9375rem;    /* 15 */
+  --k-t-s: 1rem;         /* 16 */
+  --k-t-m: 1.0625rem;    /* 17 */
+  --k-t-body-l: 1.125rem;/* 18 */
+  --k-lh: 1.7;
 }
 
 /* Dark: its own palette, lighter surfaces as they rise */
@@ -327,7 +329,7 @@ h1, h2, h3, p { margin: 0; }
 .k-seg { display: inline-flex; flex-wrap: wrap; gap: var(--k-s1); padding: var(--k-s1); background: var(--k-surface-2); border-radius: var(--k-r-m); }
 .k-seg button {
   appearance: none; border: 0; background: transparent;
-  min-height: 2rem; min-width: 2.75rem; padding: 0 var(--k-s4);
+  min-height: var(--k-target-s); min-width: var(--k-target); padding: 0 var(--k-s4);
   border-radius: var(--k-r-s); font-weight: var(--k-w-bold); cursor: pointer;
 }
 .k-seg button[aria-checked="true"], .k-seg button[aria-pressed="true"] { background: var(--k-surface); box-shadow: inset 0 0 0 1px var(--k-hairline), var(--k-shadow-1); }
@@ -335,7 +337,7 @@ h1, h2, h3, p { margin: 0; }
 /* ---------- Chips ---------- */
 .k-chip {
   appearance: none; display: inline-flex; align-items: center; gap: var(--k-s1);
-  min-height: 2rem; padding: 0 var(--k-s3);
+  min-height: var(--k-target-s); padding: 0 var(--k-s4);
   border: 1px solid var(--k-line); border-radius: var(--k-r-pill);
   background: var(--k-surface); font-size: var(--k-t-s); cursor: pointer;
 }
@@ -408,7 +410,7 @@ h1, h2, h3, p { margin: 0; }
 .k-toast-title { font-weight: var(--k-w-bold); }
 .k-toast-body { font-size: var(--k-t-s); color: var(--k-ink-2); }
 .k-toast-action { margin-top: var(--k-s2); min-height: 32px; }
-.k-toast .k-btn--icon { width: 2.25rem; min-height: 2.25rem; margin: -.25rem -.25rem 0 0; }
+.k-toast .k-btn--icon { width: var(--k-target); min-height: var(--k-target); margin: -.25rem -.25rem 0 0; }
 .k-toast.is-leaving { opacity: 0; transform: translateX(1rem); transition: opacity var(--k-med) var(--k-ease), transform var(--k-med) var(--k-ease); }
 @keyframes k-toast-in { from { opacity: 0; transform: translateX(12px); } }
 
@@ -431,7 +433,7 @@ h1, h2, h3, p { margin: 0; }
 
 /* ---------- Custom context menu ---------- */
 .k-context { position: fixed; z-index: 90; min-width: 12rem; padding: var(--k-s1); background: var(--k-noise), var(--k-sheet-fill); -webkit-backdrop-filter: var(--k-blur-fill); backdrop-filter: var(--k-blur-fill); border: 0; border-radius: var(--k-r-l); box-shadow: inset 0 0 0 1px var(--k-hairline), inset 0 1px 0 var(--k-edge), var(--k-shadow-3); }
-.k-context .k-menu-item { min-height: 2rem; border-radius: var(--k-r-s); }
+.k-context .k-menu-item { min-height: var(--k-target-s); border-radius: var(--k-r-s); }
 
 /* ---------- Page scaffolding for screens other than the shell ---------- */
 .k-screen { min-height: calc(100vh - var(--k-bar-h)); }

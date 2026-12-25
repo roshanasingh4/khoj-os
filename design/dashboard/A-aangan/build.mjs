@@ -5,6 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+// The Khoj logo (web/www/shared/khoj-logo.svg, the browser brand's mark, never redrawn), inlined with unique gradient ids.
+const KHOJ_LOGO = '<defs><linearGradient id="kl-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1446A0"/><stop offset="1" stop-color="#0B2A66"/></linearGradient><linearGradient id="kl-north" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#0D9488"/></linearGradient></defs><circle cx="128" cy="128" r="120" fill="url(#kl-bg)"/><circle cx="128" cy="128" r="92" fill="none" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="10"/><g fill="#FFFFFF" fill-opacity="0.9"><rect x="123" y="20" width="10" height="22" rx="5"/><rect x="123" y="214" width="10" height="22" rx="5"/><rect x="20" y="123" width="22" height="10" rx="5"/><rect x="214" y="123" width="22" height="10" rx="5"/></g><g transform="rotate(35 128 128)"><path d="M128 52 L150 128 L106 128 Z" fill="url(#kl-north)"/><path d="M128 204 L150 128 L106 128 Z" fill="#E6EEF9"/></g><circle cx="128" cy="128" r="12" fill="#0B2A66" stroke="#FFFFFF" stroke-width="5"/>';
 
 /* ---------------- Icons: Khoj OS set, 24 grid, round strokes ---------------- */
 const I = {
@@ -225,7 +227,7 @@ S.home = () => `<div class="phone">${statusbar()}${appbarHome()}
   ${childHero('riya')}
   ${kidRow('aman', 'rest', t('Computer time is over for today. <b>Opens tomorrow at 6 am.</b>', 'आज का समय पूरा हो गया। <b>कल सुबह 6 बजे से।</b>'))}
   <div class="notice"><span class="ic amber">${ic('report')}</span><div><div class="t">${t('Weekly report is ready', 'हफ़्ते की रिपोर्ट तैयार है')}</div>
-    <div class="d">${t('Riya studied 1 hour more than last week.', 'रिया ने पिछले हफ़्ते से 1 घंटा ज़्यादा पढ़ाई की।')}</div></div></div>
+    <div class="d">${t('Riya used the computer 1 hour more than last week.', 'रिया ने पिछले हफ़्ते से 1 घंटा ज़्यादा कंप्यूटर चलाया।')}</div></div></div>
 </main>${tabbar('home')}</div>`;
 
 S.child = () => {
@@ -545,7 +547,7 @@ S['wide-home'] = () => {
   const A = apps();
   const total = A.reduce((s, a) => s + a.min, 0);
   const nav = [['home', t('Home', 'होम')], ['rules', t('Rules', 'नियम')], ['report', t('Report', 'रिपोर्ट')], ['help', t('Help', 'मदद')]];
-  return `<div class="wide"><nav class="rail"><div class="brand"><span class="mk" style="color:var(--accent-ink)">${ic('compass')}</span>${t('Khoj family', 'खोज परिवार')}</div>
+  return `<div class="wide"><nav class="rail"><div class="brand"><span class="mk"><svg viewBox="0 0 256 256" aria-hidden="true">${KHOJ_LOGO}</svg></span>${t('Khoj family', 'खोज परिवार')}</div>
   ${nav.map(([k, l], i) => `<a href="#"${i === 0 ? ' aria-current="page"' : ''}>${ic(k)}${l}</a>`).join('')}
   <span class="sp"></span>${langpill()}<div class="who">${ic('family')}${t('Sharma family', 'शर्मा परिवार')}</div></nav>
 <div class="pane"><header><h1>${t('Namaste', 'नमस्ते')}</h1><button class="iconbtn tinted" aria-label="${t('Updates', 'सूचनाएँ')}">${ic('bell')}</button></header>

@@ -23,7 +23,8 @@ These apply everywhere and nothing overrides them.
      or the words.
    - To show "now", use a small teal diamond or dot next to the text.
    - Neutral 1 px dividers *between* parts of a control, such as the chevron split on a quick tile, are allowed.
-2. **Use the real Khoj logo.** The logo is the Khoj browser's mark: a Neel disc, a white compass ring with
+2. **Use the real Khoj logo.** It is also the Khoj OS symbol (`branding/` builds every OS mark from it), so the
+   Start button is this logo, never the bare needle. The logo is the Khoj browser's mark: a Neel disc, a white compass ring with
    four ticks, and a needle with a teal north half turned 35 degrees.
    - Source: the Khoj browser brand, `khoj/branding/logo/khoj-logo.svg`. It is copied, unchanged, to
      `web/www/shared/khoj-logo.svg`.
@@ -92,19 +93,24 @@ Contrast:
 The fonts are **Noto Sans** and **Noto Sans Devanagari**, at weights 400 and 600. Weight 300 is used only for
 the lock clock and display numbers.
 
-| Step | Size / line (English) | Size / line (Hindi) | Weight | Tracking | Use |
-|---|---|---|---|---|---|
-| Caption | 12 / 16 | 13 / 20 | 400 | +0.01em | Status lines, tray date, meta |
-| Body small | 13 / 18 | 14 / 22 | 400, 600 | 0 | Lists, menus, buttons |
-| Body | 14 / 20 | 15 / 24 | 400, 600 | 0 | Default |
-| Reading | 15 / 24 | 16 / 26 | 400 | 0 | Book pages, answers |
-| Subtitle | 20 / 28 | 20 / 32 | 600 | -0.006em | Panel titles |
-| Title | 28 / 36 | 28 / 44 | 600 | -0.014em | Page titles |
-| Display | 40 / 48 | 40 / 56 | 300, 600 | -0.02em | Big numbers |
-| Lock clock | 128 / 128 | same | 300 | -0.03em | Lock screen only |
+Two densities share one ramp. Web screens (`--k-t-*`, used by children and parents) start at 14 px. The
+desktop chrome (taskbar, flyouts, title bars) is the denser column, read at arm's length on a laptop. No text in
+either is smaller than 12 px, and no Hindi text is smaller than 13 px.
 
-Tokens: `--k-t-xs` 12, `--k-t-s` 13, `--k-t-m` 14, `--k-t-body-l` 15, `--k-t-l` 20, `--k-t-xl` 28,
-`--k-t-2xl` 32 and `--k-t-display` 40. Tracking tokens are `--k-ls-xs`, `-m`, `-l`, `-xl`, `-display` and `-huge`.
+| Step | Web, English | Web, Hindi | Desktop chrome, English / Hindi | Weight | Tracking | Use |
+|---|---|---|---|---|---|---|
+| Caption | 14 / 20 | 15 / 26 | 12 / 16, 13 / 20 | 400 | +0.01em | Hints, status lines, meta |
+| Secondary | 15 / 22 | 16 / 27 | 13 / 18, 14 / 22 | 400, 600 | 0 | Lists, menus, buttons |
+| Body | 16 / 24 | 17 / 29 | 14 / 20, 15 / 24 | 400, 600 | 0 | Default |
+| Reading | 17 / 26 | 18 / 30 | 15 / 24, 16 / 26 | 400 | 0 | Book pages, answers |
+| Subtitle | 20 / 28 | 20 / 32 | same | 600 | -0.006em | Panel titles |
+| Title | 28 / 36 | 28 / 44 | same | 600 | -0.014em | Page titles |
+| Display | 40 / 48 | 40 / 56 | same | 300, 600 | -0.02em | Big numbers |
+| Lock clock | 128 / 128 | same | same | 300 | -0.03em | Lock screen only |
+
+Tokens: `--k-t-xs` 14, `--k-t-s` 15, `--k-t-m` 16, `--k-t-body-l` 17. Under `:lang(hi)` they are 15, 16, 17 and 18,
+with a line height of 1.7. Then `--k-t-l` 20, `--k-t-xl` 28, `--k-t-2xl` 32, `--k-t-display` 40. Tracking tokens are
+`--k-ls-xs`, `-m`, `-l`, `-xl`, `-display` and `-huge`.
 
 Rendering rules:
 
@@ -121,7 +127,8 @@ Rendering rules:
 ## 5. Space, shape and elevation
 
 **Grid.** Everything is on a 4 px grid. Spacing tokens `--k-s1` to `--k-s7` are 4, 8, 12, 16, 20, 24 and 32 px.
-Targets are at least 36 px (`--k-target`). Taskbar buttons are 40 px and the taskbar is 48 px.
+Every button, icon button, row and field is at least 44 px (`--k-target`). Chips and segmented buttons are at
+least 40 px (`--k-target-s`). Taskbar buttons are 40 px and the taskbar is 48 px.
 
 **Radii:**
 
@@ -256,8 +263,9 @@ quick, settled and quiet.
 - The order inside:
   1. The computer-time card: the ring, then "1 h 20 min left today" and "Ends at 5:55 pm, set by your guardian".
   2. A 2 × 3 grid of tiles: Wi-Fi, Bluetooth, Language (an EN/हि switch), Night light, Dark theme and Study mode.
-  3. Brightness and volume sliders.
+  3. Brightness and volume sliders, each labelled in words.
   4. Lock, Restart and Shut down as labelled buttons.
+- Sliders always carry a word label ("Brightness" / "चमक", "Volume" / "आवाज़") and their value.
 - A tile that is on is filled with Neel and gets the dog-ear. A tile that leads somewhere has a chevron split
   off by a 1 px neutral divider.
 
@@ -311,6 +319,7 @@ quick, settled and quiet.
 - **Be plain and specific.** Write "Ends at 5:55 pm, set by your guardian" and "Version 1.3 is ready.
   Installs tonight at 9:00 pm".
 - **Name things the way a student or parent would**: Books, Ask, Computer time, Guardian.
+- **Say what the data is.** Time on the computer is "used the computer" / "कंप्यूटर चलाया", never "studied".
 - **Write errors that say what happened and what to do next.** The state sheets are the reference.
 - **Hindi is written natively, not translated word for word.** Check the gender of every noun: चम्मच is
   masculine, ऊष्मा is feminine.

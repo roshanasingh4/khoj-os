@@ -33,8 +33,8 @@ state with a fill, an icon or words), and **the real Khoj logo only** (`khoj-log
 | Lock, time over | `--k-lock-bg`, `--k-lock-ink` | #0D1838, #FFFFFF | same |
 | Materials | `--k-mica` (windows, opaque), `--k-sheet` / `--k-sheet-solid` (flyouts), `--k-blur`, `--k-noise` | | |
 | Elevation | `--k-shadow-1` control, `-2` card, `-3` flyout and dialog, `-4` window; `--k-shadow` = `-3` | | |
-| Type | `--k-t-xs` 12, `--k-t-s` 13, `--k-t-m` 14 body, `--k-t-body-l` 15, `--k-t-l` 20, `--k-t-xl` 28, `--k-t-2xl` 32, `--k-t-3xl` = `--k-t-display` 40; `--k-w-regular` 400, `--k-w-bold` 600, `--k-w-light` 300 (lock clock only). Hindi (`lang="hi"`) bumps xs/s/m to 13/14/15 and line height to 1.6. Tracking `--k-ls-xs` +.01em, `-m` 0, `-l` -.006em, `-xl` -.014em, `-display` -.02em, `-huge` -.03em; Devanagari is never tracked | | |
-| Shape | `--k-r-s` 4 controls, `--k-r-m` 6 buttons and fields, `--k-r-l` 8 cards, windows, dialogs, `--k-r-xl` 14 flyouts, `--k-r-pill`; `--k-target` 36 px | | |
+| Type | `--k-t-xs` 14 caption, `--k-t-s` 15, `--k-t-m` 16 body, `--k-t-body-l` 17, `--k-t-l` 20, `--k-t-xl` 28, `--k-t-2xl` 32, `--k-t-3xl` = `--k-t-display` 40; `--k-w-regular` 400, `--k-w-bold` 600, `--k-w-light` 300 (lock clock only). Hindi (`lang="hi"`) bumps xs/s/m/body-l to 15/16/17/18 and line height to 1.7. Tracking `--k-ls-xs` +.01em, `-m` 0, `-l` -.006em, `-xl` -.014em, `-display` -.02em, `-huge` -.03em; Devanagari is never tracked | | |
+| Shape | `--k-r-s` 4 controls, `--k-r-m` 6 buttons and fields, `--k-r-l` 8 cards, windows, dialogs, `--k-r-xl` 14 flyouts, `--k-r-pill`; `--k-target` 44 px (buttons, rows, fields), `--k-target-s` 40 px (chips, segments) | | |
 | Motion | `--k-ease` (0,0,0,1) in, `--k-ease-in` (.3,0,1,1) out; `--k-fast` 100, `--k-med` 167, `--k-slow` 250, `--k-flyout` 200 (slide 12 px + fade), `--k-window` 250 ms | | |
 
 Old names still work: `--k-shadow`, `--k-accent` (now Haldi), `--k-bar-*` (now the light taskbar sheet, so a
