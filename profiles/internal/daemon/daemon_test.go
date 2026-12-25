@@ -281,7 +281,7 @@ func TestParentCorner(t *testing.T) {
 		t.Fatal("parent start")
 	}
 	e.waitSession(id)
-	if s := e.sys.Session(); s.URL != "http://127.0.0.1:8736/parent/" {
+	if s := e.sys.Session(); s.URL != "http://127.0.0.1:8740/parent/" {
 		t.Fatalf("parent url %v", s.URL)
 	}
 	e.advance(45 * time.Minute)
@@ -410,7 +410,7 @@ func TestAppRules(t *testing.T) {
 	id := e.add(map[string]any{"name": "Asha", "allowed_apps": []string{"khoj-books"}})
 	uid, _ := e.sys.UserUID("kp-" + id)
 	e.d.Tick(context.Background())
-	if got := e.sys.Rules[uid]; len(got) != 3 {
+	if got := e.sys.Rules[uid]; len(got) != 4 {
 		t.Fatalf("rules for %d: %v", uid, e.sys.Rules)
 	}
 	e.call("POST", "/v1/session/start", map[string]any{"profile": id})
@@ -434,7 +434,7 @@ func TestNftScript(t *testing.T) {
 
 func TestDropIn(t *testing.T) {
 	s := system.DropIn(system.Session{User: "kp-asha", URL: "http://127.0.0.1:8730/", Profile: "asha"})
-	for _, w := range []string{"User=kp-asha\n", "Environment=KHOJ_PROFILE_URL=http://127.0.0.1:8730/\n", "Environment=KHOJ_PROFILE=asha\n"} {
+	for _, w := range []string{"User=kp-asha\n", "Environment=KHOJ_START_URL=http://127.0.0.1:8730/\n", "Environment=KHOJ_PROFILE=asha\n"} {
 		if !bytes.Contains([]byte(s), []byte(w)) {
 			t.Fatalf("missing %q in %s", w, s)
 		}

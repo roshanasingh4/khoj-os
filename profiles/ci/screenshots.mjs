@@ -15,7 +15,7 @@ const { chromium } = require('playwright');
 
 const [work, outDir] = process.argv.slice(2);
 mkdirSync(outDir, { recursive: true });
-const BASE = 'http://127.0.0.1:8736';
+const BASE = 'http://127.0.0.1:8740';
 const GPIN = '5926';
 const problems = [];
 const ctl = (...args) => execFileSync('profiles/bin/khoj-profiles', ['ctl', ...args], { env: { ...process.env, KHOJ_PROFILES_SOCKET: path.join(work, 'kp.sock') } });

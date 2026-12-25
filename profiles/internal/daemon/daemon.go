@@ -32,7 +32,7 @@ type Policyd interface {
 }
 
 // AppPorts are the local addresses of the apps a profile can be kept out of.
-var AppPorts = map[string]int{"khoj-tutor": 8733, "khoj-wiki": 8734, "khoj-coding": 8735}
+var AppPorts = map[string]int{"khoj-tutor": 8733, "khoj-wiki": 8734, "khoj-coding": 8735, "khoj-lifeskills": 8739}
 
 // Config configures a Daemon.
 type Config struct {
@@ -92,13 +92,13 @@ func New(cfg Config) *Daemon {
 		cfg.TickEvery = 15 * time.Second
 	}
 	if cfg.PickerURL == "" {
-		cfg.PickerURL = "http://127.0.0.1:8736/"
+		cfg.PickerURL = "http://127.0.0.1:8740/"
 	}
 	if cfg.HomeURL == "" {
 		cfg.HomeURL = "http://127.0.0.1:8730/"
 	}
 	if cfg.ParentURL == "" {
-		cfg.ParentURL = "http://127.0.0.1:8736/parent/"
+		cfg.ParentURL = "http://127.0.0.1:8740/parent/"
 	}
 	if cfg.GreeterUser == "" {
 		cfg.GreeterUser = "khoj-greeter"

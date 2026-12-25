@@ -4,7 +4,7 @@
 # daily limit, per-profile app blocking (nftables), the Parent corner, the rota and removal.
 set -euo pipefail
 
-API=http://127.0.0.1:8736
+API=http://127.0.0.1:8740
 PD=http://127.0.0.1:8731
 GPIN=5926
 LOG=/run/khoj-ci/sessions.log
@@ -64,7 +64,7 @@ systemctl restart khoj-profiles.service
 wait_url "$API/v1/profiles"
 grep -q '^User=khoj-greeter$' /run/systemd/system/khoj-kiosk.service.d/60-khoj-profile.conf || fail "runtime drop-in"
 systemctl start khoj-kiosk.service
-wait_session khoj-greeter http://127.0.0.1:8736/
+wait_session khoj-greeter http://127.0.0.1:8740/
 [ "$(field '.profiles | map(.id) | join(",")')" = "student,parent" ] || fail "seeded profiles: $(field '.profiles | map(.id)')"
 ok "seeded the student and Parent corner profiles"
 curl -fsS "$API/" | grep -q 'kp-picker' || fail "picker page"
@@ -100,7 +100,7 @@ for _ in $(seq 1 30); do
   sleep 5
 done
 [ "$(field '.active')" = null ] || fail "Asha's session did not end"
-wait_session khoj-greeter http://127.0.0.1:8736/
+wait_session khoj-greeter http://127.0.0.1:8740/
 [ "$(field '.notice.reason')" = daily_limit ] || fail "notice $(field .notice)"
 expect 403 -X POST "$API/v1/session/start" -d '{"profile":"asha","pin":"4821"}'
 jq -e '.reason == "daily_limit"' /tmp/body >/dev/null || fail "reason $(cat /tmp/body)"
@@ -125,12 +125,12 @@ ok "GET /v1/apps/allowed answers for the active profile"
 
 step "quick switch back to the picker"
 expect 202 -X POST "$API/v1/session/end" -d '{}'
-wait_session khoj-greeter http://127.0.0.1:8736/
+wait_session khoj-greeter http://127.0.0.1:8740/
 
 step "Parent corner: guardian PIN, no limits, SafeSearch"
 expect 401 -X POST "$API/v1/session/start" -d '{"profile":"parent"}'
 expect 202 -X POST "$API/v1/session/start" -d "{\"profile\":\"parent\",\"pin\":\"$GPIN\"}"
-wait_session kp-parent http://127.0.0.1:8736/parent/
+wait_session kp-parent http://127.0.0.1:8740/parent/
 j "$API/v1/active" | jq -e '.profile.kind == "parent" and .effective_policy.safe_search == true and .effective_policy.daily_limit_minutes == null and .effective_policy.exam_mode == false' >/dev/null \
   || fail "parent effective policy $(j "$API/v1/active")"
 ok "effective policy for the Parent corner"
@@ -144,7 +144,7 @@ sleep 3
 [ "$(wc -l < "$LOG")" = "$before" ] || fail "kiosk restarted"
 ok "still the Parent corner, kiosk not restarted"
 expect 202 -X POST "$API/v1/session/end" -d '{}'
-wait_session khoj-greeter http://127.0.0.1:8736/
+wait_session khoj-greeter http://127.0.0.1:8740/
 
 step "extra time, usage per profile, fair turns"
 expect 200 -X POST "$API/v1/profiles/asha/extend" -d "{\"guardian_pin\":\"$GPIN\",\"minutes\":15}"

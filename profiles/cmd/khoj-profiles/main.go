@@ -4,7 +4,7 @@
 
 // Command khoj-profiles keeps the family profiles of a shared Khoj OS
 // computer, serves the profile picker and the Parent corner on
-// 127.0.0.1:8736, and runs the kiosk as the chosen profile's Linux user.
+// 127.0.0.1:8740, and runs the kiosk as the chosen profile's Linux user.
 //
 //	khoj-profiles [flags]                 run the daemon
 //	khoj-profiles ctl METHOD PATH [JSON]  call the admin socket (root)
@@ -47,7 +47,7 @@ func main() {
 }
 
 func run() error {
-	listen := flag.String("listen", "127.0.0.1:8736", "loopback address for the API and the UI")
+	listen := flag.String("listen", "127.0.0.1:8740", "loopback address for the API and the UI")
 	socket := flag.String("socket", "/run/khoj/profiles.sock", "admin unix socket (root only)")
 	stateDir := flag.String("state-dir", "/var/lib/khoj-profiles", "state directory")
 	runDir := flag.String("run-dir", "/run/khoj", "runtime directory (profile.json)")
@@ -55,6 +55,7 @@ func run() error {
 	www := flag.String("www", "/usr/share/khoj-os/www", "khoj-web's files (for /shared/)")
 	policydURL := flag.String("policyd", "http://127.0.0.1:8731", "khoj-policyd")
 	webURL := flag.String("web", "http://127.0.0.1:8730", "khoj-web")
+	ttsURL := flag.String("tts", "http://127.0.0.1:8738", "khoj-tts (read-aloud)")
 	tz := flag.String("tz", "", "time zone (default: the system's, else Asia/Kolkata)")
 	dryRun := flag.Bool("dry-run", false, "do not create users or touch the kiosk; log instead")
 	showVersion := flag.Bool("version", false, "print the version and exit")
@@ -98,7 +99,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	srv := &http.Server{Handler: newFront(d.Handler(false), *ui, *www, *policydURL, *webURL, port, log),
+	srv := &http.Server{Handler: newFront(d.Handler(false), *ui, *www, *policydURL, *webURL, *ttsURL, port, log),
 		ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
 	go srv.Serve(ln)
 
@@ -153,6 +154,7 @@ type front struct {
 	ui, www string
 	pol     *httputil.ReverseProxy
 	web     *httputil.ReverseProxy
+	tts     *httputil.ReverseProxy
 	port    string
 }
 
@@ -180,9 +182,9 @@ func proxyTo(target, strip string, log *slog.Logger) *httputil.ReverseProxy {
 	}
 }
 
-func newFront(api http.Handler, ui, www, pol, web, port string, log *slog.Logger) http.Handler {
+func newFront(api http.Handler, ui, www, pol, web, tts, port string, log *slog.Logger) http.Handler {
 	return &front{api: api, ui: ui, www: www, port: port,
-		pol: proxyTo(pol, "/api/policyd", log), web: proxyTo(web, "", log)}
+		pol: proxyTo(pol, "/api/policyd", log), web: proxyTo(web, "", log), tts: proxyTo(tts, "/api/tts", log)}
 }
 
 func loopbackHost(h string) bool {
@@ -240,6 +242,8 @@ func (f *front) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.pol.ServeHTTP(w, r)
 	case strings.HasPrefix(p, "/api/system/"):
 		f.web.ServeHTTP(w, r)
+	case strings.HasPrefix(p, "/api/tts/"):
+		f.tts.ServeHTTP(w, r)
 	case strings.HasPrefix(p, "/api/"):
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusNotFound)
@@ -255,7 +259,7 @@ func (f *front) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 var types = map[string]string{
 	".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-	".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json", ".woff2": "font/woff2",
+	".svg": "image/svg+xml", ".wav": "audio/wav", ".png": "image/png", ".json": "application/json", ".woff2": "font/woff2",
 }
 
 func serveFile(w http.ResponseWriter, r *http.Request, root, p string) {

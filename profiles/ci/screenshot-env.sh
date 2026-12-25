@@ -18,7 +18,7 @@ start_profiles() {
   profiles/bin/khoj-profiles -dry-run -state-dir "$T/kp" -run-dir "$T/run" -socket "$T/kp.sock" \
     -ui profiles/www -www web/www -tz Asia/Kolkata >> "$T/profiles.log" 2>&1 &
   echo $! > "$T/profiles.pid"
-  for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8736/v1/profiles >/dev/null 2>&1 && return 0; sleep 0.5; done
+  for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8740/v1/profiles >/dev/null 2>&1 && return 0; sleep 0.5; done
   echo "khoj-profiles did not start"; cat "$T/profiles.log"; exit 1
 }
 ctl() { KHOJ_PROFILES_SOCKET="$T/kp.sock" profiles/bin/khoj-profiles ctl "$@" >/dev/null; }

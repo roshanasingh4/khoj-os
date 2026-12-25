@@ -152,7 +152,9 @@ func DropIn(s Session) string {
 	var b strings.Builder
 	b.WriteString("# Written by khoj-profiles: the profile the kiosk runs now.\n[Service]\n")
 	fmt.Fprintf(&b, "User=%s\n", s.User)
-	fmt.Fprintf(&b, "Environment=KHOJ_PROFILE_URL=%s\n", s.URL)
+	// khoj-session opens KHOJ_START_URL. khoj-policyd's EnvironmentFile (its
+	// time-over page) is read after this and wins while the computer is blocked.
+	fmt.Fprintf(&b, "Environment=KHOJ_START_URL=%s\n", s.URL)
 	fmt.Fprintf(&b, "Environment=KHOJ_PROFILE=%s\n", s.Profile)
 	return b.String()
 }

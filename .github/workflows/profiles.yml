@@ -41,7 +41,9 @@ jobs:
           ./profiles/ci-prebuild.sh
           grep -q 'statically linked' <<< "$(file profiles/bin/khoj-profiles)"
       - name: shellcheck
-        run: shellcheck profiles/ci-prebuild.sh profiles/install-into-rootfs.sh profiles/dist/khoj-profile-session profiles/ci/*.sh profiles/ci/container/usr/local/bin/khoj-session profiles/ci/container/usr/bin/cage
+        run: |
+          shellcheck profiles/ci-prebuild.sh profiles/install-into-rootfs.sh profiles/ci/*.sh \
+            profiles/ci/container/usr/local/bin/khoj-session profiles/ci/container/usr/bin/cage
       - name: Schemes link only to official portals
         run: sh profiles/ci/check-links.sh
       - name: install-into-rootfs.sh into a scratch root

@@ -182,7 +182,7 @@ addStrings({
     'm.err.window': 'The evening window is too short for that many children.',
     'm.err.overlap': 'Two turns are at the same time.',
     'day.mon': 'Mon', 'day.tue': 'Tue', 'day.wed': 'Wed', 'day.thu': 'Thu', 'day.fri': 'Fri', 'day.sat': 'Sat', 'day.sun': 'Sun',
-    'app.khoj-books': 'Books', 'app.khoj-tutor': 'Ask (tutor)', 'app.khoj-coding': 'Coding', 'app.khoj-wiki': 'Wikipedia',
+    'app.khoj-books': 'Books', 'app.khoj-tutor': 'Ask (tutor)', 'app.khoj-coding': 'Coding', 'app.khoj-wiki': 'Wikipedia', 'app.khoj-lifeskills': 'Life skills',
     'av.kite': 'Kite', 'av.lotus': 'Lotus', 'av.star': 'Star', 'av.sun': 'Sun', 'av.moon': 'Moon', 'av.leaf': 'Leaf',
     'av.peacock': 'Peacock feather', 'av.drum': 'Drum', 'av.mango': 'Mango', 'av.boat': 'Boat',
   },
@@ -359,14 +359,14 @@ addStrings({
     'm.err.window': 'इतने बच्चों के लिए शाम का समय बहुत कम है।',
     'm.err.overlap': 'दो बारियाँ एक ही समय पर हैं।',
     'day.mon': 'सोम', 'day.tue': 'मंगल', 'day.wed': 'बुध', 'day.thu': 'गुरु', 'day.fri': 'शुक्र', 'day.sat': 'शनि', 'day.sun': 'रवि',
-    'app.khoj-books': 'किताबें', 'app.khoj-tutor': 'पूछें (ट्यूटर)', 'app.khoj-coding': 'कोडिंग', 'app.khoj-wiki': 'विकिपीडिया',
+    'app.khoj-books': 'किताबें', 'app.khoj-tutor': 'पूछें (ट्यूटर)', 'app.khoj-coding': 'कोडिंग', 'app.khoj-wiki': 'विकिपीडिया', 'app.khoj-lifeskills': 'जीवन कौशल',
     'av.kite': 'पतंग', 'av.lotus': 'कमल', 'av.star': 'तारा', 'av.sun': 'सूरज', 'av.moon': 'चाँद', 'av.leaf': 'पत्ता',
     'av.peacock': 'मोरपंख', 'av.drum': 'ढोलक', 'av.mango': 'आम', 'av.boat': 'नाव',
   },
 });
 
 export const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
-export const APPS = ['khoj-books', 'khoj-tutor', 'khoj-coding', 'khoj-wiki'];
+export const APPS = ['khoj-books', 'khoj-tutor', 'khoj-coding', 'khoj-wiki', 'khoj-lifeskills'];
 
 /** JSON request to the profiles API. Resolves { ok, status, data }; never throws. */
 export async function call(path, { method = 'GET', body, timeout = 40000 } = {}) {
@@ -419,15 +419,38 @@ export function statusLine(p, byId) {
   return t('kp.left', { t: formatDuration(p.time_left_minutes) });
 }
 
-/** Read text aloud with the browser's offline voices, if the computer has any. */
-export function canSpeak() {
-  return 'speechSynthesis' in window;
+/** Read text aloud. Uses khoj-tts (Piper voices on this computer, through /api/tts/), else the browser's own voices. */
+let ttsStatus = null;
+let audio = null;
+async function tts() {
+  if (ttsStatus) return ttsStatus;
+  try {
+    const r = await fetch('/api/tts/v1/status', { cache: 'no-store' });
+    ttsStatus = r.ok ? await r.json() : { languages: [] };
+  } catch { ttsStatus = { languages: [] }; }
+  return ttsStatus;
 }
-export function speak(text, lang = getLang()) {
-  if (!canSpeak()) return false;
+function browserVoice(lang) {
+  if (!('speechSynthesis' in window)) return null;
   const want = lang === 'hi' ? 'hi' : 'en';
   const voices = speechSynthesis.getVoices();
-  const v = voices.find(x => x.lang?.toLowerCase().startsWith(want + '-in')) || voices.find(x => x.lang?.toLowerCase().startsWith(want));
+  return voices.find(x => x.lang?.toLowerCase().startsWith(want + '-in')) || voices.find(x => x.lang?.toLowerCase().startsWith(want)) || null;
+}
+export async function speak(text, lang = getLang()) {
+  const st = await tts();
+  if (st.languages?.includes(lang)) {
+    try {
+      const r = await fetch('/api/tts/v1/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, lang, rate: 0.9 }) });
+      if (r.ok) {
+        audio?.pause();
+        audio = new Audio(URL.createObjectURL(await r.blob()));
+        audio.addEventListener('ended', () => URL.revokeObjectURL(audio.src), { once: true });
+        await audio.play();
+        return true;
+      }
+    } catch { /* fall back to the browser's voices */ }
+  }
+  const v = browserVoice(lang);
   if (!v) return false;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
@@ -435,14 +458,14 @@ export function speak(text, lang = getLang()) {
   speechSynthesis.speak(u);
   return true;
 }
-/** Resolves true when an offline voice for the language exists (voices load late in Chromium). */
-export function hasVoice(lang = getLang()) {
-  if (!canSpeak()) return Promise.resolve(false);
-  const want = lang === 'hi' ? 'hi' : 'en';
-  const check = () => speechSynthesis.getVoices().some(x => x.lang?.toLowerCase().startsWith(want));
-  if (check()) return Promise.resolve(true);
+/** Resolves true when the computer can read aloud in the language (khoj-tts, or a browser voice). */
+export async function hasVoice(lang = getLang()) {
+  const st = await tts();
+  if (st.languages?.includes(lang)) return true;
+  if (!('speechSynthesis' in window)) return false;
+  if (browserVoice(lang)) return true;
   return new Promise(res => {
-    const done = () => res(check());
+    const done = () => res(!!browserVoice(lang));
     speechSynthesis.addEventListener('voiceschanged', done, { once: true });
     setTimeout(done, 1500);
   });

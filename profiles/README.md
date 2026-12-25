@@ -11,7 +11,7 @@ The API and the policy fields are in [docs/contracts.md](../docs/contracts.md) (
 | Part | How |
 |---|---|
 | Profiles | Up to 8. Each one is a Linux user: `kp-<id>`, home `/var/home/kp-<id>` (mode 0700), in `video render input audio`. The image's own `student` user becomes the first profile, so a computer that had no profiles keeps the child's home and progress. A Parent corner profile is made with it. |
-| Profile picker | The login screen, served by khoj-profiles at `http://127.0.0.1:8736/`. It shows each child's avatar, name and time left today (the ring around the avatar empties as time runs out), whose turn it is, and the Parent corner. A profile can have a 4-digit PIN. |
+| Profile picker | The login screen, served by khoj-profiles at `http://127.0.0.1:8740/`. It shows each child's avatar, name and time left today (the ring around the avatar empties as time runs out), whose turn it is, and the Parent corner. A profile can have a 4-digit PIN. |
 | Sessions | The kiosk (`khoj-kiosk.service`, Cage) runs as the chosen profile's user. Between sessions it runs the picker as `khoj-greeter`, a user with no profile data. |
 | Per-profile rules | Daily limit, run hours and allowed apps per child. A rule left unset follows the device policy. When a child's time or hours are over, the session ends and the picker comes back, saying why. |
 | Fair turns (rota) | The guardian splits an evening window equally between children, in 5-minute steps. The order turns by one each day, so no child always goes first or last. With "strict" on, only the child whose turn it is can start. |
@@ -32,13 +32,13 @@ are kept, not deleted.
 the image, a second compositor for the greeter, and a new path to the browser. khoj-profiles does what a greeter does with
 the unit the image already has:
 
-1. `40-khoj-profiles.conf` (in `/usr`) makes `khoj-kiosk.service` start `khoj-profile-session` under Cage. It also
-   orders the kiosk after khoj-profiles.
+1. `40-khoj-profiles.conf` (in `/usr`) orders `khoj-kiosk.service` after khoj-profiles.
 2. khoj-profiles writes `/run/systemd/system/khoj-kiosk.service.d/60-khoj-profile.conf` with `User=` and
-   `KHOJ_PROFILE_URL`, runs `systemctl daemon-reload` and restarts the kiosk. logind then gives the new user the seat,
-   because the unit has `PAMName=login`.
-3. The unit name stays the same, so khoj-policyd's time-over page (`/run/khoj/kiosk.env`), its restart of
-   `khoj-kiosk.service` and its "is the kiosk running" check work unchanged.
+   `KHOJ_START_URL` (the first page the image's `khoj-session` opens). It then runs `systemctl daemon-reload` and
+   restarts the kiosk. logind gives the new user the seat, because the unit has `PAMName=login`.
+3. The unit name, its `ExecStart` and its flags stay the image's own. khoj-policyd's time-over page still wins: its
+   `EnvironmentFile` (`/run/khoj/kiosk.env`) overrides `Environment=`. Its restart of `khoj-kiosk.service` and its
+   "is the kiosk running" check work unchanged.
 
 A switch takes one daemon-reload and one kiosk restart (about 1 to 2 s on an old PC). The same drop-in works when the
 session becomes labwc: only `ExecStart` changes.
@@ -47,7 +47,7 @@ session becomes labwc: only `ExecStart` changes.
 and khoj-web sends it to `/setup/`. The picker appears from the next boot after onboarding, or as soon as the guardian
 opens it from `/manage/`.
 
-**The UI is served by khoj-profiles** on its own origin (`127.0.0.1:8736`), with the same CSP and host checks as khoj-web.
+**The UI is served by khoj-profiles** on its own origin (`127.0.0.1:8740`), with the same CSP and host checks as khoj-web.
 It reads `/shared/` from khoj-web's files on disk and proxies `/api/policyd/*` and `/api/system/*`, so the system bar
 and the shared lock work. khoj-web pages cannot call it (their CSP allows only `connect-src 'self'`), so the contract asks
 khoj-web to proxy `/api/profiles/*`.
@@ -77,7 +77,7 @@ khoj-web to proxy `/api/profiles/*`.
 | `internal/system` | `useradd`/`userdel`, the kiosk drop-in, nftables (and a dry-run double) |
 | `internal/sched`, `kidpin`, `store`, `policyd` | Time ranges, kid PINs, the state file, the policyd client |
 | `www/` | Picker (`/`), Parent corner (`/parent/`), manager (`/manage/`), `/switch` |
-| `dist/` | Unit, kiosk drop-in, session script, sysusers and tmpfiles |
+| `dist/` | Unit, kiosk drop-in, sysusers and tmpfiles |
 | `ci/` | Container test, screenshot run, link check |
 
 `ci-prebuild.sh` builds `bin/khoj-profiles`. `install-into-rootfs.sh` installs the binary, the UI in

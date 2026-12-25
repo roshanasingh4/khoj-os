@@ -34,6 +34,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `safety/`, `.github/workflows/safety.yml` | Child online safety: DNS blocklists, the safety screens (`/safety/*`), and the Khoj Safety browser extension |
 | `compliance/`, `.github/workflows/compliance.yml` | DPDP data map, consent and erasure design, notice and agreement templates; CI scan for telemetry, third-party hosts and CSP |
 | `perf/`, `.github/workflows/perf.yml` | Performance budgets for 4 GB, 2-core PCs: the QEMU benchmark, `perf/budgets.json`, `perf/baseline.json`, and tuning installed by `perf/install-into-rootfs.sh` (sysctl, unit drop-ins) |
+| `profiles/`, `.github/workflows/profiles.yml` | Family profiles: one Linux user per family member, the profile picker, the Parent corner and fair turns (`khoj-profiles`, Go) |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
@@ -62,6 +63,8 @@ only in GitHub Actions.
 | Wikipedia for phones (`khoj-hub-wiki.service`, kiwix-serve rooted at `/wiki`) | `http://127.0.0.1:8737/wiki/` | `hub/` |
 | Read-aloud (`khoj-tts.socket`, Piper voices) | `http://127.0.0.1:8738/` | `lang/` |
 | Life skills and My Documents (`khoj-lifeskills.service`) | `http://127.0.0.1:8739/` | `apps/life-skills/` |
+| Family profiles: API, profile picker, Parent corner (`khoj-profiles.service`) | `http://127.0.0.1:8740/` | `profiles/` |
+| `khoj-profiles` admin socket (root only, no PIN) | `/run/khoj/profiles.sock` | `profiles/` |
 
 The one exception to loopback-only is hub mode's proxy (`khoj-hub.service`), which listens on the classroom network's
 own address (`10.42.0.1:80`) while the hub is on. See "Classroom hub mode" below.
@@ -402,6 +405,133 @@ midnight. Unknown fields are ignored and missing fields take the defaults.
 - **Browser policy:** it writes `/etc/khoj/policies/managed/khoj-os.json` (Chromium policy format) for sites, SafeSearch and
   exam mode.
 - **DNS filtering:** it applies a DNS filter and nftables rules.
+
+## Family profiles (`profiles/`, khoj-profiles v1)
+
+One shared computer, one profile per family member. Each profile is a Linux user with its own home, browser profile,
+progress and time. Children have their own daily limit, run hours and allowed apps. The Parent corner is an adult profile
+with no student rules (SafeSearch and the family filter stay on). Its time is never counted against the children. Details
+are in `profiles/README.md`.
+
+**Users and sessions.**
+- A profile id is `[a-z][a-z0-9]{0,15}`. Its Linux user is `kp-<id>`, with home `/var/home/kp-<id>` (0700), made with
+  `useradd` by khoj-profiles after the guardian PIN is checked.
+- The image's `student` user is the first profile (id `student`). A Parent corner profile (id `parent`, user
+  `kp-parent`) is made with it. The profile picker runs as `khoj-greeter` (sysusers.d, no profile data).
+- Removing a profile runs `userdel` and moves the home aside to `/var/home/.removed-kp-<id>-<time>`. Nothing is deleted.
+- The kiosk stays `khoj-kiosk.service`. khoj-profiles writes `/run/systemd/system/khoj-kiosk.service.d/60-khoj-profile.conf`
+  (`User=`, `Environment=KHOJ_START_URL=<first page>`, `Environment=KHOJ_PROFILE=<id>`), runs `systemctl daemon-reload`
+  and restarts the kiosk. `khoj-session` opens `KHOJ_START_URL`, and policyd's `EnvironmentFile` (`/run/khoj/kiosk.env`)
+  still overrides it with the time-over page.
+- First pages: the picker `http://127.0.0.1:8740/`, a child `http://127.0.0.1:8730/`, the Parent corner
+  `http://127.0.0.1:8740/parent/`.
+- Before onboarding khoj-profiles writes nothing, and the kiosk runs as `student` as before. After onboarding the picker
+  appears at boot.
+- greetd is not used: the existing unit does a greeter's job. The labwc session can keep the same drop-in.
+- `/run/khoj/profile.json` (0644) is the active profile, for other components:
+  `{ "schema": 1, "profile": string|null, "user": string, "kind"?: "student"|"parent", "name"?: string, "time_left_minutes": int|null, "next_change": RFC3339|null }`.
+  In the picker `profile` is null and `user` is `khoj-greeter`.
+
+**HTTP API, `http://127.0.0.1:8740/v1/...`** (JSON; also at `/api/profiles/v1/...` on the same port, for its own pages).
+`Host` must be loopback (`421`). Writes need `Content-Type: application/json` (`415`) and an `Origin` that is
+`http://127.0.0.1:8740`, `http://127.0.0.1:8730` (or `localhost`), or none (`403 forbidden_origin`). Guardian writes send
+`{ "guardian_pin" }`, which khoj-profiles checks with policyd's `POST /v1/pin/check`. policyd's error codes pass through
+unchanged (`401 pin_required`, `403 pin_wrong` with `attempts_left`, `429 rate_limited` with `retry_after`). The admin
+socket takes the same API without a PIN (`khoj-profiles ctl METHOD PATH [JSON]`).
+- `GET /v1/profiles` (no PIN) returns
+  `{ "profiles": [Profile], "active": id|null, "picker": bool, "turn": { "profile", "end" }|null, "next_turn": { "profile", "start" }|null, "notice": { "profile", "reason", "at" }|null, "device": { "onboarded", "linked", "now_allowed", "blocked_reason", "language", "exam_mode" }|null, "avatars": [string] }`.
+  `notice.reason` says why the last session ended: `daily_limit`, `run_hours`, `turn`, `switched` or `removed`.
+- `Profile` is
+  `{ "id", "name", "kind": "student"|"parent", "avatar", "has_pin": bool, "source": "local"|"dashboard", "active": bool, "used_minutes_today", "extra_minutes_today", "daily_limit_minutes": int|null, "time_left_minutes": int|null, "now_allowed": bool, "blocked_reason": "daily_limit"|"run_hours"|"turn"|"device"|null, "next_change": RFC3339|null, "run_hours": [RunHours], "allowed_apps": [string], "own_rules": { "daily_limit_minutes", "run_hours", "allowed_apps" }, "turn_until"?: RFC3339 }`.
+  The top-level rules are the effective ones. `own_rules` holds the profile's own settings: `null` means "as the device
+  policy", and `daily_limit_minutes: 0` means no limit. `name` may be empty for the two first profiles (the UI shows
+  "Student" or "Parent corner").
+- `POST /v1/session/start` with `{ "profile", "pin"? }` returns `202 { "active": Profile }` and switches the kiosk
+  after 0.3 s. A profile's own 4-digit PIN is checked locally (`403 pin_wrong` with `attempts_left`, then `429 rate_limited`
+  with `retry_after`: 5 free tries, then 30 s doubling to 1 hour). A parent profile also opens with the guardian PIN.
+  Other errors: `401 pin_required`, `403 not_allowed` with `"reason"` (the blocked reason), `404 not_found`,
+  `500 user_failed`, `503 state_error`.
+- `POST /v1/session/end` with `{}` (no PIN: it ends the caller's own session) returns `202` and opens the picker.
+  This is the quick switch.
+- `GET /v1/active` returns `{ "profile": Profile|null, "user"?: string, "picker": bool, "effective_policy": Policy|null }`.
+  `effective_policy` is the device policy with the active profile's `run_hours`, `daily_limit_minutes` and
+  `allowed_apps` in place. For a parent it also has no `blocked_sites`, `allowed_sites_only: false` and
+  `exam_mode: false`, with `safe_search` and `family_filter` true.
+- `GET /v1/apps/allowed?app=<id>` returns `{ "app", "allowed", "reason": "not_listed"|"exam_mode"|"time_over"|"picker"|null, "profile": id|null }`
+  for the active profile.
+- `GET /v1/usage?since=YYYY-MM-DD` returns
+  `{ "schema": 1, "profiles": [ { "id", "name", "kind", "avatar", "days": [ { "date", "minutes" } ] } ] }`
+  (62 days are kept).
+- `POST /v1/profiles` with `{ "guardian_pin", "profile": { "id"?, "name", "kind"?, "avatar"?, "pin"?, "daily_limit_minutes"?, "run_hours"?, "allowed_apps"? } }`
+  returns `201 Profile` and makes the Linux user. Errors: `400 bad_profile` with `"field"` and `"reason"`,
+  `409 exists`, `409 too_many_profiles` (at most 8).
+- `PUT /v1/profiles/{id}` with `{ "guardian_pin", "profile": {...} }` changes only the fields sent. `"pin": ""` removes
+  the PIN, and a rule set to `null` goes back to "as the device policy". A profile from the dashboard answers `409 linked`
+  for `kind` and rule changes. Its name, avatar and PIN can still be changed.
+- `DELETE /v1/profiles/{id}` with `{ "guardian_pin" }` returns `204` (`409 linked` for dashboard profiles). It ends the
+  profile's session if it is running.
+- `POST /v1/profiles/{id}/extend` with `{ "guardian_pin", "minutes": 1-240 }` gives extra time today, at most 240 minutes
+  a day (`409 extend_limit`, `400 bad_minutes`).
+- `GET /v1/rota` returns `{ "rota": Rota, "today": [ { "profile", "start", "end" } ], "turn", "next_turn" }`.
+  `PUT /v1/rota` with `{ "guardian_pin", "rota": Rota }` replaces the rota.
+- `POST /v1/rota/fair` with `{ "guardian_pin", "start", "end", "days"?, "profiles": [id], "strict"? }` splits the window
+  into equal turns in 5-minute steps, turning the order by one each day. It returns `{ "rota", "minutes_each" }`.
+- `POST /v1/guardian/check` with `{ "guardian_pin" }` returns `204`.
+
+**Policy JSON (backward compatible).** Two optional fields, ignored by anything that does not know them:
+```json
+"profiles": [ { "id": "asha", "name": "Asha", "kind": "student", "avatar": "lotus",
+                "daily_limit_minutes": 90, "run_hours": [ { "days": ["mon"], "start": "17:00", "end": "19:00" } ],
+                "allowed_apps": ["khoj-browser", "khoj-books"] } ],
+"rota": { "strict": false, "slots": [ { "profile": "asha", "days": ["mon"], "start": "17:00", "end": "18:00" } ] }
+```
+- In each profile, `id` and `name` are required. `kind` defaults to `student` and `avatar` to `star`. A missing rule or
+  a `null` rule follows the device policy, and `daily_limit_minutes: 0` means no limit. PINs are never sent.
+- Rota slots name student profiles, and no two slots may overlap.
+- When the policy has `profiles`, khoj-profiles makes profiles for new ids and applies the dashboard's rules. It removes
+  dashboard profiles whose ids are gone; their homes are kept and the active one is left until it ends. A policy without
+  `profiles` changes nothing.
+- Avatars are `kite lotus star sun moon leaf peacock drum mango boat`. Limits: 8 profiles, names of 1 to 24 characters
+  without control characters, `<` or `>`, and 28 `run_hours` ranges, 100 apps and 56 rota slots.
+
+**Asks of other components (not yet done):**
+- `policyd/`:
+  - Keep the policy's `profiles` and `rota` as they come (they are dropped today, because `Policy` is a fixed struct),
+    return them in `/v1/state` `policy`, and accept them in `PUT /v1/policy`.
+  - While `/run/khoj/profile.json` names a profile, enforce `GET http://127.0.0.1:8740/v1/active` `effective_policy`
+    instead of the device policy. That covers the browser policy file (per-child blocked sites and app addresses, and
+    no student rules for a parent), run hours and the daily limit.
+  - Count `used_minutes_today` only while a student profile is active, so the Parent corner never uses the children's
+    time.
+  - Answer `/v1/apps/allowed` from khoj-profiles' answer when a profile is active.
+  - Add the per-profile days to the usage report:
+    `POST /api/devices/usage` gains `"profiles": [ { "id", "name", "kind", "days": [ { "date", "minutes" } ] } ]`, read
+    from `GET http://127.0.0.1:8740/v1/usage?since=...`.
+  - Until this is done, khoj-profiles enforces each child's limit, hours and turn by ending the session. It also blocks
+    the apps a child may not use with nftables for that child's user (`inet khoj_profiles`, ports 8733, 8734, 8735 and
+    8739). A device `daily_limit_minutes` then also counts the Parent corner's time, so guardians should set limits per
+    profile.
+  - Treat `http://127.0.0.1:8740` as one of Khoj's own pages in the browser policy (the picker, the Parent corner and
+    the manager).
+- `dashboard/`:
+  - Show each profile of a computer separately, with minutes per day from the usage report's `profiles`.
+  - Let the guardian add, rename and remove child profiles and set each one's rules and the rota, by editing the
+    policy's `profiles` and `rota` above (same validation, `400 invalid_policy` with `field`).
+  - Profiles made on the computer are reported in the usage `profiles`, so the dashboard can show them before it manages
+    them.
+- `web/`:
+  - Proxy `/api/profiles/*` to `http://127.0.0.1:8740/*`. khoj-web's CSP (`connect-src 'self'`) stops the shell
+    calling port 8740 itself.
+  - Show the active profile in the system bar (avatar, name and time left from `GET /api/profiles/v1/active`), with a
+    "Switch profile" item (EN "Switch profile", HI "प्रोफ़ाइल बदलें") opening `http://127.0.0.1:8740/switch`. Today a
+    child returns to the picker when their time ends, or from the Parent corner.
+  - Show the per-profile time warnings from `time_left_minutes`.
+  - Show or hide app tiles from `GET /api/profiles/v1/apps/allowed`. The tutor reached through `/api/tutor/` goes through
+    khoj-web's own user, so the per-user rules cannot block it.
+- `web/www/guardian/` and `setup/`: link to "Family profiles" (`http://127.0.0.1:8740/manage/`) from the guardian screen,
+  and optionally offer "Add your children" as the last setup step.
+- Image (`recipes/rootfs.yaml`): add `nftables`, which policyd's DNS filter also needs. `passwd` (`useradd`) is already
+  in the base. No greetd package is needed.
 
 ## khoj-tutor HTTP API (v1)
 
