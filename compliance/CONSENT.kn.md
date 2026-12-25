@@ -74,7 +74,8 @@
 
 - **ಯಾರು ಜವಾಬ್ದಾರರು.** ನಿಮ್ಮ ಮಗುವಿನ ಮಾಹಿತಿಗಾಗಿ Khoj ಗೆ ಯಾವುದೇ ಕಂಪನಿ ಸರ್ವರ್ ಇಲ್ಲ. ನಿಮ್ಮ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ನಡೆಸುವವರು (ನಿಮ್ಮ ಕುಟುಂಬ,
   ಶಾಲೆ ಅಥವಾ NGO) ಅದರಲ್ಲಿರುವ ಮಾಹಿತಿಗೆ ಜವಾಬ್ದಾರರು. ಬೀಟಾ ಆವೃತ್ತಿಯಲ್ಲಿ ಮಾತ್ರ, ಯಾರಾದರೂ ವರದಿಯನ್ನು ಪೂರ್ತಿ ನೋಡಿದ ನಂತರ "ಕಳುಹಿಸಿ"
-  ಒತ್ತಿದಾಗ, ಒಂದು ಅಭಿಪ್ರಾಯ ವರದಿ Khoj ಯೋಜನೆಗೆ ಹೋಗುತ್ತದೆ (DATA-MAP 1.5, finding B1). ಅವರ ಗೌಪ್ಯತಾ ಸೂಚನೆ ಮತ್ತು ದೂರು ನೀಡುವ ಸಂಪರ್ಕವನ್ನು
+  ಒತ್ತಿದಾಗ, ಒಂದು ಅಭಿಪ್ರಾಯ ವರದಿ Khoj ಯೋಜನೆಗೆ ಹೋಗುತ್ತದೆ; ಮಗುವಿನ ಸ್ವಂತ ಮಾತು ಅಥವಾ ಚಿತ್ರ ನೀವು PIN ನಮೂದಿಸಿದ ನಂತರವೇ ಹೋಗುತ್ತದೆ (DATA-MAP 1.5, finding B1).
+  Khoj ಯೋಜನೆ ವರದಿಗಳನ್ನು GitHub ನಲ್ಲಿ ಇಡುತ್ತದೆ, ಅದು ಅವುಗಳನ್ನು ಭಾರತದ ಹೊರಗೆ ಇಡುತ್ತದೆ (B2). ಅವರ ಗೌಪ್ಯತಾ ಸೂಚನೆ ಮತ್ತು ದೂರು ನೀಡುವ ಸಂಪರ್ಕವನ್ನು
   ಅವರಿಂದ ಕೇಳಿ ಪಡೆಯಿರಿ.
 - **ಕುಟುಂಬ ಫಿಲ್ಟರ್.** ಕುಟುಂಬ ಫಿಲ್ಟರ್ ಆನ್ ಇದ್ದಾಗ (ಮೊದಲು ಆನ್ ಇರುತ್ತದೆ), ವಯಸ್ಕರ ಸೈಟ್‌ಗಳನ್ನು ತಡೆಯಲು, ಬ್ರೌಸರ್ ತೆರೆಯುವ ವೆಬ್‌ಸೈಟ್‌ಗಳ
   ಹೆಸರುಗಳನ್ನು Cloudflare for Families ಎಂಬ DNS ಸೇವೆ ಪರಿಶೀಲಿಸುತ್ತದೆ. ನಿಯಮಗಳಲ್ಲಿ ಇದನ್ನು ಆಫ್ ಮಾಡಬಹುದು.
@@ -88,7 +89,8 @@
 
 - **Who is responsible.** Khoj has no company server for your child's data. Whoever runs your dashboard (your family,
   school or NGO) is responsible for the data it holds. Only on a beta build, a feedback report goes to the Khoj project
-  when someone presses Send, after seeing all of it (DATA-MAP 1.5, finding B1). Ask them for their privacy notice and grievance contact.
+  when someone presses Send, after seeing all of it; a child's own words or picture only after you enter your PIN
+  (DATA-MAP 1.5, finding B1). The Khoj project keeps reports on GitHub, which stores them outside India (B2). Ask them for their privacy notice and grievance contact.
 - **Family filter.** When the family filter is on (the default), the names of websites the browser opens are checked
   by Cloudflare for Families, a DNS service, to block adult sites. You can turn it off in the rules.
 - **Searches.** Searches typed in the browser go to the search engine, as on any computer. SafeSearch is turned on.
