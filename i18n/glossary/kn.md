@@ -39,6 +39,16 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | Coding (app) | ಕೋಡಿಂಗ್ | |
 | Khoj browser | Khoj ಬ್ರೌಸರ್ | |
 | Life skills | ಜೀವನ ಕೌಶಲ್ಯಗಳು | |
+| Parent corner | ಪೋಷಕರ ವಿಭಾಗ | "Section" reads naturally; ಮೂಲೆ is a literal corner. |
+| resume | ಬಯೋಡೇಟಾ | The everyday word for a job resume. |
+| government scheme | ಸರ್ಕಾರಿ ಯೋಜನೆ | |
+| turn (taking turns) | ಸರದಿ | "{name} ಅವರ ಸರದಿ". |
+| grown-up | ದೊಡ್ಡವರು | "a grown-up you trust" = `ನೀವು ನಂಬುವ ದೊಡ್ಡವರು`. |
+| scam | ಮೋಸ | |
+| upset (by something seen) | ಗಾಬರಿ ಅಥವಾ ಕಸಿವಿಸಿ | Round 4. |
+| feeling low | ದುಃಖ | Tele-MANAS wording, round 4. |
+| never in trouble for telling | ಹೇಳಿದ್ದಕ್ಕಾಗಿ ನಿಮ್ಮನ್ನು ಯಾರೂ ಬೈಯುವುದಿಲ್ಲ | Not blamed or scolded (round 6, W1); not ತೊಂದರೆ (difficulty). |
+| time-left ring | ವೃತ್ತ | Never ಉಂಗುರ (a finger ring; round 6, K5). |
 | My Documents | ನನ್ನ ಫೈಲ್‌ಗಳು | `ದಾಖಲೆಗಳು` sounds like official records. |
 | Typing and office skills | ಟೈಪಿಂಗ್ ಮತ್ತು ಆಫೀಸ್ ಕೆಲಸ | |
 | dashboard | ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ | |
