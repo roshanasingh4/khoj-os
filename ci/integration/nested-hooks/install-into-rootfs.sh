@@ -11,5 +11,5 @@ for s in */*/install-into-rootfs.sh; do
   case $top in zz-*|zy-*|ci|.*) continue ;; esac
   [ -f "$top/install-into-rootfs.sh" ] && continue
   echo "== nested component hook: $s"
-  ( cd "$(dirname "$s")" && sh -eu ./install-into-rootfs.sh )
+  ( cd "$(dirname "$s")" && bash -eu ./install-into-rootfs.sh )
 done
