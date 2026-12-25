@@ -10,7 +10,7 @@
 //	requests-demo -listen 127.0.0.1:8090 -tokens tokens.json [-seed]
 //
 // tokens.json maps device tokens to devices:
-// { "<token>": { "id": "home-pc", "name": "Asha's computer", "ownership": "family" } }.
+// { "<token>": { "id": "home-pc", "name": "Asha", "ownership": "family" } }.
 package main
 
 import (
@@ -88,7 +88,7 @@ func main() {
 			school = append(school, d.ID)
 		}
 	}
-	for _, d := range []demoDevice{{"ravi-pc", "Ravi's computer", requests.Family}, {"lab2-pc07", "Lab 2, PC 7", requests.Lab}} {
+	for _, d := range []demoDevice{{"ravi-pc", "Ravi", requests.Family}, {"lab2-pc07", "Lab 2, PC 7", requests.Lab}} {
 		if _, ok := devices[d.ID]; !ok {
 			devices[d.ID] = d
 			if d.Ownership == requests.Family {

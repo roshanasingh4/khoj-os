@@ -14,10 +14,14 @@
   {{range .Rules}}
     <li class="rq-slip{{if .Deny}} is-denied{{else}} is-approved{{end}}">
       <p class="rq-what rq-slip-text">{{.Summary}}</p>
-      <form method="post" action="{{$.Prefix}}/rules">
-        <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="scope" value="{{$.Scope.ID}}">
-        <button class="rq-btn" name="delete" value="{{.ID}}">{{$.T "rules.delete"}}</button>
-      </form>
+      <details class="rq-confirm">
+        <summary class="rq-btn" data-testid="rule-remove">{{$.T "rules.delete"}}</summary>
+        <form method="post" action="{{$.Prefix}}/rules" class="rq-confirm-box">
+          <p>{{$.T "rules.delete.q"}}</p>
+          <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="scope" value="{{$.Scope.ID}}">
+          <button class="rq-btn rq-btn-no" name="delete" value="{{.ID}}" data-testid="rule-remove-yes">{{$.T "rules.delete.yes"}}</button>
+        </form>
+      </details>
     </li>
   {{end}}
   </ul>
@@ -36,15 +40,25 @@
       <label class="rq-preset"><input type="radio" name="preset" value="never">
         <span><b>{{.T "rules.preset.never"}}</b> {{.T "rules.preset.never.hint"}}</span></label>
     </fieldset>
-    <div class="rq-grid">
+    <div class="rq-grid rq-f-time">
       <label class="rq-field"><span>{{.T "rules.minutes"}}</span>
         <select class="rq-input" name="minutes"><option value="15">15</option><option value="30" selected>30</option><option value="60">60</option></select></label>
-      <label class="rq-field"><span>{{.T "rules.domains"}}</span>
-        <input class="rq-input" name="domains" placeholder="example.org, *.example.org" autocomplete="off"></label>
-      <label class="rq-field"><span>{{.T "rules.from"}}</span><input class="rq-input" type="date" name="from"></label>
-      <label class="rq-field"><span>{{.T "rules.to"}}</span><input class="rq-input" type="date" name="to"></label>
     </div>
-    <fieldset class="rq-days"><legend>{{.T "rules.days"}}</legend>
+    <label class="rq-field rq-f-sites"><span>{{.T "rules.domains"}}</span>
+      <input class="rq-input" name="domains" placeholder="ncert.nic.in, *.wikipedia.org" autocomplete="off"></label>
+    <div class="rq-f-never rq-dates">
+      <fieldset class="rq-date"><legend>{{.T "rules.from"}}</legend>
+        <select class="rq-input" name="from_d" aria-label="{{.T "rules.date.day"}}">{{range .MDays}}<option value="{{.}}"{{if eq . $.TodayD}} selected{{end}}>{{.}}</option>{{end}}</select>
+        <select class="rq-input" name="from_m" aria-label="{{.T "rules.date.month"}}">{{range .Months}}<option value="{{.Value}}"{{if eq .Value $.TodayM}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+        <select class="rq-input" name="from_y" aria-label="{{.T "rules.date.year"}}">{{range .Years}}<option value="{{.}}">{{.}}</option>{{end}}</select>
+      </fieldset>
+      <fieldset class="rq-date"><legend>{{.T "rules.to"}}</legend>
+        <select class="rq-input" name="to_d" aria-label="{{.T "rules.date.day"}}">{{range .MDays}}<option value="{{.}}"{{if eq . $.TodayD}} selected{{end}}>{{.}}</option>{{end}}</select>
+        <select class="rq-input" name="to_m" aria-label="{{.T "rules.date.month"}}">{{range .Months}}<option value="{{.Value}}"{{if eq .Value $.TodayM}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+        <select class="rq-input" name="to_y" aria-label="{{.T "rules.date.year"}}">{{range .Years}}<option value="{{.}}">{{.}}</option>{{end}}</select>
+      </fieldset>
+    </div>
+    <fieldset class="rq-days rq-f-time"><legend>{{.T "rules.days"}}</legend>
       {{range .Days}}<label class="rq-day"><input type="checkbox" name="days" value="{{.}}"><span>{{$.T (printf "day.%s" .)}}</span></label>{{end}}
     </fieldset>
     <label class="rq-field"><span>{{.T "rules.label"}}</span>

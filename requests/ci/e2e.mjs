@@ -139,6 +139,11 @@ await kid.goto(`${WEB}/blocked`);
 await kid.getByTestId('ask-more-30').waitFor({ timeout: 15000 });
 await shot(kid, '01-time-over-ask');
 await kid.getByTestId('ask-more-30').click();
+// Choosing only asks to confirm; nothing is sent yet.
+await kid.getByTestId('ask-more-confirm').waitFor({ timeout: 5000 });
+await shot(kid, '01b-time-over-confirm');
+check('choosing 30 asks to confirm first', (await asUser(await session('parent'), 'GET', '/api/requests/v1/inbox?state=pending')).body.requests?.every((x) => x.device_id !== 'home-pc' || x.kind !== 'more_time') ?? false);
+await kid.getByTestId('ask-more-send').click();
 await kid.getByTestId('rq-status').filter({ hasText: 'your parent' }).waitFor({ timeout: 10000 });
 await shot(kid, '02-time-over-asked');
 check('the time-over screen asks the parent', true);
@@ -229,6 +234,12 @@ await kid.getByTestId('ask-day-reason').fill('Science project');
 await kid.getByTestId('ask-day-send').click();
 await kid.locator('#day-status').filter({ hasText: 'your parent' }).waitFor({ timeout: 10000 });
 await shot(kid, '11-my-requests-extra-time');
+// "Take back" asks first; keeping it changes nothing.
+await kid.getByTestId('take-back').first().click();
+await kid.locator('dialog.k-dialog').waitFor();
+await shot(kid, '11b-take-back-confirm');
+await kid.locator('dialog.k-dialog button[value="cancel"]').click();
+check('take back asks to confirm', await kid.getByTestId('take-back').count() > 0);
 
 // My requests in Hindi and Tamil, and on a phone-sized screen.
 for (const [lang, name] of [['hi', '12-my-requests-hi'], ['ta', '13-my-requests-ta']]) {
@@ -245,6 +256,11 @@ await pp.goto(`${DEMO}/requests`);
 await shot(pp, '14-parent-inbox-new');
 await pp.goto(`${DEMO}/requests/rules`);
 await shot(pp, '15-parent-rules');
+await pp.getByTestId('rule-remove').first().click();
+await shot(pp, '15b-parent-rules-remove-confirm');
+await pp.locator('input[name="preset"][value="never"]').check();
+await pp.locator('input[name="preset"][value="never"]').scrollIntoViewIfNeeded();
+await shot(pp, '15c-parent-rules-never-dates');
 await pp.goto(`${DEMO}/requests/audit`);
 await shot(pp, '16-parent-history');
 const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'hi-IN', deviceScaleFactor: 2 });
@@ -252,8 +268,14 @@ await phone.addCookies([{ name: 'rq_demo', value: 'parent', url: DEMO }, { name:
 const ph = await phone.newPage();
 await ph.goto(`${DEMO}/requests`);
 await shot(ph, '17-parent-inbox-phone-hi');
+await ph.goto(`${DEMO}/requests/audit`);
+await shot(ph, '18-parent-history-phone-hi');
+await ph.goto(`${DEMO}/requests/rules`);
+await shot(ph, '19-parent-rules-phone-hi');
 
-check('no script errors', errors.length === 0, errors.join(' | '));
+// The shell's own page transitions abort when a page navigates away mid-transition; that is not a script error.
+const real = errors.filter((e) => !/Transition was aborted/.test(e));
+check('no script errors', real.length === 0, real.join(' | '));
 await browser.close();
 web.close();
 

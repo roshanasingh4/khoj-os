@@ -245,22 +245,42 @@ export async function mountMoreTime(host, { onApproved } = {}) {
       if (x.state === 'denied' || x.state === 'expired' || x.state === 'cancelled') choices.hidden = false;
     });
   };
+  // Choosing an amount only asks "Ask for 30 more minutes?"; nothing is sent until the child says yes.
+  const confirmBox = el('div', { class: 'rq-confirm', hidden: true, 'data-testid': 'ask-more-confirm' });
+  const confirmQ = el('p', { class: 'rq-confirm-q', id: 'rq-mt-q' });
+  const sendBtn = el('button', { type: 'button', class: 'k-btn k-btn--primary', 'data-testid': 'ask-more-send' });
+  const backBtn = el('button', { type: 'button', class: 'k-btn', 'data-testid': 'ask-more-back' });
+  confirmBox.append(confirmQ, el('div', { class: 'rq-confirm-acts' }, sendBtn, backBtn));
+  choices.after(confirmBox);
+  let picked = 0;
+  const confirmText = () => {
+    confirmQ.textContent = picked ? t('ask.more.confirm', { n: picked }) : '';
+    sendBtn.textContent = t('ask.more.send');
+    backBtn.textContent = t('ask.more.back');
+  };
+  const pick = (m) => {
+    picked = m;
+    confirmText();
+    choices.hidden = !m;
+    confirmBox.hidden = !m;
+    (m ? sendBtn : choices.querySelector(`[value="${picked || 15}"]`))?.focus();
+  };
+  backBtn.addEventListener('click', () => { const m = picked; pick(0); choices.querySelector(`[value="${m}"]`)?.focus(); });
+  sendBtn.addEventListener('click', async () => {
+    sendBtn.disabled = backBtn.disabled = true;
+    try { const r = await api.ask({ kind: 'more_time', minutes: picked }); picked = 0; confirmBox.hidden = true; track(r); }
+    catch (e) { show(null, e); }
+    finally { sendBtn.disabled = backBtn.disabled = false; }
+  });
   for (const m of [15, 30, 60]) {
     choices.append(el('button', {
       type: 'button', class: 'rq-choice', value: String(m), 'data-testid': `ask-more-${m}`,
-      onclick: async (ev) => {
-        const b = ev.currentTarget;
-        choices.querySelectorAll('button').forEach(x => { x.disabled = true; });
-        b.setAttribute('aria-pressed', 'true');
-        try { track(await api.ask({ kind: 'more_time', minutes: m })); }
-        catch (e) { show(null, e); }
-        finally { choices.querySelectorAll('button').forEach(x => { x.disabled = false; x.removeAttribute('aria-pressed'); }); }
-      },
+      onclick: () => pick(m),
     }, el('span', { class: 'rq-n' }), el('span', { class: 'rq-u' })));
   }
   if (can && !can.allowed) choices.hidden = true;
   text();
-  host.addEventListener('rq:lang', text);
+  host.addEventListener('rq:lang', () => { text(); confirmText(); });
   if (open) track(open);
 }
 
@@ -300,6 +320,6 @@ export async function mountSite(host, domain) {
     share.disabled = false;
   });
   text();
-  host.addEventListener('rq:lang', text);
+  host.addEventListener('rq:lang', () => { text(); confirmText(); });
   if (open) track(open);
 }

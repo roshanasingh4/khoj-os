@@ -105,3 +105,10 @@
 
 .rq-more { padding: var(--k-s5, 24px); border-radius: var(--k-r-l, 16px); background: var(--k-lock-bg); color: var(--k-lock-ink); }
 .rq-more[hidden] { display: none; }
+
+/* "Ask for 30 more minutes?": choosing an amount only asks; nothing is sent until yes. */
+.rq-confirm { display: grid; justify-items: center; gap: var(--k-s3, 12px); }
+.rq-confirm[hidden] { display: none; }
+.rq-confirm-q { margin: 0; font-size: var(--k-t-l, 1.25rem); font-weight: 650; }
+.rq-confirm-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--k-s2, 8px); }
+.rq-confirm-acts .k-btn { min-height: 48px; min-width: 10rem; }

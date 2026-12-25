@@ -100,7 +100,7 @@ jobs:
           T="$RUNNER_TEMP"
           mkdir -p "$T/logs" "$T/pd" "$T/root" "$T/rq" "$T/notify"
           cat > "$T/tokens.json" <<'JSON'
-          {"tok-home-pc-demo-0001": {"id": "home-pc", "name": "Asha's computer", "ownership": "family"},
+          {"tok-home-pc-demo-0001": {"id": "home-pc", "name": "Asha", "ownership": "family"},
            "tok-lab-pc-demo-0001": {"id": "lab-pc", "name": "Lab 1, PC 4", "ownership": "school_lab"}}
           JSON
           echo tok-home-pc-demo-0001 > "$T/token"

@@ -1,6 +1,7 @@
 // My requests: what the child asked for and the answers, an "extra time on a day" form, and, when the computer
 // can't reach the dashboard or school, a way for a grown-up here to answer with their PIN.
 import { ready, mountMoreTime, t, api, applyText, what, outcome, applied, errorText, state, who, lang, onLang, el } from '/requests/rq.js';
+import * as K from '/shared/khoj-os.js';
 
 const $ = (s) => document.querySelector(s);
 let data = null;
@@ -29,8 +30,13 @@ function row(r) {
       acts.append(el('button', { type: 'button', class: 'k-btn', 'data-testid': 'answer-here', text: t('here.open'), onclick: () => openHere(r) }));
     }
     acts.append(el('button', {
-      type: 'button', class: 'k-btn k-btn--quiet', text: t('mine.cancel'),
-      onclick: async () => { try { await api.cancel(r.id); } catch (e) { banner(errorText(e)); } refresh(); },
+      type: 'button', class: 'k-btn rq-take-back', text: t('mine.cancel'), 'data-testid': 'take-back',
+      onclick: async () => {
+        const yes = await K.confirm({ title: t('mine.cancel.q'), body: what(r), ok: t('mine.cancel.yes'), cancel: t('mine.cancel.no') });
+        if (!yes) return;
+        try { await api.cancel(r.id); } catch (e) { banner(errorText(e)); }
+        refresh();
+      },
     }));
     li.append(acts);
   }

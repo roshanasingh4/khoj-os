@@ -102,3 +102,23 @@ td .rq-detail { display: block; }
   .rq-table td { border: 0; padding: 2px 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .rq * { transition: none !important; } }
+
+/* The rules form shows only what the chosen kind of rule needs (no script: :has). */
+.rq-rule-form .rq-f-time, .rq-rule-form .rq-f-sites, .rq-rule-form .rq-f-never { display: none; }
+.rq-rule-form:has(input[name="preset"][value="time"]:checked) .rq-f-time { display: flex; }
+.rq-rule-form:has(input[name="preset"][value="time"]:checked) .rq-days.rq-f-time { display: grid; }
+.rq-rule-form:has(input[name="preset"][value="sites"]:checked) .rq-f-sites { display: grid; }
+.rq-rule-form:has(input[name="preset"][value="never"]:checked) .rq-f-never { display: flex; }
+.rq-dates { flex-wrap: wrap; gap: 16px; }
+.rq-date { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.rq-date legend { font-weight: 600; margin-bottom: 4px; padding: 0; }
+.rq-date .rq-input { width: auto; min-width: 5rem; }
+
+/* Remove asks first. */
+.rq-confirm { position: relative; }
+.rq-confirm > summary { list-style: none; cursor: pointer; }
+.rq-confirm > summary::-webkit-details-marker { display: none; }
+.rq-confirm[open] > summary { background: var(--rq-primary-soft); }
+.rq-confirm-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.rq-confirm-box p { margin: 0; font-weight: 600; }
+.rq-btn-no { color: var(--rq-no); border-color: currentColor; }

@@ -172,7 +172,17 @@ type view struct {
 	Scope  Scope
 	Rules  []ruleView
 	Days   []string
+	Months []option
+	MDays  []int
+	Years  []int
+	TodayD int
+	TodayM int
 	Audit  []auditView
+}
+
+type option struct {
+	Value int
+	Label string
 }
 
 type item struct {
@@ -212,6 +222,20 @@ func (u *UI) view(q *uiReq, page string) *view {
 	}
 }
 
+// dateFields fills in the day, month and year choices of the rules form,
+// so dates read the local way (26 Dec 2026, 26 दिस॰ 2026) in every browser.
+func (u *UI) dateFields(v *view, q *uiReq) {
+	for d := 1; d <= 31; d++ {
+		v.MDays = append(v.MDays, d)
+	}
+	for m := 1; m <= 12; m++ {
+		v.Months = append(v.Months, option{m, q.loc.T(fmt.Sprintf("month.%d", m))})
+	}
+	now := u.S.o.Now().In(u.S.o.Location)
+	v.Years = []int{now.Year(), now.Year() + 1}
+	v.TodayD, v.TodayM = now.Day(), int(now.Month())
+}
+
 // T translates key with name, value pairs: {{.T "inbox.title" "n" 3}}.
 func (v *view) T(key string, kv ...any) string {
 	args := i18n.Args{}
@@ -232,6 +256,17 @@ func (u *UI) render(w http.ResponseWriter, status int, name string, v *view) {
 	}
 }
 
+// deviceLabel is how a computer is named on the page. A family computer's
+// name in the dashboard is the child's ("Asha"), so it reads "Asha's
+// computer" / "Asha का कंप्यूटर"; a school's ("Lab 2, PC 7") is shown as is.
+func (u *UI) deviceLabel(ctx context.Context, q *uiReq, id string, o string) string {
+	n := u.deviceName(ctx, id)
+	if o == Family && n != id {
+		return q.loc.T("inbox.device.child", i18n.Args{"name": n})
+	}
+	return n
+}
+
 func (u *UI) deviceName(ctx context.Context, id string) string {
 	if u.DeviceName != nil {
 		if n := u.DeviceName(ctx, id); n != "" {
@@ -244,20 +279,42 @@ func (u *UI) deviceName(ctx context.Context, id string) string {
 func (u *UI) when(q *uiReq, t time.Time) string {
 	l := t.In(u.S.o.Location)
 	now := u.S.o.Now().In(u.S.o.Location)
-	hm := l.Format("15:04")
+	hm := clock(q.loc, l)
 	if l.Format(time.DateOnly) == now.Format(time.DateOnly) {
 		return q.loc.T("inbox.today", i18n.Args{"time": hm})
 	}
 	return q.loc.T("inbox.on", i18n.Args{"date": u.date(q, l), "time": hm})
 }
 
+// clock is a time of day the one way the locale writes it (2:31 pm).
+func clock(loc *i18n.Localizer, t time.Time) string {
+	ap := "time.am"
+	if t.Hour() >= 12 {
+		ap = "time.pm"
+	}
+	h := t.Hour() % 12
+	if h == 0 {
+		h = 12
+	}
+	return loc.T("time.clock", i18n.Args{"h": strconv.Itoa(h), "m": fmt.Sprintf("%02d", t.Minute()), "ap": loc.T(ap)})
+}
+
+// longDate is an ISO date with its year, in the page's language (1 Mar 2027).
+func longDate(loc *i18n.Localizer, iso string) string {
+	d, err := time.Parse(time.DateOnly, iso)
+	if err != nil {
+		return iso
+	}
+	return loc.T("date.long", i18n.Args{"day": strconv.Itoa(d.Day()), "month": loc.T(fmt.Sprintf("month.%d", int(d.Month()))), "year": strconv.Itoa(d.Year())})
+}
+
 // date is a day and month in the page's language ("26 Dec", "26 दिस॰").
 func (u *UI) date(q *uiReq, t time.Time) string {
-	return q.loc.T("inbox.date", i18n.Args{"day": t.Day(), "month": q.loc.T(fmt.Sprintf("month.%d", int(t.Month())))})
+	return q.loc.T("inbox.date", i18n.Args{"day": strconv.Itoa(t.Day()), "month": q.loc.T(fmt.Sprintf("month.%d", int(t.Month())))})
 }
 
 func (u *UI) item(ctx context.Context, q *uiReq, r Request) item {
-	it := item{Key: r.Key, Kind: r.Kind, Device: u.deviceName(ctx, r.DeviceID), Asked: u.when(q, r.CreatedAt), State: r.State,
+	it := item{Key: r.Key, Kind: r.Kind, Device: u.deviceLabel(ctx, q, r.DeviceID, r.Context.Ownership), Asked: u.when(q, r.CreatedAt), State: r.State,
 		MayDecide: r.State == Pending && q.a.MayDecide(r.Approver)}
 	switch r.Kind {
 	case MoreTime:
@@ -291,7 +348,7 @@ func (u *UI) item(ctx context.Context, q *uiReq, r Request) item {
 	} else {
 		it.Outcome = u.outcome(q, r)
 		if r.State == Approved && r.Applied == AppliedDone {
-			it.Applied = q.loc.T("inbox.applied")
+			it.Applied = q.loc.T("inbox.applied."+string(r.Kind), i18n.Args{"minutes": r.Minutes})
 		}
 	}
 	return it
@@ -426,7 +483,7 @@ func RuleSummary(loc *i18n.Localizer, r Rule) string {
 		s += ", " + loc.T("rules.sum.days", i18n.Args{"days": strings.Join(ds, ", ")})
 	}
 	if r.From != "" || r.To != "" {
-		s += ", " + loc.T("rules.sum.dates", i18n.Args{"from": r.From, "to": r.To})
+		s += ", " + loc.T("rules.sum.dates", i18n.Args{"from": longDate(loc, r.From), "to": longDate(loc, r.To)})
 	}
 	key := "rules.sum.approve"
 	if r.Effect == EffectDeny {
@@ -446,6 +503,7 @@ func (u *UI) rules(w http.ResponseWriter, r *http.Request, q *uiReq) {
 func (u *UI) showRules(w http.ResponseWriter, r *http.Request, q *uiReq, scopeID, flash string, flashBad bool) {
 	ctx := r.Context()
 	v := u.view(q, "rules")
+	u.dateFields(v, q)
 	sc, all, ok := u.pickScope(ctx, q, scopeID)
 	v.Scopes = all
 	if !ok {
@@ -465,6 +523,22 @@ func (u *UI) showRules(w http.ResponseWriter, r *http.Request, q *uiReq, scopeID
 		v.Flash, v.FlashBad = q.loc.T(flash), flashBad
 	}
 	u.render(w, http.StatusOK, "rules.html", v)
+}
+
+// formDate reads a date from the form's day, month and year choices
+// (name_d, name_m, name_y), or an ISO date in name.
+func formDate(f url.Values, name string) string {
+	d, e1 := strconv.Atoi(f.Get(name + "_d"))
+	m, e2 := strconv.Atoi(f.Get(name + "_m"))
+	y, e3 := strconv.Atoi(f.Get(name + "_y"))
+	if e1 != nil || e2 != nil || e3 != nil {
+		return f.Get(name)
+	}
+	t := time.Date(y, time.Month(m), d, 0, 0, 0, 0, time.UTC)
+	if t.Day() != d { // 31 Feb
+		return "bad"
+	}
+	return t.Format(time.DateOnly)
 }
 
 // ruleFromForm builds a rule from the editor's form. Presets: "time"
@@ -492,7 +566,7 @@ func ruleFromForm(f url.Values) (Rule, error) {
 		}
 	case "never":
 		r.Effect = EffectDeny
-		r.From, r.To = f.Get("from"), f.Get("to")
+		r.From, r.To = formDate(f, "from"), formDate(f, "to")
 	default:
 		return r, bad("bad_rule", "preset")
 	}
@@ -553,6 +627,21 @@ func (u *UI) auditPage(w http.ResponseWriter, r *http.Request, q *uiReq) {
 		http.Error(w, "error", http.StatusInternalServerError)
 		return
 	}
+	reqs := map[string]*Request{} // by key, read once each
+	reqOf := func(key string) *Request {
+		if key == "" {
+			return nil
+		}
+		if r, ok := reqs[key]; ok {
+			return r
+		}
+		var p *Request
+		if r, err := u.S.o.Store.ByKey(ctx, key); err == nil {
+			p = &r
+		}
+		reqs[key] = p
+		return p
+	}
 	for _, e := range list {
 		act := e.Action
 		if !slices.Contains(auditActions, act) {
@@ -562,18 +651,58 @@ func (u *UI) auditPage(w http.ResponseWriter, r *http.Request, q *uiReq) {
 		if !strings.HasPrefix(e.DeviceID, "scope:") {
 			dev = u.deviceName(ctx, e.DeviceID)
 		}
+		req := reqOf(e.RequestKey)
+		if req != nil {
+			dev = u.deviceLabel(ctx, q, e.DeviceID, req.Context.Ownership)
+		}
+		// What: the action and the request as the inbox words it ("Asked: Install KBruch").
 		what := q.loc.T("audit." + act)
-		if e.Kind != "" {
+		if req != nil {
+			what += ": " + u.item(ctx, q, *req).What
+		} else if e.Kind != "" {
 			what += ": " + q.loc.T("kind."+string(e.Kind))
 		}
-		actor := e.Actor
-		switch actor {
-		case "rule":
+		// Who: never an email address. You, the name the children see, or the role.
+		actor := ""
+		switch {
+		case e.Actor == "rule":
 			actor = q.loc.T("audit.actor.rule")
-		case "computer":
+		case e.Actor == "computer":
 			actor = q.loc.T("audit.actor.computer")
+		case e.Actor == "":
+			if act == "created" || act == "cancelled" {
+				actor = q.loc.T("audit.actor.child")
+			}
+		case e.Actor == q.a.Email:
+			actor = q.loc.T("audit.actor.you")
+		case req != nil && req.DecidedBy != nil && (act == "approved" || act == "denied"):
+			if req.DecidedBy.Name != "" {
+				actor = req.DecidedBy.Name
+			} else {
+				actor = q.loc.T("inbox.by." + string(req.DecidedBy.Role))
+			}
+		default:
+			actor = q.loc.T("audit.actor.other")
 		}
-		v.Audit = append(v.Audit, auditView{At: u.when(q, e.At), Device: dev, What: what, Actor: actor, Detail: e.Detail})
+		// Detail: in words, never an internal code.
+		detail := ""
+		switch act {
+		case "auto_approved", "auto_denied":
+			detail = e.Detail // the rule's name, which the parent wrote
+		case "approved", "denied":
+			if e.Detail == ViaPush || e.Detail == ViaDashboard || e.Detail == ViaSchool {
+				detail = q.loc.T("audit.via." + e.Detail)
+			}
+		case "refused":
+			if e.Detail == "exam_mode" || e.Detail == "rate_limited" {
+				detail = q.loc.T("audit.refused." + e.Detail)
+			}
+		case "decided_on_computer":
+			if e.Detail == string(Approved) || e.Detail == string(Denied) {
+				detail = q.loc.T("audit." + e.Detail)
+			}
+		}
+		v.Audit = append(v.Audit, auditView{At: u.when(q, e.At), Device: dev, What: what, Actor: actor, Detail: detail})
 	}
 	u.render(w, http.StatusOK, "audit.html", v)
 }
