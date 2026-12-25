@@ -22,6 +22,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import sys
 import time
 import urllib.parse
@@ -317,42 +318,52 @@ def fetch(a):
     return 1 if failed else 0
 
 
-COPYLEFT = re.compile(r"\b(A?GPL|LGPL|MPL|EPL|CDDL|EUPL|OSL)", re.I)
-
-
 def check_rebuilt(a):
-    """Every Debian package Khoj OS rebuilt with its own patches (+khoj) must have its corresponding source in the
-    release: the Debian source package (.dsc and its tarballs) in <folder>/out/sources/. Copyleft ones fail the
-    release without it; others (cage, MIT) only warn."""
-    files = set(os.listdir(a.sources_dir)) if os.path.isdir(a.sources_dir) else set()
+    """Every Debian package Khoj OS rebuilt with its own patches (a +khoj version, for example the AGPL libgovarnam1
+    and cage from lang/) must go out with its corresponding source: Debian's source package (.dsc and its tarballs),
+    each of Khoj's <folder>/<source>/*.patch, and the build script <folder>/ci/build-<source>.sh. Components put them
+    in <folder>/out/sources/; with --fill, whatever is missing is taken from snapshot.debian.org (the version before
+    +khoj) and from the repo. Anything still missing fails, whatever the licence."""
+    os.makedirs(a.sources_dir, exist_ok=True)
+    rows = read_tsv(a.manifest)
+    rebuilt = {}
+    for r in rows:
+        if r.get("origin") == "khoj":
+            rebuilt.setdefault(r["source"], r["source_version"])
     bad = 0
-    seen = set()
-    for r in read_tsv(a.manifest):
-        if r.get("origin") != "khoj" or r["source"] in seen:
-            continue
-        seen.add(r["source"])
-        src = r["source"]
-        lic = " ".join(x.get("licences", "") for x in read_tsv(a.manifest) if x["source"] == src)
+    for src, ver in sorted(rebuilt.items()):
+        files = set(os.listdir(a.sources_dir))
+        have_dsc = any(f.startswith(src + "_") and f.endswith(".dsc") for f in files)
+        if not have_dsc and a.fill:
+            base = ver.split("+khoj")[0]
+            tmp = os.path.join(a.sources_dir, ".fetch")
+            try:
+                fetch_one(src, base, tmp)
+                d = os.path.join(tmp, src, base)
+                for f in os.listdir(d):
+                    shutil.move(os.path.join(d, f), os.path.join(a.sources_dir, f))
+                print(f"sources: {src}: Debian source {base} fetched from snapshot.debian.org")
+            except (OSError, ValueError, KeyError) as e:
+                print(f"sources: {src} {base}: could not fetch the Debian source: {e}")
+            finally:
+                shutil.rmtree(tmp, ignore_errors=True)
+        extras = sorted(glob.glob(os.path.join(a.repo, "*", src, "*.patch")) +
+                        glob.glob(os.path.join(a.repo, "*", "ci", f"build-{src}.sh")))
+        for x in extras:
+            name = os.path.basename(x)
+            if name not in os.listdir(a.sources_dir) and a.fill:
+                shutil.copy2(x, os.path.join(a.sources_dir, name))
+        files = set(os.listdir(a.sources_dir))
         dsc = sorted(f for f in files if f.startswith(src + "_") and f.endswith(".dsc"))
-        orig = sorted(f for f in files if f.startswith(src + "_") and (".orig.tar." in f or ".tar." in f))
-        copyleft = bool(COPYLEFT.search(lic))
-        # Khoj's own patches for it (for example lang/govarnam/*.patch) must be there as well.
-        patches = sorted(os.path.basename(x) for x in glob.glob(os.path.join(a.repo, "*", src, "*.patch")))
-        lost = [x for x in patches if x not in files]
-        if lost:
-            level = "error" if copyleft or not lic else "warning"
-            print(f"::{level}::sources: {src}: Khoj's patches {', '.join(lost)} are not in <folder>/out/sources/")
-            bad += level == "error"
-        if dsc and orig:
-            print(f"sources: {src} {r['source_version']} (rebuilt): {', '.join(dsc + orig)}")
+        tars = sorted(f for f in files if f.startswith(src + "_") and ".tar." in f)
+        lost = [os.path.basename(x) for x in extras if os.path.basename(x) not in files]
+        if dsc and tars and not lost:
+            print(f"sources: {src} {ver} (rebuilt): {', '.join(dsc + tars + [os.path.basename(x) for x in extras])}")
             continue
-        msg = f"{src} {r['source_version']} is rebuilt by Khoj OS ({lic or 'licence unknown'}) but its source package " \
-              f"is not in <folder>/out/sources/"
-        if copyleft or not lic:
-            print(f"::error::sources: {msg}")
-            bad += 1
-        else:
-            print(f"::warning::sources: {msg} (not copyleft; attach it anyway)")
+        what = ([] if dsc and tars else ["Debian's source package"]) + lost
+        print(f"::error::sources: {src} {ver} is rebuilt by Khoj OS but its source is incomplete: missing "
+              f"{', '.join(what)} (put them in <folder>/out/sources/)")
+        bad += 1
     return 1 if bad else 0
 
 
@@ -375,6 +386,7 @@ def main():
     c.add_argument("--manifest", required=True)
     c.add_argument("--sources-dir", required=True)
     c.add_argument("--repo", default=".")
+    c.add_argument("--fill", action="store_true", help="fetch or copy what components did not provide")
     a = ap.parse_args()
     sys.exit({"manifest": manifest, "fetch": fetch, "check-rebuilt": check_rebuilt}[a.cmd](a))
 

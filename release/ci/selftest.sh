@@ -84,8 +84,18 @@ fi
 if python3 release/sources.py check-rebuilt --manifest "$M" --sources-dir "$T/rs"; then
   fail "a rebuilt package without Khoj's patch (lang/govarnam/*.patch) passed"
 fi
-for p in lang/govarnam/*.patch; do [ ! -f "$p" ] || cp "$p" "$T/rs/"; done
+for p in lang/govarnam/*.patch lang/ci/build-govarnam.sh; do [ ! -f "$p" ] || cp "$p" "$T/rs/"; done
 python3 release/sources.py check-rebuilt --manifest "$M" --sources-dir "$T/rs" || fail "complete source was refused"
+# cage (MIT) is held to the same rule; --fill copies Khoj's patches and build script from the repo.
+printf 'cage\t0.2.0-2+khoj1\tamd64\tcage\t0.2.0-2+khoj1\tx11\tkhoj\tx\tMIT\n' >> "$M"
+: > "$T/rs/cage_0.2.0-2.dsc"; : > "$T/rs/cage_0.2.0.orig.tar.gz"; : > "$T/rs/cage_0.2.0-2.debian.tar.xz"
+if python3 release/sources.py check-rebuilt --manifest "$M" --sources-dir "$T/rs"; then
+  fail "cage without lang/cage/*.patch passed"
+fi
+python3 release/sources.py check-rebuilt --manifest "$M" --sources-dir "$T/rs" --fill || fail "--fill did not complete cage"
+for f in ime-relay.patch touchpad-tap.patch build-cage.sh; do
+  if [ -f "lang/cage/$f" ] || [ -f "lang/ci/$f" ]; then [ -f "$T/rs/$f" ] || fail "--fill did not copy $f"; fi
+done
 
 echo "== notice.py"
 mkdir -p "$T/src" && : > "$T/src/piper_tts-1.9.2.tar.gz"

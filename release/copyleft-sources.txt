@@ -7,4 +7,4 @@ fcitx5-varnam
 speech-dispatcher
 # govarnam is rebuilt by lang/ (libgovarnam1 +khoj1, AGPL-3.0): its source (Debian's source package and
 # lang/govarnam/exact-pattern-first.patch) comes from lang/out/sources/, and `sources.py check-rebuilt` fails the
-# release without it. The same holds for every other +khoj package (cage).
+# release without it. The same holds for every other +khoj package: cage (0.2.0-2+khoj1, lang/cage/*.patch).

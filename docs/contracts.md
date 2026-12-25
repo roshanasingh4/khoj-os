@@ -3123,8 +3123,10 @@ See `release/README.md` and `docs/releasing.md`. What other components can rely 
     piper-tts source.
   - **Debian packages rebuilt with Khoj patches** (`+khoj` versions: `libgovarnam1` (AGPL-3.0) and cage from
     `lang/`): put Debian's source package (`.dsc`, `.orig.tar.*`, `.debian.tar.*`) and every `<folder>/<source>/*.patch`
-    in `<folder>/out/sources/`. `release/sources.py check-rebuilt` fails a release when a copyleft one lacks them
-    (others only warn).
+    in `<folder>/out/sources/`, with the build script `<folder>/ci/build-<source>.sh`. `release/sources.py
+    check-rebuilt --fill` adds what is missing (Debian's source at the version before `+khoj`, from
+    snapshot.debian.org; the patches and script from the repo) and fails the release if anything is still missing,
+    whatever the licence. Asked of `lang/`: save cage's source package in `lang/out/sources/` too, as for govarnam.
   - **Notices.** Every release has `NOTICE.txt`: each non-Debian part, the attached sources, and every
     `<folder>/LICENSES.md` and `NOTICE*` verbatim. Notices that must travel with a file (the voice notices in
     `lang/LICENSES.md`) belong in those files.
