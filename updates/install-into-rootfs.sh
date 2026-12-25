@@ -34,5 +34,5 @@ else
 fi
 
 systemctl --root="$ROOTDIR" enable khoj-update-boot.service khoj-update.timer khoj-update-apply.timer \
-  khoj-update-idle.service khoj-update-grub.path
+  khoj-update-grub.path
 echo "install-into-rootfs: khoj-update installed"

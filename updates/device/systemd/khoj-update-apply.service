@@ -1,6 +1,9 @@
 [Unit]
 Description=Khoj OS updates: restart into a staged version when nobody is using the computer
 ConditionPathExists=/run/ostree-booted
+# Only while a staged version waits (khoj-update writes this when it stages one, and at boot when the default is not
+# the booted version); otherwise the timer's runs cost nothing (no policyd or ostree query).
+ConditionPathExists=/run/khoj-update/staged
 
 [Service]
 Type=oneshot

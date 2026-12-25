@@ -2580,6 +2580,13 @@ See `updates/README.md`. What other components can rely on, and what they are as
 - **When:** every 6 hours with up to 1 hour of random delay, at idle CPU and disk priority. Nothing while the policy has
   `updates_paused`. The internet is skipped while NetworkManager reports the connection as metered (`Metered` 1 or 3), and
   outside 22:00 to 06:00 local time when the policy has `update_night_only`.
+- **Nothing resident at idle** (docs/review-notes.md): `khoj-update-boot.service` exits once the boot is confirmed
+  (the session, `khoj-kiosk`, `khoj-desktop` or `khoj-desktop-setup`, and the browser up for 20 s). A boot that is not
+  a trial waits at most `BOOT_CONFIRM_SECONDS` and exits, and the next check confirms it; a trial boot still waits
+  and restarts. `khoj-update-idle.service` (the input-idle watch) is not enabled: khoj-update starts it when it stages
+  a version (and at boot while the default is not the booted version), marking `/run/khoj-update/staged`, and it exits
+  when that is gone. `khoj-update-apply.service` runs from its 5-minute calendar timer only while that file exists.
+  On hubs, `khoj-update-serve.service` stays up with `khoj-hub.service`, as below.
 - **Staged rollout and kill switch:** the signed commit on `khoj-os/amd64/rollout` holds `/rollout.conf`, one line per
   channel, `<channel> <commit> <percent 0-100> <halted 0|1>`. A computer takes `<commit>` from a LAN mirror or the internet
   only if `sha256(<machine-id><commit>)`'s first 8 hex digits mod 100 are below `<percent>`; nothing from that channel while

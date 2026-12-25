@@ -56,7 +56,7 @@ guardian approves (`khoj-update approve-reboot`). In exam mode it never restarts
 | `device/khoj-update` | `/usr/bin/khoj-update` | check, apply, boot, status, idle-watch, mirror-sync (see its header) |
 | `device/khoj-grub-cfg` | `/usr/lib/khoj-os/updates/khoj-grub-cfg` | grub.cfg from the BLS entries, with boot counting |
 | `device/update.conf` | `/usr/lib/khoj-os/updates/update.conf` | settings; overrides in `update.conf.d/` and `/etc/khoj-update/update.conf` |
-| `device/systemd/` | `/usr/lib/systemd/system/` | boot counting, 6-hourly check, USB check, restart policy, idle watch, grub hook, hub mirror |
+| `device/systemd/` | `/usr/lib/systemd/system/` | boot counting (exits once the boot is confirmed), 6-hourly check, USB check, restart policy and idle watch (only while a staged version waits), grub hook, hub mirror |
 | `device/90-khoj-update-usb.rules` | `/usr/lib/udev/rules.d/` | starts `khoj-update-usb@<dev>.service` for every USB file system |
 | `stick/khoj-update-stick` | `/usr/bin/khoj-update-stick` | makes update sticks (`--channel`); also shares a LAN mirror |
 | `serve/` | `/usr/bin/khoj-update-serve` | small read-only HTTP server for a hub's mirror (Go, built by `ci-prebuild.sh`) |

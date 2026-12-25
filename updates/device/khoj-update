@@ -588,7 +588,16 @@ stage() { # CHECKSUM KIND VERSION
   echo "$kind" > "$STATE/staged-source"
   say "staged $new (version ${version:-?}) from $kind"
   set_status staged "restart to finish the update"
+  staged_wait
   return 0
+}
+
+# A staged version waits for an idle restart: mark it in /run (khoj-update-apply.service runs only then) and start the
+# idle watch, which stops by itself once nothing waits (docs/review-notes.md: no resident updates services).
+staged_wait() {
+  mkdir -p "$RUN"
+  : > "$RUN/staged"
+  systemctl start --no-block khoj-update-idle.service 2>/dev/null || true
 }
 
 STORE_CATALOG=/usr/share/khoj-os/store/catalog.json
@@ -638,6 +647,7 @@ cmd_check() {
   done
   if [ $wait = 1 ]; then lock 3600; else lock_try; fi
   read_deployments || die "this is not a booted OSTree system"
+  confirm_boot
   if ! keys_ok; then
     log "no trusted update key in $KEYS_DIR: updates are refused"
     check_done error
@@ -711,7 +721,8 @@ idle_seconds() {
 
 cmd_apply() {
   read_deployments || exit 0
-  if [ "$DEFAULT" = "$BOOTED" ]; then rm -f "$RUN/approved"; exit 0; fi
+  if [ "$DEFAULT" = "$BOOTED" ]; then rm -f "$RUN/approved" "$RUN/staged"; exit 0; fi
+  systemctl is-active --quiet khoj-update-idle.service || staged_wait
   local reason="" st=$POLICY_JSON idle
   if [ -f "$RUN/approved" ]; then
     reason="a guardian approved"
@@ -744,7 +755,8 @@ cmd_approve() {
 
 # The student's session is up: the kiosk (overlay/) or the desktop session (desktop/), with the Khoj browser running.
 kiosk_running() {
-  { systemctl is-active --quiet khoj-kiosk.service || systemctl is-active --quiet khoj-desktop.service; } &&
+  { systemctl is-active --quiet khoj-kiosk.service || systemctl is-active --quiet khoj-desktop.service ||
+    systemctl is-active --quiet khoj-desktop-setup.service; } &&
     pgrep -u student -f '/opt/khoj/' >/dev/null
 }
 
@@ -781,22 +793,35 @@ cmd_boot() {
   grub_refresh   # also adds boot counting to the grub.cfg the image was built with
   if [ -n "$trial" ] && [ "$BOOTED" = "$DEFAULT" ]; then boot_log trial "$BOOTED"; else boot_log boot "$BOOTED"; fi
   set_status booting ""
-  # The boot is good once the kiosk and the browser have run for 20 seconds.
+  if [ "$BOOTED" != "$DEFAULT" ]; then staged_wait; fi
+  # The boot is good once the session (the kiosk, the desktop or its first-boot setup) and the browser have run for
+  # 20 seconds. On a trial boot this unit waits for that, and restarts if it does not come. Otherwise it waits at most
+  # BOOT_CONFIRM_SECONDS and exits, and the next update check confirms the boot (confirm_boot), so nothing stays
+  # resident.
   while :; do
     if kiosk_running; then
       sleep 20
       if kiosk_running; then break; fi
     fi
-    if [ -n "$trial" ] && [ "$BOOTED" = "$DEFAULT" ] && [ "${NDEPLOY:-1}" -ge 2 ] &&
-        [ "$(uptime_s)" -ge "$BOOT_CONFIRM_SECONDS" ]; then
-      say "boot of $BOOTED not confirmed after ${BOOT_CONFIRM_SECONDS}s; restarting (tries left: $trial)"
-      set_status rebooting "the new version did not start"
-      sync
-      systemctl reboot
-      exit 0
+    if [ "$(uptime_s)" -ge "$BOOT_CONFIRM_SECONDS" ]; then
+      if [ -n "$trial" ] && [ "$BOOTED" = "$DEFAULT" ] && [ "${NDEPLOY:-1}" -ge 2 ]; then
+        say "boot of $BOOTED not confirmed after ${BOOT_CONFIRM_SECONDS}s; restarting (tries left: $trial)"
+        set_status rebooting "the new version did not start"
+        sync
+        systemctl reboot
+        exit 0
+      elif [ -z "$trial" ]; then
+        log "no session after ${BOOT_CONFIRM_SECONDS}s; the next update check confirms this boot"
+        set_status idle ""
+        exit 0
+      fi
     fi
     sleep 5
   done
+  boot_good
+}
+
+boot_good() { # the session runs: this boot is good
   if [ -n "$(grubenv_get khoj_trial)" ] && [ "$BOOTED" = "$DEFAULT" ]; then
     grubenv_unset khoj_trial
     rm -f "$STATE/staged-source"
@@ -806,6 +831,18 @@ cmd_boot() {
   say "boot ok $BOOTED version=$(commit_version "$BOOTED")"
   boot_files_refresh
   set_status idle ""
+}
+
+# From the update check: a boot that khoj-update-boot.service left unconfirmed (no session within
+# BOOT_CONFIRM_SECONDS, not a trial) is confirmed once the session runs.
+confirm_boot() {
+  [ -f "$RUN/boot-ok" ] && return 0
+  [ -f /run/ostree-booted ] || return 0
+  systemctl is-active --quiet khoj-update-boot.service && return 0
+  [ -z "$(grubenv_get khoj_trial)" ] || return 0
+  kiosk_running || return 0
+  read_deployments || return 0
+  boot_good
 }
 
 cmd_wait_boot_ok() {
@@ -820,7 +857,9 @@ cmd_idle_watch() {
   mkdir -p "$RUN/idle"
   : > "$RUN/last-input"
   local d name pidf
-  while :; do
+  # Runs only while a staged version waits for an idle restart ($RUN/staged, from staged_wait); then it stops, with
+  # its readers (they are in this unit's cgroup).
+  while [ -f "$RUN/staged" ]; do
     for d in /dev/input/event*; do
       [ -c "$d" ] || continue
       name=${d##*/}; pidf=$RUN/idle/$name.pid

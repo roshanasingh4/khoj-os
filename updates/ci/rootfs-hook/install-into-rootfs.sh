@@ -45,7 +45,7 @@ cat > "$U/khoj-update-apply.timer.d/50-ci-test.conf" <<'UNIT'
 [Timer]
 OnBootSec=
 OnBootSec=30s
-OnUnitActiveSec=30s
+OnCalendar=*:*:0/30
 AccuracySec=1s
 UNIT
 install -D -m 0755 "$here/khoj-update-ci-agent" "$ROOTDIR/usr/lib/khoj-os-test/khoj-update-ci-agent"

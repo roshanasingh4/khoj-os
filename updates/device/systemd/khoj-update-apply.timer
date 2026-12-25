@@ -2,8 +2,11 @@
 Description=Khoj OS updates: check every 5 minutes whether a staged version can be started
 
 [Timer]
+# Calendar steps, not OnUnitActiveSec: khoj-update-apply.service is skipped by its condition when nothing is staged,
+# and a skipped unit never becomes active again for OnUnitActiveSec to count from.
 OnBootSec=5min
-OnUnitActiveSec=5min
+OnCalendar=*:0/5
+AccuracySec=30s
 
 [Install]
 WantedBy=timers.target

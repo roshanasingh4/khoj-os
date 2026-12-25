@@ -93,6 +93,10 @@ wait_for "khoj-update: updates are paused by the guardian" 300 "$AT" || report
 PAUSED_AT=$AT
 sleep 90
 never_since "khoj-update: staged" "$PAUSED_AT" || report
+# Nothing staged: the idle watch and the boot unit are not running (no resident updates services).
+A0=$AT
+wait_for "khoj-update-ci: units idle=inactive boot=inactive" 60 0 || report
+AT=$A0
 # 2. Unpaused, metered: still no download from the internet.
 ctl yes no
 wait_for "khoj-update-ci: metered=yes applied" 120 "$AT" || report
@@ -106,8 +110,13 @@ if grep -q 'GET /repo/deltas/' "$OUT/internet-http.log"; then echo "FAIL downloa
 ctl no no
 wait_for "khoj-update-ci: metered=no applied" 120 "$AT" || report
 wait_for "khoj-update: staged $V2 (version 2.0-ci) from internet" 900 "$AT" || report
+STAGED_AT=$AT
 grep -c 'GET /repo/deltas/' "$OUT/internet-http.log" | sed 's/^/static delta requests to the internet server: /'
 wait_for "khoj-update: restarting into $V2" 300 "$AT" || report
+# The staged version started the idle watch (it is what lets the idle restart happen).
+A0=$AT
+wait_for "khoj-update-ci: units idle=active" 1 "$STAGED_AT" || report
+AT=$A0
 wait_for "khoj-update: boot ok $V2" 900 "$AT" || report
 wait_for "khoj-update: esp updated from $V2 (" 120 "$AT" || report
 wait_for "khoj-update: grub theme updated from $V2" 60 "$AT" || report

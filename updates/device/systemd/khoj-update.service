@@ -11,3 +11,5 @@ TimeoutStartSec=4h
 Nice=15
 IOSchedulingClass=idle
 CPUWeight=20
+# Applying a static delta on a 4 GB computer: reclaim before the kiosk feels it (docs/review-notes.md).
+MemoryHigh=1G
