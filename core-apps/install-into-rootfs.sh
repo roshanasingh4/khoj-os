@@ -99,7 +99,8 @@ done
 # ---------------------------------------------------------------- look
 echo "== core-apps: the Khoj look for GTK apps"
 install -d -m 0755 "$SHARE/gtk-4.0" "$R/usr/share/gtk-4.0" "$R/usr/share/glib-2.0/schemas" "$R/usr/share/icons"
-install -m 0644 "$DIST/theme/gtk.css" "$DIST/theme/tokens.json" "$SHARE/gtk-4.0/"
+install -m 0644 "$DIST/theme/gtk.css" "$DIST/theme/khoj-light.css" "$DIST/theme/khoj-dark.css" \
+  "$DIST/theme/tokens.json" "$SHARE/gtk-4.0/"
 install -m 0644 "$HERE/theme/settings.ini" "$R/usr/share/gtk-4.0/settings.ini"
 install -m 0644 "$HERE/theme/90_khoj-core-apps.gschema.override" "$R/usr/share/glib-2.0/schemas/"
 inroot glib-compile-schemas /usr/share/glib-2.0/schemas

@@ -4,7 +4,7 @@
 #   bin/khoj-settings   the Settings app, built in debian:trixie
 #   dist/debs/          the apps of packages.txt with their dependency closure, a flat apt repository (offline install)
 #   dist/applications/  the apps' .desktop files with plain names in 8 languages (gen-desktop.py, from the debs)
-#   dist/theme/         gtk.css and tokens.json for GTK 4 / libadwaita (gen-gtk-css.py, from the shared tokens)
+#   dist/theme/         gtk.css, khoj-light.css, khoj-dark.css and tokens.json (gen-gtk-css.py, from the shared tokens)
 #   dist/icons/Khoj/    the Khoj icon theme; dist/desktop.d/ the shell's extra apps and tiles (gen-icons.py)
 #   dist/sizes.tsv      what each app adds on top of the desktop session, when desktop/dist/debs exists
 # Environment:

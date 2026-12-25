@@ -147,23 +147,48 @@ static gboolean on_tick(gpointer d) {
   return G_SOURCE_CONTINUE;
 }
 
-static void load_css(void) {
-  /* The Khoj colours (--k-*), also when the session hook did not link the user stylesheet (a test session). */
+/* The Khoj palette for the theme libadwaita shows now (khoj-light.css or khoj-dark.css, next to gtk.css), swapped
+ * live: one stylesheet cannot pick colours by theme in GTK 4.18 (theme/gen-gtk-css.py). */
+static GtkCssProvider *palette;
+static char *theme_dir(void) {
   const char *g = g_getenv("KHOJ_GTK_CSS");
-  g_autofree char *gp = g_strdup(g && *g ? g : "/usr/share/khoj-os/core-apps/gtk-4.0/gtk.css");
-  if (g_file_test(gp, G_FILE_TEST_EXISTS)) {
+  return g && *g ? g_path_get_dirname(g) : g_strdup("/usr/share/khoj-os/core-apps/gtk-4.0");
+}
+static void load_palette(void) {
+  g_autofree char *dir = theme_dir();
+  gboolean dark = adw_style_manager_get_dark(adw_style_manager_get_default());
+  g_autofree char *p = g_build_filename(dir, dark ? "khoj-dark.css" : "khoj-light.css", NULL);
+  if (!g_file_test(p, G_FILE_TEST_EXISTS)) return;
+  if (!palette) {
+    palette = gtk_css_provider_new();
+    gtk_style_context_add_provider_for_display(gdk_display_get_default(), GTK_STYLE_PROVIDER(palette),
+                                               GTK_STYLE_PROVIDER_PRIORITY_USER + 1);
+  }
+  gtk_css_provider_load_from_path(palette, p);
+}
+static void on_dark(GObject *o, GParamSpec *ps, gpointer d) { (void)o; (void)ps; (void)d; load_palette(); }
+
+static void load_css(void) {
+  /* Shape and type from gtk.css too, also when the session hook did not link the user stylesheet (a test session). */
+  g_autofree char *dir = theme_dir();
+  g_autofree char *gp = g_build_filename(dir, "gtk.css", NULL);
+  static gboolean once;
+  if (!once && g_file_test(gp, G_FILE_TEST_EXISTS)) {
     GtkCssProvider *k = gtk_css_provider_new();
     gtk_css_provider_load_from_path(k, gp);
     gtk_style_context_add_provider_for_display(gdk_display_get_default(), GTK_STYLE_PROVIDER(k),
                                                GTK_STYLE_PROVIDER_PRIORITY_APPLICATION - 1);
   }
+  if (!once) g_signal_connect(adw_style_manager_get_default(), "notify::dark", G_CALLBACK(on_dark), NULL);
+  once = TRUE;
+  load_palette();
   if (!css) {
     css = gtk_css_provider_new();
     gtk_style_context_add_provider_for_display(gdk_display_get_default(), GTK_STYLE_PROVIDER(css),
                                                GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
   }
-  const char *dir = g_getenv("KHOJ_SETTINGS_DATA");
-  g_autofree char *path = g_build_filename(dir && *dir ? dir : "/usr/share/khoj-os/core-apps/settings",
+  const char *sd = g_getenv("KHOJ_SETTINGS_DATA");
+  g_autofree char *path = g_build_filename(sd && *sd ? sd : "/usr/share/khoj-os/core-apps/settings",
                                            "settings.css", NULL);
   gtk_css_provider_load_from_path(css, path);
 }

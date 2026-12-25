@@ -2011,9 +2011,11 @@ online accounts, no stores or streaming plugins, no xdg-desktop-portal).
   kept aside with `dpkg-divert --rename`), and the shell entries are `desktop.d/apps/50-core-apps.json`. Its `settings`
   entry replaces the desktop's (the guardian page) with `khoj-settings`.
 - **Look.** `/usr/share/khoj-os/core-apps/gtk-4.0/gtk.css`, generated from the shared tokens, is linked as
-  `~/.config/gtk-4.0/gtk.css` by the session hook (a student's own file is left alone). It sets libadwaita's colour
-  variables for light and dark in one file (picked by libadwaita's own `--window-fg-color`, so they follow the shell's
-  portal live), radii and type, and the `--k-*` colours Settings uses. GSettings defaults
+  `~/.config/gtk-4.0/gtk.css` by the session hook (a student's own file is left alone). It sets the colours that are
+  right in light and dark alike (Khoj Neel accent, danger red), radii and type; libadwaita keeps its own neutrals, so
+  apps follow light and dark live (GTK 4.18 cannot pick a colour by theme in one stylesheet). Khoj Settings also
+  loads `khoj-light.css` or `khoj-dark.css` (the full palette, `--k-*` included) and swaps them with the theme.
+  The icon theme, fonts and text size reach the apps through the shell's Settings portal. GSettings defaults
   (`90_khoj-core-apps.gschema.override`): Noto fonts, the `Khoj` icon theme (`/usr/share/icons/Khoj`, inherits
   Adwaita), `org.gnome.desktop.lockdown disable-command-line`, no autorun, no recent files, Calculator without
   exchange-rate downloads.
