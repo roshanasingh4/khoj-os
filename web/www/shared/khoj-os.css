@@ -306,7 +306,9 @@ h1, h2, h3, p { margin: 0; }
 }
 
 @media (max-width: 40rem) {
-  .k-bar-clock .k-bar-date { display: none; }
+  .k-bar-clock .k-bar-date, .k-bar-home span, [data-k="battery"] > span:last-child { display: none; }
+  .k-bar-btn { padding: 0 var(--k-s1); }
+  .k-bar-clock { padding: 0 var(--k-s1); }
   .k-page { padding: var(--k-s5) var(--k-s4); }
 }
 @media (forced-colors: active) {

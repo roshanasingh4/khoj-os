@@ -1,7 +1,7 @@
 // Offline NCERT books: pick a class, browse the shelf, search (BM25 + bge-small in the browser), read a page.
 // Data is served by khoj-web under /books/data/ (built in CI by web/ci-prebuild.sh).
 import { ClassIndex, QUERY_PREFIX, tokens } from './search.js';
-import { t, addStrings, onLang, esc, icon, getLang } from '/shared/khoj-os.js';
+import { t, addStrings, onLang, esc, icon, getLang, applyI18n } from '/shared/khoj-os.js';
 
 const DATA = '/books/data/';
 const NO_MATCH = 0.62;   // best page cosine below this: say the books don't seem to cover it
@@ -91,6 +91,8 @@ export function init({ books, reader, navigate }) {
   ui.$('bk-classes').addEventListener('keydown', classKeys);
   onLang(() => { renderAll(); if (!ui.readerRoot.hidden && reader.state) renderReaderChrome(); });
   initReader();
+  applyI18n(books);
+  applyI18n(reader);
 }
 
 async function loadManifest() {
