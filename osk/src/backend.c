@@ -10,6 +10,7 @@
  *    and 55 spare keycodes that are given whatever characters a piece of text needs (the keymap is uploaded again
  *    first, as wtype does).
  */
+#define _GNU_SOURCE   /* memfd_create */
 #include "osk.h"
 #include <gdk/wayland/gdkwayland.h>
 #include <string.h>
