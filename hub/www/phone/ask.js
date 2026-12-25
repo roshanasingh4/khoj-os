@@ -17,7 +17,8 @@ addStrings({
     'ask.loading': 'The tutor is getting ready. The first answer takes a little longer…',
     'ask.sources': 'From your books', 'ask.page': '{book}, {chapter}, page {page}', 'ask.nopage': '{book}, {chapter}',
     'ask.open': 'Open page {p}', 'ask.open.chapter': 'Open the chapter',
-    'ask.err.exam': 'The tutor is off during the exam.', 'ask.err.not_allowed': 'The tutor is not turned on for this classroom.',
+    'ask.err.exam': 'The tutor is off during the exam.', 'ask.closed': 'Ask is closed during the exam',
+    'ask.closed.body': 'You can ask the tutor again when the exam is over. Your books are still open.', 'ask.closed.books': 'Open the books', 'ask.err.not_allowed': 'The tutor is not turned on for this classroom.',
     'ask.err.busy': 'Many students are asking right now. Try again in {s} seconds.',
     'ask.err.down': 'The tutor isn\'t available right now. Try again in a minute, or ask your teacher.',
     'ask.err.failed': 'The tutor stopped before it finished. Ask again.',
@@ -34,7 +35,8 @@ addStrings({
     'ask.loading': 'ट्यूटर तैयार हो रहा है। पहला जवाब थोड़ा समय लेता है…',
     'ask.sources': 'आपकी किताबों से', 'ask.page': '{book}, {chapter}, पेज {page}', 'ask.nopage': '{book}, {chapter}',
     'ask.open': 'पेज {p} खोलें', 'ask.open.chapter': 'अध्याय खोलें',
-    'ask.err.exam': 'परीक्षा के समय ट्यूटर बंद है।', 'ask.err.not_allowed': 'इस कक्षा के लिए ट्यूटर चालू नहीं है।',
+    'ask.err.exam': 'परीक्षा के समय ट्यूटर बंद है।', 'ask.closed': 'परीक्षा के समय सवाल पूछना बंद है',
+    'ask.closed.body': 'परीक्षा खत्म होने पर ट्यूटर से फिर पूछ सकते हैं। किताबें अभी भी खुली हैं।', 'ask.closed.books': 'किताबें खोलें', 'ask.err.not_allowed': 'इस कक्षा के लिए ट्यूटर चालू नहीं है।',
     'ask.err.busy': 'अभी बहुत छात्र पूछ रहे हैं। {s} सेकंड बाद फिर पूछें।',
     'ask.err.down': 'ट्यूटर अभी उपलब्ध नहीं है। एक मिनट बाद फिर कोशिश करें, या अपने शिक्षक से पूछें।',
     'ask.err.failed': 'ट्यूटर जवाब पूरा किए बिना रुक गया। फिर से पूछें।',
@@ -110,12 +112,13 @@ function showAnswer(text, { refused = false, citations = null, helpline = '' } =
     ${sources ? `<h2 class="k-field-label">${esc(t('ask.sources'))}</h2><ol class="ph-sources">${sources}</ol>` : ''}`;
 }
 
-// During an exam the form is switched off and says why, before anyone types a question.
+// During an exam the form goes away and the page says Ask is closed, before anyone types a question.
 function examOn() {
   S.exam = true;
   document.body.classList.add('is-exam');
-  $('answer').hidden = true;
-  status(t('ask.err.exam'));
+  $('answer').hidden = $('form').hidden = $('cls-field').hidden = true;
+  $('closed').hidden = false;
+  status('');
   renderClasses();
 }
 
@@ -182,7 +185,7 @@ async function ask(q) {
 
 $('form').addEventListener('submit', e => { e.preventDefault(); ask($('q').value); });
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask($('q').value); } });
-onLang(() => { renderClasses(); if (S.exam) status(t('ask.err.exam')); });
+onLang(renderClasses);
 
 (async () => {
   if (await examMode()) { examOn(); return; }

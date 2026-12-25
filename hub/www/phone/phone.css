@@ -83,9 +83,13 @@
 .ph-q { min-height: 6.5rem; resize: vertical; font-size: var(--k-t-l); line-height: 1.4; padding: var(--k-s3); }
 .ph-form .k-btn--primary { min-height: 3.25rem; font-size: var(--k-t-l); }
 .ph-status { color: var(--k-ink-2); min-height: 1.5rem; display: grid; gap: var(--k-s2); }
-.is-exam .ph-status { color: var(--k-ink); font-weight: var(--k-w-bold); font-size: var(--k-t-m); background: var(--k-surface);
-  border: 2px solid var(--k-line); border-radius: var(--k-r-m); padding: var(--k-s3) var(--k-s4); }
-.is-exam .ph-form { opacity: .5; }
+/* Ask during an exam: no form, just what is closed and where to go instead. */
+.ph-closed { background: var(--k-surface); border: 2px solid var(--k-line); border-radius: var(--k-r-m); padding: var(--k-s5) var(--k-s4);
+  display: grid; gap: var(--k-s3); justify-items: start; }
+.ph-closed .k-icon { width: 2.5rem; height: 2.5rem; color: var(--k-primary); }
+.ph-closed h2 { font-size: var(--k-t-xl); line-height: var(--k-lh-tight); }
+.ph-closed p { font-size: var(--k-t-m); color: var(--k-ink-2); }
+.ph-closed .k-btn { min-height: 3.25rem; padding: 0 var(--k-s5); font-size: var(--k-t-l); text-decoration: none; }
 .ph-answer { background: var(--k-surface); border: 2px solid var(--k-line); border-radius: var(--k-r-m); padding: var(--k-s4); display: grid; gap: var(--k-s3); }
 .ph-answer-text { white-space: pre-wrap; font-size: var(--k-t-m); line-height: 1.6; }
 .ph-answer.is-refused { border-color: var(--k-accent); }

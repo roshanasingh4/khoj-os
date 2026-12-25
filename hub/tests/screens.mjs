@@ -59,6 +59,7 @@ if (mode === 'all') for (const lang of ['en', 'hi']) {
 
     await p.click('a[href="/books/"]');
     await p.waitForSelector('.bk-spine');
+    if (/on this computer|इसी कंप्यूटर|इस कंप्यूटर पर/.test(await p.textContent('.bk-sub'))) problems.push(`[phone ${lang}] the books line says "on this computer"`);
     await shot(p, `phone-books-${lang}`);
     await p.click('.bk-spine');
     await p.waitForSelector('.bk-chapters');
@@ -139,8 +140,8 @@ if (mode === 'exam') await run('exam mode', async () => {
   await shot(p, 'phone-home-exam');
   if (await p.getAttribute('#app-ask', 'href')) problems.push('the Ask card is still a link during the exam');
   await p.goto('http://khoj.lan/ask/');
-  await p.waitForSelector('body.is-exam');
-  if (!(await p.isDisabled('#q'))) problems.push('the question box is open during the exam');
+  await p.waitForSelector('#closed:not([hidden])');
+  if (await p.isVisible('#form')) problems.push('the question form still shows during the exam');
   await shot(p, 'phone-ask-exam');
   const t = await teacherPage('en');
   await t.waitForSelector('.th-now[data-state="off"]', { timeout: 20000 });

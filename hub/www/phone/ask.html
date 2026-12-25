@@ -22,7 +22,13 @@
     <h1 data-i18n="ask.title" tabindex="-1"></h1>
     <p class="ph-lede" data-i18n="ask.lede"></p>
   </div>
-  <div class="k-field">
+  <section class="ph-closed" id="closed" hidden aria-labelledby="closed-title">
+    <svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#exam"></use></svg>
+    <h2 id="closed-title" data-i18n="ask.closed"></h2>
+    <p data-i18n="ask.closed.body"></p>
+    <a class="k-btn k-btn--primary" href="/books/" data-i18n="ask.closed.books"></a>
+  </section>
+  <div class="k-field" id="cls-field">
     <span class="k-field-label" id="cls-label" data-i18n="ask.class"></span>
     <div class="k-seg" role="radiogroup" aria-labelledby="cls-label" id="classes"></div>
   </div>
