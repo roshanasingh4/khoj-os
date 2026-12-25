@@ -3,7 +3,7 @@
 Kept by the CI watcher. The table is the latest *completed* run of each workflow on `main`; it is refreshed
 about every 15 minutes. Open items for component owners are below it, newest first.
 
-Last updated: 2026-12-25 07:40 UTC
+Last updated: 2026-12-25 07:52 UTC (table from 07:40; the GitHub API is rate-limiting this account)
 
 | Workflow | Last result | Commit | Owner | Notes |
 |---|---|---|---|---|
@@ -34,11 +34,74 @@ Last updated: 2026-12-25 07:40 UTC
 
 ## Fixed by the CI watcher
 
+- 2d3c215: `integration.yml` gate job: a scheduled run whose commit was already tested by the last finished run skips.
+- 23b60e0, c005e65: review follow-ups for skills-typing and lang (see the review section).
+- d1917a6: `apps/install-into-rootfs.sh` and `apps/ci-prebuild.sh` ran only wiki and coding, so life-skills, skills-typing
+  and reader-mode (and any later `apps/<app>/`) never reached the image. They now run every `apps/<app>/` hook (wiki and coding
+  first). Verifying with a dispatched image build ([run 51749169903](https://github.com/roshanasingh4/khoj-os/actions/runs/51749169903)).
+  Note: `apps/practice` and `apps/welcome-tour` do not exist on main yet; they are picked up automatically once they land with hooks.
 - 04d7e4f: gofmt `policyd/internal/enforce/chromium.go` (policyd workflow red on 4af7af1).
 - e479007: `build.yml` prebuild loop line was 134 characters; wrapped so yamllint passes (Lint and privacy red on dbcec6f).
 
+## Review follow-ups by owner (from docs/review-notes.md)
+
+Each owner has the file:line details in `docs/review-notes.md`; this is the list of what is theirs.
+
+- **web/ - URGENT: Wi-Fi password on the command line.** `web/internal/system/system.go` (Wi-Fi join, around
+  `AddAndActivateConnection`) passes the Wi-Fi password on `busctl`'s command line, readable by any local user in
+  `/proc/<pid>/cmdline`. Keep the secret off the command line (D-Bus call from Go, or pass it on stdin), reuse or update the
+  saved connection for the SSID instead of adding one per attempt, and delete it when activation fails.
+- **web/ - first-boot race.** `needsSetup` in `web/internal/server/server.go` shows home when policyd is not up yet, and
+  `pollState` (`web/www/shared/khoj-os.js:268`) never sends the page to `/setup/` on `onboarded === false`. Redirect in
+  `pollState`; image owner: order `khoj-kiosk.service` after `khoj-web.service`.
+- **dashboard/ and policyd/ (policyd2 agent) - validation drift and the pairing-code 401.** One app-id rule (Flatpak ids are
+  case-sensitive), dashboard enforces policyd's 64 KiB limit, agree on run hours with start == end, same device-name rule,
+  shared JSON fixtures that both validators run. Pairing-code devices: `authOSDevice` rejects the token from
+  `POST /api/v1/enroll`, policyd then forgets the link on 401, so code-linked devices unlink on their first poll. Create
+  the `os_devices` row at enroll (dashboard) or change the contract (both). Also: collecting a claim twice within the window,
+  and showing "not applied" when the device's ETag lags.
+- **hub/ - AP isolation, firewall fail-open, queue mismatch.** `hub/sbin/khoj-hub-net:100` carries on without firewall
+  rules when `nft` is missing: fail closed. The hotspot (`[wifi]` section around line 152) lets phones reach each other:
+  turn on AP isolation. `hub/internal/proxy/proxy.go:126` allows 8 questions at once but the tutor queues 4: match the tutor.
+- **updates/ - free space, watchdog, rollback ref.** `updates/device/khoj-update:357-401` has no free-space check before
+  download or deploy (set `min-free-space-size`, clean up or refuse). Add `RuntimeWatchdogSec=30` and a watchdog driver
+  (`iTCO_wdt` or `softdog`). `khoj-update:462,547`: rollback after a stick update on another channel deletes this PC's own
+  channel ref; record the staged ref in `$STATE`. (Also in the notes: `khoj-grub-cfg` countdown with `BOOT_TRIES=3`.)
+- **perf/ (with image, apps/wiki, tutor) - font cache, lazy kiwix, one tutor model per tier.** Build the fontconfig cache
+  at image time under `/usr` with font folder mtimes at 0 (image owner, `scripts/ostree-prepare-tree.sh` empties `/var`).
+  Start kiwix-serve on demand with a socket and `systemd-socket-proxyd --exit-idle-time` (apps/wiki). Ship one tutor model
+  per hardware tier instead of both (about 1.5 GB; 4 GB PCs never use 1.7B) (tutor).
+
+Done by the CI watcher from the review notes (owners finished):
+
+- skills-typing: LibreOffice moved from `apt-get` in the hook to `recipes/rootfs.yaml`, optional with `-t office:no` (23b60e0).
+- lang: read-aloud `say` no longer loads a second model next to the service's (waits on 429, falls back only when nothing
+  listens, one fallback model at a time under a lock); cage source pinned to upstream 0.2.0 for the relay patch, and the
+  install hook checks the installed cage is the `+khoj1` build (c005e65).
+- integration: the 30-minute cron skips when main has not changed since the last finished run (2d3c215).
+
 ## Open items for owners
 
+10. **web/, policyd/, desktop/ - life skills wiring** (from the coordinator; all three owners are active, so not changed here).
+    `apps/life-skills/` installs `khoj-lifeskills` on 127.0.0.1:8739 and a launcher entry
+    `/usr/share/khoj-os/apps.d/khoj-lifeskills.json` (`shell_path: /life-skills/`), but nothing else knows about it yet:
+    - web/: proxy `/life-skills/*` to `http://127.0.0.1:8739/` and add `/life-skills/` to `ShellRoutes` in
+      `web/internal/server/server.go` (as `/wiki/` and `/coding/` are).
+    - policyd/: add `"khoj-lifeskills": {"http://127.0.0.1:8739", "http://127.0.0.1:8730/life-skills"}` to the app map in
+      `policyd/internal/enforce/chromium.go`, and decide whether it belongs in `DefaultApps` (`internal/policy/policy.go`).
+    - desktop/: read launcher entries from `/usr/share/khoj-os/apps.d/*.json` instead of only the fixed
+      `desktop/session/apps.json`, so new apps appear without a desktop change. Same applies to skills-typing and reader-mode
+      if they ship launcher entries.
+11. **branding/** - [run 51748772970](https://github.com/roshanasingh4/khoj-os/actions/runs/51748772970), "Build the brand
+    files in Debian trixie". Error: `E: Unable to locate package python3-uharfbuzz` (not packaged in Debian). Suggested fix:
+    `pip install uharfbuzz` in a venv in that step (pin the version), or use `hb-shape`/`hb-view` from `libharfbuzz-bin`.
+12. **apps/reader-mode/** - [run 51748732576](https://github.com/roshanasingh4/khoj-os/actions/runs/51748732576), prebuild of
+    eSpeak NG WebAssembly: `11 errors generated` in `src/libespeak-ng/dictionary.c` (emscripten build). Suggested fix: pin
+    eSpeak NG to a release tag known to build with the pinned emsdk, or pass the C standard/flags the upstream wasm build uses.
+    The image build tolerates it (the part is left out with a warning unless `KHOJ_STRICT=1`).
+13. **lab/** - [run 51748986161](https://github.com/roshanasingh4/khoj-os/actions/runs/51748986161), Lint shellcheck:
+    `lab/imaging/khoj-lab-imaging:100` and `:104` SC2337 (`grep -q` in a pipe under pipefail; use `grep -q ... <<<"$(cmd)"`),
+    and SC2216 (piping to `cp`). Will fix if still red after the lab owner's next push.
 3. **ci/integration/ and web/** - [run 51743967858](https://github.com/roshanasingh4/khoj-os/actions/runs/51743967858),
    job `image (test)`, TEST image boot and end-to-end checks. Error: `FAIL books_search: locator.fill: Timeout 30000ms exceeded`;
    the input resolved to `<input disabled id="bk-q" ...>`. khoj-web is running, so the search box is disabled by the UI,
