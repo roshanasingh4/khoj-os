@@ -37,7 +37,9 @@ Fixtures for the tests are in `tests/fixtures/positive/` and `tests/fixtures/neg
 The kiosk and the desktop's browser app windows have no toolbar, so `extension/nav.js` adds a small pill at the
 top-left of every top-level page that is not Khoj's own (Khoj's pages are `127.0.0.1`, `localhost` or `[::1]` on ports
 8730 to 8769). **Back** calls `history.back()` and is off when the tab has nothing behind it; **Home** opens
-`http://127.0.0.1:8730/`. It is a piece of the system bar: the same solid sheet, the same Khoj mark on Home, the Abhrak
+`http://127.0.0.1:8730/`. After 3 s, or as soon as the page scrolls, it folds to one round 48 px button with the Khoj
+mark, faded while idle, so it covers less of the site; hovering it, a tap (which only opens it) or keyboard focus opens
+it again (folded, the button is "Show Back and Home", collapsed). It is a piece of the system bar: the same solid sheet, the same Khoj mark on Home, the Abhrak
 tokens (copied in, and checked against `web/www/shared/khoj-os.css` by `tests/check-nav-tokens.py`), light and dark from
 `prefers-color-scheme`, 48 px targets and a focus ring. It sits in a closed shadow root in the top layer, with inline
 `!important` styles, comes back if a page removes or hides it, and answers only real presses (`isTrusted`).

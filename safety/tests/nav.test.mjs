@@ -5,7 +5,7 @@
 // device: it must load too, and the bar must work with it.
 // Outside pages are fixtures/nav/ served on port 8791 (not a Khoj port) as outside.test and as 127.0.0.1; the same
 // files on 127.0.0.1:8735 stand for another Khoj service. The bar is in a closed shadow root, so the test reads it the
-// way a screen reader does (the accessibility tree) and presses it with the mouse, as a child would.
+// way a screen reader does (the accessibility tree) and presses it with the mouse, a finger or the keyboard.
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFileSync, mkdirSync, mkdtempSync, existsSync } from 'node:fs';
@@ -36,6 +36,7 @@ const ctx = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'k
   viewport: { width: 1366, height: 768 },
   args: [`--disable-extensions-except=${dirs}`, `--load-extension=${dirs}`,
     '--host-resolver-rules=MAP *.test 127.0.0.1'],
+  hasTouch: true,
 });
 const errors = [];
 
@@ -69,7 +70,8 @@ async function bar({ page, cdp }) {
   for (const b of buttons) {
     const { model } = await cdp.send('DOM.getBoxModel', { backendNodeId: b.backendDOMNodeId });
     const q = model.border;
-    res.push({ name: b.name?.value, disabled: !!b.properties?.find(p => p.name === 'disabled')?.value?.value,
+    const prop = k => b.properties?.find(p => p.name === k)?.value?.value;
+    res.push({ name: b.name?.value, disabled: !!prop('disabled'), expanded: prop('expanded'),
       x: (q[0] + q[2]) / 2, y: (q[1] + q[5]) / 2, w: q[2] - q[0], h: q[5] - q[1], nav: navs[0]?.name?.value });
   }
   return res.sort((a, c) => a.x - c.x);
@@ -82,6 +84,23 @@ async function waitBar(t, ms = 5000) {
     if (b.length === 2 && b[0].name && b[1].name && b[0].w > 0) { await sleep(400); return bar(t); }
     if (Date.now() > end) return b;
     await sleep(150);
+  }
+}
+// Open the bar if it has folded, by hovering it with the mouse, as a child would (then the pointer stays on it).
+async function opened(t) {
+  let b = await bar(t);
+  if (b.length === 1) {
+    await t.page.mouse.move(b[0].x, b[0].y);
+    b = await waitBar(t, 2000);
+  }
+  return b;
+}
+async function buttons(t, n, ms = 2000) {
+  const end = Date.now() + ms;
+  for (;;) {
+    const b = await bar(t);
+    if (b.length === n || Date.now() > end) return b;
+    await sleep(100);
   }
 }
 async function waitUrl(page, url, ms = 6000) {
@@ -124,7 +143,8 @@ check('Home on', homeB?.disabled === false);
 check('touch targets at least 48 px', b.every(x => x.w >= 48 && x.h >= 48), b.map(x => `${x.w}x${x.h}`).join(' '));
 check('at the top-left corner', b.every(x => x.y < 64) && backB?.x < homeB?.x && backB?.x < 200);
 check('no bar inside frames', await t.page.frames()[1]?.evaluate(() => !document.querySelector('khoj-nav')) === true);
-await t.page.mouse.click(backB.x, backB.y);
+b = await opened(t);
+await t.page.mouse.click(b[0].x, b[0].y);
 await sleep(600);
 check('pressing a Back that is off does nothing', t.page.url() === `${OUT}/a.html`, t.page.url());
 
@@ -145,7 +165,7 @@ check('no bar on the Khoj home', !await t.page.evaluate(() => !!document.querySe
 // And from Khoj's home, Back returns to the outside page.
 await t.page.goBack();
 check('the outside page is still behind Home', await waitUrl(t.page, `${OUT}/a.html`), t.page.url());
-b = await waitBar(t);
+b = await opened(t);
 check('Back on when Khoj is behind', b[0]?.disabled === false);
 await t.page.close();
 
@@ -178,7 +198,7 @@ await sleep(1200);
 check('a page script cannot press Home', t.page.url() === `${OUT}/hostile.html`, t.page.url());
 await t.page.evaluate(() => document.querySelector('khoj-nav').remove());
 await sleep(300);
-check('put back after a page removes it', (await bar(t)).length === 2);
+check('put back after a page removes it', (await bar(t)).length >= 1);
 await t.page.evaluate(() => {
   const h = document.querySelector('khoj-nav');
   h.setAttribute('style', 'display:none !important');
@@ -193,12 +213,57 @@ const look = await t.page.evaluate(() => {
   return { display: s.display, opacity: s.opacity, top: Math.round(r.top), open: h.matches(':popover-open') };
 });
 check('page styles cannot hide it', look.display === 'block' && look.opacity === '1' && look.top === 8 && look.open, JSON.stringify(look));
-b = await bar(t);
+b = await opened(t);
 await t.page.mouse.click(b[1].x, b[1].y);
 check('a real press still works there', await waitUrl(t.page, `${khoj}/`), t.page.url());
 await t.page.close();
 
-// 6. Every language: the computer's language from khoj-web's pages, simple words from the safety catalogs.
+// 6. Folding: after 3 s, or on scroll, one round 48 px button with the Khoj mark; hover, a tap or focus opens it.
+t = await open();
+await t.page.goto(`${OUT}/b.html`);
+await t.page.goto(`${OUT}/a.html`);
+b = await waitBar(t);
+check('open at first', b.length === 2);
+await t.page.mouse.move(900, 600);
+await sleep(3600);
+b = await bar(t);
+check('folded after 3 s', b.length === 1 && b[0].name === 'Show Back and Home' && b[0].expanded === false,
+  JSON.stringify(b));
+check('folded: one 48 px button at the corner', b.length === 1 && Math.round(b[0].w) === 48 && Math.round(b[0].h) === 48 &&
+  b[0].x < 64 && b[0].y < 64, b.map(x => `${x.w}x${x.h} at ${x.x},${x.y}`).join(' '));
+const fold = b[0];
+await t.page.mouse.move(fold.x, fold.y);
+b = await buttons(t, 2);
+check('hover opens it', b.length === 2 && b[0].name === 'Back' && b[1].name === 'Home', b.map(x => x.name).join(', '));
+await t.page.mouse.move(900, 600);
+await sleep(3600);
+check('folds again after the pointer leaves', (await bar(t)).length === 1);
+await t.page.touchscreen.tap(fold.x, fold.y);
+b = await buttons(t, 2);
+await sleep(700);
+check('a tap opens it, and does nothing else', b.length === 2 && t.page.url() === `${OUT}/a.html`, t.page.url());
+await t.page.touchscreen.tap(b[1].x, b[1].y);
+check('a second tap on Home goes home', await waitUrl(t.page, `${khoj}/`), t.page.url());
+await t.page.goBack();
+await waitUrl(t.page, `${OUT}/a.html`);
+b = await opened(t);
+await t.page.mouse.move(900, 600);
+check('open before the scroll', (await bar(t)).length === 2);
+await t.page.mouse.wheel(0, 500);
+b = await buttons(t, 1);
+check('folds at once on scroll', b.length === 1, `${b.length} buttons`);
+await t.page.mouse.wheel(0, -500);
+await sleep(300);
+await t.page.keyboard.press('Shift+Tab');
+b = await buttons(t, 2);
+check('keyboard focus opens it', b.length === 2, `${b.length} buttons`);
+await sleep(3600);
+check('stays open while focused', (await bar(t)).length === 2);
+await t.page.keyboard.press('Enter');
+check('Enter on Home goes home', await waitUrl(t.page, `${khoj}/`), t.page.url());
+await t.page.close();
+
+// 7. Every language: the computer's language from khoj-web's pages, simple words from the safety catalogs.
 for (const l of Object.keys(catalogs)) {
   await useLanguage(l);
   t = await open();
@@ -207,10 +272,14 @@ for (const l of Object.keys(catalogs)) {
   const c = catalogs[l];
   check(`labels in ${l}`, b[0]?.name === c['n.back'] && b[1]?.name === c['n.home'] && b[0]?.nav === c['n.label'],
     b.map(x => x.name).join(', '));
+  await t.page.mouse.move(900, 600);
+  await sleep(3600);
+  b = await bar(t);
+  check(`folded label in ${l}`, b.length === 1 && b[0].name === c['n.show'], b.map(x => x.name).join(', '));
   await t.page.close();
 }
 
-// 7. Screenshots: English and Hindi, light and dark, and the keyboard focus ring.
+// 8. Screenshots: English and Hindi, light and dark, open and folded, and the keyboard focus ring.
 for (const l of ['en', 'hi']) {
   await useLanguage(l);
   for (const scheme of ['light', 'dark']) {
@@ -222,9 +291,13 @@ for (const l of ['en', 'hi']) {
     await sleep(400);
     await t.page.screenshot({ path: join(out, `nav-${l}-${scheme}.png`) });
     await t.page.screenshot({ path: join(out, `nav-${l}-${scheme}-zoom.png`), clip: { x: 0, y: 0, width: 360, height: 72 } });
+    await t.page.mouse.move(900, 600);
+    await sleep(3600);
+    await t.page.screenshot({ path: join(out, `nav-${l}-${scheme}-folded.png`) });
+    await t.page.screenshot({ path: join(out, `nav-${l}-${scheme}-folded-zoom.png`), clip: { x: 0, y: 0, width: 360, height: 72 } });
     if (l === 'en') {
       await t.page.keyboard.press('Shift+Tab');
-      await sleep(200);
+      await sleep(400);
       await t.page.screenshot({ path: join(out, `nav-en-${scheme}-focus-zoom.png`), clip: { x: 0, y: 0, width: 360, height: 72 } });
     }
     await t.page.close();

@@ -91,5 +91,6 @@
   "n.back": "Back",
   "n.home": "Home",
   "n.home.title": "Go to Khoj home",
-  "n.back.none": "There is no page to go back to"
+  "n.back.none": "There is no page to go back to",
+  "n.show": "Show Back and Home"
 }

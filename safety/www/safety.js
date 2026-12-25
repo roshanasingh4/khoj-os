@@ -108,6 +108,7 @@ addStrings({
     'n.home': 'Home',
     'n.home.title': 'Go to Khoj home',
     'n.back.none': 'There is no page to go back to',
+    'n.show': 'Show Back and Home',
   },
   hi: {
     's.lang': 'English',
@@ -210,6 +211,7 @@ addStrings({
     'n.home': 'होम',
     'n.home.title': 'Khoj होम पर जाएँ',
     'n.back.none': 'वापस जाने के लिए कोई पेज नहीं है',
+    'n.show': 'वापस और होम दिखाएँ',
   },
 });
 

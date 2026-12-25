@@ -2,7 +2,9 @@
    The kiosk and the desktop's browser app windows have no toolbar, so on any page that is not Khoj's own this adds a
    small pill at the top-left: Back (history.back(), off when there is nothing to go back to) and Home (Khoj's home,
    http://127.0.0.1:8730/), in the computer's language. It is a piece of the system bar: the same sheet, the same Khoj
-   mark on Home. It lives in a closed shadow root in the top layer, and only a real press works it.
+   mark on Home. After 3 s, or when the page scrolls, it folds to one round 48 px button with the Khoj mark, faded
+   while idle, so it covers less of the site; a tap, hover or keyboard focus opens it again. It lives in a closed
+   shadow root in the top layer, and only a real press works it.
    On khoj-web's own pages it only notes which language they show, so the pill can use it. Nothing is sent anywhere. */
 (function () {
   'use strict';
@@ -106,10 +108,17 @@ button:disabled { cursor: default; color: var(--k-ink-2); opacity: .55; backgrou
 svg { width: 20px; height: 20px; flex: none; }
 .home svg { width: 22px; height: 22px; color: var(--k-primary); }
 .sep { width: 1px; height: 24px; flex: none; background: color-mix(in srgb, var(--k-ink) 16%, transparent); }
-@media (prefers-reduced-motion: reduce) { .bar { animation: none; } button { transition: none; } }
+.bar { transition: opacity var(--k-med) var(--k-ease); }
+/* Folded: only Home, as a round 48 px button with the mark, faded while idle. */
+.bar.folded { opacity: .62; }
+.bar.folded .back, .bar.folded .sep, .bar.folded .home span { display: none; }
+.bar.folded .home { width: 48px; padding: 0; justify-content: center; }
+.bar.folded .home svg { width: 24px; height: 24px; }
+@media (prefers-reduced-motion: reduce) { .bar { animation: none; transition: none; } button { transition: none; } }
 @media (forced-colors: active) {
   .bar { background: Canvas; color: CanvasText; border: 1px solid CanvasText; box-shadow: none; }
   .home svg { color: CanvasText; }
+  .bar.folded { opacity: 1; }
   button:focus-visible { outline-color: Highlight; }
   button:disabled { color: GrayText; opacity: 1; }
   .sep { background: CanvasText; }
@@ -169,7 +178,38 @@ svg { width: 20px; height: 20px; flex: none; }
     home.title = cat.t('n.home.title');
     back.title = back.disabled ? cat.t('n.back.none') : '';
     label.cat = cat;
+    fold(folded);
   }
+
+  // Folding. Open on load; folded after 3 s with no pointer or focus inside, or at once when the page scrolls.
+  // Folded, Home is the opener ("Show Back and Home", collapsed): a tap opens and does not go home, and keyboard
+  // focus opens it, so Enter on it then goes home as labelled.
+  const IDLE_MS = 3000;
+  let folded = false, hovered = false, focused = false, timer = 0, swallow = false;
+  function fold(on) {
+    folded = on;
+    bar.classList.toggle('folded', on);
+    if (on && label.cat) { home.setAttribute('aria-expanded', 'false'); home.setAttribute('aria-label', label.cat.t('n.show')); home.title = label.cat.t('n.show'); }
+    else { home.removeAttribute('aria-expanded'); home.removeAttribute('aria-label'); if (label.cat) home.title = label.cat.t('n.home.title'); }
+  }
+  function later() {
+    clearTimeout(timer);
+    timer = setTimeout(() => { if (!hovered && !focused) fold(true); }, IDLE_MS);
+  }
+  function open() { if (folded) fold(false); later(); }
+  bar.addEventListener('pointerenter', e => { if (e.isTrusted && e.pointerType === 'mouse') { hovered = true; open(); } });
+  bar.addEventListener('pointerleave', e => { if (e.isTrusted) { hovered = false; later(); } });
+  bar.addEventListener('pointerdown', e => {
+    if (!e.isTrusted) return;
+    swallow = folded; open();
+    if (swallow) setTimeout(() => { swallow = false; }, 800);
+  }, true);
+  // The tap that opened the folded bar does nothing else, whichever button is under the finger once it is open.
+  bar.addEventListener('click', e => { if (swallow) { swallow = false; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  bar.addEventListener('focusin', e => { if (e.isTrusted) { focused = true; open(); } });
+  bar.addEventListener('focusout', e => { if (e.isTrusted) { focused = false; later(); } });
+  addEventListener('scroll', e => { if (e.isTrusted && !hovered && !focused) { clearTimeout(timer); fold(true); } },
+    { passive: true, capture: true });
 
   // Back is off when this tab has nothing behind it. history.length counts entries ahead too, so a press that goes
   // nowhere (the first entry) also turns it off until the page changes.
@@ -191,7 +231,11 @@ svg { width: 20px; height: 20px; flex: none; }
     history.back();
     setTimeout(() => { if (!left && location.href === before && document.visibilityState === 'visible') { nowhere = true; update(); } }, 900);
   });
-  home.addEventListener('click', e => { if (e.isTrusted) location.assign(HOME); });
+  home.addEventListener('click', e => {
+    if (!e.isTrusted) return;
+    if (folded) { open(); return; }   // pressed while folded (focus opens it first, so this is rare): only open
+    location.assign(HOME);
+  });
 
   // Where it sits. Inline !important beats any page rule; the top layer (popover) keeps it above page content and
   // outside a page's transformed or clipped <html>.
@@ -219,6 +263,7 @@ svg { width: 20px; height: 20px; flex: none; }
     label(I.normalize(o[LANG_KEY]) || I.normalize(chrome.i18n.getUILanguage()) || 'en');
     update();
     pin();
+    later();
   });
   chrome.storage.onChanged.addListener((ch, area) => {
     if (area === 'local' && ch[LANG_KEY] && I.normalize(ch[LANG_KEY].newValue)) label(I.normalize(ch[LANG_KEY].newValue));
