@@ -302,6 +302,8 @@ jobs:
           a=/mnt/khoj/assets
           mkdir -p "$a"
           mv /mnt/khoj/rel/khoj-os.img.zst "$a/"
+          # The whole image's line too, before any split: recovery checks the rejoined khoj-os.img.zst against it.
+          (cd "$a" && sha256sum khoj-os.img.zst) > /mnt/khoj/image.sum
           # GitHub release assets are limited to 2 GiB each.
           if [ "$(stat -c %s "$a/khoj-os.img.zst")" -gt 2000000000 ]; then
             (cd "$a" && split -b 1900M -d khoj-os.img.zst khoj-os.img.zst.part- && rm khoj-os.img.zst)
@@ -313,10 +315,21 @@ jobs:
           [ ! -f dist/khoj-browser-build-info.json ] || cp dist/khoj-browser-build-info.json "$a/"
           cp dist/sources/* "$a/" 2>/dev/null || true
           for p in dist/debian-sources.tar.part-*; do [ ! -f "$p" ] || mv "$p" "$a/"; done
-          (cd "$a" && find . -maxdepth 1 -type f -printf '%f\0' | sort -z | xargs -0 sha256sum) > /mnt/khoj/sums
+          { [ -f "$a/khoj-os.img.zst" ] || cat /mnt/khoj/image.sum
+            (cd "$a" && find . -maxdepth 1 -type f -printf '%f\0' | sort -z | xargs -0 sha256sum); } > /mnt/khoj/sums
           mv /mnt/khoj/sums "$a/SHA256SUMS"
           cat "$a/SHA256SUMS"
           echo "ASSETS=$a" >> "$GITHUB_ENV"
+      - name: Sign SHA256SUMS with the Khoj OS key (SHA256SUMS.asc, for Khoj recovery and khoj-lab-imaging)
+        env:
+          KHOJ_SIGNING_KEY: ${{ secrets.KHOJ_SIGNING_KEY }}
+          DRY: ${{ inputs.dry_run }}
+        run: |
+          rc=0; bash release/ci/gpg-sign.sh "$ASSETS/SHA256SUMS" || rc=$?
+          if [ "$rc" = 2 ]; then
+            if [ "$DRY" = true ]; then echo "::warning::KHOJ_SIGNING_KEY is not set: no SHA256SUMS.asc"
+            else echo "::error::KHOJ_SIGNING_KEY is not set: recovery refuses releases without SHA256SUMS.asc"; exit 1; fi
+          elif [ "$rc" != 0 ]; then exit 1; fi
       - uses: sigstore/cosign-installer@v3
         if: ${{ !inputs.dry_run }}
       - name: Sign SHA256SUMS (cosign keyless, GitHub OIDC; recorded in the Rekor transparency log)
@@ -435,4 +448,4 @@ jobs:
           gh run watch "$id" --interval 60 --exit-status > /dev/null
           pages=$(gh run view "$id" --json jobs -q '.jobs[] | select(.name == "pages") | .conclusion')
           if [ "$pages" = success ]; then echo "Update channel $CHANNEL published ($VERSION)." >> "$GITHUB_STEP_SUMMARY"
-          else echo "::warning::updates.yml finished without deploying Pages (is KHOJ_UPDATES_GPG_KEY set?)"; fi
+          else echo "::warning::updates.yml finished without deploying Pages (is KHOJ_SIGNING_KEY set?)"; fi

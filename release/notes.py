@@ -53,6 +53,8 @@ def main():
             f"   gh attestation verify khoj-os.img.zst --repo {REPO}   # build provenance (SLSA)",
             "   ```",
             "3. `zstd -d khoj-os.img.zst`, then write `khoj-os.img` to a USB stick or disk (8 GB GPT, UEFI and BIOS).",
+            "   For Khoj recovery or `khoj-lab-imaging`, put `khoj-os.img.zst`, `SHA256SUMS` and `SHA256SUMS.asc` (the "
+            "signature with the Khoj OS key, `updates/keys/`) together on the stick.",
             ""]
     checks = results.get("checks", [])
     if checks:

@@ -81,14 +81,20 @@ cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json \
   --certificate-identity-regexp '^https://github.com/roshanasingh4/khoj-os/.github/workflows/release.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 gh attestation verify khoj-os.img.zst --repo roshanasingh4/khoj-os
+# or with the Khoj OS key, as Khoj recovery does:
+gpg --dearmor < updates/keys/khoj-os-updates.asc > khoj.gpg && gpgv --keyring ./khoj.gpg SHA256SUMS.asc SHA256SUMS
 ```
+
+`SHA256SUMS.asc` is also signed (`ci/gpg-sign.sh`, secret `KHOJ_SIGNING_KEY`, the same key as the OS updates), because
+a computer in recovery checks images offline with the key it already has, not with Sigstore. A split image is listed
+both whole and by part, so `cat khoj-os.img.zst.part-* > khoj-os.img.zst` checks too.
 
 ## Release assets
 
 | Asset | What it is |
 |---|---|
 | `khoj-os.img.zst` (or `.part-NNN`) | the disk image (8 GB GPT, UEFI and BIOS) |
-| `SHA256SUMS`, `SHA256SUMS.sigstore.json` | checksums of every asset, and their cosign signature bundle |
+| `SHA256SUMS`, `SHA256SUMS.sigstore.json`, `SHA256SUMS.asc` | checksums of every asset (and of the whole image, when it is split), their cosign bundle, and their GPG signature with the Khoj OS key (what Khoj recovery checks) |
 | `khoj-os.spdx.json` | the SBOM (SPDX 2.3) |
 | `source-manifest.tsv`, `.json` | every binary package, its source package and version, and the snapshot.debian.org URL |
 | `SOURCES.md`, `WRITTEN-OFFER.txt` | how to get every source; the written offer |
@@ -129,5 +135,6 @@ public image; add a check to `guard.py` for it as well.
 | `notes.py` | the release notes |
 | `notice.py` | NOTICE.txt |
 | `copyleft-sources.txt` | Debian source packages attached to every release |
+| `ci/gpg-sign.sh` | `SHA256SUMS.asc` with the Khoj OS key, checked with gpgv as recovery does |
 | `ci/promote-gate.sh` | the health gate before a promotion (`beta/release-gate.py`) |
 | `ci/selftest.sh` | the tests (`.github/workflows/release-tools.yml`) |

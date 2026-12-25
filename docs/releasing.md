@@ -21,10 +21,16 @@ Do these once, in this order. Each item says what breaks without it.
 4. **Environments.** Settings, Environments: create **`release-stable`** with yourself as a required reviewer, and
    deployment branches limited to `main`. Every stable release then waits for your approval before anything is
    published. `release-prerelease` (dev and beta) is created on first use; you may add the same branch rule to it.
-5. **The OS update signing key** (for `updates/`; see `updates/README.md`, "For the owner: setup"). On a computer you
-   trust, not in CI: make the GPG key, commit only the public key to `updates/keys/`, and store the private key as the
-   repository secret **`KHOJ_UPDATES_GPG_KEY`** plus an offline backup. Without it, releases are still published but
-   no computer gets them as an update, and images built before the public key is committed refuse every update.
+5. **The Khoj OS signing key** (one GPG key for OS updates and release checksums; docs/contracts.md, "Signing";
+   `updates/README.md`, "The signing key"). On a computer you trust, not in CI: make the key, commit only the public
+   key to `updates/keys/`, and store the private key as the repository secret **`KHOJ_SIGNING_KEY`**, with an offline
+   backup. It signs the OSTree commits (`updates.yml`) and each release's `SHA256SUMS` as `SHA256SUMS.asc`
+   (`release.yml`, and the v0.0.1-dev build in `integration.yml`). Khoj recovery and `khoj-lab-imaging` re-image only
+   from a signed `SHA256SUMS`. Without the secret, `release.yml` refuses to publish (a dry run only warns), and no
+   computer gets updates. Images built before the public key is committed refuse every update.
+   The public key is committed: `updates/keys/khoj-os-updates.asc`, fingerprint
+   `045FF61667843CFC000808F7ADC1AA63D3C5B87F`. So what remains is to make sure the secret holds its private key;
+   `release/ci/gpg-sign.sh` refuses any other key.
 6. **GitHub Pages** (for the update channel): Settings, Pages, Source: **GitHub Actions**. Without it, the
    `updates.yml` publish job cannot deploy the static deltas that computers download.
 7. **Optional: a contact for source requests.** The written offer tells people to open an issue titled "Source
@@ -40,7 +46,7 @@ Secrets and variables, all of them:
 
 | Name | Kind | Used by | Made by |
 |---|---|---|---|
-| `KHOJ_UPDATES_GPG_KEY` | secret | `updates.yml` (publish) | the owner, once (step 5) |
+| `KHOJ_SIGNING_KEY` | secret | `updates.yml` (publish), `release.yml` and `integration.yml` (`SHA256SUMS.asc`) | the owner, once (step 5) |
 | `PRIVACY_DENYLIST` | secret | `lint.yml` (privacy scan) | the owner (already in use) |
 | `KHOJ_SOURCE_OFFER_CONTACT` | variable, optional | `release.yml` | the owner (step 7) |
 | `KHOJ_HEALTH_URL` | variable, optional | `release.yml`, `release/ci/promote-gate.sh` | the owner (step 8) |

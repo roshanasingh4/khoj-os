@@ -82,6 +82,22 @@ grep -q 'lang/LICENSES.md' "$T/NOTICE.txt" || fail "NOTICE lacks lang/LICENSES.m
 grep -q 'IIT Madras' "$T/NOTICE.txt" || fail "NOTICE lacks the voice notices"
 if grep -q 'NCERT-All-Rights' "$T/NOTICE.txt"; then fail "NOTICE lists a restricted part as included"; fi
 
+echo "== gpg-sign.sh (a throwaway key made here; the real one is only in the secret)"
+F=$T/fake; mkdir -p "$F/release/ci" "$F/updates/keys"; cp release/ci/gpg-sign.sh "$F/release/ci/"
+printf 'abc  khoj-os.img.zst\n' > "$F/SHA256SUMS"
+export GNUPGHOME=$T/gnupg-test; mkdir -m 0700 "$GNUPGHOME"
+gpg --batch --quiet --passphrase '' --quick-gen-key 'Khoj selftest' ed25519 sign never
+testkey=$(gpg --batch --armor --export-secret-keys 'Khoj selftest')
+rc=0; KHOJ_SIGNING_KEY='' bash "$F/release/ci/gpg-sign.sh" "$F/SHA256SUMS" || rc=$?
+[ "$rc" = 2 ] || fail "no key must exit 2 (got $rc)"
+rc=0; KHOJ_SIGNING_KEY=$testkey bash "$F/release/ci/gpg-sign.sh" "$F/SHA256SUMS" || rc=$?
+[ "$rc" = 1 ] || fail "a key not in updates/keys/ must be refused (got $rc)"
+gpg --batch --armor --export 'Khoj selftest' > "$F/updates/keys/test.asc"
+KHOJ_SIGNING_KEY=$testkey bash "$F/release/ci/gpg-sign.sh" "$F/SHA256SUMS" || fail "signing with a trusted key failed"
+gpg --dearmor < "$F/updates/keys/test.asc" > "$T/k.gpg"
+gpgv --keyring "$T/k.gpg" "$F/SHA256SUMS.asc" "$F/SHA256SUMS" || fail "gpgv does not accept SHA256SUMS.asc"
+unset GNUPGHOME testkey
+
 echo "== promote-gate.sh"
 KHOJ_HEALTH_URL='' bash release/ci/promote-gate.sh beta 2026.12.0-beta || fail "no URL must not block"
 # Port 9 (discard) refuses: release-gate.py exits 3 ("could not ask"), which blocks unless overridden.
