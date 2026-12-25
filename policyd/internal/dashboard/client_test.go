@@ -208,7 +208,7 @@ func TestReportUsageSendsOnlyTotals(t *testing.T) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	defer srv.Close()
-	err := New("test").ReportUsage(context.Background(), srv.URL, "DT", []UsageDay{{"2026-12-24", 50}, {"2026-12-25", 12}})
+	err := New("test").ReportUsage(context.Background(), srv.URL, "DT", []UsageDay{{Date: "2026-12-24", Minutes: 50}, {Date: "2026-12-25", Minutes: 12}})
 	if err != nil {
 		t.Fatal(err)
 	}
