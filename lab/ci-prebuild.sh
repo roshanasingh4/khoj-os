@@ -20,11 +20,19 @@ fail() {
   if [ "${KHOJ_STRICT:-0}" != 0 ]; then exit 1; fi
   exit 0
 }
-keyring=/usr/share/keyrings/debian-archive-keyring.gpg
-if [ ! -f "$keyring" ] || ! command -v gpgv >/dev/null; then
-  sudo -n apt-get install -y -qq --no-install-recommends debian-archive-keyring gpgv >/dev/null 2>&1 || true
+# The Debian archive keyring from the debian:trixie image (as the other components' prebuilds use): the runner's own
+# (Ubuntu's) copy can be too old for the trixie archive key.
+keyring=$PWD/bin/debian-archive-keyring.gpg
+if ! { command -v docker >/dev/null &&
+       docker run --rm debian:trixie cat /usr/share/keyrings/debian-archive-keyring.gpg > "$keyring" 2>/dev/null &&
+       [ -s "$keyring" ]; }; then
+  keyring=/usr/share/keyrings/debian-archive-keyring.gpg
+fi
+if ! command -v gpgv >/dev/null; then
+  sudo -n apt-get install -y -qq --no-install-recommends gpgv >/dev/null 2>&1 || true
 fi
 [ -f "$keyring" ] || fail "no Debian archive keyring"
+echo "Debian archive keyring: $keyring"
 rm -rf debs; mkdir -p debs
 python3 ci/fetch-debs.py --keyring "$keyring" --suite trixie --out debs nut-server nut-client zstd ||
   { rm -rf debs; mkdir -p debs; fail "could not fetch the Debian packages"; }
