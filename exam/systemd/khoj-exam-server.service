@@ -1,0 +1,46 @@
+# khoj-exam-server: the exam server, on the teacher's PC or the classroom hub (exam/README.md). LAN only: it answers
+# private addresses only and never connects out. Not enabled by default: the school admin turns it on with
+# `systemctl enable --now khoj-exam-server` on the one computer that runs exams.
+[Unit]
+Description=Khoj exam server
+Documentation=https://github.com/roshanasingh4/khoj-os/blob/main/exam/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/khoj-os/exam/khoj-exam server
+Restart=always
+RestartSec=2
+DynamicUser=yes
+StateDirectory=khoj-exam-server
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+# Never talks to the internet: only private networks in and out.
+IPAddressDeny=any
+IPAddressAllow=localhost link-local multicast 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 fc00::/7
+
+[Install]
+WantedBy=multi-user.target

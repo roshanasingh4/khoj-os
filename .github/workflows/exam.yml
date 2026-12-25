@@ -1,0 +1,131 @@
+name: exam (school lab exam mode)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'exam/**'
+      # The exam page and the console use the design system.
+      - 'web/www/shared/**'
+      - '.github/workflows/exam.yml'
+  workflow_dispatch:
+concurrency:
+  # Keyed on the commit, so pushes to main never cancel each other's runs.
+  group: exam-${{ github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: exam/go.mod
+          cache: false
+      - name: gofmt
+        working-directory: exam
+        run: test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
+      - name: go vet
+        working-directory: exam
+        run: go vet ./...
+      - name: go test
+        working-directory: exam
+        run: go test -count=1 -race ./...
+      - name: Shell scripts and page scripts parse
+        run: |
+          bash -n exam/ci-prebuild.sh exam/install-into-rootfs.sh exam/tests/client-entry.sh
+          for f in exam/www/admin/admin.js exam/www/student/student.js exam/www/student/calc.js exam/tests/*.mjs; do
+            node --check "$f"
+          done
+      - name: ci-prebuild.sh
+        run: exam/ci-prebuild.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exam-bin
+          path: exam/bin/
+          retention-days: 3
+
+  install:
+    needs: go
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with: {name: exam-bin, path: exam/bin}
+      - name: install-into-rootfs.sh into a scratch root
+        run: |
+          chmod +x exam/bin/khoj-exam
+          root=$RUNNER_TEMP/root
+          ROOTDIR=$root exam/install-into-rootfs.sh
+          find "$root" | sort
+          outside=$(find "$root" -mindepth 1 -maxdepth 1 ! -name usr)
+          if [ -n "$outside" ]; then echo "wrote outside /usr: $outside"; exit 1; fi
+          test -L "$root/usr/lib/systemd/system/multi-user.target.wants/khoj-exam-agent.service"
+          test -f "$root/usr/lib/systemd/system/khoj-kiosk.service.d/60-khoj-exam.conf"
+          test -f "$root/usr/share/khoj-os/exam/student/index.html"
+          test -f "$root/usr/share/khoj-os/exam/admin/index.html"
+          # The server is for one teacher PC or the hub: never on by default.
+          if [ -n "$(find "$root/usr/lib/systemd/system" -path '*.wants/khoj-exam-server.service')" ]; then
+            echo "khoj-exam-server.service is enabled"; exit 1
+          fi
+          "$root/usr/lib/khoj-os/exam/khoj-exam" version
+      - name: systemd-analyze (units and their sandboxing)
+        run: |
+          root=$RUNNER_TEMP/root
+          for u in "$root"/usr/lib/systemd/system/khoj-exam*.service; do
+            echo "== $(basename "$u")"
+            out=$(systemd-analyze verify --root="$root" "$u" 2>&1 || true)
+            echo "$out"
+            if grep -Ei 'unknown (key|section)|failed to parse|invalid' <<<"$out"; then
+              exit 1
+            fi
+          done
+
+  e2e:
+    needs: go
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with: {name: exam-bin, path: exam/bin}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: exam/tests/package.json}
+      - name: Fonts the OS ships
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core >/dev/null
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('exam/tests/package.json') }}-chromium-shell
+      - name: Playwright (headless shell; only system libraries on a cache hit)
+        working-directory: exam/tests
+        env:
+          PW_CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
+        run: |
+          npm install --no-audit --no-fund
+          if [ "$PW_CACHE_HIT" = true ]; then npx playwright install-deps chromium >/dev/null
+          else npx playwright install --with-deps --only-shell chromium >/dev/null; fi
+      - name: Server, three lab PCs, two exam profiles
+        run: |
+          chmod +x exam/bin/khoj-exam
+          node exam/tests/e2e.mjs 2>&1 | tee "$RUNNER_TEMP/e2e.log"
+          status=${PIPESTATUS[0]}
+          { echo '### Exam mode end-to-end'; echo '```'; grep -E '^(PASS|FAIL)|passed,' "$RUNNER_TEMP/e2e.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exam-screenshots
+          path: exam/tests/out/

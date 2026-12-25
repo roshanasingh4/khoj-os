@@ -1,0 +1,3 @@
+# Runtime folders the exam agent writes its USB rules into while an exam runs (cleared at every boot).
+d /run/udev/rules.d 0755 root root -
+d /run/modprobe.d 0755 root root -

@@ -1,0 +1,4 @@
+seat,row,col,device,roll,name,extra_minutes,read_aloud,large_text
+A1,1,1,lab-01,1001,Anjali Nair,,,
+A2,1,2,lab-02,1002,Rahul Verma,15,yes,yes
+A3,1,3,lab-03,1003,Fatima Sheikh,,,

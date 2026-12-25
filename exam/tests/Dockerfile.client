@@ -1,0 +1,4 @@
+# A stand-in lab PC for the exam end-to-end test (exam/tests/e2e.mjs): the Playwright image (Chromium, Node, a
+# pwuser account that plays the student) plus nftables, so the exam agent can lock it down for real.
+FROM mcr.microsoft.com/playwright:v1.49.1-noble
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends nftables fonts-noto-core && rm -rf /var/lib/apt/lists/*

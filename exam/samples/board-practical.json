@@ -1,0 +1,19 @@
+{
+  "id": "ci-board",
+  "name": { "en": "Board IT practical", "hi": "बोर्ड आईटी प्रायोगिक" },
+  "apps": ["khoj-coding"],
+  "internet": { "mode": "off" },
+  "devices": { "usb_storage": false, "printing": false, "screenshots": false, "clipboard": false },
+  "timing": { "duration_minutes": 30, "start": "fixed", "grace_minutes": 15 },
+  "order": { "shuffle_questions": true, "shuffle_options": true },
+  "navigation": { "layout": "one", "back": false, "review": true },
+  "autosave_seconds": 3,
+  "on_disconnect": "pause",
+  "accessibility": { "large_text": true, "screen_reader": true, "read_aloud": true },
+  "language": "both",
+  "calculator": "none",
+  "rough_pad": true,
+  "proctoring": { "focus_loss": true, "idle": true, "idle_seconds": 120 },
+  "results": "release",
+  "marking": { "negative": false }
+}

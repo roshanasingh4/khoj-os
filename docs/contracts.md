@@ -72,6 +72,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `branding/`, `.github/workflows/branding.yml` | The Khoj OS logo and app icon, boot splash (Plymouth), GRUB theme, sound theme, wallpaper pack and pointer settings (`branding/README.md`) |
 | `store/`, `.github/workflows/store.yml` | Khoj Apps, the curated app store: a filtered Flathub subset and Made by Khoj (Khoj's own apps) as Flatpaks, installs behind the policy and the guardian, USB and hub sideloading (`khoj-store`, Go) |
 | `impact/`, `.github/workflows/impact.yml` | Learning reports without tracking children: the impact day record, the hub aggregator (k-anonymity, differential privacy, signed term reports), the read-only report page, the method (`impact/METHOD.md`) |
+| `exam/`, `.github/workflows/exam.yml` | School lab exam mode: the exam server and console (teacher PC or hub), the exam agent and exam page on lab PCs (Go) |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
@@ -114,11 +115,14 @@ only in GitHub Actions.
 | Requests service, "Ask guardian" and other child requests (proposed address; `requests/` decides) | `http://127.0.0.1:8748/` | `requests/` |
 | Reading coach: pages, on-device speech recognition and fluency records (`khoj-reading.service`) | `http://127.0.0.1:8749/` | `apps/reading-coach/` |
 | Screen reader switch (`khoj-a11y-ctl.socket`, a user unit, one per session) | `http://127.0.0.1:8751/` | `a11y/` |
+| Exam page and agent (`khoj-exam-agent.service`, lab PCs) | `http://127.0.0.1:8760/` | `exam/` |
+| Exam server and console (`khoj-exam-server.service`, off by default; LAN, see "School lab exam mode") | `:8761` | `exam/` |
 
 The exceptions to loopback-only are hub mode's proxy (`khoj-hub.service`), which listens on the classroom network's
 own address (`10.42.0.1:80`) while the hub is on (see "Classroom hub mode" below), and the classroom tools' two LAN
 ports, 8743 and 8744 (see "Classroom tools" below). Both only accept what they are built for: signed commands, or
-phone requests signed with a key from a one-time QR code.
+phone requests signed with a key from a one-time QR code. The exam server's LAN port 8761 is a third exception (see
+"School lab exam mode"); it answers private addresses only.
 
 `khoj-web` URL layout:
 
@@ -2071,6 +2075,55 @@ smaller); looser values are refused. Removing the file stops all releases.
   - no per-student or per-computer view of these records.
 - **`web/` (khoj-web):** count NCERT books opened and reading minutes per day for the fleet agent, as totals only.
 - **`compliance/`:** keep the data map rows for the day record and the reports (added with this contract).
+
+## School lab exam mode (`exam/`)
+
+One computer runs the exam server (`khoj-exam-server.service`, port 8761, off until a school admin enables it): the
+teacher's PC or the classroom hub. Every lab PC runs the exam agent (`khoj-exam-agent.service`, root, always on; idle until
+`SERVER=` in `/etc/khoj/exam.conf` names the server). Details, formats and roles are in `exam/README.md`.
+
+- **LAN only.** The server answers private and link-local addresses only (403 otherwise), never connects out
+  (`IPAddressDeny=any` except private ranges), and serves the console only to addresses in `-admin-from` (default
+  loopback: the console runs on the server's own screen). The student's programs on a lab PC reach it only through the
+  agent, which signs what it sends.
+- **Agent to server:** `POST /agent/v1/sync`, an Ed25519-signed envelope `{ payload, sig, key }` per lab PC. The server
+  keeps the first key it sees per device id; a new key is refused (`key_changed`) until the school admin accepts it.
+- **Lockdown while an exam runs on a PC**, done by the agent from the exam profile, all undone when the exam ends:
+  - nftables table `inet khoj_exam` on output: the student user may reach `127.0.0.1:8760` and the ports of the apps
+    the profile allows (books 8730, wiki 8734, coding 8735, the print service 631), and with an internet allowlist DNS
+    plus ports 80 and 443 of those sites' addresses. The tutor (8733) is refused to every non-root user. Everything else
+    the student user sends is rejected. Network printing is rejected for everyone unless the profile allows it.
+  - USB storage, unless allowed: `/run/udev/rules.d/70-khoj-exam-usb.rules` (de-authorise class 08 interfaces),
+    `/run/modprobe.d/khoj-exam-usb.conf`, and a sweep of `/sys/bus/usb/devices/*/authorized` for sticks already in.
+  - The kiosk: `/run/khoj-exam/kiosk.env` sets `KHOJ_START_URL=http://127.0.0.1:8760/` through the drop-in
+    `khoj-kiosk.service.d/60-khoj-exam.conf` (after policyd's `50-`), then `systemctl try-restart khoj-kiosk.service`.
+  - After a power cut the agent puts the lockdown back on at boot, before the exam page opens, and the student continues
+    with the answers saved on disk and the time left. Lab mode (`lab/`) does not touch `/var/lib/khoj-exam`.
+- **Asked of `policyd/`:** an admin-socket call `POST /v1/exam` with
+  `{ "active": bool, "exam_id", "start_url", "sites": [pattern], "apps": [app id], "printing": bool, "screenshots": bool,
+  "clipboard": bool, "usb_storage": bool, "downloads": false }`, answered `200 { "exam": { "active", "exam_id",
+  "applied_at" } }` once applied. While active, policyd treats it as exam mode on top of the device policy: Chromium
+  allows only `start_url`, `sites` and the listed apps' pages (URLBlocklist stays policyd's), downloads are off,
+  `PrintingEnabled`, `DisableScreenshots` and clipboard policy follow the body, `khoj-tutor`, `/ask` and `/api/tutor` are
+  refused, and it does not power the PC off for time limits during the exam. `active: false` restores the device policy.
+  The agent re-sends the call every 30 s while the exam runs. Until policyd has it (404 or 405), the agent reports
+  `unsupported` to the invigilator and still enforces the firewall, USB and kiosk parts itself.
+- **Asked of `hub/`:** when the exam server runs on the hub, open TCP 8761 from the lab network on the hub's interface.
+- **For `school/`** (its "What school/ reads from other components"): the calls under `/api/exam/v1/admin/` are served
+  on `:8761` with `Authorization: Bearer <token>`, a token the school admin makes in the console with the scope
+  "School dashboard". `GET profiles` returns `{ "profiles": [Profile], "apps", "default" }`; `PUT profiles/<id>` takes
+  and returns a `Profile`; `GET papers` returns `[ { "paper", "marks" } ]`; `GET exams` returns the console's exam list;
+  `POST exams` takes `{ "id", "title": string|{en, hi}, "paper_id", "profile_id", "lab": seat plan id, "starts_at"?,
+  "seats"?: [Seat], "grading"? }` and returns `201 { "id", "state", "starts_at" }` (the exam starts by itself at
+  `starts_at`); `GET exams/<id>/summary` returns the object above plus `"state"` and `"unmarked"`. Every call is in the
+  exam server's audit log as `school:<token name>`.
+- **Read-only summary for any dashboard:** `GET /api/summary/v1` with a summary token returns
+  `{ "school", "generated_at", "exams": [ { "id", "title": {en, hi}, "state", "profile": {en, hi}, "started_at",
+  "ended_at", "seats", "counts": { status: n }, "mean_percent": number|null, "unmarked" } ] }`: no names, roll numbers or
+  answers.
+- **Asked of the image:** `nftables` and `udev` in the package list (the agent skips what is missing and says so).
+- **Privacy:** answers and the event log (focus loss, idle, disconnects, paste refused) go only to the school's own exam
+  server on the LAN. There is no camera, microphone, screen capture or keystroke logging.
 
 ## Privacy rules (all components)
 

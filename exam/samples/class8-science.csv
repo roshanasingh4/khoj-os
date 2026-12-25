@@ -1,0 +1,4 @@
+id,type,class,subject,chapter,marks,negative,text_en,text_hi,option1_en,option1_hi,option2_en,option2_hi,option3_en,option3_hi,option4_en,option4_hi,answer,tolerance,rubric
+sc8-cell-01,mcq,8,Science,Cell,1,0.25,Which part of the cell controls its activities?,कोशिका की गतिविधियों को कौन-सा भाग नियंत्रित करता है?,Cell wall,कोशिका भित्ति,Nucleus,केंद्रक,Vacuole,रसधानी,Cytoplasm,कोशिका द्रव्य,B,,
+sc8-force-01,numeric,8,Science,Force and pressure,2,,"A force of 20 N acts on 4 square metres. What is the pressure, in pascals?","4 वर्ग मीटर पर 20 N का बल लगता है। दाब कितने पास्कल है?",,,,,,,,,5,0,
+sc8-sound-01,short,8,Science,Sound,3,,Why can't sound travel through a vacuum?,ध्वनि निर्वात में क्यों नहीं चल सकती?,,,,,,,,,,,"Needs a medium / माध्यम चाहिए | 2; Gives an example / उदाहरण दिया | 1"

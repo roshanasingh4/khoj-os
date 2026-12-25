@@ -1,0 +1,19 @@
+{
+  "id": "ci-open",
+  "name": { "en": "Open-book research", "hi": "खुली किताब शोध" },
+  "apps": ["khoj-wiki", "khoj-books"],
+  "internet": { "mode": "allowlist", "sites": ["allowed.test"] },
+  "devices": { "usb_storage": true, "printing": true, "screenshots": true, "clipboard": true },
+  "timing": { "duration_minutes": 20, "start": "flexible", "grace_minutes": 0 },
+  "order": { "shuffle_questions": false, "shuffle_options": false },
+  "navigation": { "layout": "all", "back": true, "review": false },
+  "autosave_seconds": 2,
+  "on_disconnect": "run",
+  "accessibility": { "large_text": true, "screen_reader": true, "read_aloud": false },
+  "language": "en",
+  "calculator": "scientific",
+  "rough_pad": false,
+  "proctoring": { "focus_loss": false, "idle": false },
+  "results": "immediate",
+  "marking": { "negative": true }
+}
