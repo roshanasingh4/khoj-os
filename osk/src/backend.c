@@ -2,9 +2,9 @@
  *
  * 1. With Fcitx5, the session's input method (lang/), everything goes through its khojosk module (osk/fcitx5/) over
  *    the session D-Bus. Commit(text) puts text into the focused field exactly as Fcitx5's own Hindi typing does, so
- *    GTK apps and the browser get it over text-input-v3, whatever input method is on. Key(name): BackSpace deletes one
- *    character before the cursor through the surrounding text; other keys (and BackSpace in fields without
- *    surrounding text) go out through Fcitx5's own virtual keyboard. One connection keeps them in order.
+ *    GTK apps and the browser get it over text-input-v3, whatever input method is on. Key(name): keys go to the
+ *    engine while it has a phonetic word in progress, else out through Fcitx5's own virtual keyboard. One
+ *    connection keeps them in order.
  * 2. Without Fcitx5, or when it has no focused field, a Wayland virtual keyboard (zwp_virtual_keyboard_v1) of our own
  *    types, as a physical keyboard would. Its keymap has the usual keycodes for Enter, Tab, the arrows and BackSpace,
  *    and 55 spare keycodes that are given whatever characters a piece of text needs (the keymap is uploaded again

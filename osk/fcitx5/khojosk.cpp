@@ -7,8 +7,8 @@
  *
  *   name in.khoj.Osk, object /in/khoj/Osk, interface in.khoj.Osk1
  *   Commit(s text) -> b            commit text into the focused field (false: no field has focus)
- *   Key(s key) -> b                BackSpace: delete one character before the cursor, through the surrounding text
- *                                  (or the engine's preedit); false when the keyboard should send the key itself
+ *   Key(s key) -> b                a key (BackSpace, Return, arrows): to the engine while it has a preedit, else out
+ *                                  through Fcitx5's virtual keyboard; false when the keyboard should send it itself
  *   SetInputMethod(s name) -> b    switch the input method (keyboard-us, hi, keyboard-in, ...) if the group has it
  *   CurrentInputMethod() -> s
  *   Focus() -> u                   the focus flags below, 0 when no field has focus
@@ -229,13 +229,8 @@ bool KhojOskService::key(const std::string &name) {
         ic->keyEvent(release);
         return true;
     }
-    if (k.check(Key(FcitxKey_BackSpace)) && ic->capabilityFlags().test(CapabilityFlag::SurroundingText)) {
-        const auto &s = ic->surroundingText();
-        if (s.isValid() && s.cursor() > 0 && s.cursor() == s.anchor()) {
-            ic->deleteSurroundingText(-1, 1);
-            return true;
-        }
-    }
+    // Backspace too: a forwarded key works in every app, while delete_surrounding_text is ignored by some
+    // (Chromium's text-input-v3).
     // Through Fcitx5's own virtual keyboard: the compositor gives it straight to the window, never back to the input
     // method, so a switch key (Return while scanning) that the keyboard sends is not taken as the switch again.
     ic->forwardKey(k, false);

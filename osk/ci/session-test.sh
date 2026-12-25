@@ -30,7 +30,10 @@ for _ in $(seq 60); do fcitx5-remote >/dev/null 2>&1 && break; sleep 0.25; done
 sleep 1
 grep -i "khojosk" "$OUT/fcitx5.log" || echo "fcitx5 log has no khojosk line"
 
-python3 /tmp/osk-test/gtk-field.py > "$OUT/gtk-field.log" 2>&1 &
+# The field's text-input-v3 traffic (enter, enable, commit) goes to gtk-wayland.log, to see why typing reaches it or not.
+GTK_DEBUG=modules WAYLAND_DEBUG=client python3 /tmp/osk-test/gtk-field.py 2>&1 \
+  | grep --line-buffered -E "text_input|wl_keyboard#[0-9]+\.(enter|leave)|im-module|IM module|Gtk-|Traceback|Error" \
+  > "$OUT/gtk-field.log" &
 gtk=$!
 # The browser is started by run-tests.py when the GTK field is done, so the two never fight over focus.
 sleep 3
@@ -43,7 +46,7 @@ fcitx_debug "after the GTK field started" > "$OUT/fcitx-debug.txt"
 python3 -I "$SRC/osk/tests/run-tests.py" "$OUT" /usr/share/khoj-os/osk/layouts 9222 2>&1 | tee "$OUT/tests.log"
 status=${PIPESTATUS[0]}
 fcitx_debug "after the tests" >> "$OUT/fcitx-debug.txt"
-kill "$gtk" 2>/dev/null; pkill -u "$(id -u)" -f khoj-test-browser 2>/dev/null
+kill "$gtk" 2>/dev/null; pkill -f gtk-field.py 2>/dev/null; pkill -u "$(id -u)" -f khoj-test-browser 2>/dev/null
 grep -E 'khoj-osk|backend|command: (lang|layout|set)|CRITICAL|WARNING|error' "$OUT/session.log" | head -120
 kill "$session" 2>/dev/null
 sleep 1

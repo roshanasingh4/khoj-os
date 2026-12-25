@@ -544,7 +544,7 @@ def purpose_suite(field):
     record(f"{field.name}:password", bool(s), f"flags={state()['flags']}")
     field.clear("email")
     s = wait_for("English for an email address", lambda: state()["layout"] == "en" and state(), 3)
-    record(f"{field.name}:email-english", bool(s), f"layout {state()['layout']} in an email field")
+    record(f"{field.name}:email-english", bool(s), f"layout {state()['layout']} in an email field, flags={state()['flags']}")
     field.clear("free")
     s = wait_for("back to Hindi", lambda: state()["layout"] == "hi-easy" and state(), 3)
     record(f"{field.name}:email-restore", bool(s), f"layout {state()['layout']} after leaving it")
