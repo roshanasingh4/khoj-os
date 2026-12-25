@@ -96,7 +96,7 @@ os-site-blocked	-	-
 os-helplines	-	-
 dash-controls	dashboard-screenshots	home-card-{lang}-desktop-light.png
 dash-controls-waiting	dashboard-screenshots	receipt-waiting-{lang}-desktop-light.png
-dash-pinreset	dashboard-screenshots	pinreset-{lang}-desktop-light.png
+dash-pinreset	dashboard-screenshots	pin-{lang}-desktop-light.png
 dash-rules-applimits	dashboard-screenshots	rules-applimit-sheet-{lang}-desktop-light.png
 dash-appuse	dashboard-screenshots	report-{lang}-desktop-light.png
 inst-welcome	installer-screens	1-welcome-{lang}.png

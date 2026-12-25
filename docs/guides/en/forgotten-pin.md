@@ -25,7 +25,7 @@ If the computer is linked, you do not need the PIN to change its rules: change t
 
 1. On the computer, choose [[Forgot the PIN?]] under the PIN box. A child who opens it is told to ask a parent or teacher.
 
-2. On a linked family computer, choose [[Ask for a new PIN on the dashboard]]. On your dashboard, open the computer: it says **Your child's computer asks for a new PIN**. Type the **New PIN** twice and choose [[Send the new PIN]]. The request lasts a day.
+2. On a linked family computer, choose [[Ask for a new PIN on the dashboard]]. On your dashboard, your child's card on [[Home]] says the computer asks for a new PIN: tap it. Type the new PIN twice and tap [[Next]], check what your child will see, then tap [[Set the new PIN]]. A receipt shows when the new PIN is set. The request lasts a day.
 
    ![The new PIN asked for on the dashboard](shot:dash-pinreset)
 
