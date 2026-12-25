@@ -227,6 +227,8 @@ h1, h2, h3, p { margin: 0; }
 .ruler .left-part { position: absolute; bottom: .55rem; height: .75rem; right: .7rem; width: calc((100% - 1.4rem) * (1 - var(--p, .5))); background: var(--hl); }
 .ruler .nums { position: absolute; left: .7rem; right: .7rem; top: 1.05rem; display: flex; justify-content: space-between; font-size: .75rem; color: #3D5D93; font-weight: 500; }
 .ruler .nums span { width: 0; display: flex; justify-content: center; white-space: nowrap; }
+.ruler .nums span:first-child { justify-content: flex-start; }
+.ruler .nums span:last-child { justify-content: flex-end; }
 .timeline { display: flex; align-items: baseline; gap: .8rem; line-height: var(--line); padding-top: .3rem; }
 .timeline b { font-size: 1.35rem; color: var(--pen); font-weight: 600; }
 
@@ -248,10 +250,10 @@ h1, h2, h3, p { margin: 0; }
 .focus-hl { box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--pen); }
 
 /* ---------- Toggles, sliders, checks, fields ---------- */
-.toggle { width: 2.9rem; height: 1.6rem; border: 1.5px solid var(--pen); border-radius: 4px; position: relative; flex: none; background: var(--page); }
-.toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 1.05rem; height: calc(100% - 4px); border-radius: 2px; background: var(--pen); }
-.toggle.on { background: var(--pen); }
-.toggle.on::after { left: auto; right: 2px; background: var(--white); }
+.toggle { width: 2.9rem; height: 1.6rem; border: 1.5px solid #8FA9CC; border-radius: 4px; position: relative; flex: none; background: #E6EDF6; }
+.toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 1.05rem; height: calc(100% - 4px); box-sizing: border-box; border-radius: 2px; background: var(--white); border: 1.5px solid #6F86A8; }
+.toggle.on { background: var(--pen); border-color: var(--pen); }
+.toggle.on::after { left: auto; right: 2px; background: var(--white); border: 0; }
 .toggle.on::before { content: ""; position: absolute; left: .45rem; top: 50%; width: .45rem; height: .25rem; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: translateY(-70%) rotate(-45deg); }
 
 .slider { position: relative; height: 1.6rem; flex: 1; min-width: 8rem; }

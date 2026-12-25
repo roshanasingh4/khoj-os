@@ -1,11 +1,12 @@
-// Renders every mockup in design/options/*/ to PNG with Playwright Chromium.
+// Renders every mockup in design/desktop/<n>-<name>/ to PNG with Playwright Chromium.
+// Every .html renders at 1366x768; files starting with "desktop" also render at 1024x600.
 // Run in CI only: node design/render.mjs <out-dir>
 import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const root = path.resolve('design/options');
+const root = path.resolve('design/desktop');
 const out = path.resolve(process.argv[2] || 'design-shots');
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
@@ -24,7 +25,7 @@ for (const opt of fs.readdirSync(root).filter((d) => /^\d-/.test(d)).sort()) {
   fs.mkdirSync(path.join(out, opt), { recursive: true });
   for (const file of fs.readdirSync(path.join(root, opt)).filter((f) => f.endsWith('.html')).sort()) {
     const name = file.replace(/\.html$/, '');
-    const list = name.startsWith('home') ? [...sizes, [1024, 600]] : sizes;
+    const list = name.startsWith('desktop') ? [...sizes, [1024, 600]] : sizes;
     for (const [w, h] of list) {
       const page = await browser.newPage({ viewport: { width: w, height: h } });
       page.on('pageerror', (e) => { failures++; console.error(`${opt}/${file}: ${e.message}`); });
@@ -32,7 +33,7 @@ for (const opt of fs.readdirSync(root).filter((d) => /^\d-/.test(d)).sort()) {
       await page.goto(`http://127.0.0.1:8765/${opt}/${file}`, { waitUntil: 'networkidle' });
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(150);
-      const full = name.startsWith('components');
+      const full = name.startsWith('components') || name.startsWith('sheet');
       await page.screenshot({ path: path.join(out, opt, `${name}-${w}x${h}.png`), fullPage: full });
       await page.close();
       console.log(`${opt}/${name}-${w}x${h}.png`);

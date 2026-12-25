@@ -13,17 +13,24 @@
   .lock-label { left: 6rem; top: 13.5rem; width: 44rem; padding: 0; overflow: hidden; }
   .lock-label .hd { display: flex; align-items: center; gap: .8rem; padding: 1rem 1.8rem .7rem; border-bottom: 1.5px solid var(--pen); color: var(--pen); font-weight: 600; font-size: 1rem; }
   .lock-label .hd .ic { width: 1.4rem; height: 1.4rem; }
-  .lock-label .body { padding: 1.3rem 1.8rem 1.6rem; background-image: repeating-linear-gradient(to bottom, transparent 0 calc(2.2rem - 1px), var(--rule) calc(2.2rem - 1px) 2.2rem); background-position: 0 .3rem; }
-  .lock-label h1 { font-size: 2.25rem; font-weight: 700; color: var(--graphite); line-height: 2.2rem; letter-spacing: -.01em; padding-top: .45rem; }
-  .lock-label .hi { font-size: 1.75rem; font-weight: 600; color: var(--pen); line-height: 2.2rem; margin-top: 2.2rem; padding-top: .45rem; }
-  .lock-label p { font-size: 1.125rem; line-height: 2.2rem; padding-top: .35rem; color: var(--graphite); }
+  .lock-label .body { padding: 1.5rem 1.8rem 1.6rem; }
+  .lock-label h1 { font-size: 2.25rem; font-weight: 700; color: var(--graphite); line-height: 1.25; letter-spacing: -.01em; }
+  .lock-label .hi { font-size: 1.75rem; font-weight: 600; color: var(--pen); line-height: 1.4; margin-top: 1.4rem; padding-top: 1.2rem; border-top: 1.5px dashed #A9BEDC; }
+  .lock-label p { font-size: 1.125rem; line-height: 1.6; margin-top: .4rem; color: var(--graphite); }
   .lock-label p.hi-s { font-size: 1.0625rem; color: var(--muted); }
-  .lock-label .when { margin-top: 2.2rem; display: flex; align-items: center; gap: .6rem; }
+  .lock-label .when { margin-top: 1.4rem; display: grid; grid-template-columns: auto 1fr; column-gap: .7rem; align-items: center; background: rgba(255,228,92,.45); border-radius: 4px; padding: .6rem .9rem .5rem; }
+  .lock-label .when p { margin: 0; }
+  .lock-label .when p.hi-s { grid-column: 2; font-size: 1rem; }
   .lock-label .when .hand { font-size: 1.45rem; }
-  .actions { position: absolute; left: 6rem; top: calc(13.5rem + 27.6rem); display: flex; gap: .8rem; }
-  .lock-band { left: 76%; }
-  .moon { position: absolute; left: calc(76% + 5rem); top: 50%; transform: translateY(-50%); color: rgba(255,255,255,.18); }
-  .moon .ic { width: 12rem; height: 12rem; stroke-width: 1; }
+  .actions { position: absolute; left: 6rem; bottom: 3rem; display: flex; gap: .8rem; }
+  .lock-band { left: 84%; }
+  .moon { position: absolute; left: 53rem; top: 13.5rem; color: var(--hl); }
+  .moon .ic { width: 7rem; height: 7rem; stroke-width: 1.4; }
+  .moon .ic path { fill: rgba(255,228,92,.16); }
+  .stars { position: absolute; left: 62rem; top: 12rem; width: 1rem; height: 1rem; }
+  .stars i { position: absolute; width: .35rem; height: .35rem; border-radius: 50%; background: rgba(255,255,255,.55); font-style: normal; }
+  .brandline { position: absolute; right: 3rem; bottom: 2.2rem; color: rgba(255,255,255,.62); font-size: .9375rem; }
+  .brandline b { color: #fff; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -37,7 +44,7 @@
       <p>You used 2 hours today. Your books and answers are saved.</p>
       <div class="hi" lang="hi">आज का कंप्यूटर समय खत्म हुआ</div>
       <p class="hi-s" lang="hi">आज तुमने 2 घंटे इस्तेमाल किए। तुम्हारी किताबें और जवाब सहेजे गए हैं।</p>
-      <div class="when"><i data-icon="clock" style="color:var(--pen)"></i><p>Khoj opens again tomorrow at <span class="hand">7:00 am</span></p></div>
+      <div class="when"><i data-icon="clock" style="color:var(--pen)"></i><p>Khoj opens again tomorrow at <span class="hand">4:00 pm</span></p><p class="hi-s" lang="hi">Khoj कल शाम <span class="hand">4:00</span> बजे फिर खुलेगा</p></div>
     </div>
   </div>
   <div class="actions">
@@ -46,6 +53,8 @@
   </div>
   <div class="band lock-band"></div>
   <div class="moon"><i data-icon="moon"></i></div>
+  <div class="stars"><i style="left:0;top:0"></i><i style="left:-2.4rem;top:7.5rem"></i><i style="left:1.6rem;top:4.6rem;width:.25rem;height:.25rem"></i></div>
+  <div class="brandline"><b>Khoj OS</b> sleeping until 4:00 pm</div>
 </div>
 <script src="../shared/kit.js"></script>
 </body>

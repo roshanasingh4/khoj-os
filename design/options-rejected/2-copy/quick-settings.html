@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Khoj OS, Copy: home</title>
+<title>Khoj OS, Copy: quick settings</title>
 <link rel="stylesheet" href="../shared/fonts.css">
 <link rel="stylesheet" href="style.css">
 <style>
@@ -16,6 +16,28 @@
   .rp .sticker { top: .9rem; right: 2rem; width: 15.5rem; transform: rotate(-1.2deg); }
   .block { margin-top: var(--line); }
   .home-slip { left: calc(var(--mx) + 2.8rem); bottom: 2.6rem; width: 22rem; transform: rotate(-.8deg); }
+  .qs { top: 4.3rem; right: 1.3rem; width: 25rem; padding: 1.1rem 1.25rem 1.2rem; }
+  .qs .tape { top: -.65rem; left: 50%; transform: translateX(-50%) rotate(2deg); }
+  .qs-head { display: flex; align-items: center; gap: .6rem; padding-bottom: .55rem; border-bottom: 1.5px solid var(--pen); }
+  .qs-head .t { font-weight: 600; font-size: 1.0625rem; color: var(--graphite); }
+  .qs-head .d { color: var(--muted); font-size: .9375rem; }
+  .qs-sec { padding: .65rem 0 .2rem; }
+  .qs-sec + .qs-sec { border-top: 1px dashed #A9BEDC; }
+  .qs-row { display: flex; align-items: center; gap: .8rem; min-height: 2.5rem; }
+  .qs-row .lab { font-weight: 600; color: var(--graphite); flex: 1; }
+  .qs-row .ic { color: var(--pen); }
+  .net { display: flex; align-items: center; gap: .75rem; height: 2.5rem; padding: .2rem .6rem 0; border-radius: 4px; }
+  .net .n { flex: 1; font-size: 1rem; color: var(--graphite); }
+  .net .s { font-size: .875rem; color: var(--muted); }
+  .net.cur { background: rgba(255,228,92,.55); }
+  .net.cur .n { font-weight: 600; }
+  .net .ic { color: var(--pen); width: 1.2rem; height: 1.2rem; }
+  .sun { width: 1.25rem; height: 1.25rem; color: var(--pen); flex: none; }
+  .val { width: 2.2rem; text-align: right; font-weight: 600; color: var(--pen); font-size: .9375rem; }
+  .power { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .5rem; margin-top: .3rem; }
+  .power .btn { padding: .2rem .4rem 0; font-size: .9375rem; }
+  .stamp.open { background: var(--pen); color: #fff; }
+  .dim.qsd { top: calc(.6rem + 3.25rem); }
 </style>
 </head>
 <body>
@@ -27,9 +49,9 @@
       <div class="field"><span class="k">Date</span><span class="v">13 / 07 / 2026</span></div>
       <div class="spacer"></div>
       <div class="stamps">
-        <span class="stamp"><i data-icon="wifi"></i></span>
-        <span class="stamp"><i data-icon="volume"></i></span>
-        <span class="stamp batt"><i data-icon="battery"></i>72%</span>
+        <span class="stamp open"><i data-icon="wifi"></i></span>
+        <span class="stamp open"><i data-icon="volume"></i></span>
+        <span class="stamp batt open"><i data-icon="battery"></i>72%</span>
         <span class="stamp lang"><b>English</b><span class="lang-alt" lang="hi">हिंदी</span></span>
         <span class="stamp"><i data-icon="power"></i></span>
       </div>
@@ -82,17 +104,34 @@
           </div>
           <div class="block">
             <div class="timeline"><h3 class="h2" style="padding:0">Computer time today</h3><b style="margin-left:auto">10 min left</b></div>
-            <div class="ruler" style="--p:.9167;margin-top:.3rem"><div class="ticks"></div><div class="nums"><span>0</span><span>30 min</span><span>1 hr</span><span>1 hr 30</span><span>2 hr</span></div><div class="used"></div><div class="left-part"></div></div>
+            <div class="ruler" style="--p:.9167;margin-top:.3rem"><div class="ticks"></div><div class="nums"><span>0</span><span>30 min</span><span>1 hr</span><span>1:30</span><span>2 hr</span></div><div class="used"></div><div class="left-part"></div></div>
             <p class="sub on-line">1 hr 50 min used of 2 hr</p>
           </div>
         </div>
       </section>
     </div>
   </div>
-  <div class="slip home-slip" role="status">
+  <div class="dim qsd"></div>
+  <div class="chit qs" role="dialog" aria-label="Quick settings">
     <span class="tape"></span>
-    <i data-icon="clock"></i>
-    <div><div class="t">10 minutes of computer time left</div><div class="d">Save your work. Khoj will close at 4:45 pm.</div></div>
+    <div class="qs-head"><i data-icon="battery" style="color:var(--pen)"></i><div style="flex:1"><div class="t">72%, about 3 hr left</div><div class="d">Not charging</div></div><span class="stamp"><i data-icon="settings"></i></span></div>
+    <div class="qs-sec">
+      <div class="qs-row"><i data-icon="wifi"></i><span class="lab">Wi-Fi</span><span class="toggle on"></span></div>
+      <div class="net cur"><span class="n">JioFiber-2.4G</span><span class="s">Connected</span><i data-icon="check"></i></div>
+      <div class="net"><span class="n">Airtel_5821</span><i data-icon="wifi"></i></div>
+      <div class="net"><span class="n">School Lab</span><i data-icon="lock"></i></div>
+    </div>
+    <div class="qs-sec">
+      <div class="qs-row"><i data-icon="volume"></i><div class="slider" style="--v:60%"><div class="fill"></div><div class="knob"></div></div><span class="val">60</span></div>
+      <div class="qs-row"><svg class="ic sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg><div class="slider" style="--v:80%"><div class="fill"></div><div class="knob"></div></div><span class="val">80</span></div>
+    </div>
+    <div class="qs-sec">
+      <div class="qs-row"><span class="lab">Language</span><span class="seg"><span class="on">English</span><span lang="hi">हिंदी</span></span></div>
+      <div class="qs-row"><span class="lab">Page</span><span class="seg"><span class="on">Day</span><span>Night</span></span></div>
+    </div>
+    <div class="qs-sec">
+      <div class="power"><button class="btn danger"><i data-icon="power"></i>Shut down</button><button class="btn">Restart</button><button class="btn"><i data-icon="lock"></i>Lock</button></div>
+    </div>
   </div>
 </div>
 <script src="../shared/kit.js"></script>
