@@ -41,9 +41,16 @@ for d in "$M"/ostree/deploy/khoj/deploy/*.0; do [ -d "$d" ] && A=$(basename "$d"
 echo "deployment A: $A"
 install -d -m 0755 "$T/usr" "$T/usr/share" "$T/usr/share/khoj-lab-ci"
 echo B > "$T/usr/share/khoj-lab-ci/deployment"; chmod 0644 "$T/usr/share/khoj-lab-ci/deployment"
+df -h "$M"
+# The image's repo refuses writes when its file system looks nearly full (min-free-space-percent); for this test
+# commit only, the limit is lifted and then put back as it was.
+old_mfs=$(ostree --repo="$REPO" config get core.min-free-space-percent 2>/dev/null || true)
+ostree --repo="$REPO" config set core.min-free-space-percent 0
 ostree --repo="$REPO" commit --branch=khoj-lab-ci/b --tree=ref="$A" --tree=dir="$T" \
   --owner-uid=0 --owner-gid=0 --subject="lab CI: second deployment (B)"
 ostree admin deploy --sysroot="$M" --os=khoj khoj-lab-ci/b
+if [ -n "$old_mfs" ]; then ostree --repo="$REPO" config set core.min-free-space-percent "$old_mfs"
+else ostree --repo="$REPO" config unset core.min-free-space-percent; fi
 ostree admin status --sysroot="$M"
 ls -la "$M/boot/loader/entries"
 # Reuse the image build's bootloader step unchanged (it writes grub.cfg from the OSTree boot entries).
