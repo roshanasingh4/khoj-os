@@ -65,8 +65,10 @@ jobs:
           for s in */ci-prebuild.sh; do
             [ -f "$s" ] || continue
             echo "::group::$s"
-            # lab's own prebuild must work here (Network UPS Tools is tested); the others as in build.yml.
-            if [ "$s" = lab/ci-prebuild.sh ]; then KHOJ_STRICT=1 bash -eu "$s"; else bash -eu "$s"; fi
+            # lab's own prebuild must work here (Network UPS Tools is tested). Another component's failing prebuild
+            # is only a warning, so this test still runs while that component is being fixed.
+            if [ "$s" = lab/ci-prebuild.sh ]; then KHOJ_STRICT=1 bash -eu "$s"
+            elif ! bash -eu "$s"; then echo "::warning::$s failed (not lab's); building without it"; fi
             echo "::endgroup::"
           done
       - name: Get the Khoj browser package
