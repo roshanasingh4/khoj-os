@@ -530,7 +530,7 @@ type appChoice struct {
 
 type policyForm struct {
 	Days             []dayForm
-	MultiRange       bool // the policy has days with more than one range
+	MultiRange       bool   // the policy has days with more than one range
 	Limit            string // "none", a preset, or "custom"
 	LimitCustom      string
 	LimitPresets     []int
@@ -545,7 +545,7 @@ type policyForm struct {
 	SafeSearch       bool
 	ExamMode         bool
 	Revision         int64
-	Errors           map[string]string // field -> i18n key
+	Errors           map[string]string   // field -> i18n key
 	BadLines         map[string][]string // field -> lines that could not be read
 }
 

@@ -107,18 +107,18 @@ func errf(field, format string, args ...any) error {
 // so that a client that forgets one never turns a protection off by
 // accident; the optional ones take the contract's defaults.
 type wire struct {
-	Version           *int             `json:"version"`
-	InstallAllowed    *bool            `json:"install_allowed"`
-	RunHours          *[]Range         `json:"run_hours"`
-	DailyLimitMinutes json.RawMessage  `json:"daily_limit_minutes"`
-	AllowedApps       *[]string        `json:"allowed_apps"`
-	BlockedSites      *[]string        `json:"blocked_sites"`
-	AllowedSitesOnly  *bool            `json:"allowed_sites_only"`
-	SafeSearch        *bool            `json:"safe_search"`
-	ExamMode          *bool            `json:"exam_mode"`
-	AllowedSites      *[]string        `json:"allowed_sites"`
-	ExamSites         *[]string        `json:"exam_sites"`
-	FamilyFilter      *bool            `json:"family_filter"`
+	Version           *int            `json:"version"`
+	InstallAllowed    *bool           `json:"install_allowed"`
+	RunHours          *[]Range        `json:"run_hours"`
+	DailyLimitMinutes json.RawMessage `json:"daily_limit_minutes"`
+	AllowedApps       *[]string       `json:"allowed_apps"`
+	BlockedSites      *[]string       `json:"blocked_sites"`
+	AllowedSitesOnly  *bool           `json:"allowed_sites_only"`
+	SafeSearch        *bool           `json:"safe_search"`
+	ExamMode          *bool           `json:"exam_mode"`
+	AllowedSites      *[]string       `json:"allowed_sites"`
+	ExamSites         *[]string       `json:"exam_sites"`
+	FamilyFilter      *bool           `json:"family_filter"`
 }
 
 // Parse decodes and validates a policy. Unknown fields, missing required

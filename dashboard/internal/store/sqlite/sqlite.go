@@ -414,4 +414,3 @@ func (s *DB) AddAudit(ctx context.Context, e store.AuditEntry) error {
 		unix(e.At), e.Actor, e.Action, e.Detail)
 	return err
 }
-

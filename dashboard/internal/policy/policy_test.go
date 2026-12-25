@@ -222,11 +222,11 @@ func TestFromDays(t *testing.T) {
 
 func TestSiteFromInput(t *testing.T) {
 	for in, want := range map[string]string{
-		"youtube.com":                        "*.youtube.com",
+		"youtube.com":                         "*.youtube.com",
 		"  https://www.YouTube.com/watch?v=1": "*.youtube.com",
 		"http://user@games.example.org:8080/": "*.games.example.org",
-		"*.example.com":                      "*.example.com",
-		"example.com.":                       "*.example.com",
+		"*.example.com":                       "*.example.com",
+		"example.com.":                        "*.example.com",
 	} {
 		got, err := SiteFromInput(in)
 		if err != nil || got != want {
