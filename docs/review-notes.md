@@ -128,6 +128,72 @@ rollback, so the earlier static grub.cfg note is closed.
   SSID, delete it when activation fails, and keep the secret off the command line.
 ## Performance (4 GB, 2-core PCs)
 
+### Measured by perf.yml (4 GiB, 2 vCPUs, disk at 100 MB/s and 400 IOPS)
+
+Numbers from `.github/workflows/perf.yml` runs; `perf/baseline.json` has the full report. perf/ owns the budgets
+(`perf/budgets.json`: boot to kiosk under 40 s, idle RAM under 900 MiB, no OOM with browser + tutor + Books). Without
+perf/'s tuning, today's image passes all three, with little room: kiosk loaded 34 to 39 s after the kernel starts on the
+second boot, 771 to 777 MiB idle, 1.74 GiB at the peak (Books with search open while the tutor answers), no OOM and no
+swap used. Tutor: first token 7.2 to 7.4 s on the first question (model load 5 s), 2.2 s after. On the runner's fast
+cores; an old Celeron is slower (`cpu_quota` input to try).
+
+- **Where the second boot's 34 s go** (no perf tuning): kernel and initrd 4 s; `khoj-profiles.service` starts at
+  9.8 s and is ready at 13.8 s, and `khoj-kiosk.service` waits for it (`profiles/dist/40-khoj-profiles.conf`, `After=`);
+  Cage starts the session 6 s later; the browser process starts at 22.0 s but begins loading the profile picker
+  (`127.0.0.1:8740`) only at 30.8 s, which is loaded at 33.7 s. With perf/'s preload and CPU weights the browser goes
+  from its process start to a loaded page in 3.9 s instead of 11.7 s (kiosk loaded at 29.2 s). `profiles/`: 4 s before
+  the kiosk may start is the largest single wait on the path; decide the session from the state file before anything
+  else (or write the runtime drop-in from a small oneshot) and do the rest after `READY=1`.
+- **`khoj-lab-grub.service` runs on every boot** (`lab/`): 6 s on one second boot and 94 s on another, beside the kiosk,
+  on a 2-core PC with a slow disk. Run it only when the OSTree deployments changed (its `.path` unit already watches
+  them), not at every boot.
+- **Idle RAM is growing fast (all components).** Idle (home screen, MemTotal - MemAvailable) went from 649 MiB to
+  777 MiB in three hours of new components (budget: 900 MiB). About a dozen always-on Go services cost 12 to 16 MiB each
+  (`khoj-store` 32 MiB, `khoj-requests`, `khoj-profiles`, `khoj-fleet-agent`, `khoj-exam-agent`, `khoj-hub-ctl`,
+  `khoj-beta`, `khoj-classroom-agent`, `khoj-tutor`, `khoj-wiki`, ...). Anything that is not needed on every boot should
+  be socket-activated and exit when idle (as `khoj-tts` does), or be folded into an existing daemon. Owners: `store/`,
+  `requests/`, `fleet/`, `exam/`, `hub/`, `beta/`, `classroom/`.
+- **`khoj-lifeskills.service` crash-loops** (`apps/life-skills/`): 57 to 240 restarts per boot (`documents folder: mkdir
+  /var/home/student: permission denied`), each one a process start on a 2-core PC. Create the folder with tmpfiles.d or
+  `StateDirectory=`, and add `StartLimitBurst=`/`RestartSec=` so a broken unit stops trying.
+- **The boot report holds `graphical.target` for up to 180 s** (`overlay/rootfs/usr/lib/khoj-os/boot-report`,
+  `khoj-boot-report.service`): it is `WantedBy=graphical.target`, so the target waits for it (targets order after what
+  they want), and it only looks for the student's browser. Since `profiles/` runs the kiosk as `khoj-greeter` (the
+  profile picker), it waits the whole 180 s and prints "browser NOT running", and `systemd-analyze` reports a
+  190 s boot. Look for the browser of whatever user `khoj-kiosk.service` runs as, and make the report `Type=exec`
+  (a oneshot that a target wants holds the target until it exits).
+- **Kiosk policy hides the kiosk from DevTools** (`overlay/rootfs/etc/khoj/policies/managed/khoj-os-kiosk.json:2`,
+  policyd `internal/enforce/chromium.go:87`): `DeveloperToolsAvailability: 2` empties `/json/list`, so the integration
+  e2e (`ci/integration/e2e/e2e.mjs`) never reaches the kiosk and falls back to a runner browser. The test hook
+  (`ci/integration/rootfs-hook/`) can add a last-sorting policy file with `DeveloperToolsAvailability: 1`, as
+  `perf/ci/bench-hook/install-into-rootfs.sh` does.
+- **Test image without books** (`.github/workflows/integration.yml`, "NCERT books from the self-hosted web-prebuild
+  artifact"): it replaces the demo book whenever `wp/dist/books/index` exists, also when that index is empty (`[]`), so
+  the test image ends up with no books and the Books checks have nothing to search. Check `jq -e 'length > 0'` on
+  `index/manifest.json` first, as `perf.yml` does.
+- **`core-apps/install-into-rootfs.sh` fails the image build** (apt exit 100: `libheif1` needs
+  `libheif-plugin-libde265`/`-dav1d`, not in `core-apps`' local repository), so `integration.yml` and `build.yml` fail
+  at the hooks. `perf.yml` leaves failing hooks out and lists them in its report.
+- **Printing and disk services start at every boot** (`hardware/install-into-rootfs.sh`): `cups.service`,
+  `avahi-daemon.service` and `udisks2.service` start beside the kiosk (2.1 s for udisks2 on the second boot). All three
+  can start on first use: keep `cups.socket`/`cups.path` and disable `cups.service`; `avahi-daemon.socket`; udisks2 is
+  D-Bus activated. (`khoj-hwcheck.service`, 3 s, only runs in QEMU, so it slows the CI numbers but not real PCs.)
+- **Kiosk browser flags: turn off the back-forward cache and the spare renderer** (image,
+  `overlay/rootfs/usr/local/bin/khoj-session:12`). Measured with `perf.yml`'s `chromium_flags` input
+  (`--disable-features=BackForwardCache,SpareRendererForSitePerProcess`, added to the existing list, since Chromium keeps
+  only the last `--disable-features=`):
+  - back on the home screen after opening Books, Ask, Wikipedia and Coding, the browser holds 483 MiB (13 processes)
+    instead of 708 MiB (20 processes): the kiosk has no Back button, but the pages it left stay alive in the
+    back-forward cache, plus a spare renderer;
+  - Books with search open: 701 MiB instead of 879 MiB; the peak while the tutor answers drops by about 200 MiB.
+  - The browser also starts an on-device model service (`--utility-sub-type=on_device_model...`, about 10 MiB) that
+    fails ("Error loading backend") and stays. Disabling `OptimizationGuideOnDeviceModel` and `OnDeviceModelService`
+    did not stop it; try the `GenAILocalFoundationalModelSettings: 1` policy (no on-device model) in the kiosk policy.
+  - `--renderer-process-limit` is not needed: with these flags the kiosk stays at about 13 processes. Low-end device
+    mode was not tried (it trades rendering quality for memory); measure it with the same input if RAM gets tight.
+
+### From reading the code
+
 - **Font cache rebuilt on every boot.** `scripts/ostree-prepare-tree.sh` empties `/var`, which removes
   `/var/cache/fontconfig`. The first browser start on each boot rescans all of `fonts-noto-core`, seconds on an old HDD.
   Run `fc-cache` at build time into a cache directory under `/usr` with a `<cachedir>` entry in the fontconfig config.
