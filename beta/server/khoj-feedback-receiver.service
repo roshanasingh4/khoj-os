@@ -1,5 +1,6 @@
 # Example unit for the feedback receiver on a small Linux server (the project's, not a Khoj OS computer).
 # Put it behind a TLS proxy you run (Caddy, nginx) that forwards https://<feedback host>/ to 127.0.0.1:8080.
+# Do not log IP addresses at the proxy: no access log for this site (Caddy: no `log`; nginx: `access_log off;`).
 # Secrets: the token (or App key) is a file readable only by root, passed in with LoadCredential.
 [Unit]
 Description=Khoj OS feedback receiver (feedback reports to private GitHub issues, opt-in health totals)

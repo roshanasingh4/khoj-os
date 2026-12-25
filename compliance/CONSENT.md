@@ -132,7 +132,8 @@ below. Both are a draft translation [NR], pending lawyer and native-speaker revi
 
 - **Who is responsible.** Khoj has no company server for your child's data. Whoever runs your dashboard (your family,
   school or NGO) is responsible for the data it holds. Only on a beta build, a feedback report goes to the Khoj project
-  when someone presses Send, after seeing all of it (DATA-MAP 1.5, finding B1). Ask them for their privacy notice and grievance contact.
+  when someone presses Send, after seeing all of it; a child's own words or picture only after you enter your PIN
+  (DATA-MAP 1.5, finding B1). The Khoj project keeps reports on GitHub, which stores them outside India (B2). Ask them for their privacy notice and grievance contact.
 - **Family filter.** When the family filter is on (the default), the names of websites the browser opens are checked
   by Cloudflare for Families, a DNS service, to block adult sites. You can turn it off in the rules.
 - **Searches.** Searches typed in the browser go to the search engine, as on any computer. SafeSearch is turned on.

@@ -14,14 +14,19 @@ Nothing is collected unless a person does something. There are exactly two thing
 ### 1. A feedback report, when someone presses Send
 
 Made by **Send feedback** on the computer. Before anything is sent, the last step shows the whole report, field by
-field, and the exact text the computer will send (*Show it exactly as the computer sends it*). The report has:
+field, and the exact text the computer will send (*Show it exactly as the computer sends it*).
+
+**A parent or teacher says yes.** What it is about and the system report can be sent by anyone at the computer. The
+person's own words and a picture of the screen are sent (or saved to a USB stick) only after a guardian, or the school
+admin on a school computer, reads the report and enters their PIN on that last step. Without the PIN, the student can
+still send just what it is about and the system report. The report has:
 
 | What | Example | Always? |
 |---|---|---|
 | What it is about, how often it happens, who is writing (student, guardian or teacher) | Books, every time, student | yes (who is writing is optional) |
-| The words the person typed | "Page 45 of the Class 7 science book does not open" | yes |
+| The words the person typed | "Page 45 of the Class 7 science book does not open" | only with the guardian's or school admin's PIN |
 | The interface language | Hindi | yes |
-| A picture of the screen | a screenshot the person chose, after covering anything private | only if the person adds one and ticks that they agree |
+| A picture of the screen | a screenshot the person chose, after blacking out names, faces and messages | only if the person adds one and ticks that they agree, and a guardian or the school admin enters the PIN |
 | **System report:** the Khoj OS version and update channel, update state, home or school, linked to a dashboard or not, full screen or desktop, how long it has been on | 2026.12.24.3, Beta, home | only if *Attach a system report* stays ticked (the default) |
 | **System report:** the hardware in general terms | Celeron N4020, 4 GB, 64 GB disk, Intel Wi-Fi | same |
 | **System report:** services that stopped, and up to 40 recent error lines from the system log | `khoj-tutor.service`: "model file missing" | same |
@@ -32,8 +37,9 @@ numbers, Aadhaar and PAN numbers, web addresses outside the computer, network an
 file and USB drive names, passwords, PINs and codes. The report says how many of each it took out. Log lines from the
 browser, the keyboard (typing), the shell and office apps are never included at all.
 
-Reports go to the Khoj OS feedback receiver and become issues in a **private** repository that only the project's
-maintainers can read. A picture is kept there too, never in public. Reports are deleted after 18 months, or sooner if
+Reports go to the Khoj OS feedback receiver and become issues in a **private** repository on **GitHub** that only the
+project's maintainers can read. A picture is kept there too, never in public. GitHub is a service run by a company in
+the United States: **it stores and processes the reports on computers outside India.** Reports are deleted after 18 months, or sooner if
 you ask (give the report number shown after sending).
 
 **Without internet**, *Save to a USB stick* writes the same report, unchanged, as a file
@@ -54,7 +60,8 @@ That is all: how many times it started, how many starts reached the student's sc
 start and was rolled back, and how many times each Khoj service stopped by itself. The page shows yesterday's counts
 exactly as they would be sent. There is no id for the computer, no time of day, and no record of anything a person
 did. The receiver keeps only totals per day, channel and version, and shows no numbers for a version until at least 5
-computers have sent counts for it. Details: [health counts](health-signals.md).
+computers have sent counts for it. The totals are kept in a file on the receiver, the project's own server, not on
+GitHub. Details: [health counts](health-signals.md).
 
 ## What is never collected
 

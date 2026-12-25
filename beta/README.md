@@ -27,10 +27,15 @@ report), loopback only, with the same host, origin and CSP rules as the other lo
 | `/feedback/` | **Send feedback**: what it is about, the person's words, an optional picture, then the whole report to check before Send or *Save to a USB stick* |
 | `/updates/` | **Software updates** in Settings: version, channel, last check, *Check for updates*, *Restart now*, the channel lane, the opt-in health counts |
 | `GET /api/feedback/v1/config` | `{ sending, exam_mode, ... }` |
-| `POST /api/feedback/v1/prepare` | builds and scrubs the report, re-encodes the picture (no metadata); returns `{ id, sha256, bytes, payload, file_name }`. Needs `screenshot_consent` with a picture; refused in exam mode |
-| `POST /api/feedback/v1/send` | `{ id, sha256 }`: sends exactly the prepared bytes to `FEEDBACK_URL/v1/feedback` |
-| `GET /api/feedback/v1/file?id&sha256` | the same report as a saved file (`khoj-feedback-<date>-<id>.json`) |
-| `POST /api/feedback/v1/send-file` | sends a saved file (from a USB stick) |
+| `POST /api/feedback/v1/prepare` | builds and scrubs the report, re-encodes the picture (no metadata); returns `{ id, sha256, bytes, payload, file_name, needs_consent }`. Needs `screenshot_consent` with a picture; refused in exam mode |
+| `POST /api/feedback/v1/send` | `{ id, sha256, guardian_pin? }`: sends exactly the prepared bytes to `FEEDBACK_URL/v1/feedback` |
+| `POST /api/feedback/v1/file` | `{ id, sha256, guardian_pin? }`: the same report as a saved file (`khoj-feedback-<date>-<id>.json`) |
+| `POST /api/feedback/v1/send-file` | `{ file, guardian_pin? }`: sends a saved file (from a USB stick) |
+
+**Consent at the moment of sending.** A report with the person's own words or a picture (`needs_consent`) is sent or
+saved only with the guardian PIN (the school admin PIN on a school computer), checked with khoj-policyd's
+`POST /v1/pin/check` (`403 consent_required` without one; `pin_wrong` and `rate_limited` pass through). The category
+and the scrubbed system report alone need no PIN; the page offers *Send only what it is about and the system report*.
 | `GET /api/updates/v1/status` | version (khoj-update, else os-release), channel and who may change it, update state, last check |
 | `POST /api/updates/v1/check` | starts `khoj-update.service` |
 | `POST /api/updates/v1/channel` | `{ guardian_pin, channel, accept_risk }`; Canary needs `accept_risk`; via khoj-policyd `PUT /v1/update` (falls back to `PUT /v1/policy`) |
@@ -74,6 +79,8 @@ Nothing here creates a token; do these steps yourself.
 
 1. **A private repository** for the issues, for example `<owner>/khoj-os-feedback`. Private matters: reports are
    scrubbed, but pictures and free text are only ever filed in private.
+   GitHub stores and processes the issues and pictures outside India; the notices and `docs/beta/` say so. Health
+   counts never go to GitHub: they are totals in `health-totals.json` in the receiver's state folder.
 2. **Credentials**, one of:
    - **A GitHub App** (preferred: short-lived tokens, not tied to a person). Create an App on the owner account with
      repository permissions **Issues: read and write**, **Contents: read and write** (pictures), **Metadata: read**,
@@ -85,7 +92,9 @@ Nothing here creates a token; do these steps yourself.
    (`cd beta && CGO_ENABLED=0 go build -trimpath -o khoj-feedback-receiver ./server`), copy it to
    `/usr/local/bin/`, put the token or key in `/etc/khoj-feedback-receiver/` (mode 0600, root), and use
    [`server/khoj-feedback-receiver.service`](server/khoj-feedback-receiver.service) behind a TLS proxy
-   (set `KHOJ_TRUST_PROXY=1` only behind your own proxy). Environment:
+   (set `KHOJ_TRUST_PROXY=1` only behind your own proxy). **Do not log IP addresses at the proxy**: turn its
+   access log off (Caddy: no `log` directive for this site; nginx: `access_log off;`), or log without the client
+   address. The receiver itself keeps addresses in memory only, for rate limits, and never writes them down. Environment:
    `KHOJ_FEEDBACK_REPO`, `KHOJ_GITHUB_TOKEN_FILE` or `KHOJ_GITHUB_APP_ID` + `KHOJ_GITHUB_APP_INSTALLATION_ID` +
    `KHOJ_GITHUB_APP_KEY_FILE`, `KHOJ_RECEIVER_STATE`, `KHOJ_SCREENSHOT_BRANCH`.
 4. Check: `curl https://<host>/healthz`, then send one report from a test computer or with the Playwright test.

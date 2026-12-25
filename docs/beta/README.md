@@ -42,6 +42,7 @@ Older images call the first channel `dev`. It is the same as Canary, and compute
 - **On the computer:** `beta/` (service `khoj-beta`, `127.0.0.1:8756`): the Send feedback app, the Software updates page
   and the opt-in health counts. See [`beta/README.md`](../../beta/README.md).
 - **The feedback receiver:** `beta/server/`, a small Go server the project runs. It checks and scrubs every report again
-  and files it as an issue in a **private** GitHub repository. Volunteers upload reports saved on USB sticks on its
+  and files it as an issue in a **private** GitHub repository (GitHub stores it outside India). Health counts are
+  kept as totals in a file on the receiver. Volunteers upload reports saved on USB sticks on its
   `/upload` page.
 - **Contracts:** `docs/contracts.md`, "Beta programme".

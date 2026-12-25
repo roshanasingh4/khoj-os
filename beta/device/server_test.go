@@ -256,7 +256,22 @@ func TestPrepareShowsExactlyWhatIsSent(t *testing.T) {
 	if st, _ := e.do("POST", "/api/feedback/v1/send", map[string]any{"id": id, "sha256": "x" + sum[1:]}); st != 404 {
 		t.Errorf("wrong checksum: %d", st)
 	}
-	st, out = e.do("POST", "/api/feedback/v1/send", map[string]any{"id": id, "sha256": sum})
+	if out["needs_consent"] != true {
+		t.Errorf("words and a picture need consent: %v", out["needs_consent"])
+	}
+	// Words and a picture: a guardian (or the school admin) says yes with the PIN, at the moment of sending (B1).
+	if st, out := e.do("POST", "/api/feedback/v1/send", map[string]any{"id": id, "sha256": sum}); st != 403 || out["error"] != "consent_required" {
+		t.Errorf("no PIN: %d %v", st, out)
+	}
+	if st, out := e.do("POST", "/api/feedback/v1/send", map[string]any{"id": id, "sha256": sum, "guardian_pin": "1111"}); st != 403 || out["error"] != "pin_wrong" {
+		t.Errorf("wrong PIN: %d %v", st, out)
+	}
+	select {
+	case got := <-e.received:
+		t.Fatalf("sent without consent: %q", got[:40])
+	default:
+	}
+	st, out = e.do("POST", "/api/feedback/v1/send", map[string]any{"id": id, "sha256": sum, "guardian_pin": "4826"})
 	if st != 200 || out["issue"] != 42.0 {
 		t.Fatalf("send: %d %v", st, out)
 	}
@@ -273,8 +288,26 @@ func TestPrepareShowsExactlyWhatIsSent(t *testing.T) {
 	if !bytes.Equal(a, b) {
 		t.Error("sent payload differs from the one shown")
 	}
-	if st, _ := e.do("POST", "/api/feedback/v1/send", map[string]any{"id": id, "sha256": sum}); st != 404 {
+	if st, _ := e.do("POST", "/api/feedback/v1/send", map[string]any{"id": id, "sha256": sum, "guardian_pin": "4826"}); st != 404 {
 		t.Errorf("sent twice: %d", st)
+	}
+}
+
+// The category and the scrubbed system report alone need no PIN; words, a picture, or a saved file with either do.
+func TestOnlyCategoryAndSystemNeedNoPIN(t *testing.T) {
+	e := newEnv(t)
+	st, out := e.do("POST", "/api/feedback/v1/prepare", map[string]any{"category": "sound", "role": "student",
+		"description": "   ", "include_system": true})
+	if st != 200 || out["needs_consent"] != false {
+		t.Fatalf("prepare: %d %v", st, out)
+	}
+	if st, out := e.do("POST", "/api/feedback/v1/send", map[string]any{"id": out["id"], "sha256": out["sha256"]}); st != 200 {
+		t.Fatalf("send without PIN: %d %v", st, out)
+	}
+	<-e.received
+	_, out = e.do("POST", "/api/feedback/v1/prepare", map[string]any{"category": "sound", "description": "my words"})
+	if st, out := e.do("POST", "/api/feedback/v1/file", map[string]any{"id": out["id"], "sha256": out["sha256"]}); st != 403 || out["error"] != "consent_required" {
+		t.Errorf("save words without PIN: %d %v", st, out)
 	}
 }
 
@@ -295,14 +328,25 @@ func TestSaveFileAndSendItLater(t *testing.T) {
 	e := newEnv(t)
 	_, out := e.do("POST", "/api/feedback/v1/prepare", map[string]any{"category": "wifi", "description": "no wifi",
 		"language": "en", "include_system": false})
-	res, err := http.Get(e.ts.URL + "/api/feedback/v1/file?id=" + out["id"].(string) + "&sha256=" + out["sha256"].(string))
-	if err != nil || res.StatusCode != 200 || !strings.Contains(res.Header.Get("Content-Disposition"), "khoj-feedback-") {
-		t.Fatalf("file: %v %v", err, res)
+	post := func(path string, body any) *http.Response {
+		b, _ := json.Marshal(body)
+		req, _ := http.NewRequest("POST", e.ts.URL+path, bytes.NewReader(b))
+		req.Header.Set("Content-Type", "application/json")
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+	res := post("/api/feedback/v1/file", map[string]any{"id": out["id"], "sha256": out["sha256"], "guardian_pin": "4826"})
+	if res.StatusCode != 200 || !strings.Contains(res.Header.Get("Content-Disposition"), "khoj-feedback-") {
+		t.Fatalf("file: %v", res)
 	}
 	file, _ := io.ReadAll(res.Body)
-	req, _ := http.NewRequest("POST", e.ts.URL+"/api/feedback/v1/send-file", bytes.NewReader(file))
-	req.Header.Set("Content-Type", "application/json")
-	res, _ = http.DefaultClient.Do(req)
+	if res := post("/api/feedback/v1/send-file", map[string]any{"file": string(file)}); res.StatusCode != 403 {
+		t.Errorf("saved words sent without this computer's PIN: %d", res.StatusCode)
+	}
+	res = post("/api/feedback/v1/send-file", map[string]any{"file": string(file), "guardian_pin": "4826"})
 	if res.StatusCode != 200 {
 		b, _ := io.ReadAll(res.Body)
 		t.Fatalf("send-file: %d %s", res.StatusCode, b)
@@ -312,9 +356,7 @@ func TestSaveFileAndSendItLater(t *testing.T) {
 		t.Errorf("got %q", got[:30])
 	}
 	bad := bytes.Replace(file, []byte("no wifi"), []byte("hacked!"), 1)
-	req, _ = http.NewRequest("POST", e.ts.URL+"/api/feedback/v1/send-file", bytes.NewReader(bad))
-	req.Header.Set("Content-Type", "application/json")
-	res, _ = http.DefaultClient.Do(req)
+	res = post("/api/feedback/v1/send-file", map[string]any{"file": string(bad), "guardian_pin": "4826"})
 	if res.StatusCode != 400 {
 		t.Errorf("tampered file: %d", res.StatusCode)
 	}
@@ -324,7 +366,7 @@ func TestNotConfigured(t *testing.T) {
 	e := newEnv(t)
 	e.srv.cfg.FeedbackURL = ""
 	_, out := e.do("POST", "/api/feedback/v1/prepare", map[string]any{"category": "wifi", "description": "x"})
-	st, out := e.do("POST", "/api/feedback/v1/send", map[string]any{"id": out["id"], "sha256": out["sha256"]})
+	st, out := e.do("POST", "/api/feedback/v1/send", map[string]any{"id": out["id"], "sha256": out["sha256"], "guardian_pin": "4826"})
 	if st != 503 || out["error"] != "not_configured" {
 		t.Errorf("%d %v", st, out)
 	}

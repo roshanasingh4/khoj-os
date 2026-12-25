@@ -2751,7 +2751,10 @@ pilot schools who choose Beta; Canary is for spare test machines only.
   is re-encoded without metadata), and a scrubbed system report: version, channel, update state, mode, linked,
   session, uptime, hardware in general terms (no serial numbers or addresses), failed units and up to 40 error lines
   from the last 48 hours. The whole report is shown before Send; *Save to a USB stick* writes it unchanged as
-  `khoj-feedback-<date>-<id8>.json`. Refused in exam mode. Nothing is sent without a press of Send.
+  `khoj-feedback-<date>-<id8>.json`. Refused in exam mode. Nothing is sent without a press of Send. The person's own
+  words and a picture are sent or saved only after the guardian PIN (the school admin PIN when `mode` is school) is
+  entered on the check step, checked with `POST /v1/pin/check`; without it only the category and the scrubbed system
+  report can be sent. The page says reports are kept on GitHub, outside India.
 - `/updates/`: **Settings > Software updates**: version (khoj-update's `booted_version`, else os-release
   `IMAGE_VERSION`), channel, state, last check, *Check for updates*, *Restart now* (guardian PIN, when staged), the
   channel switch (guardian PIN at home, the school admin PIN when `mode` is school, the dashboard when linked; Canary
@@ -2766,13 +2769,14 @@ pilot schools who choose Beta; Canary is for spare test machines only.
 **The feedback receiver** (`beta/server/`, run by the project, not on a Khoj OS computer): `POST /v1/feedback`
 (a report or a saved file), `GET|POST /upload` (volunteers upload saved files), `POST /v1/health`,
 `GET /v1/health/summary`. It re-scrubs every report and files it as an issue in a **private** GitHub repository
-(GitHub App or fine-grained token; `beta/README.md`). Formats: `beta/report/report.go` (`schema` 1, kinds
+(GitHub App or fine-grained token; `beta/README.md`); GitHub stores and processes it outside India. The proxy in
+front of it keeps no access log of client addresses. Formats: `beta/report/report.go` (`schema` 1, kinds
 `khoj-feedback`, `khoj-feedback-file`, `khoj-health`; unknown fields are refused).
 
 **Health counts** (`docs/beta/health-signals.md`): off unless a guardian, school admin or the dashboard turns them
 on. One report per whole day: `{ schema, kind, day, channel, version, boots, boots_good, trials, rollbacks, crashes }`,
-no id, no time of day. The receiver keeps totals per day, channel and version only and shows nothing for a version
-with fewer than 5 reports. `beta/release-gate.py` turns them into a promote / do not promote / wait answer.
+no id, no time of day. The receiver keeps totals per day, channel and version only, in a file on the receiver
+(`health-totals.json`, not GitHub), and shows nothing for a version with fewer than 5 reports. `beta/release-gate.py` turns them into a promote / do not promote / wait answer.
 
 **Asked of other components:**
 
@@ -2824,8 +2828,10 @@ with fewer than 5 reports. `beta/release-gate.py` turns them into a promote / do
 - Logs stay on the device. A guardian can erase them.
 - Learning apps keep item-level answers on the device. Only daily totals (minutes, skills learnt) may be reported.
 - The one exception to "no Khoj cloud": the beta programme's feedback receiver (`beta/`). A feedback report goes there
-  only when a person presses Send after seeing the whole report (a picture only with its own consent tick), and the
-  daily health counts only after a guardian, a school admin or the dashboard turned them on. Both are scrubbed on the
-  device and again on the receiver, carry no device id, and are kept in a private repository. Nothing else may use
-  that receiver.
+  only when a person presses Send after seeing the whole report; the person's own words and a picture (with its own
+  consent tick) only after a guardian or the school admin enters the PIN at that moment. The daily health counts go
+  there only after a guardian, a school admin or the dashboard turned them on. Both are scrubbed on the device and
+  again on the receiver and carry no device id. Feedback reports are kept as issues in a private GitHub repository
+  (GitHub stores them outside India; the notices say so); health counts are kept only as totals in a file on the
+  receiver. Nothing else may use that receiver.
 - Public repo: never commit personal names, emails, local paths, keys or unpublished project details.

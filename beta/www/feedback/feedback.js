@@ -99,6 +99,19 @@ addStrings({
     'fb.file.choose': 'Choose a report file',
     'fb.file.bad': 'This is not a Khoj OS feedback file, or it was changed after it was saved.',
     'fb.minutes': '{n} min', 'fb.hours': '{h} h {m} min',
+    'fb.shot.warn': 'Check the picture has no names, faces or messages. Black them out.',
+    'fb.where': 'Reports are kept by the Khoj OS team on GitHub, a service that stores them on computers outside India.',
+    'fb.consent.title': 'A parent or teacher needs to say yes',
+    'fb.consent.body': 'A parent or teacher needs to say yes before your words and picture are sent. Ask them to read this page and enter their PIN.',
+    'fb.consent.words': 'A parent or teacher needs to say yes before your words are sent. Ask them to read this page and enter their PIN.',
+    'fb.consent.pin.guardian': 'Guardian PIN', 'fb.consent.pin.admin': 'School admin PIN',
+    'fb.consent.basics': 'Send only what it is about and the system report',
+    'fb.basics.note': 'Your words and picture are left out. Only what it is about and the system report will be sent.',
+    'fb.basics.back': 'Put my words and picture back',
+    'err.consent_required': 'A parent or teacher needs to enter their PIN first.',
+    'err.pin_wrong': 'That PIN is not right.', 'err.pin_wrong_left': 'That PIN is not right. {n} tries left.',
+    'err.pin_locked': 'Too many wrong PINs. Try again in {n} minutes.',
+    'err.policyd_unavailable': 'The settings service is not answering. Restart the computer and try again.',
     'hw.sys_vendor': 'Maker', 'hw.product_name': 'Model', 'hw.product': 'Model', 'hw.cpu': 'Processor',
     'hw.cores': 'Processor cores', 'hw.avx2': 'AVX2 (for the tutor)', 'hw.ram_gb': 'Memory', 'hw.disk_gb': 'Disk',
     'hw.disk_free_gb': 'Disk free', 'hw.firmware': 'Start-up mode', 'hw.secure_boot': 'Secure Boot',
@@ -194,6 +207,19 @@ addStrings({
     'fb.file.choose': 'रिपोर्ट फ़ाइल चुनें',
     'fb.file.bad': 'यह Khoj OS फ़ीडबैक फ़ाइल नहीं है, या सेव होने के बाद इसे बदला गया है।',
     'fb.minutes': '{n} मिनट', 'fb.hours': '{h} घंटे {m} मिनट',
+    'fb.shot.warn': 'देख लें कि तस्वीर में कोई नाम, चेहरा या संदेश न हो। उन्हें काला कर दें।',
+    'fb.where': 'Khoj OS टीम रिपोर्ट GitHub पर रखती है। यह सेवा उन्हें भारत के बाहर के कंप्यूटरों पर रखती है।',
+    'fb.consent.title': 'माता-पिता या शिक्षक की हाँ ज़रूरी है',
+    'fb.consent.body': 'आपकी बात और तस्वीर भेजने से पहले माता-पिता या शिक्षक की हाँ ज़रूरी है। उनसे यह पेज पढ़कर अपना PIN डालने को कहें।',
+    'fb.consent.words': 'आपकी बात भेजने से पहले माता-पिता या शिक्षक की हाँ ज़रूरी है। उनसे यह पेज पढ़कर अपना PIN डालने को कहें।',
+    'fb.consent.pin.guardian': 'अभिभावक PIN', 'fb.consent.pin.admin': 'स्कूल एडमिन PIN',
+    'fb.consent.basics': 'सिर्फ़ विषय और सिस्टम रिपोर्ट भेजें',
+    'fb.basics.note': 'आपकी बात और तस्वीर छोड़ दी गई हैं। सिर्फ़ विषय और सिस्टम रिपोर्ट भेजी जाएगी।',
+    'fb.basics.back': 'मेरी बात और तस्वीर वापस जोड़ें',
+    'err.consent_required': 'पहले माता-पिता या शिक्षक अपना PIN डालें।',
+    'err.pin_wrong': 'यह PIN सही नहीं है।', 'err.pin_wrong_left': 'यह PIN सही नहीं है। {n} कोशिशें बाकी हैं।',
+    'err.pin_locked': 'बहुत बार गलत PIN डाला गया। {n} मिनट बाद फिर कोशिश करें।',
+    'err.policyd_unavailable': 'सेटिंग्स सेवा जवाब नहीं दे रही। कंप्यूटर दोबारा चालू करके फिर कोशिश करें।',
     'hw.sys_vendor': 'बनाने वाली कंपनी', 'hw.product_name': 'मॉडल', 'hw.product': 'मॉडल', 'hw.cpu': 'प्रोसेसर',
     'hw.cores': 'प्रोसेसर कोर', 'hw.avx2': 'AVX2 (ट्यूटर के लिए)', 'hw.ram_gb': 'मेमोरी', 'hw.disk_gb': 'डिस्क',
     'hw.disk_free_gb': 'डिस्क में खाली जगह', 'hw.firmware': 'चालू होने का तरीका', 'hw.secure_boot': 'Secure Boot',
@@ -207,6 +233,7 @@ const S = {
   step: 1, role: '', category: '', howOften: '', description: '',
   shot: null,          // { canvas, covers: [], consent }
   includeSystem: true,
+  basicsOnly: false,   // the person chose to send without their words and picture (no PIN needed)
   prepared: null,      // the prepare answer: { id, sha256, bytes, payload, file_name }
   saved: null,         // a saved file being sent: { text, payload }
   config: { sending: false, exam_mode: false },
@@ -318,6 +345,7 @@ function renderPicture() {
           <span class="b-spacer" style="flex:1"></span>
           <button type="button" class="k-btn k-btn--quiet" id="remove">${esc(t('fb.shot.remove'))}</button>
         </div>
+        <div class="b-banner b-banner--warn" style="margin:1rem 0 0">${icon('alert')}<span>${esc(t('fb.shot.warn'))}</span></div>
         <p class="b-note" id="cover-hint" hidden>${esc(t('fb.shot.covering'))}</p>
         <div class="b-canvas-wrap is-off" id="wrap"></div>
         <div class="b-consent"><label class="k-check"><input type="checkbox" id="consent" ${S.shot.consent ? 'checked' : ''}>
@@ -325,6 +353,7 @@ function renderPicture() {
         <div class="b-drop">
           ${ic('picture')}
           <p class="b-note">${esc(t('fb.shot.how'))}</p>
+          <p class="b-note"><strong>${esc(t('fb.shot.warn'))}</strong></p>
           <label class="k-btn"><input type="file" id="pick" accept="image/png,image/jpeg" class="k-visually-hidden">
             ${esc(t('fb.shot.choose'))}</label>
         </div>`}
@@ -447,8 +476,8 @@ async function shotPayload() {
 async function prepare() {
   const body = {
     category: S.category, role: S.role, how_often: S.category === 'idea' ? '' : S.howOften, language: getLang(),
-    description: S.description, include_system: S.includeSystem,
-    screenshot: await shotPayload(), screenshot_consent: !!S.shot?.consent,
+    description: S.basicsOnly ? '' : S.description, include_system: S.includeSystem,
+    screenshot: S.basicsOnly ? null : await shotPayload(), screenshot_consent: !S.basicsOnly && !!S.shot?.consent,
   };
   S.prepared = await api('/api/feedback/v1/prepare', { method: 'POST', body, timeout: 45000 });
 }
@@ -560,6 +589,18 @@ function drawCheck(p, { canToggle, id, bytes, saved = false }) {
       <div class="b-slip-foot"><span>${esc(t('fb.size', { id: (id || p.id).slice(0, 8), kb: Math.max(1, Math.round(bytes / 1024)) }))}</span>
         <span>${esc(p.created.replace('T', ' ').slice(0, 16))}</span></div>
     </article>
+    <p class="b-note" style="margin-top:1rem">${esc(t('fb.where'))}</p>
+    ${needsConsent(p) ? `
+    <section class="b-consent-box" aria-labelledby="cons-t">
+      <h3 class="k-h2" id="cons-t">${esc(t('fb.consent.title'))}</h3>
+      <p>${esc(t(p.screenshot ? 'fb.consent.body' : 'fb.consent.words'))}</p>
+      <label class="k-field"><span class="k-field-label">${esc(t(S.config.mode === 'school' ? 'fb.consent.pin.admin' : 'fb.consent.pin.guardian'))}</span>
+        <input class="k-input" id="consent-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="64"></label>
+      <p class="k-field-error" id="consent-err" role="alert" hidden></p>
+      ${saved ? '' : `<button type="button" class="k-btn k-btn--quiet" id="basics">${esc(t('fb.consent.basics'))}</button>`}
+    </section>` : ''}
+    ${S.basicsOnly && !saved ? `<div class="b-banner" style="margin-top:1rem">${icon('info')}<span>${esc(t('fb.basics.note'))}
+      <button type="button" class="k-btn k-btn--quiet" id="basics-back" style="margin-top:.5rem">${esc(t('fb.basics.back'))}</button></span></div>` : ''}
     <div class="b-actions">
       <button type="button" class="k-btn" id="back">${esc(t('fb.back'))}</button>
       <span class="b-spacer"></span>
@@ -568,8 +609,11 @@ function drawCheck(p, { canToggle, id, bytes, saved = false }) {
     </div>`;
   $('#back').addEventListener('click', () => {
     if (saved) { S.saved = null; S.step = 1; } else S.step = 3;
+    if (S.basicsOnly) { S.basicsOnly = false; S.prepared = null; }
     render(); focusView();
   });
+  $('#basics')?.addEventListener('click', () => { S.basicsOnly = true; S.prepared = null; renderCheck(); });
+  $('#basics-back')?.addEventListener('click', () => { S.basicsOnly = false; S.prepared = null; renderCheck(); });
   $('#attach')?.addEventListener('change', async e => {
     S.includeSystem = e.target.checked;
     S.prepared = null;
@@ -587,24 +631,62 @@ function busyButton(btn, key) {
   return () => { btn.disabled = false; btn.innerHTML = html; };
 }
 
+// The report holds the person's words or a picture: a guardian or the school admin enters the PIN first (B1).
+function needsConsent(p) { return !!(p && ((p.description || '').trim() || p.screenshot)); }
+
+// The PIN from the check step, or null after saying it is missing.
+function consentPIN() {
+  const input = $('#consent-pin');
+  if (!input) return '';
+  const pin = input.value.trim();
+  if (!pin) { consentError({ code: 'consent_required' }); input.focus(); return null; }
+  return pin;
+}
+function consentError(e) {
+  const box = $('#consent-err');
+  if (!box) return false;
+  let text;
+  if (e.code === 'pin_wrong') text = e.data?.attempts_left != null ? t('err.pin_wrong_left', { n: e.data.attempts_left }) : t('err.pin_wrong');
+  else if (e.code === 'rate_limited' && e.data?.retry_after) text = t('err.pin_locked', { n: Math.max(1, Math.ceil(e.data.retry_after / 60)) });
+  else if (e.code === 'consent_required' || e.code === 'policyd_unavailable') text = t('err.' + e.code);
+  else return false;
+  box.textContent = text; box.hidden = false;
+  $('#consent-pin')?.select();
+  return true;
+}
+
+// POST that keeps the error body (attempts_left, retry_after); returns the Response for files.
+async function post(path, body, { raw = false } = {}) {
+  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw Object.assign(new Error(data.error || res.statusText), { code: data.error, data, status: res.status });
+  }
+  return raw ? res : res.json();
+}
+
 async function send() {
+  const pin = consentPIN();
+  if (pin === null) return;
   const done = busyButton($('#send'), 'fb.sending');
   try {
-    const r = await api('/api/feedback/v1/send', { method: 'POST', body: { id: S.prepared.id, sha256: S.prepared.sha256 }, timeout: 100000 });
+    const r = await post('/api/feedback/v1/send', { id: S.prepared.id, sha256: S.prepared.sha256, ...(pin ? { guardian_pin: pin } : {}) });
     renderDone({ issue: r.issue, duplicate: r.duplicate });
   } catch (e) {
     done();
     if (e.code === 'not_prepared') { S.prepared = null; toast({ title: t('err.not_prepared'), kind: 'warn' }); return renderCheck(); }
+    if (consentError(e)) return;
     showError(e);
   }
 }
 
 async function saveToUSB() {
+  const pin = consentPIN();
+  if (pin === null) return;
   const done = busyButton($('#save'), 'fb.saving');
   const { id, sha256, file_name: name } = S.prepared;
   try {
-    const res = await fetch(`/api/feedback/v1/file?id=${encodeURIComponent(id)}&sha256=${encodeURIComponent(sha256)}`, { cache: 'no-store' });
-    if (!res.ok) throw Object.assign(new Error('file'), { code: (await res.json().catch(() => ({}))).error });
+    const res = await post('/api/feedback/v1/file', { id, sha256, ...(pin ? { guardian_pin: pin } : {}) }, { raw: true });
     const blob = await res.blob();
     if (window.showSaveFilePicker) {
       let handle;
@@ -627,7 +709,8 @@ async function saveToUSB() {
   } catch (e) {
     done();
     if (e.code === 'not_prepared') { S.prepared = null; toast({ title: t('err.not_prepared'), kind: 'warn' }); return renderCheck(); }
-    toast({ title: t('err.save'), kind: 'error' });
+    if (consentError(e)) return;
+    toast({ title: e.code === 'exam_mode' ? t('err.exam_mode') : t('err.save'), kind: 'error' });
   }
 }
 
@@ -664,7 +747,7 @@ function renderDone({ issue, duplicate, savedName }) {
 }
 
 function reset() {
-  Object.assign(S, { step: 1, category: '', howOften: '', description: '', shot: null, includeSystem: true, prepared: null, saved: null });
+  Object.assign(S, { step: 1, category: '', howOften: '', description: '', shot: null, includeSystem: true, basicsOnly: false, prepared: null, saved: null });
   render(); focusView();
 }
 
@@ -700,16 +783,17 @@ function renderSavedPick() {
 }
 
 async function sendSaved() {
+  const pin = consentPIN();
+  if (pin === null) return;
   const done = busyButton($('#send'), 'fb.sending');
   try {
-    const res = await fetch('/api/feedback/v1/send-file', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: S.saved.text, cache: 'no-store' });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw Object.assign(new Error(data.error || 'failed'), { code: data.error === 'bad_checksum' || data.error === 'bad_file' ? 'file' : data.error });
+    const data = await post('/api/feedback/v1/send-file', { file: S.saved.text, ...(pin ? { guardian_pin: pin } : {}) });
     renderDone({ issue: data.issue, duplicate: data.duplicate });
   } catch (e) {
     done();
-    toast({ title: e.code === 'file' ? t('fb.file.bad') : errorText(e), kind: 'error', timeout: 9000 });
+    if (consentError(e)) return;
+    const bad = e.code === 'bad_checksum' || e.code === 'bad_file';
+    toast({ title: bad ? t('fb.file.bad') : errorText(e), kind: 'error', timeout: 9000 });
   }
 }
 

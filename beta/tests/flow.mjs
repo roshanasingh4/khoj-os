@@ -175,6 +175,7 @@ async function main() {
     await page.setInputFiles('#pick', { name: 'screen.png', mimeType: 'image/png', buffer: picture });
     await page.waitForSelector('#wrap canvas');
     ok(await page.isDisabled('#next'), `${tag}: Next waits for the picture consent`);
+    ok(await page.locator('.b-banner--warn').isVisible(), `${tag}: the picture step warns about names, faces and messages`);
     await page.click('#cover');
     const box = await page.locator('#wrap canvas').boundingBox();
     // Cover the "Logged in as Meera" line (lower part of the picture).
@@ -193,6 +194,20 @@ async function main() {
     for (const p of PLANTED) ok(!shown.includes(p) && !raw.includes(p), `${tag}: "${p}" is not in the report shown`);
     ok(shown.includes('2026.12.24.3') && raw.includes('"category": "books"'), `${tag}: the report shows the version and category`);
     ok((await page.locator('.b-hide').count()) >= 2, `${tag}: hidden words are marked`);
+    ok((await page.locator('#view').innerText()).includes('GitHub'), `${tag}: the check step says reports are kept on GitHub`);
+    // Words and a picture: a parent or teacher says yes with the PIN, at the moment of sending (compliance B1).
+    ok(await page.locator('.b-consent-box').isVisible(), `${tag}: the check step asks a parent or teacher`);
+    const before = gh.issues.length;
+    await page.click('#send');
+    await page.waitForSelector('#consent-err:not([hidden])');
+    ok(gh.issues.length === before, `${tag}: nothing sent without the PIN`);
+    await page.fill('#consent-pin', '1111');
+    await page.click('#send');
+    await page.waitForFunction(() => /4/.test(document.querySelector('#consent-err')?.textContent || ''));
+    ok(gh.issues.length === before, `${tag}: nothing sent with a wrong PIN`);
+    await page.locator('.b-consent-box').scrollIntoViewIfNeeded();
+    await shot(page, `feedback-4b-consent-wrong-pin-${tag}`, false);
+    await page.fill('#consent-pin', PIN);
     await page.click('#send');
     await page.waitForSelector('.b-done', { timeout: 30000 });
     await shot(page, `feedback-5-sent-${tag}`);
@@ -200,7 +215,7 @@ async function main() {
     await page.context().close();
   }
   ok(gh.issues.length === 2, `two issues filed (got ${gh.issues.length})`);
-  for (const is of gh.issues) {
+  for (const is of gh.issues.slice(0, 2)) {
     const text = JSON.stringify(is);
     for (const p of PLANTED) ok(!text.includes(p), `issue "${is.title.slice(0, 40)}": no "${p}"`);
     for (const l of ['feedback', 'area:books', 'channel:stable', 'from:student', 'has-screenshot']) ok(is.labels.includes(l), `issue has label ${l}`);
@@ -209,6 +224,29 @@ async function main() {
   fs.writeFileSync(path.join(OUT, 'issues.json'), JSON.stringify(gh.issues, null, 2));
   fs.writeFileSync(path.join(OUT, 'issue-1.md'), gh.issues[0]?.body || '');
   for (const [p, b] of Object.entries(gh.files)) fs.writeFileSync(path.join(OUT, 'committed-' + path.basename(p)), b);
+
+  // ---------- 1b. Without the PIN: only what it is about and the system report ----------
+  {
+    const page = await newPage();
+    await page.goto('http://127.0.0.1:8756/feedback/');
+    await page.click('[data-role="student"]');
+    await page.click('[data-cat="sound"]');
+    await page.fill('#words', 'No sound in the books since yesterday, Meera says the same.');
+    await page.click('#next');
+    await page.click('#next');
+    await page.waitForSelector('#basics', { timeout: 30000 });
+    await page.click('#basics');
+    await page.waitForSelector('#basics-back');
+    ok((await page.locator('.b-consent-box').count()) === 0, 'category only: no PIN asked');
+    await shot(page, 'feedback-4c-category-only-en-light');
+    const before = gh.issues.length;
+    await page.click('#send');
+    await page.waitForSelector('.b-done', { timeout: 30000 });
+    const is = gh.issues.at(-1);
+    ok(gh.issues.length === before + 1 && is.labels.includes('area:sound') && !JSON.stringify(is).includes('No sound in the books'),
+      'category only: sent without the PIN, and without the words');
+    await page.context().close();
+  }
 
   // ---------- 2. Offline: save to a USB stick, a volunteer uploads it, then the app sends it again ----------
   {
@@ -220,6 +258,7 @@ async function main() {
     await page.click('#next');
     await page.click('#next');
     await page.waitForSelector('#save', { timeout: 30000 });
+    await page.fill('#consent-pin', PIN); // the teacher's words leave the computer on the stick: the same yes
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
     const saved = path.join(OUT, dl.suggestedFilename());
     await dl.saveAs(saved);
@@ -245,6 +284,7 @@ async function main() {
     await page.setInputFiles('#pick-file', saved);
     await page.waitForSelector('.b-slip');
     await shot(page, 'feedback-7-saved-report-check-en-light');
+    await page.fill('#consent-pin', PIN);
     await page.click('#send');
     await page.waitForSelector('.b-done');
     ok((await page.locator('.b-done').innerText()).includes('already sent'), 'the same file sent from the app counts once');

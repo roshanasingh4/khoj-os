@@ -86,6 +86,7 @@ Only if you have a test dashboard account (family or school).
 ## When you are done
 
 - Open **Send feedback** once more and look at step 4 (*Check what will be sent*) without sending, to check that the
-  system report shows no name, Wi-Fi name or number from your home or school. If it does, that is a bug: report it
+  system report shows no name, Wi-Fi name or number from your home or school. Check too that it asks for the PIN
+  before sending your words, and that *Send only what it is about and the system report* works without it. If it does, that is a bug: report it
   with everything private covered.
 - Send the [beta test report](https://github.com/roshanasingh4/khoj-os/issues/new?template=beta-test-report.yml).

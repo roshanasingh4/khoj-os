@@ -27,6 +27,10 @@ type prepared struct {
 	payload []byte
 	sum     string
 	at      time.Time
+	// personal: the report holds the person's own words or a picture. Those leave the computer only after a guardian
+	// (or the school admin) enters the PIN on the check step: consent at the moment of sending (compliance B1). The
+	// category and the scrubbed system report need no PIN.
+	personal bool
 }
 
 const (
@@ -62,7 +66,7 @@ func (s *Server) serveFeedback(w http.ResponseWriter, r *http.Request, rest stri
 		s.prepare(w, r)
 	case rest == "send" && r.Method == http.MethodPost:
 		s.send(w, r)
-	case rest == "file" && r.Method == http.MethodGet:
+	case rest == "file" && r.Method == http.MethodPost:
 		s.file(w, r)
 	case rest == "send-file" && r.Method == http.MethodPost:
 		s.sendFile(w, r)
@@ -151,7 +155,8 @@ func (s *Server) prepare(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sum := sha256.Sum256(payload)
-	pr := &prepared{payload: payload, sum: hex.EncodeToString(sum[:]), at: s.now()}
+	pr := &prepared{payload: payload, sum: hex.EncodeToString(sum[:]), at: s.now(),
+		personal: strings.TrimSpace(f.Description) != "" || f.Screenshot != nil}
 	s.mu.Lock()
 	for id, old := range s.prepared {
 		if s.now().Sub(old.at) > preparedTTL {
@@ -170,7 +175,35 @@ func (s *Server) prepare(w http.ResponseWriter, r *http.Request) {
 	s.prepared[f.ID] = pr
 	s.mu.Unlock()
 	writeJSON(w, 200, map[string]any{"id": f.ID, "sha256": pr.sum, "bytes": len(payload),
-		"payload": json.RawMessage(payload), "file_name": fileName(f)})
+		"payload": json.RawMessage(payload), "file_name": fileName(f), "needs_consent": pr.personal})
+}
+
+// consent checks the guardian (or school admin) PIN with khoj-policyd when a report holds words or a picture.
+// It writes the error itself and returns false when the report may not leave the computer.
+func (s *Server) consent(w http.ResponseWriter, r *http.Request, personal bool, pin string) bool {
+	if !personal {
+		return true
+	}
+	if strings.TrimSpace(pin) == "" {
+		fail(w, http.StatusForbidden, "consent_required")
+		return false
+	}
+	status, body, err := s.localPost(r.Context(), http.MethodPost, s.cfg.Policyd+"/v1/pin/check",
+		map[string]string{"guardian_pin": pin})
+	if err != nil {
+		fail(w, http.StatusServiceUnavailable, "policyd_unavailable")
+		return false
+	}
+	if status != 204 && status != 200 {
+		passThrough(w, status, body) // pin_wrong (attempts_left), rate_limited (retry_after)
+		return false
+	}
+	return true
+}
+
+func personalPayload(payload []byte) bool {
+	f, err := report.DecodeFeedback(payload)
+	return err != nil || strings.TrimSpace(f.Description) != "" || f.Screenshot != nil
 }
 
 func fileName(f *report.Feedback) string {
@@ -226,6 +259,7 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		ID     string `json:"id"`
 		SHA256 string `json:"sha256"`
+		PIN    string `json:"guardian_pin"`
 	}
 	if err := decodeBody(r, 1<<10, &req); err != nil {
 		fail(w, http.StatusBadRequest, "bad_request")
@@ -238,6 +272,9 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request) {
 	pr := s.takePrepared(req.ID, req.SHA256)
 	if pr == nil {
 		fail(w, http.StatusNotFound, "not_prepared")
+		return
+	}
+	if !s.consent(w, r, pr.personal, req.PIN) {
 		return
 	}
 	status, body := s.forward(r.Context(), "/v1/feedback", "device", pr.payload)
@@ -303,11 +340,27 @@ func safeCode(c string) string {
 	return b.String()
 }
 
-// file returns the prepared report as a file for a USB stick.
+// file returns the prepared report as a file for a USB stick. POST, so the PIN is never in an address.
 func (s *Server) file(w http.ResponseWriter, r *http.Request) {
-	pr := s.takePrepared(r.URL.Query().Get("id"), r.URL.Query().Get("sha256"))
+	var req struct {
+		ID     string `json:"id"`
+		SHA256 string `json:"sha256"`
+		PIN    string `json:"guardian_pin"`
+	}
+	if err := decodeBody(r, 1<<10, &req); err != nil {
+		fail(w, http.StatusBadRequest, "bad_request")
+		return
+	}
+	if s.policy(r.Context()).examMode() {
+		fail(w, http.StatusForbidden, "exam_mode")
+		return
+	}
+	pr := s.takePrepared(req.ID, req.SHA256)
 	if pr == nil {
 		fail(w, http.StatusNotFound, "not_prepared")
+		return
+	}
+	if !s.consent(w, r, pr.personal, req.PIN) {
 		return
 	}
 	f, err := report.DecodeFeedback(pr.payload)
@@ -326,14 +379,18 @@ func (s *Server) file(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(b)
 }
 
-// sendFile sends a report saved earlier (from a USB stick): the page has already shown it to the person.
+// sendFile sends a report saved earlier (from a USB stick): the page has already shown it to the person. Body:
+// { "file": <the file's text>, "guardian_pin"? }. Words or a picture need this computer's PIN too.
 func (s *Server) sendFile(w http.ResponseWriter, r *http.Request) {
-	b, err := io.ReadAll(io.LimitReader(r.Body, report.MaxPayload+64<<10))
-	if err != nil {
+	var req struct {
+		File string `json:"file"`
+		PIN  string `json:"guardian_pin"`
+	}
+	if err := decodeBody(r, 2*(report.MaxPayload+64<<10), &req); err != nil {
 		fail(w, http.StatusBadRequest, "bad_request")
 		return
 	}
-	payload, err := report.ReadFile(b)
+	payload, err := report.ReadFile([]byte(req.File))
 	if err != nil {
 		fail(w, http.StatusBadRequest, report.Code(err))
 		return
@@ -344,6 +401,9 @@ func (s *Server) sendFile(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.policy(r.Context()).examMode() {
 		fail(w, http.StatusForbidden, "exam_mode")
+		return
+	}
+	if !s.consent(w, r, personalPayload(payload), req.PIN) {
 		return
 	}
 	status, body := s.forward(r.Context(), "/v1/feedback", "usb", payload)

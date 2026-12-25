@@ -59,6 +59,7 @@ addStrings({
     'h.3': 'how many times each Khoj service stopped by itself',
     'h.never': 'Never sent: names, the computer\'s name or id, addresses, what anyone did, typed, read or asked.',
     'h.example': 'See yesterday\'s counts, as they would be sent',
+    'h.where': 'The counts go to the Khoj OS team\'s own server, which keeps only totals for all computers together.',
     'h.turn.on': 'Turn on', 'h.turn.off': 'Turn off',
     'h.policy': 'Set by the dashboard this computer is linked to.',
     'h.nosend': 'Sending is not set up on this computer, so nothing is sent even when this is on.',
@@ -124,6 +125,7 @@ addStrings({
     'h.3': 'हर Khoj सेवा कितनी बार अपने-आप रुक गई',
     'h.never': 'कभी नहीं भेजा जाता: नाम, कंप्यूटर का नाम या आईडी, पते, किसी ने क्या किया, टाइप किया, पढ़ा या पूछा।',
     'h.example': 'कल की गिनतियाँ देखें, जैसी वे भेजी जाएँगी',
+    'h.where': 'गिनतियाँ Khoj OS टीम के अपने सर्वर पर जाती हैं, जो सभी कंप्यूटरों की सिर्फ़ कुल संख्या रखता है।',
     'h.turn.on': 'चालू करें', 'h.turn.off': 'बंद करें',
     'h.policy': 'यह उस डैशबोर्ड से तय होता है जिससे यह कंप्यूटर जुड़ा है।',
     'h.nosend': 'इस कंप्यूटर पर भेजना शुरू नहीं हुआ है, इसलिए चालू होने पर भी कुछ नहीं भेजा जाता।',
@@ -296,7 +298,7 @@ function renderHealth() {
       <p class="b-note">${esc(t('h.lede'))}</p>
       <div><p class="b-label" style="margin:0 0 .25rem">${esc(t('h.what'))}</p>
         <ul class="b-list"><li>${esc(t('h.1'))}</li><li>${esc(t('h.2'))}</li><li>${esc(t('h.3'))}</li></ul></div>
-      <p class="b-note">${esc(t('h.never'))}</p>
+      <p class="b-note">${esc(t('h.never'))} ${esc(t('h.where'))}</p>
       <details class="b-more" style="margin-top:0"><summary>${esc(t('h.example'))}</summary>
         <pre class="b-raw b-mono k-selectable">${esc(JSON.stringify(health.example, null, 2))}</pre></details>
       ${!health.sending ? `<p class="b-note">${esc(t('h.nosend'))}</p>` : ''}

@@ -31,8 +31,11 @@ Tick each one.
   names, numbers and addresses are taken out of the report on the computer.
 - ☐ (Optional) These computers **send daily health counts**: how many times each started, whether a new version rolled
   back, and how many times a Khoj service stopped. No id for the computer and nothing about any person.
-- ☐ Reports go to a private repository read only by the Khoj OS maintainers, are kept at most 18 months, and are
-  deleted sooner on request.
+- ☐ A student's own words or a picture of the screen are sent only after I (or the school admin) read the report
+  and enter the PIN. Without it, only what the report is about and the system report can be sent.
+- ☐ Feedback reports are kept in a private repository on GitHub, read only by the Khoj OS maintainers. **GitHub
+  stores and processes them on computers outside India.** They are kept at most 18 months, and deleted sooner on
+  request. The daily counts are kept as totals on the project's own server.
 - ☐ (Schools) Parents or guardians of students who use these computers have been told about the testing, in the usual
   way (for example the note in Part C).
 - ☐ We can stop at any time by switching the computers back to Stable and turning the counts off.
@@ -41,7 +44,8 @@ Tick each one.
 
 > Our computer lab is helping to test new versions of Khoj OS, the free study computer system our school uses. The lab
 > gets new versions a little earlier than other schools. Students and teachers can send a problem report from the
-> computer; each report is shown in full before it is sent, and has no names or numbers. The lab may also send a few
+> computer; each report is shown in full before it is sent, has no names or numbers, and a student's own words or
+> picture go only after a teacher enters their PIN. Reports are kept on GitHub, outside India. The lab may also send a few
 > daily counts (how often the computers start, and whether an update failed), with nothing about any student.
 > Contact <the contact teacher> with any question, or to ask for your child not to send reports.
 
@@ -86,8 +90,11 @@ Tick each one.
   नाम, नंबर और पते कंप्यूटर पर ही रिपोर्ट से हटा दिए जाते हैं।
 - ☐ (वैकल्पिक) ये कंप्यूटर **रोज़ की गिनतियाँ भेजते हैं**: हर कंप्यूटर कितनी बार चालू हुआ, क्या कोई नया संस्करण वापस
   लौटा, और कोई Khoj सेवा कितनी बार रुकी। कंप्यूटर की कोई आईडी नहीं, और किसी व्यक्ति के बारे में कुछ नहीं।
-- ☐ रिपोर्ट एक निजी जगह (private repository) में जाती हैं जिसे सिर्फ़ Khoj OS के मेंटेनर पढ़ सकते हैं, ज़्यादा से
-  ज़्यादा 18 महीने रखी जाती हैं, और कहने पर पहले मिटा दी जाती हैं।
+- ☐ विद्यार्थी की अपनी बात या स्क्रीन की तस्वीर तभी भेजी जाती है जब मैं (या स्कूल एडमिन) रिपोर्ट पढ़कर PIN डालें। उसके
+  बिना सिर्फ़ यह कि रिपोर्ट किस बारे में है, और सिस्टम रिपोर्ट भेजी जा सकती है।
+- ☐ फ़ीडबैक रिपोर्ट GitHub पर एक निजी जगह (private repository) में रखी जाती हैं जिसे सिर्फ़ Khoj OS के मेंटेनर पढ़ सकते
+  हैं। **GitHub उन्हें भारत के बाहर के कंप्यूटरों पर रखता और प्रोसेस करता है।** वे ज़्यादा से ज़्यादा 18 महीने रखी जाती हैं,
+  और कहने पर पहले मिटा दी जाती हैं। रोज़ की गिनतियाँ प्रोजेक्ट के अपने सर्वर पर कुल संख्या के रूप में रखी जाती हैं।
 - ☐ (स्कूल) इन कंप्यूटरों का इस्तेमाल करने वाले विद्यार्थियों के माता-पिता या अभिभावकों को जाँच के बारे में सामान्य
   तरीके से बता दिया गया है (जैसे भाग ग का संदेश)।
 - ☐ हम कभी भी रुक सकते हैं: कंप्यूटरों को वापस स्थिर (Stable) चैनल पर करके और गिनतियाँ बंद करके।
@@ -96,8 +103,9 @@ Tick each one.
 
 > हमारी कंप्यूटर लैब Khoj OS के नए संस्करणों की जाँच में मदद कर रही है। Khoj OS वह मुफ़्त पढ़ाई वाला कंप्यूटर सिस्टम
 > है जो हमारा स्कूल इस्तेमाल करता है। लैब को नए संस्करण दूसरे स्कूलों से थोड़ा पहले मिलते हैं। विद्यार्थी और शिक्षक
-> कंप्यूटर से किसी समस्या की रिपोर्ट भेज सकते हैं; हर रिपोर्ट भेजने से पहले पूरी दिखाई जाती है, और उसमें कोई नाम या
-> नंबर नहीं होता। लैब रोज़ कुछ गिनतियाँ भी भेज सकती है (कंप्यूटर कितनी बार चालू हुए, और क्या कोई अपडेट विफल हुआ),
+> कंप्यूटर से किसी समस्या की रिपोर्ट भेज सकते हैं; हर रिपोर्ट भेजने से पहले पूरी दिखाई जाती है, उसमें कोई नाम या
+> नंबर नहीं होता, और विद्यार्थी की अपनी बात या तस्वीर तभी जाती है जब शिक्षक अपना PIN डालें। रिपोर्ट GitHub पर, भारत के
+> बाहर रखी जाती हैं। लैब रोज़ कुछ गिनतियाँ भी भेज सकती है (कंप्यूटर कितनी बार चालू हुए, और क्या कोई अपडेट विफल हुआ),
 > जिनमें किसी विद्यार्थी के बारे में कुछ नहीं होता। कोई सवाल हो, या आप नहीं चाहते कि आपका बच्चा रिपोर्ट भेजे, तो
 > <संपर्क शिक्षक> से बात करें।
 

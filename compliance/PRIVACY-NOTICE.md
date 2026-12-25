@@ -50,6 +50,11 @@ children share each lab computer, so the next child may see the browser's histor
 - **Search engines** the child uses (SafeSearch is on).
 - **ncert.nic.in**, to download NCERT textbooks onto the computer. No personal data is sent; the site sees the
   computer's internet address.
+- **Khoj OS feedback** (the Khoj project, not us), only when someone presses Send in *Send feedback*, after seeing the
+  whole report. A child's own words or a picture of the screen are sent only after you (or the school admin) enter the
+  PIN at that moment. Reports are kept by the Khoj project on **GitHub, which stores and processes them outside
+  India**. [Beta computers only:] daily start-up and crash counts, if you turned them on, with no id for the computer
+  (`docs/beta/what-we-collect.md`).
 
 ## 3. Consent
 

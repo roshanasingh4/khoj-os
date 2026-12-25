@@ -36,8 +36,8 @@ deployment. The time is used only to pick the day; it is never sent.
 
 ## What the receiver keeps
 
-`beta/server/` adds each report to totals per **day, channel and version** in `health-totals.json` and throws the
-report away. It keeps no address (rate limits are in memory only, 500 an hour per address) and nothing per computer.
+`beta/server/` adds each report to totals per **day, channel and version** in a file on the receiver
+(`health-totals.json` in its state folder; not GitHub) and throws the report away. It keeps no address (rate limits are in memory only, 500 an hour per address) and nothing per computer.
 Totals older than 120 days are dropped.
 
 `GET /v1/health/summary?channel=beta[&version=V][&days=30]` returns, per version: computers that sent counts
