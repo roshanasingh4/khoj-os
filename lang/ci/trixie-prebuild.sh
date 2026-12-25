@@ -54,4 +54,5 @@ apt-ftparchive release . > Release
   done
 } > manifest.tsv
 echo "debs: $(find . -name '*.deb' | wc -l) packages, $(du -sh . | cut -f1)"
+rm -rf "$WORK"   # the cage build tree: rebuilt each time, and not worth caching
 [ -z "${OWNER:-}" ] || chown -R "$OWNER" /lang/out /lang/.work

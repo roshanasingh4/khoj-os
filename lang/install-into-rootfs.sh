@@ -165,6 +165,15 @@ CONF
       "$moddir" > "$R$moddir/sd_khoj-piper"
     chmod 0755 "$R$moddir/sd_khoj-piper"
     echo "lang: speech-dispatcher module $moddir/sd_khoj-piper"
+    # The image has ALSA and no sound server: speechd's default (pulse) fails to open, and then it drops every
+    # module, ours included. Use ALSA and make the Piper voices the default, unless speechd.conf already says.
+    conf=$R/etc/speech-dispatcher/speechd.conf
+    if [ -f "$conf" ]; then
+      grep -Eq '^[[:space:]]*AudioOutputMethod' "$conf" ||
+        printf '\n# Khoj OS (lang/): the image has ALSA and no sound server.\nAudioOutputMethod "alsa"\n' >> "$conf"
+      grep -Eq '^[[:space:]]*DefaultModule' "$conf" ||
+        printf '# Khoj OS (lang/): Piper voices (Hindi and English) for Orca.\nDefaultModule khoj-piper\n' >> "$conf"
+    fi
   else
     skip "speech-dispatcher's sd_generic not found"
   fi

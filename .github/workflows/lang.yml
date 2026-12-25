@@ -92,7 +92,10 @@ jobs:
           ROOTDIR=/ KHOJ_STRICT=1 sh lang/install-into-rootfs.sh
           cat /usr/share/khoj-os/lang/voices/voices.json
       - name: TTS smoke test (Hindi and English over 127.0.0.1:8738, speech-dispatcher)
-        run: bash lang/tests/tts-smoke.sh tts-out
+        run: |
+          # The container has no sound card: give ALSA a null default device, as speech-dispatcher opens one.
+          printf 'pcm.!default { type null }\n' > /etc/asound.conf
+          bash lang/tests/tts-smoke.sh tts-out
       - name: Units (offline security score)
         if: always()
         run: |
