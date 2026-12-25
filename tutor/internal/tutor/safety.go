@@ -298,7 +298,7 @@ const (
 	groundMinOverlap     = 0.2
 	groundMinWords       = 5
 	// An answer that also has a refusal keeps its uncited rest only with this many content words.
-	refusalRestMinWords  = 8
+	refusalRestMinWords = 8
 )
 
 // Finalize checks the model's answer: refusals become the standard refusal in the student's
