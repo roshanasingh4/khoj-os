@@ -360,7 +360,9 @@ try {
           await page.fill('#quiet_start', '22:00');
           await page.fill('#quiet_end', '22:00');
           allow400 = true;
-          await Promise.all([page.waitForLoadState('load'), page.click('#nt-kinds button[type=submit]')]);
+          await Promise.all([page.waitForResponse((r) => r.request().method() === 'POST' && r.status() === 400), page.click('#nt-kinds button[type=submit]')]);
+          await page.waitForLoadState('load');
+          await page.waitForTimeout(300);
           allow400 = false;
           if (!(await page.isVisible('#err-quiet'))) fail(`${tag}: no error for equal quiet hours`);
           await page.screenshot({ path: path.join(outDir, `notifications-error-${tag}.png`), fullPage: true });
