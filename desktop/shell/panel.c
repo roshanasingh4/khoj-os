@@ -31,22 +31,36 @@ static gboolean key(GtkEventControllerKey *k, guint keyval, guint code, GdkModif
   return FALSE;
 }
 
-/* Scroll the least distance that shows the focused widget whole, 12 px clear of the edges. */
-static void bring_focus(Panel *p) {
+static GtkWidget *focus_field(Panel *p) {
   GtkWidget *f = gtk_root_get_focus(GTK_ROOT(p->win));
-  if (!f || !gtk_widget_is_ancestor(f, p->card)) return;
+  if (!f || !gtk_widget_is_ancestor(f, p->card)) return NULL;
   /* a field's text is a child of the entry: place the entry itself */
   for (GtkWidget *w = f; w && w != p->card; w = gtk_widget_get_parent(w))
-    if (GTK_IS_EDITABLE(w) && !GTK_IS_TEXT(w)) { f = w; break; }
+    if (GTK_IS_EDITABLE(w) && !GTK_IS_TEXT(w)) return w;
+  return f;
+}
+
+static gboolean report_focus(gpointer d) {
+  Panel *p = d;
+  GtkWidget *f = focus_field(p);
+  graphene_rect_t r;
+  if (f && gtk_widget_compute_bounds(f, p->sw, &r))
+    g_message("panel: %s focus at %.0f-%.0f of %d px", gtk_layer_get_namespace(p->win), r.origin.y,
+              r.origin.y + r.size.height, gtk_widget_get_height(p->sw));
+  return G_SOURCE_REMOVE;
+}
+
+/* Scroll the least distance that shows the focused widget whole, 12 px clear of the edges. */
+static void bring_focus(Panel *p) {
+  GtkWidget *f = focus_field(p);
+  if (!f) return;
   graphene_rect_t r;
   if (!gtk_widget_compute_bounds(f, p->sw, &r)) return;
   GtkAdjustment *a = gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(p->sw));
   double top = r.origin.y, bottom = top + r.size.height, view = gtk_widget_get_height(p->sw);
   if (bottom + 12 > view) gtk_adjustment_set_value(a, gtk_adjustment_get_value(a) + bottom + 12 - view);
   else if (top < 12) gtk_adjustment_set_value(a, MAX(0, gtk_adjustment_get_value(a) - (12 - top)));
-  if (!gtk_widget_compute_bounds(f, p->sw, &r)) return;
-  g_message("panel: %s focus at %.0f-%.0f of %.0f px", gtk_layer_get_namespace(p->win), r.origin.y,
-            r.origin.y + r.size.height, view);
+  g_timeout_add(150, report_focus, p);   /* where it is once the scroll is laid out */
 }
 
 static gboolean follow(gpointer d) {
