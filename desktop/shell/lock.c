@@ -1,0 +1,346 @@
+/* The lock screen (Abhrak): the wallpaper with a large clock, the student, and today's time left.
+ *  - Locked by the student (Super+L, the power menu): Enter or the arrow unlocks. Students have no PIN on Khoj OS.
+ *  - Computer time is over (khoj-policyd now_allowed false): only a guardian can unlock, with the guardian PIN,
+ *    which asks khoj-policyd for 30 more minutes (POST /v1/extend). The "Guardian" button gives the same PIN field
+ *    on a normal lock (POST /v1/pin/check).
+ * A full-screen overlay layer surface with the keyboard to itself. */
+#include "shell.h"
+#include <gtk4-layer-shell.h>
+#include <json-glib/json-glib.h>
+#include <string.h>
+
+static GtkWindow *win;
+static GtkWidget *pic, *time_l, *date_l, *name_l, *cls_l, *msg_t, *msg_b, *unlock_btn, *unlock_l, *pin_box, *pin;
+static GtkWidget *err_l, *pill, *pill_ring, *pill_l, *guard_btn, *guard_l, *lang_l, *bat_box, *bat_l, *net_icon;
+static gboolean active, time_over, guardian_mode;
+static guint tick_id;
+
+gboolean lock_active(void) { return active; }
+
+static void set_mode(void) {
+  gboolean pinmode = time_over || guardian_mode;
+  gtk_widget_set_visible(unlock_btn, !pinmode);
+  gtk_widget_set_visible(pin_box, pinmode);
+  gtk_widget_set_visible(msg_t, time_over);
+  gtk_widget_set_visible(msg_b, time_over);
+  gtk_widget_set_visible(guard_btn, !pinmode);
+  gtk_widget_set_visible(err_l, FALSE);
+  if (pinmode) gtk_widget_grab_focus(pin);
+  else gtk_widget_grab_focus(unlock_btn);
+}
+
+void lock_update(void) {
+  if (!win || !active) return;
+  GdkPaintable *p = wallpaper_paintable();
+  if (p && gtk_picture_get_paintable(GTK_PICTURE(pic)) != p) gtk_picture_set_paintable(GTK_PICTURE(pic), p);
+  GDateTime *now = g_date_time_new_now_local();
+  int h = g_date_time_get_hour(now);
+  g_autofree char *t = g_strdup_printf("%d:%02d", h % 12 ? h % 12 : 12, g_date_time_get_minute(now));
+  g_autofree char *d = fmt_date_long(now);
+  gtk_label_set_text(GTK_LABEL(time_l), t);
+  gtk_label_set_text(GTK_LABEL(date_l), d);
+  g_date_time_unref(now);
+  const PolicyState *ps = policy();
+  gtk_label_set_text(GTK_LABEL(name_l), tr("student"));
+  gtk_label_set_text(GTK_LABEL(cls_l), ps->device_name && *ps->device_name ? ps->device_name : tr("khoj_os"));
+  gtk_label_set_text(GTK_LABEL(msg_t), tr("time_over_title"));
+  if (ps->shutdown_at) {
+    GDateTime *local = g_date_time_to_local(ps->shutdown_at);
+    g_autofree char *at = fmt_clock(local);
+    g_autofree char *m = g_strdup_printf(tr("shutdown_in"), at);
+    g_autofree char *b = g_strdup_printf("%s %s", tr("time_over_body"), m);
+    gtk_label_set_text(GTK_LABEL(msg_b), b);
+    g_date_time_unref(local);
+  } else {
+    gtk_label_set_text(GTK_LABEL(msg_b), tr("time_over_body"));
+  }
+  gtk_label_set_text(GTK_LABEL(unlock_l), tr("unlock"));
+  g_object_set(pin, "placeholder-text", tr("guardian_pin"), NULL);
+  gtk_label_set_text(GTK_LABEL(guard_l), tr("guardian"));
+  gboolean limit = ps->known && ps->time_left >= 0 && !time_over;
+  gtk_widget_set_visible(pill, limit);
+  if (limit) {
+    g_autofree char *m = fmt_minutes(ps->time_left);
+    g_autofree char *mk = g_markup_printf_escaped("%s <b>%s</b>", tr("lock_time_left"), m);
+    gtk_label_set_markup(GTK_LABEL(pill_l), mk);
+    k_ring_set(K_RING(pill_ring), policy_time_fraction());
+  }
+  gtk_label_set_text(GTK_LABEL(lang_l), !strcmp(shell_lang(), "hi") ? "हि  EN" : "EN  हि");
+  const SysState *s = sys();
+  gtk_widget_set_visible(bat_box, s->battery);
+  if (s->battery) {
+    g_autofree char *b = g_strdup_printf("%d%%", s->bat_percent);
+    gtk_label_set_text(GTK_LABEL(bat_l), b);
+  }
+  gboolean online = s->nm && (!strcmp(s->net_state, "connected") || !strcmp(s->net_state, "limited"));
+  gtk_widget_set_opacity(net_icon, online ? 1 : 0.5);
+}
+
+static gboolean tick(gpointer d) {
+  (void)d;
+  lock_update();
+  return G_SOURCE_CONTINUE;
+}
+
+void lock_show(gboolean over) {
+  if (!win) return;
+  if (active && time_over == over) return;
+  shell_close_panels();
+  time_over = over;
+  guardian_mode = FALSE;
+  active = TRUE;
+  g_message("lock: %s", over ? "computer time is over" : "locked");
+  gtk_editable_set_text(GTK_EDITABLE(pin), "");
+  gtk_window_present(win);
+  set_mode();
+  lock_update();
+  if (!tick_id) tick_id = g_timeout_add_seconds(10, tick, NULL);
+}
+
+static void really_unlock(void) {
+  active = FALSE;
+  time_over = guardian_mode = FALSE;
+  gtk_editable_set_text(GTK_EDITABLE(pin), "");
+  gtk_widget_set_visible(GTK_WIDGET(win), FALSE);
+  if (tick_id) { g_source_remove(tick_id); tick_id = 0; }
+  g_message("lock: unlocked");
+}
+
+void lock_unlock(void) {
+  if (active && !time_over) really_unlock();
+}
+
+void lock_hide(void) {
+  if (active && time_over) really_unlock();
+}
+
+static void on_unlock(GtkButton *b, gpointer d) {
+  (void)b; (void)d;
+  if (!time_over) really_unlock();
+}
+
+static void on_guardian(GtkButton *b, gpointer d) {
+  (void)b; (void)d;
+  guardian_mode = TRUE;
+  set_mode();
+}
+
+static void pin_answer(int status, const char *body, gpointer d) {
+  (void)d;
+  g_message("lock: policyd answered %d", status);
+  if (status == 200 || status == 204) {
+    really_unlock();
+    policy_refresh();
+    return;
+  }
+  g_autofree char *msg = NULL;
+  JsonParser *p = json_parser_new();
+  if (json_parser_load_from_data(p, body, -1, NULL) && JSON_NODE_HOLDS_OBJECT(json_parser_get_root(p))) {
+    JsonObject *o = json_node_get_object(json_parser_get_root(p));
+    if (status == 429) msg = g_strdup_printf(tr("pin_wait"), (int)json_object_get_int_member_with_default(o, "retry_after", 30));
+  }
+  g_object_unref(p);
+  if (!msg) msg = g_strdup(status == 0 ? tr("policy_down") : tr("pin_wrong"));
+  gtk_label_set_text(GTK_LABEL(err_l), msg);
+  gtk_widget_set_visible(err_l, TRUE);
+  gtk_widget_set_sensitive(pin_box, TRUE);
+  gtk_widget_grab_focus(pin);
+}
+
+static void on_pin(void) {
+  const char *v = gtk_editable_get_text(GTK_EDITABLE(pin));
+  if (!v || !*v) return;
+  JsonBuilder *b = json_builder_new();
+  json_builder_begin_object(b);
+  json_builder_set_member_name(b, "guardian_pin");
+  json_builder_add_string_value(b, v);
+  if (time_over) {
+    json_builder_set_member_name(b, "minutes");
+    json_builder_add_int_value(b, 30);
+  }
+  json_builder_end_object(b);
+  JsonGenerator *g = json_generator_new();
+  JsonNode *root = json_builder_get_root(b);
+  json_generator_set_root(g, root);
+  char *body = json_generator_to_data(g, NULL);
+  http_request("POST", POLICYD_PORT, time_over ? "/v1/extend" : "/v1/pin/check", body, pin_answer, NULL);
+  memset(body, 0, strlen(body));
+  g_free(body);
+  json_node_unref(root);
+  g_object_unref(g);
+  g_object_unref(b);
+  gtk_editable_set_text(GTK_EDITABLE(pin), "");
+  gtk_widget_set_sensitive(pin_box, FALSE);
+}
+static void on_pin_activate(GtkEntry *e, gpointer d) { (void)e; (void)d; on_pin(); }
+static void on_pin_go(GtkButton *b, gpointer d) { (void)b; (void)d; on_pin(); }
+static void on_power(GtkButton *b, gpointer d) { (void)b; (void)d; power_show(TRUE); }
+static void on_lang(GtkButton *b, gpointer d) {
+  (void)b; (void)d;
+  shell_set_lang(!strcmp(shell_lang(), "hi") ? "en" : "hi");
+  lock_update();
+}
+
+static gboolean key(GtkEventControllerKey *k, guint keyval, guint code, GdkModifierType st, gpointer d) {
+  (void)k; (void)code; (void)st; (void)d;
+  if (keyval == GDK_KEY_Escape && guardian_mode && !time_over) { guardian_mode = FALSE; set_mode(); return TRUE; }
+  return FALSE;
+}
+
+static GtkWidget *label(const char *css) {
+  GtkWidget *l = gtk_label_new(NULL);
+  gtk_widget_add_css_class(l, css);
+  return l;
+}
+
+static GtkWidget *avatar(const char *letter) {
+  GtkWidget *a = gtk_center_box_new();
+  gtk_widget_add_css_class(a, "avatar");
+  gtk_widget_set_halign(a, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign(a, GTK_ALIGN_CENTER);
+  gtk_center_box_set_center_widget(GTK_CENTER_BOX(a), gtk_label_new(letter));
+  return a;
+}
+
+void lock_init(void) {
+  win = layer_window("khoj-lock", GTK_LAYER_SHELL_LAYER_OVERLAY, FALSE);
+  for (int e = 0; e < GTK_LAYER_SHELL_EDGE_ENTRY_NUMBER; e++) gtk_layer_set_anchor(win, e, TRUE);
+  gtk_layer_set_exclusive_zone(win, -1);
+  gtk_layer_set_keyboard_mode(win, GTK_LAYER_SHELL_KEYBOARD_MODE_EXCLUSIVE);
+  GtkWidget *ov = gtk_overlay_new();
+  gtk_widget_add_css_class(ov, "lock");
+  pic = gtk_picture_new();
+  gtk_picture_set_content_fit(GTK_PICTURE(pic), GTK_CONTENT_FIT_COVER);
+  gtk_overlay_set_child(GTK_OVERLAY(ov), pic);
+  GtkWidget *shade = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+  gtk_widget_add_css_class(shade, "lock-shade");
+  gtk_overlay_add_overlay(GTK_OVERLAY(ov), shade);
+
+  GtkWidget *top = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+  gtk_widget_set_valign(top, GTK_ALIGN_START);
+  gtk_widget_set_halign(top, GTK_ALIGN_CENTER);
+  gtk_widget_set_margin_top(top, 74);
+  time_l = label("lock-time-big");
+  gtk_widget_add_css_class(time_l, "num");
+  date_l = label("lock-date");
+  gtk_box_append(GTK_BOX(top), time_l);
+  gtk_box_append(GTK_BOX(top), date_l);
+  gtk_overlay_add_overlay(GTK_OVERLAY(ov), top);
+
+  GtkWidget *user = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+  gtk_widget_set_valign(user, GTK_ALIGN_END);
+  gtk_widget_set_halign(user, GTK_ALIGN_CENTER);
+  gtk_widget_set_margin_bottom(user, 74);
+  gtk_box_append(GTK_BOX(user), avatar("S"));
+  name_l = label("lock-name");
+  cls_l = label("lock-cls");
+  gtk_box_append(GTK_BOX(user), name_l);
+  gtk_box_append(GTK_BOX(user), cls_l);
+  msg_t = label("lock-name");
+  msg_b = label("lock-msg");
+  gtk_label_set_wrap(GTK_LABEL(msg_b), TRUE);
+  gtk_label_set_justify(GTK_LABEL(msg_b), GTK_JUSTIFY_CENTER);
+  gtk_label_set_max_width_chars(GTK_LABEL(msg_b), 44);
+  gtk_box_append(GTK_BOX(user), msg_t);
+  gtk_box_append(GTK_BOX(user), msg_b);
+
+  /* the student's unlock, styled like the PIN field */
+  unlock_btn = gtk_button_new();
+  gtk_widget_add_css_class(unlock_btn, "pin");
+  gtk_widget_set_halign(unlock_btn, GTK_ALIGN_CENTER);
+  GtkWidget *ur = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
+  gtk_box_append(GTK_BOX(ur), k_icon_new("unlock", 16));
+  unlock_l = gtk_label_new(NULL);
+  gtk_widget_set_hexpand(unlock_l, TRUE);
+  gtk_label_set_xalign(GTK_LABEL(unlock_l), 0);
+  gtk_box_append(GTK_BOX(ur), unlock_l);
+  GtkWidget *go1 = gtk_center_box_new();
+  gtk_widget_add_css_class(go1, "pin-go");
+  gtk_center_box_set_center_widget(GTK_CENTER_BOX(go1), k_icon_new("send", 15));
+  gtk_box_append(GTK_BOX(ur), go1);
+  gtk_button_set_child(GTK_BUTTON(unlock_btn), ur);
+  g_signal_connect(unlock_btn, "clicked", G_CALLBACK(on_unlock), NULL);
+  gtk_box_append(GTK_BOX(user), unlock_btn);
+
+  /* the guardian PIN */
+  pin_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+  gtk_widget_set_halign(pin_box, GTK_ALIGN_CENTER);
+  GtkWidget *pin_ov = gtk_overlay_new();
+  pin = gtk_password_entry_new();
+  gtk_widget_add_css_class(pin, "pin");
+  g_signal_connect(pin, "activate", G_CALLBACK(on_pin_activate), NULL);
+  gtk_overlay_set_child(GTK_OVERLAY(pin_ov), pin);
+  GtkWidget *go = gtk_button_new();
+  gtk_widget_add_css_class(go, "pin-go");
+  gtk_widget_set_halign(go, GTK_ALIGN_END);
+  gtk_widget_set_valign(go, GTK_ALIGN_CENTER);
+  gtk_widget_set_margin_end(go, 5);
+  gtk_button_set_child(GTK_BUTTON(go), k_icon_new("send", 15));
+  g_signal_connect(go, "clicked", G_CALLBACK(on_pin_go), NULL);
+  gtk_overlay_add_overlay(GTK_OVERLAY(pin_ov), go);
+  gtk_box_append(GTK_BOX(pin_box), pin_ov);
+  gtk_box_append(GTK_BOX(user), pin_box);
+  err_l = label("lock-err");
+  gtk_box_append(GTK_BOX(user), err_l);
+
+  pill = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
+  gtk_widget_add_css_class(pill, "lock-pill");
+  gtk_widget_set_halign(pill, GTK_ALIGN_CENTER);
+  pill_ring = k_ring_new(28, 3);
+  pill_l = gtk_label_new(NULL);
+  gtk_box_append(GTK_BOX(pill), pill_ring);
+  gtk_box_append(GTK_BOX(pill), pill_l);
+  gtk_box_append(GTK_BOX(user), pill);
+  gtk_overlay_add_overlay(GTK_OVERLAY(ov), user);
+
+  GtkWidget *other = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+  gtk_widget_add_css_class(other, "lock-other");
+  gtk_widget_set_halign(other, GTK_ALIGN_START);
+  gtk_widget_set_valign(other, GTK_ALIGN_END);
+  gtk_widget_set_margin_start(other, 22);
+  gtk_widget_set_margin_bottom(other, 20);
+  guard_btn = gtk_button_new();
+  GtkWidget *gr = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+  gtk_box_append(GTK_BOX(gr), avatar("G"));
+  guard_l = gtk_label_new(NULL);
+  gtk_box_append(GTK_BOX(gr), guard_l);
+  gtk_button_set_child(GTK_BUTTON(guard_btn), gr);
+  g_signal_connect(guard_btn, "clicked", G_CALLBACK(on_guardian), NULL);
+  gtk_box_append(GTK_BOX(other), guard_btn);
+  gtk_overlay_add_overlay(GTK_OVERLAY(ov), other);
+
+  GtkWidget *tray = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+  gtk_widget_add_css_class(tray, "lock-tray");
+  gtk_widget_set_halign(tray, GTK_ALIGN_END);
+  gtk_widget_set_valign(tray, GTK_ALIGN_END);
+  gtk_widget_set_margin_end(tray, 22);
+  gtk_widget_set_margin_bottom(tray, 20);
+  GtkWidget *lb = gtk_button_new();
+  lang_l = gtk_label_new(NULL);
+  gtk_button_set_child(GTK_BUTTON(lb), lang_l);
+  g_signal_connect(lb, "clicked", G_CALLBACK(on_lang), NULL);
+  gtk_box_append(GTK_BOX(tray), lb);
+  GtkWidget *nb = gtk_button_new();
+  net_icon = k_icon_new("wifi", 18);
+  gtk_button_set_child(GTK_BUTTON(nb), net_icon);
+  gtk_widget_set_can_target(nb, FALSE);
+  gtk_box_append(GTK_BOX(tray), nb);
+  bat_box = gtk_button_new();
+  GtkWidget *br = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+  gtk_box_append(GTK_BOX(br), k_icon_new("battery", 18));
+  bat_l = gtk_label_new(NULL);
+  gtk_box_append(GTK_BOX(br), bat_l);
+  gtk_button_set_child(GTK_BUTTON(bat_box), br);
+  gtk_widget_set_can_target(bat_box, FALSE);
+  gtk_box_append(GTK_BOX(tray), bat_box);
+  GtkWidget *pb = gtk_button_new();
+  gtk_button_set_child(GTK_BUTTON(pb), k_icon_new("power", 18));
+  g_signal_connect(pb, "clicked", G_CALLBACK(on_power), NULL);
+  gtk_box_append(GTK_BOX(tray), pb);
+  gtk_overlay_add_overlay(GTK_OVERLAY(ov), tray);
+
+  GtkEventController *k = gtk_event_controller_key_new();
+  g_signal_connect(k, "key-pressed", G_CALLBACK(key), NULL);
+  gtk_widget_add_controller(GTK_WIDGET(win), k);
+  gtk_window_set_child(win, ov);
+}

@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Runs as "student" inside dbus-run-session, started by headless-test.sh: the desktop session on labwc's headless
+# backend at 1366x768, driven with "khoj-shell --cmd", and a grim screenshot of each state into $OUT.
+set -uo pipefail
+: "${OUT:?}" "${SRC:?}"
+export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 WLR_HEADLESS_OUTPUTS=1
+export KHOJ_BROWSER=/usr/local/bin/khoj-test-browser KHOJ_BACKLIGHT_DIR=/tmp/khoj-backlight KHOJ_DESKTOP_FIRST_APP=
+export XDG_CONFIG_HOME=$HOME/.config
+/usr/lib/khoj-os/desktop/khoj-desktop-session > "$OUT/session.log" 2>&1 &
+session=$!
+for _ in $(seq 60); do [ -S "$XDG_RUNTIME_DIR/khoj-shell.sock" ] && break; sleep 0.5; done
+export WAYLAND_DISPLAY=wayland-0
+if [ ! -S "$XDG_RUNTIME_DIR/khoj-shell.sock" ]; then
+  echo "khoj-shell did not start"; cat "$OUT/session.log"; exit 1
+fi
+wlr-randr
+out=$(wlr-randr | awk 'NR==1{print $1}')
+wlr-randr --output "$out" --custom-mode 1366x768 || echo "wlr-randr failed"
+sleep 2
+
+fails=0
+cmd() { khoj-shell --cmd "$1" || { echo "command $1 failed"; fails=$((fails + 1)); }; }
+shot() { sleep "${2:-1.2}"; grim "$OUT/$1.png" && echo "shot $1" || { echo "grim $1 failed"; fails=$((fails + 1)); }; }
+state() { # python expression on the policy state, e.g. 's["now_allowed"]=False'
+  python3 -I -c "import json,sys; d=json.load(open('/tmp/policy.json')); s=d['state']; $1; json.dump(d, open('/tmp/policy.json','w'))"
+  cmd refresh
+}
+alive() { kill -0 $session 2>/dev/null || { echo "the session died"; tail -50 "$OUT/session.log"; exit 1; }; }
+
+round() { # light|dark
+  t=$1
+  cmd "theme:$t"
+  shot "desktop-empty-$t" 2
+  if [ "$t" = light ]; then
+    cmd launch:books
+    sleep 6
+    cmd launch:ask
+    sleep 8
+  fi
+  shot "desktop-$t" 2
+  cmd start;          shot "start-$t";          cmd close
+  cmd quick;          shot "quick-settings-$t"; cmd quick:wifi; shot "quick-wifi-$t"; cmd close
+  cmd launch:wiki;    shot "toast-$t" 1.5
+  cmd notify;         shot "notifications-$t";  cmd close
+  cmd power;          shot "power-$t";          cmd close
+  cmd lock;           shot "lock-$t" 1.5;       cmd unlock
+  state 's["now_allowed"]=False; s["time_left_minutes"]=0; s["used_minutes_today"]=120'
+  shot "time-over-$t" 2.5
+  state 's["now_allowed"]=True; s["time_left_minutes"]=80; s["used_minutes_today"]=40'
+  sleep 2
+  alive
+}
+round light
+round dark
+cmd theme:light
+cmd lang:hi
+shot desktop-hi-light 2
+cmd start; shot start-hi-light; cmd close
+cmd quick; shot quick-settings-hi-light; cmd close
+cmd lang:en
+alive
+grep -E 'window: |policyd: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
+kill $session 2>/dev/null
+sleep 1
+echo "screens: $fails failures"
+[ $fails = 0 ]

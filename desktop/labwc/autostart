@@ -1,0 +1,2 @@
+# Run by labwc (sh) when the desktop session starts. The shell is restarted if it ever stops.
+"${KHOJ_DESKTOP_LIBEXEC:-/usr/lib/khoj-os/desktop}/khoj-desktop-autostart" &

@@ -1,0 +1,18 @@
+#!/bin/sh
+# Started by labwc's autostart: keep khoj-shell running, then open the first window.
+shell=${KHOJ_SHELL:-/usr/bin/khoj-shell}
+(
+  n=0
+  while :; do
+    start=$(date +%s)
+    "$shell" || true
+    # A shell that keeps crashing at once is given a short rest, so it does not spin.
+    if [ $(( $(date +%s) - start )) -lt 5 ]; then n=$((n + 1)); else n=0; fi
+    [ $n -ge 5 ] && sleep 10
+    sleep 1
+  done
+) &
+# The browser's home (books, Ask, the apps), through policyd's check like every other start.
+if [ -n "${KHOJ_DESKTOP_FIRST_APP-browser}" ]; then
+  "$shell" --cmd "launch:${KHOJ_DESKTOP_FIRST_APP-browser}"
+fi

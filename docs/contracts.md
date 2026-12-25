@@ -35,13 +35,14 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `compliance/`, `.github/workflows/compliance.yml` | DPDP data map, consent and erasure design, notice and agreement templates; CI scan for telemetry, third-party hosts and CSP |
 | `perf/`, `.github/workflows/perf.yml` | Performance budgets for 4 GB, 2-core PCs: the QEMU benchmark, `perf/budgets.json`, `perf/baseline.json`, and tuning installed by `perf/install-into-rootfs.sh` (sysctl, unit drop-ins) |
 | `profiles/`, `.github/workflows/profiles.yml` | Family profiles: one Linux user per family member, the profile picker, the Parent corner and fair turns (`khoj-profiles`, Go) |
+| `desktop/`, `.github/workflows/desktop.yml` | The desktop session (Abhrak): labwc with the Khoj window theme, `khoj-shell` (taskbar, Start, quick settings, notifications, lock screen), apps as windows |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
 To get into the image, each component provides `<folder>/install-into-rootfs.sh`. The image build runs it with `ROOTDIR` set
 to the image root, before the OSTree commit. The script may only copy files into `$ROOTDIR/usr/...` and enable systemd units.
 It may not write to `/etc` or `/var`; use `/usr/lib/...`, tmpfiles.d and sysusers.d instead. One exception: `lang/`
-installs Debian trixie packages with apt inside `$ROOTDIR`, offline, from a local repository its prebuild made (see
+and `desktop/` install Debian trixie packages with apt inside `$ROOTDIR`, offline, from a local repository its prebuild made (see
 "Indian languages" below). Those packages put their own files where Debian does, as `recipes/rootfs.yaml` does; the
 component's own files still go only into `/usr`. Before debos runs, the image
 workflow runs `<folder>/ci-prebuild.sh` if it exists (from the repo root, on the Ubuntu runner, with Go installed). Use it to build
@@ -886,6 +887,37 @@ Details and reasons are in `secureboot/README.md`.
 - **Boot report:** `khoj-secureboot-report.service` prints `khoj-os: secureboot: <mokutil --sb-state>` and
   `khoj-os: secureboot: lockdown <mode>` on `ttyS0`. `secureboot.yml` boots `build.yml`'s `image-for-test` artifact
   with OVMF Secure Boot and requires `khoj-os: kiosk starting` and `khoj-os: secureboot: SecureBoot enabled`.
+
+## Desktop session (`desktop/`)
+
+The kiosk (Cage with one full-screen browser, `khoj-kiosk.service`) stays the default. The desktop is a second session
+on tty1, `khoj-desktop.service`: labwc with the Khoj window theme, and `khoj-shell` (GTK 4, gtk4-layer-shell) for the
+taskbar, Start, quick settings, notifications and lock screen. Apps open as real windows (Chromium `--app` windows
+for the local apps).
+
+- **Which session runs.** Not enabled by default; `systemctl start khoj-desktop.service` switches to it (a
+  `khoj-kiosk.service.d/` drop-in makes the two conflict). An image built with `KHOJ_DESKTOP_DEFAULT=1` in the
+  environment of `desktop/ci-prebuild.sh` boots the desktop instead; booting that image with `khoj.session=kiosk` on
+  the kernel command line keeps the kiosk.
+- **Packages.** `desktop/packages.txt` (labwc, GTK 4, gtk4-layer-shell, ...), installed offline with apt from the local
+  repository the prebuild made, as `lang/` does.
+- **Design tokens.** The shell's stylesheets, the labwc theme (`/usr/share/themes/Khoj-{Light,Dark}`) and the drawn
+  assets are generated at prebuild from the shared design system: the top-level `:root` and `:root[data-theme="dark"]`
+  `--k-*` custom properties in `web/www/shared/khoj-os.css`, and the wallpaper, app tiles and icons in
+  `design/desktop/2-abhrak/os.js`. A change there reaches the desktop at the next image build; renaming or removing a
+  token the desktop uses fails `desktop.yml`.
+- **khoj-policyd.** Every app start asks `GET /v1/apps/allowed?app=<policy id>` first (ids: `khoj-browser`, `khoj-books`,
+  `khoj-tutor`, `khoj-wiki`, `khoj-coding`). The shell polls `GET /v1/state` and shows its lock screen while
+  `now_allowed` is false; the guardian PIN there calls `POST /v1/extend` (time over) or `POST /v1/pin/check`.
+  **Request to policyd:** treat `khoj-desktop.service` like `khoj-kiosk.service` (restart it on a block, count it as
+  the active session); today only the kiosk unit is known, and the desktop relies on its own lock screen.
+- **khoj-web.** Joining Wi-Fi and power off or restart go through `POST /api/system/wifi/connect` and
+  `POST /api/system/power` (no `Origin`), with NetworkManager and logind directly as the fallback. App windows open
+  `http://127.0.0.1:8730/<app>/?khoj-session=desktop`. **Request to web:** with `khoj-session=desktop`, a page
+  should leave out its own system bar (the taskbar is the shell's), and keep the setting for later navigation.
+- **Control.** `khoj-shell --cmd <start|quick|notify|power|lock|close|refresh|launch:<id>|volume:up|down|mute|lang:en|hi|theme:light|dark>`
+  over `$XDG_RUNTIME_DIR/khoj-shell.sock` (labwc's key bindings use it). Student settings (theme) are kept in
+  `~/.config/khoj-desktop/settings.ini`.
 
 ## Privacy rules (all components)
 

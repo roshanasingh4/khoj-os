@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# The desktop session in a debian:trixie container, with labwc's headless backend, for screenshots (desktop.yml).
+# Run as root from the repo root, after desktop/ci-prebuild.sh, with khoj-web built at desktop/.work/khoj-web:
+#   docker run --rm --shm-size=1g -v "$PWD:/src" -w /src debian:trixie bash desktop/ci/headless-test.sh
+# 1. installs the desktop with desktop/install-into-rootfs.sh (ROOTDIR=/), plus Chromium for the app windows
+# 2. starts stand-ins: khoj-policyd (mock-policyd.py), NetworkManager, UPower and logind on a private system bus
+#    (mock-system-bus.py), and the real khoj-web serving web/www
+# 3. runs the session as the user "student" (ci/screens.sh), which writes desktop/.work/shots/*.png and logs
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+SRC=$PWD
+OUT=$SRC/desktop/.work/shots
+rm -rf "$OUT" && mkdir -p "$OUT"
+apt-get update -qq
+apt-get install -y -qq --no-install-recommends ca-certificates curl dbus dbus-daemon python3 python3-dbus python3-gi \
+  grim wlr-randr chromium fonts-noto-core fonts-noto-ui-core procps psmisc >/dev/null
+KHOJ_STRICT=1 ROOTDIR=/ sh -eu desktop/install-into-rootfs.sh
+khoj-shell --version
+labwc --version | head -1
+
+id student >/dev/null 2>&1 || useradd -m -u 1000 -s /bin/sh student
+export XDG_RUNTIME_DIR=/run/user/1000
+install -d -m 0700 -o student -g student "$XDG_RUNTIME_DIR"
+# A backlight to show the brightness slider (khoj-shell reads it from KHOJ_BACKLIGHT_DIR in this test).
+install -d -o student /tmp/khoj-backlight/intel_backlight
+echo 1000 > /tmp/khoj-backlight/intel_backlight/max_brightness
+echo 720 > /tmp/khoj-backlight/intel_backlight/brightness
+chown -R student /tmp/khoj-backlight
+
+# Private "system" bus with the stand-ins.
+dbus-daemon --session --address=unix:path=/tmp/system_bus_socket --fork --nopidfile
+export DBUS_SYSTEM_BUS_ADDRESS=unix:path=/tmp/system_bus_socket
+chmod 0777 /tmp/system_bus_socket
+python3 -I desktop/ci/mock-system-bus.py > "$OUT/mock-system-bus.log" 2>&1 &
+cp desktop/ci/policy-state.json /tmp/policy.json
+chmod 0666 /tmp/policy.json
+python3 -I desktop/ci/mock-policyd.py /tmp/policy.json > "$OUT/mock-policyd.log" 2>&1 &
+install -d -o student /tmp/books-state
+runuser -u student -- desktop/.work/khoj-web -www web/www -books /tmp/no-books -books-state /tmp/books-state \
+  -policyd http://127.0.0.1:8731 -no-system > "$OUT/khoj-web.log" 2>&1 &
+for _ in $(seq 40); do
+  curl -fsS -o /dev/null http://127.0.0.1:8731/v1/state && curl -fsS -o /dev/null http://127.0.0.1:8730/ && break
+  sleep 0.5
+done
+curl -fsS http://127.0.0.1:8731/v1/state; echo
+
+# Chromium in a container has no user namespaces for its sandbox.
+cat > /usr/local/bin/khoj-test-browser <<'SH'
+#!/bin/sh
+exec /usr/bin/chromium --no-sandbox --disable-gpu --disable-dev-shm-usage --user-data-dir=/tmp/khoj-browser "$@"
+SH
+chmod 0755 /usr/local/bin/khoj-test-browser
+
+chown -R student "$OUT"
+status=0
+runuser -u student -- env XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SYSTEM_BUS_ADDRESS" \
+  HOME=/home/student OUT="$OUT" SRC="$SRC" dbus-run-session -- bash "$SRC/desktop/ci/screens.sh" || status=$?
+ls -l "$OUT"
+exit $status

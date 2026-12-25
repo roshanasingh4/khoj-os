@@ -1,0 +1,89 @@
+<?xml version="1.0"?>
+<!-- labwc for the Khoj OS desktop session. Every binding is listed (no labwc defaults), so nothing opens that the
+     session does not offer: no root menu, no terminal, no "exit labwc". The theme name is switched between
+     Khoj-Light and Khoj-Dark by khoj-shell (in the runtime copy of this file) when the student changes the theme. -->
+<labwc_config>
+  <core>
+    <decoration>server</decoration>
+    <gap>0</gap>
+    <reuseOutputMode>yes</reuseOutputMode>
+  </core>
+  <placement><policy>cascade</policy></placement>
+  <theme>
+    <name>Khoj-Light</name>
+    <cornerRadius>8</cornerRadius>
+    <keepBorder>yes</keepBorder>
+    <dropShadows>yes</dropShadows>
+    <titlebar><layout>icon:iconify,max,close</layout><showTitle>yes</showTitle></titlebar>
+    <font place="ActiveWindow"><name>Noto Sans</name><size>10</size><weight>bold</weight></font>
+    <font place="InactiveWindow"><name>Noto Sans</name><size>10</size><weight>bold</weight></font>
+    <font place="MenuItem"><name>Noto Sans</name><size>10</size></font>
+    <font place="OnScreenDisplay"><name>Noto Sans</name><size>10</size></font>
+  </theme>
+  <windowSwitcher show="yes" preview="yes" outlines="yes" allWorkspaces="no">
+    <fields><field content="icon" width="8%" /><field content="title" width="92%" /></fields>
+  </windowSwitcher>
+  <desktops number="1" />
+  <focus><followMouse>no</followMouse><raiseOnFocus>yes</raiseOnFocus></focus>
+  <snapping><range>10</range><topMaximize>yes</topMaximize></snapping>
+  <resistance><screenEdgeStrength>20</screenEdgeStrength></resistance>
+  <keyboard>
+    <repeatRate>25</repeatRate>
+    <repeatDelay>600</repeatDelay>
+    <keybind key="Super_L" onRelease="yes"><action name="Execute" command="khoj-shell --cmd start" /></keybind>
+    <keybind key="Super_R" onRelease="yes"><action name="Execute" command="khoj-shell --cmd start" /></keybind>
+    <keybind key="W-a"><action name="Execute" command="khoj-shell --cmd quick" /></keybind>
+    <keybind key="W-n"><action name="Execute" command="khoj-shell --cmd notify" /></keybind>
+    <keybind key="W-l"><action name="Execute" command="khoj-shell --cmd lock" /></keybind>
+    <keybind key="A-Tab"><action name="NextWindow" /></keybind>
+    <keybind key="A-S-Tab"><action name="PreviousWindow" /></keybind>
+    <keybind key="A-F4"><action name="Close" /></keybind>
+    <keybind key="W-Up"><action name="Maximize" /></keybind>
+    <keybind key="W-Down"><action name="Iconify" /></keybind>
+    <keybind key="W-Left"><action name="SnapToEdge" direction="left" /></keybind>
+    <keybind key="W-Right"><action name="SnapToEdge" direction="right" /></keybind>
+    <keybind key="XF86AudioRaiseVolume"><action name="Execute" command="khoj-shell --cmd volume:up" /></keybind>
+    <keybind key="XF86AudioLowerVolume"><action name="Execute" command="khoj-shell --cmd volume:down" /></keybind>
+    <keybind key="XF86AudioMute"><action name="Execute" command="khoj-shell --cmd volume:mute" /></keybind>
+    <keybind key="XF86PowerOff"><action name="Execute" command="khoj-shell --cmd power" /></keybind>
+  </keyboard>
+  <mouse>
+    <doubleClickTime>500</doubleClickTime>
+    <context name="Frame">
+      <mousebind button="A-Left" action="Press"><action name="Focus" /><action name="Raise" /></mousebind>
+      <mousebind button="A-Left" action="Drag"><action name="Move" /></mousebind>
+    </context>
+    <context name="Top"><mousebind button="Left" action="Drag"><action name="Resize" /></mousebind></context>
+    <context name="Left"><mousebind button="Left" action="Drag"><action name="Resize" /></mousebind></context>
+    <context name="Right"><mousebind button="Left" action="Drag"><action name="Resize" /></mousebind></context>
+    <context name="Bottom"><mousebind button="Left" action="Drag"><action name="Resize" /></mousebind></context>
+    <context name="TRCorner"><mousebind button="Left" action="Drag"><action name="Resize" /></mousebind></context>
+    <context name="BRCorner"><mousebind button="Left" action="Drag"><action name="Resize" /></mousebind></context>
+    <context name="TLCorner"><mousebind button="Left" action="Drag"><action name="Resize" /></mousebind></context>
+    <context name="BLCorner"><mousebind button="Left" action="Drag"><action name="Resize" /></mousebind></context>
+    <context name="TitleBar">
+      <mousebind button="Left" action="Press"><action name="Focus" /><action name="Raise" /></mousebind>
+      <mousebind button="Left" action="Drag"><action name="Move" /></mousebind>
+      <mousebind button="Left" action="DoubleClick"><action name="ToggleMaximize" /></mousebind>
+    </context>
+    <context name="Title">
+      <mousebind button="Left" action="Press"><action name="Focus" /><action name="Raise" /></mousebind>
+      <mousebind button="Left" action="Drag"><action name="Move" /></mousebind>
+      <mousebind button="Left" action="DoubleClick"><action name="ToggleMaximize" /></mousebind>
+    </context>
+    <context name="Iconify"><mousebind button="Left" action="Click"><action name="Iconify" /></mousebind></context>
+    <context name="Maximize"><mousebind button="Left" action="Click"><action name="ToggleMaximize" /></mousebind></context>
+    <context name="Close"><mousebind button="Left" action="Click"><action name="Close" /></mousebind></context>
+    <context name="Client">
+      <mousebind button="Left" action="Press"><action name="Focus" /><action name="Raise" /></mousebind>
+      <mousebind button="Middle" action="Press"><action name="Focus" /><action name="Raise" /></mousebind>
+      <mousebind button="Right" action="Press"><action name="Focus" /><action name="Raise" /></mousebind>
+    </context>
+    <context name="Root">
+      <mousebind button="Left" action="Press"><action name="Execute" command="khoj-shell --cmd close" /></mousebind>
+    </context>
+  </mouse>
+  <libinput>
+    <device category="touchpad"><tap>yes</tap><naturalScroll>yes</naturalScroll></device>
+  </libinput>
+</labwc_config>

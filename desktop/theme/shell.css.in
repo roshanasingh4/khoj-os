@@ -1,0 +1,176 @@
+/* khoj-shell stylesheet template: the Abhrak identity (design/desktop/2-abhrak/os.css), with every colour taken
+   from the design tokens as {{token}}. gen-theme.py writes shell-light.css and shell-dark.css from it.
+   Sizes follow the mockups at 1366x768. Materials: the "solid" Patal fill (no live blur, as on 4 GB PCs). */
+
+/* ---------- reset GTK's own look ---------- */
+* { font-family: "Noto Sans", "Noto Sans Devanagari", sans-serif; -gtk-icon-shadow: none; outline: none; }
+window.k-layer, window.k-layer.background { background: transparent; color: {{ink}}; }
+button { background: none; border: none; box-shadow: none; padding: 0; margin: 0; min-height: 0; min-width: 0;
+  border-radius: 6px; color: inherit; text-shadow: none; font-weight: 400; transition: background-color 120ms ease-out; }
+button:hover { background-color: {{hover}}; }
+button:active { background-color: {{press}}; }
+button:focus-visible { box-shadow: inset 0 0 0 2px {{accent}}; }
+label { color: inherit; }
+tooltip { background: {{sheet-solid}}; color: {{ink}}; border-radius: 6px; border: 1px solid {{line}};
+  box-shadow: 0 4px 12px rgba(10, 24, 64, 0.18); padding: 4px 8px; font-size: 12.5px; }
+tooltip > box { padding: 0; }
+flowboxchild { padding: 0; background: none; outline: none; }
+flowboxchild:hover, flowboxchild:selected { background: none; }
+
+.dim { color: {{ink-2}}; }
+.faint { color: {{ink-3}}; }
+.semibold { font-weight: 600; }
+.num { font-feature-settings: "tnum"; }
+
+/* ---------- wallpaper ---------- */
+.khoj-wallpaper { background: {{accent}}; }
+
+/* ---------- taskbar ---------- */
+.k-bar { background: {{task-solid}}; box-shadow: inset 0 1px {{sheet-line}}; padding: 0 8px; min-height: 48px; font-size: 13px; }
+.tb-btn { min-width: 44px; min-height: 40px; }
+.tb-btn.focused, .tb-btn.open { background-color: {{hover}}; box-shadow: inset 0 0 0 1px {{line-2}}; }
+.tb-run { min-width: 5px; min-height: 5px; background: {{ink-3}}; border-radius: 1px; margin-bottom: 2px; transform: rotate(45deg); }
+.tb-btn.focused .tb-run { min-width: 6px; min-height: 6px; background: {{needle}}; margin-bottom: 1px; }
+.tb-center { margin: 0; }
+.timeleft { min-height: 40px; padding: 0 12px 0 8px; }
+.timeleft .t1 { font-weight: 600; font-size: 13px; }
+.timeleft .t2 { color: {{ink-2}}; font-size: 12px; }
+.lang-btn { min-height: 40px; min-width: 40px; padding: 0 8px; }
+.lang-btn .l1 { font-size: 13px; font-weight: 600; }
+.lang-btn .l2 { font-size: 11px; color: {{ink-2}}; }
+.tray-pill { min-height: 40px; padding: 0 10px; }
+.tray-pill.open, .clock.open { background-color: {{hover}}; box-shadow: inset 0 0 0 1px {{line-2}}; }
+.clock { min-height: 40px; padding: 0 10px; font-size: 12.5px; }
+.bell { min-width: 36px; min-height: 40px; }
+.badge { background: {{accent}}; color: {{on-accent}}; border-radius: 8px; min-width: 15px; min-height: 15px;
+  font-size: 10px; font-weight: 600; padding: 0 4px; margin: 6px 5px 0 0; }
+
+/* ---------- flyouts (Patal sheet, solid) ---------- */
+.k-card { opacity: 0; transition: opacity 120ms ease-out, transform 160ms cubic-bezier(.2, .8, .2, 1); transform: translateY(12px); }
+.k-card.shown { opacity: 1; transform: none; }
+.sheet { background: {{sheet-solid}}; border-radius: 14px;
+  box-shadow: inset 0 0 0 1px {{sheet-line}}, inset 0 1px 0 {{sheet-edge}}, 0 26px 64px rgba(10, 24, 64, 0.30), 0 2px 8px rgba(10, 24, 64, 0.10); }
+.k-section { font-size: 14px; font-weight: 600; }
+.btn { min-height: 26px; padding: 0 10px; font-size: 12.5px; background-color: {{surface}};
+  box-shadow: inset 0 0 0 1px {{line}}, 0 1px 0 {{line-2}}; }
+.btn:hover { background-color: {{surface-2}}; }
+.btn.primary { background-color: {{accent}}; color: {{on-accent}}; font-weight: 600; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.15); }
+.btn.big { min-height: 32px; padding: 0 14px; font-size: 13.5px; font-weight: 600; }
+.icon-btn { min-width: 32px; min-height: 32px; color: {{ink-2}}; }
+.avatar { border-radius: 999px; color: #FFFFFF; font-weight: 600; font-size: 15px; min-width: 34px; min-height: 34px;
+  background-image: linear-gradient(135deg, {{dark:needle}}, {{light:accent}}); }
+
+/* search field */
+entry.k-search { min-height: 38px; border-radius: 19px; padding: 0 16px; font-size: 14px; background: {{field}}; color: {{ink}};
+  border: none; box-shadow: inset 0 0 0 1px {{field-line}}, inset 0 -1px 0 {{field-line}}; caret-color: {{accent}}; }
+entry.k-search:focus-within { box-shadow: inset 0 0 0 1px {{field-line}}, inset 0 -2px 0 {{accent}}; }
+entry.k-search > image { color: {{ink-3}}; margin-right: 8px; }
+entry.k-search > text > placeholder { color: {{ink-3}}; }
+entry.k-field { min-height: 32px; border-radius: 6px; padding: 0 10px; font-size: 13.5px; background: {{field}}; color: {{ink}};
+  border: none; box-shadow: inset 0 0 0 1px {{field-line}}, inset 0 -1px 0 {{field-line}}; caret-color: {{accent}}; }
+entry.k-field:focus-within { box-shadow: inset 0 0 0 1px {{field-line}}, inset 0 -2px 0 {{accent}}; }
+
+/* ---------- Start (launcher) ---------- */
+.start { min-width: 640px; }
+.start-search { padding: 22px 28px 0; }
+.start-sec { padding: 18px 28px 0; }
+.sec-head { margin: 0 6px 10px; }
+.app { padding: 12px 2px 9px; border-radius: 8px; font-size: 12.5px; }
+.app label { margin-top: 7px; }
+.start-empty { color: {{ink-2}}; padding: 12px 6px; font-size: 13px; }
+.start-foot { min-height: 64px; padding: 0 22px 0 32px; margin-top: 18px; border-top: 1px solid {{sheet-line}};
+  background: rgba(127, 140, 170, 0.06); }
+.who .n { font-weight: 600; font-size: 13.5px; }
+.who .s { font-size: 12px; color: {{ink-2}}; }
+.meter { font-size: 12.5px; color: {{ink-2}}; }
+.meter .strong { color: {{ink}}; font-weight: 600; }
+progressbar.k-meter > trough { min-width: 120px; min-height: 4px; border-radius: 2px; background: {{line}}; border: none; }
+progressbar.k-meter > trough > progress { min-height: 4px; border-radius: 2px; background: {{needle}}; border: none; }
+
+/* ---------- quick settings ---------- */
+.qs { min-width: 372px; padding: 18px 18px 0; }
+.qt { font-size: 12.5px; }
+.qt .face { min-height: 50px; border-radius: 8px; background-color: {{surface}}; color: {{ink}};
+  box-shadow: inset 0 0 0 1px {{line}}, 0 1px 0 {{line-2}}; }
+.qt .face > button { border-radius: 0; min-height: 50px; }
+.qt .face > button.split { min-width: 34px; border-left: 1px solid {{line}}; }
+.qt.on .face { background-color: {{accent}}; color: {{on-accent}}; box-shadow: none; }
+.qt.on .face > button.split { border-left-color: rgba(255, 255, 255, 0.28); }
+.qt .qlabel { margin-top: 6px; color: {{ink}}; }
+.qt .qsub { color: {{ink-2}}; font-size: 11.5px; }
+.slider { margin-top: 18px; color: {{ink-2}}; }
+.slider .v { min-width: 30px; font-size: 12.5px; color: {{ink-2}}; }
+scale.k-scale { padding: 0; margin: 0 4px; min-height: 20px; }
+scale.k-scale > trough { min-height: 4px; border-radius: 2px; background: {{field-line}}; border: none; outline: none; }
+scale.k-scale > trough > highlight { background: {{accent}}; border-radius: 2px; border: none; min-height: 4px; }
+scale.k-scale > trough > slider { min-width: 20px; min-height: 20px; margin: -8px; border-radius: 999px; border: none;
+  background-color: {{surface}}; background-image: radial-gradient(circle closest-side, {{accent}} 48%, {{surface}} 54%);
+  box-shadow: 0 0 0 1px {{line}}, 0 1px 3px rgba(0, 0, 0, 0.25); }
+.qs-time { margin-top: 18px; padding: 12px 14px; border-radius: 8px; background-color: {{surface}}; box-shadow: inset 0 0 0 1px {{line}}; }
+.qs-time .b { font-weight: 600; font-size: 14px; }
+.qs-time .s { color: {{ink-2}}; font-size: 12.5px; }
+.qs-foot { min-height: 50px; margin: 16px -18px 0; padding: 0 12px 0 18px; border-top: 1px solid {{sheet-line}};
+  background: rgba(127, 140, 170, 0.06); font-size: 13px; }
+.qs-page-head { font-size: 14px; font-weight: 600; }
+.net-row { min-height: 44px; padding: 0 10px; border-radius: 6px; font-size: 13.5px; }
+.net-row.active { background-color: {{accent-soft}}; }
+.net-row .s { color: {{ink-2}}; font-size: 12px; }
+.net-join { padding: 6px 10px 10px; }
+.qs-note { color: {{ink-2}}; font-size: 13px; padding: 12px 6px; }
+
+/* ---------- notifications and calendar ---------- */
+.nc { min-width: 380px; }
+.notes { padding: 14px 14px 12px; }
+.nc-head { padding: 0 4px 10px; }
+.toast { padding: 12px 14px; border-radius: 8px; background-color: {{surface}}; box-shadow: inset 0 0 0 1px {{line-2}}, 0 1px 2px {{line-2}}; }
+.toast.now { box-shadow: inset 0 0 0 1px {{line-2}}, inset 3px 0 0 {{needle}}, 0 1px 2px {{line-2}}; }
+.toast .from { font-size: 12px; color: {{ink-2}}; margin-bottom: 6px; }
+.toast .tt { font-weight: 600; font-size: 13.5px; }
+.toast .tb { font-size: 13px; color: {{ink-2}}; margin-top: 2px; }
+.toast-pop { min-width: 360px; }
+.toast-pop.sheet { padding: 6px; }
+.nc-empty { color: {{ink-2}}; font-size: 13px; padding: 18px 4px; }
+.cal { padding: 14px 16px 12px; }
+.cal-head .b { font-weight: 600; font-size: 14px; }
+.cal-head .icon-btn { min-width: 28px; min-height: 28px; }
+.dow { color: {{ink-2}}; font-size: 12px; padding-bottom: 4px; }
+.day { min-width: 28px; min-height: 28px; border-radius: 999px; font-size: 12.5px; }
+.day.mute { color: {{ink-3}}; opacity: 0.7; }
+.day.sun { color: {{danger}}; }
+.day.today { background-color: {{accent}}; color: {{on-accent}}; font-weight: 600; }
+
+/* ---------- power menu ---------- */
+.power { min-width: 360px; padding: 22px; }
+.power .b { font-size: 16px; font-weight: 600; }
+.power .s { color: {{ink-2}}; font-size: 13px; margin-top: 4px; margin-bottom: 18px; }
+.power-choice { min-height: 44px; padding: 0 12px; font-size: 14px; background-color: {{surface}};
+  box-shadow: inset 0 0 0 1px {{line}}, 0 1px 0 {{line-2}}; margin-bottom: 8px; }
+.power-choice:hover { background-color: {{surface-2}}; }
+window.k-scrim .k-panel-root { background: rgba(5, 14, 40, 0.38); }
+
+/* ---------- lock screen (the wallpaper, white type) ---------- */
+.lock { color: #FFFFFF; }
+.lock-shade { background-image: linear-gradient(180deg, rgba(5, 14, 40, 0.28), rgba(5, 14, 40, 0) 38%, rgba(5, 14, 40, 0) 55%, rgba(5, 14, 40, 0.45)); }
+.lock-time-big { font-size: 124px; font-weight: 300; letter-spacing: -2px; text-shadow: 0 2px 24px rgba(5, 20, 60, 0.25); }
+.lock-date { font-size: 22px; margin-top: 8px; text-shadow: 0 2px 24px rgba(5, 20, 60, 0.25); }
+.lock .avatar { min-width: 88px; min-height: 88px; font-size: 36px; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85), 0 10px 30px rgba(0, 0, 0, 0.25); margin-bottom: 12px; }
+.lock-name { font-size: 24px; font-weight: 600; }
+.lock-cls { font-size: 14px; opacity: 0.85; margin-bottom: 16px; }
+.lock-msg { font-size: 15px; margin-bottom: 14px; }
+entry.pin { min-width: 280px; min-height: 42px; border-radius: 21px; padding: 0 6px 0 16px; color: #FFFFFF; caret-color: #FFFFFF;
+  background: rgba(20, 40, 90, 0.55); border: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); font-size: 14px; }
+entry.pin > text > placeholder { color: rgba(255, 255, 255, 0.85); }
+entry.pin > image { color: #FFFFFF; }
+.pin-go { min-width: 32px; min-height: 32px; border-radius: 999px; background-color: #FFFFFF; color: {{light:accent}}; margin-left: 8px; }
+.pin-go:hover { background-color: #E8EEFA; }
+.lock-pill { margin-top: 16px; padding: 7px 16px 7px 8px; border-radius: 22px; font-size: 14px;
+  background: rgba(8, 20, 52, 0.40); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
+.lock-err { color: #FFD7DD; font-size: 13px; margin-top: 8px; }
+.lock-tray button, .lock-other button { min-height: 36px; min-width: 36px; padding: 0 10px; font-size: 13.5px; color: #FFFFFF; }
+.lock-tray button:hover, .lock-other button:hover { background-color: rgba(255, 255, 255, 0.12); }
+.lock-other button { background-color: rgba(8, 20, 52, 0.32); padding: 0 12px 0 6px; }
+.lock-other .avatar { min-width: 26px; min-height: 26px; font-size: 12px; margin: 0;
+  background-image: linear-gradient(135deg, {{dark:accent}}, #3A5FA6); box-shadow: none; }
+
+/* ---------- volume OSD ---------- */
+.osd { padding: 12px 16px; min-width: 260px; }

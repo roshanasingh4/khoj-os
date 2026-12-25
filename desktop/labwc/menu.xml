@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<!-- No root menu or window menu: the taskbar and title buttons do everything. -->
+<openbox_menu>
+  <menu id="root-menu" label="" />
+  <menu id="client-menu" label="" />
+</openbox_menu>

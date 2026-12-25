@@ -1,0 +1,40 @@
+# The desktop session: labwc with khoj-shell (taskbar, Start, quick settings, notifications, lock screen), apps as
+# real windows, on tty1. Installed by desktop/install-into-rootfs.sh. Not enabled unless the image was built with
+# KHOJ_DESKTOP_DEFAULT=1; it can be started instead of the kiosk with "systemctl start khoj-desktop.service".
+# Booting with khoj.session=kiosk on the kernel command line keeps the kiosk.
+# Same logind session set-up as khoj-kiosk.service (PAMName=login + TTYPath gives a session on seat0).
+[Unit]
+Description=Khoj desktop session
+After=systemd-user-sessions.service systemd-logind.service dbus.socket getty@tty1.service plymouth-quit.service systemd-tmpfiles-setup.service
+After=khoj-policyd.service khoj-web.service
+Wants=dbus.socket systemd-logind.service khoj-policyd.service
+Conflicts=getty@tty1.service
+ConditionKernelCommandLine=!khoj.session=kiosk
+
+[Service]
+User=student
+WorkingDirectory=~
+PAMName=login
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+Environment=XDG_SESSION_TYPE=wayland
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+# Software rendering is allowed so the desktop also runs on PCs (and VMs) without a usable GPU driver.
+Environment=WLR_RENDERER_ALLOW_SOFTWARE=1
+# khoj-policyd writes this while the computer may not be used (KHOJ_START_URL, the time-over page). The shell also
+# follows khoj-policyd's /v1/state itself and shows the lock screen.
+EnvironmentFile=-/run/khoj/kiosk.env
+ExecStartPre=+/usr/bin/sh -c 'echo "khoj-os: desktop starting" > /dev/ttyS0 || true'
+ExecStart=/usr/lib/khoj-os/desktop/khoj-desktop-session
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical.target

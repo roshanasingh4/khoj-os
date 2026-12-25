@@ -1,0 +1,304 @@
+/* The taskbar (Abhrak): time left on the left; the launcher needle, pinned apps and open windows in the centre;
+ * language, the tray (network, volume, battery), the clock and notifications on the right. A 48 px bottom layer
+ * surface with an exclusive zone, so windows never cover it. */
+#include "shell.h"
+#include <gtk4-layer-shell.h>
+#include <string.h>
+
+static GtkWindow *win;
+static GtkWidget *apps_box, *launcher_btn, *launcher_icon, *timeleft, *tl_ring, *tl1, *tl2;
+static GtkWidget *lang_btn, *lang1, *lang2, *tray_btn, *net_icon, *vol_icon, *bat_icon;
+static GtkWidget *clock_btn, *clock_time, *clock_date, *bell_btn, *badge;
+static char *signature;
+
+static void on_launcher(GtkButton *b, gpointer d) { (void)b; (void)d; launcher_toggle(); }
+static void on_tray(GtkButton *b, gpointer d) { (void)b; (void)d; quick_toggle(); }
+static void on_clock(GtkButton *b, gpointer d) { (void)b; (void)d; notify_toggle(); }
+static void on_lang(GtkButton *b, gpointer d) {
+  (void)b; (void)d;
+  shell_set_lang(!strcmp(shell_lang(), "hi") ? "en" : "hi");
+}
+
+/* ---- app buttons ---- */
+typedef struct { KApp *app; GPtrArray *wins; } Slot;
+
+static void slot_free(gpointer p) {
+  Slot *s = p;
+  g_ptr_array_unref(s->wins);
+  g_free(s);
+}
+
+static void on_slot(GtkButton *b, gpointer d) {
+  (void)d;
+  KApp *app = g_object_get_data(G_OBJECT(b), "app");
+  GPtrArray *wins = g_object_get_data(G_OBJECT(b), "wins");
+  shell_close_panels();
+  /* Drop windows that closed since the button was made. */
+  GPtrArray *live = toplevels();
+  for (guint i = wins ? wins->len : 0; i > 0; i--) {
+    guint k;
+    if (!live || !g_ptr_array_find(live, wins->pdata[i - 1], &k)) g_ptr_array_remove_index(wins, i - 1);
+  }
+  if (!wins || !wins->len) { if (app) apps_launch(app); return; }
+  /* One window: show it, or minimise it if it is already in front. Several: go to the next one. */
+  for (guint i = 0; i < wins->len; i++) {
+    KTop *t = wins->pdata[i];
+    if (t->activated && !t->minimized) {
+      if (wins->len == 1) toplevel_minimize(t);
+      else toplevel_activate(wins->pdata[(i + 1) % wins->len]);
+      return;
+    }
+  }
+  toplevel_activate(wins->pdata[0]);
+}
+
+static GtkWidget *tb_button(GtkWidget *icon, gboolean running) {
+  GtkWidget *b = gtk_button_new();
+  gtk_widget_add_css_class(b, "tb-btn");
+  gtk_widget_set_focus_on_click(b, FALSE);
+  gtk_widget_set_valign(b, GTK_ALIGN_CENTER);
+  GtkWidget *ov = gtk_overlay_new();
+  gtk_widget_set_halign(icon, GTK_ALIGN_CENTER);
+  gtk_widget_set_valign(icon, GTK_ALIGN_CENTER);
+  gtk_overlay_set_child(GTK_OVERLAY(ov), icon);
+  if (running) {
+    GtkWidget *run = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    gtk_widget_add_css_class(run, "tb-run");
+    gtk_widget_set_halign(run, GTK_ALIGN_CENTER);
+    gtk_widget_set_valign(run, GTK_ALIGN_END);
+    gtk_overlay_add_overlay(GTK_OVERLAY(ov), run);
+  }
+  gtk_button_set_child(GTK_BUTTON(b), ov);
+  return b;
+}
+
+static GtkWidget *slot_button(Slot *s) {
+  g_autofree char *icon = g_strdup_printf("tile-%s", s->app ? s->app->icon : "browser");
+  GtkWidget *b = tb_button(k_icon_new(icon, shell_token("task_icon", 26)), s->wins->len > 0);
+  gboolean active = FALSE;
+  for (guint i = 0; i < s->wins->len; i++) active |= ((KTop *)s->wins->pdata[i])->activated;
+  if (active) gtk_widget_add_css_class(b, "focused");
+  const char *tip = s->app ? app_name(s->app) : NULL;
+  if (s->wins->len == 1 && ((KTop *)s->wins->pdata[0])->title && *((KTop *)s->wins->pdata[0])->title)
+    tip = ((KTop *)s->wins->pdata[0])->title;
+  if (tip) gtk_widget_set_tooltip_text(b, tip);
+  g_object_set_data(G_OBJECT(b), "app", s->app);
+  g_object_set_data_full(G_OBJECT(b), "wins", g_ptr_array_ref(s->wins), (GDestroyNotify)g_ptr_array_unref);
+  g_signal_connect(b, "clicked", G_CALLBACK(on_slot), NULL);
+  return b;
+}
+
+static void update_apps(void) {
+  GPtrArray *slots = g_ptr_array_new_with_free_func(slot_free);
+  GPtrArray *all = apps_all();
+  for (guint i = 0; all && i < all->len; i++) {
+    KApp *a = all->pdata[i];
+    if (!a->pinned) continue;
+    Slot *s = g_new0(Slot, 1);
+    s->app = a;
+    s->wins = g_ptr_array_new();
+    g_ptr_array_add(slots, s);
+  }
+  GPtrArray *tops = toplevels();
+  for (guint i = 0; tops && i < tops->len; i++) {
+    KTop *t = tops->pdata[i];
+    if (!t->ready) continue;
+    KApp *a = apps_for_window(t->app_id);
+    Slot *found = NULL;
+    for (guint j = 0; a && j < slots->len && !found; j++)
+      if (((Slot *)slots->pdata[j])->app == a) found = slots->pdata[j];
+    if (!found) {
+      found = g_new0(Slot, 1);
+      found->app = a;
+      found->wins = g_ptr_array_new();
+      g_ptr_array_add(slots, found);
+    }
+    g_ptr_array_add(found->wins, t);
+  }
+  GString *sig = g_string_new(shell_lang());
+  g_string_append(sig, shell_dark() ? "D" : "L");
+  for (guint i = 0; i < slots->len; i++) {
+    Slot *s = slots->pdata[i];
+    g_string_append_printf(sig, "|%s", s->app ? s->app->id : "?");
+    for (guint j = 0; j < s->wins->len; j++) {
+      KTop *t = s->wins->pdata[j];
+      g_string_append_printf(sig, ",%p%c%c:%s", t->handle, t->activated ? 'a' : '-', t->minimized ? 'm' : '-',
+                             t->title ? t->title : "");
+    }
+  }
+  if (g_strcmp0(sig->str, signature)) {
+    g_free(signature);
+    signature = g_strdup(sig->str);
+    GtkWidget *c;
+    while ((c = gtk_widget_get_first_child(apps_box))) gtk_box_remove(GTK_BOX(apps_box), c);
+    for (guint i = 0; i < slots->len; i++) gtk_box_append(GTK_BOX(apps_box), slot_button(slots->pdata[i]));
+  }
+  g_string_free(sig, TRUE);
+  g_ptr_array_unref(slots);
+}
+
+/* ---- tray ---- */
+static const char *net_icon_name(const SysState *s) {
+  if (s->net_kind && !strcmp(s->net_kind, "ethernet") && !strcmp(s->net_state, "connected")) return "monitor";
+  return "wifi";
+}
+
+static void update_clock(void) {
+  GDateTime *now = g_date_time_new_now_local();
+  g_autofree char *t = fmt_clock(now);
+  g_autofree char *d = fmt_date_short(now);
+  gtk_label_set_text(GTK_LABEL(clock_time), t);
+  gtk_label_set_text(GTK_LABEL(clock_date), d);
+  g_date_time_unref(now);
+}
+
+static gboolean clock_tick(gpointer d) {
+  (void)d;
+  update_clock();
+  GDateTime *now = g_date_time_new_now_local();
+  int wait = 60 - g_date_time_get_second(now);
+  g_date_time_unref(now);
+  g_timeout_add_seconds(wait > 0 ? (guint)wait : 1, clock_tick, NULL);
+  return G_SOURCE_REMOVE;
+}
+
+static void set_class(GtkWidget *w, const char *c, gboolean on) {
+  if (on) gtk_widget_add_css_class(w, c); else gtk_widget_remove_css_class(w, c);
+}
+
+void bar_update(void) {
+  if (!win) return;
+  update_apps();
+  const SysState *s = sys();
+  k_icon_set_name(K_ICON(net_icon), net_icon_name(s));
+  gboolean online = s->nm && (!strcmp(s->net_state, "connected") || !strcmp(s->net_state, "limited"));
+  gtk_widget_set_opacity(net_icon, online ? 1.0 : 0.45);
+  gtk_widget_set_visible(vol_icon, audio_available());
+  gtk_widget_set_opacity(vol_icon, audio_muted() ? 0.45 : 1.0);
+  gtk_widget_set_visible(bat_icon, s->battery);
+  k_icon_set_name(K_ICON(launcher_icon), shell_dark() ? "needle-dark" : "needle-light");
+
+  const PolicyState *p = policy();
+  gboolean limit = p->known && p->time_left >= 0;
+  gtk_widget_set_visible(timeleft, limit);
+  if (limit) {
+    g_autofree char *m = fmt_minutes_short(p->time_left);
+    gtk_label_set_text(GTK_LABEL(tl1), m);
+    gtk_label_set_text(GTK_LABEL(tl2), tr("left_today"));
+    k_ring_set(K_RING(tl_ring), policy_time_fraction());
+  }
+  gboolean hi = !strcmp(shell_lang(), "hi");
+  gtk_label_set_text(GTK_LABEL(lang1), hi ? "हि" : "EN");
+  gtk_label_set_text(GTK_LABEL(lang2), hi ? "EN" : "हिंदी");
+  int n = notify_count();
+  gtk_widget_set_visible(badge, n > 0);
+  g_autofree char *ns = g_strdup_printf("%d", n);
+  gtk_label_set_text(GTK_LABEL(badge), ns);
+
+  set_class(launcher_btn, "open", launcher_visible());
+  set_class(tray_btn, "open", quick_visible());
+  set_class(clock_btn, "open", notify_visible());
+  gtk_widget_set_tooltip_text(launcher_btn, tr("open_launcher"));
+  gtk_widget_set_tooltip_text(tray_btn, tr("quick"));
+  gtk_widget_set_tooltip_text(lang_btn, tr("language"));
+  gtk_widget_set_tooltip_text(bell_btn, tr("notifications"));
+  update_clock();
+}
+
+static GtkWidget *two_lines(GtkWidget **a, GtkWidget **b, const char *ca, const char *cb, float xalign) {
+  GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+  gtk_widget_set_valign(box, GTK_ALIGN_CENTER);
+  *a = gtk_label_new(NULL);
+  *b = gtk_label_new(NULL);
+  gtk_widget_add_css_class(*a, ca);
+  gtk_widget_add_css_class(*b, cb);
+  gtk_label_set_xalign(GTK_LABEL(*a), xalign);
+  gtk_label_set_xalign(GTK_LABEL(*b), xalign);
+  gtk_box_append(GTK_BOX(box), *a);
+  gtk_box_append(GTK_BOX(box), *b);
+  return box;
+}
+
+static GtkWidget *flat_button(const char *css, GtkWidget *child, GCallback cb) {
+  GtkWidget *b = gtk_button_new();
+  gtk_widget_add_css_class(b, css);
+  gtk_widget_set_focus_on_click(b, FALSE);
+  gtk_widget_set_valign(b, GTK_ALIGN_CENTER);
+  gtk_button_set_child(GTK_BUTTON(b), child);
+  if (cb) g_signal_connect(b, "clicked", cb, NULL);
+  return b;
+}
+
+void bar_init(void) {
+  int h = shell_token("bar_height", 48);
+  int ti = shell_token("tray_icon", 17);
+  win = layer_window("khoj-taskbar", GTK_LAYER_SHELL_LAYER_TOP, FALSE);
+  gtk_layer_set_anchor(win, GTK_LAYER_SHELL_EDGE_BOTTOM, TRUE);
+  gtk_layer_set_anchor(win, GTK_LAYER_SHELL_EDGE_LEFT, TRUE);
+  gtk_layer_set_anchor(win, GTK_LAYER_SHELL_EDGE_RIGHT, TRUE);
+  gtk_layer_set_exclusive_zone(win, h);
+  gtk_window_set_default_size(win, 800, h);
+
+  GtkWidget *cb = gtk_center_box_new();
+  gtk_widget_add_css_class(cb, "k-bar");
+  gtk_widget_set_size_request(cb, -1, h);
+
+  /* left: time left today */
+  GtkWidget *tl = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 9);
+  tl_ring = k_ring_new(26, 3);
+  gtk_box_append(GTK_BOX(tl), tl_ring);
+  gtk_box_append(GTK_BOX(tl), two_lines(&tl1, &tl2, "t1", "t2", 0));
+  timeleft = flat_button("timeleft", tl, G_CALLBACK(on_tray));
+  gtk_widget_add_css_class(tl1, "num");
+  gtk_widget_set_visible(timeleft, FALSE);
+  gtk_center_box_set_start_widget(GTK_CENTER_BOX(cb), timeleft);
+
+  /* centre: the needle, then the apps */
+  GtkWidget *center = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
+  gtk_widget_add_css_class(center, "tb-center");
+  launcher_icon = k_icon_new("needle-light", shell_token("launcher_icon", 30));
+  launcher_btn = tb_button(launcher_icon, FALSE);
+  gtk_widget_add_css_class(launcher_btn, "launcher");
+  g_signal_connect(launcher_btn, "clicked", G_CALLBACK(on_launcher), NULL);
+  gtk_box_append(GTK_BOX(center), launcher_btn);
+  apps_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
+  gtk_box_append(GTK_BOX(center), apps_box);
+  gtk_center_box_set_center_widget(GTK_CENTER_BOX(cb), center);
+
+  /* right: language, tray, clock, notifications */
+  GtkWidget *end = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
+  gtk_widget_set_halign(end, GTK_ALIGN_END);
+  lang_btn = flat_button("lang-btn", two_lines(&lang1, &lang2, "l1", "l2", 0.5), G_CALLBACK(on_lang));
+  gtk_box_append(GTK_BOX(end), lang_btn);
+
+  GtkWidget *tray = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
+  net_icon = k_icon_new("wifi", ti);
+  vol_icon = k_icon_new("volume", ti);
+  bat_icon = k_icon_new("battery", ti);
+  gtk_box_append(GTK_BOX(tray), net_icon);
+  gtk_box_append(GTK_BOX(tray), vol_icon);
+  gtk_box_append(GTK_BOX(tray), bat_icon);
+  tray_btn = flat_button("tray-pill", tray, G_CALLBACK(on_tray));
+  gtk_box_append(GTK_BOX(end), tray_btn);
+
+  clock_btn = flat_button("clock", two_lines(&clock_time, &clock_date, "c1", "c2", 1), G_CALLBACK(on_clock));
+  gtk_widget_add_css_class(clock_btn, "num");
+  gtk_box_append(GTK_BOX(end), clock_btn);
+
+  GtkWidget *bell_ov = gtk_overlay_new();
+  GtkWidget *bell = k_icon_new("bell", ti);
+  gtk_widget_set_halign(bell, GTK_ALIGN_CENTER);
+  gtk_overlay_set_child(GTK_OVERLAY(bell_ov), bell);
+  badge = gtk_label_new("0");
+  gtk_widget_add_css_class(badge, "badge");
+  gtk_widget_set_halign(badge, GTK_ALIGN_END);
+  gtk_widget_set_valign(badge, GTK_ALIGN_START);
+  gtk_overlay_add_overlay(GTK_OVERLAY(bell_ov), badge);
+  bell_btn = flat_button("bell", bell_ov, G_CALLBACK(on_clock));
+  gtk_box_append(GTK_BOX(end), bell_btn);
+  gtk_center_box_set_end_widget(GTK_CENTER_BOX(cb), end);
+
+  gtk_window_set_child(win, cb);
+  clock_tick(NULL);
+  gtk_window_present(win);
+}

@@ -1,0 +1,285 @@
+/* khoj-shell entry point: the GTK application, the theme, and a control socket so labwc key bindings and the
+ * session scripts can drive the running shell:
+ *   khoj-shell                       run the shell
+ *   khoj-shell --cmd <command>       start | quick | notify | power | lock | close | refresh | launch:<app-id> |
+ *                                    volume:up|down|mute | lang:en|hi | theme:light|dark | toast:<text>
+ * The socket is $XDG_RUNTIME_DIR/khoj-shell.sock (the runtime dir is private to the student). */
+#include "shell.h"
+#include <gtk4-layer-shell.h>
+#include <gio/gunixsocketaddress.h>
+#include <json-glib/json-glib.h>
+#include <string.h>
+#include <stdio.h>
+#include <unistd.h>
+
+static GKeyFile *theme_ini;
+static const char *data_dir;
+static gboolean dark;
+static GtkCssProvider *css;
+static JsonObject *tokens;   /* tokens.json: { light: {...}, dark: {...} } */
+
+const char *shell_data_dir(void) { return data_dir; }
+gboolean shell_dark(void) { return dark; }
+
+int shell_token(const char *name, int fallback) {
+  GError *err = NULL;
+  if (!theme_ini) return fallback;
+  int v = g_key_file_get_integer(theme_ini, "shell", name, &err);
+  if (err) { g_error_free(err); return fallback; }
+  return v;
+}
+
+gboolean shell_color(const char *token, GdkRGBA *out) {
+  if (!tokens) return FALSE;
+  JsonObject *t = json_object_get_object_member(tokens, dark ? "dark" : "light");
+  const char *v = t ? json_object_get_string_member_with_default(t, token, NULL) : NULL;
+  return v && gdk_rgba_parse(out, v);
+}
+
+GtkWindow *layer_window(const char *name_space, int layer, gboolean kbd) {
+  GtkWindow *w = GTK_WINDOW(gtk_window_new());
+  gtk_application_add_window(GTK_APPLICATION(g_application_get_default()), w);
+  gtk_layer_init_for_window(w);
+  gtk_layer_set_namespace(w, name_space);
+  gtk_layer_set_layer(w, (GtkLayerShellLayer)layer);
+  gtk_layer_set_keyboard_mode(w, kbd ? GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND : GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);
+  gtk_widget_add_css_class(GTK_WIDGET(w), "k-layer");
+  gtk_widget_add_css_class(GTK_WIDGET(w), name_space);
+  return w;
+}
+
+void shell_close_panels(void) {
+  launcher_show(FALSE);
+  quick_show(FALSE);
+  notify_show(FALSE);
+  power_show(FALSE);
+}
+
+static guint changed_id;
+static gboolean changed_cb(gpointer d) {
+  (void)d;
+  changed_id = 0;
+  bar_update();
+  quick_update();
+  lock_update();
+  return G_SOURCE_REMOVE;
+}
+void shell_changed(void) {
+  if (!changed_id) changed_id = g_idle_add(changed_cb, NULL);
+}
+
+/* ---- light and dark ---- */
+static char *settings_path(void) {
+  return g_build_filename(g_get_user_config_dir(), "khoj-desktop", "settings.ini", NULL);
+}
+
+static void load_css(void) {
+  if (!css) {
+    css = gtk_css_provider_new();
+    /* Above the GTK theme and any user stylesheet, so the look is always the Khoj one. */
+    gtk_style_context_add_provider_for_display(gdk_display_get_default(), GTK_STYLE_PROVIDER(css),
+                                               GTK_STYLE_PROVIDER_PRIORITY_USER + 10);
+  }
+  g_autofree char *file = g_strdup_printf("shell-%s.css", dark ? "dark" : "light");
+  g_autofree char *path = g_build_filename(data_dir, file, NULL);
+  gtk_css_provider_load_from_path(css, path);
+  g_object_set(gtk_settings_get_default(), "gtk-application-prefer-dark-theme", dark, NULL);
+}
+
+/* labwc runs from a copy of its config in the runtime dir (khoj-desktop-session), so the window theme can follow. */
+static void labwc_theme(void) {
+  const char *dir = g_getenv("KHOJ_LABWC_CONFIG");
+  if (!dir || !*dir) return;
+  g_autofree char *rc = g_build_filename(dir, "rc.xml", NULL);
+  g_autofree char *text = NULL;
+  if (!g_file_get_contents(rc, &text, NULL, NULL)) return;
+  GString *s = g_string_new(text);
+  g_string_replace(s, dark ? "<name>Khoj-Light</name>" : "<name>Khoj-Dark</name>",
+                   dark ? "<name>Khoj-Dark</name>" : "<name>Khoj-Light</name>", 0);
+  if (strcmp(s->str, text) && g_file_set_contents(rc, s->str, -1, NULL)) {
+    char *argv[] = { "labwc", "--reconfigure", NULL };
+    g_spawn_async(NULL, argv, NULL, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, NULL);
+  }
+  g_string_free(s, TRUE);
+}
+
+void shell_set_dark(gboolean d) {
+  if (d == dark && css) return;
+  dark = d;
+  load_css();
+  background_reload();
+  labwc_theme();
+  GKeyFile *k = g_key_file_new();
+  g_autofree char *path = settings_path();
+  g_key_file_load_from_file(k, path, G_KEY_FILE_KEEP_COMMENTS, NULL);
+  g_key_file_set_string(k, "desktop", "theme", dark ? "dark" : "light");
+  g_autofree char *dir = g_path_get_dirname(path);
+  g_mkdir_with_parents(dir, 0700);
+  g_key_file_save_to_file(k, path, NULL);
+  g_key_file_unref(k);
+  shell_changed();
+}
+
+/* ---- control socket ---- */
+static void run_command(const char *cmd) {
+  g_message("command: %s", cmd);
+  if (!strcmp(cmd, "start") || !strcmp(cmd, "launcher")) launcher_toggle();
+  else if (!strcmp(cmd, "quick")) quick_toggle();
+  else if (!strcmp(cmd, "quick:wifi")) quick_show_wifi();
+  else if (!strcmp(cmd, "notify")) notify_toggle();
+  else if (!strcmp(cmd, "power")) { shell_close_panels(); power_show(TRUE); }
+  else if (!strcmp(cmd, "lock")) lock_show(FALSE);
+  else if (!strcmp(cmd, "unlock")) lock_unlock();   /* as the Unlock button: never while computer time is over */
+  else if (!strcmp(cmd, "close")) shell_close_panels();
+  else if (!strcmp(cmd, "refresh")) { policy_refresh(); system_refresh(); }
+  else if (g_str_has_prefix(cmd, "launch:")) {
+    KApp *a = apps_find(cmd + 7);
+    if (a) apps_launch(a); else g_warning("no app %s", cmd + 7);
+  } else if (g_str_has_prefix(cmd, "volume:")) {
+    const char *v = cmd + 7;
+    if (!strcmp(v, "up")) audio_step(5);
+    else if (!strcmp(v, "down")) audio_step(-5);
+    else if (!strcmp(v, "mute")) audio_set_muted(!audio_muted());
+    osd_volume();
+  } else if (g_str_has_prefix(cmd, "lang:")) shell_set_lang(cmd + 5);
+  else if (g_str_has_prefix(cmd, "theme:")) shell_set_dark(!strcmp(cmd + 6, "dark"));
+  else if (g_str_has_prefix(cmd, "toast:")) {
+    char **p = g_strsplit(cmd + 6, "|", 2);
+    toast("bell", p[0], p[0] ? p[1] : NULL);
+    g_strfreev(p);
+  } else g_warning("unknown command %s", cmd);
+}
+
+static gboolean on_incoming(GSocketService *svc, GSocketConnection *conn, GObject *src, gpointer d) {
+  (void)svc; (void)src; (void)d;
+  GInputStream *in = g_io_stream_get_input_stream(G_IO_STREAM(conn));
+  char buf[512];
+  gsize n = 0;
+  if (g_input_stream_read_all(in, buf, sizeof buf - 1, &n, NULL, NULL)) {
+    buf[n] = 0;
+    g_strchomp(buf);
+    if (n) run_command(buf);
+  }
+  return FALSE;
+}
+
+static char *socket_path(void) {
+  return g_build_filename(g_get_user_runtime_dir(), "khoj-shell.sock", NULL);
+}
+
+static int send_command(const char *cmd) {
+  g_autofree char *path = socket_path();
+  /* The session starts the shell and the first app at the same time: wait up to 15 s for the socket. */
+  for (int i = 0; i < 150; i++) {
+    GSocketClient *c = g_socket_client_new();
+    GSocketAddress *a = g_unix_socket_address_new(path);
+    GSocketConnection *conn = g_socket_client_connect(c, G_SOCKET_CONNECTABLE(a), NULL, NULL);
+    g_object_unref(a);
+    g_object_unref(c);
+    if (conn) {
+      GOutputStream *out = g_io_stream_get_output_stream(G_IO_STREAM(conn));
+      gboolean ok = g_output_stream_write_all(out, cmd, strlen(cmd), NULL, NULL, NULL);
+      g_io_stream_close(G_IO_STREAM(conn), NULL, NULL);
+      g_object_unref(conn);
+      return ok ? 0 : 1;
+    }
+    g_usleep(100000);
+  }
+  g_printerr("khoj-shell: the shell is not running (%s)\n", path);
+  return 1;
+}
+
+static void activate(GtkApplication *app, gpointer d) {
+  (void)d;
+  static gboolean done;
+  if (done) return;
+  done = TRUE;
+  if (!gtk_layer_is_supported()) {
+    g_printerr("khoj-shell: the compositor has no wlr-layer-shell\n");
+    g_application_quit(G_APPLICATION(app));
+    return;
+  }
+  g_application_hold(G_APPLICATION(app));
+
+  g_autofree char *tok = g_build_filename(data_dir, "tokens.json", NULL);
+  JsonParser *tp = json_parser_new();
+  if (json_parser_load_from_file(tp, tok, NULL)) tokens = json_object_ref(json_node_get_object(json_parser_get_root(tp)));
+  g_object_unref(tp);
+
+  /* The theme: the student's last choice, else the build's default. */
+  GKeyFile *k = g_key_file_new();
+  g_autofree char *sp = settings_path();
+  g_autofree char *def = g_key_file_get_string(theme_ini, "shell", "default_theme", NULL);
+  g_autofree char *saved = g_key_file_load_from_file(k, sp, G_KEY_FILE_NONE, NULL)
+                               ? g_key_file_get_string(k, "desktop", "theme", NULL) : NULL;
+  g_key_file_unref(k);
+  const char *env = g_getenv("KHOJ_DESKTOP_THEME");
+  dark = !g_strcmp0(env && *env ? env : saved ? saved : def, "dark");
+  load_css();
+  g_autofree char *font = g_key_file_get_string(theme_ini, "shell", "font", NULL);
+  g_object_set(gtk_settings_get_default(), "gtk-enable-animations", shell_token("animations", 1) != 0, NULL);
+  if (font) {
+    g_autofree char *f = g_strdup_printf("%s %d", font, shell_token("font_size", 10));
+    g_object_set(gtk_settings_get_default(), "gtk-font-name", f, NULL);
+  }
+
+  g_autofree char *apps = g_build_filename(data_dir, "apps.json", NULL);
+  apps_load(apps);
+
+  GError *err = NULL;
+  g_autofree char *path = socket_path();
+  unlink(path);
+  GSocketService *svc = g_socket_service_new();
+  GSocketAddress *a = g_unix_socket_address_new(path);
+  if (!g_socket_listener_add_address(G_SOCKET_LISTENER(svc), a, G_SOCKET_TYPE_STREAM, G_SOCKET_PROTOCOL_DEFAULT,
+                                     NULL, NULL, &err)) {
+    g_warning("control socket %s: %s", path, err->message);
+    g_clear_error(&err);
+  }
+  g_object_unref(a);
+  g_signal_connect(svc, "incoming", G_CALLBACK(on_incoming), NULL);
+  g_socket_service_start(svc);
+
+  background_init();
+  bar_init();
+  launcher_init();
+  quick_init();
+  notify_init();
+  power_init();
+  lock_init();
+  toplevels_init();
+  audio_init();
+  system_init();
+  policy_init();
+  labwc_theme();
+  shell_changed();
+  g_print("khoj-shell: ready\n");
+}
+
+int main(int argc, char **argv) {
+  if (argc == 3 && !strcmp(argv[1], "--cmd")) return send_command(argv[2]);
+  if (argc == 2 && !strcmp(argv[1], "--version")) {
+    printf("khoj-shell (GTK %u.%u.%u, gtk4-layer-shell %u.%u.%u)\n", gtk_get_major_version(), gtk_get_minor_version(),
+           gtk_get_micro_version(), gtk_layer_get_major_version(), gtk_layer_get_minor_version(),
+           gtk_layer_get_micro_version());
+    return 0;
+  }
+  if (argc > 1) {
+    g_printerr("usage: khoj-shell [--cmd start|quick|notify|power|lock|close|refresh|launch:<id>|volume:up|down|mute|"
+               "lang:en|hi|theme:light|dark]\n");
+    return 2;
+  }
+  data_dir = g_getenv("KHOJ_DESKTOP_DATA");
+  if (!data_dir || !*data_dir) data_dir = KHOJ_DATA_DIR_DEFAULT;
+  theme_ini = g_key_file_new();
+  g_autofree char *ini = g_build_filename(data_dir, "theme.ini", NULL);
+  if (!g_key_file_load_from_file(theme_ini, ini, G_KEY_FILE_NONE, NULL)) g_warning("no %s", ini);
+  /* Cheap and predictable on 4 GB PCs and on PCs without a working GPU driver. */
+  g_setenv("GSK_RENDERER", g_getenv("KHOJ_SHELL_RENDERER") ? g_getenv("KHOJ_SHELL_RENDERER") : "cairo", FALSE);
+  GtkApplication *app = gtk_application_new("in.khoj.Shell", G_APPLICATION_NON_UNIQUE);
+  g_signal_connect(app, "activate", G_CALLBACK(activate), NULL);
+  char *args[] = { argv[0], NULL };
+  int r = g_application_run(G_APPLICATION(app), 1, args);
+  g_object_unref(app);
+  return r;
+}

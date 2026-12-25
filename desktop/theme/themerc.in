@@ -1,0 +1,59 @@
+# labwc window decorations for Khoj OS, generated from the identity's tokens by gen-theme.py.
+# Abhrak: a 40 px mica titlebar, semibold title, 46 px caption buttons with 10 px glyphs (see design/desktop/).
+# Keys that an older labwc does not know are ignored, so both the old and new names are set.
+
+border.width: 1
+padding.width: 14
+padding.height: 13
+titlebar.height: 40
+window.titlebar.padding.width: 14
+window.titlebar.padding.height: 13
+window.button.width: 46
+window.button.height: 40
+window.button.spacing: 0
+window.button.hover.bg.corner-radius: 0
+
+window.active.border.color: {{line-2|over:mica}}
+window.inactive.border.color: {{line-2|over:mica-inactive}}
+window.active.indicator.toggled-keybind.color: {{danger|hex}}
+window.active.title.bg.color: {{mica|hex}}
+window.inactive.title.bg.color: {{mica-inactive|hex}}
+window.active.title.separator.color: {{mica|hex}}
+window.inactive.title.separator.color: {{mica-inactive|hex}}
+window.active.label.text.color: {{ink|hex}}
+window.inactive.label.text.color: {{ink-3|hex}}
+window.label.text.justify: left
+window.active.button.unpressed.image.color: {{ink-2|hex}}
+window.inactive.button.unpressed.image.color: {{ink-3|hex}}
+
+window.active.shadow.size: 28
+window.inactive.shadow.size: 16
+window.active.shadow.color: #0e1e4a40
+window.inactive.shadow.color: #0e1e4a26
+
+menu.border.width: 1
+menu.border.color: {{line|hex}}
+menu.items.bg.color: {{sheet-solid|hex}}
+menu.items.text.color: {{ink|hex}}
+menu.items.active.bg.color: {{hover|over:sheet-solid}}
+menu.items.active.text.color: {{ink|hex}}
+menu.items.padding.x: 12
+menu.items.padding.y: 7
+menu.separator.width: 1
+menu.separator.padding.width: 6
+menu.separator.padding.height: 4
+menu.separator.color: {{line|hex}}
+menu.title.bg.color: {{sheet-solid|hex}}
+menu.title.text.color: {{ink-2|hex}}
+
+osd.bg.color: {{sheet-solid|hex}}
+osd.border.color: {{line|hex}}
+osd.border.width: 1
+osd.label.text.color: {{ink|hex}}
+osd.window-switcher.width: 600
+osd.window-switcher.padding: 8
+osd.window-switcher.item.padding.x: 12
+osd.window-switcher.item.padding.y: 8
+osd.window-switcher.item.active.border.width: 2
+osd.window-switcher.preview.border.width: 2
+osd.window-switcher.preview.border.color: {{accent|hex}}

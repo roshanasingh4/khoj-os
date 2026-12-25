@@ -1,0 +1,105 @@
+#!/bin/sh
+# Installs the desktop session into the image root ($ROOTDIR), from the outputs of ci-prebuild.sh (docs/contracts.md).
+#   packages   labwc, GTK 4, gtk4-layer-shell and the rest of packages.txt, with apt, offline, from the local
+#              repository in dist/debs (as lang/ does). Their own files land where Debian puts them.
+#   shell      /usr/bin/khoj-shell, /usr/lib/khoj-os/desktop/{khoj-desktop-session,khoj-desktop-autostart}
+#   theme      /usr/share/khoj-os/desktop (stylesheets, tokens, icons, wallpapers, apps.json, the labwc config)
+#              and /usr/share/themes/Khoj-{Light,Dark}/labwc (window decorations)
+#   session    khoj-desktop.service. Not enabled, and a khoj-kiosk.service drop-in makes the two exclusive on tty1,
+#              unless the prebuild ran with KHOJ_DESKTOP_DEFAULT=1 (dist/default-session): then graphical.target
+#              wants the desktop and the kiosk only starts with khoj.session=kiosk on the kernel command line.
+# With no prebuild output the desktop is left out (exit 0, the image keeps the kiosk), unless KHOJ_STRICT=1.
+# ROOTDIR=/ installs into the running system (the CI container).
+set -eu
+: "${ROOTDIR:?set ROOTDIR to the image root}"
+HERE=$(cd "$(dirname "$0")" && pwd)
+DIST=$HERE/dist
+R=${ROOTDIR%/}
+LIB=$R/usr/lib/khoj-os/desktop
+SHARE=$R/usr/share/khoj-os/desktop
+UNITS=$R/usr/lib/systemd/system
+export DEBIAN_FRONTEND=noninteractive
+
+if [ ! -s "$DIST/debs/Packages" ] || [ ! -x "$HERE/bin/khoj-shell" ] || [ ! -f "$DIST/share/shell-light.css" ]; then
+  echo "desktop: no prebuild output in desktop/dist and desktop/bin (run desktop/ci-prebuild.sh); not installed" >&2
+  if [ "${KHOJ_STRICT:-0}" = 1 ]; then exit 1; fi
+  exit 0
+fi
+
+# ---------------------------------------------------------------- run commands in the image
+MOUNTED=""
+cleanup() {
+  for m in $MOUNTED; do umount -l "$m" 2>/dev/null || true; done
+  if [ -n "$R" ] && [ -f "$R/usr/sbin/policy-rc.d" ] && grep -q khoj-desktop "$R/usr/sbin/policy-rc.d"; then
+    rm -f "$R/usr/sbin/policy-rc.d"
+  fi
+  rm -rf "$R/tmp/khoj-desktop-repo"
+}
+trap cleanup EXIT INT TERM
+if [ -z "$R" ]; then
+  inroot() { "$@"; }
+else
+  for d in proc sys dev dev/pts; do
+    if [ -d "/$d" ] && [ -d "$R/$d" ] && ! mountpoint -q "$R/$d"; then
+      mount --bind "/$d" "$R/$d" && MOUNTED="$R/$d $MOUNTED"
+    fi
+  done
+  inroot() { chroot "$R" "$@"; }
+  if [ ! -e "$R/usr/sbin/policy-rc.d" ]; then
+    printf '#!/bin/sh\n# khoj-desktop: temporary, removed after the install\nexit 101\n' > "$R/usr/sbin/policy-rc.d"
+    chmod 0755 "$R/usr/sbin/policy-rc.d"
+  fi
+fi
+
+# ---------------------------------------------------------------- packages
+echo "== desktop: Debian packages from the local repository"
+REPO=/tmp/khoj-desktop-repo
+rm -rf "$R$REPO" && mkdir -p "$R$REPO/debs" "$R$REPO/lists/partial" "$R$REPO/archives/partial"
+cp "$DIST"/debs/*.deb "$DIST/debs/Packages" "$DIST/debs/Release" "$R$REPO/debs/"
+printf 'deb [trusted=yes] file:%s/debs ./\n' "$REPO" > "$R$REPO/sources.list"
+APT_OPTS="-o Dir::Etc::SourceList=$REPO/sources.list -o Dir::Etc::SourceParts=/nonexistent
+ -o Dir::State::Lists=$REPO/lists -o Dir::Cache::Archives=$REPO/archives -o Dir::Cache::pkgcache=
+ -o Dir::Cache::srcpkgcache= -o APT::Get::List-Cleanup=0 -o Acquire::Languages=none"
+pkgs=$(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$HERE/packages.txt" | tr '\n' ' ')
+# shellcheck disable=SC2086 # word splitting of the option and package lists is intended
+inroot apt-get -q $APT_OPTS update
+# shellcheck disable=SC2086
+inroot apt-get -q -y $APT_OPTS install --no-install-recommends $pkgs
+rm -rf "$R$REPO"
+if [ -n "$R" ]; then
+  rm -rf "$R"/var/cache/apt/*.bin "$R"/var/lib/apt/lists/*
+fi
+
+# ---------------------------------------------------------------- shell, theme, session
+echo "== desktop: khoj-shell and the Khoj theme"
+install -d -m 0755 "$R/usr/bin" "$LIB" "$SHARE" "$R/usr/share/themes" "$UNITS"
+install -m 0755 "$HERE/bin/khoj-shell" "$R/usr/bin/khoj-shell"
+install -m 0755 "$HERE/session/khoj-desktop-session" "$HERE/session/khoj-desktop-autostart" "$LIB/"
+rm -rf "$SHARE" && mkdir -p "$SHARE"
+cp -R "$DIST/share/." "$SHARE/"
+for t in Khoj-Light Khoj-Dark; do
+  rm -rf "$R/usr/share/themes/$t"
+  cp -R "$DIST/themes/$t" "$R/usr/share/themes/$t"
+done
+chmod -R u+rwX,go+rX,go-w "$SHARE" "$R/usr/share/themes/Khoj-Light" "$R/usr/share/themes/Khoj-Dark"
+install -m 0644 "$HERE/session/khoj-desktop.service" "$UNITS/khoj-desktop.service"
+install -d -m 0755 "$UNITS/khoj-kiosk.service.d"
+rm -f "$UNITS/khoj-kiosk.service.d/60-khoj-desktop.conf" "$UNITS/graphical.target.wants/khoj-desktop.service"
+if [ -f "$DIST/default-session" ]; then
+  echo "desktop: the default session (KHOJ_DESKTOP_DEFAULT=1); boot with khoj.session=kiosk for the kiosk"
+  install -m 0644 "$HERE/session/kiosk-default-desktop.conf" "$UNITS/khoj-kiosk.service.d/60-khoj-desktop.conf"
+  install -d -m 0755 "$UNITS/graphical.target.wants"
+  ln -sf ../khoj-desktop.service "$UNITS/graphical.target.wants/khoj-desktop.service"
+else
+  echo "desktop: installed, not enabled (the kiosk stays the session)"
+  install -m 0644 "$HERE/session/kiosk-manual.conf" "$UNITS/khoj-kiosk.service.d/60-khoj-desktop.conf"
+fi
+# Hindi typing (lang/), when the image has it, runs with the desktop as with the kiosk.
+if [ -f "$UNITS/khoj-ime.service" ]; then
+  install -d -m 0755 "$UNITS/khoj-desktop.service.wants"
+  ln -sf ../khoj-ime.service "$UNITS/khoj-desktop.service.wants/khoj-ime.service"
+fi
+install -d -m 0755 "$R/usr/share/doc/khoj-os-desktop"
+install -m 0644 "$DIST/debs/manifest.tsv" "$R/usr/share/doc/khoj-os-desktop/packages.tsv"
+inroot /usr/bin/khoj-shell --version
+echo "desktop: done ($(du -sh "$SHARE" | cut -f1) of theme and assets)"

@@ -1,0 +1,413 @@
+/* Quick settings (Abhrak): tiles for Wi-Fi, dark theme and language; brightness and volume sliders; the time-left
+ * card; battery, Settings and power. The Wi-Fi tile's arrow opens the list of networks, where a network is joined
+ * through khoj-web (see system.c). Only controls that work on Khoj OS are shown. */
+#include "panel.h"
+#include <string.h>
+
+static Panel *panel;
+static GtkWidget *stack, *t_wifi, *t_wifi_sub, *t_dark, *t_dark_sub, *t_lang, *t_lang_sub;
+static GtkWidget *row_bright, *s_bright, *v_bright, *row_vol, *s_vol, *v_vol, *vol_icon;
+static GtkWidget *time_card, *time_ring, *time_b, *time_s, *bat_box, *bat_icon, *bat_l;
+static GtkWidget *net_list, *net_note;
+static char *net_sig, *join_ssid;
+static gboolean updating;
+
+static GtkWidget *tile(const char *icon, gboolean split, GtkWidget **qt, GtkWidget **label, GtkWidget **sub,
+                       GCallback main_cb, GCallback split_cb) {
+  *qt = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+  gtk_widget_add_css_class(*qt, "qt");
+  GtkWidget *face = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+  gtk_widget_add_css_class(face, "face");
+  gtk_widget_set_overflow(face, GTK_OVERFLOW_HIDDEN);
+  GtkWidget *mb = gtk_button_new();
+  gtk_widget_set_hexpand(mb, TRUE);
+  gtk_button_set_child(GTK_BUTTON(mb), k_icon_new(icon, 18));
+  g_signal_connect(mb, "clicked", main_cb, NULL);
+  gtk_box_append(GTK_BOX(face), mb);
+  if (split) {
+    GtkWidget *sb = gtk_button_new();
+    gtk_widget_add_css_class(sb, "split");
+    gtk_button_set_child(GTK_BUTTON(sb), k_icon_new("right", 12));
+    g_signal_connect(sb, "clicked", split_cb, NULL);
+    gtk_box_append(GTK_BOX(face), sb);
+  }
+  gtk_box_append(GTK_BOX(*qt), face);
+  *label = gtk_label_new(NULL);
+  gtk_widget_add_css_class(*label, "qlabel");
+  gtk_box_append(GTK_BOX(*qt), *label);
+  *sub = gtk_label_new(NULL);
+  gtk_widget_add_css_class(*sub, "qsub");
+  gtk_label_set_ellipsize(GTK_LABEL(*sub), PANGO_ELLIPSIZE_END);
+  gtk_label_set_max_width_chars(GTK_LABEL(*sub), 14);
+  gtk_box_append(GTK_BOX(*qt), *sub);
+  return *qt;
+}
+
+static void open_wifi(GtkButton *b, gpointer d) {
+  (void)b; (void)d;
+  g_clear_pointer(&net_sig, g_free);
+  gtk_stack_set_visible_child_name(GTK_STACK(stack), "wifi");
+  system_wifi_scan();
+  quick_update();
+}
+static void back(GtkButton *b, gpointer d) {
+  (void)b; (void)d;
+  gtk_stack_set_visible_child_name(GTK_STACK(stack), "main");
+}
+static void toggle_dark(GtkButton *b, gpointer d) { (void)b; (void)d; shell_set_dark(!shell_dark()); }
+static void toggle_lang(GtkButton *b, gpointer d) {
+  (void)b; (void)d;
+  shell_set_lang(!strcmp(shell_lang(), "hi") ? "en" : "hi");
+}
+
+static void on_vol(GtkRange *r, gpointer d) {
+  (void)d;
+  if (updating) return;
+  audio_set_percent((int)gtk_range_get_value(r));
+}
+static void on_bright(GtkRange *r, gpointer d) {
+  (void)d;
+  if (updating) return;
+  system_set_backlight((int)gtk_range_get_value(r));
+  g_autofree char *v = g_strdup_printf("%d", (int)gtk_range_get_value(r));
+  gtk_label_set_text(GTK_LABEL(v_bright), v);
+}
+static void on_mute(GtkButton *b, gpointer d) { (void)b; (void)d; audio_set_muted(!audio_muted()); }
+
+static void on_settings(GtkButton *b, gpointer d) {
+  (void)b; (void)d;
+  KApp *a = apps_find("settings");
+  if (a) apps_launch(a);
+}
+static void on_power(GtkButton *b, gpointer d) {
+  (void)b; (void)d;
+  quick_show(FALSE);
+  power_show(TRUE);
+}
+
+static GtkWidget *slider(const char *icon, GtkWidget **row, GtkWidget **scale, GtkWidget **val, GCallback cb,
+                         GtkWidget **icon_out, GCallback icon_cb) {
+  *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+  gtk_widget_add_css_class(*row, "slider");
+  GtkWidget *ic = k_icon_new(icon, 18);
+  if (icon_cb) {
+    GtkWidget *b = gtk_button_new();
+    gtk_button_set_child(GTK_BUTTON(b), ic);
+    g_signal_connect(b, "clicked", icon_cb, NULL);
+    gtk_box_append(GTK_BOX(*row), b);
+  } else {
+    gtk_box_append(GTK_BOX(*row), ic);
+  }
+  if (icon_out) *icon_out = ic;
+  *scale = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 100, 1);
+  gtk_scale_set_draw_value(GTK_SCALE(*scale), FALSE);
+  gtk_widget_add_css_class(*scale, "k-scale");
+  gtk_widget_set_hexpand(*scale, TRUE);
+  g_signal_connect(*scale, "value-changed", cb, NULL);
+  gtk_box_append(GTK_BOX(*row), *scale);
+  *val = gtk_label_new("0");
+  gtk_widget_add_css_class(*val, "v");
+  gtk_widget_add_css_class(*val, "num");
+  gtk_label_set_xalign(GTK_LABEL(*val), 1);
+  gtk_box_append(GTK_BOX(*row), *val);
+  return *row;
+}
+
+/* ---- Wi-Fi page ---- */
+static void do_join(GtkWidget *entry) {
+  const char *ssid = g_object_get_data(G_OBJECT(entry), "ssid");
+  const char *pw = entry ? gtk_editable_get_text(GTK_EDITABLE(entry)) : "";
+  if (*pw && strlen(pw) < 8) { toast("lock", tr("wifi"), tr("password_short")); return; }
+  system_wifi_connect(ssid, pw);
+  gtk_editable_set_text(GTK_EDITABLE(entry), "");
+  g_clear_pointer(&join_ssid, g_free);
+  g_clear_pointer(&net_sig, g_free);
+  quick_update();
+}
+static void on_join_entry(GtkEntry *e, gpointer d) { (void)d; do_join(GTK_WIDGET(e)); }
+static void on_join_btn(GtkButton *b, gpointer d) { (void)b; do_join(d); }
+
+static void on_net(GtkButton *b, gpointer d) {
+  (void)d;
+  const char *ssid = g_object_get_data(G_OBJECT(b), "ssid");
+  gboolean secure = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(b), "secure"));
+  gboolean active = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(b), "active"));
+  if (active) return;
+  if (!secure) { system_wifi_connect(ssid, ""); return; }
+  g_free(join_ssid);
+  join_ssid = g_strdup(ssid);
+  g_clear_pointer(&net_sig, g_free);
+  quick_update();
+}
+
+static const char *strength_icon(int s) { (void)s; return "wifi"; }
+
+static void build_nets(void) {
+  const SysState *s = sys();
+  GString *sig = g_string_new(shell_lang());
+  g_string_append_printf(sig, "|%s|%d|%s", s->net_state, s->wifi_device, join_ssid ? join_ssid : "");
+  for (guint i = 0; s->nets && i < s->nets->len; i++) {
+    WifiNet *n = s->nets->pdata[i];
+    g_string_append_printf(sig, "|%s/%d/%d/%d", n->ssid, n->strength / 20, n->secure, n->active);
+  }
+  if (!g_strcmp0(sig->str, net_sig)) { g_string_free(sig, TRUE); return; }
+  g_free(net_sig);
+  net_sig = g_string_free(sig, FALSE);
+  GtkWidget *c;
+  while ((c = gtk_widget_get_first_child(net_list))) gtk_box_remove(GTK_BOX(net_list), c);
+  const char *note = !s->nm ? tr("unavailable") : !s->wifi_device ? tr("no_wifi")
+                   : !s->wifi_enabled ? tr("wifi_off") : (!s->nets || !s->nets->len) ? tr("no_networks") : NULL;
+  gtk_widget_set_visible(net_note, note != NULL);
+  if (note) gtk_label_set_text(GTK_LABEL(net_note), note);
+  for (guint i = 0; s->nets && i < s->nets->len && i < 8; i++) {
+    WifiNet *n = s->nets->pdata[i];
+    GtkWidget *b = gtk_button_new();
+    gtk_widget_add_css_class(b, "net-row");
+    if (n->active) gtk_widget_add_css_class(b, "active");
+    GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+    GtkWidget *ic = k_icon_new(strength_icon(n->strength), 18);
+    gtk_widget_set_opacity(ic, n->strength > 66 ? 1 : n->strength > 33 ? 0.75 : 0.5);
+    gtk_box_append(GTK_BOX(row), ic);
+    GtkWidget *txt = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    gtk_widget_set_valign(txt, GTK_ALIGN_CENTER);
+    gtk_widget_set_hexpand(txt, TRUE);
+    GtkWidget *nl = gtk_label_new(n->ssid);
+    gtk_label_set_xalign(GTK_LABEL(nl), 0);
+    gtk_label_set_ellipsize(GTK_LABEL(nl), PANGO_ELLIPSIZE_END);
+    gtk_box_append(GTK_BOX(txt), nl);
+    if (n->active) {
+      GtkWidget *sl = gtk_label_new(tr(!strcmp(s->net_state, "limited") ? "limited" : "connected"));
+      gtk_widget_add_css_class(sl, "s");
+      gtk_label_set_xalign(GTK_LABEL(sl), 0);
+      gtk_box_append(GTK_BOX(txt), sl);
+    }
+    gtk_box_append(GTK_BOX(row), txt);
+    if (n->secure) gtk_box_append(GTK_BOX(row), k_icon_new("lock", 14));
+    gtk_button_set_child(GTK_BUTTON(b), row);
+    g_object_set_data_full(G_OBJECT(b), "ssid", g_strdup(n->ssid), g_free);
+    g_object_set_data(G_OBJECT(b), "secure", GINT_TO_POINTER(n->secure));
+    g_object_set_data(G_OBJECT(b), "active", GINT_TO_POINTER(n->active));
+    g_signal_connect(b, "clicked", G_CALLBACK(on_net), NULL);
+    gtk_box_append(GTK_BOX(net_list), b);
+    if (join_ssid && !strcmp(join_ssid, n->ssid)) {
+      GtkWidget *j = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+      gtk_widget_add_css_class(j, "net-join");
+      GtkWidget *e = gtk_password_entry_new();
+      gtk_password_entry_set_show_peek_icon(GTK_PASSWORD_ENTRY(e), TRUE);
+      gtk_widget_add_css_class(e, "k-field");
+      gtk_widget_set_hexpand(e, TRUE);
+      g_object_set(e, "placeholder-text", tr("password"), NULL);
+      g_object_set_data_full(G_OBJECT(e), "ssid", g_strdup(n->ssid), g_free);
+      g_signal_connect(e, "activate", G_CALLBACK(on_join_entry), NULL);
+      gtk_box_append(GTK_BOX(j), e);
+      GtkWidget *cb = gtk_button_new_with_label(tr("connect"));
+      gtk_widget_add_css_class(cb, "btn");
+      gtk_widget_add_css_class(cb, "primary");
+      gtk_widget_add_css_class(cb, "big");
+      g_signal_connect(cb, "clicked", G_CALLBACK(on_join_btn), e);
+      gtk_box_append(GTK_BOX(j), cb);
+      gtk_box_append(GTK_BOX(net_list), j);
+      gtk_widget_grab_focus(e);
+    }
+  }
+}
+
+void quick_update(void) {
+  if (!panel) return;
+  const SysState *s = sys();
+  const PolicyState *p = policy();
+  updating = TRUE;
+  gboolean wifi_on = s->nm && s->net_kind && !strcmp(s->net_kind, "wifi");
+  if (wifi_on) gtk_widget_add_css_class(t_wifi, "on"); else gtk_widget_remove_css_class(t_wifi, "on");
+  GtkWidget *wl = gtk_widget_get_next_sibling(gtk_widget_get_first_child(t_wifi));
+  gtk_label_set_text(GTK_LABEL(wl), s->net_kind && !strcmp(s->net_kind, "ethernet") ? tr("ethernet") : tr("wifi"));
+  gtk_label_set_text(GTK_LABEL(t_wifi_sub), wifi_on && s->ssid ? s->ssid : tr(s->nm ? s->net_state : "unavailable"));
+  if (shell_dark()) gtk_widget_add_css_class(t_dark, "on"); else gtk_widget_remove_css_class(t_dark, "on");
+  gtk_label_set_text(GTK_LABEL(gtk_widget_get_next_sibling(gtk_widget_get_first_child(t_dark))), tr("dark_theme"));
+  gtk_label_set_text(GTK_LABEL(t_dark_sub), tr(shell_dark() ? "on" : "off"));
+  gtk_label_set_text(GTK_LABEL(gtk_widget_get_next_sibling(gtk_widget_get_first_child(t_lang))), tr("language"));
+  gtk_label_set_text(GTK_LABEL(t_lang_sub), tr("lang_name"));
+
+  gtk_widget_set_visible(row_bright, s->backlight >= 0);
+  if (s->backlight >= 0) {
+    gtk_range_set_value(GTK_RANGE(s_bright), s->backlight);
+    g_autofree char *v = g_strdup_printf("%d", s->backlight);
+    gtk_label_set_text(GTK_LABEL(v_bright), v);
+  }
+  gtk_widget_set_visible(row_vol, audio_available());
+  if (audio_available()) {
+    int v = audio_muted() ? 0 : audio_percent();
+    gtk_range_set_value(GTK_RANGE(s_vol), v);
+    g_autofree char *vs = g_strdup_printf("%d", v);
+    gtk_label_set_text(GTK_LABEL(v_vol), vs);
+    gtk_widget_set_opacity(vol_icon, audio_muted() ? 0.45 : 1);
+  }
+
+  gboolean limit = p->known && p->time_left >= 0;
+  gtk_widget_set_visible(time_card, limit || p->known);
+  if (limit) {
+    g_autofree char *m = fmt_minutes(p->time_left);
+    g_autofree char *b = g_strdup_printf(tr("time_card"), m);
+    GDateTime *now = g_date_time_new_now_local();
+    GDateTime *end = g_date_time_add_minutes(now, p->time_left);
+    g_autofree char *e = fmt_clock(end);
+    g_autofree char *sline = g_strdup_printf(tr("time_ends"), e);
+    g_date_time_unref(now);
+    g_date_time_unref(end);
+    gtk_label_set_text(GTK_LABEL(time_b), b);
+    gtk_label_set_text(GTK_LABEL(time_s), sline);
+    gtk_widget_set_visible(time_s, TRUE);
+    k_ring_set(K_RING(time_ring), policy_time_fraction());
+  } else {
+    gtk_label_set_text(GTK_LABEL(time_b), tr("no_limit"));
+    gtk_widget_set_visible(time_s, FALSE);
+    k_ring_set(K_RING(time_ring), 1);
+  }
+
+  gtk_widget_set_visible(bat_box, s->battery);
+  if (s->battery) {
+    k_icon_set_name(K_ICON(bat_icon), "battery");
+    g_autofree char *l = NULL;
+    if (s->charging) l = g_strdup_printf(tr("battery_charging"), s->bat_percent);
+    else if (s->plugged || s->bat_minutes < 0) l = g_strdup_printf(tr("battery_full"), s->bat_percent);
+    else {
+      g_autofree char *m = fmt_minutes(s->bat_minutes);
+      l = g_strdup_printf(tr("battery_line"), s->bat_percent, m);
+    }
+    gtk_label_set_text(GTK_LABEL(bat_l), l);
+  }
+  if (!g_strcmp0(gtk_stack_get_visible_child_name(GTK_STACK(stack)), "wifi")) build_nets();
+  updating = FALSE;
+}
+
+void quick_init(void) {
+  GtkWidget *card = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+  gtk_widget_add_css_class(card, "sheet");
+  gtk_widget_add_css_class(card, "qs");
+  gtk_widget_set_overflow(card, GTK_OVERFLOW_HIDDEN);
+  stack = gtk_stack_new();
+  gtk_stack_set_transition_type(GTK_STACK(stack), GTK_STACK_TRANSITION_TYPE_CROSSFADE);
+  gtk_stack_set_transition_duration(GTK_STACK(stack), (guint)shell_token("motion_fast", 120));
+  gtk_stack_set_vhomogeneous(GTK_STACK(stack), FALSE);
+  gtk_stack_set_interpolate_size(GTK_STACK(stack), TRUE);
+
+  /* main page */
+  GtkWidget *page = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+  GtkWidget *tiles = gtk_grid_new();
+  gtk_grid_set_column_spacing(GTK_GRID(tiles), 12);
+  gtk_grid_set_row_spacing(GTK_GRID(tiles), 10);
+  gtk_grid_set_column_homogeneous(GTK_GRID(tiles), TRUE);
+  GtkWidget *l;
+  gtk_grid_attach(GTK_GRID(tiles), tile("wifi", TRUE, &t_wifi, &l, &t_wifi_sub, G_CALLBACK(open_wifi),
+                                        G_CALLBACK(open_wifi)), 0, 0, 1, 1);
+  gtk_grid_attach(GTK_GRID(tiles), tile("moon", FALSE, &t_dark, &l, &t_dark_sub, G_CALLBACK(toggle_dark), NULL), 1, 0, 1, 1);
+  gtk_grid_attach(GTK_GRID(tiles), tile("globe", FALSE, &t_lang, &l, &t_lang_sub, G_CALLBACK(toggle_lang), NULL), 2, 0, 1, 1);
+  gtk_box_append(GTK_BOX(page), tiles);
+  gtk_box_append(GTK_BOX(page), slider("sun", &row_bright, &s_bright, &v_bright, G_CALLBACK(on_bright), NULL, NULL));
+  gtk_box_append(GTK_BOX(page), slider("volume", &row_vol, &s_vol, &v_vol, G_CALLBACK(on_vol), &vol_icon,
+                                       G_CALLBACK(on_mute)));
+  time_card = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+  gtk_widget_add_css_class(time_card, "qs-time");
+  time_ring = k_ring_new(40, 4);
+  gtk_box_append(GTK_BOX(time_card), time_ring);
+  GtkWidget *tt = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+  gtk_widget_set_valign(tt, GTK_ALIGN_CENTER);
+  time_b = gtk_label_new(NULL);
+  time_s = gtk_label_new(NULL);
+  gtk_widget_add_css_class(time_b, "b");
+  gtk_widget_add_css_class(time_s, "s");
+  gtk_label_set_xalign(GTK_LABEL(time_b), 0);
+  gtk_label_set_xalign(GTK_LABEL(time_s), 0);
+  gtk_label_set_wrap(GTK_LABEL(time_b), TRUE);
+  gtk_label_set_wrap(GTK_LABEL(time_s), TRUE);
+  gtk_label_set_max_width_chars(GTK_LABEL(time_s), 34);
+  gtk_box_append(GTK_BOX(tt), time_b);
+  gtk_box_append(GTK_BOX(tt), time_s);
+  gtk_box_append(GTK_BOX(time_card), tt);
+  gtk_box_append(GTK_BOX(page), time_card);
+  gtk_stack_add_named(GTK_STACK(stack), page, "main");
+
+  /* Wi-Fi page */
+  GtkWidget *wp = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+  GtkWidget *head = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+  GtkWidget *bb = gtk_button_new();
+  gtk_widget_add_css_class(bb, "icon-btn");
+  gtk_button_set_child(GTK_BUTTON(bb), k_icon_new("left", 14));
+  g_signal_connect(bb, "clicked", G_CALLBACK(back), NULL);
+  gtk_box_append(GTK_BOX(head), bb);
+  GtkWidget *hl = gtk_label_new(NULL);
+  gtk_widget_add_css_class(hl, "qs-page-head");
+  g_object_set_data(G_OBJECT(card), "head", hl);
+  gtk_box_append(GTK_BOX(head), hl);
+  gtk_box_append(GTK_BOX(wp), head);
+  net_note = gtk_label_new(NULL);
+  gtk_widget_add_css_class(net_note, "qs-note");
+  gtk_label_set_xalign(GTK_LABEL(net_note), 0);
+  gtk_box_append(GTK_BOX(wp), net_note);
+  net_list = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+  gtk_box_append(GTK_BOX(wp), net_list);
+  gtk_stack_add_named(GTK_STACK(stack), wp, "wifi");
+  gtk_box_append(GTK_BOX(card), stack);
+
+  /* foot: battery, Settings, power */
+  GtkWidget *foot = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+  gtk_widget_add_css_class(foot, "qs-foot");
+  bat_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+  bat_icon = k_icon_new("battery", 20);
+  bat_l = gtk_label_new(NULL);
+  gtk_box_append(GTK_BOX(bat_box), bat_icon);
+  gtk_box_append(GTK_BOX(bat_box), bat_l);
+  gtk_widget_set_valign(bat_box, GTK_ALIGN_CENTER);
+  gtk_box_append(GTK_BOX(foot), bat_box);
+  GtkWidget *sp = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+  gtk_widget_set_hexpand(sp, TRUE);
+  gtk_box_append(GTK_BOX(foot), sp);
+  GtkWidget *gear = gtk_button_new();
+  gtk_widget_add_css_class(gear, "icon-btn");
+  gtk_widget_set_valign(gear, GTK_ALIGN_CENTER);
+  gtk_button_set_child(GTK_BUTTON(gear), k_icon_new("gear", 16));
+  g_signal_connect(gear, "clicked", G_CALLBACK(on_settings), NULL);
+  gtk_box_append(GTK_BOX(foot), gear);
+  GtkWidget *pw = gtk_button_new();
+  gtk_widget_add_css_class(pw, "icon-btn");
+  gtk_widget_set_valign(pw, GTK_ALIGN_CENTER);
+  gtk_button_set_child(GTK_BUTTON(pw), k_icon_new("power", 16));
+  g_signal_connect(pw, "clicked", G_CALLBACK(on_power), NULL);
+  gtk_box_append(GTK_BOX(foot), pw);
+  gtk_box_append(GTK_BOX(card), foot);
+
+  gtk_widget_set_size_request(card, shell_token("qs_width", 372), -1);
+  gtk_widget_set_margin_end(card, shell_token("fly_margin", 12));
+  gtk_widget_set_margin_bottom(card, shell_token("start_bottom", 10));
+  panel = panel_new("khoj-quick", card, GTK_ALIGN_END, GTK_ALIGN_END, FALSE);
+  panel_on_hide(panel, bar_update);
+  g_object_set_data(G_OBJECT(panel_window(panel)), "head", hl);
+}
+
+gboolean quick_visible(void) { return panel && panel_visible(panel); }
+
+void quick_show(gboolean show) {
+  if (!panel) return;
+  if (show) {
+    launcher_show(FALSE);
+    notify_show(FALSE);
+    power_show(FALSE);
+    gtk_stack_set_visible_child_name(GTK_STACK(stack), "main");
+    GtkWidget *hl = g_object_get_data(G_OBJECT(panel_window(panel)), "head");
+    gtk_label_set_text(GTK_LABEL(hl), tr("networks"));
+    quick_update();
+    system_refresh();
+    panel_show(panel, TRUE);
+  } else {
+    panel_show(panel, FALSE);
+    g_clear_pointer(&join_ssid, g_free);
+  }
+  bar_update();
+}
+
+void quick_toggle(void) { quick_show(!quick_visible()); }
+
+void quick_show_wifi(void) {
+  quick_show(TRUE);
+  open_wifi(NULL, NULL);
+}

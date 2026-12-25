@@ -1,0 +1,21 @@
+#!/bin/sh
+# The Khoj OS desktop session: labwc with the Khoj theme, khoj-shell (taskbar, Start, quick settings,
+# notifications, lock screen) and the apps as real windows. Started by khoj-desktop.service on tty1, or by
+# desktop/ci/headless-test.sh in CI with labwc's headless backend.
+set -eu
+data=${KHOJ_DESKTOP_DATA:-/usr/share/khoj-os/desktop}
+: "${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR must be set}"
+# labwc runs from a copy of its config in the (private, tmpfs) runtime dir, so khoj-shell can switch the window
+# theme between light and dark. Nothing is written outside the runtime dir.
+cfg=$XDG_RUNTIME_DIR/khoj-labwc
+rm -rf "$cfg" && mkdir -p "$cfg"
+cp "$data/labwc/"* "$cfg/"
+theme=$(sed -n 's/^theme=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/khoj-desktop/settings.ini" 2>/dev/null || true)
+[ -n "${KHOJ_DESKTOP_THEME:-}" ] && theme=$KHOJ_DESKTOP_THEME
+if [ "$theme" = dark ]; then sed -i 's|<name>Khoj-Light</name>|<name>Khoj-Dark</name>|' "$cfg/rc.xml"; fi
+export KHOJ_LABWC_CONFIG=$cfg
+export XDG_CURRENT_DESKTOP=Khoj:wlroots XDG_SESSION_DESKTOP=khoj XDG_SESSION_TYPE=wayland
+# GTK and the browser look up the theme, icons and cursors here.
+export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+echo "khoj-desktop: starting labwc ($(labwc --version 2>/dev/null | head -1))"
+exec labwc -C "$cfg"

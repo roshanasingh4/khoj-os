@@ -1,0 +1,90 @@
+name: Desktop session (labwc, khoj-shell)
+# desktop/: the Abhrak desktop (labwc with the Khoj window theme, khoj-shell for the taskbar, Start, quick settings,
+# notifications and lock screen). Builds everything with desktop/ci-prebuild.sh, installs it into a debian:trixie
+# container with desktop/install-into-rootfs.sh (ROOTDIR=/), runs the session on labwc's headless backend with
+# stand-ins for khoj-policyd, NetworkManager, UPower and logind, and uploads screenshots of every state
+# (artifact "desktop-shots") to compare with the identity's mockups (design-options workflow, "design-shots").
+on:
+  push:
+    branches: [main]
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop.yml"
+      - "web/www/shared/khoj-os.css"
+      - "design/desktop/2-abhrak/**"
+  workflow_dispatch:
+concurrency:
+  # Keyed on the commit, so pushes to main never cancel each other's runs.
+  group: desktop-${{ github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  protocol:
+    name: Foreign toplevel protocol matches upstream
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare with wlr-protocols
+        run: |
+          url=https://gitlab.freedesktop.org/wlroots/wlr-protocols/-/raw/master/unstable/wlr-foreign-toplevel-management-unstable-v1.xml
+          if ! curl -fsSL --retry 3 -o "$RUNNER_TEMP/upstream.xml" "$url"; then
+            echo "::warning::could not fetch the upstream protocol"; exit 0
+          fi
+          sudo apt-get install -y -qq libwayland-bin >/dev/null
+          mine=desktop/shell/protocol/wlr-foreign-toplevel-management-unstable-v1.xml
+          wayland-scanner client-header "$mine" "$RUNNER_TEMP/mine.h"
+          wayland-scanner client-header "$RUNNER_TEMP/upstream.xml" "$RUNNER_TEMP/upstream.h"
+          # Only the generated interface (opcodes, signatures) matters, not comments or descriptions.
+          api() { grep -E '^(#define|static inline|struct|[[:space:]]+void \(\*|extern)' "$1" | grep -v '_SINCE_VERSION'; }
+          if ! diff <(api "$RUNNER_TEMP/mine.h") <(api "$RUNNER_TEMP/upstream.h"); then
+            echo "::warning::desktop/shell/protocol differs from upstream wlr-foreign-toplevel-management"
+          fi
+
+  session:
+    name: Build, install and screenshots (headless)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      KHOJ_STRICT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version-file: web/go.mod, cache-dependency-path: web/go.mod}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Syntax
+        run: |
+          bash -n desktop/ci-prebuild.sh desktop/ci/trixie-prebuild.sh desktop/ci/headless-test.sh desktop/ci/screens.sh
+          sh -n desktop/install-into-rootfs.sh desktop/session/khoj-desktop-session desktop/session/khoj-desktop-autostart
+          python3 -m py_compile desktop/theme/gen-theme.py desktop/ci/mock-policyd.py desktop/ci/mock-system-bus.py
+          python3 -I -c 'import json,sys; [json.load(open(f)) for f in sys.argv[1:]]' \
+            desktop/session/apps.json desktop/ci/policy-state.json
+          python3 -I -c 'import sys, xml.etree.ElementTree as E; [E.parse(f) for f in sys.argv[1:]]' \
+            desktop/labwc/rc.xml desktop/labwc/menu.xml desktop/shell/protocol/*.xml
+      - uses: actions/cache@v4
+        with:
+          path: desktop/.work/debs-cache
+          key: desktop-debs-${{ hashFiles('desktop/packages.txt') }}
+          restore-keys: desktop-debs-
+      - name: Prebuild (theme from the shared tokens, assets, khoj-shell, Debian packages)
+        run: bash -eu desktop/ci-prebuild.sh
+      - name: Theme outputs
+        run: |
+          ls -la desktop/dist/share desktop/dist/share/icons | head -80
+          cat desktop/dist/themes/Khoj-Light/labwc/themerc
+          head -c 1500 desktop/dist/share/shell-light.css; echo
+      - name: khoj-web for the app windows
+        working-directory: web
+        run: CGO_ENABLED=0 go build -o ../desktop/.work/khoj-web ./cmd/khoj-web
+      - name: Session on labwc's headless backend, with screenshots
+        run: |
+          docker run --rm --shm-size=1g -v "$PWD:/src" -w /src debian:trixie bash desktop/ci/headless-test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-shots
+          path: desktop/.work/shots/
+          retention-days: 14

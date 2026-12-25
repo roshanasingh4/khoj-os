@@ -1,0 +1,10 @@
+# Debian trixie packages the desktop session needs at run time (desktop/ci-prebuild.sh fetches them with their
+# whole dependency closure; install-into-rootfs.sh installs them offline with apt).
+labwc
+libgtk-4-1
+libgtk4-layer-shell0
+libjson-glib-1.0-0
+librsvg2-2
+librsvg2-common
+libasound2t64
+adwaita-icon-theme

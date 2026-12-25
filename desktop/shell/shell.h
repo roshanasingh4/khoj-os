@@ -1,0 +1,163 @@
+/* khoj-shell: the Khoj OS desktop shell (taskbar, Start, quick settings, notifications, lock screen, power menu,
+ * wallpaper). One GTK4 process; every surface is a wlr-layer-shell surface (gtk4-layer-shell) on top of labwc.
+ * The look is the identity in design/desktop/ (Abhrak), built from its tokens by desktop/theme/gen-theme.py. */
+#pragma once
+#include <gtk/gtk.h>
+
+#define KHOJ_DATA_DIR_DEFAULT "/usr/share/khoj-os/desktop"
+#define POLICYD_PORT 8731
+#define WEB_PORT 8730
+
+/* ---- i18n (i18n.c) ---- */
+const char *tr(const char *key);           /* the string for the current language */
+const char *shell_lang(void);              /* "en" or "hi" */
+void shell_set_lang(const char *lang);     /* updates every surface */
+char *fmt_minutes(int minutes);            /* "1 h 20 min" / "1 घंटे 20 मिनट" */
+char *fmt_minutes_short(int minutes);      /* "1 h 20 min" / "1 घं 20 मि" */
+char *fmt_clock(GDateTime *t);             /* "4:35 pm" / "शाम 4:35" */
+char *fmt_date_short(GDateTime *t);        /* "Tue, 14 Jul" */
+char *fmt_date_long(GDateTime *t);         /* "Tuesday, 14 July" */
+const char *month_name(int month);         /* 1..12 */
+const char *weekday_short2(int dow);       /* 0 = Sunday: "Su" / "र" */
+
+/* ---- icons (icon.c) ---- */
+/* KIcon: icons/<name>.svg drawn at the output's scale. currentColor becomes the widget's CSS colour, so the UI
+ * icons follow the theme; the app tiles ("tile-books") carry their own colours. */
+#define K_TYPE_ICON (k_icon_get_type())
+G_DECLARE_FINAL_TYPE(KIcon, k_icon, K, ICON, GtkWidget)
+GtkWidget *k_icon_new(const char *name, int size);
+void k_icon_set_name(KIcon *icon, const char *name);
+/* KRing: the time-left ring (track in the text colour at 18 %, arc in the needle colour). */
+#define K_TYPE_RING (k_ring_get_type())
+G_DECLARE_FINAL_TYPE(KRing, k_ring, K, RING, GtkWidget)
+GtkWidget *k_ring_new(int size, int stroke);
+void k_ring_set(KRing *r, double fraction);
+GdkTexture *svg_texture(const char *path, int w, int h);   /* a whole SVG file, scaled to cover w x h */
+
+/* ---- tiny HTTP/1.1 client for the local services (http.c) ---- */
+/* status 0 means the service could not be reached. body is NUL-terminated (may be empty). */
+typedef void (*HttpDone)(int status, const char *body, gpointer data);
+void http_request(const char *method, int port, const char *path, const char *json_body, HttpDone done, gpointer data);
+
+/* ---- apps (apps.c) ---- */
+typedef struct {
+  char *id, *policy_id, *icon, *name_en, *name_hi;
+  char **exec;      /* argv; "@browser" is replaced by the Khoj browser and its desktop flags */
+  char **match;     /* substrings of a window's app_id that belong to this app */
+  gboolean pinned;
+} KApp;
+void apps_load(const char *path);
+GPtrArray *apps_all(void);
+KApp *apps_find(const char *id);
+KApp *apps_for_window(const char *app_id);
+const char *app_name(const KApp *app);
+void apps_launch(KApp *app);                /* asks policyd first, then starts it or says why not */
+
+/* ---- policyd state (policy.c) ---- */
+typedef struct {
+  gboolean known;        /* policyd answered at least once */
+  gboolean now_allowed;
+  gboolean exam_mode;
+  int time_left;         /* minutes, -1 = no limit */
+  int used_today;        /* minutes */
+  char lang[3];
+  char *device_name;
+  GDateTime *shutdown_at;
+} PolicyState;
+void policy_init(void);
+const PolicyState *policy(void);
+void policy_refresh(void);
+double policy_time_fraction(void);          /* time left / (time left + used), 0..1 */
+
+/* ---- system state over D-Bus (system.c) ---- */
+typedef struct { char *ssid; int strength; gboolean secure, active; } WifiNet;
+typedef struct {
+  gboolean nm;                 /* NetworkManager reachable */
+  const char *net_state;       /* connected|limited|connecting|disconnected|unavailable */
+  const char *net_kind;        /* wifi|ethernet|other|NULL */
+  char *ssid; int strength;
+  gboolean wifi_device, wifi_enabled;
+  GPtrArray *nets;             /* WifiNet*, one per name, active first then by signal */
+  gboolean battery; int bat_percent; gboolean charging, plugged; int bat_minutes; /* -1 unknown */
+  gboolean can_poweroff, can_reboot;
+  int backlight;               /* 0..100, -1 = no backlight */
+} SysState;
+void system_init(void);
+const SysState *sys(void);
+void system_refresh(void);
+void system_wifi_scan(void);
+void system_wifi_connect(const char *ssid, const char *password);
+void system_power(const char *action);    /* "poweroff" | "reboot" */
+void system_set_backlight(int percent);
+
+/* ---- volume over ALSA (audio.c) ---- */
+void audio_init(void);
+gboolean audio_available(void);
+int audio_percent(void);
+gboolean audio_muted(void);
+void audio_set_percent(int pct);
+void audio_set_muted(gboolean muted);
+void audio_step(int delta);
+
+/* ---- windows from labwc (toplevels.c, wlr-foreign-toplevel-management) ---- */
+typedef struct KTop KTop;
+struct KTop {
+  void *handle;
+  char *title, *app_id;
+  gboolean activated, minimized, maximized, fullscreen;
+  gboolean ready;   /* got the first "done" */
+  gboolean was_activated;
+};
+void toplevels_init(void);
+GPtrArray *toplevels(void);                 /* KTop*, in the order they appeared */
+void toplevel_activate(KTop *t);
+void toplevel_minimize(KTop *t);
+void toplevel_close(KTop *t);
+
+/* ---- surfaces ---- */
+void background_init(void);
+void background_reload(void);
+GdkPaintable *wallpaper_paintable(void);
+void bar_init(void);
+void bar_update(void);
+void launcher_init(void);
+void launcher_toggle(void);
+void launcher_show(gboolean show);
+gboolean launcher_visible(void);
+void quick_init(void);
+void quick_toggle(void);
+void quick_show(gboolean show);
+gboolean quick_visible(void);
+void quick_update(void);
+void quick_show_wifi(void);
+void notify_init(void);
+void notify_toggle(void);
+void notify_show(gboolean show);
+gboolean notify_visible(void);
+int notify_count(void);
+void power_init(void);
+void power_show(gboolean show);
+void lock_init(void);
+void lock_show(gboolean time_over);        /* time_over: the guardian PIN unlocks (POST /v1/extend) */
+void lock_hide(void);
+void lock_unlock(void);
+gboolean lock_active(void);
+void lock_update(void);
+void osd_volume(void);
+
+/* notifications: a popup above the tray, kept in the notification centre */
+void toast(const char *icon, const char *title, const char *body);
+void notify_full(const char *from_icon, const char *from, const char *title, const char *body, gboolean urgent);
+
+/* close every flyout (Start, quick settings, notifications, power menu) */
+void shell_close_panels(void);
+/* something changed (language, network, battery, volume, windows, policy): redraw what shows it */
+void shell_changed(void);
+int shell_token(const char *name, int fallback);
+const char *shell_data_dir(void);
+gboolean shell_dark(void);
+void shell_set_dark(gboolean dark);
+gboolean shell_color(const char *token, GdkRGBA *out);   /* a token of the current theme (tokens.json) */
+
+/* layer surface helper */
+GtkWindow *layer_window(const char *name_space, int layer, gboolean kbd);
