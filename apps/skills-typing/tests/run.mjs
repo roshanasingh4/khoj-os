@@ -55,8 +55,11 @@ async function lessonReady(page, url) {
 const shot = async (page, name, opts = {}) => { await page.waitForTimeout(150); await page.screenshot({ path: join(out, 'shots', name + '.png'), ...opts }); console.log('shot', name); };
 
 /** Type the current lesson. wrongAt: positions where a wrong key is pressed first. step: fake ms between keys. */
+// The practice screen builds its lesson after /api/whoami answers, a little after the page's load event.
+const built = (page) => page.locator('.sk-key').first().waitFor({ state: 'attached' });
+
 async function typeLesson(page, { limit = Infinity, wrongAt = [], step = 150, real = 0 } = {}) {
-  await page.locator('.sk-key').first().waitFor({ state: 'attached' }); // the lesson is built after /api/whoami answers
+  await built(page);
   await page.waitForFunction(() => window.__skills?.session, null, { timeout: 15000 });
   const keys = await page.evaluate(() => window.__skills.keysFor());
   let wrong = 0, n = 0;
@@ -161,6 +164,7 @@ async function typing() {
   // A drill with errors on one key, twice, so it becomes a weak key.
   for (let i = 0; i < 2; i++) {
     await page.goto(base + '/practice.html?lesson=en-02&lang=en');
+    await built(page);
     const keys = await page.evaluate(() => window.__skills.keysFor().map(k => k.code));
     const wrongAt = keys.map((c, j) => (c === 'KeyD' ? j : -1)).filter(j => j >= 0);
     const r = await typeLesson(page, { wrongAt });
@@ -185,6 +189,7 @@ async function typing() {
   await page.goto(base + '/?layout=en&lang=hi');
   await shot(page, 'typing-home-hi-progress');
   await page.goto(base + '/practice.html?weak=en&lang=en');
+  await built(page);
   const wtext = await page.evaluate(() => window.__skills.lesson.text);
   ok(wtext.includes('ddd'), 'weak-key drill drills d');
   await typeLesson(page, { limit: 30 });
@@ -219,6 +224,7 @@ async function typing() {
   checkStats('is-22', await result(page), { wrong: 0, step: 300 });
   // An OS Hindi keyboard sends Devanagari itself: that must count too.
   await page.goto(base + '/practice.html?lesson=is-01&lang=hi');
+  await built(page);
   const first = await page.evaluate(() => window.__skills.session.expected);
   await page.keyboard.insertText(first); // not a key event: must be ignored
   await page.evaluate((c) => dispatchEvent(new KeyboardEvent('keydown', { key: c, code: 'KeyZ', bubbles: true })), first);
@@ -226,6 +232,7 @@ async function typing() {
 
   // Hindi phonetic.
   await page.goto(base + '/practice.html?lesson=ph-02&lang=hi');
+  await built(page);
   ok(await page.evaluate(() => window.__skills.lesson.id) === 'ph-02', 'ph-02 opens the phonetic lesson');
   await typeLesson(page, { limit: 17, wrongAt: [3] });
   await page.locator('#chart summary').click();
