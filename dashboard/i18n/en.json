@@ -745,5 +745,6 @@
   "rp.reading.days": "Reading practice: {0} days this week",
   "rp.reading.days.one": "Reading practice: 1 day this week",
   "rp.reading.detail": "{0} reading aloud, {1} words in all.",
-  "rp.reading.hint": "Totals only. Recordings, speed and mistakes stay on the computer."
+  "rp.reading.hint": "Totals only. Recordings, speed and mistakes stay on the computer.",
+  "os.app.khoj-reading": "Reading coach"
 }

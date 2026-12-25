@@ -39,7 +39,7 @@ const (
 	MaxAppRules      = 100
 	MaxBlockedApps   = 100
 	MaxAppsVersion   = 1000
-	AppsVersion      = 2 // the version of KnownApps (allowed_apps_version)
+	AppsVersion      = 3 // the version of KnownApps (allowed_apps_version)
 	BrowserApp       = "khoj-browser"
 	minutesInDay     = 24 * 60
 	maxRangesPerDays = 4
@@ -51,15 +51,19 @@ var Days = []string{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}
 // KnownApps are Khoj's own apps, offered as checkboxes on the dashboard.
 // Other app ids (Flatpak ids) can be added by hand. The list is versioned
 // (allowed_apps_version in the contract): version 1 was the first five,
-// version 2 added life skills, typing, maths practice and the welcome tour.
+// version 2 added life skills, typing, maths practice and the welcome tour,
+// version 3 the reading coach. A policy saved at an older version allows
+// the newer apps unless blocked_apps names them.
 var KnownApps = []string{
 	BrowserApp, "khoj-books", "khoj-tutor", "khoj-coding", "khoj-wiki",
 	"khoj-lifeskills", "khoj-skills", "khoj-practice", "khoj-welcome-tour",
+	"khoj-reading",
 }
 
 // appSince is the KnownApps version that first had each app.
 var appSince = map[string]int{
 	"khoj-lifeskills": 2, "khoj-skills": 2, "khoj-practice": 2, "khoj-welcome-tour": 2,
+	"khoj-reading": 3,
 }
 
 // Hub modes (the policy's hub field). Missing means HubTeacher.

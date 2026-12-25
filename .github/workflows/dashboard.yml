@@ -124,3 +124,21 @@ jobs:
           name: dashboard-screenshots
           path: ${{ runner.temp }}/shots/
           if-no-files-found: error
+      # A few key shots on their own, small enough to download quickly.
+      - name: Key screenshots
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/key-shots"
+          for n in home rules pin report report-week report-kids report-practice report-reading updates; do
+            for l in en hi; do
+              f="$RUNNER_TEMP/shots/$n-$l-phone-light.png"
+              if [ -f "$f" ]; then cp "$f" "$RUNNER_TEMP/key-shots/"; fi
+            done
+          done
+          ls -la "$RUNNER_TEMP/key-shots"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: dashboard-key-shots
+          path: ${{ runner.temp }}/key-shots/
+          if-no-files-found: warn

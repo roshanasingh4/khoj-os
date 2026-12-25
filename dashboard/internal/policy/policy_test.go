@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -417,7 +418,25 @@ func TestNewAppsAndHub(t *testing.T) {
 	if old.AppAllowed("khoj-practice") || old.AppAllowed("khoj-books") {
 		t.Error("version 2 or blocked_apps did not block")
 	}
+	// The reading coach came in version 3: a version-2 policy that does
+	// not list it allows it, unless blocked; a version-3 one does not.
+	old.BlockedApps = nil
+	if !old.AppAllowed("khoj-reading") {
+		t.Error("a version-2 policy blocks the reading coach")
+	}
+	old.BlockedApps = []string{"khoj-reading"}
+	if old.AppAllowed("khoj-reading") {
+		t.Error("blocked_apps did not block the reading coach")
+	}
+	three := 3
+	old.AllowedAppsVersion, old.BlockedApps = &three, nil
+	if old.AppAllowed("khoj-reading") {
+		t.Error("a version-3 policy without the reading coach allows it")
+	}
 	d := Default()
+	if !slices.Contains(d.AllowedApps, "khoj-reading") || *d.AllowedAppsVersion != 3 {
+		t.Errorf("default policy: %s", d.JSON())
+	}
 	for _, id := range KnownApps {
 		if !d.AppAllowed(id) {
 			t.Errorf("the default policy leaves out %s", id)

@@ -930,6 +930,8 @@ Optional fields, with their defaults when missing:
   are refused whatever `allowed_apps` says. Valid app ids, at most 100, never `khoj-browser`.
   **Dashboard:** when it offers the version-2 apps as checkboxes, send `"allowed_apps_version": 2` with the policy (or
   name each unticked new app in `blocked_apps`). Policies saved before that keep working, with the new apps allowed.
+  Done, and for version 3 (`khoj-reading`, the reading coach): the dashboard offers it on Rules and saves
+  `"allowed_apps_version": 3`; a policy saved at 2 shows it as on and allows it unless `blocked_apps` names it.
 
 - `"app_rules": {}`: per-app limits and hours, keyed by app id (`khoj-*` names or Flatpak ids such as
   `org.gnome.Calculator`). For example

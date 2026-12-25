@@ -12,6 +12,8 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -177,7 +179,7 @@ func TestPolicyHubAndApps(t *testing.T) {
 
 	// A new computer gets every app the image installs, with the list version.
 	pr := e.do(nil, http.MethodGet, "/api/devices/policy", "", bearer(tok)...)
-	for _, s := range []string{`"khoj-lifeskills"`, `"khoj-skills"`, `"khoj-practice"`, `"khoj-welcome-tour"`, `"allowed_apps_version":2`} {
+	for _, s := range []string{`"khoj-lifeskills"`, `"khoj-skills"`, `"khoj-practice"`, `"khoj-welcome-tour"`, `"khoj-reading"`, `"allowed_apps_version":3`} {
 		if !strings.Contains(pr.body, s) {
 			t.Errorf("default policy lacks %s: %s", s, pr.body)
 		}
@@ -228,8 +230,50 @@ func TestPolicyHubAndApps(t *testing.T) {
 	if got.UpdateChannel != "beta" || !got.UpdateNightOnly || !got.HealthReports || got.UpdatesPaused {
 		t.Errorf("update fields not kept by the form: %s", got.JSON())
 	}
-	if got.Hub != "off" || got.AllowedAppsVersion == nil || *got.AllowedAppsVersion != 2 ||
+	if got.Hub != "off" || got.AllowedAppsVersion == nil || *got.AllowedAppsVersion != 3 ||
 		strings.Join(got.BlockedApps, ",") != "org.example.Game" || !got.AppAllowed("khoj-skills") || got.AppAllowed("khoj-practice") {
 		t.Fatalf("saved %s", got.JSON())
+	}
+}
+
+// TestReadingAppVersion2: a policy saved with the version-2 app list (before
+// the reading coach had a checkbox) keeps it allowed and shows it as on;
+// saving the form then lists it, or leaves it off when unticked.
+func TestReadingAppVersion2(t *testing.T) {
+	e := newEnv(t)
+	c, csrf, id, _ := e.guardianComputer("g@example.com", "machine-0001")
+	v2 := `{"version":1,"install_allowed":false,"run_hours":[],"daily_limit_minutes":null,` +
+		`"allowed_apps":["khoj-browser","khoj-books","khoj-tutor","khoj-coding","khoj-wiki","khoj-lifeskills","khoj-skills","khoj-practice","khoj-welcome-tour"],` +
+		`"blocked_sites":[],"allowed_sites_only":false,"safe_search":true,"exam_mode":false,"allowed_apps_version":2}`
+	e.want(e.do(c, http.MethodPut, "/api/devices/"+id+"/policy", v2, "X-CSRF-Token", csrf), 200, "put version 2")
+	if got := e.policyOf(id); !got.AppAllowed("khoj-reading") {
+		t.Fatalf("version-2 policy blocks the reading coach: %s", got.JSON())
+	}
+	page := e.do(c, http.MethodGet, "/computers/"+id+"/rules", "")
+	if !strings.Contains(page.body, `name="app_khoj-reading" checked`) || !strings.Contains(page.body, "Reading coach") {
+		t.Fatal("the reading coach is not on the Rules page as on")
+	}
+	save := func(reading bool) policy.Policy {
+		page := e.do(c, http.MethodGet, "/computers/"+id+"/rules", "")
+		rev := regexp.MustCompile(`name="revision" value="(\d+)"`).FindStringSubmatch(page.body)
+		if rev == nil {
+			t.Fatal("no revision on the rules page")
+		}
+		v := url.Values{"csrf": {csrfOf(t, page.body)}, "revision": {rev[1]}, "limit": {"none"}, "safe_search": {"on"}}
+		for _, d := range policy.Days {
+			v.Set("day_"+d, "all")
+		}
+		v.Set("app_khoj-books", "on")
+		if reading {
+			v.Set("app_khoj-reading", "on")
+		}
+		e.want(e.form(c, "/computers/"+id+"/policy", v), http.StatusSeeOther, "save")
+		return e.policyOf(id)
+	}
+	if got := save(true); !got.AppAllowed("khoj-reading") || *got.AllowedAppsVersion != 3 || !slices.Contains(got.AllowedApps, "khoj-reading") {
+		t.Errorf("ticked: %s", got.JSON())
+	}
+	if got := save(false); got.AppAllowed("khoj-reading") || *got.AllowedAppsVersion != 3 {
+		t.Errorf("unticked: %s", got.JSON())
 	}
 }
