@@ -32,7 +32,10 @@ NCERT_NAME = re.compile(rb"(?i)\bNCERT\b|National\s+Council\s+of\s+Educational")
 NCERT_FILE = re.compile(r"(?i)^[a-z]{4}\d{3}( \(\d+\))?\.pdf$|^[a-z]{4}\d(dd|ps|an|a1)\.zip$")
 BOOKS_INDEX = re.compile(r"(^|/)books/(data/)?index/(manifest\.json|class\d+\.(json|emb))$")
 
-PRIVATE_KEY = re.compile(rb"-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED |PGP )?PRIVATE KEY" + rb"(?: BLOCK)?-----")
+# A whole PEM or armored key: the BEGIN line, optional headers (Proc-Type:, Version:), then key data. Programs that
+# read keys (libgnutls, libssh, NetworkManager, the MIME database) contain the BEGIN text alone; that is not a key.
+PRIVATE_KEY = re.compile(rb"-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED |PGP )?PRIVATE KEY" + rb"(?: BLOCK)?-----"
+                         rb"\r?\n(?:[A-Za-z-]+: [^\r\n]*\r?\n)*(?:\r?\n)?[A-Za-z0-9+/=]{60,}")
 TOKENS = [
     ("GitHub token", re.compile(rb"\bgh[pousr]_[A-Za-z0-9]{36}\b|\bgithub_pat_[A-Za-z0-9_]{60,}")),
     ("AWS key", re.compile(rb"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
@@ -47,7 +50,7 @@ SSH_HOST_KEY = re.compile(r"(^|/)etc/ssh/ssh_host_[a-z0-9]+_key$")
 MAC_HOME = re.compile(rb"/" + rb"Users/[A-Za-z0-9._-]+")
 LINUX_HOME = re.compile(rb"(?<![\w.-])/home/([A-Za-z0-9._-]+)")
 GENERIC_HOMES = {b"student", b"runner", b"user", b"username", b"khoj", b"build", b"builder", b"ubuntu", b"debian",
-                 b"root"}
+                 b"root", b"web_user"}  # web_user: Emscripten's virtual home folder, in every Emscripten build
 TEST_MARK = re.compile(rb"--remote-debugging-port|systemd-socket-proxyd|khoj-os-test")
 RESTRICTED_NAMES = re.compile(r"(?i)hi_IN-(pratham|priyamvada)")
 # Khoj OS's own files (paths in the deployment): private paths and test hooks are looked for here.
