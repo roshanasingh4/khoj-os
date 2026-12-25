@@ -1151,6 +1151,11 @@ char *kbd_state_json(void) {
   json_builder_set_member_name(b, "ui_lang"); json_builder_add_string_value(b, ui_lang());
   json_builder_set_member_name(b, "backend"); json_builder_add_string_value(b, backend_ime() ? "fcitx5" : "virtual-keyboard");
   json_builder_set_member_name(b, "im"); json_builder_add_string_value(b, backend_im());
+  /* The hint under the toolbar, and whether it had to be cut short (ellipsized) to fit. */
+  json_builder_set_member_name(b, "hint");
+  json_builder_add_string_value(b, b_hint ? gtk_label_get_text(GTK_LABEL(b_hint)) : "");
+  json_builder_set_member_name(b, "hint_cut");
+  json_builder_add_boolean_value(b, b_hint && pango_layout_is_ellipsized(gtk_label_get_layout(GTK_LABEL(b_hint))));
   json_builder_set_member_name(b, "focused"); json_builder_add_boolean_value(b, (fflags & F_FOCUSED) != 0);
   json_builder_set_member_name(b, "flags"); json_builder_add_int_value(b, fflags);
   json_builder_set_member_name(b, "letter"); json_builder_add_string_value(b, cluster->str);

@@ -693,6 +693,37 @@ def screenshots(field, theme):
     osk("set:position=bottom")
 
 
+UI_LANGS = ["en", "hi", "mr", "bn", "ta", "te", "gu", "kn"]
+
+
+def hint_suite(field, size):
+    """The hint after a consonant ("Add a vowel sign, or press Join ...") in every UI language: shown whole."""
+    w, h = size
+    out = subprocess.run(["wlr-randr"], capture_output=True, text=True).stdout.split()
+    if out:
+        subprocess.run(["wlr-randr", "--output", out[0], "--custom-mode", f"{w}x{h}"], capture_output=True)
+        time.sleep(1.5)
+    for code in UI_LANGS:
+        osk(f"lang:{code}")
+        lid = "hi-easy" if code == "en" else f"{code}-easy"
+        show_layout(lid)
+        field.clear()
+        osk("show")
+        first = next(k["id"] for k in geometry()["keys"]
+                     if k["id"] not in ("@lang", "@move", "@settings", "@hide") and
+                     k["id"] in Planner(lid).cons)
+        osk(f"press:{first}")
+        time.sleep(0.5)
+        st = state()
+        record(f"hint:{code}:{w}", bool(st["hint"]) and not st["hint_cut"],
+               f"{st['hint']!r} ({len(st['hint'])} chars){' CUT' if st['hint_cut'] else ''}")
+        shot(f"osk-hint-{code}-{w}", 0.2)
+    osk("lang:en")
+    if out:
+        subprocess.run(["wlr-randr", "--output", out[0], "--custom-mode", "1366x768"], capture_output=True)
+        time.sleep(1.5)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     nfc_check()
@@ -732,6 +763,8 @@ def main():
         shot(f"osk-{lid}-contrast")
     osk("set:theme=auto")
     shell("theme:light")
+    hint_suite(gtk, (1366, 768))
+    hint_suite(gtk, (1024, 600))
     gtk.cmd("quit")
     time.sleep(1)
 

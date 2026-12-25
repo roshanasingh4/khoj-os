@@ -23,7 +23,7 @@
   "bar.settings": "Keyboard settings",
   "bar.hide": "Hide the keyboard",
   "bar.done": "Done",
-  "hint.cons": "Add a vowel sign, or press Join for a joined letter",
+  "hint.cons": "Add a vowel sign, or press Join to join letters",
   "hint.join": "Now pick the letter to join",
   "key.backspace": "Delete",
   "key.enter": "Enter",
