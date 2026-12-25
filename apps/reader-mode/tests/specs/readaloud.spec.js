@@ -1,11 +1,11 @@
 // Read-aloud and highlighting, against the mocked TTS service (silent audio with exact timing marks).
 import { test, expect } from '@playwright/test';
-import { control, openStory } from './helpers.js';
+import { control, openStory, shot, axe } from './helpers.js';
 
 const marks = page => page.evaluate(() => window.events.filter(e => e.type === 'rm:mark'));
 const firstChunkEnd = page => page.waitForFunction(() => window.events.some(e => e.type === 'rm:mark' && e.chunk >= 1) || window.events.some(e => e.type === 'rm:end'), null, { timeout: 60_000 });
 
-test.beforeEach(async ({ page }) => { await control(page, { tts: 'words', wordMs: 300, requests: [] }); });
+test.beforeEach(async ({ page }) => { await control(page, { tts: 'words', wordMs: 300, better: null, requests: [] }); });
 
 test('English: each word lights up when its mark is reached, in order and in time', async ({ page }) => {
   await openStory(page, 'en');
@@ -147,4 +147,23 @@ test('khoj-tts v1 (audio only): word times are found from the pauses in the audi
   });
   for (let i = 1; i < chunk0.length; i++) expect(chunk0[i].start).toBeGreaterThan(chunk0[i - 1].start);
   expect(close.length / chunk0.length).toBeGreaterThan(0.8);
+});
+
+test('while khoj-tts is getting a better voice, a calm note says so, and goes when it is done', async ({ page }) => {
+  for (const [lang, text] of [['en', 'A better voice is downloading.'], ['hi', 'एक बेहतर आवाज़ डाउनलोड हो रही है।']]) {
+    await control(page, { tts: 'words', better: 'downloading', requests: [] });
+    await openStory(page, lang);
+    await page.locator('.rm-bar button').first().click();
+    const note = page.locator('.rm-voice-note');
+    await expect(note).toBeVisible();
+    await expect(note).toContainText(text);
+    await expect(note).toHaveAttribute('role', 'status');
+    expect(await axe(page)).toEqual([]);
+    await shot(page, `21-better-voice-${lang}`);
+    await page.locator('.rm-bar button').nth(1).click();       // Stop
+    await control(page, { better: 'failed' });
+    await page.locator('.rm-bar button').first().click();
+    await expect(note).toBeHidden();
+    await page.locator('.rm-bar button').nth(1).click();
+  }
 });

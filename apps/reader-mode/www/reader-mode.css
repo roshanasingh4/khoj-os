@@ -54,6 +54,14 @@
   position: fixed; z-index: 40; left: 50%; bottom: var(--k-s4, 1rem); transform: translateX(-50%);
   max-width: calc(100vw - 1rem);
 }
+/* A calm note above the toolbar while a better voice downloads. */
+.rm-voice-note {
+  margin: 0 0 var(--k-s2, .5rem); padding: var(--k-s2, .5rem) var(--k-s3, .75rem);
+  max-width: 34rem; background: var(--k-surface, #FFFFFF); color: var(--k-ink-2, #465063);
+  border: 1px solid var(--k-line, #D5DBE5); border-radius: var(--k-r-m, 6px);
+  font: var(--k-t-s, .8125rem)/var(--k-lh, 1.5) var(--k-font, system-ui, sans-serif);
+}
+.rm-voice-note[hidden] { display: none; }
 .rm-bar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--k-s1, .25rem);
   padding: var(--k-s2, .5rem);

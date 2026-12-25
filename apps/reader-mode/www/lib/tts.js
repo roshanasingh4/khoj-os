@@ -80,9 +80,11 @@ export class LocalTTS {
       throw Object.assign(new Error(err.error || res.statusText), { status: res.status, code: err.error });
     }
     const type = res.headers.get('Content-Type') || '';
+    // While a language's Piper voice is not installed yet, khoj-tts reads with eSpeak NG and says how the download is going.
+    const betterVoice = res.headers.get('X-Khoj-Better-Voice-State') || null;
     if (type.includes('json')) {
       const d = await res.json();
-      return { url: URL.createObjectURL(b64ToBlob(d.audio, d.mime || 'audio/wav')), marks: cleanMarks(d.marks, text), durationMs: d.duration_ms || null };
+      return { url: URL.createObjectURL(b64ToBlob(d.audio, d.mime || 'audio/wav')), marks: cleanMarks(d.marks, text), durationMs: d.duration_ms || null, betterVoice };
     }
     // Plain audio (khoj-tts v1): estimate the word times from the pauses in the audio.
     const buf = await res.arrayBuffer();
@@ -93,7 +95,7 @@ export class LocalTTS {
     }
     const durationMs = pcm ? Math.round(pcm.samples.length / pcm.sampleRate * 1000) : (+res.headers.get('X-Khoj-Audio-Seconds') * 1000 || null);
     const marks = pcm ? estimateMarks(text, pcm.samples, pcm.sampleRate) : [];
-    return { url: URL.createObjectURL(new Blob([buf], { type: type || 'audio/wav' })), marks: cleanMarks(marks, text), durationMs, estimated: true };
+    return { url: URL.createObjectURL(new Blob([buf], { type: type || 'audio/wav' })), marks: cleanMarks(marks, text), durationMs, estimated: true, betterVoice };
   }
 }
 

@@ -27,6 +27,7 @@
   "rm.voice.espeak": "eSpeak NG (simple voice, works offline)",
   "rm.voice.webspeech": "System voice",
   "rm.voice.none": "No voice yet. It is picked when you press Read aloud.",
+  "rm.voice.better": "A better voice is downloading. Until then the computer uses a simpler voice.",
   "rm.keys": "Keys: Space reads or pauses. Left and right arrows move word by word. Enter shows the meaning. Esc stops.",
   "rm.st.reading": "Reading aloud",
   "rm.st.paused": "Paused",

@@ -57,6 +57,9 @@ In order, the first that can speak the language:
    API returns audio only, so word times are found from the pauses in the audio (`www/lib/align.js`): good enough to
    follow, not exact. If its status lists `"marks": ["word", "syllable"]`, the layer asks for exact marks instead
    (proposed in `docs/contracts.md`, "Reading layer").
+   While khoj-tts answers with `X-Khoj-Better-Voice-State: queued` or `downloading` (it is still getting the Piper
+   voice for that language), a small note above the toolbar says "A better voice is downloading. Until then the
+   computer uses a simpler voice." (`rm.voice.better` in `www/i18n/`).
 2. **eSpeak NG 1.52** compiled to WebAssembly (`www/espeak/`, built by `espeak/build-espeak.sh`), Hindi and English,
    in a worker. Exact word marks from the engine.
 3. The browser's speech synthesis, if it has voices.

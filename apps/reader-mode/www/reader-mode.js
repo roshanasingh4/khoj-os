@@ -76,10 +76,12 @@ export class ReaderMode {
       <div class="rm-live k-visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
       <div class="rm-alert k-visually-hidden" role="alert"></div>
       <p class="k-visually-hidden" id="${this.id}-keys"></p>
+      <p class="rm-voice-note" role="status" aria-live="polite" hidden></p>
       ${this.opts.toolbar ? '<div class="rm-bar" role="toolbar" aria-orientation="horizontal"></div>' : ''}`;
     this.live = this.ui.querySelector('.rm-live');
     this.alertEl = this.ui.querySelector('.rm-alert');
     this.bar = this.ui.querySelector('.rm-bar');
+    this.noteEl = this.ui.querySelector('.rm-voice-note');
 
     this.ruler = document.createElement('div');
     this.ruler.className = 'rm-ruler';
@@ -319,6 +321,13 @@ export class ReaderMode {
     return null;
   }
 
+  /** The small note shown while khoj-tts is still getting a better voice for this language (docs/contracts.md). */
+  voiceNote(state) {
+    const show = state === 'queued' || state === 'downloading';
+    if (show && this.noteEl.hidden) this.noteEl.textContent = t('rm.voice.better');
+    this.noteEl.hidden = !show;
+  }
+
   async prepare(chunk) {
     const lang = this.index().langAt(chunk.start) || detectLang(chunk.text);
     for (;;) {
@@ -326,6 +335,7 @@ export class ReaderMode {
       if (!engine || engine.live) return { chunk, lang, engine };
       try {
         const r = await engine.synth(chunk.text, { lang, unit: this.s.unit });
+        if (engine.name === 'local') this.voiceNote(r.betterVoice);
         return { chunk, lang, engine, ...r };
       } catch (err) {
         console.warn('reader-mode: voice failed', engine.name, err);

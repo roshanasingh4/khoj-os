@@ -31,10 +31,11 @@ const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src
   "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; media-src 'self' blob:; " +
   "object-src 'none'; base-uri 'none'; frame-ancestors 'self'";
 
-// Test control: POST /test-control { tts: 'words'|'syllables'|'v1'|'off', wordMs, extId }
+// Test control: POST /test-control { tts: 'words'|'syllables'|'v1'|'off', wordMs, extId, better }
+//   better: X-Khoj-Better-Voice-State to send with /v1/speak (queued, downloading, failed, ...)
 //   words, syllables: JSON with exact timing marks (the "marks" extension proposed to lang/ in docs/contracts.md)
 //   v1: plain audio/wav as khoj-tts v1 sends it; each word is a tone burst, with a long pause after punctuation
-const ctl = { tts: 'words', wordMs: 380, extId: null, requests: [] };
+const ctl = { tts: 'words', wordMs: 380, extId: null, better: null, requests: [] };
 
 function wav(ms, rate = 8000) {
   const n = Math.round(ms / 1000 * rate), buf = Buffer.alloc(44 + n * 2);
@@ -128,6 +129,7 @@ const khoj = http.createServer(async (req, res) => {
     if (ctl.tts === 'off') { send(res, 503, { error: 'unavailable' }); return; }
     const body = await readBody(req);
     ctl.requests.push({ lang: body.lang, marks: body.marks, chars: (body.text || '').length });
+    if (ctl.better) { res.setHeader('X-Khoj-Better-Voice', 'mock-better'); res.setHeader('X-Khoj-Better-Voice-State', ctl.better); }
     if (ctl.tts === 'v1') {
       const { wav: w, truth, seconds } = speakV1(body.text || '');
       (ctl.truths ||= []).push(truth);
