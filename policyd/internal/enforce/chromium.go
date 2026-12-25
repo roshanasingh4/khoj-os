@@ -121,6 +121,9 @@ func chromiumPolicy(p policy.Policy, blocked bool, apps map[string][]string) map
 	}
 	out["URLBlocklist"] = block
 	out["URLAllowlist"] = allow
+	out["AutoLaunchProtocolsFromOrigins"] = []map[string]any{
+		{"protocol": "khoj", "allowed_origins": KhojOrigins(apps)},
+	}
 	if !blocked {
 		if mic := microphonePatterns(p); len(mic) > 0 {
 			out["AudioCaptureAllowedUrls"] = mic
