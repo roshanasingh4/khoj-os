@@ -4,10 +4,22 @@ set -eux
 echo khoj-os > /etc/hostname
 printf '127.0.0.1 localhost\n127.0.1.1 khoj-os\n::1 localhost ip6-localhost ip6-loopback\n' > /etc/hosts
 # The Khoj browser's own update check (khoj-browser ADR 0011) fetches update.json and the .deb from GitHub Releases,
-# which redirect to these hosts. On Khoj OS the browser is updated with the OS (OSTree), and a .deb can't be installed,
-# so the check is cut off here: no "update available" notice on the new tab page, no download. The browser has no
-# setting for this on Linux; the fix in the browser is asked of khoj-browser (docs/ci-status.md).
-printf '0.0.0.0 release-assets.githubusercontent.com objects.githubusercontent.com github-releases.githubusercontent.com\n' >> /etc/hosts
+# which redirect to the release-asset hosts. On Khoj OS the browser updates with the OS (OSTree) and a .deb can't be
+# installed, so only the browser is kept from those hosts: its wrapper adds --host-resolver-rules, which applies to the
+# browser process alone. The system resolver is not touched: khoj-update (GitHub Pages), khoj-update-stick (GitHub
+# Releases) and the store keep their sources. (policyd's URLBlocklist does not apply here: it covers navigations, not
+# the browser's own background fetches.) The browser has no Linux setting for this; asked of khoj-browser in
+# docs/ci-status.md.
+for w in /opt/khoj/khoj-browser; do
+  [ -f "$w" ] || continue
+  if grep -q '"$HERE/chrome" "$@"' "$w"; then
+    sed -i 's|"$HERE/chrome" "$@"|"$HERE/chrome" --host-resolver-rules="MAP release-assets.githubusercontent.com ~NOTFOUND, MAP objects.githubusercontent.com ~NOTFOUND, MAP github-releases.githubusercontent.com ~NOTFOUND" "$@"|' "$w"
+  else
+    echo "::warning::configure-rootfs: $w has no exec line to add --host-resolver-rules to; the browser's update check stays on"
+  fi
+done
+# Updates must reach their sources: no update host may be pinned in /etc/hosts.
+if grep -Eiq 'github\.(io|com)|githubusercontent' /etc/hosts; then echo "configure-rootfs: /etc/hosts blocks an update host" >&2; exit 1; fi
 # The eight Khoj languages (docs/i18n.md), each as <code>_IN.UTF-8, plus en_US for tools that expect it.
 for loc in en_IN hi_IN mr_IN bn_IN ta_IN te_IN gu_IN kn_IN; do
   if grep -q "^# *$loc UTF-8" /etc/locale.gen; then sed -i "s/^# *$loc UTF-8/$loc UTF-8/" /etc/locale.gen

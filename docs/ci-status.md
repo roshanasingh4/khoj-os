@@ -124,11 +124,14 @@ Done by the CI watcher from the review notes (owners finished):
 17. **khoj-browser (separate repo) - its own updater on Khoj OS.** The browser checks GitHub Releases daily for
     `update.json` (ADR 0011, `browser/khoj/khoj_update.cc`), shows "update available" on the new tab page and offers the
     `.deb` at khoj://update. On Linux nothing turns it off: the only switch is the Windows `AutoInstallUpdates` policy.
-    On Khoj OS the browser updates with the OS. Done in the image (scripts/configure-rootfs.sh): `/etc/hosts` points
-    the GitHub release-asset hosts (`release-assets`, `objects`, `github-releases` `.githubusercontent.com`) at
-    0.0.0.0, so the check fails quietly. khoj://update is already behind policyd's `chrome://*` block. Suggested fix in
+    On Khoj OS the browser updates with the OS. Done in the image (scripts/configure-rootfs.sh): the browser's wrapper
+    `/opt/khoj/khoj-browser` adds `--host-resolver-rules` mapping the GitHub release-asset hosts to NOTFOUND, for
+    the browser process only, so the check fails quietly. (A first version used `/etc/hosts`, which would also have cut
+    off `khoj-update-stick`, whose downloads come from GitHub Releases. It was replaced, and the build now fails if
+    `/etc/hosts` names a GitHub host.) policyd's URLBlocklist cannot do this: it covers navigations, not the browser's
+    background fetches. khoj://update is already behind policyd's `chrome://*` block. Suggested fix in
     the browser: do not start `UpdateChecker` on Linux when `/run/ostree-booted` exists, or when a managed policy
-    such as `KhojUpdateCheckEnabled=false` is set in `/etc/khoj-browser/policies/managed`. Then the hosts lines can go.
+    such as `KhojUpdateCheckEnabled=false` is set. Then the wrapper flag can go.
     policyd2: nothing needed in policyd; the hosts entries do not depend on the family DNS filter.
 16. **updates/ - update path, ESP and GRUB theme (M7 follow-up).** grub.cfg is rewritten after every deploy, rollback and
     boot (`khoj-update` `grub_refresh`, lines 402, 550 and 568), and by `khoj-update-grub.path` when ostree runs by hand,
