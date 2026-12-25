@@ -54,6 +54,9 @@ type Policy struct {
 	// Hub is classroom hub mode: HubOff, HubTeacher (the default) or HubOn.
 	// Other values are read as HubTeacher. Exam mode keeps the hub off.
 	Hub string `json:"hub"`
+	// AppRules are per-app daily limits and hours (apprules.go), keyed by
+	// app id. Optional; nil when there are none.
+	AppRules map[string]AppRule `json:"app_rules,omitempty"`
 }
 
 // Classroom hub settings (docs/contracts.md, "Classroom hub mode").
@@ -181,6 +184,9 @@ func (p *Policy) Normalize() error {
 		return err
 	}
 	if p.ExamSites, err = normalizeSites("exam_sites", p.ExamSites); err != nil {
+		return err
+	}
+	if err := p.normalizeAppRules(); err != nil {
 		return err
 	}
 	switch h := strings.ToLower(strings.TrimSpace(p.Hub)); h {

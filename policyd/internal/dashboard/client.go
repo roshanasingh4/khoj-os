@@ -63,7 +63,8 @@ type Client struct {
 func New(version string) *Client {
 	return &Client{
 		HTTP: &http.Client{
-			Timeout: 20 * time.Second,
+			Timeout:   20 * time.Second,
+			Transport: markedTransport(),
 			CheckRedirect: func(*http.Request, []*http.Request) error {
 				return http.ErrUseLastResponse
 			},
@@ -263,6 +264,8 @@ func redact(u string) string {
 type UsageDay struct {
 	Date    string `json:"date"`
 	Minutes int    `json:"minutes"`
+	// Apps is minutes per app id that day (optional; see commands.go).
+	Apps map[string]int `json:"apps,omitempty"`
 }
 
 // Event is a generic event for the guardian: its kind and when, nothing else.

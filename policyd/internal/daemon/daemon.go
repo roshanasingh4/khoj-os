@@ -123,6 +123,10 @@ type Daemon struct {
 
 	kick    chan struct{}
 	pollNow chan struct{}
+
+	// Dashboard commands and the app in front (commands.go, apps.go).
+	rc remoteControl
+	fg foreground
 }
 
 // New loads the state and returns a Daemon. A state file that could not be
@@ -242,6 +246,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 	d.Tick(ctx)
 	go d.pollLoop(ctx)
 	go d.clockLoop(ctx)
+	go d.commandLoop(ctx)
 	t := time.NewTicker(d.cfg.Tick)
 	defer t.Stop()
 	for {
@@ -267,6 +272,9 @@ func (d *Daemon) statusLocked(now time.Time) policy.Status {
 	if !d.st.Onboarded {
 		return policy.Status{Allowed: true, MinutesLeft: -1}
 	}
+	if d.st.Locked {
+		return policy.Status{Reason: ReasonLocked, MinutesLeft: -1}
+	}
 	today := policy.DateKey(now, d.loc.Load())
 	u := policy.Usage{
 		Used:       time.Duration(d.st.UsageSeconds[today]) * time.Second,
@@ -289,10 +297,12 @@ func (d *Daemon) Tick(ctx context.Context) {
 		if step > 0 && step <= 2*d.cfg.Tick+time.Second {
 			today := policy.DateKey(now, d.loc.Load())
 			d.st.UsageSeconds[today] += int64(step / time.Second)
+			d.addAppSecondsLocked(now, int64(step/time.Second))
 		}
 	}
 	d.lastBoot, d.lastBootID = r.Boot, r.BootID
 	d.pruneUsageLocked(now)
+	d.pruneAppUsageLocked(now)
 	// The floor is saved at least every minute.
 	if m := d.usedSecondsLocked(now) / 60; m != d.savedMinute || now.Sub(d.savedFloor) >= time.Minute || now.Before(d.savedFloor) {
 		d.savedMinute = m
@@ -303,14 +313,17 @@ func (d *Daemon) Tick(ctx context.Context) {
 	status := d.statusLocked(now)
 	blocked := !status.Allowed
 	desired := enforce.Desired{
-		Browser:       enforce.ChromiumPolicy(d.st.Policy, blocked),
-		Blocked:       blocked,
-		InstallLocked: !d.st.Policy.InstallAllowed,
-		FamilyDNS:     d.st.Policy.FamilyFilter,
+		Browser:        enforce.ChromiumPolicy(d.browserPolicyLocked(now), blocked),
+		Blocked:        blocked,
+		InstallLocked:  !d.st.Policy.InstallAllowed,
+		FamilyDNS:      d.st.Policy.FamilyFilter,
+		InternetPaused: d.st.InternetPaused && !d.broken,
 	}
 	d.extraDesiredLocked(&desired)
+	closeApp := d.appToCloseLocked(now)
 	powerOff := false
-	if blocked {
+	// A guardian's lock keeps the lock screen up without powering off.
+	if blocked && status.Reason != ReasonLocked {
 		if d.blockedSince.IsZero() {
 			d.blockedSince = now
 			d.cfg.Log.Info("computer time is over", "reason", status.Reason, "grace", d.cfg.Grace)
@@ -330,6 +343,11 @@ func (d *Daemon) Tick(ctx context.Context) {
 	d.applyMu.Unlock()
 	if err != nil {
 		d.cfg.Log.Error("applying policy", "err", err)
+	}
+	if closeApp != "" {
+		if err := d.cfg.Enforcer.CloseApp(ctx, closeApp); err != nil {
+			d.cfg.Log.Error("closing app", "app", closeApp, "err", err)
+		}
 	}
 	if powerOff {
 		if err := d.cfg.Enforcer.PowerOff(ctx); err != nil {
@@ -428,7 +446,7 @@ func (d *Daemon) reportUsage(ctx context.Context, base, token string) error {
 		if date > today || (d.st.LastReportDate != "" && date < d.st.LastReportDate) {
 			continue
 		}
-		days = append(days, dashboard.UsageDay{Date: date, Minutes: min(int(secs/60), 1440)})
+		days = append(days, dashboard.UsageDay{Date: date, Minutes: min(int(secs/60), 1440), Apps: d.appMinutesLocked(date)})
 	}
 	d.mu.Unlock()
 	if len(days) == 0 {
@@ -438,7 +456,7 @@ func (d *Daemon) reportUsage(ctx context.Context, base, token string) error {
 	if len(days) > MaxReportDays {
 		days = days[len(days)-MaxReportDays:]
 	}
-	err := d.cfg.Dashboard.ReportUsage(ctx, base, token, days)
+	err := d.sendUsage(ctx, base, token, days)
 	if errors.Is(err, dashboard.ErrUnauthorized) {
 		d.forgetLink(token, "dashboard revoked the device token")
 		return err
@@ -475,6 +493,9 @@ func (d *Daemon) clearLinkLocked() {
 	}
 	d.token = ""
 	d.st.Linked = false
+	// Only the dashboard can resume the internet, so unlinking resumes it.
+	// A lock stays: the guardian PIN on /blocked ends it.
+	d.st.InternetPaused = false
 	d.st.DashboardURL = ""
 	d.st.DashboardDeviceID = ""
 	d.st.ServerName = ""

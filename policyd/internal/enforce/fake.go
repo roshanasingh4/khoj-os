@@ -17,6 +17,22 @@ type Fake struct {
 	active    bool
 	powerOffs int
 	err       error
+	closed    []string
+}
+
+// CloseApp implements Enforcer.
+func (f *Fake) CloseApp(_ context.Context, app string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.closed = append(f.closed, app)
+	return nil
+}
+
+// Closed returns the apps CloseApp was asked to close, in order.
+func (f *Fake) Closed() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string(nil), f.closed...)
 }
 
 // NewFake returns a Fake whose session is active.

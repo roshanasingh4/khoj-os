@@ -117,6 +117,8 @@ func (d *Daemon) routes(admin bool) http.Handler {
 	route("/v1/pin", http.MethodPost, d.postPIN)
 	route("/v1/pin/check", http.MethodPost, d.postPINCheck)
 	route("/v1/apps/allowed", http.MethodGet, d.getAppAllowed)
+	route("/v1/unlock", http.MethodPost, d.postUnlock)
+	route("/v1/focus", http.MethodPost, d.postFocus)
 	route("/v1/clock", http.MethodPost, d.postClock)
 	route("/v1/events/clear", http.MethodPost, d.postEventsClear)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -188,6 +190,11 @@ type StateResponse struct {
 	Clock            ClockResponse   `json:"clock"`
 	Events           []EventResponse `json:"events"`
 	Consent          *ConsentState   `json:"consent"`
+	// Dashboard commands and per-app rules (commands.go, apps.go).
+	Locked         bool                        `json:"locked"`
+	InternetPaused bool                        `json:"internet_paused"`
+	Focus          *FocusResponse              `json:"focus"`
+	Apps           map[string]AppStateResponse `json:"apps"`
 }
 
 // ConsentState is the guardian's consent in GET /v1/state.
@@ -249,6 +256,7 @@ func (d *Daemon) stateLocked() StateResponse {
 	if !s.Allowed && !d.blockedSince.IsZero() {
 		resp.ShutdownAt = timePtr(d.blockedSince.Add(d.cfg.Grace), loc)
 	}
+	d.appStateLocked(&resp, now)
 	return resp
 }
 
@@ -677,20 +685,9 @@ func (d *Daemon) postExtend(_ http.ResponseWriter, r *http.Request, admin bool) 
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	now := d.nowLocked()
-	today := policy.DateKey(now, d.loc.Load())
-	if d.st.ExtraDate != today {
-		d.st.ExtraDate, d.st.ExtraMinutes = today, 0
-	}
-	if d.st.ExtraMinutes+req.Minutes > MaxExtraMinutesPerDay {
+	if !d.addExtraLocked(req.Minutes) {
 		return nil, fail(http.StatusConflict, "extend_limit")
 	}
-	from := now
-	if d.st.ExtraUntil.After(now) {
-		from = d.st.ExtraUntil
-	}
-	d.st.ExtraUntil = from.Add(time.Duration(req.Minutes) * time.Minute)
-	d.st.ExtraMinutes += req.Minutes
 	if err := d.saveLocked(); err != nil {
 		return nil, err
 	}
@@ -758,8 +755,14 @@ func (d *Daemon) getAppAllowed(_ http.ResponseWriter, r *http.Request, _ bool) (
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	ok, reason := d.st.Policy.AppAllowed(app)
-	if ok && !d.statusLocked(d.nowLocked()).Allowed {
+	now := d.nowLocked()
+	if ok && !d.statusLocked(now).Allowed {
 		ok, reason = false, "time_over"
+	}
+	if ok {
+		if s := d.appRuleLocked(app, now); !s.Allowed {
+			ok, reason = false, s.Reason
+		}
 	}
 	return AppResponse{App: app, Allowed: ok, Reason: strPtr(reason)}, nil
 }

@@ -36,6 +36,9 @@ type Desired struct {
 	InstallLocked bool
 	// FamilyDNS sends all DNS to the family filter and blocks other DNS.
 	FamilyDNS bool
+	// InternetPaused blocks outgoing connections except local ones and
+	// khoj-policyd's own (pause.go).
+	InternetPaused bool
 }
 
 // Enforcer applies a Desired state. Apply is called often (every tick) and
@@ -46,6 +49,8 @@ type Enforcer interface {
 	SessionActive(ctx context.Context) bool
 	// PowerOff shuts the computer down.
 	PowerOff(ctx context.Context) error
+	// CloseApp closes an app that is over its rule (pause.go).
+	CloseApp(ctx context.Context, app string) error
 }
 
 // Paths, relative to System.Root.
@@ -99,6 +104,9 @@ type System struct {
 	mu     sync.Mutex
 	nftSet bool
 	nftOn  bool
+
+	pauseSet bool
+	pauseOn  bool
 }
 
 func (s *System) path(rel string) string { return filepath.Join(s.Root, rel) }
@@ -122,6 +130,7 @@ func (s *System) Apply(ctx context.Context, d Desired) error {
 		s.applyInstallLock(d.InstallLocked),
 		s.applyDNS(ctx, d.FamilyDNS),
 		s.applyHub(ctx, d.HubOff),
+		s.applyPause(ctx, d.InternetPaused),
 	)
 }
 

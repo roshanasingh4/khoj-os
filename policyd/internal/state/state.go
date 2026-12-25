@@ -78,6 +78,16 @@ type State struct {
 	// this computer's data (after an unlink or "Delete my child's data"
 	// while they could not be reached). Kept until they answer.
 	PendingErase []PendingErase `json:"pending_erase,omitempty"`
+
+	// Remote controls from the dashboard (commands.go).
+	Locked         bool `json:"locked,omitempty"`
+	InternetPaused bool `json:"internet_paused,omitempty"`
+	// AppUsageSeconds is the time each app was in front on each local
+	// date: date -> app id -> seconds. Only daily totals per app id.
+	AppUsageSeconds map[string]map[string]int64 `json:"app_usage_seconds,omitempty"`
+	// DoneCommands are the dashboard commands carried out recently, so a
+	// command sent again is acknowledged but not carried out twice.
+	DoneCommands []DoneCommand `json:"done_commands,omitempty"`
 }
 
 // Consent records which guardian notice was agreed to, in which language
@@ -151,6 +161,8 @@ func New() *State {
 		Language:     "en",
 		Policy:       policy.Default(),
 		UsageSeconds: map[string]int64{},
+
+		AppUsageSeconds: map[string]map[string]int64{},
 	}
 }
 
@@ -194,6 +206,9 @@ func (s Store) Load() (*State, error) {
 	}
 	if st.UsageSeconds == nil {
 		st.UsageSeconds = map[string]int64{}
+	}
+	if st.AppUsageSeconds == nil {
+		st.AppUsageSeconds = map[string]map[string]int64{}
 	}
 	if st.Schema > Schema {
 		return st, ErrNewerSchema
