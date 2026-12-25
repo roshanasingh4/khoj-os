@@ -96,6 +96,11 @@ python3 release/sources.py check-rebuilt --manifest "$M" --sources-dir "$T/rs" -
 for f in ime-relay.patch touchpad-tap.patch build-cage.sh; do
   if [ -f "lang/cage/$f" ] || [ -f "lang/ci/$f" ]; then [ -f "$T/rs/$f" ] || fail "--fill did not copy $f"; fi
 done
+# labwc keeps its build scripts beside its patches (a11y/labwc/*.sh); they ship too.
+printf 'labwc\t0.8.3-1+khoj1\tamd64\tlabwc\t0.8.3-1+khoj1\tx11\tkhoj\tx\tGPL-2.0\n' >> "$M"
+: > "$T/rs/labwc_0.8.3-1.dsc"; : > "$T/rs/labwc_0.8.3.orig.tar.gz"; : > "$T/rs/labwc_0.8.3-1.debian.tar.xz"
+python3 release/sources.py check-rebuilt --manifest "$M" --sources-dir "$T/rs" --fill || fail "--fill did not complete labwc"
+for f in a11y/labwc/*.sh; do [ ! -f "$f" ] || [ -f "$T/rs/${f##*/}" ] || fail "--fill did not copy $f"; done
 
 echo "== thirdparty.py: the browser's source is its release tag, not its package version"
 R=$T/tp; mkdir -p "$R/release"; echo "BSD" > "$R/LICENSE"

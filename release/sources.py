@@ -321,7 +321,7 @@ def fetch(a):
 def check_rebuilt(a):
     """Every Debian package Khoj OS rebuilt with its own patches (a +khoj version, for example the AGPL libgovarnam1
     and cage from lang/) must go out with its corresponding source: Debian's source package (.dsc and its tarballs),
-    each of Khoj's <folder>/<source>/*.patch, and the build script <folder>/ci/build-<source>.sh. Components put them
+    each of Khoj's <folder>/<source>/*.patch, and the build scripts <folder>/ci/build-<source>.sh and <folder>/<source>/*.sh. Components put them
     in <folder>/out/sources/; with --fill, whatever is missing is taken from snapshot.debian.org (the version before
     +khoj) and from the repo. Anything still missing fails, whatever the licence."""
     os.makedirs(a.sources_dir, exist_ok=True)
@@ -347,8 +347,11 @@ def check_rebuilt(a):
                 print(f"sources: {src} {base}: could not fetch the Debian source: {e}")
             finally:
                 shutil.rmtree(tmp, ignore_errors=True)
-        extras = sorted(glob.glob(os.path.join(a.repo, "*", src, "*.patch")) +
-                        glob.glob(os.path.join(a.repo, "*", "ci", f"build-{src}.sh")))
+        # The scripts used to build it too (GPL: "the scripts used to control compilation"), wherever the component
+        # keeps them: <folder>/ci/build-<source>.sh or <folder>/<source>/*.sh (a11y/labwc/build-deb.sh).
+        extras = sorted(set(glob.glob(os.path.join(a.repo, "*", src, "*.patch")) +
+                            glob.glob(os.path.join(a.repo, "*", src, "*.sh")) +
+                            glob.glob(os.path.join(a.repo, "*", "ci", f"build-{src}.sh"))))
         for x in extras:
             name = os.path.basename(x)
             if name not in os.listdir(a.sources_dir) and a.fill:
