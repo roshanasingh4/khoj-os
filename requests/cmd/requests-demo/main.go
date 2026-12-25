@@ -254,7 +254,7 @@ func seedDemo(svc *requests.Service, accounts map[string]account, devices map[st
 	}
 	add(ravi, requests.Ask{ID: "seed00000001", Kind: requests.MoreTime, Minutes: 30, Context: fam})
 	add(ravi, requests.Ask{ID: "seed00000002", Kind: requests.ExtraHours, Minutes: 60, Date: tomorrow, Reason: "Science project with Meera", Context: fam})
-	add(ravi, requests.Ask{ID: "seed00000003", Kind: requests.Site, Domain: "www.khanacademy.org", Context: fam})
+	add(ravi, requests.Ask{ID: "seed00000003", Kind: requests.Site, Domain: "en.wikipedia.org", Context: fam})
 	r := add(ravi, requests.Ask{ID: "seed00000004", Kind: requests.AppInstall, App: "org.kde.kbruch", AppName: "KBruch", AppTags: []string{"maths", "learning"}, Context: fam})
 	_, _ = svc.Decide(ctx, parent, r.Key, true, "")
 	r = add(ravi, requests.Ask{ID: "seed00000005", Kind: requests.Site, Domain: "games.example.com", Context: fam})

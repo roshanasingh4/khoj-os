@@ -108,7 +108,7 @@ func ask(kind Kind, ownership string) Ask {
 	case AppInstall:
 		a.App, a.AppName, a.AppTags = "org.kde.kbruch", "KBruch", []string{"maths", "learning"}
 	case Site:
-		a.Domain = "www.KhanAcademy.org"
+		a.Domain = "www.Example.ORG"
 	}
 	return a
 }
@@ -210,7 +210,7 @@ func TestValidation(t *testing.T) {
 	}
 	// Only the domain is kept, lower-case, without www.
 	r := e.create(t, "home-pc", ask(Site, Family))
-	if r.Domain != "khanacademy.org" {
+	if r.Domain != "example.org" {
 		t.Errorf("domain %q", r.Domain)
 	}
 	for _, d := range []string{"192.168.1.1", "localhost", "example.com:8080", "ex ample.com", "user@example.com", "a..b.com"} {
