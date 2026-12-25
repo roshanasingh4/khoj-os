@@ -22,3 +22,7 @@ html[data-khoj-no-bar] .g-shell { height: 100vh; }
 .g-times input { max-width: 200px; }
 .g-dialog-actions { justify-content: flex-end; margin-top: var(--ks-gap); }
 .actions { position: static; }
+
+/* The system bar already names the screen and has Home and language. */
+.g-shell > .oobe-top { padding-block: var(--k-s2) 0; }
+.g-shell > .oobe-top .brand { visibility: hidden; }

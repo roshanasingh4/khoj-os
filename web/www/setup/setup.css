@@ -64,3 +64,12 @@ html[data-dir="back"]::view-transition-new(oobe-step) { animation-name: step-in-
   .lang-choices { grid-template-columns: 1fr; }
   .progress-text { display: none; }
 }
+
+/* Small screens (old netbooks): once the QR code is up, keep it in view. */
+@media (max-height: 680px) {
+  .step[data-step="link"]:has(.is-qr) > .lead, .link-widget.is-qr #lk-url-hint { display: none; }
+  .link-widget.is-qr .field { margin-bottom: var(--k-s2); }
+  .lk-qr-tile { width: 168px; }
+  .lk-steps { gap: 0; }
+  .lk-hint { font-size: var(--ks-text-lg); }
+}
