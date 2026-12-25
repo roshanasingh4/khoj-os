@@ -103,7 +103,7 @@ inspiration only: the dashboard uses none of their names, marks or assets.
 
 - Geist and Stripe: say what happened ("Saved"), never "successfully"; errors say what to do next; numerals for counts;
   sentence case.
-- **Here:** short sentences a parent can act on, the same meaning in English and Hindi (अभिभावक, never माता-पिता), no
+- **Here:** short sentences a parent can act on, the same meaning in English and Hindi (माता-पिता, never अभिभावक; a legal guardian is कानूनी संरक्षक), no
   em dashes. A label never repeats its heading: the exam section is "Exam mode", its switch is "Turn on exam mode".
   The footer says exactly what the dashboard keeps: each computer's total time per day, and nothing about websites,
   the screen, messages or questions.

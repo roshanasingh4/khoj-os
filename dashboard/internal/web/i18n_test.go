@@ -76,9 +76,12 @@ func TestMessageStyle(t *testing.T) {
 			}
 		}
 	}
+	// The dashboard is a parent-facing screen: Hindi says माता-पिता
+	// ("Parent or teacher PIN" is "माता-पिता या टीचर का पिन"), never the
+	// formal अभिभावक. A legal guardian is कानूनी संरक्षक.
 	for k, v := range all["hi"] {
-		if strings.Contains(v, "माता-पिता") || strings.Contains(v, "माता पिता") {
-			t.Errorf("hi %q uses माता-पिता; use अभिभावक", k)
+		if strings.Contains(v, "अभिभावक") {
+			t.Errorf("hi %q uses अभिभावक; use माता-पिता", k)
 		}
 	}
 }
