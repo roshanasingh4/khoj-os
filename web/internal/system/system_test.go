@@ -46,55 +46,57 @@ const (
 	amixerMa = "amixer sget Master"
 )
 
-var wifiAnswers = map[string]string{
-	nmState: `{"type":"u","data":70}
+var wifiAnswers = func() map[string]string {
+	m := map[string]string{}
+	m[nmState] = `{"type":"u","data":70}
 {"type":"o","data":"/org/freedesktop/NetworkManager/ActiveConnection/3"}
 {"type":"s","data":"802-11-wireless"}
-`,
-	"busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/ActiveConnection/3 org.freedesktop.NetworkManager.Connection.Active SpecificObject": `{"type":"o","data":"/org/freedesktop/NetworkManager/AccessPoint/7"}`,
-	"busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/AccessPoint/7 org.freedesktop.NetworkManager.AccessPoint Ssid Strength": `{"type":"ay","data":[83,104,97,114,109,97,32,72,111,109,101]}
-{"type":"y","data":64}`,
-	upower: `{"type":"b","data":true}
+`
+	m["busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/ActiveConnection/3 org.freedesktop.NetworkManager.Connection.Active SpecificObject"] = `{"type":"o","data":"/org/freedesktop/NetworkManager/AccessPoint/7"}`
+	m["busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/AccessPoint/7 org.freedesktop.NetworkManager.AccessPoint Ssid Strength"] = `{"type":"ay","data":[83,104,97,114,109,97,32,72,111,109,101]}
+{"type":"y","data":64}`
+	m[upower] = `{"type":"b","data":true}
 {"type":"u","data":2}
 {"type":"d","data":81.6}
 {"type":"u","data":2}
-{"type":"x","data":5400}`,
-	canOff: `{"type":"s","data":["yes"]}`,
-	canBoot: `{"type":"s","data":["challenge"]}`,
-	amixerMa: `Simple mixer control 'Master',0
+{"type":"x","data":5400}`
+	m[canOff] = `{"type":"s","data":["yes"]}`
+	m[canBoot] = `{"type":"s","data":["challenge"]}`
+	m[amixerMa] = `Simple mixer control 'Master',0
   Capabilities: pvolume pswitch
   Playback channels: Front Left - Front Right
   Limits: Playback 0 - 87
   Front Left: Playback 57 [65%] [-22.50dB] [on]
   Front Right: Playback 57 [65%] [-22.50dB] [on]
-`,
-	devices: `{"type":"ao","data":[["/org/freedesktop/NetworkManager/Devices/1","/org/freedesktop/NetworkManager/Devices/2"]]}`,
-	"busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/Devices/1 org.freedesktop.NetworkManager.Device DeviceType": `{"type":"u","data":1}`,
-	"busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/Devices/2 org.freedesktop.NetworkManager.Device DeviceType": `{"type":"u","data":2}`,
-	"busctl call org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/Devices/2 org.freedesktop.NetworkManager.Device.Wireless RequestScan a{sv} 0": ``,
-	"busctl call org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/Devices/2 org.freedesktop.NetworkManager.Device.Wireless GetAllAccessPoints": `{"type":"ao","data":[["/ap/1","/ap/2","/ap/3","/ap/4"]]}`,
-	"busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/Devices/2 org.freedesktop.NetworkManager.Device.Wireless ActiveAccessPoint": `{"type":"o","data":"/ap/2"}`,
-	"busctl get-property org.freedesktop.NetworkManager /ap/1 org.freedesktop.NetworkManager.AccessPoint Ssid Strength Flags WpaFlags RsnFlags": `{"type":"ay","data":[83,99,104,111,111,108]}
+`
+	m[devices] = `{"type":"ao","data":[["/org/freedesktop/NetworkManager/Devices/1","/org/freedesktop/NetworkManager/Devices/2"]]}`
+	m["busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/Devices/1 org.freedesktop.NetworkManager.Device DeviceType"] = `{"type":"u","data":1}`
+	m["busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/Devices/2 org.freedesktop.NetworkManager.Device DeviceType"] = `{"type":"u","data":2}`
+	m["busctl call org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/Devices/2 org.freedesktop.NetworkManager.Device.Wireless RequestScan a{sv} 0"] = ``
+	m["busctl call org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/Devices/2 org.freedesktop.NetworkManager.Device.Wireless GetAllAccessPoints"] = `{"type":"ao","data":[["/ap/1","/ap/2","/ap/3","/ap/4"]]}`
+	m["busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager/Devices/2 org.freedesktop.NetworkManager.Device.Wireless ActiveAccessPoint"] = `{"type":"o","data":"/ap/2"}`
+	m["busctl get-property org.freedesktop.NetworkManager /ap/1 org.freedesktop.NetworkManager.AccessPoint Ssid Strength Flags WpaFlags RsnFlags"] = `{"type":"ay","data":[83,99,104,111,111,108]}
 {"type":"y","data":90}
 {"type":"u","data":1}
 {"type":"u","data":0}
-{"type":"u","data":392}`,
-	"busctl get-property org.freedesktop.NetworkManager /ap/2 org.freedesktop.NetworkManager.AccessPoint Ssid Strength Flags WpaFlags RsnFlags": `{"type":"ay","data":[72,111,109,101]}
+{"type":"u","data":392}`
+	m["busctl get-property org.freedesktop.NetworkManager /ap/2 org.freedesktop.NetworkManager.AccessPoint Ssid Strength Flags WpaFlags RsnFlags"] = `{"type":"ay","data":[72,111,109,101]}
 {"type":"y","data":40}
 {"type":"u","data":1}
 {"type":"u","data":0}
-{"type":"u","data":392}`,
-	"busctl get-property org.freedesktop.NetworkManager /ap/3 org.freedesktop.NetworkManager.AccessPoint Ssid Strength Flags WpaFlags RsnFlags": `{"type":"ay","data":[83,99,104,111,111,108]}
+{"type":"u","data":392}`
+	m["busctl get-property org.freedesktop.NetworkManager /ap/3 org.freedesktop.NetworkManager.AccessPoint Ssid Strength Flags WpaFlags RsnFlags"] = `{"type":"ay","data":[83,99,104,111,111,108]}
 {"type":"y","data":30}
 {"type":"u","data":1}
 {"type":"u","data":0}
-{"type":"u","data":392}`,
-	"busctl get-property org.freedesktop.NetworkManager /ap/4 org.freedesktop.NetworkManager.AccessPoint Ssid Strength Flags WpaFlags RsnFlags": `{"type":"ay","data":[67,97,102,101]}
+{"type":"u","data":392}`
+	m["busctl get-property org.freedesktop.NetworkManager /ap/4 org.freedesktop.NetworkManager.AccessPoint Ssid Strength Flags WpaFlags RsnFlags"] = `{"type":"ay","data":[67,97,102,101]}
 {"type":"y","data":55}
 {"type":"u","data":0}
 {"type":"u","data":0}
-{"type":"u","data":0}`,
-}
+{"type":"u","data":0}`
+	return m
+}()
 
 func TestStatus(t *testing.T) {
 	l, _ := newFake(wifiAnswers)

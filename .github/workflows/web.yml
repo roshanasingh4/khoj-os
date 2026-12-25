@@ -50,6 +50,11 @@ jobs:
             web/.work/*.tgz
           key: books-${{ hashFiles('web/books-pipeline/catalog.json') }}-${{ inputs.full && 'full' || 'small' }}
           restore-keys: books-${{ hashFiles('web/books-pipeline/catalog.json') }}-
+      - name: Probe ncert.nic.in
+        continue-on-error: true
+        run: |
+          curl -sv -o /dev/null --max-time 30 -A "Mozilla/5.0 (X11; Linux x86_64) KhojOS-build" https://ncert.nic.in/textbook/pdf/fecu101.pdf 2>&1 | grep -vE '^\* (TLS|ALPN|SSL|  )' | head -40
+          curl -s4 --max-time 10 https://ifconfig.co/country || true
       - name: ci-prebuild.sh
         env:
           KHOJ_BOOKS_FULL: ${{ inputs.full && '1' || '0' }}
