@@ -142,7 +142,7 @@ state 'd["check_fail"]=False'
 act check-updates '[]'
 shot settings-updates-checking-light 0.8
 expect "$U" "updates: check answered 202" "updates: 202 from policyd"
-expect "$U" "updates: Checking for updates…" "updates: shows Checking while the check runs"
+expect "$U" "updates: Checking for updates" "updates: shows Checking while the check runs"   # GLib logs … as ? in C
 sleep 8   # the stand-in's check takes 3 s; the page refreshes every 4 s
 expect "$U" "updates: Khoj OS is up to date | Last checked just now" "updates: Last checked just now once it finished"
 shot settings-updates-checked-now-light 0.5
@@ -177,6 +177,7 @@ osk_field() { # <name> <page> <focus> [PIN]
   shot "settings-osk-$name-1024x600" 2.5
   line=$(grep "settings: focus at" "$log" | tail -1)
   echo "keyboard ($name): ${line:-$(grep 'settings: no ' "$log" | tail -1)}"
+  # shellcheck disable=SC2046   # six numbers, split on purpose
   set -- $(printf '%s\n' "$line" | sed -n 's/.*focus at \(-*[0-9]*\)-\(-*[0-9]*\) of \([0-9]*\) px in its scroll, \(-*[0-9]*\)-\(-*[0-9]*\) of the \([0-9]*\) px window.*/\1 \2 \3 \4 \5 \6/p')
   if [ $# = 6 ] && [ "$1" -ge 0 ] && [ "$2" -le "$3" ] && [ "$4" -ge 0 ] && [ "$5" -le "$6" ] && [ "$6" -le 270 ]; then
     echo "ok: keyboard ($name): the field is fully in view above the keyboard"
