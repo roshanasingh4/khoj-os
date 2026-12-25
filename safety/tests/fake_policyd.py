@@ -1,6 +1,7 @@
 """A stand-in for khoj-policyd's HTTP API, for the safety tests (GitHub Actions only).
   python3 -I fake_policyd.py <port>
-Answers GET /v1/state, the safety endpoints from docs/contracts.md, and GET /_test/counts for the tests."""
+Answers GET /v1/state, the safety endpoints from docs/contracts.md, khoj-requests' GET /api/requests/v1/requests
+(an empty list) and GET /_test/counts for the tests."""
 import http.server
 import json
 import sys
@@ -45,6 +46,9 @@ class H(http.server.BaseHTTPRequestHandler):
             host = parse_qs(u.query).get('host', [''])[0]
             c = lookup(host)
             return self.reply(200, {'blocked': c is not None, 'category': c, 'lists_version': '2026.12.24'})
+        if u.path == '/api/requests/v1/requests':
+            # khoj-requests, for the blocked screen's "Ask to open this site" (khoj-web proxies /api/requests here).
+            return self.reply(200, {'requests': [], 'can_ask': {'site': {'allowed': True, 'approver': 'parent'}}})
         if u.path == '/_test/counts':
             with lock:
                 return self.reply(200, counts)
