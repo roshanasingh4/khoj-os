@@ -39,8 +39,10 @@ html:has(.s-stop) { background: var(--k-lock-bg); }
 .s-why { display: grid; gap: var(--k-s3); }
 [tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
 .s-note {
-  border-left: 4px solid var(--k-accent);
-  padding: var(--k-s2) 0 var(--k-s2) var(--k-s4);
+  border: 1px solid color-mix(in srgb, var(--k-accent) 55%, var(--s-bg));
+  background: color-mix(in srgb, var(--k-accent) 12%, var(--s-bg));
+  border-radius: var(--k-r-l);
+  padding: var(--k-s3) var(--k-s4);
   color: var(--s-ink); max-width: 36em;
 }
 .s-ask { font-size: var(--k-t-l); font-weight: var(--k-w-bold); color: var(--k-accent); }
@@ -128,7 +130,12 @@ html:has(.s-stop) { background: var(--k-lock-bg); }
 .s-line-when { color: var(--k-ink-2); margin-top: var(--k-s1); max-width: 38em; }
 .s-line--112 .s-num { color: var(--k-danger); font-size: var(--k-t-3xl); }
 
-.s-photos { margin-top: var(--k-s6); padding: var(--k-s4) var(--k-s5); border-left: 4px solid var(--k-accent); background: var(--k-surface); border-radius: 0 var(--k-r-m) var(--k-r-m) 0; }
+.s-photos {
+  margin-top: var(--k-s6); padding: var(--k-s4) var(--k-s5);
+  border: 1px solid color-mix(in srgb, var(--k-accent) 45%, var(--k-line));
+  background: color-mix(in srgb, var(--k-accent) 8%, var(--k-surface));
+  border-radius: var(--k-r-l);
+}
 .s-photos h2 { font-size: var(--k-t-l); font-weight: var(--k-w-bold); }
 .s-photos p { margin-top: var(--k-s2); color: var(--k-ink-2); max-width: 40em; }
 
