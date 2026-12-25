@@ -107,7 +107,8 @@ pass "a stranger gets AccessDenied"
 wtype -s 3600000 -k F24 &
 pids+=($!)
 sleep 1
-wev > "$OUT/wev.log" 2>&1 &
+# wev writes with stdio: line-buffer it, or the log stays empty until it exits (a11y run 51753683314).
+stdbuf -oL -eL wev > "$OUT/wev.log" 2>&1 &
 pids+=($!)
 sleep 2
 python3 -I "$A11Y/tests/kbmon_client.py" watch 30 > "$OUT/kbmon.jsonl" 2>&1 &
