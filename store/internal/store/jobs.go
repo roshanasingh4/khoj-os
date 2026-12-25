@@ -42,13 +42,14 @@ func newID() string {
 
 func finished(state string) bool { return state == "done" || state == "failed" || state == "cancelled" }
 
-// enqueue adds a job unless the same app already has one waiting or running.
-func (s *Server) enqueue(j *Job) (*Job, bool) {
+// enqueue adds a job unless the same app already has one waiting or running. It returns a copy of the job (new or
+// already there), taken under the lock: the worker changes the job itself while it runs.
+func (s *Server) enqueue(j *Job) (Job, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, o := range s.jobs {
 		if o.App == j.App && !finished(o.State) {
-			return o, false
+			return *o, false
 		}
 	}
 	j.ID, j.State, j.Phase, j.Created = newID(), "queued", "waiting", time.Now()
@@ -73,7 +74,7 @@ func (s *Server) enqueue(j *Job) (*Job, bool) {
 		now := time.Now()
 		j.Ended = &now
 	}
-	return j, true
+	return *j, true
 }
 
 // jobsCopy returns a snapshot of the jobs for the API.
