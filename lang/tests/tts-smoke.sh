@@ -75,4 +75,5 @@ done
 
 echo "--- speech-dispatcher logs (tail)"; tail -n 30 "$OUT"/speechd-log/* || true
 echo "--- khoj-tts log"; cat "$OUT/khoj-tts.log"
+if grep -q '^Schema error:' "$OUT/khoj-tts.log"; then echo "FAIL khoj-tts log: onnxruntime start-up noise not filtered"; fail=1; fi
 exit "$fail"

@@ -103,6 +103,7 @@ jobs:
           systemd-analyze security --offline=true --no-pager /usr/lib/systemd/system/khoj-tts.service | tail -3 || true
           systemd-analyze security --offline=true --no-pager /usr/lib/systemd/system/khoj-ime.service | tail -3 || true
       - name: Locales and fonts
+        shell: bash
         run: |
           locale -a | grep -Ei '^(hi_IN|en_IN)\.utf-?8$'
           test "$(locale -a | grep -Eci '^(hi_IN|en_IN)\.utf-?8$')" = 2

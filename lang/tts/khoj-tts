@@ -26,6 +26,33 @@ import wave
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+
+def import_onnxruntime():
+    """Import onnxruntime with its C++ start-up noise filtered out.
+
+    Debian's build prints some 560 "Schema error: ... already registered" lines to stderr on import (harmless,
+    from libonnx), which would fill the journal each time a voice loads. Anything else it prints is kept.
+    """
+    if "onnxruntime" in sys.modules:
+        return sys.modules["onnxruntime"]
+    import tempfile
+
+    sys.stderr.flush()
+    saved = os.dup(2)
+    with tempfile.TemporaryFile() as captured:
+        os.dup2(captured.fileno(), 2)
+        try:
+            import onnxruntime
+        finally:
+            os.dup2(saved, 2)
+            os.close(saved)
+            captured.seek(0)
+            text = captured.read().decode("utf-8", "replace")
+            kept = [ln for ln in text.splitlines() if ln.strip() and not ln.startswith("Schema error:")]
+            if kept:
+                print("\n".join(kept), file=sys.stderr)
+    return onnxruntime
+
 VERSION = "1"
 PYTHON_DIR = os.environ.get("KHOJ_TTS_PYTHON", "/usr/lib/khoj-os/lang/python")
 VOICES_DIR = os.environ.get("KHOJ_TTS_VOICES", "/usr/share/khoj-os/lang/voices")
@@ -77,6 +104,7 @@ class Voices:
         with self.lock:
             entry = self.loaded.get(v["id"])
             if entry is None:
+                import_onnxruntime()
                 from piper_tts import PiperVoice  # imported late: the HTTP checks answer without numpy/onnxruntime
 
                 t = time.monotonic()
@@ -382,7 +410,8 @@ def say(args):
 
 def check(_args):
     import numpy  # noqa: F401
-    import onnxruntime
+
+    onnxruntime = import_onnxruntime()
     import piper_tts  # noqa: F401
 
     voices = Voices(VOICES_DIR)
