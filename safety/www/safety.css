@@ -3,16 +3,19 @@
 
 /* ---------- Full-screen stop screens (warning, blocked, calm) ---------- */
 .s-stop {
-  --s-ink: var(--k-bar-ink);
-  --s-ink-2: color-mix(in srgb, var(--k-bar-ink) 78%, var(--k-bar-bg));
-  --s-line: color-mix(in srgb, var(--k-bar-ink) 22%, var(--k-bar-bg));
-  background: var(--k-bar-bg);
+  /* The lock and time-over night blue, in light and dark themes alike: these screens stop the student. */
+  --s-bg: var(--k-lock-bg);
+  --s-ink: var(--k-lock-ink);
+  --s-ink-2: color-mix(in srgb, var(--k-lock-ink) 80%, var(--k-lock-bg));
+  --s-line: color-mix(in srgb, var(--k-lock-ink) 28%, var(--k-lock-bg));
+  --s-hover: color-mix(in srgb, var(--k-lock-ink) 12%, transparent);
+  background: var(--s-bg);
   color: var(--s-ink);
   min-height: 100vh;
   display: grid;
   grid-template-rows: auto 1fr;
 }
-html:has(.s-stop) { background: var(--k-bar-bg); }
+html:has(.s-stop) { background: var(--k-lock-bg); }
 .s-top {
   display: flex; align-items: center; justify-content: space-between;
   padding: var(--k-s4) var(--k-s5);
@@ -22,7 +25,7 @@ html:has(.s-stop) { background: var(--k-bar-bg); }
   appearance: none; border: 1px solid var(--s-line); background: transparent; color: inherit;
   min-height: var(--k-target); padding: 0 var(--k-s4); border-radius: var(--k-r-pill); font-weight: var(--k-w-bold); cursor: pointer;
 }
-.s-lang:hover { background: var(--k-bar-hover); }
+.s-lang:hover { background: var(--s-hover); }
 
 .s-main {
   width: 100%; max-width: 46rem; margin: 0 auto;
@@ -33,7 +36,8 @@ html:has(.s-stop) { background: var(--k-bar-bg); }
 .s-where b { color: var(--s-ink); font-weight: var(--k-w-bold); word-break: break-all; }
 .s-title { font-size: var(--k-t-3xl); font-weight: var(--k-w-bold); line-height: var(--k-lh-tight); max-width: 20ch; text-wrap: balance; }
 .s-body { font-size: var(--k-t-l); line-height: 1.45; color: var(--s-ink-2); max-width: 36em; }
-.s-body + .s-body { margin-top: calc(-1 * var(--k-s3)); }
+.s-why { display: grid; gap: var(--k-s3); }
+[tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
 .s-note {
   border-left: 4px solid var(--k-accent);
   padding: var(--k-s2) 0 var(--k-s2) var(--k-s4);
@@ -46,7 +50,7 @@ html:has(.s-stop) { background: var(--k-bar-bg); }
 .s-field {
   position: relative;
   background: var(--k-surface); color: var(--k-ink);
-  border-radius: var(--k-r-m);
+  border-radius: var(--k-r-l);
   padding: var(--k-s3) var(--k-s4) var(--k-s3);
   box-shadow: 0 0 0 1px var(--k-line);
   overflow: hidden;
@@ -75,7 +79,7 @@ html:has(.s-stop) { background: var(--k-bar-bg); }
 
 /* Address pill for the blocked screen */
 .s-address {
-  display: inline-flex; align-items: center; gap: var(--k-s3); max-width: 100%;
+  display: inline-flex; align-items: center; gap: var(--k-s3); max-width: 100%; justify-self: start;
   background: var(--k-surface); color: var(--k-ink);
   border-radius: var(--k-r-pill); padding: var(--k-s2) var(--k-s2) var(--k-s2) var(--k-s4);
   font-size: var(--k-t-l);
@@ -90,7 +94,7 @@ html:has(.s-stop) { background: var(--k-bar-bg); }
 
 .s-actions { display: flex; flex-wrap: wrap; gap: var(--k-s3); align-items: center; }
 .s-stop .k-btn { border-color: var(--s-line); background: transparent; color: var(--s-ink); }
-.s-stop .k-btn:hover { background: var(--k-bar-hover); }
+.s-stop .k-btn:hover { background: var(--s-hover); }
 .s-stop .k-btn--primary { background: var(--k-accent); border-color: var(--k-accent); color: var(--k-on-accent); }
 .s-stop .k-btn--primary:hover { background: color-mix(in srgb, var(--k-accent) 88%, white); }
 .s-quiet {
@@ -129,13 +133,14 @@ html:has(.s-stop) { background: var(--k-bar-bg); }
   display: grid; grid-template-columns: auto 1fr; gap: var(--k-s1) var(--k-s4); align-items: center;
   width: 100%; text-align: left; cursor: pointer;
   appearance: none; border: 0; border-radius: var(--k-r-l);
-  background: var(--k-bar-bg); color: var(--k-bar-ink);
+  background: var(--k-lock-bg); color: var(--k-lock-ink);
   padding: var(--k-s5);
+  box-shadow: var(--k-shadow-2);
 }
-.s-panic:hover { background: color-mix(in srgb, var(--k-bar-bg) 88%, white); }
+.s-panic:hover { background: color-mix(in srgb, var(--k-lock-bg) 85%, var(--k-lock-ink)); }
 .s-panic .k-icon { grid-row: span 2; width: 2.5rem; height: 2.5rem; color: var(--k-accent); }
 .s-panic-title { font-size: var(--k-t-xl); font-weight: var(--k-w-bold); line-height: var(--k-lh-tight); }
-.s-panic-body { color: color-mix(in srgb, var(--k-bar-ink) 80%, var(--k-bar-bg)); }
+.s-panic-body { color: color-mix(in srgb, var(--k-lock-ink) 80%, var(--k-lock-bg)); }
 
 .s-links { display: flex; flex-wrap: wrap; gap: var(--k-s3); margin-top: var(--k-s5); }
 
@@ -173,7 +178,7 @@ html:has(.s-stop) { background: var(--k-bar-bg); }
 .s-calm .s-main { justify-items: center; text-align: center; max-width: 40rem; }
 .s-breath {
   width: 9rem; height: 9rem; border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--k-accent) 70%, var(--k-bar-bg)) 0 40%, color-mix(in srgb, var(--k-accent) 25%, var(--k-bar-bg)) 41% 100%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--k-accent) 70%, var(--k-lock-bg)) 0 40%, color-mix(in srgb, var(--k-accent) 25%, var(--k-lock-bg)) 41% 100%);
   animation: s-breathe 10s ease-in-out infinite;
 }
 @keyframes s-breathe { 0%, 100% { transform: scale(.72); } 50% { transform: scale(1); } }
