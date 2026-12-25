@@ -207,6 +207,9 @@ func Ruleset(p model.Profile, uid int, sites4, sites6, resolvers []string) strin
 	b.WriteString("\t\toifname \"lo\" ct state established,related accept\n")
 	fmt.Fprintf(&b, "\t\tmeta skuid != %d accept\n", uid)
 	fmt.Fprintf(&b, "\t\toifname \"lo\" tcp dport { %s } accept\n", strings.Join(ps, ", "))
+	// Web requests the nat chain below sent to the "closed" page. The hooks still see the first interface they were
+	// routed to, so this matches on the rewritten address rather than on lo.
+	fmt.Fprintf(&b, "\t\tct status dnat ip daddr 127.0.0.1 tcp dport %d accept\n", ExamPort)
 	if p.Internet.Mode == "allowlist" {
 		for _, r := range resolvers {
 			fam := "ip"

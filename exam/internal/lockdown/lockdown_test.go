@@ -15,7 +15,7 @@ func TestRuleset(t *testing.T) {
 	strict.Apps = []string{"khoj-coding"}
 	_ = strict.Validate()
 	rs := Ruleset(strict, 1000, nil, nil, []string{"10.0.0.1"})
-	for _, want := range []string{"table inet khoj_exam", "meta skuid != 1000 accept", "meta skuid 1000 ip daddr != 127.0.0.0/8 tcp dport 80 counter redirect to :8760", "tcp dport { 8735, 8760 } accept",
+	for _, want := range []string{"table inet khoj_exam", "meta skuid != 1000 accept", "meta skuid 1000 ip daddr != 127.0.0.0/8 tcp dport 80 counter redirect to :8760", "ct status dnat ip daddr 127.0.0.1 tcp dport 8760 accept", "tcp dport { 8735, 8760 } accept",
 		"tcp dport 8733 meta skuid != 0", "dport { 515, 631, 9100 }", "reject with tcp reset"} {
 		if !strings.Contains(rs, want) {
 			t.Errorf("strict ruleset lacks %q:\n%s", want, rs)
