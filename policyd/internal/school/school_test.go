@@ -61,7 +61,7 @@ func writeSigned(t *testing.T, dir string, k Key, f map[string]any, tamper bool)
 }
 
 func fileFields() map[string]any {
-	return map[string]any{"school_url": "https://school.example.in", "school_name": "Sunrise School", "lab_name": "Lab 2",
+	return map[string]any{"school_url": "https://school.example", "school_name": "Sunrise School", "lab_name": "Lab 2",
 		"enrolment_token": "tok-0123456789abcdef", "ownership": "school_lab", "language": "hi"} // gitleaks:allow (made-up enrolment token)
 }
 
@@ -74,7 +74,7 @@ func TestSignedEnrolmentFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f.SchoolURL != "https://school.example.in" || f.Ownership != Lab || f.SchoolKey != k.Pub || f.Language != "hi" || f.LabName != "Lab 2" {
+	if f.SchoolURL != "https://school.example" || f.Ownership != Lab || f.SchoolKey != k.Pub || f.Language != "hi" || f.LabName != "Lab 2" {
 		t.Errorf("file %+v", f)
 	}
 	// Pinned at first use: a file from another school is refused.
@@ -90,7 +90,7 @@ func TestSignedEnrolmentFile(t *testing.T) {
 		t.Errorf("tampered: %v", err)
 	}
 	// Unsigned files are refused.
-	raw, _ := json.Marshal(map[string]any{"khoj_enrolment": 1, "school_url": "https://school.example.in",
+	raw, _ := json.Marshal(map[string]any{"khoj_enrolment": 1, "school_url": "https://school.example",
 		"enrolment_token": "tok-0123456789abcdef", "ownership": "school_lab"}) // gitleaks:allow (made-up enrolment token)
 	_ = os.WriteFile(p, raw, 0o644)
 	if _, err := ReadSigned(p, "", now); !errors.Is(err, ErrUnsigned) {
@@ -123,12 +123,12 @@ func TestSignedEnrolmentFile(t *testing.T) {
 }
 
 func TestParseQR(t *testing.T) {
-	base, code, err := ParseQR("https://school.example.in/khoj/enrol?code=abcd-efgh")
-	if err != nil || base != "https://school.example.in/khoj" || code != "ABCDEFGH" {
+	base, code, err := ParseQR("https://school.example/khoj/enrol?code=abcd-efgh")
+	if err != nil || base != "https://school.example/khoj" || code != "ABCDEFGH" {
 		t.Errorf("%q %q %v", base, code, err)
 	}
-	for _, bad := range []string{"https://school.example.in/enrol", "http://school.example.in/enrol?code=ABCDEFGH",
-		"https://school.example.in/other?code=ABCDEFGH", "https://school.example.in/enrol?code=ABCDEFGH&x=1", "KHOJ"} {
+	for _, bad := range []string{"https://school.example/enrol", "http://school.example/enrol?code=ABCDEFGH",
+		"https://school.example/other?code=ABCDEFGH", "https://school.example/enrol?code=ABCDEFGH&x=1", "KHOJ"} {
 		if _, _, err := ParseQR(bad); err == nil {
 			t.Errorf("%q accepted", bad)
 		}
@@ -177,12 +177,12 @@ func TestParseConfig(t *testing.T) {
 }
 
 func TestLANAddressesAndAvahi(t *testing.T) {
-	for _, ok := range []string{"http://192.168.1.10:8080", "http://lab-hub.local", "https://school.example.in"} {
+	for _, ok := range []string{"http://192.168.1.10:8080", "http://lab-hub.local", "https://school.example"} {
 		if _, err := NormalizeBase(ok, true); err != nil {
 			t.Errorf("%s refused: %v", ok, err)
 		}
 	}
-	for _, bad := range []string{"http://8.8.8.8", "http://school.example.in", "ftp://192.168.1.1"} {
+	for _, bad := range []string{"http://8.8.8.8", "http://school.example", "ftp://192.168.1.1"} {
 		if _, err := NormalizeBase(bad, true); err == nil {
 			t.Errorf("%s accepted", bad)
 		}
@@ -190,7 +190,7 @@ func TestLANAddressesAndAvahi(t *testing.T) {
 	if _, err := NormalizeBase("http://192.168.1.10", false); err == nil {
 		t.Error("plain http accepted outside LAN pairing")
 	}
-	if !IsLANBase("http://192.168.1.10:8080") || IsLANBase("https://school.example.in") || IsLANBase("http://127.0.0.1:9") {
+	if !IsLANBase("http://192.168.1.10:8080") || IsLANBase("https://school.example") || IsLANBase("http://127.0.0.1:9") {
 		t.Error("IsLANBase")
 	}
 	k := newKey(t)
