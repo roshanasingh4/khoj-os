@@ -10,8 +10,8 @@ test("full onboarding in English, linked by QR code", async ({ page, request }, 
   const log = await mockLog(request);
   const onb = log.find((e) => e.path === "/v1/onboarding");
   expect(onb.body).toEqual({ mode: "home", ownership: "family", language: "en", device_name: "Aarav's computer", guardian_pin: PIN,
-    consent: { notice: "2026-12-v1", language: "en" } });
-  expect((await mockState(request)).consent).toMatchObject({ notice: "2026-12-v1", language: "en" });
+    consent: { notice: "2026-12-v2", language: "en" } });
+  expect((await mockState(request)).consent).toMatchObject({ notice: "2026-12-v2", language: "en" });
 
   await expect(page.getByRole("heading", { level: 1, name: "Link with a parent dashboard" })).toBeVisible();
   await page.getByTestId("dashboard-url").fill("https://dashboard.example.in");
@@ -56,7 +56,7 @@ test("full onboarding in Hindi, linked by pairing code", async ({ page, request 
 
   const log = await mockLog(request);
   expect(log.find((e) => e.path === "/v1/onboarding").body).toEqual({ mode: "home", ownership: "family", language: "hi", device_name: "अनन्या का कंप्यूटर", guardian_pin: PIN,
-    consent: { notice: "2026-12-v1", language: "hi" } });
+    consent: { notice: "2026-12-v2", language: "hi" } });
   expect(log.find((e) => e.path === "/v1/link/code").body).toEqual({ dashboard_url: "https://dashboard.school.example.in", pairing_code: "TEST-2345", guardian_pin: PIN });
 });
 

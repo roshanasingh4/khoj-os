@@ -36,7 +36,7 @@
 
 ছোট আর স্তরে স্তরে সাজানো: প্রথম স্তর এক স্ক্রিনে ধরে যায়, দ্বিতীয় স্তর চাইলে খোলে। নিচের লেখা কোডে থাকা লেখা
 (`web/www/setup/common/i18n.js`, `dashboard/internal/web/messages_osdevices.go`); দুটো একসঙ্গে বদলান। বিজ্ঞপ্তির সংস্করণ
-`2026-12-v1`; অর্থ বদলালে সংস্করণ বাড়ান, যাতে রাখা সম্মতি বলে দেয় কোন লেখায় সম্মতি দেওয়া হয়েছিল।
+`2026-12-v2`; অর্থ বদলালে সংস্করণ বাড়ান, যাতে রাখা সম্মতি বলে দেয় কোন লেখায় সম্মতি দেওয়া হয়েছিল।
 
 ### স্তর 1 (English)
 
@@ -44,8 +44,7 @@
 
 - **Stored on this computer.** Computer time each day (kept 35 days), the computer's name, the rules and your PIN
   (stored only in scrambled form, never the PIN itself). Websites, searches, questions to the tutor and files stay
-  here. Khoj never sends them anywhere. [Only when a mobile number was given:] Your mobile number, if you gave one, is
-  kept here only to help you recover the PIN.
+  here. Khoj never sends them anywhere.
 - **Sent to your dashboard, only if you link one.** Daily totals only: the minutes used each day (in all and per app),
   how many times your child asked for help, and how many times the clock was changed. The computer's name. Never which
   websites, and never the screen, typing or questions.
@@ -62,7 +61,7 @@ School: [ ] I am setting up this computer for the school. The school collects th
 
 **আপনার সন্তান এই কম্পিউটার ব্যবহার করার আগে।** বাবা-মা বা আইনি অভিভাবক এটা পড়ুন। এক মিনিট লাগবে।
 
-- **এই কম্পিউটারেই থাকে।** রোজ কম্পিউটার কতক্ষণ চলল (35 দিন রাখা হয়), কম্পিউটারের নাম, নিয়ম আর আপনার PIN (শুধু বদলানো রূপে, আসল PIN কখনো নয়)। ওয়েবসাইট, খোঁজা, টিউটরকে করা প্রশ্ন আর ফাইল এখানেই থাকে। Khoj এগুলো কখনো কোথাও পাঠায় না। [মোবাইল নম্বর দেওয়া থাকলে তবেই:] আপনার মোবাইল নম্বর, যদি দিয়ে থাকেন, শুধু PIN ফিরে পেতে সাহায্যের জন্য এখানে রাখা হয়।
+- **এই কম্পিউটারেই থাকে।** রোজ কম্পিউটার কতক্ষণ চলল (35 দিন রাখা হয়), কম্পিউটারের নাম, নিয়ম আর আপনার PIN (শুধু বদলানো রূপে, আসল PIN কখনো নয়)। ওয়েবসাইট, খোঁজা, টিউটরকে করা প্রশ্ন আর ফাইল এখানেই থাকে। Khoj এগুলো কখনো কোথাও পাঠায় না।
 - **আপনার ড্যাশবোর্ডে পাঠানো হয়, শুধু যদি একটি যুক্ত করেন।** শুধু রোজের মোট হিসাব: রোজ কত মিনিট ব্যবহার হল (মোট আর প্রতিটি অ্যাপে), আপনার সন্তান কতবার সাহায্য চাইল, আর কতবার ঘড়ি বদলানো হল। কম্পিউটারের নাম। কোন ওয়েবসাইট দেখা হল, তা কখনো নয়; স্ক্রিন, টাইপ করা লেখা বা প্রশ্নও কখনো নয়।
 - **আপনার অধিকার।** এই তথ্য আপনি যেকোনো সময় দেখতে, ঠিক করতে, মুছে ফেলতে আর আপনার সম্মতি ফিরিয়ে নিতে পারেন। এই কম্পিউটারের বাবা-মা আর শিক্ষকদের সেটিংসে (আমার সন্তানের তথ্য মুছে ফেলুন), বা আপনার ড্যাশবোর্ডে।
 

@@ -24,7 +24,7 @@
    - **On the dashboard:** the computer's page, "Delete this child's data". It unlinks the computer and deletes
      everything the dashboard holds about it: the name, rules, daily totals, the consent record, link requests, and the
      name in the audit log.
-   - **On the computer:** Guardian settings, "Delete my child's data" (PIN needed). It deletes the daily totals, extra
+   - **On the computer:** Parent and teacher settings, "Delete my child's data" (PIN needed). It deletes the daily totals, extra
      time and the consent record on the computer, resets the computer's name, unlinks, and asks the dashboard to delete
      its copy (`POST /api/devices/erase`). If the dashboard cannot be reached, the computer keeps asking until it can.
    - **Unlinking** on either side also deletes the dashboard's copy, because unlinking withdraws consent for the
@@ -38,7 +38,7 @@ Short and layered: the first layer fits on one screen, the second opens on reque
 code (`web/www/setup/i18n/en.json` and `hi.json`, keys `privacy.*`, and
 `dashboard/internal/web/messages_osdevices.go`); change both together. `ui-setup.yml` checks that every line of the en and hi
 Layer 1 is the screen's text, word for word. The notice
-version is `2026-12-v1`; bump it when the meaning changes, so the stored consent says which text was agreed to.
+version is `2026-12-v2`; bump it when the meaning changes, so the stored consent says which text was agreed to.
 
 ### Layer 1 (English)
 
@@ -46,8 +46,7 @@ version is `2026-12-v1`; bump it when the meaning changes, so the stored consent
 
 - **Stored on this computer.** Computer time each day (kept 35 days), the computer's name, the rules and your PIN
   (stored only in scrambled form, never the PIN itself). Websites, searches, questions to the tutor and files stay
-  here. Khoj never sends them anywhere. [Only when a mobile number was given:] Your mobile number, if you gave one, is
-  kept here only to help you recover the PIN.
+  here. Khoj never sends them anywhere.
 - **Sent to your dashboard, only if you link one.** Daily totals only: the minutes used each day (in all and per app),
   how many times your child asked for help, and how many times the clock was changed. The computer's name. Never which
   websites, and never the screen, typing or questions.
@@ -63,8 +62,7 @@ School: [ ] I am setting up this computer for the school. The school collects th
 
 - **इस कंप्यूटर पर रखा जाता है।** हर दिन का कंप्यूटर समय (35 दिन तक), कंप्यूटर का नाम, नियम और आपका PIN (सिर्फ़ बदले
   हुए रूप में, असली PIN कभी नहीं)। वेबसाइटें, खोज, ट्यूटर से पूछे सवाल और फ़ाइलें यहीं रहती हैं। Khoj इन्हें कभी कहीं
-  नहीं भेजता। [सिर्फ़ तब, जब मोबाइल नंबर दिया गया हो:] आपका मोबाइल नंबर, अगर दिया है, सिर्फ़ PIN वापस पाने में मदद के
-  लिए यहाँ रखा जाता है।
+  नहीं भेजता।
 - **आपके डैशबोर्ड पर जाता है, सिर्फ़ तब जब आप उसे जोड़ें।** सिर्फ़ रोज़ के कुल आँकड़े: हर दिन इस्तेमाल हुए मिनट (कुल
   और हर ऐप के), आपके बच्चे ने कितनी बार मदद माँगी, और घड़ी कितनी बार बदली गई। कंप्यूटर का नाम। कौन-सी वेबसाइटें खुलीं,
   स्क्रीन, टाइपिंग या सवाल, यह कभी नहीं जाता।
@@ -82,8 +80,7 @@ below. Both are a draft translation [NR], pending lawyer and native-speaker revi
 
 **तुमच्या मुलाने हा कॉम्प्युटर वापरण्याआधी.** हे आई, वडील किंवा कायदेशीर पालकांनी वाचावे. एक मिनिट लागेल.
 
-- **या कॉम्प्युटरवर ठेवले जाते.** रोजचा कॉम्प्युटर वेळ (35 दिवस ठेवला जातो), कॉम्प्युटरचे नाव, नियम आणि तुमचा PIN (फक्त बदललेल्या स्वरूपात, खरा PIN कधीच नाही). वेबसाइट, शोध, ट्यूटरला विचारलेले प्रश्न आणि फाइल्स इथेच राहतात. Khoj ते कधीही कुठेही पाठवत नाही. तुम्ही
-  मोबाइल नंबर दिला असेल, तर तो फक्त PIN परत मिळवायला मदत म्हणून इथे ठेवला जातो.
+- **या कॉम्प्युटरवर ठेवले जाते.** रोजचा कॉम्प्युटर वेळ (35 दिवस ठेवला जातो), कॉम्प्युटरचे नाव, नियम आणि तुमचा PIN (फक्त बदललेल्या स्वरूपात, खरा PIN कधीच नाही). वेबसाइट, शोध, ट्यूटरला विचारलेले प्रश्न आणि फाइल्स इथेच राहतात. Khoj ते कधीही कुठेही पाठवत नाही.
 - **तुमच्या डॅशबोर्डला पाठवले जाते, फक्त तुम्ही तो जोडला तर.** फक्त रोजची एकूण माहिती: रोज किती मिनिटे वापरला (एकूण आणि
   प्रत्येक ॲपची), तुमच्या मुलाने किती वेळा मदत मागितली, आणि घड्याळ किती वेळा बदलले गेले. कॉम्प्युटरचे नाव. कोणत्या
   वेबसाइट पाहिल्या हे कधीच नाही, आणि स्क्रीन, टायपिंग किंवा प्रश्न कधीच नाहीत.
@@ -113,7 +110,7 @@ below. Both are a draft translation [NR], pending lawyer and native-speaker revi
 
 - **આ કમ્પ્યુટર પર રાખવામાં આવે છે.** રોજનો કમ્પ્યુટર સમય (35 દિવસ રાખવામાં આવે છે), કમ્પ્યુટરનું નામ, નિયમો અને તમારો
   PIN (ફક્ત બદલેલા રૂપમાં, અસલ PIN ક્યારેય નહીં). વેબસાઇટ, શોધ, ટ્યુટરને પૂછેલા પ્રશ્નો અને ફાઇલો અહીં જ રહે છે. Khoj તેમને ક્યારેય ક્યાંય મોકલતું
-  નથી. તમે મોબાઇલ નંબર આપ્યો હોય, તો તે ફક્ત PIN પાછો મેળવવામાં મદદ માટે અહીં રખાય છે.
+  નથી.
 - **તમારા ડેશબોર્ડ પર મોકલાય છે, ફક્ત જો તમે તેને જોડો તો.** ફક્ત રોજનો કુલ હિસાબ: રોજ કેટલી મિનિટ વપરાયું (કુલ અને દરેક
   ઍપની), તમારા બાળકે કેટલી વાર મદદ માગી, અને ઘડિયાળ કેટલી વાર બદલવામાં આવી. કમ્પ્યુટરનું નામ. કઈ વેબસાઇટ જોઈ તે ક્યારેય
   નહીં, અને સ્ક્રીન, ટાઇપિંગ કે પ્રશ્નો ક્યારેય નહીં.
@@ -197,4 +194,4 @@ How the design is meant to meet it:
 |---|---|---|
 | Dashboard database | The `devices` row and, by cascade, `os_devices` (rules, consent record), `os_usage` (daily totals), browser tables `days`, `day_minutes`; every `device_claims` row for that computer; the computer's name in `audit_log` entries is replaced with "erased computer" | One audit entry "erased a computer" with the guardian's email and time, as the record that the request was carried out (Rule 6 logs) |
 | SQLite files | `secure_delete` is on, so deleted rows are overwritten in the database file; the WAL is checkpointed after an erase | Operator backups. The privacy notice template tells operators to keep backups no longer than 30 days, so erased data leaves backups within 30 days |
-| The computer | Daily totals, extra time, the consent record, the link and device token; the computer's name becomes "Khoj OS computer" | The guardian PIN, home or school, language and the current rules, so the computer stays set up and protected. The browser's own history is cleared in the browser (its owner should add this to the same control). |
+| The computer | Daily totals, extra time, the consent record, the link and device token; the computer's name becomes "Khoj OS computer" | The parent or teacher PIN, home or school, language and the current rules, so the computer stays set up and protected. The browser's own history is cleared in the browser (its owner should add this to the same control). |

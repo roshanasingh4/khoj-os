@@ -31,7 +31,7 @@ async function agreeConsent(page) { await page.getByTestId("consent").check(); }
 // Walk the family setup flow up to the link step. Screenshots when testInfo is given.
 // The mock network starts on a cable; offline: true skips the internet step (the link step then says "link later").
 // Online, the link step first asks whether there is a dashboard; linkNow answers "Yes, link now" (the default).
-async function walkToLink(page, { lang = "en", name = "Aarav's computer", pin = PIN, phone = "", offline = false, testInfo = null, linkNow = true } = {}) {
+async function walkToLink(page, { lang = "en", name = "Aarav's computer", pin = PIN, offline = false, testInfo = null, linkNow = true } = {}) {
   const s = async (n) => { if (testInfo) await shot(page, testInfo, `setup-${lang}-${n}`); };
   await page.goto("/setup/");
   await expectStep(page, "language");
@@ -56,7 +56,6 @@ async function walkToLink(page, { lang = "en", name = "Aarav's computer", pin = 
   await expectStep(page, "pin");
   await page.getByTestId("pin1").fill(pin);
   await page.getByTestId("pin2").fill(pin);
-  if (phone) await page.getByTestId("guardian-phone").fill(phone);
   await s("06-guardian");
   await submitStep(page, "pin");
   await expectStep(page, "privacy");

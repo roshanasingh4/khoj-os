@@ -18,7 +18,7 @@ import { qrSvg } from "./common/qr.js";
 installOsShell();
 
 // The guardian notice version (compliance/CONSENT.md). Bump it, here and on the dashboard, when its meaning changes.
-export const NOTICE_VERSION = "2026-12-v1";
+export const NOTICE_VERSION = "2026-12-v2";
 
 const START = ["language", "wifi", "welcome", "place"];
 const FLOWS = {
@@ -29,7 +29,7 @@ const FLOWS = {
 const NO_BACK = new Set(["language", "recovery", "link", "ready", "done", "adminpin", "parent"]);
 
 const state = {
-  step: "language", ownership: null, name: "", pin: "", phone: "", linkedHost: null, server: null,
+  step: "language", ownership: null, name: "", pin: "", linkedHost: null, server: null,
   online: false, lan: false, net: null, adminPinNeeded: false, enrolled: false,
 };
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -315,14 +315,6 @@ pinSync = wirePinToggle($("#pin-show"), [pin1, pin2]);
 
 export { weakPin };
 
-// An Indian mobile number, or nothing: 10 digits from 6 to 9, with +91 or 0 allowed in front.
-export function normalisePhone(raw) {
-  const s = (raw || "").replace(/[\s-]/g, "");
-  if (!s) return "";
-  const m = /^(?:\+?91|0)?([6-9]\d{9})$/.exec(s);
-  return m ? m[1] : null;
-}
-
 function pinError(a, b) {
   if (!/^\d{4,6}$/.test(a)) return ["pin.err.format", 1];
   if (weakPin(a)) return ["pin.err.weak", 1];
@@ -342,12 +334,7 @@ stepEl("pin").addEventListener("submit", (e) => {
     (bad[1] === 2 ? pin2 : pin1).focus();
     return;
   }
-  const phone = normalisePhone($("#guardian-phone").value);
-  $("#phone-err").textContent = phone === null ? t("pin.phone.err") : "";
-  $("#guardian-phone").toggleAttribute("aria-invalid", phone === null);
-  if (phone === null) { $("#guardian-phone").focus(); return; }
   state.pin = pin1.value;
-  state.phone = phone;
   next();
 });
 
@@ -378,7 +365,6 @@ stepEl("privacy").addEventListener("submit", async (e) => {
     guardian_pin: state.pin,
     consent: { notice: NOTICE_VERSION, language: getLang() },
   };
-  if (state.phone) body.guardian_phone = state.phone;
   const r = await api("POST", "/v1/onboarding", body);
   btn.disabled = false;
   btn.textContent = t("privacy.agree");

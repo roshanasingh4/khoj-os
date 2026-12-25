@@ -1052,16 +1052,16 @@ state (`/var/lib/khoj-policyd/state.json`, `"ownership"`) with the school enrolm
 **Setup flow.** Language, then Wi-Fi (khoj-web `GET /api/system/status`, `GET /api/system/wifi`,
 `POST /api/system/wifi/connect` with `{ "ssid", "password" }` answering `202`, then polling status; Ethernet is detected
 by itself; "Skip, set up offline" goes on), then who looks after the computer.
-- Family: name, guardian PIN ("Hand the computer to a parent for this step", and an optional guardian mobile number for
-  PIN recovery only), privacy, link to a parent's phone or "Link later", ready. All of it works offline.
+- Family: name, guardian PIN ("Hand the computer to a parent for this step"), privacy, link to a parent's phone or "Link later", ready. All of it works offline.
 - School lab: enrol (below), set the admin PIN if the school sent none, ready, then the lab sign-in screen
   (`/setup/signin/`).
 - School take-home: enrol, admin PIN, an optional parent PIN for home limits, ready.
 
 Guardian consent for school computers is the school's (it collects it at admission; **asked of `compliance/`** to
-confirm). The guardian mobile number is stored only on the computer (`guardian_phone`), shown masked
-(`guardian_phone_hint`, the last 2 digits) and never sent anywhere; **asked of `compliance/`**: list it in the data map
-and the privacy notice ("stays on this computer, used only to help you reset a forgotten PIN").
+confirm). **The guardian mobile number is gone** (data minimisation, DATA-MAP C17): no forgotten-PIN path used it, so
+setup no longer asks for it or sends `guardian_phone`, and the notice (`2026-12-v2`) no longer mentions it. **Asked of
+`policyd/`:** ignore `guardian_phone` in `/v1/onboarding` (do not refuse it, for older setups), drop
+`guardian_phone_hint` from `/v1/state`, and delete a stored `guardian_phone` from `state.json` on start.
 
 ### Merge: whose rules apply
 
@@ -1150,7 +1150,7 @@ guardian, parent or school admin PIN, whichever the endpoint accepts).
   "guest", "started_at" }, "guest_allowed", "restore_on_reboot" }`, `"parent_set"`, `"link_reminder"`,
   `"guardian_phone_hint"` and `"lab_mode": bool|null` (what khoj-policyd writes to lab.conf; null: it leaves the file
   alone).
-- `POST /v1/onboarding` takes `"ownership": "family"` and `"guardian_phone"` (optional, 10 digits, Indian mobile).
+- `POST /v1/onboarding` takes `"ownership": "family"` (`"guardian_phone"` is no longer sent; see above).
 - New errors: `409 school_managed`, `409 already_enrolled`, `409 not_school`, `409 not_lab`, `409 not_school_issued`,
   `409 admin_pin_unset`, `409 enrol_required`, `409 signed_in`, `400 bad_ownership`, `400 bad_school_url`,
   `400 bad_qr`, `400 bad_code`, `400 bad_phone`, `400 unknown_hub`, `403 file_unverified`, `403 school_mismatch`,
@@ -1825,7 +1825,7 @@ should show a Help item, for example in the power menu, opening `/safety/help/`,
 Under the DPDP Act a child's data needs a parent's verifiable consent, and the parent can withdraw it and have the data
 erased. The design and its legal analysis are in `compliance/CONSENT.md`; the data each component keeps is in
 `compliance/DATA-MAP.md` (update it in the same push when you store or send something new). The notice version is
-`2026-12-v1`; bump it in setup and the dashboard together when the notice's meaning changes.
+`2026-12-v2`; bump it in setup and the dashboard together when the notice's meaning changes.
 
 **Setup (`web/www/setup/`).** The privacy step is the guardian consent step: a short notice in three parts (stored on
 this computer; sent to the dashboard, daily totals only; your rights: see, correct, delete, withdraw), a "Read the full
@@ -1833,7 +1833,7 @@ notice" part, and a required tick "I am this child's parent or legal guardian, o
 and I agree". Setup cannot continue without the tick.
 
 **khoj-policyd.**
-- `POST /v1/onboarding` takes `"consent": { "notice": "2026-12-v1", "language": <an onboarding language> }` (optional, so older setup
+- `POST /v1/onboarding` takes `"consent": { "notice": "2026-12-v2", "language": <an onboarding language> }` (optional, so older setup
   screens still work; `400 bad_consent` if present but malformed). policyd stores it with the time.
 - `GET /v1/state` returns `"consent": { "notice", "language", "at": RFC3339 } | null`.
 - `POST /v1/erase` with `{ "guardian_pin" }` is "Delete my child's data". On this computer it deletes the daily usage

@@ -31,7 +31,7 @@ const (
 
 // ConsentNotice is the version of the guardian notice shown on the link
 // page (compliance/CONSENT.md); Khoj OS setup shows the same version.
-const ConsentNotice = "2026-12-v1"
+const ConsentNotice = "2026-12-v2"
 
 // ErasedName replaces a computer's name in old audit entries when its
 // data is erased.

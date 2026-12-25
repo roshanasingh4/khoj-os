@@ -41,7 +41,7 @@
 
 చిన్నగా, పొరలుగా: మొదటి పొర ఒక స్క్రీన్‌లో పడుతుంది, రెండవది అడిగితే తెరుచుకుంటుంది. కింది పాఠం కోడ్‌లో ఉన్న పాఠమే
 (`web/www/setup/common/i18n.js`, `dashboard/internal/web/messages_osdevices.go`); రెండింటినీ కలిపి మార్చండి. నోటీసు
-వెర్షన్ `2026-12-v1`; అర్థం మారినప్పుడు దాన్ని పెంచండి, అప్పుడు నిల్వ అయిన అంగీకారం ఏ పాఠానికి ఇచ్చారో చెబుతుంది.
+వెర్షన్ `2026-12-v2`; అర్థం మారినప్పుడు దాన్ని పెంచండి, అప్పుడు నిల్వ అయిన అంగీకారం ఏ పాఠానికి ఇచ్చారో చెబుతుంది.
 
 ### Layer 1 (తెలుగు)
 
@@ -52,7 +52,7 @@
 
 - **ఈ కంప్యూటర్‌లోనే ఉండేవి.** ప్రతి రోజు కంప్యూటర్ సమయం (35 రోజుల వరకు ఉంటుంది), కంప్యూటర్ పేరు, నియమాలు, మీ PIN
   (మార్చిన రూపంలో మాత్రమే, అసలు PIN ఎప్పుడూ కాదు). వెబ్‌సైట్‌లు, వెతికినవి, ట్యూటర్‌ను అడిగిన ప్రశ్నలు, ఫైల్‌లు ఇక్కడే ఉంటాయి. Khoj వాటిని
-  ఎక్కడికీ పంపదు. మీ మొబైల్ నంబర్, మీరు ఇచ్చి ఉంటే, PINను తిరిగి పొందడంలో సహాయం కోసం మాత్రమే ఇక్కడ ఉంచబడుతుంది.
+  ఎక్కడికీ పంపదు.
 - **మీరు డాష్‌బోర్డ్ లింక్ చేస్తేనే దానికి పంపేవి.** రోజువారీ మొత్తాలు మాత్రమే: ప్రతి రోజు వాడిన నిమిషాలు (మొత్తంగా,
   ప్రతి యాప్‌కు), మీ పిల్లలు ఎన్నిసార్లు సహాయం అడిగారు, గడియారం ఎన్నిసార్లు మార్చబడింది. కంప్యూటర్ పేరు. ఏ
   వెబ్‌సైట్‌లు చూశారో, స్క్రీన్, టైపింగ్, ప్రశ్నలు ఎప్పుడూ పంపబడవు.
@@ -69,8 +69,7 @@
 
 - **Stored on this computer.** Computer time each day (kept 35 days), the computer's name, the rules and your PIN
   (stored only in scrambled form, never the PIN itself). Websites, searches, questions to the tutor and files stay
-  here. Khoj never sends them anywhere. [Only when a mobile number was given:] Your mobile number, if you gave one, is
-  kept here only to help you recover the PIN.
+  here. Khoj never sends them anywhere.
 - **Sent to your dashboard, only if you link one.** Daily totals only: the minutes used each day (in all and per app),
   how many times your child asked for help, and how many times the clock was changed. The computer's name. Never which
   websites, and never the screen, typing or questions.

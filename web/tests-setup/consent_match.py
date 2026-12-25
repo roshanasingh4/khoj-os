@@ -6,7 +6,7 @@
 import json, os, re, sys
 
 root = sys.argv[1]
-KEYS = ['privacy.title', 'privacy.readFirst', 'privacy.stays', 'privacy.stays1', 'privacy.stays2', 'privacy.stays3',
+KEYS = ['privacy.title', 'privacy.readFirst', 'privacy.stays', 'privacy.stays1', 'privacy.stays2',
         'privacy.sent', 'privacy.sent1', 'privacy.sent2', 'privacy.rights', 'privacy.rights1', 'privacy.rights2',
         'privacy.consent.home', 'privacy.consent.school']
 # (file, heading of the Layer 1 section, catalog language)

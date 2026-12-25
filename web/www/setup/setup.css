@@ -139,7 +139,6 @@ html[data-dir="back"]::view-transition-new(oobe-step) { animation-name: step-in-
 .handover { display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; margin: 0 0 var(--ks-gap);
   padding: 8px 16px; border-radius: 999px; background: var(--k-accent); color: var(--k-on-accent); font-weight: var(--k-w-bold); }
 .handover .k-icon { width: 20px; height: 20px; }
-.phone-field { max-width: 420px; margin-top: var(--ks-gap); }
 
 /* ---------- Offline ---------- */
 .offline-note { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; margin-bottom: var(--ks-gap);

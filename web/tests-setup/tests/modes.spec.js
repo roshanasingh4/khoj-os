@@ -52,13 +52,16 @@ for (const lang of ["en", "hi"]) {
 
   test(`family computer set up offline, with a parent-facing guardian step (${lang})`, async ({ page, request }, testInfo) => {
     await reset(request, OFFLINE);
-    await walkToLink(page, { lang, offline: true, phone: "98765 43210", testInfo: null });
+    await walkToLink(page, { lang, offline: true, testInfo: null });
     // The link step offers "Link later" and no dashboard form while offline.
     await expect(page.getByTestId("link-offline")).toBeVisible();
     await expect(page.locator("#link-widget")).toBeHidden();
     await shot(page, testInfo, `modes-${lang}-10-family-link-later`);
     const onb = (await mockLog(request)).find((e) => e.path === "/v1/onboarding");
-    expect(onb.body).toMatchObject({ ownership: "family", guardian_phone: "9876543210", language: lang });
+    expect(onb.body).toMatchObject({ ownership: "family", language: lang });
+    // No mobile number is asked for or sent (data minimisation: nothing used it).
+    expect(onb.body.guardian_phone).toBeUndefined();
+    await expect(page.getByTestId("guardian-phone")).toHaveCount(0);
     await page.getByTestId("link-skip").click();
     await expectStep(page, "ready");
     await shot(page, testInfo, `modes-${lang}-11-family-ready`);
@@ -77,11 +80,7 @@ for (const lang of ["en", "hi"]) {
     await expect(page.getByTestId("handover")).toHaveText(T[lang].handover);
     await page.getByTestId("pin1").fill(PIN);
     await page.getByTestId("pin2").fill(PIN);
-    await page.getByTestId("guardian-phone").fill("12345");
-    await submitStep(page, "pin");
-    await expect(page.locator("#phone-err")).not.toBeEmpty();
     await shot(page, testInfo, `modes-${lang}-05-guardian`);
-    await page.getByTestId("guardian-phone").fill("");
     await submitStep(page, "pin");
     await expectStep(page, "privacy");
   });

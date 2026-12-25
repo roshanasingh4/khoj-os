@@ -41,7 +41,7 @@ tutor, photos, sound or location. We do not show advertising, we do not use anal
 profiles of children or track their behaviour.
 
 **What stays on the computer.** The computer itself keeps the daily time for 35 days, its name, the rules and the
-guardian PIN (scrambled). The browser keeps its own history on the computer, as any browser does. [School labs:] Several
+parent or teacher PIN (stored only in scrambled form, never the PIN itself). The browser keeps its own history on the computer, as any browser does. [School labs:] Several
 children share each lab computer, so the next child may see the browser's history.
 
 **Services the computer uses directly.** These are not run by us:
@@ -81,7 +81,7 @@ You can, for yourself and for your child:
 - **See** the data: it is all on the computer's page in the dashboard.
 - **Correct** it: change the computer's name or rules, or ask us.
 - **Delete** it: "Delete this child's data" on the computer's page in the dashboard, or "Delete my child's data" in
-  Guardian settings on the computer. It deletes the data, not only hides it.
+  Parent and teacher settings on the computer. It deletes the data, not only hides it.
 - **Withdraw consent** at any time, the same way, or by unlinking the computer. Withdrawing does not affect what was done
   before.
 - **Nominate** someone to act for you if you die or cannot act.

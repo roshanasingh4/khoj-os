@@ -96,7 +96,7 @@ test("Hindi guardian screen", async ({ page, request }, testInfo) => {
 
 test("delete my child's data: linked computer", async ({ page, request }, testInfo) => {
   await reset(request, { onboarded: true, pin: PIN, linked: true, dashboard_url: "https://dashboard.example.in",
-    device_name: "Aarav's computer", consent: { notice: "2026-12-v1", language: "en", at: "2027-01-05T10:00:00+05:30" } });
+    device_name: "Aarav's computer", consent: { notice: "2026-12-v2", language: "en", at: "2027-01-05T10:00:00+05:30" } });
   await unlock(page);
   await expect(page.getByTestId("consent-status")).toHaveText("You agreed to the privacy notice on 5 January 2027.");
   await page.getByTestId("erase").click();
