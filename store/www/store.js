@@ -273,7 +273,7 @@ function pageOffline() {
       </section>
       <section class="st-panel k-card"><h2 class="k-h2">${esc(t('offline.hub'))}</h2><p class="st-row-sub">${esc(t('offline.hub.body'))}</p>
         <form class="st-hub-form" id="st-hub-form"><label class="k-field"><span class="k-field-label">${esc(t('offline.hub.address'))}</span>
-          <input class="k-input" id="st-hub" value="${esc(hub?.url || state.hubDefault || state.data?.hub || '')}" placeholder="192.168.1.10" spellcheck="false" autocomplete="off"></label>
+          <input class="k-input" id="st-hub" value="${esc(hub?.url || state.hubDefault || state.data?.hub || '')}" placeholder="${esc(t('offline.hub.example'))}" spellcheck="false" autocomplete="off"></label>
           <button class="k-btn">${esc(t('offline.hub.look'))}</button></form>
         ${hub?.error ? `<p class="k-field-error">${esc(t('offline.hub.failed'))}</p>` : hub ? (hub.apps.length ? sourceRows(hub) : `<p class="st-row-sub">${esc(t('offline.hub.none'))}</p>`) : ''}
       </section>
