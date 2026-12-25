@@ -153,7 +153,11 @@ jobs:
           jq -e '.passed == true' /mnt/khoj/e2e/results.json >/dev/null || {
             echo "::error::the end-to-end checks did not pass"; exit 1; }
           log=$(find /mnt/khoj/boot -name serial.log | head -1)
-          for want in "khoj-os: kiosk starting" "khoj-os: ostree-status ok" "khoj-os: browser running"; do
+          [ -n "$log" ] || { echo "::error::no boot test log"; exit 1; }
+          # The same markers as scripts/boot-test.sh: a fresh image starts first-boot setup, not the kiosk.
+          grep -qaE "khoj-os: (kiosk|setup) starting" "$log" || {
+            echo "::error::boot test log lacks 'khoj-os: kiosk starting' or 'khoj-os: setup starting'"; exit 1; }
+          for want in "khoj-os: ostree-status ok" "khoj-os: lockdown ok" "khoj-os: browser running"; do
             grep -qa "$want" "$log" || { echo "::error::boot test log lacks '$want'"; exit 1; }
           done
           echo "boot test and e2e checks passed"
