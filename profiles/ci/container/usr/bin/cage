@@ -1,0 +1,5 @@
+#!/bin/sh
+# CI stand-in for Cage (no screen in a container): runs the command after "--".
+while [ $# -gt 0 ] && [ "$1" != "--" ]; do shift; done
+[ $# -gt 0 ] && shift
+exec "$@"

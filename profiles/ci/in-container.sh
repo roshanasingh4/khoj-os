@@ -67,7 +67,7 @@ systemctl start khoj-kiosk.service
 wait_session khoj-greeter http://127.0.0.1:8740/
 [ "$(field '.profiles | map(.id) | join(",")')" = "student,parent" ] || fail "seeded profiles: $(field '.profiles | map(.id)')"
 ok "seeded the student and Parent corner profiles"
-curl -fsS "$API/" | grep -q 'kp-picker' || fail "picker page"
+grep -q 'kp-picker' <<< "$(curl -fsS "$API/")" || fail "picker page"
 curl -fsS "$API/shared/khoj-os.css" >/dev/null || fail "/shared/ from khoj-web's files"
 ok "picker UI served"
 
@@ -81,7 +81,7 @@ expect 201 -X POST "$API/v1/profiles" -d "{\"guardian_pin\":\"$GPIN\",\"profile\
 for u in kp-asha kp-ravi; do
   getent passwd "$u" >/dev/null || fail "no Linux user $u"
   [ "$(stat -c '%U %a' "/var/home/$u")" = "$u 700" ] || fail "home of $u: $(stat -c '%U %a' "/var/home/$u")"
-  id -nG "$u" | grep -qw video || fail "$u not in video"
+  grep -qw video <<< "$(id -nG "$u")" || fail "$u not in video"
 done
 ok "Linux users kp-asha and kp-ravi with private homes in /var/home"
 
@@ -111,7 +111,8 @@ step "Ravi's time is his own, and he may only use Books"
 expect 202 -X POST "$API/v1/session/start" -d '{"profile":"ravi"}'
 wait_session kp-ravi http://127.0.0.1:8730/
 uid=$(id -u kp-ravi)
-nft list table inet khoj_profiles | tee /tmp/nft | grep -q "skuid $uid" || fail "no nft rule for Ravi"
+nft list table inet khoj_profiles > /tmp/nft
+grep -q "skuid $uid" /tmp/nft || fail "no nft rule for Ravi"
 grep -q "8734" /tmp/nft || fail "wiki port not blocked"
 python3 -m http.server 8734 --bind 127.0.0.1 >/dev/null 2>&1 &
 srv=$!
@@ -159,7 +160,7 @@ step "removing a profile"
 expect 204 -X DELETE "$API/v1/profiles/ravi" -d "{\"guardian_pin\":\"$GPIN\"}"
 if getent passwd kp-ravi >/dev/null; then fail "kp-ravi still exists"; fi
 ls -d /var/home/.removed-kp-ravi-* >/dev/null || fail "home not kept aside"
-nft list table inet khoj_profiles | grep -q "skuid $uid" && fail "rule for removed user"
+grep -q "skuid $uid" <<< "$(nft list table inet khoj_profiles)" && fail "rule for removed user"
 ok "user removed, home kept aside, rules updated"
 
 step "the admin socket works without a PIN (root only)"

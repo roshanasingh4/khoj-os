@@ -1,0 +1,4 @@
+#!/bin/sh
+# CI stand-in for the browser session: records who the kiosk runs as and its first page.
+echo "$(date +%s) $(id -un) ${KHOJ_START_URL:-} ${HOME:-}" >> /run/khoj-ci/sessions.log
+exec sleep infinity
