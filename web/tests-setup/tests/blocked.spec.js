@@ -77,7 +77,31 @@ test("locked by a guardian: no countdown, PIN unlock", async ({ page, request },
 test("locked in Hindi", async ({ page, request }, testInfo) => {
   await reset(request, { onboarded: true, pin: PIN, language: "hi", now_allowed: false, locked: true, blocked_reason: "locked", shutdown_at: null });
   await page.goto("/blocked");
-  await expect(page.getByRole("heading", { level: 1, name: "आपके अभिभावक ने लॉक किया है" })).toBeVisible();
-  await expect(page.getByTestId("unlock")).toHaveText("अभिभावक: अनलॉक करें");
+  await expect(page.getByRole("heading", { level: 1, name: "आपके माता-पिता ने लॉक किया है" })).toBeVisible();
+  await expect(page.getByTestId("unlock")).toHaveText("माता-पिता: अनलॉक करें");
   await shot(page, testInfo, "blocked-05-locked-hi");
+});
+
+test("a lock with a warning: save your work, then locked", async ({ page, request }, testInfo) => {
+  await reset(request, { onboarded: true, pin: PIN, lockInSec: 8 });
+  await page.goto("/guardian/");
+  const warn = page.getByTestId("lock-warning");
+  await expect(warn).toBeVisible();
+  await expect(warn).toHaveAttribute("role", "alert");
+  await expect(warn).toContainText("Save your work");
+  await expect(warn).toContainText(/This computer locks in [1-8] seconds?\./);
+  await shot(page, testInfo, "lock-warning-en");
+  // When the time comes the computer is locked and the notice goes.
+  await expect(warn).toBeHidden({ timeout: 15_000 });
+  const st = await (await request.get("/api/policyd/v1/state")).json();
+  expect(st.locked).toBe(true);
+});
+
+test("a lock with a warning in Hindi", async ({ page, request }, testInfo) => {
+  await reset(request, { onboarded: true, pin: PIN, language: "hi", lockInSec: 60 });
+  await page.goto("/guardian/");
+  const warn = page.getByTestId("lock-warning");
+  await expect(warn).toContainText("अपना काम सहेज लें");
+  await expect(warn).toContainText(/यह कंप्यूटर \d+ सेकंड में लॉक हो जाएगा।/);
+  await shot(page, testInfo, "lock-warning-hi");
 });

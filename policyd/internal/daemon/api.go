@@ -191,10 +191,15 @@ type StateResponse struct {
 	Events           []EventResponse `json:"events"`
 	Consent          *ConsentState   `json:"consent"`
 	// Dashboard commands and per-app rules (commands.go, apps.go).
-	Locked         bool                        `json:"locked"`
-	InternetPaused bool                        `json:"internet_paused"`
-	Focus          *FocusResponse              `json:"focus"`
-	Apps           map[string]AppStateResponse `json:"apps"`
+	Locked         bool `json:"locked"`
+	InternetPaused bool `json:"internet_paused"`
+	// LockAt is when a lock sent with a warning takes effect, null if
+	// none is waiting; LockInSeconds counts down to it, so the child's
+	// screen can show "save your work" without trusting its own clock.
+	LockAt        *string                     `json:"lock_at"`
+	LockInSeconds *int                        `json:"lock_in_seconds"`
+	Focus         *FocusResponse              `json:"focus"`
+	Apps          map[string]AppStateResponse `json:"apps"`
 }
 
 // ConsentState is the guardian's consent in GET /v1/state.
@@ -241,6 +246,11 @@ func (d *Daemon) stateLocked() StateResponse {
 			Source:  d.st.Clock.Source,
 		},
 		Events: d.eventsLocked(),
+	}
+	if !d.st.LockAt.IsZero() && !d.st.Locked {
+		resp.LockAt = timePtr(d.st.LockAt, loc)
+		in := max(0, int((d.st.LockAt.Sub(now)+time.Second-1)/time.Second))
+		resp.LockInSeconds = &in
 	}
 	if c := d.st.Consent; c != nil {
 		resp.Consent = &ConsentState{Notice: c.Notice, Language: c.Language, At: c.At.In(loc).Format(time.RFC3339)}

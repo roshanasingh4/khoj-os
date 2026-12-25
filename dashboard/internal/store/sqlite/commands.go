@@ -18,13 +18,13 @@ import (
 
 // --- Khoj OS instant commands, remote state and per-app usage (0006_os_commands.sql) ---
 
-const commandSelect = `SELECT id, device_id, created_by, request_id, type, minutes, issued_at, expires_at,
+const commandSelect = `SELECT id, device_id, created_by, request_id, type, minutes, warning_seconds, issued_at, expires_at,
 	COALESCE(delivered_at, 0), COALESCE(acked_at, 0), result, error FROM os_commands`
 
 func scanCommand(r scanner) (store.OSCommand, error) {
 	var c store.OSCommand
 	var issued, expires, delivered, acked int64
-	if err := r.Scan(&c.ID, &c.DeviceID, &c.CreatedBy, &c.RequestID, &c.Type, &c.Minutes, &issued, &expires,
+	if err := r.Scan(&c.ID, &c.DeviceID, &c.CreatedBy, &c.RequestID, &c.Type, &c.Minutes, &c.WarningSeconds, &issued, &expires,
 		&delivered, &acked, &c.Result, &c.Error); err != nil {
 		return c, notFound(err)
 	}
@@ -55,8 +55,8 @@ func (s *DB) CreateOSCommand(ctx context.Context, c store.OSCommand) (store.OSCo
 			return c, false, err
 		}
 	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO os_commands(id, device_id, created_by, request_id, type, minutes, issued_at, expires_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, c.ID, c.DeviceID, c.CreatedBy, c.RequestID, c.Type, c.Minutes,
+	if _, err := tx.ExecContext(ctx, `INSERT INTO os_commands(id, device_id, created_by, request_id, type, minutes, warning_seconds, issued_at, expires_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, c.ID, c.DeviceID, c.CreatedBy, c.RequestID, c.Type, c.Minutes, c.WarningSeconds,
 		unix(c.IssuedAt), unix(c.ExpiresAt)); err != nil {
 		if isForeignKey(err) {
 			return c, false, store.ErrNotFound

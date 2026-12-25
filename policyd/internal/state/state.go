@@ -87,6 +87,9 @@ type State struct {
 	// Remote controls from the dashboard (commands.go).
 	Locked         bool `json:"locked,omitempty"`
 	InternetPaused bool `json:"internet_paused,omitempty"`
+	// LockAt is when a lock sent with a warning takes effect; zero if no
+	// lock is waiting. The child's screen counts down to it.
+	LockAt time.Time `json:"lock_at,omitzero"`
 	// AppUsageSeconds is the time each app was in front on each local
 	// date: date -> app id -> seconds. Only daily totals per app id.
 	AppUsageSeconds map[string]map[string]int64 `json:"app_usage_seconds,omitempty"`

@@ -127,6 +127,8 @@ type Daemon struct {
 	// Dashboard commands and the app in front (commands.go, apps.go).
 	rc remoteControl
 	fg foreground
+	// lockTimer wakes the loop when a lock sent with a warning is due.
+	lockTimer *time.Timer
 }
 
 // New loads the state and returns a Daemon. A state file that could not be
@@ -247,6 +249,9 @@ func (d *Daemon) Run(ctx context.Context) error {
 	go d.pollLoop(ctx)
 	go d.clockLoop(ctx)
 	go d.commandLoop(ctx)
+	d.mu.Lock()
+	d.armLockLocked()
+	d.mu.Unlock()
 	t := time.NewTicker(d.cfg.Tick)
 	defer t.Stop()
 	for {
@@ -290,6 +295,10 @@ func (d *Daemon) Tick(ctx context.Context) {
 
 	d.mu.Lock()
 	now, r := d.readLocked()
+	if d.lockDueLocked(now) {
+		d.cfg.Log.Info("locked after the warning")
+		d.saveLocked()
+	}
 	// Usage is counted on the boot clock, so changing the wall clock
 	// neither adds nor removes used time.
 	if active && d.lastBootID == r.BootID && d.statusLocked(now).Allowed {

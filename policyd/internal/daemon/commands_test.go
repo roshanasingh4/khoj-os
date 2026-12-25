@@ -378,3 +378,116 @@ func TestCommandPollBacksOff(t *testing.T) {
 		t.Errorf("%d polls in 300 ms", n)
 	}
 }
+
+func lockWithWarning(id string, seconds int) dashboard.Command {
+	c := cmd(id, dashboard.CmdLock, 0)
+	c.WarningSeconds = seconds
+	return c
+}
+
+func TestCommandLockWarnsFirst(t *testing.T) {
+	e := newEnv(t)
+	e.onboard()
+	c := newCmdDashboard(t)
+	e.linkTo(c.srv.URL)
+	e.runLoop()
+	ctx := context.Background()
+
+	c.add(lockWithWarning("w1", 60))
+	ack := c.waitAck(t, "w1")
+	st := ack["state"].(map[string]any)
+	if ack["result"] != "done" || st["locked"] != false || st["lock_at"] == nil {
+		t.Fatalf("warned lock ack %v", ack)
+	}
+	r := e.state()
+	if r.body["locked"] != false || r.body["now_allowed"] != true || r.body["lock_in_seconds"] != 60.0 || r.body["lock_at"] == nil {
+		t.Fatalf("state while the lock waits: %s", r.raw)
+	}
+	// A second warned lock does not push the lock back.
+	e.clock.Advance(30 * time.Second)
+	c.add(lockWithWarning("w2", 60))
+	c.waitAck(t, "w2")
+	if r := e.state(); r.body["lock_in_seconds"] != 30.0 {
+		t.Errorf("second warning moved the lock: %s", r.raw)
+	}
+	e.clock.Advance(29 * time.Second)
+	e.d.Tick(ctx)
+	if r := e.state(); r.body["locked"] != false {
+		t.Fatalf("locked before the warning ended: %s", r.raw)
+	}
+	e.clock.Advance(2 * time.Second)
+	e.d.Tick(ctx)
+	r = e.state()
+	if r.body["locked"] != true || r.body["blocked_reason"] != "locked" || r.body["lock_at"] != nil || r.body["lock_in_seconds"] != nil {
+		t.Fatalf("not locked after the warning: %s", r.raw)
+	}
+	if d, _ := e.fake.Last(); !d.Blocked {
+		t.Error("lock did not block the kiosk")
+	}
+}
+
+func TestCommandLockWarningCancelledOrSkipped(t *testing.T) {
+	e := newEnv(t)
+	e.onboard()
+	c := newCmdDashboard(t)
+	e.linkTo(c.srv.URL)
+	e.runLoop()
+	ctx := context.Background()
+
+	// Unlock cancels a lock that is waiting.
+	c.add(lockWithWarning("a", 60))
+	c.waitAck(t, "a")
+	c.add(cmd("b", dashboard.CmdUnlock, 0))
+	c.waitAck(t, "b")
+	e.clock.Advance(2 * time.Minute)
+	e.d.Tick(ctx)
+	if r := e.state(); r.body["locked"] != false || r.body["lock_at"] != nil {
+		t.Errorf("unlock did not cancel the waiting lock: %s", r.raw)
+	}
+
+	// "Lock now without warning" while a warning runs locks at once.
+	c.add(lockWithWarning("c", 60))
+	c.waitAck(t, "c")
+	c.add(cmd("d", dashboard.CmdLock, 0))
+	c.waitAck(t, "d")
+	if r := e.state(); r.body["locked"] != true || r.body["lock_at"] != nil {
+		t.Errorf("lock without warning: %s", r.raw)
+	}
+
+	// The guardian PIN on the computer cancels a waiting lock too.
+	e.want(e.do("POST", "/v1/unlock", map[string]string{"guardian_pin": testPIN}), 200, "")
+	c.add(lockWithWarning("e", 60))
+	c.waitAck(t, "e")
+	e.want(e.do("POST", "/v1/unlock", map[string]string{"guardian_pin": testPIN}), 200, "")
+	e.clock.Advance(2 * time.Minute)
+	e.d.Tick(ctx)
+	if r := e.state(); r.body["locked"] != false {
+		t.Errorf("PIN did not cancel the waiting lock: %s", r.raw)
+	}
+
+	// A warning longer than five minutes is refused.
+	c.add(lockWithWarning("g", 301))
+	if ack := c.waitAck(t, "g"); ack["result"] != "failed" || ack["error"] != "bad_command" {
+		t.Errorf("too long a warning: %v", ack)
+	}
+}
+
+func TestCommandWarnedLockSurvivesRestart(t *testing.T) {
+	e := newEnv(t)
+	e.onboard()
+	c := newCmdDashboard(t)
+	e.linkTo(c.srv.URL)
+	stop := e.runLoop()
+	c.add(lockWithWarning("r", 60))
+	c.waitAck(t, "r")
+	stop()
+	e.restart()
+	if r := e.state(); r.body["lock_in_seconds"] != 60.0 {
+		t.Fatalf("waiting lock lost on restart: %s", r.raw)
+	}
+	e.clock.Advance(61 * time.Second)
+	e.d.Tick(context.Background())
+	if r := e.state(); r.body["locked"] != true {
+		t.Errorf("not locked after restart and warning: %s", r.raw)
+	}
+}

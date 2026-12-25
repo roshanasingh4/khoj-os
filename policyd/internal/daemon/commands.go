@@ -56,7 +56,63 @@ func (d *Daemon) remoteStateLocked() dashboard.RemoteState {
 		m := s.MinutesLeft
 		rs.TimeLeftMinutes = &m
 	}
+	if !d.st.LockAt.IsZero() {
+		at := d.st.LockAt.UTC().Format(time.RFC3339)
+		rs.LockAt = &at
+	}
 	return rs
+}
+
+// lockLocked locks the computer after warning, or at once if warning is
+// 0 or a lock is already due sooner. While a lock waits, the child's
+// screen shows a countdown and asks them to save their work.
+func (d *Daemon) lockLocked(warning time.Duration) {
+	if d.st.Locked {
+		return
+	}
+	if warning <= 0 {
+		d.st.Locked = true
+		d.st.LockAt = time.Time{}
+		return
+	}
+	at := d.nowLocked().Add(warning)
+	if d.st.LockAt.IsZero() || at.Before(d.st.LockAt) {
+		d.st.LockAt = at
+	}
+	d.armLockLocked()
+}
+
+// unlockLocked ends a lock, or cancels one that is waiting.
+func (d *Daemon) unlockLocked() {
+	d.st.Locked = false
+	d.st.LockAt = time.Time{}
+}
+
+// lockDueLocked turns a waiting lock into a lock once its time comes. It
+// reports whether the state changed.
+func (d *Daemon) lockDueLocked(now time.Time) bool {
+	if d.st.LockAt.IsZero() || now.Before(d.st.LockAt) {
+		return false
+	}
+	if d.st.Onboarded {
+		d.st.Locked = true
+	}
+	d.st.LockAt = time.Time{}
+	return true
+}
+
+// armLockLocked wakes the loop when a waiting lock is due, as the tick
+// may be up to Config.Tick away.
+func (d *Daemon) armLockLocked() {
+	if d.lockTimer != nil {
+		d.lockTimer.Stop()
+		d.lockTimer = nil
+	}
+	if d.st.LockAt.IsZero() {
+		return
+	}
+	wait := max(0, d.st.LockAt.Sub(d.nowLocked())) + 100*time.Millisecond
+	d.lockTimer = time.AfterFunc(wait, func() { signal(d.kick) })
 }
 
 func sleepCtx(ctx context.Context, d time.Duration) bool {
@@ -156,9 +212,13 @@ func (d *Daemon) executeLocked(c dashboard.Command) (result, code string) {
 	}
 	switch c.Type {
 	case dashboard.CmdLock:
-		d.st.Locked = true
+		w := time.Duration(c.WarningSeconds) * time.Second
+		if c.WarningSeconds < 0 || w > dashboard.MaxLockWarning {
+			return dashboard.ResultFailed, "bad_command"
+		}
+		d.lockLocked(w)
 	case dashboard.CmdUnlock:
-		d.st.Locked = false
+		d.unlockLocked()
 	case dashboard.CmdPauseInternet:
 		d.st.InternetPaused = true
 	case dashboard.CmdResumeInternet:
@@ -223,8 +283,8 @@ func (d *Daemon) postUnlock(_ http.ResponseWriter, r *http.Request, admin bool) 
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if d.st.Locked {
-		d.st.Locked = false
+	if d.st.Locked || !d.st.LockAt.IsZero() {
+		d.unlockLocked()
 		if err := d.saveLocked(); err != nil {
 			return nil, err
 		}

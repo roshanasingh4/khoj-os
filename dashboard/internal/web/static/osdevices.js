@@ -123,14 +123,28 @@
     if (type === 'lock' || type === 'unlock') {
       const locked = type === 'lock';
       show('[data-show="locked"]', locked);
-      show('form[data-when="locked"]', locked);
-      show('form[data-when="unlocked"]', !locked);
+      show('[data-when="locked"]', locked);
+      show('[data-when="unlocked"]', !locked);
+      card.querySelectorAll('details.ctl-confirm').forEach((el) => { el.open = false; });
     }
     if (type === 'pause_internet' || type === 'resume_internet') {
       const paused = type === 'pause_internet';
       show('[data-show="paused"]', paused);
-      show('form[data-when="paused"]', paused);
-      show('form[data-when="online"]', !paused);
+      show('[data-when="paused"]', paused);
+      show('[data-when="online"]', !paused);
+    }
+  };
+
+  // What the computer did, in words: "Locked", "15 minutes added", ...
+  const doneText = (cmd) => {
+    const ds = card.dataset;
+    switch (cmd.type) {
+      case 'lock': return cmd.warning_seconds ? ds.doneLockWarned : ds.doneLock;
+      case 'unlock': return ds.doneUnlock;
+      case 'add_time': return ds.doneAddTime.replace('{minutes}', String(cmd.minutes));
+      case 'pause_internet': return ds.donePauseInternet;
+      case 'resume_internet': return ds.doneResumeInternet;
+      default: return ds.done;
     }
   };
 
@@ -138,7 +152,7 @@
     const started = Date.now();
     for (;;) {
       const s = cmd.state;
-      if (s === 'done') { say(card.dataset.done, 'ok'); applyDone(cmd.type); return; }
+      if (s === 'done') { say(doneText(cmd) || card.dataset.done, 'ok'); applyDone(cmd.type); return; }
       if (s === 'failed') { say(cmd.error === 'extend_limit' ? card.dataset.limit : card.dataset.failed, 'error'); return; }
       if (s === 'expired') { say(card.dataset.expired, 'error'); return; }
       const waited = Date.now() - started;
@@ -163,6 +177,7 @@
     const body = { type: form.elements.type.value, request_id: uuid() };
     const btn = e.submitter;
     if (body.type === 'add_time') body.minutes = Number(btn && btn.value);
+    if (body.type === 'lock') body.warning_seconds = btn && btn.value === '0' ? 0 : 60;
     say(card.dataset.sending, 'wait');
     busy(true);
     try {

@@ -4,9 +4,10 @@
 
 // End to end: the dashboard (demo server) and a simulated Khoj OS computer
 // (the real khoj-policyd, -dry-run on a scratch root). The guardian links
-// the computer by its QR link, then presses Lock now, Unlock, Pause and
-// Resume internet and Add 15 minutes on the computer page; each must reach
-// the computer within 5 seconds. Screenshots of the controls go to out-dir.
+// the computer by its QR link, then presses Lock now (with the 1-minute
+// warning, then without), Unlock, Pause and Resume internet and Add 15
+// minutes on the computer page; each must reach the computer within 5
+// seconds, and the page must say what the computer did. Screenshots of the controls go to out-dir.
 //
 //   node ci/e2e-remote.mjs demo.json policyd.sock out-dir
 
@@ -92,34 +93,52 @@ try {
   }
   await shot('controls-1-online');
 
-  const press = async (form, what, ok, name) => {
+  // Press a button, wait for the computer's state, then for the page to
+  // say what the computer did ("Locked.", "Internet paused.", ...).
+  const press = async (button, what, ok, says, name) => {
     const t0 = Date.now();
-    await page.click(`#sec-controls ${form} button[type=submit]`);
-    const ms = await waitState(what, ok);
+    await page.click(`#sec-controls ${button}`);
+    await waitState(what, ok);
     timings.push([what, Date.now() - t0]);
-    // The page shows the acknowledgement.
-    await page.waitForFunction(() => /Done|हो गया/.test(document.querySelector('#ctl-progress')?.textContent || ''), null, { timeout: 10000 })
-      .catch(() => problems.push(`${what}: the page did not show the result: ${''}`));
+    await page.waitForFunction((want) => (document.querySelector('#ctl-progress')?.textContent || '').includes(want), says, { timeout: 10000 })
+      .catch(async () => problems.push(`${what}: the page said ${JSON.stringify(await page.textContent('#ctl-progress'))}, not ${JSON.stringify(says)}`));
     await shot(name);
-    return ms;
   };
-  await press('form:has(input[name=type][value=lock])', 'lock', (s) => s.locked && s.blocked_reason === 'locked', 'controls-2-locked');
+  const lockForm = 'form:has(input[name=type][value=lock])';
+
+  // Lock now asks first: lock in 1 minute (warns the child) or at once.
+  await page.click('#sec-controls details.ctl-confirm > summary');
+  await shot('controls-2-lock-confirm');
+  await press(`${lockForm} button[name=warning_seconds][value="60"]`, 'lock with warning',
+    (s) => !s.locked && s.lock_in_seconds > 50 && s.lock_at, 'Locks in 1 minute. Your child was asked to save their work.', 'controls-3-lock-warned');
+  // The child's screen counts down; the computer locks when it ends.
+  const warned = Date.now();
+  await waitState('warned lock takes effect', (s) => s.locked && s.blocked_reason === 'locked' && s.lock_at === null, 75000);
+  const after = Date.now() - warned;
+  console.log(`warned lock took effect after ${after} ms`);
+  if (after < 50000) problems.push(`the warned lock took effect after only ${after} ms`);
   await page.reload();
-  await shot('controls-3-locked-reloaded');
-  await press('form:has(input[name=type][value=unlock])', 'unlock', (s) => !s.locked && s.blocked_reason !== 'locked', 'controls-4-unlocked');
+  await shot('controls-4-locked-reloaded');
+  await press('form:has(input[name=type][value=unlock]) button[type=submit]', 'unlock', (s) => !s.locked && s.blocked_reason !== 'locked',
+    'Unlocked.', 'controls-5-unlocked');
   await page.reload();
-  await press('form:has(input[name=type][value=pause_internet])', 'pause internet', (s) => s.internet_paused, 'controls-5-paused');
+  await page.click('#sec-controls details.ctl-confirm > summary');
+  await press(`${lockForm} button[name=warning_seconds][value="0"]`, 'lock without warning',
+    (s) => s.locked && s.blocked_reason === 'locked' && s.lock_at === null, 'Locked.', 'controls-6-locked-now');
   await page.reload();
-  await press('form:has(input[name=type][value=resume_internet])', 'resume internet', (s) => !s.internet_paused, 'controls-6-resumed');
+  await press('form:has(input[name=type][value=unlock]) button[type=submit]', 'unlock again', (s) => !s.locked, 'Unlocked.', 'controls-7-unlocked');
+  await page.reload();
+  await press('form:has(input[name=type][value=pause_internet]) button[type=submit]', 'pause internet', (s) => s.internet_paused,
+    'Internet paused.', 'controls-8-paused');
+  await page.reload();
+  await press('form:has(input[name=type][value=resume_internet]) button[type=submit]', 'resume internet', (s) => !s.internet_paused,
+    'Internet back on.', 'controls-9-resumed');
   await page.reload();
   const before = await policyd('GET', '/v1/state');
-  const t0 = Date.now();
-  await page.click('#sec-controls button[name=minutes][value="15"]');
   // Extra time shows as the next change moving to at least 15 minutes from now.
-  await waitState('add 15 minutes', (s) => s.next_change && Date.parse(s.next_change) - Date.now() > 14 * 60000 && s.next_change !== before.next_change);
-  timings.push(['add 15 minutes', Date.now() - t0]);
-  await page.waitForTimeout(1500);
-  await shot('controls-7-added');
+  await press('button[name=minutes][value="15"]', 'add 15 minutes',
+    (s) => s.next_change && Date.parse(s.next_change) - Date.now() > 14 * 60000 && s.next_change !== before.next_change,
+    '15 minutes added.', 'controls-10-added');
   await page.screenshot({ path: path.join(outDir, 'computer-page.png'), fullPage: true });
 } catch (e) {
   problems.push(String(e && e.stack || e));

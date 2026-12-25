@@ -27,6 +27,7 @@ type commandOut struct {
 	ID         string `json:"id"`
 	Type       string `json:"type"`
 	Minutes    int    `json:"minutes"`
+	Warning    int    `json:"warning_seconds"`
 	State      string `json:"state"`
 	Error      string `json:"error"`
 	ExpiresAt  string `json:"expires_at"`
@@ -284,13 +285,16 @@ func TestCommandAuth(t *testing.T) {
 	e.want(e.do(other, http.MethodGet, "/api/devices/"+oid+"/commands/"+cmd.ID, ""), http.StatusNotFound, "command under another computer")
 	e.want(e.command(c, csrf, "00000000-0000-4000-8000-000000000000", `{"type":"lock"}`), http.StatusNotFound, "unknown computer")
 	for name, body := range map[string]string{
-		"unknown type":    `{"type":"shutdown"}`,
-		"minutes on lock": `{"type":"lock","minutes":15}`,
-		"add 20":          `{"type":"add_time","minutes":20}`,
-		"add without":     `{"type":"add_time"}`,
-		"bad request id":  `{"type":"lock","request_id":"x"}`,
-		"unknown field":   `{"type":"lock","why":"x"}`,
-		"not JSON":        `lock`,
+		"unknown type":     `{"type":"shutdown"}`,
+		"minutes on lock":  `{"type":"lock","minutes":15}`,
+		"add 20":           `{"type":"add_time","minutes":20}`,
+		"add without":      `{"type":"add_time"}`,
+		"bad request id":   `{"type":"lock","request_id":"x"}`,
+		"warning 30":       `{"type":"lock","warning_seconds":30}`,
+		"warning on time":  `{"type":"add_time","minutes":15,"warning_seconds":60}`,
+		"warning on pause": `{"type":"pause_internet","warning_seconds":60}`,
+		"unknown field":    `{"type":"lock","why":"x"}`,
+		"not JSON":         `lock`,
 	} {
 		e.want(e.command(c, csrf, id, body), http.StatusBadRequest, name)
 	}
@@ -362,6 +366,56 @@ func TestCommandForm(t *testing.T) {
 	e.want(e.form(c, "/computers/"+id+"/command", url.Values{"type": {"lock"}}), http.StatusForbidden, "no csrf")
 	other, ocsrf, _, _ := e.guardianComputer("other@example.com", "machine-0002")
 	e.want(e.form(other, "/computers/"+id+"/command", url.Values{"csrf": {ocsrf}, "type": {"lock"}}), http.StatusNotFound, "another family")
+}
+
+// A lock warns the child for a minute unless the guardian chose "Lock now
+// without warning".
+func TestCommandLockWarning(t *testing.T) {
+	e := newEnv(t)
+	c, csrf, id, tok := e.guardianComputer("g@example.com", "machine-0001")
+
+	warned := decodeJSON[commandOut](t, e.command(c, csrf, id, `{"type":"lock"}`))
+	if warned.Warning != 60 {
+		t.Fatalf("a lock without warning_seconds: %+v", warned)
+	}
+	p := e.poll(tok, 0)
+	if len(p.Commands) != 1 || p.Commands[0].Warning != 60 {
+		t.Fatalf("the computer was not told to warn: %+v", p)
+	}
+	e.want(e.ack(tok, warned.ID, `{"result":"done","state":{"locked":false,"lock_at":"2026-12-25T05:01:00Z"}}`), 200, "ack")
+	now := decodeJSON[commandOut](t, e.command(c, csrf, id, `{"type":"lock","warning_seconds":0}`))
+	if now.Warning != 0 {
+		t.Fatalf("lock now without warning: %+v", now)
+	}
+	raw := e.do(nil, http.MethodPost, "/api/devices/commands/poll", `{"wait":0}`, bearer(tok)...)
+	if strings.Contains(raw.body, "warning_seconds") {
+		t.Fatalf("a lock without warning has warning_seconds: %s", raw.body)
+	}
+	if st := e.do(c, http.MethodGet, "/api/devices/"+id+"/commands/"+warned.ID, ""); !strings.Contains(st.body, `"warning_seconds":60`) {
+		t.Fatalf("status %s", st.body)
+	}
+	e.want(e.ack(tok, now.ID, `{"result":"done"}`), 200, "ack now")
+
+	// The form: the default button warns, the other locks at once.
+	r := e.form(c, "/computers/"+id+"/command", url.Values{"csrf": {csrf}, "type": {"lock"}, "warning_seconds": {"60"}})
+	e.want(r, http.StatusSeeOther, "form lock")
+	if loc := r.h.Get("Location"); loc != "/computers/"+id+"?ok=os_cmd_lock_warned" {
+		t.Fatalf("redirect to %q", loc)
+	}
+	if p := e.poll(tok, 0); len(p.Commands) != 1 || p.Commands[0].Warning != 60 {
+		t.Fatalf("form lock: %+v", p)
+	}
+	page := e.do(c, http.MethodGet, "/computers/"+id+"?ok=os_cmd_lock_warned", "")
+	for _, want := range []string{"The computer warns your child", "Lock in 1 minute", "Lock now without warning", `name="warning_seconds" value="0"`,
+		`data-done-lock="Locked."`, `data-done-add-time="{minutes} minutes added."`, `data-done-pause-internet="Internet paused."`} {
+		if !strings.Contains(page.body, want) {
+			t.Errorf("computer page has no %q", want)
+		}
+	}
+	r = e.form(c, "/computers/"+id+"/command", url.Values{"csrf": {csrf}, "type": {"lock"}, "warning_seconds": {"0"}})
+	if loc := r.h.Get("Location"); loc != "/computers/"+id+"?ok=os_cmd_lock" {
+		t.Fatalf("redirect to %q", loc)
+	}
 }
 
 func TestUsageApps(t *testing.T) {

@@ -30,17 +30,23 @@ const (
 	ResultExpired = "expired"
 )
 
+// MaxLockWarning is the longest lock warning the computer accepts.
+const MaxLockWarning = 300 * time.Second
+
 // MaxPollWait is the longest a command poll may wait on the dashboard.
 const MaxPollWait = 25 * time.Second
 
 // Command is one command from the guardian.
 type Command struct {
-	ID         string `json:"id"`
-	Type       string `json:"type"`
-	Minutes    int    `json:"minutes,omitempty"`
-	IssuedAt   string `json:"issued_at"`
-	ExpiresAt  string `json:"expires_at"`
-	TTLSeconds int    `json:"ttl_seconds"`
+	ID      string `json:"id"`
+	Type    string `json:"type"`
+	Minutes int    `json:"minutes,omitempty"`
+	// WarningSeconds is for lock: how long the child is warned to save
+	// their work first. 0 or missing locks at once.
+	WarningSeconds int    `json:"warning_seconds,omitempty"`
+	IssuedAt       string `json:"issued_at"`
+	ExpiresAt      string `json:"expires_at"`
+	TTLSeconds     int    `json:"ttl_seconds"`
 }
 
 // RemoteState is the computer's state sent with polls and acks.
@@ -50,6 +56,9 @@ type RemoteState struct {
 	NowAllowed      bool    `json:"now_allowed"`
 	BlockedReason   *string `json:"blocked_reason"`
 	TimeLeftMinutes *int    `json:"time_left_minutes"`
+	// LockAt is when a lock sent with a warning takes effect (RFC 3339),
+	// null if none is waiting.
+	LockAt *string `json:"lock_at"`
 }
 
 // PollCommands waits up to wait for commands. An empty list means none

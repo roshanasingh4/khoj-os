@@ -778,8 +778,12 @@ The full API is in `apps/reading-coach/README.md`; the parts other components us
   int, "allowed": bool, "reason": null|"app_limit"|"app_hours", "minutes_left": int|null } }`, one entry for each app with
   an `app_rules` entry. `minutes_left` is the time until the app's limit or the end of its hours, whichever is first
   (`null` when neither applies).
-- `POST /v1/unlock` with `{ "guardian_pin" }` ends a dashboard lock on the computer itself and returns the new `/v1/state`
-  body (also when it was not locked). The dashboard learns it from the next command poll.
+- `GET /v1/state` also returns `"lock_at": RFC3339|null` and `"lock_in_seconds": int|null`: a lock sent with a warning
+  that has not taken effect yet (see "Instant commands" below), else `null`. While they are set the computer is still in
+  use; the shell and the session show the "save your work" warning and count down `lock_in_seconds` (from khoj-policyd, so
+  the computer's own clock does not matter). Both become `null` and `locked` becomes `true` when the time comes.
+- `POST /v1/unlock` with `{ "guardian_pin" }` ends a dashboard lock on the computer itself, or cancels one that is
+  waiting, and returns the new `/v1/state` body (also when it was not locked). The dashboard learns it from the next command poll.
 - `POST /v1/focus` (no PIN) with `{ "source": "shell"|"session", "app": string|null }` reports the app in front. See
   "Foreground app reports" below. Returns `{ "app": string|null, "allowed": bool, "reason": null|"not_listed"|"exam_mode"|
   "time_over"|"app_limit"|"app_hours", "minutes_left": int|null, "warning": bool }` for that app. `400 bad_app` for an
@@ -896,7 +900,9 @@ not synchronised the clock, and uses answers that came back within 5 seconds.
   browser's `URLBlocklist` (khoj-* apps), and, if it is in front, it is closed: Flatpak apps with `flatpak kill <id>` run as
   the student, web apps by the shell going home when `/v1/focus` answers `allowed: false`. Five minutes before an app's
   limit or the end of its hours, `/v1/focus` answers `warning: true` and the reporter shows a warning.
-- **Lock (dashboard command):** the computer shows `/blocked` with `blocked_reason: "locked"` and is not powered off.
+- **Lock (dashboard command):** by default the child is warned first: for `warning_seconds` (60 from the dashboard)
+  `/v1/state` has `lock_at` and `lock_in_seconds`, then the computer shows `/blocked` with `blocked_reason: "locked"` and
+  is not powered off. `warning_seconds: 0` ("Lock now without warning") locks at once.
 - **Pause internet (dashboard command):** an nftables table `inet khoj_policyd_pause` rejects every outgoing connection
   except loopback, answers to connections made to this computer (classroom hub phones), the hub network `10.42.0.0/24`,
   DNS (still limited by the family filter), DHCP, ICMPv6 and khoj-policyd's own connections (marked with `SO_MARK`
@@ -1177,14 +1183,17 @@ so it works behind NAT), so a command arrives within a few seconds when the comp
 poll stays as it is.
 
 **Commands.** `{ "id": uuid, "type": "lock"|"unlock"|"add_time"|"pause_internet"|"resume_internet", "minutes"?: 15|30|60,
-"issued_at": RFC3339, "expires_at": RFC3339, "ttl_seconds": int }`. `minutes` only for `add_time`. A command expires 10
+"warning_seconds"?: 0..300, "issued_at": RFC3339, "expires_at": RFC3339, "ttl_seconds": int }`. `minutes` only for
+`add_time`; `warning_seconds` only for `lock`: how long the child is warned to save their work before the lock (missing
+or 0: at once; an older khoj-policyd ignores it and locks at once). A command expires 10
 minutes after it is issued: it is never delivered after that, and `ttl_seconds` is the time left when it was sent, so the
 computer does not depend on its own clock. Commands are delivered oldest first.
 
 Device endpoints (`Authorization: Bearer <device_token>`, Khoj OS devices only; others get `401`):
 - `POST /api/devices/commands/poll` with `{ "wait": 0..25, "state"?: State }` answers `200 { "commands": [Command] }` as
   soon as a command is waiting, or after `wait` seconds with `"commands": []`. `State` is
-  `{ "locked": bool, "internet_paused": bool, "now_allowed": bool, "blocked_reason": string|null, "time_left_minutes": int|null }`
+  `{ "locked": bool, "internet_paused": bool, "now_allowed": bool, "blocked_reason": string|null, "time_left_minutes": int|null,
+  "lock_at": RFC3339|null }`
   (unknown fields in it are ignored); the dashboard keeps the last one to show the computer's state, and each poll counts
   as the computer being seen. A command that was sent but not acknowledged is sent again on the next poll. At most 720
   polls an hour per device. The computer polls again at once after an answer, and after an error waits 5 seconds,
@@ -1196,32 +1205,46 @@ Device endpoints (`Authorization: Bearer <device_token>`, Khoj OS devices only; 
 
 Guardian endpoints (dashboard session cookie plus `X-CSRF-Token`, as `PUT /api/devices/{id}/policy`; only an admin or a
 member of the device's group, others get `404` for the device and its commands):
-- `POST /api/devices/{id}/commands` with `{ "type", "minutes"?, "request_id"?: uuid }` answers `201 CommandStatus`. The
+- `POST /api/devices/{id}/commands` with `{ "type", "minutes"?, "warning_seconds"?: 0|60, "request_id"?: uuid }` answers
+  `201 CommandStatus`. For `lock`, `warning_seconds` defaults to 60; it is refused on other types. The
   same `request_id` from the same guardian for the same device answers `200` with the command it made, so a retried tap
   sends one command. `400 bad_request` for an unknown type or minutes; at most 60 commands an hour per guardian.
 - `GET /api/devices/{id}/commands/{cid}` answers `CommandStatus`:
-  `{ "id", "type", "minutes"?, "state": "pending"|"delivered"|"done"|"failed"|"expired", "error"?, "issued_at",
+  `{ "id", "type", "minutes"?, "warning_seconds"?, "state": "pending"|"delivered"|"done"|"failed"|"expired", "error"?, "issued_at",
   "expires_at", "delivered_at"?, "acked_at"? }`.
 - `GET /api/devices/{id}/remote` answers `{ "online": bool, "seen_at": RFC3339|null, "locked": bool, "internet_paused": bool,
   "state_at": RFC3339|null }`. `online`: a poll in the last 60 seconds, from the live poll held in memory. `seen_at` is
   the hour of the last check-in: the dashboard stores one value, rounded down to the hour, with no history (compliance
   decision C1).
-- Without JavaScript the computer page posts a form to `POST /computers/{id}/command` (fields `type`, `minutes`, `csrf`)
+- Without JavaScript the computer page posts a form to `POST /computers/{id}/command` (fields `type`, `minutes`, `warning_seconds`, `csrf`)
   and shows the result after a redirect.
 
 **On the computer (khoj-policyd).** While linked it keeps the poll open (with its own `SO_MARK`, so Pause internet does not
 cut it). For each command it acts, then acknowledges with the result and its new state. It remembers the ids it carried
 out (with their results) for a day, so a command sent again is acknowledged again but never carried out twice; `add_time`
 uses the same rules as `POST /v1/extend` (at most 240 extra minutes a day). `lock` and `pause_internet` are kept in
-`state.json`, so they survive a restart, until `unlock` (or the PIN on `/blocked`) and `resume_internet`. A command
+`state.json`, so they survive a restart, until `unlock` (or the PIN on `/blocked`) and `resume_internet`. A `lock` with
+`warning_seconds` sets `lock_at` (also kept in `state.json`) and locks when it comes; a second warned lock never moves it
+later, a `lock` without warning locks at once, and `unlock` or the PIN cancels it. `warning_seconds` over 300 is
+`failed` / `bad_command`. The lock is acknowledged `done` when it is set, with `lock_at` in the state. A command
 received with `ttl_seconds` of 0 or less is acknowledged as `expired` and not carried out.
 
-**Lock screen.** `/blocked` with `blocked_reason: "locked"` shows "Locked by your guardian" / "आपके अभिभावक ने लॉक किया है",
+**Warning before the lock (asked of `web/` and the session in `desktop/`).** While `lock_at` is set, the shell (`web/`) and
+khoj-shell (`desktop/`) show one notice the child cannot miss, above any app: EN "Save your work" / "This computer locks in
+{n} seconds." and HI "अपना काम सहेज लें" / "यह कंप्यूटर {n} सेकंड में लॉक हो जाएगा।" (`lockwarn.title` and `lockwarn.body`
+in `web/www/shared/i18n`; `n` from `lock_in_seconds`, counting down), with no button that hides it. Done in `web/` by
+`shared/khoj-os.js` (an alert toast on every page that loads it). Both read `/v1/state` at least every 5 seconds while a lock waits (they
+already poll it); when `locked` turns `true` the kiosk shows `/blocked`.
+
+**Lock screen.** `/blocked` with `blocked_reason: "locked"` shows "Locked by your guardian" / "आपके माता-पिता ने लॉक किया है",
 no countdown, and a "Guardian: unlock" button that asks for the PIN and calls `POST /v1/unlock`.
 
 **Dashboard UI.** The computer page has a "Right now" card at the top: the computer's state (online, locked, internet
 paused), Lock now or Unlock, Add 15, 30 or 60 minutes, and Pause or Resume internet, with each command's progress
-("Sending", "Done on the computer", "Will arrive when the computer is online", "Expired"). The rules editor's apps
+("Sending", "Will arrive when the computer is online", "Expired") and, when the computer has done it, what happened:
+"Locks in 1 minute. Your child was asked to save their work.", "Locked", "Unlocked", "15 minutes added", "Internet
+paused", "Internet back on". **Lock now** first asks: "Lock in 1 minute" (the child sees a countdown) or "Lock now without
+warning" (a `<details>` with two buttons, so it works without JavaScript). The rules editor's apps
 section has a daily limit and optional hours for each allowed app. The usage card lists minutes per app, today and over
 the last 7 days, as a simple bar list.
 

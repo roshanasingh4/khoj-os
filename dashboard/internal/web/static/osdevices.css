@@ -234,6 +234,11 @@ details.more .field { padding-bottom: 8px; }
 .ctl-row .row-text { flex: 1 1 280px; }
 .ctl-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 .ctl-form[hidden] { display: none; }
+.ctl-confirm[hidden] { display: none; }
+.ctl-confirm > summary { list-style: none; cursor: pointer; }
+.ctl-confirm > summary::-webkit-details-marker { display: none; }
+.ctl-confirm[open] > summary { margin-bottom: 8px; }
+.ctl-lock .hint { flex-basis: 100%; margin: 0; }
 .ctl-form .btn .ic { width: 16px; height: 16px; }
 .ctl-times .btn { font-variant-numeric: tabular-nums; }
 .ctl-progress[data-kind="ok"] { color: var(--ok); font-weight: 600; }

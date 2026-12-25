@@ -47,7 +47,10 @@
   </section>
   {{end}}
   <section class="card controls" id="sec-controls" aria-labelledby="ctl-h" data-device="{{$d.ID}}" data-csrf="{{.CSRF}}"
-    data-sending="{{.T "os.ctl.sending"}}" data-done="{{.T "os.ctl.done"}}" data-waiting="{{.TN "os.ctl.waiting" "time" "{time}"}}"
+    data-sending="{{.T "os.ctl.sending"}}" data-done="{{.T "os.ctl.done"}}"
+    data-done-lock="{{.T "os.ctl.done.lock"}}" data-done-lock-warned="{{.T "os.ctl.done.lock_warned"}}" data-done-unlock="{{.T "os.ctl.done.unlock"}}"
+    data-done-add-time="{{.TN "os.ctl.done.add_time" "minutes" "{minutes}"}}" data-done-pause-internet="{{.T "os.ctl.done.pause_internet"}}"
+    data-done-resume-internet="{{.T "os.ctl.done.resume_internet"}}" data-waiting="{{.TN "os.ctl.waiting" "time" "{time}"}}"
     data-expired="{{.T "os.ctl.expired"}}" data-failed="{{.T "os.ctl.failed"}}" data-limit="{{.T "os.ctl.failed.limit"}}"
     data-error="{{.T "os.ctl.error"}}" data-lang="{{.Lang}}">
     <div class="card-head">
@@ -61,10 +64,15 @@
     <div class="card-body">
       <div class="row ctl-row">
         <div class="row-text"><p class="ctl-label">{{.T "os.ctl.lock.h"}}</p><p class="hint">{{.T "os.ctl.lock.hint"}}</p></div>
-        <form method="post" action="/computers/{{$d.ID}}/command" class="ctl-form" data-when="unlocked"{{if $r.Locked}} hidden{{end}}>
-          <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="type" value="lock">
-          <button type="submit" class="btn btn-secondary">{{template "ic-lock"}}<span>{{.T "os.ctl.lock"}}</span></button>
-        </form>
+        <details class="ctl-confirm" data-when="unlocked"{{if $r.Locked}} hidden{{end}}>
+          <summary class="btn btn-secondary">{{template "ic-lock"}}<span>{{.T "os.ctl.lock"}}</span></summary>
+          <form method="post" action="/computers/{{$d.ID}}/command" class="ctl-form ctl-lock">
+            <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="type" value="lock">
+            <p class="hint">{{.T "os.ctl.lock.ask"}}</p>
+            <button type="submit" name="warning_seconds" value="60" class="btn btn-primary">{{.T "os.ctl.lock.warn"}}</button>
+            <button type="submit" name="warning_seconds" value="0" class="btn btn-secondary">{{.T "os.ctl.lock.now"}}</button>
+          </form>
+        </details>
         <form method="post" action="/computers/{{$d.ID}}/command" class="ctl-form" data-when="locked"{{if not $r.Locked}} hidden{{end}}>
           <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="type" value="unlock">
           <button type="submit" class="btn btn-primary">{{.T "os.ctl.unlock"}}</button>

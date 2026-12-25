@@ -190,8 +190,7 @@ export async function confirm({ title, body = '', ok = t('ok'), cancel = t('canc
 
 /* ---------- Toasts ---------- */
 let toastBox;
-/** Show a notification. kind: info | warn | error. timeout in ms (0 = stays until dismissed). */
-export function toast({ title, body = '', kind = 'info', timeout = 6000, iconName, action } = {}) {
+function toasts() {
   if (!toastBox) {
     toastBox = document.createElement('div');
     toastBox.className = 'k-toasts';
@@ -199,6 +198,11 @@ export function toast({ title, body = '', kind = 'info', timeout = 6000, iconNam
     toastBox.setAttribute('aria-live', 'polite');
     document.body.append(toastBox);
   }
+  return toastBox;
+}
+/** Show a notification. kind: info | warn | error. timeout in ms (0 = stays until dismissed). */
+export function toast({ title, body = '', kind = 'info', timeout = 6000, iconName, action } = {}) {
+  toasts();
   const el = document.createElement('div');
   el.className = `k-toast k-toast--${kind}`;
   el.innerHTML = `${icon(iconName || { info: 'info', warn: 'clock', error: 'alert' }[kind] || 'info')}
@@ -269,6 +273,38 @@ export function minutesLeft(st) {
   return c.length ? Math.max(0, Math.min(...c)) : null;
 }
 
+/* A parent locked the computer with a warning (docs/contracts.md "Instant commands"): until the lock, a notice
+   that cannot be dismissed counts down lock_in_seconds and asks the child to save their work. */
+let lockWarnEl = null, lockWarnTick = null, lockWarnPoll = null, lockDeadline = 0;
+function lockWarning(st) {
+  const secs = st && !st.locked && Number.isFinite(st.lock_in_seconds) ? st.lock_in_seconds : null;
+  if (secs == null) {
+    if (lockWarnEl) { lockWarnEl.remove(); lockWarnEl = null; }
+    clearInterval(lockWarnTick); clearTimeout(lockWarnPoll); lockWarnTick = lockWarnPoll = null;
+    return;
+  }
+  lockDeadline = Date.now() + secs * 1000;
+  if (!lockWarnEl) {
+    lockWarnEl = document.createElement('div');
+    lockWarnEl.className = 'k-toast k-toast--warn';
+    lockWarnEl.setAttribute('role', 'alert');
+    lockWarnEl.dataset.testid = 'lock-warning';
+    lockWarnEl.innerHTML = `${icon('lock')}<div><p class="k-toast-title"></p><p class="k-toast-body"></p></div>`;
+    toasts().prepend(lockWarnEl);
+    lockWarnTick = setInterval(drawLockWarning, 1000);
+  }
+  drawLockWarning();
+  // Ask again soon, so the lock and an unlock show within a few seconds.
+  clearTimeout(lockWarnPoll);
+  lockWarnPoll = setTimeout(pollState, Math.min(5000, secs * 1000 + 500));
+}
+function drawLockWarning() {
+  if (!lockWarnEl) return;
+  const n = Math.max(0, Math.ceil((lockDeadline - Date.now()) / 1000));
+  lockWarnEl.querySelector('.k-toast-title').textContent = t('lockwarn.title');
+  lockWarnEl.querySelector('.k-toast-body').textContent = t('lockwarn.body', { n });
+}
+
 let earlyTries = 0;
 async function pollState() {
   try { lastState = await api('/api/policyd/v1/state', { timeout: 4000 }); } catch { lastState = null; }
@@ -280,6 +316,7 @@ async function pollState() {
   if (!lang && lastState?.language) setLang(lastState.language, false);
   stateListeners.forEach(fn => fn(lastState));
   const st = lastState;
+  lockWarning(st);
   const optOut = document.documentElement.hasAttribute('data-khoj-no-lock');
   if (st && st.onboarded && st.now_allowed === false && !optOut) {
     const when = st.next_change ? formatTime(new Date(st.next_change)) : '';

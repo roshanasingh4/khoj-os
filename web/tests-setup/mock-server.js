@@ -35,8 +35,10 @@ function reset(over = {}) {
     rateAfter: 3, retryAfter: 30, linkTtlSec: 600, validCode: "TEST2345", wrong: 0, lockedUntil: 0,
     link: null, log: [], consent: null,
   };
-  const { shutdownInSec, nextChangeInSec, omitShutdownAt, ...rest } = over;
+  const { shutdownInSec, nextChangeInSec, omitShutdownAt, lockInSec, ...rest } = over;
   Object.assign(S, rest);
+  // A parent's lock with a warning: lock_in_seconds counts down, then the computer is locked.
+  if (lockInSec != null) S.lockAt = Date.now() + lockInSec * 1000;
   if (over.policy) S.policy = { ...DEFAULT_POLICY(), ...over.policy };
   if (shutdownInSec !== undefined) S.shutdown_at = new Date(Date.now() + shutdownInSec * 1000).toISOString();
   if (nextChangeInSec !== undefined) S.next_change = new Date(Date.now() + nextChangeInSec * 1000).toISOString();
@@ -94,6 +96,13 @@ function stateBody() {
     consent: S.consent, blocked_reason: S.blocked_reason || null, locked: !!S.locked,
   };
   if (!S.omitShutdownAt) b.shutdown_at = S.shutdown_at;
+  b.lock_at = null; b.lock_in_seconds = null;
+  if (S.lockAt && Date.now() < S.lockAt) {
+    b.lock_at = new Date(S.lockAt).toISOString();
+    b.lock_in_seconds = Math.ceil((S.lockAt - Date.now()) / 1000);
+  } else if (S.lockAt) {
+    Object.assign(b, { locked: true, now_allowed: false, blocked_reason: "locked", shutdown_at: null });
+  }
   return b;
 }
 
@@ -165,7 +174,7 @@ async function apiRoute(req, res, p) {
     }
     case "POST /v1/unlock": {
       if (!checkPin(res, body.guardian_pin)) return;
-      Object.assign(S, { locked: false, blocked_reason: null, now_allowed: true });
+      Object.assign(S, { locked: false, blocked_reason: null, now_allowed: true, lockAt: 0 });
       return send(res, 200, stateBody());
     }
     case "POST /v1/extend": {

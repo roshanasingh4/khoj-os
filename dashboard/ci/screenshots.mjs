@@ -121,7 +121,9 @@ for (const scheme of ['light', 'dark']) {
       // "Lock now" with the card's script: the demo computer never polls,
       // so after a few seconds the card says it will arrive when online.
       await page.locator('#sec-controls').scrollIntoViewIfNeeded();
-      await page.click('#sec-controls form[data-when="unlocked"] button');
+      await page.click('#sec-controls details.ctl-confirm > summary');
+      await part('controls-lock-confirm', '#sec-controls');
+      await page.click('#sec-controls button[name="warning_seconds"][value="60"]');
       try {
         await page.waitForFunction(() => {
           const card = document.getElementById('sec-controls');

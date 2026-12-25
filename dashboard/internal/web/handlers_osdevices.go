@@ -1287,7 +1287,7 @@ func (w *Web) appUseRows(r *http.Request, d store.OSDevice) (today, week []appUs
 // Commander sends instant commands to Khoj OS computers; the API
 // implements it (IssueCommand wakes the computer's long-poll).
 type Commander interface {
-	IssueCommand(ctx context.Context, u store.User, d store.OSDevice, typ string, minutes int, requestID string) (store.OSCommand, bool, error)
+	IssueCommand(ctx context.Context, u store.User, d store.OSDevice, typ string, minutes, warning int, requestID string) (store.OSCommand, bool, error)
 	AllowCommand(u store.User) bool
 }
 
@@ -1337,6 +1337,12 @@ func (w *Web) computerCommand(rw http.ResponseWriter, r *http.Request, st *reqSt
 		w.renderComputer(rw, r, st, d, nil, http.StatusBadRequest, "os.err.command")
 		return
 	}
+	// A lock warns the child for a minute unless the guardian chose
+	// "Lock now without warning" (warning_seconds=0).
+	warning, flash := 0, "os_cmd_"+typ
+	if typ == store.CommandLock && r.PostFormValue("warning_seconds") != "0" {
+		warning, flash = 60, "os_cmd_lock_warned"
+	}
 	if w.Commands == nil {
 		w.internal(rw, r, "command", errors.New("no command channel"))
 		return
@@ -1345,7 +1351,7 @@ func (w *Web) computerCommand(rw http.ResponseWriter, r *http.Request, st *reqSt
 		w.renderComputer(rw, r, st, d, nil, http.StatusTooManyRequests, "err.toomany")
 		return
 	}
-	if _, _, err := w.Commands.IssueCommand(r.Context(), *st.user, d, typ, minutes, ""); err != nil {
+	if _, _, err := w.Commands.IssueCommand(r.Context(), *st.user, d, typ, minutes, warning, ""); err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			w.notFound(rw, r)
 			return
@@ -1353,5 +1359,5 @@ func (w *Web) computerCommand(rw http.ResponseWriter, r *http.Request, st *reqSt
 		w.internal(rw, r, "command", err)
 		return
 	}
-	redirect(rw, r, "/computers/"+d.ID, "os_cmd_"+typ)
+	redirect(rw, r, "/computers/"+d.ID, flash)
 }

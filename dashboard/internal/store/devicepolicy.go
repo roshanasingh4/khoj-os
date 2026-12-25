@@ -119,18 +119,21 @@ const CommandRetention = 7 * 24 * time.Hour
 
 // OSCommand is an instant command for a Khoj OS computer.
 type OSCommand struct {
-	ID          string
-	DeviceID    string
-	CreatedBy   int64  // the guardian's account id
-	RequestID   string // the guardian's own id for the request, "" if none
-	Type        string
-	Minutes     int // add_time only
-	IssuedAt    time.Time
-	ExpiresAt   time.Time
-	DeliveredAt time.Time // first sent to the computer; zero if never
-	AckedAt     time.Time // zero until acknowledged
-	Result      string    // done, failed or expired once acknowledged
-	Error       string
+	ID        string
+	DeviceID  string
+	CreatedBy int64  // the guardian's account id
+	RequestID string // the guardian's own id for the request, "" if none
+	Type      string
+	Minutes   int // add_time only
+	// WarningSeconds is for lock: the child is warned to save their work
+	// this long before the computer locks; 0 locks at once.
+	WarningSeconds int
+	IssuedAt       time.Time
+	ExpiresAt      time.Time
+	DeliveredAt    time.Time // first sent to the computer; zero if never
+	AckedAt        time.Time // zero until acknowledged
+	Result         string    // done, failed or expired once acknowledged
+	Error          string
 }
 
 // RemoteState is what the computer last said about itself on a command

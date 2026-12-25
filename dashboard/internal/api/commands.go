@@ -158,22 +158,25 @@ type RemoteStateBody struct {
 
 // CommandBody is a command as the computer receives it.
 type CommandBody struct {
-	ID         string `json:"id"`
-	Type       string `json:"type"`
-	Minutes    int    `json:"minutes,omitempty"`
-	IssuedAt   string `json:"issued_at"`
-	ExpiresAt  string `json:"expires_at"`
-	TTLSeconds int    `json:"ttl_seconds"`
+	ID      string `json:"id"`
+	Type    string `json:"type"`
+	Minutes int    `json:"minutes,omitempty"`
+	// WarningSeconds is for lock: how long the child is warned first.
+	WarningSeconds int    `json:"warning_seconds,omitempty"`
+	IssuedAt       string `json:"issued_at"`
+	ExpiresAt      string `json:"expires_at"`
+	TTLSeconds     int    `json:"ttl_seconds"`
 }
 
 func commandBody(c store.OSCommand, now time.Time) CommandBody {
 	return CommandBody{
-		ID:         c.ID,
-		Type:       c.Type,
-		Minutes:    c.Minutes,
-		IssuedAt:   c.IssuedAt.UTC().Format(time.RFC3339),
-		ExpiresAt:  c.ExpiresAt.UTC().Format(time.RFC3339),
-		TTLSeconds: max(0, int(c.ExpiresAt.Sub(now)/time.Second)),
+		ID:             c.ID,
+		Type:           c.Type,
+		Minutes:        c.Minutes,
+		WarningSeconds: c.WarningSeconds,
+		IssuedAt:       c.IssuedAt.UTC().Format(time.RFC3339),
+		ExpiresAt:      c.ExpiresAt.UTC().Format(time.RFC3339),
+		TTLSeconds:     max(0, int(c.ExpiresAt.Sub(now)/time.Second)),
 	}
 }
 
@@ -373,26 +376,28 @@ func (a *API) MemberDevice(w http.ResponseWriter, r *http.Request, u store.User,
 
 // CommandStatus is a command as the guardian sees it.
 type CommandStatus struct {
-	ID          string `json:"id"`
-	Type        string `json:"type"`
-	Minutes     int    `json:"minutes,omitempty"`
-	State       string `json:"state"`
-	Error       string `json:"error,omitempty"`
-	IssuedAt    string `json:"issued_at"`
-	ExpiresAt   string `json:"expires_at"`
-	DeliveredAt string `json:"delivered_at,omitempty"`
-	AckedAt     string `json:"acked_at,omitempty"`
+	ID             string `json:"id"`
+	Type           string `json:"type"`
+	Minutes        int    `json:"minutes,omitempty"`
+	WarningSeconds int    `json:"warning_seconds,omitempty"`
+	State          string `json:"state"`
+	Error          string `json:"error,omitempty"`
+	IssuedAt       string `json:"issued_at"`
+	ExpiresAt      string `json:"expires_at"`
+	DeliveredAt    string `json:"delivered_at,omitempty"`
+	AckedAt        string `json:"acked_at,omitempty"`
 }
 
 // StatusOf returns what the guardian sees of c at now.
 func StatusOf(c store.OSCommand, now time.Time) CommandStatus {
 	s := CommandStatus{
-		ID:        c.ID,
-		Type:      c.Type,
-		Minutes:   c.Minutes,
-		Error:     c.Error,
-		IssuedAt:  c.IssuedAt.UTC().Format(time.RFC3339),
-		ExpiresAt: c.ExpiresAt.UTC().Format(time.RFC3339),
+		ID:             c.ID,
+		Type:           c.Type,
+		Minutes:        c.Minutes,
+		WarningSeconds: c.WarningSeconds,
+		Error:          c.Error,
+		IssuedAt:       c.IssuedAt.UTC().Format(time.RFC3339),
+		ExpiresAt:      c.ExpiresAt.UTC().Format(time.RFC3339),
 	}
 	if !c.DeliveredAt.IsZero() {
 		s.DeliveredAt = c.DeliveredAt.UTC().Format(time.RFC3339)
@@ -414,11 +419,19 @@ func StatusOf(c store.OSCommand, now time.Time) CommandStatus {
 // ErrBadCommand is returned by IssueCommand for an unknown type or minutes.
 var ErrBadCommand = errors.New("unknown command or minutes")
 
+// LockWarning is how long a lock warns the child to save their work,
+// unless the guardian chose "Lock now without warning".
+const LockWarning = 60 * time.Second
+
 // IssueCommand stores a command from guardian u for device d and wakes the
-// computer's long-poll. requestID may be "". It returns the command and
-// whether it is new (false for a repeated request id).
-func (a *API) IssueCommand(ctx context.Context, u store.User, d store.OSDevice, typ string, minutes int, requestID string) (store.OSCommand, bool, error) {
+// computer's long-poll. warning is for lock: 0 or LockWarning seconds.
+// requestID may be "". It returns the command and whether it is new
+// (false for a repeated request id).
+func (a *API) IssueCommand(ctx context.Context, u store.User, d store.OSDevice, typ string, minutes, warning int, requestID string) (store.OSCommand, bool, error) {
 	if !commandTypes[typ] || (typ == store.CommandAddTime) != (minutes != 0) || (minutes != 0 && !AddTimeMinutes[minutes]) {
+		return store.OSCommand{}, false, ErrBadCommand
+	}
+	if warning != 0 && (typ != store.CommandLock || warning != int(LockWarning/time.Second)) {
 		return store.OSCommand{}, false, ErrBadCommand
 	}
 	if requestID != "" && !ValidUUID(requestID) {
@@ -427,7 +440,7 @@ func (a *API) IssueCommand(ctx context.Context, u store.User, d store.OSDevice, 
 	now := a.Now()
 	c, created, err := a.Store.CreateOSCommand(ctx, store.OSCommand{
 		ID: auth.NewUUID(), DeviceID: d.ID, CreatedBy: u.ID, RequestID: requestID,
-		Type: typ, Minutes: minutes, IssuedAt: now, ExpiresAt: now.Add(CommandTTL),
+		Type: typ, Minutes: minutes, WarningSeconds: warning, IssuedAt: now, ExpiresAt: now.Add(CommandTTL),
 	})
 	if err != nil {
 		return c, false, err
@@ -439,6 +452,9 @@ func (a *API) IssueCommand(ctx context.Context, u store.User, d store.OSDevice, 
 		action := "device.command." + typ
 		if minutes != 0 {
 			action += fmt.Sprintf(".%d", minutes)
+		}
+		if typ == store.CommandLock && warning == 0 {
+			action += ".now"
 		}
 		detail := fmt.Sprintf("%s (%s)", d.Nickname, d.GroupName)
 		if err := a.Store.AddAudit(ctx, store.AuditEntry{At: now, Actor: u.Email, Action: action, Detail: detail}); err != nil {
@@ -452,9 +468,11 @@ func (a *API) IssueCommand(ctx context.Context, u store.User, d store.OSDevice, 
 func (a *API) AllowCommand(u store.User) bool { return a.dp.command.Allow(fmt.Sprint(u.ID)) }
 
 type createCommandRequest struct {
-	Type      string `json:"type"`
-	Minutes   int    `json:"minutes"`
-	RequestID string `json:"request_id"`
+	Type    string `json:"type"`
+	Minutes int    `json:"minutes"`
+	// WarningSeconds is for lock: 60 (the default) or 0.
+	WarningSeconds *int   `json:"warning_seconds"`
+	RequestID      string `json:"request_id"`
 }
 
 func (a *API) createCommand(w http.ResponseWriter, r *http.Request) {
@@ -471,7 +489,14 @@ func (a *API) createCommand(w http.ResponseWriter, r *http.Request) {
 		rateLimited(w, CommandWindow)
 		return
 	}
-	c, created, err := a.IssueCommand(r.Context(), u, d, req.Type, req.Minutes, req.RequestID)
+	warning := 0
+	switch {
+	case req.WarningSeconds != nil:
+		warning = *req.WarningSeconds
+	case req.Type == store.CommandLock:
+		warning = int(LockWarning / time.Second)
+	}
+	c, created, err := a.IssueCommand(r.Context(), u, d, req.Type, req.Minutes, warning, req.RequestID)
 	switch {
 	case errors.Is(err, ErrBadCommand):
 		writeError(w, http.StatusBadRequest, errBadRequest)
