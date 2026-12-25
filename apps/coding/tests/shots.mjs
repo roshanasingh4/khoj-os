@@ -19,6 +19,7 @@ async function runAndWait(expect) {
   await page.locator("#run:not([disabled])").waitFor({ timeout: 120_000 });
   await page.click("#run");
   await page.waitForFunction((t) => document.getElementById("output").textContent.includes(t), expect, { timeout: 60_000 });
+  await page.locator('#status[data-state="finished"]').waitFor({ timeout: 60_000 });
   await page.waitForTimeout(300);
 }
 
@@ -30,29 +31,66 @@ async function shot(name) {
 await page.goto(`${base}/?lang=en`);
 await shot("coding-home-en");
 
+// The lesson check: never "Well done" for the untouched starter, always once the task is done.
+async function expectDone(want, what) {
+  const done = await page.locator(".k-done").isVisible();
+  if (done !== want) errors.push(`lesson check ${want ? "did not pass" : "passed"} for ${what}`);
+}
+const tableOf = (n) => Array.from({ length: 10 }, (_, k) => `print(${n}, "x", ${k + 1}, "=", ${n * (k + 1)})`).join("\n");
+
 await page.goto(`${base}/python.html?lang=en&lesson=namaste`);
 await page.fill("#code", 'print("namaste")\n');
 await runAndWait("namaste");
-const done = await page.locator(".k-done").isVisible();
-if (!done) errors.push("lesson check did not pass for print(\"namaste\")");
+await expectDone(false, "the namaste starter");
+await page.fill("#code", 'print("namaste")\nprint("Asha")\n');
+await runAndWait("Asha");
+await expectDone(true, "print(\"namaste\") and a name");
 await shot("python-namaste-en");
 
 await page.goto(`${base}/python.html?lang=hi&lesson=table`);
 await runAndWait("7 x 10 = 70");
+await expectDone(false, "the table-of-7 starter");
+await page.fill("#code", 'for i in range(1, 11):\n    print(12, "x", i, "=", 12 * i)\n');
+await runAndWait("12 x 10 = 120");
+await expectDone(true, "the table of 12");
 await shot("python-table-hi");
+await page.fill("#code", tableOf(12) + "\n");
+await runAndWait("12 x 10 = 120");
+await expectDone(true, "the table of 12 written out");
 
 await page.goto(`${base}/blocks.html?lang=en&lesson=table`);
 await page.locator(".blocklySvg").waitFor();
 await runAndWait("7 x 10 = 70");
+await expectDone(false, "the blocks table-of-7 starter");
+await page.evaluate(() => {
+  for (const b of window.Blockly.getMainWorkspace().getAllBlocks(false)) {
+    if (b.type === "math_number" && Number(b.getFieldValue("NUM")) === 7) b.setFieldValue(9, "NUM");
+    if (b.type === "text" && b.getFieldValue("TEXT") === "7 x ") b.setFieldValue("9 x ", "TEXT");
+  }
+});
+await runAndWait("9 x 10 = 90");
+await expectDone(true, "the blocks table of 9");
 await shot("blocks-table-en");
 
 await page.goto(`${base}/blocks.html?lang=hi&lesson=repeat`);
 await runAndWait("⭐");
+await expectDone(false, "the repeat-5 starter");
+await page.evaluate(() => {
+  for (const b of window.Blockly.getMainWorkspace().getAllBlocks(false)) {
+    if (b.type === "math_number" && Number(b.getFieldValue("NUM")) === 5) b.setFieldValue(10, "NUM");
+  }
+});
+await runAndWait("⭐");
+await expectDone(true, "repeat 10 times");
 await shot("blocks-repeat-hi");
 
 await page.setViewportSize({ width: 800, height: 600 });
 await page.goto(`${base}/python.html?lang=en&lesson=marks`);
 await runAndWait("Pass");
+await expectDone(false, "the marks = 72 starter");
+await page.fill("#code", 'marks = 20\nif marks >= 33:\n    print("Pass")\nelse:\n    print("Try again")\n');
+await runAndWait("Try again");
+await expectDone(true, "marks = 20");
 await shot("python-marks-800x600");
 
 await browser.close();

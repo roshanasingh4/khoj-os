@@ -19,7 +19,7 @@
   "failed": "Python could not start on this computer.",
   "noOutput": "The program ran but printed nothing. Use print() to show something.",
   "noInput": "input() does not work here yet. Put the value in your code instead, like name = \"Asha\".",
-  "done": "Well done! Your output matches.",
+  "done": "Well done! You finished the task.",
   "prev": "Previous",
   "next": "Next",
   "toolboxWords": "Words",

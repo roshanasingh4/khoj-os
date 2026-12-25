@@ -54,8 +54,14 @@ export function renderLesson(lessons, index, article, picker) {
   );
   return {
     lesson,
+    // Done only when the task is finished: never for the starter's own output.
     check(output) {
-      if (output != null && lesson.expected != null) done.hidden = output.trimEnd() !== lesson.expected;
+      if (output == null) { done.hidden = true; return; }
+      const text = output.replace(/\s+$/, "");
+      const out = text.split("\n").map((l) => l.replace(/\s+$/, ""));
+      const ok = text !== lesson.starter &&
+        (lesson.rule ? lesson.rule(out) : lesson.expected != null && out.join("\n") === lesson.expected);
+      done.hidden = !ok;
     },
   };
 }

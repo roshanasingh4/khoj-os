@@ -1,4 +1,10 @@
-// Starter lessons. Each has English and Hindi text. "expected" is the exact output that completes the lesson.
+// Starter lessons. Each has English and Hindi text.
+// "starter" is what the untouched starter code prints: that never counts as done.
+// "expected" is the exact output of the finished task; open tasks ("your own name") have a "rule" instead, which gets
+// the printed lines and says whether they have the right shape.
+const lines = (n, f) => Array.from({ length: n }, (_, k) => f(k + 1)).join("\n");
+const table = (n) => lines(10, (i) => `${n} x ${i} = ${n * i}`);
+const twoLines = (first) => (out) => out.length >= 2 && out[0] === first && out.slice(1).some((l) => l.trim() !== "");
 export const pythonLessons = [
   {
     id: "namaste",
@@ -12,7 +18,8 @@ export const pythonLessons = [
       hi: "एक और लाइन जोड़ो जो तुम्हारा नाम छापे।",
     },
     code: 'print("namaste")\n',
-    expected: "namaste",
+    starter: "namaste",
+    rule: twoLines("namaste"),
   },
   {
     id: "variables",
@@ -23,7 +30,8 @@ export const pythonLessons = [
     },
     task: { en: "Change the name and the age to your own.", hi: "नाम और उम्र बदलकर अपनी लिखो।" },
     code: 'name = "Asha"\nage = 12\nprint("My name is", name)\nprint("Next year I will be", age + 1)\n',
-    expected: "My name is Asha\nNext year I will be 13",
+    starter: "My name is Asha\nNext year I will be 13",
+    rule: (out) => out.length === 2 && /^My name is \S/.test(out[0]) && /^Next year I will be -?\d+$/.test(out[1]),
   },
   {
     id: "area",
@@ -34,7 +42,8 @@ export const pythonLessons = [
     },
     task: { en: "Measure your classroom and put in its size.", hi: "अपनी कक्षा नापो और उसका माप लिखो।" },
     code: 'length = 8\nwidth = 5\nprint("Area:", length * width)\nprint("Perimeter:", 2 * (length + width))\n',
-    expected: "Area: 40\nPerimeter: 26",
+    starter: "Area: 40\nPerimeter: 26",
+    rule: (out) => out.length === 2 && /^Area: \d+(\.\d+)?$/.test(out[0]) && /^Perimeter: \d+(\.\d+)?$/.test(out[1]),
   },
   {
     id: "table",
@@ -45,7 +54,8 @@ export const pythonLessons = [
     },
     task: { en: "Make the table of 12 instead of 7.", hi: "7 की जगह 12 का पहाड़ा बनाओ।" },
     code: 'for i in range(1, 11):\n    print(7, "x", i, "=", 7 * i)\n',
-    expected: Array.from({ length: 10 }, (_, k) => `7 x ${k + 1} = ${7 * (k + 1)}`).join("\n"),
+    starter: table(7),
+    expected: table(12),
   },
   {
     id: "marks",
@@ -56,7 +66,8 @@ export const pythonLessons = [
     },
     task: { en: "Try marks = 20 and run it again.", hi: "marks = 20 करके फिर से चलाओ।" },
     code: 'marks = 72\nif marks >= 33:\n    print("Pass")\nelse:\n    print("Try again")\n',
-    expected: "Pass",
+    starter: "Pass",
+    expected: "Try again",
   },
 ];
 
@@ -74,7 +85,8 @@ export const blockLessons = [
     },
     task: { en: "Drag another print block under it and write your name.", hi: "उसके नीचे एक और print ब्लॉक लगाओ और अपना नाम लिखो।" },
     blocks: { blocks: { languageVersion: 0, blocks: [{ ...print(text("namaste")), x: 40, y: 40 }] } },
-    expected: "namaste",
+    starter: "namaste",
+    rule: twoLines("namaste"),
   },
   {
     id: "repeat",
@@ -90,7 +102,8 @@ export const blockLessons = [
         blocks: [{ type: "controls_repeat_ext", x: 40, y: 40, inputs: { TIMES: num(5), DO: { block: print(text("⭐")) } } }],
       },
     },
-    expected: "⭐\n⭐\n⭐\n⭐\n⭐",
+    starter: lines(5, () => "⭐"),
+    expected: lines(10, () => "⭐"),
   },
   {
     id: "table",
@@ -131,6 +144,7 @@ export const blockLessons = [
         }],
       },
     },
-    expected: Array.from({ length: 10 }, (_, k) => `7 x ${k + 1} = ${7 * (k + 1)}`).join("\n"),
+    starter: table(7),
+    expected: table(9),
   },
 ];
