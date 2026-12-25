@@ -1779,7 +1779,8 @@ remove it. Plain http on the LAN means a phone's requests can be read on the net
 **Browser extension.** Khoj Safety (MV3) is packed and signed at build time (`/usr/share/khoj/extensions/khoj-safety.crx`
 and `khoj-safety-updates.xml`) and force-installed from those local files (a `file://` update URL) by
 `/etc/khoj/policies/managed/20-khoj-safety.json`, a tmpfiles.d link to `/usr/share/khoj/safety/chromium-policy.json`.
-That file sets `ExtensionSettings` (`"*"` blocked, the Khoj Safety id force-installed): no other policy file may set
+That file sets `ExtensionSettings` (`"*"` blocked, the Khoj Safety id force-installed, and the reading layer's contrast
+extension merged in at install time, see "Reading layer"): no other policy file may set
 `ExtensionSettings`, `ExtensionInstallForcelist`, `ExtensionInstallBlocklist` or `ExtensionInstallAllowlist`. The id
 comes from the signing key (`KHOJ_SAFETY_EXTENSION_KEY` secret; otherwise a new key per build), so nothing may hard-code
 it. The extension needs no extension pages, so policyd's `chrome-extension://*` block stays.
@@ -2690,8 +2691,11 @@ keep one owner each; `web/` may move it there later.
     `/usr/share/khoj-os/reader-mode/extension/` (`khoj-a11y.crx`, `khoj-a11y-updates.xml`) and force-installed from those
     files. Its `ExtensionSettings` entry is `/usr/share/khoj-os/reader-mode/extension/chromium-extension.json`
     (`{ "<id>": { "installation_mode": "force_installed", "update_url": "file://..." } }`); the id is in
-    `/reader-mode/ext/id.json`. **Request to safety:** merge that entry, when present in `$ROOTDIR`, into
-    `chromium-policy.json` at install time, since only safety's file may set `ExtensionSettings`. It needs no extension
+    `/reader-mode/ext/id.json`. safety merges that entry into `chromium-policy.json` at install time
+    (`safety/install-into-rootfs.sh` with `safety/merge-policy.py`, from `$ROOTDIR` or else from
+    `apps/reader-mode/dist/extension/`, since the nested hook runs later), since only safety's file may set
+    `ExtensionSettings`; only force-installed entries with an update file under `/usr/share/khoj` are taken, and
+    `safety.yml` checks that the released browser starts both extensions from the merged policy. It needs no extension
     pages, and talks only to `http://127.0.0.1:8730`.
   - `GET /api/system/a11y` returns the setting and `PUT /api/system/a11y` with the same JSON sets it. **Request to
     web:** keep it in `/var/lib/khoj-web/a11y.json` (shared by everyone on the computer, like a screen setting). The

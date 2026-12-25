@@ -33,6 +33,23 @@ if [ -f "$ext/khoj-safety.crx" ]; then
 d /etc/khoj/policies/managed 0755 root root -
 L+ /etc/khoj/policies/managed/20-khoj-safety.json - - - - /usr/share/khoj/safety/chromium-policy.json
 CONF
+  # Only this policy may set ExtensionSettings, so other components' force-installed extensions are merged in here.
+  # The reading layer's contrast extension (apps/reader-mode, docs/contracts.md "Reading layer"): its entry is in the
+  # image root when apps/reader-mode installed first, else in its build folder (the component hooks run in folder
+  # order, and apps/reader-mode is a nested hook that runs after this one; it installs whenever that folder has both).
+  for e in "$ROOTDIR/usr/share/khoj-os/reader-mode/extension/chromium-extension.json" \
+    "$S/../apps/reader-mode/dist/extension/chromium-extension.json"; do
+    [ -f "$e" ] && [ -f "$(dirname "$e")/khoj-a11y.crx" ] || continue
+    pol=$ROOTDIR/usr/share/khoj/safety/chromium-policy.json
+    prog=$(cat "$S/merge-policy.py")
+    # Python from the build host, else the image's own.
+    if command -v python3 >/dev/null; then py=(python3 -I -c "$prog")
+    elif [ -x "$ROOTDIR/usr/bin/python3" ]; then py=(chroot "$ROOTDIR" /usr/bin/python3 -I -c "$prog")
+    else echo "warning: no python3 to merge $e into the browser policy; the contrast extension is left out" >&2; break; fi
+    { cat "$pol"; printf '\0'; cat "$e"; } | "${py[@]}" > "$pol.new"
+    mv "$pol.new" "$pol" && chmod 644 "$pol"
+    break
+  done
 else
   echo "warning: safety/dist/extension is missing; installing without the browser extension" >&2
 fi

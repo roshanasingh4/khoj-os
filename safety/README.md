@@ -59,7 +59,9 @@ or "cbse" without being official), or unknown. To add a site, take its address f
 - `install-into-rootfs.sh` copies the screens to `/usr/share/khoj-os/www/safety/`, the lists to
   `/usr/share/khoj/safety/blocklists/`, the extension to `/usr/share/khoj/extensions/`, the Chromium policy to
   `/usr/share/khoj/safety/` with a tmpfiles.d link into `/etc/khoj/policies/managed/`, and the licences to
-  `/usr/share/doc/khoj-safety/`.
+  `/usr/share/doc/khoj-safety/`. Only that policy may set `ExtensionSettings`, so it merges in the reading layer's
+  contrast extension (`apps/reader-mode`'s `chromium-extension.json`, from the image root or its build folder) with
+  `merge-policy.py`, which takes only force-installed extensions with an update file under `/usr/share/khoj`.
 - To update a list: change its pinned commit in `lists/sources.json` and empty its `sha256`. The build then fails and
   prints the new hash; check the file and pin it.
 

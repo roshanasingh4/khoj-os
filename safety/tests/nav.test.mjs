@@ -1,6 +1,8 @@
 // Back and Home on outside pages (safety/extension/nav.js), end to end in Chromium with the unpacked extension and the
 // real khoj-web on 127.0.0.1:8730. Runs in GitHub Actions only, under xvfb-run (extensions need a headed browser).
-//   node nav.test.mjs <khoj-web url> <extension dir> <out dir>
+//   node nav.test.mjs <khoj-web url> <extension dir> <out dir> [<another extension dir>]
+// The other extension is the reading layer's (apps/reader-mode/extension), force-installed beside Khoj Safety on the
+// device: it must load too, and the bar must work with it.
 // Outside pages are fixtures/nav/ served on port 8791 (not a Khoj port) as outside.test and as 127.0.0.1; the same
 // files on 127.0.0.1:8735 stand for another Khoj service. The bar is in a closed shadow root, so the test reads it the
 // way a screen reader does (the accessibility tree) and presses it with the mouse, as a child would.
@@ -11,7 +13,8 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, normalize } from 'node:path';
 
-const [khoj = 'http://127.0.0.1:8730', extDir, out = 'out-nav'] = process.argv.slice(2);
+const [khoj = 'http://127.0.0.1:8730', extDir, out = 'out-nav', otherDir] = process.argv.slice(2);
+const dirs = [extDir, otherDir].filter(Boolean).join(',');
 const here = dirname(fileURLToPath(import.meta.url));
 const fixtures = join(here, 'fixtures', 'nav');
 const catalogs = Object.fromEntries(['en', 'hi', 'mr', 'gu', 'bn', 'ta', 'te', 'kn'].map(l =>
@@ -31,7 +34,7 @@ const OUT = 'http://outside.test:8791';
 const ctx = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'khoj-nav-')), {
   headless: false,
   viewport: { width: 1366, height: 768 },
-  args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`,
+  args: [`--disable-extensions-except=${dirs}`, `--load-extension=${dirs}`,
     '--host-resolver-rules=MAP *.test 127.0.0.1'],
 });
 const errors = [];
@@ -75,7 +78,8 @@ async function waitBar(t, ms = 5000) {
   const end = Date.now() + ms;
   for (;;) {
     const b = await bar(t);
-    if (b.length === 2 && b[0].name && b[1].name && b[0].w > 0) return b;
+    // Measured once the 167 ms entrance (from 96 %) is over.
+    if (b.length === 2 && b[0].name && b[1].name && b[0].w > 0) { await sleep(400); return bar(t); }
     if (Date.now() > end) return b;
     await sleep(150);
   }
@@ -96,12 +100,20 @@ async function useLanguage(l) {
 let sw = ctx.serviceWorkers()[0];
 if (!sw) sw = await ctx.waitForEvent('serviceworker', { timeout: 10000 }).catch(() => null);
 check('extension started', !!sw);
+if (otherDir) {
+  const ids = () => new Set(ctx.serviceWorkers().map(w => new URL(w.url()).host));
+  for (let i = 0; i < 40 && ids().size < 2; i++) await sleep(250);
+  check('the reading layer\'s extension loaded too', ids().size === 2, [...ids()].join(' '));
+}
 
 await useLanguage('en');
 
 // 1. A fresh window on an outside page: the bar is there, Back is off, Home is on, both at least 48 px.
+// (A new tab starts on about:blank; replacing it gives a tab with one entry, like an app window opened on a site.)
 let t = await open();
-await t.page.goto(`${OUT}/a.html`);
+await t.page.evaluate(url => location.replace(url), `${OUT}/a.html`);
+await waitUrl(t.page, `${OUT}/a.html`);
+await t.page.waitForLoadState('load');
 let b = await waitBar(t);
 check('bar on an outside page', b.length === 2, JSON.stringify(b));
 const [backB, homeB] = b;

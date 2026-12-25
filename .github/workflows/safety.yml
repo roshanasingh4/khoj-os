@@ -8,6 +8,8 @@ on:
       - 'requests/i18n/**'
       - 'web/www/shared/i18n/i18n.js'
       - 'web/www/shared/khoj-os.css'
+      - 'apps/reader-mode/extension/**'
+      - 'apps/reader-mode/tools/crx3/**'
       - '.github/workflows/safety.yml'
   pull_request:
     paths:
@@ -16,6 +18,8 @@ on:
       - 'requests/i18n/**'
       - 'web/www/shared/i18n/i18n.js'
       - 'web/www/shared/khoj-os.css'
+      - 'apps/reader-mode/extension/**'
+      - 'apps/reader-mode/tools/crx3/**'
       - '.github/workflows/safety.yml'
   workflow_dispatch:
 concurrency:
@@ -85,7 +89,18 @@ jobs:
       - name: install-into-rootfs.sh into a scratch root
         run: |
           root=$(mktemp -d)
+          # The reading layer's extension entry, as apps/reader-mode installs it, is merged into the policy.
+          ra=$root/usr/share/khoj-os/reader-mode/extension
+          mkdir -p "$ra" && touch "$ra/khoj-a11y.crx"
+          printf '{\n  "%s": { "installation_mode": "force_installed", "update_url": "file://%s/khoj-a11y-updates.xml" }\n}\n' \
+            aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa /usr/share/khoj-os/reader-mode/extension > "$ra/chromium-extension.json"
           ROOTDIR="$root" bash -eu ./safety/install-into-rootfs.sh
+          pol=$root/usr/share/khoj/safety/chromium-policy.json
+          jq -e --arg id "$(cat safety/dist/extension/id.txt)" '.ExtensionSettings | (.["*"].installation_mode == "blocked")
+            and (.[$id].installation_mode == "force_installed")
+            and (.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.update_url == "file:///usr/share/khoj-os/reader-mode/extension/khoj-a11y-updates.xml")
+            and (length == 3)' "$pol"
+          rm -rf "$root/usr/share/khoj-os/reader-mode"
           (cd "$root" && find . -type f -o -type l | sort | grep -v '/www/safety/' ; find ./usr/share/khoj-os/www/safety | wc -l)
           test -f "$root/usr/share/khoj/safety/blocklists/manifest.json"
           test -f "$root/usr/share/khoj/extensions/khoj-safety.crx"
@@ -171,7 +186,9 @@ jobs:
       - name: Back and Home on outside pages (where it shows, Back, Home, page scripts, eight languages, screenshots)
         if: success() || failure()
         working-directory: safety/tests
-        run: xvfb-run -a node nav.test.mjs http://127.0.0.1:8730 "$GITHUB_WORKSPACE/safety/extension" out/nav
+        run: |
+          xvfb-run -a node nav.test.mjs http://127.0.0.1:8730 "$GITHUB_WORKSPACE/safety/extension" out/nav \
+            "$GITHUB_WORKSPACE/apps/reader-mode/extension"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -208,12 +225,38 @@ jobs:
           ls "$dir"
           find "$dir" -maxdepth 1 -type f -size +50M -exec strings -n 10 {} + |
             grep -E '^/(etc|usr/share)/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)?/(policies|extensions)' | sort -u | head -20 || true
-      - name: Install the extension and policy as the image does
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/reader-mode/tools/crx3/go.mod
+          cache: false
+      - name: Pack the reading layer's contrast extension as apps/reader-mode/ci-prebuild.sh does
+        run: |
+          w=$RUNNER_TEMP/a11y
+          out=apps/reader-mode/dist/extension
+          ext=/usr/share/khoj-os/reader-mode/extension
+          mkdir -p "$w" "$out"
+          (cd apps/reader-mode/tools/crx3 && CGO_ENABLED=0 go build -trimpath -o "$w/crx3" .)
+          id=$("$w/crx3" -dir apps/reader-mode/extension -key "$w/key.pem" -out "$out/khoj-a11y.crx")
+          version=$(jq -r .version apps/reader-mode/extension/manifest.json)
+          printf '%s\n' "<?xml version='1.0' encoding='UTF-8'?>" \
+            "<gupdate xmlns='http://www.google.com/update2/response' protocol='2.0'>" \
+            "  <app appid='$id'>" "    <updatecheck codebase='file://$ext/khoj-a11y.crx' version='$version' />" \
+            "  </app>" "</gupdate>" > "$out/khoj-a11y-updates.xml"
+          printf '{\n  "%s": { "installation_mode": "force_installed", "update_url": "file://%s/khoj-a11y-updates.xml" }\n}\n' \
+            "$id" "$ext" > "$out/chromium-extension.json"
+          for f in khoj-a11y.crx khoj-a11y-updates.xml; do sudo install -Dm644 "$out/$f" "$ext/$f"; done
+          echo "A11Y_ID=$id" >> "$GITHUB_ENV"
+      - name: Install the extensions and policy as the image does (install-into-rootfs.sh merges the reading layer's)
         run: |
           id=$(cat safety/dist/extension/id.txt)
+          root=$(mktemp -d)
+          ROOTDIR="$root" bash -eu ./safety/install-into-rootfs.sh
+          cat "$root/usr/share/khoj/safety/chromium-policy.json"
+          jq -e --arg a "$A11Y_ID" '.ExtensionSettings[$a].installation_mode == "force_installed"' \
+            "$root/usr/share/khoj/safety/chromium-policy.json"
           sudo install -Dm644 safety/dist/extension/khoj-safety.crx /usr/share/khoj/extensions/khoj-safety.crx
           sudo install -Dm644 safety/dist/extension/khoj-safety-updates.xml /usr/share/khoj/extensions/khoj-safety-updates.xml
-          sudo install -Dm644 safety/dist/extension/chromium-policy.json /etc/khoj/policies/managed/20-khoj-safety.json
+          sudo install -Dm644 "$root/usr/share/khoj/safety/chromium-policy.json" /etc/khoj/policies/managed/20-khoj-safety.json
           # policyd's own file blocks extension pages; the extension must still run.
           echo '{"URLBlocklist":["file://*","chrome://*","view-source:*","devtools://*","chrome-extension://*","javascript:*"]}' |
             sudo tee /etc/khoj/policies/managed/khoj-os.json
@@ -229,13 +272,16 @@ jobs:
           xvfb-run -a "$b" --no-first-run --user-data-dir="$RUNNER_TEMP/profile" --remote-debugging-port=9222 \
             --password-store=basic about:blank > "$RUNNER_TEMP/browser.log" 2>&1 &
           for _ in $(seq 30); do curl -fsS http://127.0.0.1:9222/json/version && break; sleep 1; done
-          found=
+          found=; a11y=
           for _ in $(seq 45); do
             list=$(curl -fsS http://127.0.0.1:9222/json/list || true)
-            if [[ "$list" == *"chrome-extension://$EXT_ID/"* ]]; then found=1; break; fi
+            [[ "$list" == *"chrome-extension://$EXT_ID/"* ]] && found=1
+            [[ "$list" == *"chrome-extension://$A11Y_ID/"* ]] && a11y=1
+            if [ -n "$found" ] && [ -n "$a11y" ]; then break; fi
             sleep 2
           done
           curl -fsS http://127.0.0.1:9222/json/list
           ls -la "$RUNNER_TEMP/profile/Default/Extensions" 2>/dev/null || true
           tail -50 "$RUNNER_TEMP/browser.log"
           [ -n "$found" ] || { echo "extension $EXT_ID did not start"; exit 1; }
+          [ -n "$a11y" ] || { echo "the reading layer's extension $A11Y_ID did not start"; exit 1; }
