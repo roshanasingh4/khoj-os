@@ -7,6 +7,10 @@
 #   - the "internet" is the CI runner (http://10.0.2.2:8741/repo), and updates start paused
 #   - khoj-update-ci-agent: the test switches metered and paused through it (see that file)
 #   - every khoj-update log line also on the serial console
+#   - a stand-in boot chain for secureboot/install-esp.sh (copied here by the workflow): an unsigned GRUB built like
+#     Debian's signed one (prefix /EFI/debian), as shimx64/grubx64/mmx64.efi, plus manifest.tsv naming the version.
+#     The real chain needs the secureboot/ prebuild, which this test leaves out. It tests the ESP update path, and
+#     UEFI boots go through it.
 set -eu
 : "${ROOTDIR:?ROOTDIR must be set to the image root}"
 here=$(cd "$(dirname "$0")" && pwd)
@@ -59,4 +63,14 @@ Restart=always
 WantedBy=multi-user.target
 UNIT
 systemctl --root="$ROOTDIR" enable khoj-update-ci-agent.service
-echo "zz-updates-test: test key, short timers and the test agent installed"
+SB=$ROOTDIR/usr/lib/khoj-os/secureboot
+if [ ! -s "$SB/shimx64.efi" ]; then
+  install -D -m 0644 "$here/install-esp.sh" "$SB/install-esp.sh"
+  chroot "$ROOTDIR" grub-mkimage -O x86_64-efi -p /EFI/debian -o /usr/lib/khoj-os/secureboot/grubx64.efi \
+    part_gpt part_msdos fat ext2 search search_label search_fs_uuid configfile normal linux echo test loadenv \
+    keystatus serial terminal efi_gop gfxterm sleep boot password_pbkdf2 cat ls
+  cp "$SB/grubx64.efi" "$SB/shimx64.efi"
+  cp "$SB/grubx64.efi" "$SB/mmx64.efi"
+  printf 'khoj-update-ci-chain\tv1\n' > "$SB/manifest.tsv"
+fi
+echo "zz-updates-test: test key, short timers, the test agent and a stand-in boot chain installed"

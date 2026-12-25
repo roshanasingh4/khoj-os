@@ -130,6 +130,7 @@ jobs:
           done
           cp -R updates/ci/rootfs-hook/. zz-updates-test/
           cp "$RUNNER_TEMP/ci-key.asc" zz-updates-test/ci-key.asc
+          cp secureboot/install-esp.sh zz-updates-test/install-esp.sh
           ls -1 -- */install-into-rootfs.sh
       - name: Build image v1 (recipes/khoj-os.yaml)
         run: |

@@ -17,12 +17,13 @@ echo "v1 (the image) $v1"
 ostree init --repo="$pub" --mode=archive --collection-id="$COLLECTION_ID"
 ostree pull-local --repo="$pub" "$SRC" "$v1"
 
-marker() { # DIR TEXT
-  mkdir -p "$1/usr/lib/khoj-os/updates"
+marker() { # DIR TEXT VERSION: a marker file, and the stand-in boot chain's manifest (see ci/rootfs-hook/)
+  mkdir -p "$1/usr/lib/khoj-os/updates" "$1/usr/lib/khoj-os/secureboot"
   echo "$2" > "$1/usr/lib/khoj-os/updates/test-release"
+  printf 'khoj-update-ci-chain\t%s\n' "$3" > "$1/usr/lib/khoj-os/secureboot/manifest.tsv"
 }
 
-marker "$OUT/ov2" "Khoj OS updates CI test: v2"
+marker "$OUT/ov2" "Khoj OS updates CI test: v2" v2
 v2=$("$PUBLISH" commit "$pub" stable "$v1" 2.0-ci "$OUT/ov2")
 echo "v2 $v2"
 "$PUBLISH" deltas "$pub" "$v2" "$v1"
@@ -30,7 +31,7 @@ echo "stable $v2 100 0" > "$OUT/rollout.conf"
 "$PUBLISH" rollout "$pub" "$OUT/rollout.conf"
 "$PUBLISH" site "$pub" "$OUT/internet"
 
-marker "$OUT/ov3" "Khoj OS updates CI test: v3"
+marker "$OUT/ov3" "Khoj OS updates CI test: v3" v3
 v3=$("$PUBLISH" commit "$pub" stable "$v2" 3.0-ci "$OUT/ov3")
 echo "v3 $v3"
 truncate -s 6G "$OUT/stick.img"
@@ -45,6 +46,7 @@ df -h "$mnt"
 sudo umount "$mnt"
 rm -rf "$OUT/stick-cache"
 
+marker "$OUT/ov4" "Khoj OS updates CI test: v4 (broken)" v4
 mkdir -p "$OUT/ov4/usr/local/bin"
 cat > "$OUT/ov4/usr/local/bin/khoj-session" <<'SH'
 #!/bin/sh

@@ -14,6 +14,9 @@
 #                           boot good once the kiosk runs (boot counting). Runs from khoj-update-boot.service.
 #   khoj-update status      Print the update state as JSON.
 #   khoj-update grub        Rewrite grub.cfg from the OSTree boot entries (the post-deploy hook).
+#   khoj-update esp         Update the EFI partition (shim, GRUB, stubs) from the running version, with
+#                           secureboot/install-esp.sh. `boot` does this once for each new version, after its boot is
+#                           confirmed. Never writes firmware variables.
 #   khoj-update idle-watch  Note when the keyboard, mouse or touch screen was last used (khoj-update-idle.service).
 #                           Only the time of the last event is kept; never what was typed.
 #   khoj-update mirror-sync Keep /var/lib/khoj-update/mirror, a LAN mirror served by khoj-update-serve (hubs).
@@ -191,6 +194,44 @@ grubenv_unset() {
 grub_refresh() {
   if [ -d /boot/loader/entries ]; then
     in_rw "$LIB/khoj-grub-cfg" --boot /boot >&2 || say "warning: could not rewrite grub.cfg"
+  fi
+}
+
+# The EFI system partition: shim, GRUB and the grub.cfg stubs (secureboot/install-esp.sh owns the layout). The ESP has
+# no A/B copy, so it is only ever written from a deployment that has booted and been confirmed good. Firmware variables
+# are hidden read-only from the tool, so nothing here can write a boot entry or a key.
+ESP_TOOL=/usr/lib/khoj-os/secureboot/install-esp.sh
+ESP_TYPE=c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+esp_device() {
+  local src disk
+  src=$(findmnt -no SOURCE /sysroot 2>/dev/null || findmnt -no SOURCE / 2>/dev/null || true)
+  src=${src%%[*}
+  [ -b "$src" ] || return 1
+  disk=$(lsblk -no PKNAME "$src" 2>/dev/null | head -1)
+  [ -n "$disk" ] || return 1
+  lsblk -rno PATH,PARTTYPE "/dev/$disk" 2>/dev/null | awk -v t="$ESP_TYPE" 'tolower($2) == t { print $1; exit }' | grep .
+}
+esp_refresh() { # [force]
+  local dev
+  [ -f "$ESP_TOOL" ] || { log "no $ESP_TOOL in this version; the EFI partition is left as it is"; return 0; }
+  if [ "${1:-}" != force ] && [ "$(cat "$STATE/esp-commit" 2>/dev/null)" = "$BOOTED" ]; then return 0; fi
+  dev=$(esp_device) || { log "no EFI system partition found; nothing to update"; return 0; }
+  # shellcheck disable=SC2016  # expanded by the inner sh
+  if timeout 300 unshare -m sh -c '
+      set -e
+      mount --make-rprivate /
+      v=/sys/firmware/efi/efivars
+      if [ -d "$v" ]; then
+        if mount --bind "$v" "$v" && mount -o remount,bind,ro "$v"; then :; else mount -t tmpfs -o ro,mode=0555 none "$v"; fi
+      fi
+      m=$(mktemp -d /run/khoj-update/esp.XXXXXX)
+      mount -t vfat -o rw,nosuid,nodev,noexec,flush "$1" "$m"
+      rc=0; sh "$2" / "$m" >/dev/null || rc=$?
+      sync; umount "$m"; rmdir "$m"; exit $rc' sh "$dev" "$ESP_TOOL" >"$RUN/esp.log" 2>&1; then
+    echo "$BOOTED" > "$STATE/esp-commit"
+    say "esp updated from $BOOTED ($dev)"
+  else
+    say "warning: could not update the EFI partition: $(tail -1 "$RUN/esp.log")"
   fi
 }
 
@@ -589,6 +630,7 @@ cmd_boot() {
   fi
   : > "$RUN/boot-ok"
   say "boot ok $BOOTED version=$(commit_version "$BOOTED")"
+  esp_refresh
   set_status idle ""
 }
 
@@ -667,6 +709,7 @@ main() {
     boot) cmd_boot ;;
     status) cmd_status ;;
     grub) grub_refresh ;;
+    esp) lock 300; read_deployments || exit 1; esp_refresh force ;;
     idle-watch) cmd_idle_watch ;;
     mirror-sync) cmd_mirror_sync ;;
     wait-boot-ok) cmd_wait_boot_ok "$@" ;;

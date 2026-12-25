@@ -3,6 +3,7 @@
 # http://10.0.2.2:8740/ctl (QEMU's gateway, the CI runner) and applies
 #   metered=yes|no   NetworkManager's connection.metered on the wired connection
 #   paused=yes|no    PAUSED in /etc/khoj-update/update.conf (what the guardian's "pause updates" does)
+#   diag=N           a new N prints the update units' state and journal on the serial console (for failures)
 set -u
 S=/run/khoj-update-ci
 mkdir -p "$S"
@@ -33,6 +34,19 @@ while :; do
     if [ "$paused" = yes ]; then echo PAUSED=1 > /etc/khoj-update/update.conf; else echo PAUSED=0 > /etc/khoj-update/update.conf; fi
     echo "$paused" > "$S/paused"
     serial "paused=$paused applied"
+  fi
+  diag=$(printf '%s\n' "$body" | sed -n 's/^diag=\([0-9]*\)$/\1/p')
+  if [ -n "$diag" ] && [ "$diag" != "$(cat "$S/diag" 2>/dev/null)" ]; then
+    echo "$diag" > "$S/diag"
+    {
+      echo "khoj-update-ci: diag $diag"
+      systemctl list-timers --all --no-pager 'khoj-update*'
+      systemctl status --no-pager -l 'khoj-update*' 2>&1 | head -80
+      journalctl -b --no-pager -o short-monotonic -u 'khoj-update*' | tail -80
+      cat /run/khoj-update/status.json 2>/dev/null
+      ostree admin status
+      lsblk -o NAME,PARTTYPE,FSTYPE,MOUNTPOINTS
+    } 2>&1 | sed 's/^/khoj-update-ci: | /' > /dev/ttyS0
   fi
   sleep 5
 done

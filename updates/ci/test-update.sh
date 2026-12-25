@@ -6,6 +6,9 @@
 #   4. a virtual USB stick with v3 is plugged in: v2 stages v3 and boots it (the internet's older v2 is refused)
 #   5. a LAN mirror on the gateway (10.0.2.2:8750) offers v4, whose kiosk cannot start: v3 takes it, v4 fails twice,
 #      GRUB falls back to v3, v3 removes v4 and never takes it again
+#   6. the EFI partition (secureboot/install-esp.sh, with a stand-in chain) is updated from each version after its
+#      boot is confirmed (v1, v2, v3), never from the broken v4, and with firmware variables read-only; afterwards the
+#      disk's ESP holds v3's chain and no fbx64.efi
 # Usage: test-update.sh DATA MODE    (DATA from make-test-update.sh plus khoj-os.img; MODE uefi|bios)
 set -uo pipefail
 DATA=$1 MODE=$2
@@ -21,7 +24,11 @@ if [ "$MODE" = uefi ]; then
   FW=(-drive "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd"
       -drive "if=pflash,format=raw,file=$OUT/vars.fd")
 fi
-ctl() { printf 'metered=%s\npaused=%s\n' "$1" "$2" > "$OUT/ctl/ctl"; echo "ctl: metered=$1 paused=$2"; }
+CTL_M=no CTL_P=yes DIAG=0
+ctl() {
+  CTL_M=$1 CTL_P=$2
+  printf 'metered=%s\npaused=%s\ndiag=%s\n' "$1" "$2" "$DIAG" > "$OUT/ctl/ctl"; echo "ctl: metered=$1 paused=$2"
+}
 ctl no yes
 PIDS=()
 python3 -m http.server 8740 --bind 127.0.0.1 --directory "$OUT/ctl" > "$OUT/ctl-http.log" 2>&1 & PIDS+=($!)
@@ -66,6 +73,9 @@ never_since() { # TEXT LINE: fail if TEXT appears after LINE
   echo "OK   no '$1'"
 }
 report() {
+  if [ $FAILED = 1 ] && kill -0 "$QPID" 2>/dev/null; then
+    DIAG=1; ctl "$CTL_M" "$CTL_P"; sleep 20
+  fi
   echo "----- serial log ($MODE), khoj-update lines"
   clean_log | grep -a -E 'khoj-update|khoj-os:|ostree' | tail -300
   echo "----- serial log ($MODE), last 60 lines"
@@ -76,6 +86,7 @@ report() {
 echo "v1 $V1"; echo "v2 $V2"; echo "v3 $V3"; echo "v4 $V4"
 # 1. Paused: v1 boots and does not update.
 wait_for "khoj-update: boot ok $V1" 600 || report
+wait_for "khoj-update: esp updated from $V1" 120 "$AT" || report
 shot 1-v1
 wait_for "khoj-update: updates are paused by the guardian" 300 "$AT" || report
 PAUSED_AT=$AT
@@ -97,6 +108,7 @@ wait_for "khoj-update: staged $V2 (version 2.0-ci) from internet" 900 "$AT" || r
 grep -c 'GET /repo/deltas/' "$OUT/internet-http.log" | sed 's/^/static delta requests to the internet server: /'
 wait_for "khoj-update: restarting into $V2" 300 "$AT" || report
 wait_for "khoj-update: boot ok $V2" 900 "$AT" || report
+wait_for "khoj-update: esp updated from $V2" 120 "$AT" || report
 shot 2-v2
 # 4. The USB stick with v3.
 qmp '{"execute":"blockdev-add","arguments":{"driver":"raw","node-name":"stick","file":{"driver":"file","filename":"'"$PWD/$OUT/stick.img"'"}}}'
@@ -105,6 +117,7 @@ wait_for "khoj-update: update stick found" 300 "$AT" || report
 wait_for "khoj-update: staged $V3 (version 3.0-ci) from usb" 1800 "$AT" || report
 wait_for "khoj-update: restarting into $V3" 300 "$AT" || report
 wait_for "khoj-update: boot ok $V3" 900 "$AT" || report
+wait_for "khoj-update: esp updated from $V3" 120 "$AT" || report
 shot 3-v3
 qmp '{"execute":"device_del","arguments":{"id":"stick0"}}'
 # 5. The LAN mirror offers the broken v4.
@@ -124,5 +137,28 @@ wait_for "khoj-update: skipping bad update $V4" 300 "$AT" || true
 sleep 60
 never_since "khoj-update: staged $V4" "$ROLLED" || true
 grep -c 'GET /khoj-update/repo/deltas/' "$OUT/lan-http.log" | sed 's/^/static delta requests to the LAN mirror: /'
+never_since "khoj-update: esp updated from $V4" 0 || true
+never_since "could not update the EFI partition" 0 || true
+# 6. The disk's ESP, with the computer off.
+kill "$QPID" 2>/dev/null; wait "$QPID" 2>/dev/null
+loop=$(sudo losetup -Pf --show "$OUT/disk.img")
+sudo udevadm settle || true
+esp=$(sudo lsblk -rno PATH,PARTTYPE "$loop" | awk 'tolower($2) == "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" { print $1; exit }')
+mkdir -p "$OUT/esp"
+if [ -n "$esp" ] && sudo mount -o ro "$esp" "$OUT/esp"; then
+  find "$OUT/esp/EFI" -type f | sort
+  m=$(cat "$OUT/esp/EFI/debian/khoj-secureboot-manifest.tsv" 2>/dev/null)
+  echo "ESP manifest: $m"
+  if [ "$m" = "$(printf 'khoj-update-ci-chain\tv3')" ]; then echo "OK   the ESP holds v3's boot chain"
+  else echo "FAIL the ESP should hold v3's boot chain"; FAILED=1; fi
+  if [ -e "$OUT/esp/EFI/BOOT/fbx64.efi" ]; then echo "FAIL fbx64.efi on the ESP"; FAILED=1; fi
+  for f in EFI/BOOT/BOOTX64.EFI EFI/BOOT/grubx64.efi EFI/debian/grub.cfg; do
+    if [ -s "$OUT/esp/$f" ]; then echo "OK   $f"; else echo "FAIL no $f"; FAILED=1; fi
+  done
+  sudo umount "$OUT/esp"
+else
+  echo "FAIL no EFI system partition on the disk"; FAILED=1
+fi
+sudo losetup -d "$loop"
 grep -hE '" (404|500) ' "$OUT"/*-http.log | head -20 || true
 report

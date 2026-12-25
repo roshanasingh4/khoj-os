@@ -1919,6 +1919,14 @@ See `updates/README.md`. What other components can rely on, and what they are as
   (`linux /boot<path> <options>`, newest first), and adds a boot-counting block between `# >>> khoj-update` and
   `# <<< khoj-update`. If `install-bootloader.sh` changes its header, nothing here needs to change; if it changes the entry
   form, change `khoj-grub-cfg` too. `install-bootloader.sh` may call `khoj-grub-cfg --boot "$M/boot"` instead of its loop.
+- **EFI system partition:** after each new version's boot is confirmed (never before: the ESP has no A/B copy, so a
+  version that fails to boot must not have touched it), `khoj-update boot` runs
+  `/usr/lib/khoj-os/secureboot/install-esp.sh / <ESP>` from the running tree, once per version (`khoj-update esp` by
+  hand). The ESP is found by partition type on the root disk and mounted in a private namespace, with
+  `/sys/firmware/efi/efivars` remounted read-only there, so the update path cannot write firmware variables. Without the
+  script it changes nothing. **Asked of `secureboot/`:** install `install-esp.sh` at
+  `/usr/lib/khoj-os/secureboot/install-esp.sh` (mode 0755) from `secureboot/install-into-rootfs.sh`; keep its
+  `<deployment> <esp>` arguments, its atomic replace of `BOOTX64.EFI`, and that it writes no firmware variables.
 - **Boot counting:** GRUB environment variable `khoj_trial` in `/boot/grub/grubenv` (only khoj-update and GRUB write it). A
   boot is good when `khoj-kiosk.service` or `khoj-desktop.service` is active and a `/opt/khoj/` process of `student` has run for 20 seconds. Staged
   deployments get the kernel arguments `panic=30` and `rd.emergency=reboot` if they are missing.

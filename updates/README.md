@@ -21,6 +21,10 @@ lowest CPU and disk priority. Not at all while a guardian has paused updates. No
 connection (NetworkManager's `Metered`, for example a phone hotspot), or outside 22:00 to 06:00 when the guardian chose
 night-time downloads. USB sticks and LAN mirrors cost no data, so only the pause applies to them.
 
+**The EFI partition.** shim, GRUB and the `grub.cfg` stubs on the ESP are updated with
+`/usr/lib/khoj-os/secureboot/install-esp.sh` once a new version has booted and been confirmed (never from a version that
+might still be rolled back), with firmware variables read-only. The CI test checks it with a stand-in chain.
+
 **Staged rollout and kill switch.** The signed commit on `khoj-os/amd64/rollout` holds `rollout.conf`, one line per channel:
 `<channel> <commit> <percent> <halted>`. A computer takes a new version from the internet or a LAN mirror only if its
 bucket (`sha256(machine-id + commit)`, 0 to 99) is below the percent, and never while the channel is halted. Older rollout

@@ -46,9 +46,11 @@ count=$(printf '%s\n' "$entries" | wc -l)
 default_header() {
   echo 'insmod part_gpt'
   echo 'insmod ext2'
-  echo 'insmod all_video'
+  # shellcheck disable=SC2016  # $grub_platform is GRUB's variable
+  echo 'if [ "$grub_platform" = efi ]; then insmod efi_gop; else insmod all_video; fi'
   echo 'insmod keystatus'
   echo 'search --no-floppy --label khoj-root --set root'
+  echo 'set superusers="khoj"'
   echo 'serial --unit=0 --speed=115200'
   echo 'terminal_input console serial'
   echo 'terminal_output console serial'
