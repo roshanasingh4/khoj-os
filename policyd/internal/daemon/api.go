@@ -213,7 +213,9 @@ type StateResponse struct {
 	Events           []EventResponse `json:"events"`
 	// PINReset is the forgotten-PIN request to the dashboard, if any.
 	PINReset *PINResetResponse `json:"pin_reset"`
-	Consent  *ConsentState     `json:"consent"`
+	// Student is the person using this computer (student.go).
+	Student *StudentResponse `json:"student"`
+	Consent *ConsentState    `json:"consent"`
 	// Dashboard commands and per-app rules (commands.go, apps.go).
 	Locked         bool `json:"locked"`
 	InternetPaused bool `json:"internet_paused"`
@@ -297,6 +299,7 @@ func (d *Daemon) stateLocked() StateResponse {
 	s := eff.Status
 	resp := StateResponse{
 		PINReset:         d.pinResetLocked(now),
+		Student:          d.studentLocked(),
 		Onboarded:        d.st.Onboarded,
 		Mode:             d.st.Mode,
 		Language:         d.st.Language,

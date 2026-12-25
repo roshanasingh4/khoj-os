@@ -2029,6 +2029,12 @@ for the local apps).
   `class_n_section`, or `class_n` without a section) and uses `name` when there is no profile. Until policyd
   sends it, a school PC (no family profile) paired with a class shows the classroom agent's `class_name`
   (`GET /api/classroom/state`, when `paired`); otherwise there is no class line. `desktop.yml` checks both shots.
+  **Done in `policyd/`:** `student` is in `/v1/state`. On a lab computer it is the signed-in student, read from the
+  roster each time (`class` a string, `section` null when the roster has none). It is null for a guest, when nobody is
+  signed in, and once the roster is deleted (compliance K2), even while that session lasts. On a family computer it is
+  the active student profile from `/run/khoj/profile.json`: `name`, and `class` (a string or a whole number) and
+  `section` when khoj-profiles writes them (null otherwise; `profiles/` has no class field yet). It is null in the
+  picker, the Parent corner and without profiles.
 - **Khoj Apps.** `apps.json` has a `store` entry ("Khoj Apps" in every language, policy id `khoj-store`, in Start but
   not on the taskbar: `"taskbar": false`), offered when `khoj-store.service` is installed. It opens
   `http://127.0.0.1:8747/` as an app window in its own browser profile (`--profile-directory=KhojApps`), so its windows

@@ -8,7 +8,9 @@ import (
 	"encoding/json"
 	"os"
 	"regexp"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/roshanasingh4/khoj-os/policyd/internal/policy"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/state"
@@ -29,6 +31,11 @@ type activeProfile struct {
 	id string
 	// parent: the Parent corner, whose time never counts.
 	parent bool
+	// name, class and section are the profile's, for /v1/state's student
+	// (student.go); class is nil when the profile has none.
+	name    string
+	class   any
+	section string
 	// rules is the profile's effective policy from khoj-profiles, nil
 	// when the device policy applies (profile_rules.go).
 	rules *policy.Policy
@@ -47,8 +54,11 @@ func readActiveProfile() activeProfile {
 		return activeProfile{}
 	}
 	var f struct {
-		Profile *string `json:"profile"`
-		Kind    string  `json:"kind"`
+		Profile *string         `json:"profile"`
+		Kind    string          `json:"kind"`
+		Name    string          `json:"name"`
+		Class   json.RawMessage `json:"class"`
+		Section string          `json:"section"`
 	}
 	if json.Unmarshal(b, &f) != nil {
 		return activeProfile{}
@@ -59,7 +69,17 @@ func readActiveProfile() activeProfile {
 	if !profileID.MatchString(*f.Profile) {
 		return activeProfile{}
 	}
-	return activeProfile{known: true, id: *f.Profile, parent: f.Kind == "parent"}
+	p := activeProfile{known: true, id: *f.Profile, parent: f.Kind == "parent"}
+	if n := strings.TrimSpace(f.Name); utf8.ValidString(n) && utf8.RuneCountInString(n) <= 64 {
+		p.name = n
+	}
+	if len(f.Class) > 0 {
+		p.class = profileClass(f.Class)
+	}
+	if s := strings.TrimSpace(f.Section); len(s) <= 32 {
+		p.section = s
+	}
+	return p
 }
 
 // addProfileSecondsLocked counts secs for the active student profile.
