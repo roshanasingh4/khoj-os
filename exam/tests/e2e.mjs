@@ -226,7 +226,12 @@ async function profileA() {
   for (const pc of PCS) await waitFor(`${pc} locked`, async () => policydLog(pc).some(l => l.active && l.exam_id === id));
   lockdownCheck('A', 'lab-01', { allowed: false, coding: true, wiki: false, printing: false, usb: false, clipboard: false, sites: [] });
   const closed = step('lab-01', 'browse', 'http://blocked.test/', 'student-a-blocked-site');
-  check('A: another site shows the calm "closed during the exam" page', closed.status === 403 && /closed during the exam/.test(closed.body || ''), closed);
+  const closedOK = closed.status === 403 && /closed during the exam/.test(closed.body || '');
+  if (!closedOK) {
+    const f = student('lab-01', 'node', '-e', "fetch('http://blocked.test/').then(async r=>console.log(r.status, r.headers.get('x-khoj-exam'))).catch(e=>console.log('x', e.cause?.code))");
+    console.log('closed page diagnostics:', (f.stdout || '') + (f.stderr || ''), sh('lab-01', 'id pwuser; nft -a list table inet khoj_exam 2>&1').stdout);
+  }
+  check('A: another site shows the calm "closed during the exam" page', closedOK, closed);
 
   // Sign in: lab-01 and lab-02 as planned; lab-03 types lab-02's roll number first.
   check('A: login screen (English)', step('lab-01', 'login', '1001', 'student-a-login-en', 'en').ok);
