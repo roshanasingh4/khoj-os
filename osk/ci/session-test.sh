@@ -5,7 +5,7 @@
 set -uo pipefail
 : "${OUT:?}" "${SRC:?}"
 export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 WLR_HEADLESS_OUTPUTS=1
-export KHOJ_DESKTOP_FIRST_APP= XDG_CONFIG_HOME=$HOME/.config
+export KHOJ_DESKTOP_FIRST_APP='' XDG_CONFIG_HOME=$HOME/.config
 # The test's screen is a touch screen (there is no input hardware): the keyboard opens when a field gets focus.
 export KHOJ_OSK_TOUCH=1
 export NO_AT_BRIDGE=0 GTK_A11Y=atspi
