@@ -5,7 +5,8 @@
 #   typing     /usr/lib/khoj-os/lang/khoj-ime, Fcitx5 defaults in /usr/share/khoj-os/lang/xdg/fcitx5,
 #              khoj-ime.service (wanted by khoj-kiosk.service), GoVarnam schemes in /usr/share/varnam/schemes
 #   read-aloud /usr/lib/khoj-os/lang/{khoj-tts,python/}, voices in /usr/share/khoj-os/lang/voices,
-#              khoj-tts.socket (127.0.0.1:8738) enabled for sockets.target, and the speech-dispatcher module
+#              khoj-tts.socket (127.0.0.1:8738) enabled for sockets.target, khoj-tts-fetch.path (on-demand
+#              voices, pinned in voices/catalog.json, into /var/lib/khoj-tts/voices), the speech-dispatcher module
 #              "khoj-piper" (sd_khoj-piper in the module directory) so Orca can use the same voices
 #   locales    hi_IN en_IN mr_IN gu_IN bn_IN kn_IN ta_IN te_IN (.UTF-8) in /usr/lib/locale, if missing
 #   licences   /usr/share/doc/khoj-os-lang/LICENSES.md
@@ -153,11 +154,25 @@ else
   done < "$OUT/voices/voices.tsv"
   printf '{\n  "voices": [%s\n  ]\n}\n' "$json" > "$SHARE/voices/voices.json"
   chmod 0644 "$SHARE/voices/voices.json"
+  # On-demand voices: only their pins go into the image. khoj-tts-fetch downloads one when a family picks its
+  # language (from a USB stick, a LAN mirror or Hugging Face) and checks it against these sha256.
+  cat_json=""
+  while IFS='	' read -r id lang def path onnx_sha json_sha licence; do
+    case $id in ''|'#'*) continue ;; esac
+    [ "$def" = ondemand ] || continue
+    cat_json="$cat_json${cat_json:+,}
+    {\"id\": \"$id\", \"lang\": \"$lang\", \"path\": \"$path\", \"onnx_sha256\": \"$onnx_sha\", \"json_sha256\": \"$json_sha\", \"licence\": \"$licence\"}"
+  done < "$HERE/voices.tsv"
+  rev=$(sed -n 's/^# revision[[:space:]]*//p' "$HERE/voices.tsv")
+  printf '{\n  "revision": "%s",\n  "voices": [%s\n  ]\n}\n' "$rev" "$cat_json" > "$SHARE/voices/catalog.json"
+  chmod 0644 "$SHARE/voices/catalog.json"
   inroot /usr/bin/python3 -I -B /usr/lib/khoj-os/lang/khoj-tts check
 
-  install -m 0644 "$HERE/systemd/khoj-tts.socket" "$HERE/systemd/khoj-tts.service" "$UNITS/"
-  install -d -m 0755 "$UNITS/sockets.target.wants"
+  install -m 0644 "$HERE/systemd/khoj-tts.socket" "$HERE/systemd/khoj-tts.service" \
+    "$HERE/systemd/khoj-tts-fetch.path" "$HERE/systemd/khoj-tts-fetch.service" "$UNITS/"
+  install -d -m 0755 "$UNITS/sockets.target.wants" "$UNITS/paths.target.wants"
   ln -sf ../khoj-tts.socket "$UNITS/sockets.target.wants/khoj-tts.socket"
+  ln -sf ../khoj-tts-fetch.path "$UNITS/paths.target.wants/khoj-tts-fetch.path"
 
   # speech-dispatcher finds output modules by their sd_* file name when speechd.conf lists none (Debian's default).
   # sd_khoj-piper runs the generic module with Khoj's configuration, which calls "khoj-tts say".

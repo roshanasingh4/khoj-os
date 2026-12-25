@@ -1,19 +1,21 @@
 # Piper voices for read-aloud. Downloaded by ci-prebuild.sh from Hugging Face rhasspy/piper-voices at the revision
 # below, checked by sha256, never committed. Licences: see LICENSES.md (read it before changing "default").
 #   default=yes       in every image
-#   default=optional  only with KHOJ_LANG_VOICES=all (or their ids): about 77 MB each, so left out of the default
-#                     image; their language is read with eSpeak NG instead (khoj-tts falls back to it)
+#   default=ondemand  not in the image (about 77 MB each). The image carries their pins (catalog.json), and khoj-tts
+#                     downloads one when a family picks its language (POST /v1/voices/install): from a USB stick, a
+#                     LAN mirror (the hub) or Hugging Face, checked against these sha256. Until then eSpeak NG reads
+#                     the language. ci-prebuild.sh fetches them only with KHOJ_LANG_VOICES=all (CI tests the download).
 #   default=no        only by id in KHOJ_LANG_VOICES ("all" leaves them out): non-commercial dataset licence
-# The first voice of a language that is in the image is that language's default voice.
+# The first voice of a language is that language's default voice.
 # revision	6f75de497640247e030d7607ac2a5fe335b6f8e9
 #id	lang	default	path	onnx_sha256	json_sha256	licence
 hi_IN-rohan-medium	hi	yes	hi/hi_IN/rohan/medium	e82106e40596a508ee0fabea75cdcd0386cb2a7df87a26e81aef9b08d79eb592	1432f8a0649ffdd1ef43a78f2289028a5e2a9eecb9e4d3cb0071da26badc90ec	IITM-IndicTTS-EULA
 en_GB-cori-medium	en	yes	en/en_GB/cori/medium	2e0a55e140de672aa19b182602b407607bd2e6c35fc6020c0b1516053c02e995	7204f5ead17759278419129290e51ebb414f09f7ac6cd0e567532592956bbbac	CC-BY-4.0
-mr_IN-google-medium	mr	yes	mr/mr_IN/google/medium	c6a6e32a2e0791e0651a2df6758c46d06f1edf7c7041a0c2671657836343ccf0	69f67397abae6715d0f44366437817d7cbf8b3d72fe293be07d712f5979b05cc	CC-BY-SA-4.0
-gu_IN-google-medium	gu	yes	gu/gu_IN/google/medium	3286099de6e8850145f4a0fc8e4b294b7f3120af77e756e4fa71b4329bbb04d7	056138f67848530afde5aa781c5a8df655574a1d86710b380cfe62f81ebd3de2	CC-BY-SA-4.0
-bn_BD-google-medium	bn	optional	bn/bn_BD/google/medium	825dd8c2315957e0287a14b9744eca1852a688bc369ae33cf8d005b28d9e4ab1	d33f871f293f8351498884ee61b23eba39daf92e760e997d7532d819258788fb	CC-BY-SA-4.0+CMU-Indic
-kn_IN-google-medium	kn	optional	kn/kn_IN/google/medium	f64afb21c0545537f03606f86ea9870235184da53947b4f7c3d4286fb5a9a7b3	f9f94a32811703e658f19fa0d7cfa3a11301be6d145922fcecc0427b38bfc7b4	CC-BY-SA-4.0
-ta_IN-google-medium	ta	optional	ta/ta_IN/google/medium	1a2c7e0e2aa79dc5992dd4c09a49e780d6604faa71b9e2219d0ea863c760f523	f6eea46edf7d9b055b4630baa0f6b1ad86c09d858a981815780c61f906404846	CC-BY-SA-4.0
-te_IN-google-medium	te	optional	te/te_IN/google/medium	fee5f3cb88cb8658172b27e06e931da20fe4edb6b82138dbb9f3c3ccba7316d0	f318848e8a58054258e7e7e106662c57a59311d23650ce884bd80924a6d86ff8	CC-BY-SA-4.0
+mr_IN-google-medium	mr	ondemand	mr/mr_IN/google/medium	c6a6e32a2e0791e0651a2df6758c46d06f1edf7c7041a0c2671657836343ccf0	69f67397abae6715d0f44366437817d7cbf8b3d72fe293be07d712f5979b05cc	CC-BY-SA-4.0
+gu_IN-google-medium	gu	ondemand	gu/gu_IN/google/medium	3286099de6e8850145f4a0fc8e4b294b7f3120af77e756e4fa71b4329bbb04d7	056138f67848530afde5aa781c5a8df655574a1d86710b380cfe62f81ebd3de2	CC-BY-SA-4.0
+bn_BD-google-medium	bn	ondemand	bn/bn_BD/google/medium	825dd8c2315957e0287a14b9744eca1852a688bc369ae33cf8d005b28d9e4ab1	d33f871f293f8351498884ee61b23eba39daf92e760e997d7532d819258788fb	CC-BY-SA-4.0+CMU-Indic
+kn_IN-google-medium	kn	ondemand	kn/kn_IN/google/medium	f64afb21c0545537f03606f86ea9870235184da53947b4f7c3d4286fb5a9a7b3	f9f94a32811703e658f19fa0d7cfa3a11301be6d145922fcecc0427b38bfc7b4	CC-BY-SA-4.0
+ta_IN-google-medium	ta	ondemand	ta/ta_IN/google/medium	1a2c7e0e2aa79dc5992dd4c09a49e780d6604faa71b9e2219d0ea863c760f523	f6eea46edf7d9b055b4630baa0f6b1ad86c09d858a981815780c61f906404846	CC-BY-SA-4.0
+te_IN-google-medium	te	ondemand	te/te_IN/google/medium	fee5f3cb88cb8658172b27e06e931da20fe4edb6b82138dbb9f3c3ccba7316d0	f318848e8a58054258e7e7e106662c57a59311d23650ce884bd80924a6d86ff8	CC-BY-SA-4.0
 hi_IN-pratham-medium	hi	no	hi/hi_IN/pratham/medium	169964b0871667f6793416d4b35e97357a68ba1ad01df8580c28048989ee7693	b68edd2cd7950dd436314013b7cd12e9699e5a3f6fe5af5af94294cf6aa7b9fd	CC-BY-NC-SA-4.0
 hi_IN-priyamvada-medium	hi	no	hi/hi_IN/priyamvada/medium	aa63bcf2cd493b55a450f280e23cf77f03afc9af7015e6e5acd43b652f166c88	5efc0ccf7529f3528996d46e0fac1f969f681d44a8e55bfa6236ff8841b5d52d	CC-BY-NC-SA-4.0

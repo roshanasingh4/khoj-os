@@ -10,6 +10,11 @@ Type=simple
 ExecStart=/usr/bin/python3 -I -B /usr/lib/khoj-os/lang/khoj-tts serve
 Environment=OMP_NUM_THREADS=2
 DynamicUser=yes
+# The same dynamic user and state directory as khoj-tts-fetch.service, which downloads on-demand voices into
+# /var/lib/khoj-tts/voices. This service only reads them and writes download requests; it never reaches the network.
+User=khoj-tts
+StateDirectory=khoj-tts
+Environment=KHOJ_TTS_STATE=/var/lib/khoj-tts
 # Read-only system, no home, no devices, loopback only, no privileges.
 ProtectSystem=strict
 ProtectHome=yes

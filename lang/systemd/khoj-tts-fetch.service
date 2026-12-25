@@ -1,0 +1,43 @@
+# Downloads the on-demand voices khoj-tts queued, from the first source that has them: a USB stick
+# (<stick>/khoj-voices/), a LAN mirror (/etc/khoj-os/lang/voice-mirrors, then the hub at the default gateway), then
+# Hugging Face at the pinned revision. Every file is checked against the sha256 pinned in the image's
+# /usr/share/khoj-os/lang/voices/catalog.json before it is installed; a file that does not match is thrown away.
+[Unit]
+Description=Khoj read-aloud: download the voices a family picked (pinned, checked by sha256)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I -B /usr/lib/khoj-os/lang/khoj-tts fetch
+DynamicUser=yes
+User=khoj-tts
+StateDirectory=khoj-tts
+Environment=KHOJ_TTS_STATE=/var/lib/khoj-tts
+# Read-only system (USB sticks are read, never written), no home, no devices, no privileges. Network: yes.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+UMask=0077
+MemoryMax=256M
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=2h

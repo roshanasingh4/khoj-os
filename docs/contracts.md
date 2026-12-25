@@ -346,7 +346,7 @@ Chromium 159, no browser flags needed). This path works the same under Cage (wit
   `org.fcitx.Fcitx5` interface.
 
 **Read-aloud API, `http://127.0.0.1:8738/` (v1).** `khoj-tts`, Piper voices (and eSpeak NG for a language without
-one) on this computer only, started by
+one yet) on this computer only, started by
 `khoj-tts.socket` on the first request. It exits after 10 minutes without requests and unloads a voice after 5 minutes
 unused. It runs as a hardened `DynamicUser` service with loopback-only IP access. Text is never logged or stored.
 - `POST /v1/speak` with `{ "text": string, "lang": "hi"|"en"|"mr"|"gu"|"bn"|"kn"|"ta"|"te"|"auto", "rate"?: 0.5-2.0,
@@ -367,10 +367,32 @@ unused. It runs as a hardened `DynamicUser` service with loopback-only IP access
   `http://127.0.0.1:8730` or `http://localhost:8730` (others get `403 forbidden_origin`). The response then carries CORS
   headers for that origin, and `OPTIONS` preflights are answered, so the books and Ask screens can call it directly with
   `fetch()`. `khoj-web` may also proxy `/api/tts/*` to `http://127.0.0.1:8738/*`. Writes must be `Content-Type: application/json`.
-- Piper voices in the image: `hi_IN-rohan-medium` (Hindi), `en_GB-cori-medium` (English), `mr_IN-google-medium`
-  (Marathi) and `gu_IN-google-medium` (Gujarati), pinned by revision and sha256 in `lang/voices.tsv`. Bangla, Kannada,
-  Tamil and Telugu are read with eSpeak NG; their Piper voices (about 77 MB each) are added with
-  `KHOJ_LANG_VOICES=all`. The two other Hindi voices are non-commercial and are added only by id.
+- Piper voices in the image: `hi_IN-rohan-medium` (Hindi) and `en_GB-cori-medium` (English), pinned by revision and
+  sha256 in `lang/voices.tsv`. The Marathi, Gujarati, Bangla, Kannada, Tamil and Telugu voices (`*-google-medium`,
+  about 77 MB each) are **on demand**: only their pins are in the image (`/usr/share/khoj-os/lang/voices/catalog.json`).
+  Until a language's voice is installed, khoj-tts reads it with eSpeak NG, and `/v1/speak` answers with
+  `X-Khoj-Better-Voice: <voice id>` and `X-Khoj-Better-Voice-State: not_installed|queued|downloading|failed`. A screen
+  that reads aloud shows a small "a better voice is downloading" note while the state is `queued` or `downloading`.
+  The two other Hindi voices are non-commercial and are never in the image.
+- **On-demand voices.** When a family picks a language (the profile or language setting), call
+  `POST /v1/voices/install` with `{ "lang": "mr" }` (or `{ "id": "<voice id>" }`): `202 { "id", "state": "queued" }`,
+  or `200` with the current state when it is already installed, queued or downloading (`hi` and `en` answer
+  `installed`); an unknown voice is `404 unknown_voice`. `GET /v1/voices` lists every voice:
+  `{ "voices": [ { "id", "lang", "engine": "piper", "in_image": bool, "state", "bytes"?, "total"?, "source"?,
+  "error"? } ] }`, with `bytes`/`total` while downloading (for a progress bar), `source` one of `usb`, `lan`, `hub`,
+  `internet`, and `error` after a failure (a new install request retries). `POST /v1/voices/remove` with
+  `{ "id" }` frees the space; the language goes back to eSpeak NG. Same `Host` and `Origin` rules as `/v1/speak`.
+  `khoj-tts install-voice <lang|id>` does the same from a shell.
+- The download is done by `khoj-tts-fetch.service` (started by `khoj-tts-fetch.path` when a request is queued), the
+  same dynamic user as khoj-tts but with network access. Sources, in order: USB sticks with a `khoj-voices/` folder
+  (`/run/media/*/*/`, `/media/*/`, `/media/*/*/`, `/mnt/*/`); LAN mirrors listed in
+  `/etc/khoj-os/lang/voice-mirrors` (one base URL per line); the hub at `http://<default gateway>:8750/khoj-voices/`;
+  then Hugging Face at the pinned revision. A source serves `<base>/<voice id>.onnx` and `<base>/<voice id>.onnx.json`;
+  both are checked against the pinned sha256 before they are installed, and a file that does not match is thrown away
+  and the next source tried. **For schools without internet:** `khoj-tts export-voices <dir>` writes every voice a
+  computer has into `<dir>/khoj-voices/` (with `SHA256SUMS`), the layout of a stick or a mirror. **Asked of `hub/`
+  (or `updates/`, whose `khoj-update-serve` already serves port 8750):** serve a `khoj-voices/` folder at
+  `http://<hub>:8750/khoj-voices/`, filled with `khoj-tts export-voices`.
 - **Screen reader.** speech-dispatcher has a `khoj-piper` output module, `sd_khoj-piper` in its module directory, which
   speaks through `khoj-tts say` (the default module). Orca (when the image gets it) can use it in all eight
   languages.

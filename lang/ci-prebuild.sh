@@ -4,13 +4,16 @@
 #   debs/     a flat apt repository: the Debian trixie packages in packages.txt with their whole dependency closure,
 #             plus cage <debian version>+khoj1 (Debian's cage with cage/ime-relay.patch); manifest.tsv lists them
 #   piper/    the piper-tts wheel (PyPI, pinned sha256), unpacked: the Python package khoj-tts imports
-#   voices/   the Piper voices from voices.tsv (Hugging Face, pinned revision and sha256)
+#   voices/   the Piper voices of voices.tsv that go into the image (Hugging Face, pinned revision and sha256)
+#   voices-extra/  the on-demand voices (default=ondemand), only with KHOJ_LANG_VOICES=all or their ids: never
+#             installed into the image; lang.yml serves them as a LAN mirror to test the on-demand download.
+#             Same layout as a USB stick's khoj-voices/ folder.
 #   varnam/   GoVarnam phonetic schemes Debian does not package (mr gu bn kn te: varnamproject/schemes release
 #             packs, MPL-2.0, pinned sha256). hi and ta come from Debian (varnam-schemes-hi, varnam-schemes-ta).
 # Environment:
 #   KHOJ_STRICT=1      any failure is fatal (lang.yml). Otherwise a failed part is a warning and is left out, and
 #                      install-into-rootfs.sh installs what is there.
-#   KHOJ_LANG_VOICES   "default" (voices.tsv default=yes), "all" (yes and optional; never the non-commercial "no"
+#   KHOJ_LANG_VOICES   "default" (voices.tsv default=yes), "all" (yes and ondemand; never the non-commercial "no"
 #                      ones), or voice ids separated by spaces (any voice, "no" ones included).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -45,7 +48,7 @@ fetch() { # url sha256 dest
 }
 
 mkdir -p out .work/voices .work/pypi .work/varnam
-rm -rf out/debs out/piper out/voices out/varnam
+rm -rf out/debs out/piper out/voices out/voices-extra out/varnam
 
 echo "== Debian packages and cage (debian:trixie)"
 log=.work/trixie-prebuild.log
@@ -83,11 +86,15 @@ while IFS=$'\t' read -r id lang def path onnx_sha json_sha licence; do
     *) grep -qw -- "$id" <<<"$WANT" || continue ;;
   esac
   base="https://huggingface.co/rhasspy/piper-voices/resolve/$VOICES_REV/$path/$id"
+  dest=out/voices
+  [ "$def" != ondemand ] || { dest=out/voices-extra; mkdir -p "$dest"; }
   if fetch "$base.onnx" "$onnx_sha" ".work/voices/$id.onnx" && fetch "$base.onnx.json" "$json_sha" ".work/voices/$id.onnx.json"; then
-    ln -f ".work/voices/$id.onnx" "out/voices/$id.onnx" 2>/dev/null || cp ".work/voices/$id.onnx" "out/voices/"
-    cp ".work/voices/$id.onnx.json" "out/voices/"
-    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$lang" "$def" "$onnx_sha" "$json_sha" "$licence" >> out/voices/voices.tsv
-    echo "$id ($lang, $licence): ok"
+    ln -f ".work/voices/$id.onnx" "$dest/$id.onnx" 2>/dev/null || cp ".work/voices/$id.onnx" "$dest/"
+    cp ".work/voices/$id.onnx.json" "$dest/"
+    if [ "$def" != ondemand ]; then
+      printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$lang" "$def" "$onnx_sha" "$json_sha" "$licence" >> out/voices/voices.tsv
+    fi
+    echo "$id ($lang, $licence, $dest): ok"
   else
     warn_or_die "download or sha256 check failed for voice $id"
   fi

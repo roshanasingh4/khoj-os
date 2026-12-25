@@ -1,0 +1,11 @@
+# Starts khoj-tts-fetch.service when khoj-tts has queued an on-demand voice (POST /v1/voices/install writes
+# /var/lib/khoj-tts/requests/<voice id>). The state directory of a DynamicUser service lives in /var/lib/private.
+[Unit]
+Description=Khoj read-aloud: watch for voices to download
+
+[Path]
+DirectoryNotEmpty=/var/lib/private/khoj-tts/requests
+Unit=khoj-tts-fetch.service
+
+[Install]
+WantedBy=paths.target

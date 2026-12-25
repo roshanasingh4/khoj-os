@@ -7,14 +7,21 @@
                                              text on stdin -> WAV on stdout (or played with aplay). Used by the
                                              speech-dispatcher module, so Orca speaks with the same voices.
   khoj-tts check                             import the runtime and list the installed voices.
+  khoj-tts fetch [ID...]                     download the queued on-demand voices (khoj-tts-fetch.service): from a
+                                             USB stick, a LAN mirror or Hugging Face, checked by the pinned sha256.
+  khoj-tts install-voice LANG|ID             queue an on-demand voice (through the running service).
+  khoj-tts export-voices DIR                 copy every voice this computer has into DIR/khoj-voices/, the layout
+                                             a USB stick or a hub mirror serves, for schools without internet.
 
-Languages: hi en mr gu bn kn ta te. A language is read with its Piper voice when the image has one, else with
-eSpeak NG. "auto" goes by the script (Devanagari is read as Hindi: Marathi needs lang "mr").
+Languages: hi en mr gu bn kn ta te. A language is read with its Piper voice when this computer has one (in the
+image, or downloaded on demand into the state directory), else with eSpeak NG. "auto" goes by the script (Devanagari is read as Hindi: Marathi needs lang "mr").
 Text is never logged or stored; logs hold only lengths, the language and timings.
 """
 
 import argparse
 import contextlib
+import glob
+import hashlib
 import io
 import json
 import os
@@ -60,7 +67,17 @@ def onnx_quiet():
 VERSION = "1"
 PYTHON_DIR = os.environ.get("KHOJ_TTS_PYTHON", "/usr/lib/khoj-os/lang/python")
 VOICES_DIR = os.environ.get("KHOJ_TTS_VOICES", "/usr/share/khoj-os/lang/voices")
+STATE_DIR = os.environ.get("KHOJ_TTS_STATE", "/var/lib/khoj-tts")  # downloaded voices, requests, download states
 DEFAULT_LISTEN = "127.0.0.1:8738"
+# On-demand voice sources, in order: USB sticks, LAN mirrors (this file, one base URL per line; then the hub at the
+# default gateway), Hugging Face. A source serves <base>/<voice id>.onnx and <base>/<voice id>.onnx.json.
+USB_GLOBS = os.environ.get(
+    "KHOJ_TTS_USB", "/run/media/*/*/khoj-voices:/media/*/khoj-voices:/media/*/*/khoj-voices:/mnt/*/khoj-voices"
+).split(":")
+MIRRORS_FILE = os.environ.get("KHOJ_TTS_MIRRORS", "/etc/khoj-os/lang/voice-mirrors")
+HUB_PORT = 8750  # the hub's LAN mirror (khoj-update-serve), serving /khoj-voices/
+HF_BASE = os.environ.get("KHOJ_TTS_HF_BASE", "https://huggingface.co/rhasspy/piper-voices/resolve")
+MAX_VOICE_BYTES = 300 * 1024 * 1024
 ALLOWED_ORIGINS = {"http://127.0.0.1:8730", "http://localhost:8730"} | {
     o for o in os.environ.get("KHOJ_TTS_EXTRA_ORIGINS", "").split() if o
 }
@@ -71,6 +88,7 @@ MAX_WAITING = 4  # requests queued behind the one being synthesised; more get 42
 VOICE_IDLE_S = 300  # unload a voice after 5 minutes unused
 SERVER_IDLE_S = int(os.environ.get("KHOJ_TTS_IDLE_EXIT", "600"))  # socket-activated: exit when idle
 RATE_MIN, RATE_MAX = 0.5, 2.0
+ID_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")
 LANGS = ("hi", "en", "mr", "gu", "bn", "kn", "ta", "te")
 # eSpeak NG voice per language, for languages without a Piper voice in the image
 ESPEAK = os.environ.get("KHOJ_TTS_ESPEAK", "/usr/bin/espeak-ng")
@@ -92,21 +110,89 @@ def log(msg):
 # ---------------------------------------------------------------- voices
 
 
+def load_catalog(directory=None):
+    """The on-demand voices pinned in the image (catalog.json): id -> entry, and the Hugging Face revision."""
+    try:
+        with open(os.path.join(directory or VOICES_DIR, "catalog.json"), encoding="utf-8") as f:
+            d = json.load(f)
+    except FileNotFoundError:
+        return {}, ""
+    return {v["id"]: v for v in d.get("voices", [])}, d.get("revision", "")
+
+
+def state_path(*parts):
+    return os.path.join(STATE_DIR, *parts)
+
+
+def voice_state(vid):
+    """not_installed | queued | downloading | installed | failed, with details from the fetcher."""
+    if os.path.exists(state_path("voices", vid + ".onnx")) and os.path.exists(state_path("voices", vid + ".onnx.json")):
+        return {"state": "installed"}
+    try:
+        with open(state_path("state", vid + ".json"), encoding="utf-8") as f:
+            st = json.load(f)
+    except (FileNotFoundError, ValueError):
+        st = {"state": "not_installed"}
+    if os.path.exists(state_path("requests", vid)) and st.get("state") != "downloading":
+        st = {"state": "queued"}
+    if st.get("state") == "installed":  # files removed since
+        st = {"state": "not_installed"}
+    return st
+
+
+def write_json_atomic(path, obj):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f)
+    os.replace(tmp, path)
+
+
 class Voices:
-    """Installed voices (voices.json), loaded on first use and unloaded when idle."""
+    """The image's voices (voices.json) and the on-demand voices downloaded into the state directory. Loaded on
+    first use and unloaded when idle."""
 
     def __init__(self, directory):
         self.dir = directory
         with open(os.path.join(directory, "voices.json"), encoding="utf-8") as f:
-            self.list = json.load(f)["voices"]
-        self.by_id = {v["id"]: v for v in self.list}
+            self.image = json.load(f)["voices"]
+        self.catalog, self.revision = load_catalog(directory)
         self.loaded = {}  # id -> [PiperVoice, last_used]
         self.lock = threading.Lock()
+        self._stamp = None
+        self.list, self.by_id = list(self.image), {v["id"]: v for v in self.image}
+        self.refresh()
+
+    def refresh(self):
+        """Pick up voices khoj-tts-fetch installed (or removed) since the last look."""
+        vdir = state_path("voices")
+        try:
+            stamp = os.stat(vdir).st_mtime_ns
+        except FileNotFoundError:
+            stamp = 0
+        if stamp == self._stamp:
+            return
+        self._stamp = stamp
+        have = {v["lang"] for v in self.image}
+        extra = []
+        for vid, c in sorted(self.catalog.items()):
+            if voice_state(vid)["state"] == "installed":
+                extra.append({"id": vid, "lang": c["lang"], "model": os.path.join(vdir, vid + ".onnx"),
+                              "default": c["lang"] not in have, "licence": c.get("licence", ""),
+                              "downloaded": True})
+                have.add(c["lang"])
+        self.list = self.image + extra
+        self.by_id = {v["id"]: v for v in self.list}
 
     def languages(self):
+        self.refresh()
         return sorted({v["lang"] for v in self.list} | (set(LANGS) if espeak_ok() else set()))
 
+    def better_voice(self, lang):
+        """The on-demand voice for a language this computer reads with eSpeak NG, if the catalog has one."""
+        return next((vid for vid, c in sorted(self.catalog.items()) if c["lang"] == lang), None)
+
     def pick(self, lang, voice_id=None):
+        self.refresh()
         if voice_id and voice_id in self.by_id and self.by_id[voice_id]["lang"] == lang:
             return self.by_id[voice_id]
         same = [v for v in self.list if v["lang"] == lang]
@@ -215,6 +301,64 @@ class ApiError(Exception):
         self.status, self.code = status, code
 
 
+def voices_listing(voices):
+    voices.refresh()
+    image = [{"id": v["id"], "lang": v["lang"], "engine": "piper", "state": "installed", "in_image": True}
+             for v in voices.image]
+    ondemand = []
+    for vid, c in sorted(voices.catalog.items()):
+        st = voice_state(vid)
+        ondemand.append({"id": vid, "lang": c["lang"], "engine": "piper", "in_image": False,
+                         "licence": c.get("licence", ""), **st})
+    return {"voices": image + ondemand}
+
+
+def resolve_voice(voices, req):
+    """The on-demand voice a request names by "id" or by "lang"."""
+    vid, lang = req.get("id"), req.get("lang")
+    if isinstance(vid, str):
+        return vid if vid in voices.catalog else None
+    if isinstance(lang, str):
+        return voices.better_voice(lang)
+    raise ApiError(HTTPStatus.BAD_REQUEST, "bad_request")
+
+
+def install_request(voices, req):
+    lang = req.get("lang")
+    if isinstance(lang, str) and lang not in LANGS:
+        raise ApiError(HTTPStatus.BAD_REQUEST, "unsupported_lang")
+    vid = resolve_voice(voices, req)
+    if vid is None:
+        image = next((v["id"] for v in voices.image if v["lang"] == lang), None) if isinstance(lang, str) else None
+        if image:  # hi and en: already in the image
+            return HTTPStatus.OK, {"id": image, "state": "installed"}
+        raise ApiError(HTTPStatus.NOT_FOUND, "unknown_voice")
+    st = voice_state(vid)
+    if st["state"] in ("installed", "queued", "downloading"):
+        return HTTPStatus.OK, {"id": vid, **st}
+    os.makedirs(state_path("requests"), exist_ok=True)
+    with open(state_path("requests", vid), "w", encoding="utf-8"):
+        pass
+    log(f"queued voice {vid}")
+    return HTTPStatus.ACCEPTED, {"id": vid, "state": "queued"}
+
+
+def remove_voice(voices, req):
+    vid = resolve_voice(voices, req)
+    if vid is None:
+        raise ApiError(HTTPStatus.NOT_FOUND, "unknown_voice")
+    with voices.lock:
+        voices.loaded.pop(vid, None)
+    for name in (vid + ".onnx", vid + ".onnx.json"):
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(state_path("voices", name))
+    for path in (state_path("state", vid + ".json"), state_path("requests", vid)):
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(path)
+    log(f"removed voice {vid}")
+    return HTTPStatus.OK, {"id": vid, "state": "not_installed"}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "khoj-tts/" + VERSION
     sys_version = ""
@@ -240,7 +384,10 @@ class Handler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin")
         if origin in ALLOWED_ORIGINS:
             self.send_header("Access-Control-Allow-Origin", origin)
-            self.send_header("Access-Control-Expose-Headers", "X-Khoj-Voice, X-Khoj-Audio-Seconds")
+            self.send_header(
+                "Access-Control-Expose-Headers",
+                "X-Khoj-Voice, X-Khoj-Audio-Seconds, X-Khoj-Better-Voice, X-Khoj-Better-Voice-State",
+            )
         self.send_header("Vary", "Origin")
 
     def send(self, status, body, ctype="application/json", extra=None):
@@ -277,7 +424,7 @@ class Handler(BaseHTTPRequestHandler):
     # -- methods
     def do_OPTIONS(self):
         def preflight():
-            if self.path not in ("/v1/speak", "/v1/status"):
+            if self.path not in ("/v1/speak", "/v1/status", "/v1/voices", "/v1/voices/install", "/v1/voices/remove"):
                 raise ApiError(HTTPStatus.NOT_FOUND, "not_found")
             self.send_response(HTTPStatus.NO_CONTENT)
             self.cors_headers()
@@ -312,6 +459,8 @@ class Handler(BaseHTTPRequestHandler):
                         "max_text": MAX_TEXT,
                     },
                 )
+            elif self.path == "/v1/voices":
+                self.send_json(HTTPStatus.OK, voices_listing(self.server.voices))
             else:
                 raise ApiError(HTTPStatus.NOT_FOUND, "not_found")
 
@@ -321,7 +470,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         def post():
-            if self.path != "/v1/speak":
+            if self.path not in ("/v1/speak", "/v1/voices/install", "/v1/voices/remove"):
                 raise ApiError(HTTPStatus.NOT_FOUND, "not_found")
             ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
             if ctype != "application/json":
@@ -338,7 +487,17 @@ class Handler(BaseHTTPRequestHandler):
                 req = json.loads(self.rfile.read(length) or b"null")
             except (ValueError, UnicodeDecodeError):
                 raise ApiError(HTTPStatus.BAD_REQUEST, "bad_request") from None
-            if not isinstance(req, dict) or not isinstance(req.get("text"), str):
+            if not isinstance(req, dict):
+                raise ApiError(HTTPStatus.BAD_REQUEST, "bad_request")
+            if self.path == "/v1/voices/install":
+                status, body = install_request(self.server.voices, req)
+                self.send_json(status, body)
+                return
+            if self.path == "/v1/voices/remove":
+                status, body = remove_voice(self.server.voices, req)
+                self.send_json(status, body)
+                return
+            if not isinstance(req.get("text"), str):
                 raise ApiError(HTTPStatus.BAD_REQUEST, "bad_request")
             lang = req.get("lang", "auto")
             if lang not in LANGS and lang != "auto":
@@ -372,10 +531,13 @@ class Handler(BaseHTTPRequestHandler):
                 with self.server.queue:
                     self.server.waiting -= 1
             log(f"speak lang={lang} chars={len(text)} audio_s={seconds:.1f} ms={ms}")
-            self.send(
-                HTTPStatus.OK, wav, "audio/wav",
-                {"X-Khoj-Voice": vid, "X-Khoj-Audio-Seconds": f"{seconds:.2f}"},
-            )
+            extra = {"X-Khoj-Voice": vid, "X-Khoj-Audio-Seconds": f"{seconds:.2f}"}
+            if vid.startswith("espeak-ng-"):
+                better = self.server.voices.better_voice(lang)
+                if better:  # screens show "a better voice is downloading" while the state is queued or downloading
+                    extra["X-Khoj-Better-Voice"] = better
+                    extra["X-Khoj-Better-Voice-State"] = voice_state(better)["state"]
+            self.send(HTTPStatus.OK, wav, "audio/wav", extra)
 
         self.handle_one(post)
 
@@ -507,6 +669,172 @@ def check(_args):
     return 0
 
 
+# ---------------------------------------------------------------- on-demand voices (khoj-tts-fetch.service)
+
+
+def default_gateway():
+    try:
+        with open("/proc/net/route", encoding="ascii") as f:
+            for line in f.readlines()[1:]:
+                fields = line.split()
+                if len(fields) > 2 and fields[1] == "00000000" and int(fields[3], 16) & 2:
+                    return socket.inet_ntoa(bytes.fromhex(fields[2])[::-1])
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def voice_sources(entry, revision):
+    """(kind, base) in order: USB sticks, LAN mirrors, the hub at the default gateway, Hugging Face."""
+    for pattern in USB_GLOBS:
+        for d in sorted(glob.glob(pattern)):
+            if os.path.isfile(os.path.join(d, entry["id"] + ".onnx")):
+                yield "usb", d
+    try:
+        with open(MIRRORS_FILE, encoding="utf-8") as f:
+            for line in f:
+                url = line.split("#", 1)[0].strip()
+                if url.startswith(("http://", "https://")):
+                    yield "lan", url.rstrip("/")
+    except FileNotFoundError:
+        pass
+    gw = default_gateway()
+    if gw:
+        yield "hub", f"http://{gw}:{HUB_PORT}/khoj-voices"
+    if revision and entry.get("path"):
+        yield "internet", f"{HF_BASE}/{revision}/{entry['path']}"
+
+
+def copy_checked(kind, base, name, sha256, dest, progress=None):
+    """Copies <base>/<name> to dest, only if its sha256 is the pinned one."""
+    tmp = dest + ".part"
+    h = hashlib.sha256()
+    done = 0
+    if kind == "usb":
+        src = open(os.path.join(base, name), "rb")  # noqa: SIM115 - closed below
+        total = os.fstat(src.fileno()).st_size
+    else:
+        req = urllib.request.Request(f"{base}/{name}", headers={"User-Agent": "khoj-tts"})
+        src = urllib.request.urlopen(req, timeout=20)  # noqa: S310 - http(s) only, checked by sha256
+        total = int(src.headers.get("Content-Length") or 0)
+    try:
+        with open(tmp, "wb") as out:
+            while True:
+                chunk = src.read(1 << 20)
+                if not chunk:
+                    break
+                done += len(chunk)
+                if done > MAX_VOICE_BYTES:
+                    raise ValueError("too_large")
+                h.update(chunk)
+                out.write(chunk)
+                if progress:
+                    progress(done, total)
+    finally:
+        src.close()
+    if h.hexdigest() != sha256:
+        os.remove(tmp)
+        raise ValueError("checksum_mismatch")
+    os.replace(tmp, dest)
+
+
+def fetch_one(entry, revision):
+    vid = entry["id"]
+    st_file = state_path("state", vid + ".json")
+    last = {"t": 0.0}
+
+    def progress(done, total, kind="", base=""):
+        now = time.monotonic()
+        if now - last["t"] > 1:
+            last["t"] = now
+            write_json_atomic(st_file, {"state": "downloading", "bytes": done, "total": total, "source": kind})
+
+    errors = []
+    for kind, base in voice_sources(entry, revision):
+        write_json_atomic(st_file, {"state": "downloading", "bytes": 0, "total": 0, "source": kind})
+        try:
+            tmp_json = state_path("voices", vid + ".onnx.json.new")
+            copy_checked(kind, base, vid + ".onnx.json", entry["json_sha256"], tmp_json)
+            copy_checked(kind, base, vid + ".onnx", entry["onnx_sha256"], state_path("voices", vid + ".onnx"),
+                         lambda d, t, k=kind: progress(d, t, k))
+            os.replace(tmp_json, state_path("voices", vid + ".onnx.json"))
+        except (OSError, ValueError) as e:  # unreachable, missing, or not the pinned file: try the next source
+            code = str(e) if isinstance(e, ValueError) else type(e).__name__
+            for leftover in (tmp_json, tmp_json + ".part", state_path("voices", vid + ".onnx.part")):
+                with contextlib.suppress(FileNotFoundError):
+                    os.remove(leftover)
+            errors.append(f"{kind}:{code}")
+            log(f"fetch {vid}: {kind} {code}")
+            continue
+        write_json_atomic(st_file, {"state": "installed", "source": kind})
+        log(f"fetch {vid}: installed from {kind}")
+        return True
+    write_json_atomic(st_file, {"state": "failed", "error": " ".join(errors) or "no_source"})
+    return False
+
+
+def fetch(args):
+    catalog, revision = load_catalog()
+    for d in ("voices", "state", "requests"):
+        os.makedirs(state_path(d), exist_ok=True)
+    tried = set()
+    while True:
+        queued = sorted(set(args.ids or os.listdir(state_path("requests"))) - tried)
+        if not queued:
+            break
+        for vid in queued:
+            tried.add(vid)
+            entry = catalog.get(vid)
+            if entry is None:
+                log(f"fetch: {vid} is not in the catalog")
+            elif voice_state(vid)["state"] != "installed":
+                fetch_one(entry, revision)
+            with contextlib.suppress(FileNotFoundError):
+                os.remove(state_path("requests", vid))
+        if args.ids:
+            break
+    return 0  # a failed download is recorded in its state file; the unit itself does not fail
+
+
+def install_voice(args):
+    key = "lang" if args.voice in LANGS else "id"
+    req = urllib.request.Request(
+        f"http://{DEFAULT_LISTEN}/v1/voices/install", json.dumps({key: args.voice}).encode(),
+        {"Content-Type": "application/json"}, method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            print(r.read().decode())
+    except urllib.error.HTTPError as e:
+        print(e.read().decode(), file=sys.stderr)
+        return 1
+    return 0
+
+
+def export_voices(args):
+    """Every voice this computer has (image and downloaded), as <dir>/khoj-voices/, with SHA256SUMS."""
+    out = os.path.join(args.dir, "khoj-voices")
+    os.makedirs(out, exist_ok=True)
+    voices = Voices(VOICES_DIR)
+    sums = []
+    for v in voices.list:
+        model = os.path.join(VOICES_DIR, v["model"])
+        for src in (model, model + ".json"):
+            name = os.path.basename(src)
+            dst = os.path.join(out, name)
+            h = hashlib.sha256()
+            with open(src, "rb") as fi, open(dst + ".part", "wb") as fo:
+                for chunk in iter(lambda f=fi: f.read(1 << 20), b""):
+                    h.update(chunk)
+                    fo.write(chunk)
+            os.replace(dst + ".part", dst)
+            sums.append(f"{h.hexdigest()}  {name}\n")
+        print(f"exported {v['id']}")
+    with open(os.path.join(out, "SHA256SUMS"), "w", encoding="utf-8") as f:
+        f.writelines(sums)
+    return 0
+
+
 def main():
     p = argparse.ArgumentParser(prog="khoj-tts", description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -518,8 +846,20 @@ def main():
     s.add_argument("--rate", type=float, default=1.0)
     s.add_argument("--play", action="store_true")
     sub.add_parser("check")
+    s = sub.add_parser("fetch")
+    s.add_argument("ids", nargs="*")
+    s = sub.add_parser("install-voice")
+    s.add_argument("voice")
+    s = sub.add_parser("export-voices")
+    s.add_argument("dir")
     args = p.parse_args()
-    return {"serve": serve, "say": say, "check": check}[args.cmd](args) or 0
+    if getattr(args, "ids", None):
+        bad = [i for i in args.ids if not set(i) <= ID_CHARS]
+        if bad:
+            p.error(f"not a voice id: {bad[0]}")
+    cmds = {"serve": serve, "say": say, "check": check, "fetch": fetch, "install-voice": install_voice,
+            "export-voices": export_voices}
+    return cmds[args.cmd](args) or 0
 
 
 if __name__ == "__main__":
