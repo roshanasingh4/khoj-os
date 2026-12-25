@@ -1,7 +1,11 @@
 #!/bin/sh
-# Start the Khoj browser full-screen inside Cage. The package installs to /opt/khoj (khoj-browser ADR 0017).
-for b in /usr/bin/khoj-browser-stable /usr/bin/khoj-browser /opt/khoj/khoj-browser /opt/khoj/khoj /opt/khoj/chrome; do
-  [ -x "$b" ] && exec "$b" --ozone-platform=wayland --kiosk --no-first-run --noerrdialogs \
-    --disable-session-crashed-bubble --password-store=basic "${KHOJ_START_URL:-khoj://newtab}"
+# Start the Khoj browser full-screen inside Cage. The package (khoj-browser-stable) installs to /opt/khoj.
+URL="${KHOJ_START_URL:-khoj://newtab}"
+for b in /opt/khoj/khoj-browser /usr/bin/khoj-browser-stable /opt/khoj/chrome; do
+  if [ -x "$b" ]; then
+    echo "khoj-session: starting $b $URL"
+    exec "$b" --ozone-platform=wayland --kiosk --no-first-run --noerrdialogs \
+      --disable-session-crashed-bubble --password-store=basic "$URL"
+  fi
 done
-echo "khoj-session: Khoj browser not found" >&2; exit 1
+echo "khoj-session: Khoj browser not found" >&2; ls -l /opt/khoj >&2; exit 1

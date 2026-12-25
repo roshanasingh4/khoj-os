@@ -1,0 +1,17 @@
+#!/bin/sh
+# See khoj-boot-report.service.
+if ostree admin status; then echo "khoj-os: ostree-status ok"; else echo "khoj-os: ostree-status FAILED"; fi
+findmnt -no OPTIONS /usr | grep -q '\bro\b' && echo "khoj-os: /usr read-only" || echo "khoj-os: /usr NOT read-only"
+i=0
+while [ $i -lt 90 ]; do
+  if pgrep -u student -f '/opt/khoj/' >/dev/null; then
+    sleep 5
+    echo "khoj-os: browser running"; pgrep -a -u student -f '/opt/khoj/' | head -3 | cut -c1-200
+    exit 0
+  fi
+  i=$((i+1)); sleep 2
+done
+echo "khoj-os: browser NOT running"
+systemctl --no-pager --failed
+journalctl -b --no-pager -u khoj-kiosk.service | tail -80
+exit 0
