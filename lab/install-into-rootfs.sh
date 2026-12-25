@@ -3,7 +3,7 @@
 # build (scripts/run-component-hooks.sh) after lab/ci-prebuild.sh. Writes only under $ROOTDIR/usr.
 #   files/usr/...              scripts, units, keep lists, udev/tmpfiles/sysusers/sysctl snippets
 #   bin/khoj-lab-pincheck      the offline PIN check for Khoj recovery (prebuild, from pincheck/)
-#   debs/*.deb (prebuild)      Network UPS Tools and zstd from Debian trixie, unpacked into /usr (only the
+#   debs/*.deb (prebuild)      Network UPS Tools, zstd and gpgv from Debian trixie, unpacked into /usr (only the
 #                              packages the image does not have yet; no maintainer scripts, no /etc, no /var)
 # Lab mode is off by default; the release image behaves as before until a school turns it on.
 set -euo pipefail
@@ -49,7 +49,8 @@ enable khoj-ups.service
 enable khoj-lab-hub-sync.timer
 EOF
 
-# 3. Network UPS Tools and zstd from the prebuild (verified Debian packages).
+# 3. Network UPS Tools, zstd and gpgv from the prebuild (verified Debian packages). gpgv checks the Khoj OS signature
+# of a re-image (reimage, verify_signed in common.sh); the base image does not have it.
 skip_debs() {
   echo "lab: $1; installing without Network UPS Tools" >&2
   if [ -n "${KHOJ_STRICT:-}" ] && [ "${KHOJ_STRICT}" != 0 ]; then exit 1; fi
@@ -93,6 +94,10 @@ else
     p=$(find "$ROOTDIR/usr/sbin" "$ROOTDIR/usr/bin" "$ROOTDIR/usr/lib/nut" -name "$n" \( -type f -o -type l \) 2>/dev/null | sort | head -1)
     [ -n "$p" ] && echo "$n=${p#"$ROOTDIR"}" >> "$paths.new"
   done
+  if [ ! -x "$ROOTDIR/usr/bin/gpgv" ]; then
+    echo "lab: gpgv is not in the image: re-image from a USB stick will refuse every image" >&2
+    if [ -n "${KHOJ_STRICT:-}" ] && [ "${KHOJ_STRICT}" != 0 ]; then exit 1; fi
+  fi
   if grep -q '^upsmon=' "$paths.new" && grep -q '^upsd=' "$paths.new" && grep -q '^usbhid-ups=' "$paths.new"; then
     mv "$paths.new" "$paths"; sed 's/^/lab: nut /' "$paths"
   else

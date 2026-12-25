@@ -34,6 +34,6 @@ fi
 [ -f "$keyring" ] || fail "no Debian archive keyring"
 echo "Debian archive keyring: $keyring"
 rm -rf debs; mkdir -p debs
-python3 ci/fetch-debs.py --keyring "$keyring" --suite trixie --out debs nut-server nut-client zstd ||
+python3 ci/fetch-debs.py --keyring "$keyring" --suite trixie --out debs nut-server nut-client zstd gpgv ||
   { rm -rf debs; mkdir -p debs; fail "could not fetch the Debian packages"; }
 ls -l debs
