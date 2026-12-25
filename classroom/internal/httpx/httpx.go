@@ -127,6 +127,21 @@ func RemoteIP(r *http.Request) string {
 	return h
 }
 
+// HubClientHeader carries a phone's address when the classroom hub's proxy (on this computer) forwards its request.
+const HubClientHeader = "X-Khoj-Hub-Client"
+
+// ClientIP is the address to count a client by: the phone's address for requests the hub proxy forwards from loopback
+// (every phone on the hub otherwise shares 127.0.0.1), else the source address. The header is only believed from loopback.
+func ClientIP(r *http.Request) string {
+	ip := RemoteIP(r)
+	if a := net.ParseIP(ip); a != nil && a.IsLoopback() {
+		if h := net.ParseIP(strings.TrimSpace(r.Header.Get(HubClientHeader))); h != nil {
+			return h.String()
+		}
+	}
+	return ip
+}
+
 // LANAddr picks the first IPv4 address of an interface that is up and not loopback.
 func LANAddr() string {
 	ifs, _ := net.Interfaces()

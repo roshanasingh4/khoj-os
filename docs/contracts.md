@@ -1033,6 +1033,7 @@ and drops all forwarding to and from it. Image packages hub mode needs: `network
 | `/tutor/v1/status` (GET), `/tutor/v1/ask` (POST) | Proxied to khoj-tutor. The phone sends `{ class, question, language, passages: [ { id } ] }`; the hub fills in each passage's text, book, chapter and page from the books index on the PC, so a phone can't hand the tutor its own text. The hub sends no `Origin`. |
 | `/wiki/*` | Proxied to `127.0.0.1:8737` |
 | `/coding/*` | Proxied to khoj-coding (`127.0.0.1:8735`), prefix removed |
+| `/classroom/*` (GET, HEAD, POST) | Proxied to the classroom teacher server (`127.0.0.1:8744`, see "Classroom tools"), path unchanged, with the phone's address in `X-Khoj-Hub-Client` (the teacher server believes it only from loopback, to count wrong quiz codes per phone). `/classroom/api/pair/*` and `/classroom/api/agent/*` get 403: they are for lab PCs. While the hub is on, `khoj-hub-net` writes `/run/khoj-hub/classroom.env` and a drop-in (`khoj-classroom-teacher.service.d/50-khoj-hub.conf`) starts the teacher server with `-public-url http://khoj.lan`; `khoj-hub.service` wants it |
 | `/shared/*`, `/phone/*` | The design system and the phone pages' own files |
 
 - **Never reachable from a phone:** khoj-policyd (8731) and its admin socket, khoj-web (8730) and its `/api/*`, the

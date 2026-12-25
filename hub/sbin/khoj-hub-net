@@ -173,8 +173,15 @@ EOF
   chmod 600 "$f"
 }
 
+# Restart the classroom teacher server if it runs, so it picks up (or drops) the hub's name. --no-block: it is ordered
+# after this unit, so waiting here would deadlock.
+classroom_restart() {
+  command -v systemctl >/dev/null || return 0
+  systemctl --no-block try-restart khoj-classroom-teacher.service >/dev/null 2>&1 || true
+}
+
 up() {
-  rm -f "$RUN/error" "$RUN/hub.env"
+  rm -f "$RUN/error" "$RUN/hub.env" "$RUN/classroom.env"
   mkdir -p "$RUN"
   pick
   creds
@@ -211,6 +218,9 @@ HOSTNAME=$HOSTNAME_LAN
 SSID=$SSID
 EOF
   mv "$RUN/hub.env.tmp" "$RUN/hub.env"
+  # The classroom teacher server's links go through the hub (khoj-classroom-teacher.service.d/50-khoj-hub.conf).
+  echo "KHOJ_CLASSROOM_HUB_ARGS=-public-url http://$HOSTNAME_LAN" > "$RUN/classroom.env"
+  classroom_restart
   log "up on $DEV ($KIND, $ADDR, up to $MAX phones)"
 }
 
@@ -226,6 +236,7 @@ down() {
   fi
   command -v nft >/dev/null && { nft delete table inet khoj_hub 2>/dev/null || true; }
   rm -f "$RUN/hub.env"
+  if [ -f "$RUN/classroom.env" ]; then rm -f "$RUN/classroom.env"; classroom_restart; fi
   log "down"
 }
 

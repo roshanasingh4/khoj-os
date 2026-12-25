@@ -41,6 +41,7 @@ type Config struct {
 	Tutor     string   // http://127.0.0.1:8733
 	Wiki      string   // http://127.0.0.1:8737 (the hub's own kiwix-serve, rooted at /wiki)
 	Coding    string   // http://127.0.0.1:8735
+	Classroom string   // http://127.0.0.1:8744 (khoj-classroom-teacher's phone pages and API, under /classroom/); "" for none
 
 	// Limits (zero means the default).
 	PageRate, PageBurst float64 // requests per second per client
@@ -102,6 +103,7 @@ type Server struct {
 	wiki      *httputil.ReverseProxy
 	coding    *httputil.ReverseProxy
 	tutor     *httputil.ReverseProxy
+	classroom *httputil.ReverseProxy // nil without a classroom teacher server
 	idx       *bookIndex
 	stats     struct{ requests, limited, captive, asked atomic.Int64 }
 	startedAt time.Time
@@ -147,6 +149,18 @@ func New(cfg Config) (*Server, error) {
 		return nil, err
 	}
 	s.tutor.FlushInterval = -1 // answers stream as NDJSON
+	if cfg.Classroom != "" {
+		if s.classroom, err = upstream(cfg.Classroom, ""); err != nil {
+			return nil, err
+		}
+		// The classroom server counts wrong quiz codes per phone: tell it which phone (docs/contracts.md, Classroom tools).
+		rw := s.classroom.Rewrite
+		s.classroom.Rewrite = func(pr *httputil.ProxyRequest) {
+			rw(pr)
+			pr.Out.Header.Set("X-Khoj-Hub-Client", clientOf(pr.In))
+		}
+		s.classroom.FlushInterval = -1 // server-sent events
+	}
 	return s, nil
 }
 
@@ -257,6 +271,16 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.ask(w, r, client)
 		return
 	}
+	if strings.HasPrefix(p, "/classroom/") && s.classroom != nil {
+		// The classroom teacher server checks its own requests (one-time remote links, HMAC-signed remote calls,
+		// quiz join codes), so POST is passed on. Pairing and the lab PCs' signed messages are not for phones.
+		if strings.HasPrefix(lp, "/classroom/api/pair/") || strings.HasPrefix(lp, "/classroom/api/agent/") {
+			forbidden(w, r)
+			return
+		}
+		s.classroom.ServeHTTP(w, r)
+		return
+	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		methodNotAllowed(w, "GET, HEAD")
 		return
@@ -293,6 +317,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.wiki.ServeHTTP(w, r)
 	case strings.HasPrefix(p, "/coding/"):
 		s.coding.ServeHTTP(w, r)
+	case p == "/classroom" && s.classroom != nil:
+		http.Redirect(w, r, "/classroom/", http.StatusMovedPermanently)
 	case p == "/tutor/v1/status":
 		s.tutor.ServeHTTP(w, r)
 	case p == "/favicon.ico":

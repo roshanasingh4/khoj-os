@@ -251,3 +251,60 @@ func TestUpstreamMustBeLoopback(t *testing.T) {
 		t.Fatal("a non-loopback upstream was accepted")
 	}
 }
+
+func TestClassroomProxy(t *testing.T) {
+	type seen struct{ method, path, client, origin string }
+	got := make(chan seen, 4)
+	classroom := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got <- seen{r.Method, r.URL.RequestURI(), r.Header.Get("X-Khoj-Hub-Client"), r.Header.Get("Origin")}
+		_, _ = io.WriteString(w, "classroom")
+	}))
+	t.Cleanup(classroom.Close)
+	srv, err := New(Config{Hostname: "khoj.lan", Tutor: "http://127.0.0.1:1", Wiki: "http://127.0.0.1:2",
+		Coding: "http://127.0.0.1:3", Classroom: classroom.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	do := func(method, target, body string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, target, strings.NewReader(body))
+		r.Host = "khoj.lan"
+		r.RemoteAddr = "10.42.0.23:40000"
+		r.Header.Set("Origin", "http://khoj.lan")
+		r.Header.Set("X-Khoj-Hub-Client", "127.0.0.9") // a phone can't choose its own
+		w := httptest.NewRecorder()
+		srv.ServeHTTP(w, r)
+		return w
+	}
+	if w := do("POST", "/classroom/api/join/1234/answer?x=1", `{}`); w.Code != 200 || w.Body.String() != "classroom" {
+		t.Fatalf("POST /classroom/api/join: %d %q", w.Code, w.Body.String())
+	}
+	if s := <-got; s.method != "POST" || s.path != "/classroom/api/join/1234/answer?x=1" || s.client != "10.42.0.23" ||
+		s.origin != "" {
+		t.Fatalf("classroom server saw %+v", s)
+	}
+	if w := do("GET", "/classroom/remote/", ""); w.Code != 200 {
+		t.Fatalf("GET /classroom/remote/: %d", w.Code)
+	}
+	<-got
+	for _, p := range []string{"/classroom/api/pair/hello", "/classroom/api/agent/report", "/classroom/API/agent/report"} {
+		if w := do("POST", p, `{}`); w.Code != http.StatusForbidden {
+			t.Errorf("POST %s: %d, want 403", p, w.Code)
+		}
+	}
+	if w := do("GET", "/classroom", ""); w.Code != http.StatusMovedPermanently {
+		t.Errorf("GET /classroom: %d", w.Code)
+	}
+
+	none, err := New(Config{Hostname: "khoj.lan", Tutor: "http://127.0.0.1:1", Wiki: "http://127.0.0.1:2",
+		Coding: "http://127.0.0.1:3"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest("GET", "/classroom/remote/", nil)
+	r.Host, r.RemoteAddr = "khoj.lan", "10.42.0.23:40000"
+	w := httptest.NewRecorder()
+	none.ServeHTTP(w, r)
+	if w.Code != http.StatusNotFound {
+		t.Errorf("without a classroom server: %d, want 404", w.Code)
+	}
+}

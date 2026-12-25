@@ -22,6 +22,9 @@ install -Dm644 "$HUB/conf/hub.conf" "$LIB/hub.conf"
 for u in khoj-hub.service khoj-hub-net.service khoj-hub-dns.service khoj-hub-wiki.service khoj-hub-ctl.service; do
   install -Dm644 "$HUB/systemd/$u" "$UNITS/$u"
 done
+# The classroom teacher server (classroom/) uses the hub's name for its links while the hub is on.
+install -Dm644 "$HUB/systemd/khoj-classroom-teacher-hub.conf" \
+  "$UNITS/khoj-classroom-teacher.service.d/50-khoj-hub.conf"
 install -Dm644 "$HUB/systemd/50-khoj-hub.rules" "$ROOTDIR/usr/share/polkit-1/rules.d/50-khoj-hub.rules"
 
 # Enable the switch without touching /etc: a wants link in /usr, plus a preset for preset-all.

@@ -601,7 +601,7 @@ func (s *Server) joinAllowedLocked(ip string) bool {
 }
 
 func (s *Server) activeForCodeLocked(w http.ResponseWriter, r *http.Request) *Active {
-	ip := httpx.RemoteIP(r)
+	ip := httpx.ClientIP(r)
 	if !s.joinAllowedLocked(ip) {
 		httpx.Error(w, 429, "rate_limited")
 		return nil

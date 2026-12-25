@@ -67,6 +67,7 @@ func runProxy(ctx context.Context, args []string) {
 	tutor := fs.String("tutor", "http://127.0.0.1:8733", "khoj-tutor")
 	wiki := fs.String("wiki", "http://127.0.0.1:8737", "the hub's kiwix-serve, rooted at /wiki")
 	coding := fs.String("coding", "http://127.0.0.1:8735", "khoj-coding")
+	classroom := fs.String("classroom", "http://127.0.0.1:8744", "khoj-classroom-teacher's phone pages, proxied under /classroom/ (\"\" for none)")
 	maxConns := fs.Int("max-conns", 1024, "open connections, all phones together")
 	perClient := fs.Int("conns-per-phone", 24, "open connections per phone")
 	_ = fs.Parse(args)
@@ -89,7 +90,8 @@ func runProxy(ctx context.Context, args []string) {
 		log.Fatal("refusing to listen on every address: give the hub network's own address")
 	}
 	srv, err := proxy.New(proxy.Config{Hostname: *host, Extra: hosts, PhoneDir: *phone, SharedDir: *shared,
-		BooksUI: *booksUI, BooksData: *booksData, Tutor: *tutor, Wiki: *wiki, Coding: *coding})
+		BooksUI: *booksUI, BooksData: *booksData, Tutor: *tutor, Wiki: *wiki, Coding: *coding,
+		Classroom: *classroom})
 	if err != nil {
 		log.Fatal(err)
 	}
