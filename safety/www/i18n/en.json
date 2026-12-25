@@ -42,6 +42,8 @@
   "b.body.phishing": "It copies real sites or shops to take passwords and money. You don’t need to do anything. Press “Go back”.",
   "b.title.unknown": "This site can’t be opened",
   "b.body.unknown": "The internet may not be working, or the address may be spelt wrong. Check the spelling, or ask a grown-up.",
+  "b.title.rules": "This site is blocked",
+  "b.body.rules": "Your parent or teacher has blocked this site. You can ask them to open it.",
   "b.label": "Blocked",
   "b.label.unknown": "Not opened",
   "c.title": "Is this site real?",

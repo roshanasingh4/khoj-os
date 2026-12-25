@@ -20,6 +20,7 @@ const shots = [
   ['blocked-malware', '/safety/blocked/#h=malware.example', ['hi']],
   ['blocked-phishing', '/safety/blocked/#h=phish.example', ['en']],
   ['blocked-unknown', '/safety/blocked/#h=offline-site.example', ['en']],
+  ['blocked-rules', '/safety/blocked/#h=games.example&e=ERR_BLOCKED_BY_ADMINISTRATOR', ['en', 'hi']],
   ['check-official', '/safety/check/#h=scholarships.gov.in', ['en', 'hi']],
   ['check-lookalike', '/safety/check/#h=nsp-scholarship-gov.online', ['en', 'hi']],
   ['check-unknown', '/safety/check/#h=example.com', ['en']],

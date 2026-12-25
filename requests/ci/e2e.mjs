@@ -204,7 +204,8 @@ await ap.goto(`${DEMO}/requests`);
 await shot(ap, '07-school-admin-inbox');
 
 // 4. The blocked-site Ask: nothing is sent until the child chooses to share the domain.
-await kid.goto(`${WEB}/safety/blocked/#h=games.example.com`);
+// The parent's site list reaches the browser as policy, so the extension passes ERR_BLOCKED_BY_ADMINISTRATOR.
+await kid.goto(`${WEB}/safety/blocked/#h=games.example.com&e=ERR_BLOCKED_BY_ADMINISTRATOR`);
 await kid.getByTestId('ask-site').waitFor({ timeout: 10000 });
 await shot(kid, '08-blocked-site-ask');
 await kid.getByTestId('ask-site').click();

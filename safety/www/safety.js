@@ -50,6 +50,8 @@ addStrings({
     'b.body.phishing': 'It copies real sites or shops to take passwords and money. You don’t need to do anything. Press “Go back”.',
     'b.title.unknown': 'This site can’t be opened',
     'b.body.unknown': 'The internet may not be working, or the address may be spelt wrong. Check the spelling, or ask a grown-up.',
+    'b.title.rules': 'This site is blocked',
+    'b.body.rules': 'Your parent or teacher has blocked this site. You can ask them to open it.',
     'b.label': 'Blocked',
     'b.label.unknown': 'Not opened',
 
@@ -146,6 +148,8 @@ addStrings({
     'b.body.phishing': 'यह असली साइटों या दुकानों की नकल करके पासवर्ड और पैसे लेती है। आपको कुछ करने की ज़रूरत नहीं। “वापस जाएँ” दबाएँ।',
     'b.title.unknown': 'यह साइट नहीं खुल सकती',
     'b.body.unknown': 'शायद इंटरनेट नहीं चल रहा, या पते की स्पेलिंग गलत है। स्पेलिंग जाँचें, या किसी बड़े से पूछें।',
+    'b.title.rules': 'यह साइट बंद है',
+    'b.body.rules': 'आपके माता-पिता या टीचर ने यह साइट बंद की है। आप उनसे इसे खोलने के लिए कह सकते हैं।',
     'b.label': 'बंद',
     'b.label.unknown': 'नहीं खुली',
 
