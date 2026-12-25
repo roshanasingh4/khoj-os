@@ -79,6 +79,7 @@ export async function viewPlacement(nav) {
         </div>
       </div>`;
     const ctl = renderItem(app.main.querySelector('.q'), item, { onEnter: () => submit(false) });
+    ctl.actions().append(app.main.querySelector('.q-actions'));
     app.item = { item, ctl, skill };
     ctl.focus();
     let busy = false;
@@ -151,6 +152,13 @@ export async function viewSession(nav, { more = false } = {}) {
     await store.setMeta(sessKey(), session);
   }
   if (session.done) return viewSummary(nav, session);
+  if (app.wantSkill && app.graph.get(app.wantSkill)) {
+    // "Practise this" on the skill map: that skill comes next.
+    const sid = app.wantSkill, st = app.states.get(sid);
+    session.current = { sid, bucket: st?.mastered ? 'review' : 'learn', seed: newSeed(), hints: 0 };
+    await store.setMeta(sessKey(), session);
+  }
+  app.wantSkill = null;
   startTimer(async s => {
     session.active += s;
     await store.saveAnswer({ pid, day: day(), seconds: s, meta: { [sessKey()]: session } });
@@ -173,7 +181,9 @@ export async function viewSession(nav, { more = false } = {}) {
       <div class="k-page pr-q">
         <header class="q-head">
           <h1 class="q-title">${esc(skillTitle(skill))}</h1>
-          <span class="k-progress q-time" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><span style="--k-fill:${Math.round(100 * done / total)}%"></span></span>
+          <div class="q-time"><span class="q-time-l" id="q-time-l">${h('home.today.min', { n: n(Math.floor(done / 60)), t: n(Math.round(total / 60)) })}</span>
+            <span class="k-progress" role="progressbar" aria-labelledby="q-time-l" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"
+              aria-valuetext="${esc(t('q.time'))}: ${esc(t('home.today.min', { n: n(Math.floor(done / 60)), t: n(Math.round(total / 60)) }))}"><span style="--k-fill:${Math.round(100 * done / total)}%"></span></span></div>
           <button class="k-btn k-btn--quiet q-leave" type="button" data-leave>${h('q.leave')}</button>
         </header>
         ${cur.bucket === 'step' && cur.first ? `<p class="q-step">${h('q.step')}</p>` : ''}
@@ -184,6 +194,7 @@ export async function viewSession(nav, { more = false } = {}) {
         </div>
       </div>`;
     const ctl = renderItem(app.main.querySelector('.q'), item, { tag, onEnter: () => submit() });
+    ctl.actions().append(app.main.querySelector('.q-actions'));
     app.item = { item, ctl, skill };
     ctl.showHints(cur.hints);
     ctl.focus();
@@ -213,7 +224,8 @@ export async function viewSession(nav, { more = false } = {}) {
       if (session.focus?.bucket === 'step' && session.focus.remaining === 3 && bucket !== 'step') session.focus.first = true;
       await store.saveAnswer({ pid, day: day(), state, attempt: { sid: cur.sid, correct, hinted, bucket },
         items: 1, right: correct && !hinted ? 1 : 0, mastered: event === 'mastered' ? 1 : 0, meta: { [sessKey()]: session } });
-      ctl.lock(); ctl.markChoices();
+      ctl.lock();
+      if (correct) ctl.markChoices(); else ctl.markWrong();
       const over = sessionOver({ ...session, active: session.active + (app.timer?.pending() ?? 0) });
       const mastered = event === 'mastered' ? `<p class="fb-mastered" data-testid="mastered">${icon('check')}<span>${h('q.mastered', { skill: skillTitle(cur.sid) })}</span></p>` : '';
       ctl.feedback(correct

@@ -13,6 +13,7 @@ export const app = {
   guardianUntil: 0,   // guardian view unlocked until (ms)
   item: null,         // { item, ctl } on screen, for the test hooks
   timer: null,        // active-time counter while practising
+  wantSkill: null,    // "Practise this" on the skill map: the skill the next session starts with
 };
 
 export const PROFILE_KEY = 'khoj.practice.profile';

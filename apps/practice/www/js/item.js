@@ -14,7 +14,8 @@ const KEYS = {
 function keysFor(spec, item) {
   if (spec.kind === 'expr') {
     const vars = [...new Set((item.big ?? '').match(/[a-z]/g) ?? ['x'])].slice(0, 3);
-    return ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0', '+', '−', ...vars, '²', '(', ')', '⌫'];
+    // Three digit columns in calculator order, operators in the fourth: 7 8 9 + / 4 5 6 − / 1 2 3 ² / 0 ( ) ⌫, then letters.
+    return ['7', '8', '9', '+', '4', '5', '6', '−', '1', '2', '3', '²', '0', '(', ')', '⌫', ...vars];
   }
   return KEYS[spec.kind === 'frac' ? 'num' : spec.kind] ?? KEYS.num;
 }
@@ -49,8 +50,9 @@ export function renderItem(el, item, opts = {}) {
         </div>
         <div class="keypad" role="group" aria-label="${esc(t('q.keypad'))}">
           ${keysFor(parts[0].spec, item).map(k => `<button type="button" class="key${k === '⌫' ? ' key--del' : ''}${k === ' ' ? ' key--space' : ''}" data-k="${esc(k)}" tabindex="-1"
-            ${k === '⌫' ? `aria-label="${esc(t('q.del'))}"` : k === ' ' ? 'aria-label="space"' : ''}>${k === ' ' ? '␣' : esc(D(k))}</button>`).join('')}
+            ${k === '⌫' ? `aria-label="${esc(t('q.del'))}"` : k === ' ' ? `aria-label="${esc(t('q.space'))}" title="${esc(t('q.space'))}"` : ''}>${k === ' ' ? '␣' : esc(D(k))}</button>`).join('')}
         </div>`}
+      <div class="q-actions-slot"></div>
     </div>
     <div class="hints" aria-live="polite"></div>
     <div class="feedback" aria-live="polite"></div>`;
@@ -94,8 +96,20 @@ export function renderItem(el, item, opts = {}) {
     markChoices() {
       if (!isChoice) return;
       el.querySelector(`.choice[data-i="${spec.value}"]`)?.classList.add('is-right');
-      if (chosen !== null && chosen !== spec.value) el.querySelector(`.choice[data-i="${chosen}"]`)?.classList.add('is-wrong');
+      const wrong = chosen !== null && chosen !== spec.value ? el.querySelector(`.choice[data-i="${chosen}"]`) : null;
+      if (wrong) {
+        wrong.classList.add('is-wrong');
+        wrong.insertAdjacentHTML('beforeend', `<span class="choice-tag"><span aria-hidden="true">✗</span> ${esc(t('q.yours'))}</span>`);
+      }
     },
+    /** Mark typed answers that were wrong: a red border, ✗ and "Your answer". */
+    markWrong() {
+      if (isChoice) return this.markChoices();
+      el.querySelectorAll('.ans-input').forEach(i => { i.classList.add('is-wrong'); i.setAttribute('aria-invalid', 'true'); });
+      el.querySelector('.fields')?.insertAdjacentHTML('afterbegin', `<p class="ans-tag" data-testid="your-answer"><span aria-hidden="true">✗</span> ${esc(t('q.yours'))}</p>`);
+    },
+    /** Where the view puts its Check and Hint buttons: right under the keypad. */
+    actions: () => el.querySelector('.q-actions-slot'),
     showHints(n) {
       el.querySelector('.hints').innerHTML = (item.hints ?? []).slice(0, n).map(h =>
         `<p class="hint">${icon('info')}<span>${show(L(h))}</span></p>`).join('');

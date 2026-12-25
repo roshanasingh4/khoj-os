@@ -29,11 +29,14 @@
 .q-head { display: flex; align-items: center; gap: var(--k-s4); margin-bottom: var(--k-s3); min-height: 2.75rem; }
 .q-title { font-size: var(--k-t-l); font-weight: var(--k-w-bold); line-height: var(--k-lh-tight); flex: 1 1 auto; min-width: 0; }
 .q-count { color: var(--k-ink-2); font-variant-numeric: tabular-nums; }
-.q-time { width: 10rem; flex: none; }
+.q-time { width: 12rem; flex: none; display: grid; gap: 4px; }
+.q-time-l { font-size: var(--k-t-s); color: var(--k-ink-2); font-variant-numeric: tabular-nums; }
 .q-leave { flex: none; }
-.q-step { margin-bottom: var(--k-s3); padding: var(--k-s2) var(--k-s4); border-left: 4px solid var(--k-accent); background: var(--k-surface); border-radius: var(--k-r-s); }
+.q-step { margin-bottom: var(--k-s3); padding: var(--k-s2) var(--k-s4); border: 1px solid var(--k-accent); background: color-mix(in srgb, var(--k-accent) 10%, var(--k-surface)); border-radius: var(--k-r-m); }
 .q-note { color: var(--k-ink-2); font-size: var(--k-t-s); margin-top: var(--k-s3); }
 .q-actions { display: flex; flex-wrap: wrap; gap: var(--k-s3); margin-top: var(--k-s4); }
+.q-actions-slot .q-actions { margin-top: var(--k-s1); }
+.q-actions-slot:empty { display: none; }
 .q-actions .k-btn--primary { min-width: 10rem; }
 
 .q {
@@ -104,6 +107,9 @@
   border: 2px solid var(--k-line); border-radius: var(--k-r-m); background: var(--k-surface); color: var(--k-ink);
 }
 .ans-input:focus { border-color: var(--k-primary); }
+.ans-input.is-wrong { border-color: var(--k-danger); }
+.ans-tag, .choice-tag { display: flex; align-items: center; gap: .35em; color: var(--k-danger); font-size: var(--k-t-s); font-weight: var(--k-w-bold); }
+.choice-tag { margin-top: var(--k-s1); }
 .is-locked .ans-input { background: var(--k-surface-2); }
 .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--k-s2); }
 .answer[data-kind="expr"] .keypad { grid-template-columns: repeat(4, 1fr); }
@@ -125,7 +131,7 @@
 .choice:hover:not(:disabled) { border-color: var(--k-ink-2); }
 .choice[aria-checked="true"] { border-color: var(--k-primary); box-shadow: inset 0 0 0 2px var(--k-primary); }
 .choice.is-right { border-color: var(--k-ok); box-shadow: inset 0 0 0 2px var(--k-ok); }
-.choice.is-wrong { border-style: dashed; }
+.choice.is-wrong { border-color: var(--k-danger); box-shadow: inset 0 0 0 2px var(--k-danger); }
 .choice:disabled { cursor: default; color: var(--k-ink); }
 
 .hints:empty, .feedback:empty { display: none; }
@@ -134,8 +140,7 @@
 .hint .k-icon { color: var(--k-primary); width: 1.25rem; height: 1.25rem; margin-top: .15em; }
 .feedback { padding: var(--k-s4); border-radius: var(--k-r-m); background: var(--k-surface); border: 1px solid var(--k-line); }
 .feedback--right { border-color: var(--k-ok); }
-.feedback--wrong { border-left: 6px solid var(--k-accent); }
-.feedback--retry { border-left: 6px solid var(--k-accent); }
+.feedback--wrong, .feedback--retry { border-color: var(--k-accent); background: color-mix(in srgb, var(--k-accent) 8%, var(--k-surface)); }
 .fb-title, .fb-mastered { display: flex; align-items: center; gap: var(--k-s2); font-weight: var(--k-w-bold); }
 .feedback--right .fb-title { color: var(--k-ok); font-size: var(--k-t-l); }
 .fb-mastered { margin-top: var(--k-s2); color: var(--k-primary); }
@@ -198,9 +203,10 @@
 .map-row > * { background: var(--k-surface); padding: var(--k-s2); }
 .map-row--head > * { font-size: var(--k-t-s); font-weight: var(--k-w-bold); color: var(--k-ink-2); background: var(--k-surface-2); }
 .map-strand { font-size: var(--k-t-s); font-weight: var(--k-w-bold); }
-.map-cell { display: flex; flex-wrap: wrap; gap: 4px; align-content: flex-start; }
+.map-cell { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
 .node { display: inline-block; width: 1.25rem; height: 1.25rem; border-radius: 4px; border: 2px solid var(--k-primary); background: transparent; padding: 0; cursor: pointer; flex: none; }
-.map-cell .node { width: 1.5rem; height: 1.5rem; }
+.map-cell .node { width: 2.25rem; height: 2.25rem; border-radius: 6px; }
+.map-cell .node:hover { transform: scale(1.06); }
 .node--mastered { background: var(--k-primary); }
 .node--working { background: var(--k-accent); border-color: var(--k-accent); }
 .node--ready { background: var(--k-surface); }

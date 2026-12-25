@@ -1,5 +1,5 @@
 // Home (today, streak, next goals), the student picker and the skill map.
-import { t, esc, icon, dialog } from '/shared/khoj-os.js';
+import { t, esc, icon, dialog, getLang } from '/shared/khoj-os.js';
 import * as store from '../store.js';
 import { app, day, h, n, skillTitle, strandName, studentName, loadProfile, impactOn } from '../ctx.js';
 import { termOf } from '../engine/impact.js';
@@ -126,6 +126,16 @@ export async function viewWho(nav) {
   app.main.querySelector('[data-add]').addEventListener('click', () => nav('#/new'));
 }
 
+// NCERT book names as the Hindi editions print them; chapter titles are kept in English in the skill files, so other
+// languages show the book, class and chapter number instead of an English title.
+const BOOK_HI = { 'Math-Magic': 'गणित का जादू', 'Mathematics': 'गणित', 'Ganita Prakash': 'गणित प्रकाश' };
+function chapterRef(r) {
+  const lang = getLang(), title = typeof r.title === 'object' ? r.title[lang] : (lang === 'en' ? r.title : null);
+  const book = lang === 'hi' ? (BOOK_HI[r.book] ?? r.book) : r.book;
+  return title ? t('map.chapter.ref', { book, class: n(r.class), title })
+    : t('map.chapter.num', { book, class: n(r.class), chapter: n(r.chapter) });
+}
+
 const STATE_KEY = { mastered: 'map.mastered', working: 'map.working', ready: 'map.ready', locked: 'map.locked' };
 
 export function viewMap(nav) {
@@ -152,13 +162,19 @@ export function viewMap(nav) {
       </div>
     </div>`;
   app.main.querySelector('[data-back]').addEventListener('click', () => nav('#/home'));
-  app.main.querySelectorAll('.map-cell .node').forEach(b => b.addEventListener('click', () => {
+  app.main.querySelectorAll('.map-cell .node').forEach(b => b.addEventListener('click', async () => {
     const s = g.get(b.dataset.sid), ns = nodeState(g, app.states, s.id, fr);
-    const ref = (s.ncert ?? []).map(r => t('map.chapter.ref', { book: r.book, class: n(r.class), title: r.title })).join('\n');
+    const ref = (s.ncert ?? []).map(chapterRef).join('\n');
     const needs = s.prereqs.map(p => skillTitle(p)).join(', ');
-    dialog({ title: skillTitle(s), iconName: ns === 'mastered' ? 'check' : 'info',
-      body: [`${t('map.state')}: ${t(STATE_KEY[ns])}`, `${strandName(s.strand)}, ${t('map.class', { n: n(s.grade) })}`,
+    const canPractise = ns !== 'locked';
+    const { action } = await dialog({ title: skillTitle(s), iconName: ns === 'mastered' ? 'check' : 'info',
+      body: [t('map.is.' + ns), `${strandName(s.strand)}, ${t('map.class', { n: n(s.grade) })}`,
         needs ? `${t('map.needs')}: ${needs}` : '', ref ? `${t('map.chapter')}: ${ref}` : ''].filter(Boolean).join('\n'),
-      actions: [{ id: 'ok', label: t('close'), kind: 'primary' }] });
+      actions: [{ id: 'ok', label: t('close'), kind: canPractise ? '' : 'primary' },
+        ...(canPractise ? [{ id: 'practise', label: t('map.practise'), kind: 'primary' }] : [])] });
+    if (action !== 'practise') return;
+    app.wantSkill = s.id;
+    const session = await store.getMeta('session:' + app.profile.id);
+    nav(session && session.day === day() && session.done ? '#/session/more' : '#/session');
   }));
 }

@@ -101,6 +101,12 @@ async function run({ lang, width, height, tag }) {
   // A session.
   await page.getByTestId('start').click();
   await page.getByTestId('item').waitFor();
+  {
+    // Check sits right under the answer, on screen even at 1024x600.
+    const box = await page.getByTestId('check').boundingBox();
+    if (!box || box.y + box.height > height) fail(`${tag}: Check is off screen (${JSON.stringify(box)})`);
+    if (!(await page.locator('#q-time-l').innerText()).trim()) fail(`${tag}: the time bar has no label`);
+  }
   await shot('session-question');
   const hint = page.getByTestId('hint');
   if (await hint.isVisible()) { await hint.click(); await page.locator('.hint').first().waitFor(); await shot('session-hint'); }
@@ -114,6 +120,7 @@ async function run({ lang, width, height, tag }) {
   await page.getByTestId('check').click();
   await page.locator('[data-testid=fb-wrong]').waitFor();
   if (!(await page.locator('.steps li').count())) fail(`${tag}: no worked steps after a wrong answer`);
+  if (!(await page.locator('[data-testid=your-answer], .choice.is-wrong .choice-tag').count())) fail(`${tag}: the wrong answer is not marked "Your answer"`);
   await shot('session-wrong-steps');
   await page.getByTestId('next').click();
   await page.getByTestId('check').waitFor();
@@ -155,8 +162,26 @@ async function run({ lang, width, height, tag }) {
   await shot('map');
   await page.locator('.map-cell .node--mastered').first().click();
   await page.locator('dialog.k-dialog').waitFor();
+  await page.waitForFunction(() => document.querySelector('dialog.k-dialog').getAnimations().every(a => a.playState === 'finished'));
+  if (/State|स्थिति/.test(await page.locator('dialog.k-dialog').innerText())) fail(`${tag}: "State" in the skill dialog`);
   await shot('map-skill');
-  await page.keyboard.press('Escape');
+  // "Practise this" starts practice on that skill.
+  const sidMap = await page.locator('.map-cell .node--mastered').first().getAttribute('data-sid');
+  await page.locator('dialog.k-dialog button[value=practise]').click();
+  await page.getByTestId('item').waitFor();
+  if ((await item()).sid !== sidMap) fail(`${tag}: "Practise this" opened ${(await item()).sid}, not ${sidMap}`);
+  await shot('map-practise-this');
+  await page.getByTestId('check').waitFor();
+  await page.goto(`${base}/practice/#/map`);
+  await page.getByTestId('map').waitFor();
+  // Hindi: the chapter is named in Hindi (book, class, chapter number), not with an English title.
+  if (lang === 'hi') {
+    await page.locator('.map-cell .node').first().click();
+    await page.locator('dialog.k-dialog').waitFor();
+    const txt = await page.locator('dialog.k-dialog').innerText();
+    if (!/अध्याय/.test(txt) || /Math-Magic/.test(txt)) fail(`${tag}: Hindi chapter reference: ${txt}`);
+    await page.keyboard.press('Escape');
+  }
 
   // Guardian view behind the PIN.
   await page.goto(`${base}/practice/#/guardian`);
@@ -164,6 +189,7 @@ async function run({ lang, width, height, tag }) {
   await page.getByTestId('pin').fill('1111');
   await page.getByTestId('pin-open').click();
   await page.waitForFunction(() => document.querySelector('[data-testid=pin-error]').textContent.length > 0);
+  if (!/ask the person|पूछें/.test(await page.getByTestId('pin-error').innerText())) fail(`${tag}: a wrong PIN gives no next step`);
   await shot('guardian-pin-wrong');
   await page.getByTestId('pin').fill(PIN);
   await page.getByTestId('pin-open').click();
