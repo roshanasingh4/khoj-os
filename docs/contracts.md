@@ -40,6 +40,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `desktop/`, `.github/workflows/desktop.yml` | The desktop session (Abhrak): labwc with the Khoj window theme, `khoj-shell` (taskbar, Start, quick settings, notifications, lock screen), apps as windows |
 | `lab/`, `.github/workflows/lab.yml` | School-lab resilience: lab mode, power cuts and UPS, GRUB recovery entries, mass imaging (`lab/README.md`) |
 | `apps/reader-mode/`, `.github/workflows/reader-mode.yml` | The reading layer: read-aloud with word and syllable highlighting, line focus, spacing, reader view, Hindi-English word help, OS-wide high contrast and large text (JS module, eSpeak NG voice, contrast extension) |
+| `school/`, `.github/workflows/school.yml` | The school dashboard `khoj-school` (Go): staff, classes and rosters, labs and enrolment, policies, remote actions, exams and updates admin, reports |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
@@ -1146,6 +1147,113 @@ keep one owner each; `web/` may move it there later.
 - **Screen readers.** Highlights use the CSS Custom Highlight API (no changes to the page's markup); the tools are
   native buttons and dialogs with English and Hindi names; progress goes to a polite `role=status` region. Orca reads
   the page as usual while read-aloud runs; the khoj-piper speech-dispatcher module is `lang/`'s.
+## School dashboard (`school/`)
+
+`khoj-school` is the school's dashboard (Go, one binary, SQLite). It runs online (cloud or NGO-hosted, many schools on one
+server) or offline on the school hub PC (`school/install-into-rootfs.sh`, `khoj-school.service`, listening on `:8742`
+on the school network). Staff use it in a browser; the school's computers talk to it with the endpoints below.
+khoj-policyd's `internal/school` package is the device side. Ownership values are `school_lab` and `school_issued`
+(a take-home computer), as in "Device ownership modes".
+
+### Device endpoints (school/ serves, policyd/ calls)
+
+All JSON. Requests after enrolment carry `Authorization: Bearer <device_token>`. Errors are `{ "error": code }`:
+`400 bad_request`, `401 unauthorized` (unknown token), `410 released` (the school released this computer: forget the
+link, keep the last config until a guardian or the lab in-charge changes it), `404 code_invalid`, `429 rate_limited`
+with `Retry-After`. Bodies are at most 64 KiB; unknown fields are refused.
+
+- `POST /api/school/v1/devices/enrol` with `{ "code"? , "token"?, "device_id", "device_name", "ownership", "khoj_version" }`.
+  Exactly one of `code` (the 8-character enrolment code, typed or from the QR code, policyd's `NormalizeCode` alphabet) and
+  `token` (an imaging or USB token, 16 to 512 characters). `device_id` is the computer's own id (8 to 64 of
+  `A-Z a-z 0-9 - _`). Replies `201 { "device_token", "school": { "id", "name" }, "device_name", "ownership", "admin_pin_hash", "school_key" }`.
+  The code decides the lab and the ownership: the reply's `ownership` wins over the request's. Enrolling a computer the
+  school already has (same `device_id`) replaces its token and keeps its history. At most 20 tries per address per 15
+  minutes. `school_key` is the server's ed25519 public key (base64); the computer pins it (see commands and USB files).
+- `GET /api/school/v1/devices/config` returns the configuration and a strong `ETag` (`If-None-Match` gives `304`):
+  `{ "school": { "id", "name" }, "ownership", "policy": Policy, "school_hours": [RunHours], "exam": { "active", "until", "sites" }, "lab": { "restore_on_reboot", "guest" }, "roster": [ { "id", "name", "class", "section", "pin_hash"?, "card_hash"?, "photo"? } ], "admin_pin_hash", "valid_until": RFC3339|null }`.
+  - `policy` is the result of the cascade school, lab, class, device (each always, or only in some timetable periods; a
+    class applies to a lab computer while the timetable puts it in that lab, and to a take-home computer always). It
+    uses the optional fields under "Policy" (`app_rules`, `hub`, ...) and "Policy fields for updates"
+    (`update_channel`, `updates_paused`), plus one more: `lab_mode` (bool, the lab's shared-computer mode).
+  - `valid_until` is the next period start or end: the config may change then without anything being edited, so fetch it
+    again at that moment (as well as every 5 minutes). `Cache-Control: max-age` says the same in seconds.
+  - `roster`: a lab computer gets the classes booked into its lab; a take-home computer its own student. `id` is
+    `s<number>`; `pin_hash` is in the guardian PIN format (`pbkdf2-sha256$<iterations>$<salt>$<key>`); `card_hash` is the
+    hex SHA-256 of the secret on the student's card, whose QR code is `KHOJCARD1:<id>:<secret>`; `photo` is a JPEG of at
+    most 48 KiB, base64. Nothing else about a student leaves the server.
+  - `exam.active` is the lab's exam switch (set from the dashboard or by an exam schedule), until `exam.until`.
+  - Updates: each lab has a channel and a pause, and a rollout ring (1 pilot, 2, 3). The school opens rings in turn
+    ("the pilot lab runs the new version well: open ring 2"); a lab whose ring is not open gets `updates_paused: true`.
+    This sits on top of updates/' own staged rollout (`rollout.conf`), which still applies.
+- `POST /api/school/v1/devices/update-status` and `POST /api/school/v1/devices/usage` take the same bodies, limits and
+  replies as the dashboard's `POST /api/devices/update-status` and `POST /api/devices/usage` (the school keeps only
+  each computer's minutes per day; `apps` and the safety counts are accepted and dropped). Every authenticated call
+  counts as "last seen".
+- `POST /api/school/v1/devices/unenrol` returns 204: the computer was unlinked on its own screen.
+
+**QR pairing and pairing over the school network.** The computer asks; staff approve.
+- `POST /api/school/v1/devices/pair/start` with `{ "device_id", "device_name", "ownership", "source": "qr"|"lan" }` returns
+  `201 { "pair_token", "qr_url", "match", "expires_at", "lab"? }`. The computer shows `qr_url`
+  (`<school>/pair?c=<link code>`, a second secret: whoever sees the QR code can open the approval page but cannot collect
+  the token) and `match`, a 6-digit number staff compare with what the dashboard shows. Requests last 15 minutes.
+- `source: "lan"` is accepted only from a private address (RFC 1918, link-local, loopback) and only while staff have a
+  lab open for pairing ("Accept computers for Lab 2" on the dashboard, 30 minutes); the request then waits in that lab's
+  list ("3 computers waiting to join Lab 2"), where staff approve them one by one or together. Otherwise `409 not_open`.
+- `GET /api/school/v1/devices/pair/status?t=<pair_token>` returns `{ "state": "waiting"|"approved"|"denied"|"expired" }`;
+  `approved` carries `"enrolment"`, the same object as the enrol reply, **once**; after that the state is `expired`.
+  Ask every 3 seconds (at most 600 per request).
+- **mDNS.** On a hub, khoj-school advertises `_khoj-school._tcp.local.` (DNS-SD; TXT `v=1`, `name=<school>`,
+  `path=/`, `pairing=1` while a lab is open for pairing). The computer offers the school it finds and uses
+  `http://<address>:<port><path>` as the school URL.
+
+**Imaging tokens and USB enrolment files.** Staff make a token for a lab (many uses, an expiry) and download it as a
+file. Both files have modes' enrolment file format (`khoj_enrolment: 1`, `school_url`, `school_name`, `enrolment_token`,
+`ownership`, `language`, `admin_pin_hash`) plus `lab_name`, `expires_at` (RFC 3339), `school_key` and `signature`:
+- `school-enrolment.json` is baked into a disk image as `/etc/khoj/school-enrolment.json`.
+- `khoj-enrol.json` goes on a USB stick.
+- `signature` is ed25519 by `school_key` (base64) over the bytes
+  `khoj-school/enrol-file/v1\n<school_url>\n<enrolment_token>\n<ownership>\n<expires_at>\n<admin_pin_hash>\n`
+  (no JSON canonicalisation needed).
+- The computer accepts a signed file when `school_key` is one it trusts: keys in the image
+  (`/usr/share/khoj-os/school/keys/*.pub`, one base64 key per file) or the key it pinned at an earlier enrolment.
+  Otherwise it shows the key's fingerprint (the first 16 hex digits of SHA-256 of the key, in groups of four, as the
+  dashboard shows them) and needs the admin PIN to go on.
+- After enrolling, the reply's `school_key` must equal the file's; if not, the computer unenrols and refuses the file.
+  A file whose `signature` does not verify is refused.
+
+**Remote commands.** The same channel as the dashboard's "Instant commands", at
+`POST /api/school/v1/devices/commands/poll` and `POST /api/school/v1/devices/commands/{id}/ack`, with the same bodies,
+replies, limits, expiry and delivery rules. The school adds:
+- two types: `message` with `"text"` (1 to 280 characters) and `"seconds"` (5 to 600), a notice over the session, and
+  `restart` with `"delay_seconds"` (60 to 600), a restart after a warning, never in exam mode (then `failed`,
+  `error: "exam_mode"`). A lock from the school shows `blocked_reason: "locked"` with "Locked by your school" /
+  "आपके स्कूल ने लॉक किया है".
+- a signature on every command: `"signed"` (base64 of the JSON `{ "id", "device_id", "type", "minutes"?, "text"?, "seconds"?, "delay_seconds"?, "expires_at" }`)
+  and `"sig"` (ed25519 by the pinned `school_key` over `khoj-school/command/v1\n` plus those bytes). The computer
+  carries out a school command only if the signature verifies and `device_id` is its own; otherwise it acknowledges
+  `failed` with `error: "bad_command"`.
+- staff send commands to one computer or a whole lab; each lands as one command per computer.
+
+### What school/ reads from other components
+
+These are the calls `school/` makes; the owning components confirm or change them here. Each base URL is a
+`khoj-school` flag; without one the page says the service is not connected, and nothing else breaks.
+- **fleet/** (`-fleet-url`, token `-fleet-token`): `GET /api/fleet/v1/devices?school=<UDISE or school id>` returns
+  `{ "devices": [ { "device_id", "seat", "os_version", "deployment", "staged", "last_seen", "health": "ok"|"attention"|"failing", "issues": [string] } ] }`,
+  used for the device list's health, OS version and last seen (the computer's own `status` call is the fallback).
+  Verified reports are fleet's: the reports page links to `GET /api/fleet/v1/reports/verified.pdf?school=...&from=&to=`
+  and `.../verified.json`, proxied as they are, never re-made.
+- **exam/** (`-exam-url`, token `-exam-token`): `GET /api/exam/v1/admin/profiles`, `PUT /api/exam/v1/admin/profiles/<id>`
+  (exam's `model.Profile`), `GET /api/exam/v1/admin/papers`, `GET /api/exam/v1/admin/exams`,
+  `POST /api/exam/v1/admin/exams` with `{ "id", "title", "paper_id", "profile_id", "lab", "starts_at", "seats"? }`, and
+  `GET /api/exam/v1/admin/exams/<id>/summary` returning
+  `{ "exam_id", "title", "students", "submitted", "mean_pct", "median_pct", "max_pct", "bands": { "0-33", "33-60", "60-80", "80-100" } }`
+  (no student's marks). Exam marking and the exam pages stay in exam/.
+- **classroom/**: the teacher view links to the classroom console (`-classroom-url`, default `http://127.0.0.1:8741/`
+  on the hub) and its quizzes; school/ keeps no quizzes of its own.
+- **updates/**: the per-lab channel, pause and rollout rings reach khoj-update as the policy's `update_channel` and `updates_paused`
+  (policyd returns them in `/v1/state`'s `policy`). Versions per channel come from the update site
+  (`-updates-url`, `latest.txt` per channel) for display only.
 
 ## Privacy rules (all components)
 
