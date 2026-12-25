@@ -136,6 +136,9 @@ func (s *Server) hubDir() string { return filepath.Join(s.cfg.CacheDir, "hub") }
 
 // mirrorHub copies the hub's create-usb repository into the cache with ostree (no signature check here: Flatpak
 // checks every commit against the Khoj Apps remote's key when it installs from the copy). Returns the copy.
+// Language packs (.Locale) and debug info (.Debug) are left out: create-usb copies only the languages this computer
+// uses, so the hub has them in part, and a full mirror would stop at the first missing object. Flatpak treats them as
+// optional and fetches them later when it can.
 func (s *Server) mirrorHub(ctx context.Context, hub, collectionID string) (string, error) {
 	dir := s.hubDir()
 	_ = os.RemoveAll(dir)
@@ -143,17 +146,52 @@ func (s *Server) mirrorHub(ctx context.Context, hub, collectionID string) (strin
 		return "", err
 	}
 	repo := filepath.Join(dir, "repo")
-	steps := [][]string{
-		{"--repo=" + repo, "init", "--mode=archive"},
-		{"--repo=" + repo, "remote", "add", "--no-gpg-verify", "--collection-id=" + collectionID, "hub", hub + ".ostree/repo"},
-		{"--repo=" + repo, "pull", "--mirror", "hub"},
-	}
-	for _, args := range steps {
-		cmd := exec.CommandContext(ctx, s.cfg.Ostree, args...)
-		out, err := cmd.CombinedOutput()
+	ostree := func(args ...string) (string, error) {
+		out, err := exec.CommandContext(ctx, s.cfg.Ostree, append([]string{"--repo=" + repo}, args...)...).CombinedOutput()
 		if err != nil {
-			return "", fmt.Errorf("ostree %s: %v: %s", args[1], err, lastLine(string(out)))
+			return "", fmt.Errorf("ostree %s: %v: %s", args[0], err, lastLine(string(out)))
 		}
+		return string(out), nil
+	}
+	if _, err := ostree("init", "--mode=archive"); err != nil {
+		return "", err
+	}
+	if _, err := ostree("remote", "add", "--no-gpg-verify", "--collection-id="+collectionID, "hub", hub+".ostree/repo"); err != nil {
+		return "", err
+	}
+	out, err := ostree("remote", "refs", "hub")
+	if err != nil {
+		return "", err
+	}
+	refs := hubRefs(out)
+	if len(refs) == 0 {
+		return "", errors.New("the hub shares no apps")
+	}
+	if _, err := ostree(append([]string{"pull", "--mirror", "hub"}, refs...)...); err != nil {
+		return "", err
 	}
 	return repo, nil
+}
+
+// hubRefs picks the refs to copy from "ostree remote refs" output (lines such as "hub:app/<id>/x86_64/stable").
+func hubRefs(out string) []string {
+	var refs []string
+	for _, line := range strings.Split(out, "\n") {
+		f := strings.Fields(line)
+		if len(f) == 0 {
+			continue
+		}
+		ref := strings.Trim(f[len(f)-1], "(),")
+		ref = strings.TrimPrefix(ref, "hub:")
+		parts := strings.Split(ref, "/")
+		if len(parts) != 4 || (parts[0] != "app" && parts[0] != "runtime") {
+			continue
+		}
+		if strings.HasSuffix(parts[1], ".Locale") || strings.HasSuffix(parts[1], ".Debug") {
+			continue
+		}
+		refs = append(refs, ref)
+	}
+	sort.Strings(refs)
+	return refs
 }

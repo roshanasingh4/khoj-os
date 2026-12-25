@@ -442,3 +442,12 @@ func TestSetup(t *testing.T) {
 		t.Fatalf("setup calls:\n%s", all)
 	}
 }
+
+func TestHubRefs(t *testing.T) {
+	out := "hub:app/org.kde.kbruch/x86_64/stable\nhub:runtime/org.kde.Platform/x86_64/6.9\n" +
+		"hub:runtime/org.kde.Platform.Locale/x86_64/6.9\nhub:runtime/org.kde.kbruch.Debug/x86_64/stable\nhub:appstream2/x86_64\n"
+	got := strings.Join(hubRefs(out), " ")
+	if got != "app/org.kde.kbruch/x86_64/stable runtime/org.kde.Platform/x86_64/6.9" {
+		t.Fatalf("hub refs: %q", got)
+	}
+}
