@@ -240,12 +240,14 @@ func ParseCitations(text string, n int) []int {
 
 var sentence = regexp.MustCompile(`[^.!?।\n]*[.!?।]+[ \t]*|[^.!?।\n]+|\n`)
 
-// dropRefusalSentences removes the sentences of text that are refusals. A sentence that cites
-// a passage is content, never a refusal, so it always stays.
+// dropRefusalSentences removes the sentences of text that are refusals: those with a refusal
+// marker, and the other sentences of the canned refusal ("Check that you picked the right
+// class..."). A sentence that cites a passage is content, never a refusal, so it always stays.
 func dropRefusalSentences(text string) string {
 	var b strings.Builder
+	canned := currentPhrases().cannedSentences
 	for _, s := range sentence.FindAllString(text, -1) {
-		if s != "\n" && !bracket.MatchString(s) && IsRefusal(s) {
+		if s != "\n" && !bracket.MatchString(s) && (IsRefusal(s) || canned[canonSentence(s)]) {
 			continue
 		}
 		b.WriteString(s)
@@ -295,6 +297,8 @@ const (
 	inferMinWords        = 3
 	groundMinOverlap     = 0.2
 	groundMinWords       = 5
+	// An answer that also has a refusal keeps its uncited rest only with this many content words.
+	refusalRestMinWords  = 8
 )
 
 // Finalize checks the model's answer: refusals become the standard refusal in the student's
@@ -310,8 +314,11 @@ func Finalize(raw string, class int, lang string, passages []Passage, maths bool
 	if IsRefusal(text) {
 		// Small models sometimes answer with citations and then add the refusal sentence as well.
 		// Keep such an answer without the refusal; a refusal on its own stays a refusal.
+		// What is left goes through the usual checks: an uncited rest needs more words, and then
+		// must match a passage by its words like any uncited answer.
 		rest := dropRefusalSentences(text)
-		if len(ParseCitations(rest, len(passages))) == 0 || len(contentTokens(bracket.ReplaceAllString(rest, " "))) < 4 {
+		n := len(contentTokens(bracket.ReplaceAllString(rest, " ")))
+		if n < 4 || (len(ParseCitations(rest, len(passages))) == 0 && n < refusalRestMinWords) {
 			return refuse(ReasonNotInPassages)
 		}
 		text = rest

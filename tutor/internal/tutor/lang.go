@@ -48,6 +48,8 @@ var (
 type phraseSets struct {
 	distress, refusal, companion []string
 	chitChat                     map[string]bool
+	// cannedSentences are the sentences of every language's refusal texts (canonSentence form).
+	cannedSentences map[string]bool
 }
 
 func init() {
@@ -68,7 +70,7 @@ func LoadCatalogs(dir string) error {
 			return fmt.Errorf("i18n: en.json has no %s", k)
 		}
 	}
-	ps := phraseSets{chitChat: map[string]bool{}}
+	ps := phraseSets{chitChat: map[string]bool{}, cannedSentences: map[string]bool{}}
 	add := func(dst *[]string, loc *khoj.Localizer, locale, key string) {
 		for _, k := range []string{key, key + ".latn"} {
 			// Only the locale's own list: fallbacks are already read for their own locale.
@@ -86,6 +88,15 @@ func LoadCatalogs(dir string) error {
 		add(&ps.distress, loc, l, "tutor.distress")
 		add(&ps.refusal, loc, l, "tutor.refusal_markers")
 		add(&ps.companion, loc, l, "tutor.companion_phrases")
+		for _, k := range []string{"tutor.refusal", "tutor.refusal.latn"} {
+			if msg, from, ok := loc.Lookup(k); ok && from == l {
+				for _, sen := range sentence.FindAllString(khoj.Format(l, msg, khoj.Args{"class": ""}), -1) {
+					if c := canonSentence(sen); c != "" {
+						ps.cannedSentences[c] = true
+					}
+				}
+			}
+		}
 		var cc []string
 		add(&cc, loc, l, "tutor.chit_chat")
 		for _, p := range cc {
@@ -96,6 +107,17 @@ func LoadCatalogs(dir string) error {
 	bundle, phrases = b, ps
 	catMu.Unlock()
 	return nil
+}
+
+// canonSentence is a sentence without digits, case and punctuation, to compare it with the
+// refusal texts whatever class number they carry.
+func canonSentence(s string) string {
+	return strings.Join(strings.Fields(strings.Map(func(r rune) rune {
+		if unicode.IsDigit(r) {
+			return ' '
+		}
+		return r
+	}, normalize(s))), " ")
 }
 
 func currentPhrases() phraseSets {

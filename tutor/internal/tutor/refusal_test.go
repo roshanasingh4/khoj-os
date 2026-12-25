@@ -50,7 +50,7 @@ func TestRefusalTemplatesStillCaught(t *testing.T) {
 		// A cited answer followed by the refusal keeps the answer and loses the refusal.
 		content := "Green plants make their food from sunlight, water and carbon dioxide [1]. "
 		o := Finalize(content+r, 7, tag, photosynthesis, false)
-		if o.Refused || strings.Contains(o.Answer, r) || !strings.Contains(o.Answer, "Green plants make") {
+		if o.Refused || strings.Contains(o.Answer, r) || strings.Contains(o.Answer, "NCERT") || !strings.Contains(o.Answer, "Green plants make") {
 			t.Errorf("%s: cited answer with refusal: %+v", tag, o)
 		}
 	}
@@ -89,5 +89,31 @@ func TestRomanisedMarathiGujarati(t *testing.T) {
 	}
 	if !strings.Contains(strings.ToLower(Refusal("mr-Latn", 8)), "iyatta 8") || !strings.Contains(strings.ToLower(Refusal("gu-Latn", 8)), "dhoran 8") {
 		t.Errorf("romanised refusals %q %q", Refusal("mr-Latn", 8), Refusal("gu-Latn", 8))
+	}
+}
+
+// Small models sometimes write a correct answer with no [n] and then add the refusal (seen
+// from Qwen3-1.7B on a maths question in CI). The refusal goes, and the rest is checked like
+// any uncited answer: kept when its words match a passage, refused when they do not.
+func TestUncitedAnswerWithRefusal(t *testing.T) {
+	perimeter := []Passage{{ID: "math6-10-2", Book: "Mathematics", Chapter: "10", Page: "2",
+		Text: "The perimeter of a rectangle is the distance around it. Perimeter of a rectangle = 2 × (length + breadth). For a rectangle of length 6 cm and breadth 4 cm, the perimeter is 2 × (6 + 4) = 20 cm."}}
+	steps := "To find the perimeter of a rectangle, recall that the perimeter of a rectangle is 2 × (length + breadth).\n\n" +
+		"1. Add the length and breadth: 8 cm + 5 cm = 13 cm.\n2. Multiply the sum by 2 to get the perimeter.\n\n"
+	for _, tag := range allTags {
+		o := Finalize(steps+Refusal(tag, 6), 6, LangEN, perimeter, true)
+		if o.Refused || len(o.Citations) != 1 || !o.Citations[0].Inferred || strings.Contains(o.Answer, "NCERT") {
+			t.Errorf("%s: uncited maths answer with refusal: %+v", tag, o)
+		}
+	}
+	// Off-passage text with a refusal stays a refusal.
+	o := Finalize("The Eiffel Tower is in Paris and was built for a world fair exhibition long ago. "+Refusal(LangEN, 7), 7, LangEN, photosynthesis, false)
+	if !o.Refused {
+		t.Errorf("unrelated text with refusal kept: %+v", o)
+	}
+	// The refusal's second sentence is dropped too, even with a citation after it.
+	o = Finalize("I couldn't find this in your NCERT books for Class 7. Check that you picked the right class, or ask your teacher. [1]", 7, LangEN, photosynthesis, false)
+	if !o.Refused || o.Reason != ReasonNotInPassages {
+		t.Errorf("refusal with a trailing citation: %+v", o)
 	}
 }
