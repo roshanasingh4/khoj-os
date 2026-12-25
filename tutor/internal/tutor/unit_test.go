@@ -247,21 +247,17 @@ func TestDetectIndianLanguages(t *testing.T) {
 
 func TestCatalogs(t *testing.T) {
 	for _, tag := range []string{LangEN, LangHI, LangHinglish, LangMR, LangBN, LangTA, LangTE, LangGU, LangKN} {
-		c := catalog(tag)
-		if c == catalog("xx") && tag != LangEN {
-			t.Errorf("%s: no catalog", tag)
-			continue
+		r := Refusal(tag, 9)
+		if strings.Contains(r, "{class}") || !strings.Contains(r, "9") || strings.HasPrefix(r, "tutor.") {
+			t.Errorf("%s: refusal %q", tag, r)
 		}
-		if !strings.Contains(c.Refusal, "{class}") || strings.Contains(Refusal(tag, 9), "{class}") || !strings.Contains(Refusal(tag, 9), "9") {
-			t.Errorf("%s: refusal %q", tag, c.Refusal)
+		if hl := Helpline(tag); !strings.Contains(hl, "14416") || !strings.Contains(hl, "1-800-891-4416") || !strings.Contains(hl, "Tele-MANAS") {
+			t.Errorf("%s: helpline %q", tag, hl)
 		}
-		if !strings.Contains(Helpline(tag), "14416") || !strings.Contains(Helpline(tag), "1-800-891-4416") || !strings.Contains(Helpline(tag), "Tele-MANAS") {
-			t.Errorf("%s: helpline %q", tag, Helpline(tag))
+		if c := CompanionRefusal(tag); c == "" || strings.HasPrefix(c, "tutor.") {
+			t.Errorf("%s: companion %q", tag, c)
 		}
-		if len(c.Distress) < 3 || len(c.RefusalMarkers) == 0 || CompanionRefusal(tag) == "" {
-			t.Errorf("%s: phrase lists too short", tag)
-		}
-		// The model's refusal in each language is recognised, and so is the canned one.
+		// The canned refusal is recognised as a refusal in every language.
 		if !IsRefusal(Refusal(tag, 6)) {
 			t.Errorf("%s: own refusal not recognised: %q", tag, Refusal(tag, 6))
 		}
@@ -269,23 +265,42 @@ func TestCatalogs(t *testing.T) {
 			t.Errorf("%s: prompt %q", tag, p)
 		}
 	}
-	if catalog("ta-Latn") != catalog(LangTA) || catalog("fr") != catalog(LangEN) {
-		t.Error("fallbacks")
+	// Each language's texts are its own, not the English fallback.
+	for _, tag := range []string{LangHI, LangMR, LangBN, LangTA, LangTE, LangGU, LangKN} {
+		if Refusal(tag, 6) == Refusal(LangEN, 6) || Helpline(tag) == Helpline(LangEN) {
+			t.Errorf("%s: falls back to English", tag)
+		}
 	}
-	if !strings.Contains(languageRule("ta-Latn"), "Tamil using English letters") || !strings.Contains(languageRule(LangTE), "Telugu, in Telugu script") {
+	if Refusal(LangHinglish, 6) == Refusal(LangHI, 6) || !strings.Contains(Refusal(LangHinglish, 6), "nahi mila") {
+		t.Errorf("Hinglish refusal %q", Refusal(LangHinglish, 6))
+	}
+	if Refusal("ta-Latn", 6) != Refusal(LangTA, 6) || Refusal("mr-Latn", 6) != Refusal(LangHinglish, 6) {
+		t.Error("romanised fallbacks")
+	}
+	if !strings.Contains(languageRule("ta-Latn"), "Tamil using English letters") || languageRule(LangTE) != "Write in simple Telugu, in Telugu script." ||
+		languageRule(LangHI) != "Write in simple Hindi, in Devanagari script." {
 		t.Errorf("rules %q %q", languageRule("ta-Latn"), languageRule(LangTE))
+	}
+	if n := len(currentPhrases().distress); n < 100 {
+		t.Errorf("only %d distress phrases", n)
 	}
 }
 
 func TestCatalogOverride(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, "ta.json", `{"tutor.refusal":"மாற்று {class}","other.key":"ignored"}`)
+	write(t, dir, "en.json", `{"tutor.refusal":"Not found, class {class}.","tutor.companion":"Books only.","tutor.helpline":"Call Tele-MANAS on 14416."}`)
+	write(t, dir, "ta.json", `{"tutor.refusal":"மாற்று {class}"}`)
 	if err := LoadCatalogs(dir); err != nil {
 		t.Fatal(err)
 	}
 	defer LoadCatalogs("")
-	if Refusal(LangTA, 5) != "மாற்று 5" || !strings.Contains(Helpline(LangTA), "14416") {
-		t.Fatalf("override: %q", Refusal(LangTA, 5))
+	if Refusal(LangTA, 5) != "மாற்று 5" || Helpline(LangTA) != "Call Tele-MANAS on 14416." {
+		t.Fatalf("override: %q %q", Refusal(LangTA, 5), Helpline(LangTA))
+	}
+	bad := t.TempDir()
+	write(t, bad, "en.json", `{"tutor.refusal":"x"}`)
+	if err := LoadCatalogs(bad); err == nil {
+		t.Fatal("catalog without a helpline accepted")
 	}
 }
 

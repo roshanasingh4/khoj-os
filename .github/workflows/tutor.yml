@@ -2,7 +2,7 @@ name: Tutor
 on:
   push:
     branches: [main]
-    paths: ['tutor/**', '.github/workflows/tutor.yml']
+    paths: ['tutor/**', 'i18n/*.go', 'i18n/go.mod', '.github/workflows/tutor.yml']
   workflow_dispatch:
 concurrency:
   # Keyed on the commit, so pushes to main never cancel each other's runs.

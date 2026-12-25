@@ -2,11 +2,11 @@ package tutor
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 	"sync"
 	"unicode"
 
+	khoj "github.com/roshanasingh4/khoj-os/i18n"
 	"github.com/roshanasingh4/khoj-os/tutor/i18n"
 )
 
@@ -40,9 +40,9 @@ func supportedLanguage(l string) bool {
 func isRomanised(tag string) bool { return strings.HasSuffix(tag, "-Latn") }
 
 var (
-	catMu    sync.RWMutex
-	catalogs map[string]*i18n.Catalog
-	phrases  phraseSets
+	catMu   sync.RWMutex
+	bundle  *khoj.Bundle
+	phrases phraseSets
 )
 
 type phraseSets struct {
@@ -56,52 +56,46 @@ func init() {
 	}
 }
 
-// LoadCatalogs (re)loads the texts, with optional overrides from dir.
+// LoadCatalogs (re)loads the texts: the built-in catalogs, or those in dir.
 func LoadCatalogs(dir string) error {
-	cs, err := i18n.Load(dir)
+	b, err := i18n.Load(dir)
 	if err != nil {
 		return err
 	}
-	for tag, c := range cs {
-		if c.Refusal == "" || c.Companion == "" || c.Helpline == "" {
-			return fmt.Errorf("i18n %s: missing refusal, companion or helpline text", tag)
+	en := b.For(LangEN)
+	for _, k := range []string{"tutor.refusal", "tutor.companion", "tutor.helpline"} {
+		if _, _, ok := en.Lookup(k); !ok {
+			return fmt.Errorf("i18n: en.json has no %s", k)
 		}
 	}
 	ps := phraseSets{chitChat: map[string]bool{}}
-	norm := func(list []string) []string {
-		var out []string
-		for _, p := range list {
-			if n := strings.TrimSpace(normalize(p)); n != "" {
-				out = append(out, n)
+	add := func(dst *[]string, loc *khoj.Localizer, locale, key string) {
+		for _, k := range []string{key, key + ".latn"} {
+			// Only the locale's own list: fallbacks are already read for their own locale.
+			if msg, from, ok := loc.Lookup(k); ok && from == locale {
+				for _, p := range strings.Split(msg, "|") {
+					if n := strings.TrimSpace(normalize(p)); n != "" {
+						*dst = append(*dst, n)
+					}
+				}
 			}
 		}
-		return out
 	}
-	for _, c := range cs {
-		ps.distress = append(ps.distress, norm(c.Distress)...)
-		ps.refusal = append(ps.refusal, norm(c.RefusalMarkers)...)
-		ps.companion = append(ps.companion, norm(c.CompanionPhrases)...)
-		for _, p := range norm(c.ChitChat) {
+	for _, l := range b.Locales() {
+		loc := b.For(l)
+		add(&ps.distress, loc, l, "tutor.distress")
+		add(&ps.refusal, loc, l, "tutor.refusal_markers")
+		add(&ps.companion, loc, l, "tutor.companion_phrases")
+		var cc []string
+		add(&cc, loc, l, "tutor.chit_chat")
+		for _, p := range cc {
 			ps.chitChat[p] = true
 		}
 	}
 	catMu.Lock()
-	catalogs, phrases = cs, ps
+	bundle, phrases = b, ps
 	catMu.Unlock()
 	return nil
-}
-
-// catalog returns the texts for a tag, falling back from mr-Latn to mr and then to English.
-func catalog(tag string) *i18n.Catalog {
-	catMu.RLock()
-	defer catMu.RUnlock()
-	if c, ok := catalogs[tag]; ok {
-		return c
-	}
-	if c, ok := catalogs[strings.TrimSuffix(tag, "-Latn")]; ok {
-		return c
-	}
-	return catalogs[LangEN]
 }
 
 func currentPhrases() phraseSets {
@@ -110,32 +104,50 @@ func currentPhrases() phraseSets {
 	return phrases
 }
 
+// text looks a key up for an answer language tag. For a romanised tag (ta-Latn) the ".latn"
+// text is used if the language, or its non-English fallback, has one (mr-Latn gets Hinglish);
+// otherwise the text in the language's own script.
+func text(tag, key string, args khoj.Args) string {
+	catMu.RLock()
+	b := bundle
+	catMu.RUnlock()
+	loc := b.For(strings.TrimSuffix(tag, "-Latn"))
+	if isRomanised(tag) {
+		if msg, from, ok := loc.Lookup(key + ".latn"); ok && from != LangEN {
+			return khoj.Format(from, msg, args)
+		}
+	}
+	return loc.T(key, args)
+}
+
 // Refusal is the "not in your books" answer in the student's language.
 func Refusal(lang string, class int) string {
-	return strings.ReplaceAll(catalog(lang).Refusal, "{class}", strconv.Itoa(class))
+	return text(lang, "tutor.refusal", khoj.Args{"class": class})
 }
 
 // CompanionRefusal is the answer to chit-chat and companion requests.
-func CompanionRefusal(lang string) string { return catalog(lang).Companion }
+func CompanionRefusal(lang string) string { return text(lang, "tutor.companion", nil) }
 
 // Helpline is the Tele-MANAS text shown when distress words appear.
-func Helpline(lang string) string { return catalog(lang).Helpline }
+func Helpline(lang string) string { return text(lang, "tutor.helpline", nil) }
 
+var scriptNames = map[string]string{
+	"Deva": "Devanagari", "Beng": "Bengali", "Taml": "Tamil", "Telu": "Telugu", "Gujr": "Gujarati", "Knda": "Kannada", "Latn": "Latin",
+}
+
+// languageRule is the prompt's instruction on the answer language (in English, for the model).
 func languageRule(tag string) string {
-	catMu.RLock()
-	exact := catalogs[tag]
-	catMu.RUnlock()
-	if exact != nil && exact.LanguageRule != "" {
-		return exact.LanguageRule
+	base := strings.TrimSuffix(tag, "-Latn")
+	l := khoj.Lookup(base)
+	switch {
+	case base == LangEN || l.Code == LangEN:
+		return "Write in simple English."
+	case tag == LangHinglish:
+		return "Write in simple Hinglish: Hindi words written in English letters, the way the student wrote."
+	case isRomanised(tag):
+		return fmt.Sprintf("Write in simple %s using English letters, the way the student wrote.", l.English)
 	}
-	c := catalog(tag)
-	if isRomanised(tag) {
-		return fmt.Sprintf("Write in simple %s using English letters, the way the student wrote.", c.Language)
-	}
-	if c.LanguageRule != "" {
-		return c.LanguageRule
-	}
-	return fmt.Sprintf("Write in simple %s, in %s script.", c.Language, c.Script)
+	return fmt.Sprintf("Write in simple %s, in %s script.", l.English, scriptNames[l.Script])
 }
 
 // Scripts, by Unicode block.

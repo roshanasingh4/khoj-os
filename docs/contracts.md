@@ -778,8 +778,9 @@ Languages: requests may set `language` to `en`, `hi`, `mr`, `bn`, `ta`, `te`, `g
 language and script of the question. It finds the script from the question's letters, tells Hindi from Marathi by
 common words, and uses `language` to break ties. A question typed in English letters while an Indian language is chosen
 is answered in that language in English letters (tag `<lang>-Latn`; `hi-Latn` is Hinglish). The refusal, companion and
-Tele-MANAS texts, and the distress, chit-chat and refusal phrase lists, are in `tutor/i18n/<tag>.json` (flat `tutor.*`
-keys for the shared catalogs). `--i18n-dir` can override them with files of the same names.
+Tele-MANAS texts, and the distress, chit-chat and refusal phrase lists, are in `tutor/i18n/<locale>.json` in the shared
+format (docs/i18n.md), loaded with the shared Go package and its fallback chain. Romanised texts are the `.latn` keys.
+`--i18n-dir` can replace the catalogs with a directory of the same files.
 
 Requests must have `Host` 127.0.0.1 or localhost. Browser requests are allowed only from the `khoj-web` origin
 (`http://127.0.0.1:8730`, CORS). `khoj-web` may also proxy `/api/tutor/*` to `http://127.0.0.1:8733/*`.

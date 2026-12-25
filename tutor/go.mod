@@ -1,3 +1,7 @@
 module github.com/roshanasingh4/khoj-os/tutor
 
-go 1.22
+go 1.24
+
+require github.com/roshanasingh4/khoj-os/i18n v0.0.0
+
+replace github.com/roshanasingh4/khoj-os/i18n => ../i18n
