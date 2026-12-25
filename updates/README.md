@@ -1,7 +1,9 @@
 # Khoj OS updates (`updates/`)
 
-Offline-first OS updates, on three channels: **dev** (every tested image), **beta** and **stable** (promoted by hand).
-Computers follow `stable` unless the guardian picks another channel. A Khoj OS computer looks for a newer version in
+Offline-first OS updates, on three channels: **canary** (every tested image), **beta** and **stable** (promoted by
+hand; promotion moves the channel's ref to the same signed commit). Family and school computers follow `stable`. A
+school can choose per lab on the dashboard; beta testers opt in on the Settings page (guardian PIN) or a guardian or
+school admin switches it on the dashboard (policy field `update_channel`). A Khoj OS computer looks for a newer version in
 this order:
 
 1. **A USB stick** made with `khoj-update-stick` (an `ostree create-usb` repo, plus optional Flatpak apps for sideloading).
@@ -113,13 +115,13 @@ update with the new `update.conf`, so publish to Pages and the new host side by 
 
 ### 3. Publishing
 
-`.github/workflows/updates.yml`, job `publish`. After each successful integration run it signs the image onto **dev**.
+`.github/workflows/updates.yml`, job `publish`. After each successful integration run it signs the image onto **canary**.
 By hand (Actions, Updates, Run workflow, tick **publish**):
 
 | mode | channel | does |
 |---|---|---|
 | `image` | any | sign the commit inside the image release `image_tag` onto the channel |
-| `promote` | `beta` / `stable` | sign the files of the dev (for beta) or beta (for stable) head onto the channel |
+| `promote` | `beta` / `stable` | move the channel to the signed head of canary (for beta) or beta (for stable) |
 | `rollout` | any | only change the channel's rollout `percent`, or `halt` it (the kill switch) |
 
 For example, promote to stable at `percent` 10, watch the dashboard, then run `rollout` with 50 and 100. If something is
@@ -130,8 +132,9 @@ Each run:
 
 1. for `image`, downloads the image release and stops if it is already on the channel; takes the OSTree commit inside it
    (the one the integration workflow tested);
-2. signs a commit with the same files on `khoj-os/amd64/<channel>`, version `YYYY.MM.DD.<run>` (promotion keeps the
-   version), with the channel's previous version as parent;
+2. for `image`, signs a commit with the same files on `khoj-os/amd64/<channel>`, version `YYYY.MM.DD.<run>`, with the
+   channel's previous version as parent and bound to all three channel refs; for `promote`, moves the ref to the same
+   commit;
 3. makes static deltas to it, without fallback objects: from the image's commit, the channel's last two versions, the
    previous image, and the other channels' heads;
 4. signs a new rollout commit;

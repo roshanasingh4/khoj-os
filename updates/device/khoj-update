@@ -55,7 +55,7 @@ load_config() {
     if [ -f "$f" ]; then . "$f"; fi
   done
   apply_policy
-  case $CHANNEL in dev|beta|stable) ;; *) log "unknown channel '$CHANNEL'; using stable"; CHANNEL=stable ;; esac
+  case $CHANNEL in canary|beta|stable) ;; *) log "unknown channel '$CHANNEL'; using stable"; CHANNEL=stable ;; esac
   CHANNEL_REF=khoj-os/amd64/$CHANNEL
   ROLLOUT_REF=khoj-os/amd64/rollout
 }
@@ -114,8 +114,10 @@ set_status() { # STATE [MESSAGE]
     printf '  "booted": %s, "booted_version": %s, "staged": %s, "staged_version": %s,\n' \
       "$(json_str "${BOOTED:-}")" "$(json_str "$(commit_version "${BOOTED:-}")")" "$(json_str "$staged")" \
       "$(json_str "$staged_version")"
-    printf '  "source": %s, "reboot_approved": %s }\n' "$(json_str "$(cat "$STATE/staged-source" 2>/dev/null || true)")" \
-      "$(if [ -f "$RUN/approved" ]; then echo true; else echo false; fi)"
+    printf '  "source": %s, "reboot_approved": %s, "channel": %s, "paused": %s }\n' \
+      "$(json_str "$(cat "$STATE/staged-source" 2>/dev/null || true)")" \
+      "$(if [ -f "$RUN/approved" ]; then echo true; else echo false; fi)" "$(json_str "${CHANNEL:-stable}")" \
+      "$(if [ "${PAUSED:-0}" = 1 ]; then echo true; else echo false; fi)"
   } > "$RUN/status.json.new"
   mv -f "$RUN/status.json.new" "$RUN/status.json"
 }
@@ -255,11 +257,11 @@ mount_usb() { # DEV -> prints the mount point (read-only)
 }
 
 # The checksum a create-usb repo (or a plain mirror) offers for our ref, read straight from its refs.
-# A teacher's stick may carry another channel: this computer's own channel first, then stable, beta, dev.
+# A teacher's stick may carry another channel: this computer's own channel first, then stable, beta, canary.
 # Prints "<ref> <checksum>".
 repo_offer() { # REPO_DIR
   local r=$1 f ch ref c
-  for ch in "$CHANNEL" stable beta dev; do
+  for ch in "$CHANNEL" stable beta canary; do
     ref=khoj-os/amd64/$ch
     for f in "$r/refs/mirrors/$COLLECTION_ID/$ref" "$r/refs/heads/$ref"; do
       if [ -f "$f" ]; then

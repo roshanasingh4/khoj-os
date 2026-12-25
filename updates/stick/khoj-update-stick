@@ -19,7 +19,7 @@
 #                     has itself downloaded and checked.
 #   --keys DIR|FILE   Trusted public key(s). Default: the ones Khoj OS ships (/usr/share/khoj-os/updates/keys),
 #                     else ../keys next to this script (the repo's updates/keys/).
-#   --channel NAME    stable (default), beta or dev.
+#   --channel NAME    stable (default), beta or canary.
 #   --flatpak APP_ID  Also put this Flatpak app on the stick (repeatable; needs flatpak, and the app installed).
 #   --cache DIR       Default: ~/.cache/khoj-update-stick
 #
@@ -194,7 +194,7 @@ main() {
       --from) FROM=$2; shift 2 ;;
       --keys) KEYS=$2; shift 2 ;;
       --channel)
-        case $2 in dev|beta|stable) CHANNEL_REF=khoj-os/amd64/$2 ;; *) die "--channel is dev, beta or stable" ;; esac
+        case $2 in canary|beta|stable) CHANNEL_REF=khoj-os/amd64/$2 ;; *) die "--channel is canary, beta or stable" ;; esac
         shift 2 ;;
       --flatpak) FLATPAKS+=("$2"); shift 2 ;;
       --cache) CACHE=$2; shift 2 ;;

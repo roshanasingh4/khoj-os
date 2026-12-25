@@ -1,9 +1,10 @@
 #!/bin/bash
-# Build and publish the signed Khoj OS update channels dev, beta and stable (GitHub Actions only; updates/README.md).
+# Build and publish the signed Khoj OS update channels canary, beta and stable (GitHub Actions only; updates/README.md).
 #
 #   publish.sh commit REPO CHANNEL BASE VERSION [OVERLAY_DIR]
 #       Make a signed commit on khoj-os/amd64/CHANNEL with the tree of BASE (a commit or ref), plus the files in
-#       OVERLAY_DIR if given (owned by root). Its parent is the channel's previous head. Prints the new checksum.
+#       OVERLAY_DIR if given (owned by root). Its parent is the channel's previous head. It is bound to all three
+#       channel refs, so promotion can move another channel to this same signed commit. Prints the new checksum.
 #   publish.sh rollout REPO FILE
 #       Make the signed rollout commit (khoj-os/amd64/rollout) holding FILE as /rollout.conf.
 #   publish.sh deltas REPO TO FROM...
@@ -14,7 +15,7 @@
 #       and the static deltas to each channel head. The biggest deltas are dropped while it is over BUDGET_MB.
 #   publish.sh release
 #       The publish job. Env: MODE = image (sign the commit inside the image release $IMAGE_TAG onto $CHANNEL),
-#       promote (sign the head of $FROM_CHANNEL onto $CHANNEL) or rollout (only change the rollout); PERCENT and
+#       promote (move $CHANNEL to the signed head of $FROM_CHANNEL) or rollout (only the rollout); PERCENT and
 #       HALT for the channel's rollout line. Uploads the full repo as a GitHub release (image and promote) and
 #       writes the Pages site to $WORK/site. Writes "published=true|false" to $GITHUB_OUTPUT.
 #
@@ -23,7 +24,7 @@
 set -euo pipefail
 COLLECTION_ID=${COLLECTION_ID:-io.github.roshanasingh4.KhojOS}
 ROLLOUT_REF=khoj-os/amd64/rollout
-CHANNELS="dev beta stable"
+CHANNELS="canary beta stable"
 HERE=$(cd "$(dirname "$0")" && pwd)
 
 say() { echo "publish: $*" >&2; }
@@ -58,11 +59,12 @@ cmd_commit() {
       --tree=dir="$overlay" --subject=overlay >/dev/null
     args+=(--tree=ref="$tmp")
   fi
-  local csum
+  local csum c
+  for c in $CHANNELS; do args+=(--bind-ref="$(ref_of "$c")"); done
   # shellcheck disable=SC2046  # gpg_args prints two separate options
   csum=$(ostree commit --repo="$repo" -b "$ref" "${args[@]}" $(gpg_args) \
-    --subject="Khoj OS $version ($channel)" --add-metadata-string=version="$version" \
-    --add-metadata-string=khoj.channel="$channel" --add-metadata-string=khoj.base-commit="$(rev "$repo" "$base")")
+    --subject="Khoj OS $version" --add-metadata-string=version="$version" \
+    --add-metadata-string=khoj.base-commit="$(rev "$repo" "$base")")
   if [ -n "$tmp" ]; then ostree refs --repo="$repo" --delete "$tmp"; fi
   echo "$csum"
 }
@@ -148,7 +150,7 @@ rollout_line() { # FILE CHANNEL COMMIT PERCENT HALT: replace the channel's line
 
 cmd_release() {
   : "${PAGES_URL:?}" "${GITHUB_REPOSITORY:?}" "${WORK:?}"
-  local mode=${MODE:-image} channel=${CHANNEL:-dev} out=${GITHUB_OUTPUT:-/dev/null}
+  local mode=${MODE:-image} channel=${CHANNEL:-canary} out=${GITHUB_OUTPUT:-/dev/null}
   local img=$WORK/image repo=$WORK/repo site=$WORK/site prev_tag="" image_sum=""
   local percent=${PERCENT:-100} halt=0
   [ "${HALT:-false}" = true ] && halt=1
@@ -215,6 +217,7 @@ cmd_release() {
     promote)
       base=$(rev "$repo" "$(ref_of "${FROM_CHANNEL:?FROM_CHANNEL must be set}")")
       [ -n "$base" ] || die "nothing published on ${FROM_CHANNEL} yet"
+      [ "$base" != "$prev" ] || { say "$channel is already at $base"; return 0; }
       version=$(ostree show --repo="$repo" --print-metadata-key=version "$base" | tr -d "'")
       ;;
     rollout) ;;
@@ -222,11 +225,19 @@ cmd_release() {
   esac
 
   if [ -n "$base" ]; then
-    if [ -n "$prev" ] && [ "$(root_tree "$repo" "$prev")" = "$(root_tree "$repo" "$base")" ] && [ "${FORCE:-false}" != true ]; then
+    if [ "$mode" = image ] && [ -n "$prev" ] && [ "${FORCE:-false}" != true ] &&
+        [ "$(root_tree "$repo" "$prev")" = "$(root_tree "$repo" "$base")" ]; then
       say "$channel already has these files ($prev); nothing to publish"; return 0
     fi
-    head=$(cmd_commit "$repo" "$channel" "$base" "$version")
-    say "signed $head as $channel version $version"
+    if [ "$mode" = promote ]; then
+      # The same signed commit (bound to every channel ref): only the ref moves.
+      ostree refs --repo="$repo" --create="$ref" --force "$base"
+      head=$base
+      say "moved $channel to $head (version $version)"
+    else
+      head=$(cmd_commit "$repo" "$channel" "$base" "$version")
+      say "signed $head as $channel version $version"
+    fi
     if [ -n "$prev" ]; then prev2=$(rev "$repo" "$prev^"); fi
     # Deltas, most useful first: from the base (PCs installed from this image, or on the channel promoted from),
     # the channel's previous versions, the previous image, and the other channels' heads (PCs switching channel).
@@ -283,7 +294,7 @@ deltas from $PAGES_URL/repo instead." "$rel"/*
   } > "$site/latest.txt"
   cat "$site/latest.txt"
   printf '%s\n' '<!doctype html><meta charset="utf-8"><title>Khoj OS updates</title>' \
-    '<p>Khoj OS update channels (dev, beta, stable). Computers fetch <code>repo/</code> themselves; teachers make' \
+    '<p>Khoj OS update channels (canary, beta, stable). Computers fetch <code>repo/</code> themselves; teachers make' \
     'update sticks with <code>khoj-update-stick</code>. See' \
     '<a href="https://github.com/'"$GITHUB_REPOSITORY"'/tree/main/updates">updates/</a>.</p>' > "$site/index.html"
   touch "$site/.nojekyll"

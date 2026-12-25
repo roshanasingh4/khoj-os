@@ -979,9 +979,11 @@ for the local apps).
 
 See `updates/README.md`. What other components can rely on, and what they are asked to do:
 
-- **Channels:** `dev`, `beta`, `stable`: OSTree refs `khoj-os/amd64/<channel>` in collection `io.github.roshanasingh4.KhojOS`,
-  remote `khoj` in the system repo. Commit metadata: `version` (`YYYY.MM.DD.<run>`), `khoj.channel`. A computer follows
-  `stable` unless the policy says otherwise. Switching to a slower channel never installs an older version: the computer
+- **Channels:** `canary`, `beta`, `stable`: OSTree refs `khoj-os/amd64/<channel>` in collection
+  `io.github.roshanasingh4.KhojOS`, remote `khoj` in the system repo. Each image is signed once onto `canary`, bound to all
+  three refs; promotion moves `beta` or `stable` to that same signed commit. Commit metadata: `version`
+  (`YYYY.MM.DD.<run>`). Defaults: family PCs and school PCs follow `stable`; a school chooses per lab on the dashboard;
+  beta testers opt in on the Settings page. Switching to a slower channel never installs an older version: the computer
   waits until that channel passes the version it runs.
 - **Sources, in order:** USB sticks (`<stick>/.ostree/repo`, made with `ostree create-usb`; optional
   `<stick>/khoj-update/flatpaks.list` for Flatpak sideloading, installed only when the policy has `install_allowed`), LAN
@@ -1015,8 +1017,9 @@ See `updates/README.md`. What other components can rely on, and what they are as
 - **Status:** `/run/khoj-update/status.json` (world-readable) is
   `{ "state": "idle"|"paused"|"checking"|"downloading"|"staging"|"staged"|"rebooting"|"booting"|"rolled_back"|"error",
   "message": string|null, "updated_at": RFC3339, "booted": string, "booted_version": string|null, "staged": string|null,
-  "staged_version": string|null, "source": "usb"|"lan"|"internet"|null, "reboot_approved": bool }`; `khoj-update status`
-  prints it. The channel is the policy's `update_channel` (or `stable`).
+  "staged_version": string|null, "source": "usb"|"lan"|"internet"|null, "reboot_approved": bool,
+  "channel": "canary"|"beta"|"stable", "paused": bool }`; `khoj-update status` prints it. The channel is the policy's
+  `update_channel` (or `stable`).
 - **State:** `/var/lib/khoj-update/` (`bad-commits`, `staged-source`, `mirror/`), `/run/khoj-update/` (`status.json`,
   `last-input`: only the time of the last input event, never what was typed).
 
@@ -1026,8 +1029,22 @@ See `updates/README.md`. What other components can rely on, and what they are as
 { "update_channel": "stable", "updates_paused": false, "update_night_only": false }
 ```
 
-`update_channel` is `"dev"`, `"beta"` or `"stable"` (default `"stable"`). `updates_paused` stops every update, including
+`update_channel` is `"canary"`, `"beta"` or `"stable"` (default `"stable"`). `updates_paused` stops every update, including
 sticks (default `false`). `update_night_only` limits internet downloads to 22:00 to 06:00 (default `false`).
+**Switching the channel (device API).** `channel` is part of the device API so the Settings page and the dashboards can
+switch it. **Asked of `policyd/`:**
+
+- `GET /v1/update` on `127.0.0.1:8731` (no PIN): `{ "channel": "canary"|"beta"|"stable", "paused": bool, "night_only": bool,
+  "status": <the contents of /run/khoj-update/status.json, or null> }`.
+- `PUT /v1/update` with `{ "channel"?, "paused"?, "night_only"? }`: needs the guardian PIN session (as the other guardian
+  settings), or arrives from the linked dashboard in the policy (a guardian, or a school admin for a lab). It sets
+  `update_channel`, `updates_paused` and `update_night_only` in the policy. Unknown values are `400 invalid_update`.
+- The student can never change these. The Settings page shows "Updates: Stable (recommended) / Beta / Canary" behind the
+  PIN, with a note that moving to a slower channel waits until that channel catches up (no downgrade).
+
+**Asked of `dashboard/`:** a per-lab (device group) `update_channel` for school admins, applied to every device in the lab
+unless set on the device itself; guardians set it per device.
+
 **Asked of `policyd/`:** keep these three fields and return them inside `policy` in `GET /v1/state` (khoj-update reads them
 there); accept them in `PUT /v1/policy`. **Asked of `dashboard/`:** validate them in `PUT /api/devices/{id}/policy` (unknown
 values are `400 invalid_policy`), and show them as "Updates: channel", "Pause updates" and "Download updates only at night"
@@ -1037,7 +1054,7 @@ for a guardian or an admin.
 
 - `POST /api/devices/update-status` (device, `Authorization: Bearer <device_token>`), sent by khoj-policyd when
   `status.json` changes, at most once every 15 minutes, and at least once a day. Body:
-  `{ "schema": 1, "channel": "dev"|"beta"|"stable", "version": string|null, "commit": string, "state": <status.json state>,
+  `{ "schema": 1, "channel": "canary"|"beta"|"stable", "version": string|null, "commit": string, "state": <status.json state>,
   "staged_version": string|null, "updated_at": RFC3339 }`. Nothing else (no error text, no network details). Reply `204`; a
   `404` means the dashboard does not take it, and is not an error. At most 120 an hour.
 - The dashboard shows each device's version, channel and update state ("up to date", "update ready, restarts when idle",
