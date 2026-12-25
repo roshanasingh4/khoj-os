@@ -121,6 +121,7 @@ func (d *Daemon) routes(admin bool) http.Handler {
 	route("/v1/unlock", http.MethodPost, d.postUnlock)
 	route("/v1/focus", http.MethodPost, d.postFocus)
 	d.safetyRoutes(route)
+	d.practiceRoutes(route)
 	route("/v1/clock", http.MethodPost, d.postClock)
 	route("/v1/events/clear", http.MethodPost, d.postEventsClear)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -623,6 +624,8 @@ func (d *Daemon) postErase(_ http.ResponseWriter, r *http.Request, admin bool) (
 	}
 	d.linkState = LinkIdle
 	d.st.UsageSeconds = map[string]int64{}
+	d.st.AppUsageSeconds = map[string]map[string]int64{}
+	d.st.SafetyEvents, d.st.SafetyAlerts, d.st.PracticeDays = nil, nil, nil
 	d.savedMinute = 0
 	d.st.ExtraUntil = time.Time{}
 	d.st.ExtraDate = ""

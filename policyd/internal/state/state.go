@@ -65,6 +65,10 @@ type State struct {
 	// nothing else: no site, category or time of day. Kept as usage.
 	SafetyEvents map[string]int `json:"safety_events,omitempty"`
 	SafetyAlerts map[string]int `json:"safety_alerts,omitempty"`
+	// PracticeDays are maths practice totals per local date, summed over
+	// everyone on the computer (POST /v1/practice/daily); at most
+	// MaxPracticeDays, newest kept.
+	PracticeDays map[string]PracticeDay `json:"practice_days,omitempty"`
 
 	// ExtraUntil is the end of extra time given with the guardian PIN;
 	// ExtraMinutes is how much was given on ExtraDate.

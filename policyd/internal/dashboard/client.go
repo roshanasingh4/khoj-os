@@ -271,6 +271,15 @@ type UsageDay struct {
 	// SafetyAlerts: times the child asked for help (0 is left out, which
 	// means 0). safety_events never leave the computer (finding C13).
 	SafetyAlerts int `json:"safety_alerts,omitempty"`
+	// Practice is the day's maths practice totals (optional).
+	Practice *Practice `json:"practice,omitempty"`
+}
+
+// Practice is a day's maths practice totals, summed over everyone on the
+// computer: nothing but these two numbers.
+type Practice struct {
+	Minutes        int `json:"minutes"`
+	SkillsMastered int `json:"skills_mastered"`
 }
 
 // ReportUsage sends daily minute totals, and nothing else.

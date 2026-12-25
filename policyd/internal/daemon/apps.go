@@ -142,6 +142,7 @@ func (d *Daemon) browserPolicyLocked(now time.Time) policy.Policy {
 	for app := range p.AppRules {
 		if !slices.Contains(p.BlockedApps, app) && !d.appRuleLocked(app, now).Allowed {
 			p.BlockedApps = append(p.BlockedApps, app)
+			slices.Sort(p.BlockedApps)
 		}
 	}
 	return p

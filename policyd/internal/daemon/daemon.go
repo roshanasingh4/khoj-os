@@ -135,6 +135,7 @@ type Daemon struct {
 	lockTimer *time.Timer
 
 	safety safetyRuntime
+	usage  usageRuntime
 }
 
 // New loads the state and returns a Daemon. A state file that could not be

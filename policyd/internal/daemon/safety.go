@@ -5,7 +5,6 @@
 package daemon
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -231,34 +230,16 @@ func (d *Daemon) usageDaysLocked(today string) []dashboard.UsageDay {
 			}
 		}
 	}
+	if !d.usage.noPractice {
+		for date, p := range d.st.PracticeDays {
+			if u := day(date); u != nil {
+				u.Practice = &dashboard.Practice{Minutes: p.Minutes, SkillsMastered: p.SkillsMastered}
+			}
+		}
+	}
 	days := make([]dashboard.UsageDay, 0, len(byDate))
 	for _, u := range byDate {
 		days = append(days, *u)
 	}
 	return days
-}
-
-// sendUsage sends the report. A dashboard that answers 400 to the alert
-// counts predates them: the same report goes again without them, and they
-// are not sent again until khoj-policyd restarts.
-func (d *Daemon) sendUsage(ctx context.Context, base, token string, days []dashboard.UsageDay) error {
-	err := d.cfg.Dashboard.ReportUsage(ctx, base, token, days)
-	var he *dashboard.HTTPError
-	if !errors.As(err, &he) || he.Status != http.StatusBadRequest {
-		return err
-	}
-	stripped, had := make([]dashboard.UsageDay, len(days)), false
-	for i, u := range days {
-		had = had || u.SafetyAlerts != 0
-		u.SafetyAlerts = 0
-		stripped[i] = u
-	}
-	if !had {
-		return err
-	}
-	d.cfg.Log.Warn("dashboard refused the safety alert counts; sending usage without them")
-	d.mu.Lock()
-	d.safety.noFields = true
-	d.mu.Unlock()
-	return d.cfg.Dashboard.ReportUsage(ctx, base, token, stripped)
 }
