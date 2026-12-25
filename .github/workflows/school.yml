@@ -81,10 +81,10 @@ jobs:
       - name: Opting in to learning reports starts khoj-impact without a restart (real systemd, a stand-in impact unit)
         run: |
           set -x
-          sudo systemd-sysusers school/systemd/khoj-school.sysusers
+          sudo systemd-sysusers "$PWD/school/systemd/khoj-school.sysusers"
           sudo cp school/systemd/khoj-school-impact.path school/systemd/khoj-school-impact-reload.service /etc/systemd/system/
           sudo mkdir -p /etc/khoj
-          sudo systemd-tmpfiles --create school/systemd/khoj-school.tmpfiles
+          sudo systemd-tmpfiles --create "$PWD/school/systemd/khoj-school.tmpfiles"
           test -L /etc/khoj/impact.json
           # A stand-in for impact/'s report server, with its condition.
           printf '[Unit]\nConditionPathExists=/etc/khoj/impact.json\n[Service]\nExecStart=/bin/sleep infinity\n' | sudo tee /etc/systemd/system/khoj-impact.service
