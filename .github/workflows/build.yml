@@ -61,16 +61,30 @@ jobs:
           # NCERT textbooks may not be redistributed, and this image is uploaded as an artifact: no books in it
           # (as in integration.yml's release image). Also skips the slow and often refused ncert.nic.in download.
           KHOJ_SKIP_BOOKS: "1"
+        # The hooks are independent (each writes only into its own folder), so they run in parallel: most of the time is
+        # downloads and the tutor's llama.cpp build. Each hook's output is shown in its own group when it ends.
         run: |
-          found=0
+          mkdir -p "$RUNNER_TEMP/prebuild"
+          pids=()
+          hooks=()
           for s in */ci-prebuild.sh; do
             [ -f "$s" ] || continue
-            found=1
-            echo "::group::$s"
-            bash -eu "$s"
-            echo "::endgroup::"
+            log="$RUNNER_TEMP/prebuild/${s%%/*}.log"
+            ( start=$(date +%s); rc=0; bash -eu "$s" || rc=$?; echo "== $s: exit $rc after $(( $(date +%s) - start )) s"; exit $rc ) \
+              > "$log" 2>&1 &
+            pids+=("$!")
+            hooks+=("$s")
           done
-          [ $found = 1 ] || echo "no component prebuild hooks found"
+          [ ${#hooks[@]} -gt 0 ] || { echo "no component prebuild hooks found"; exit 0; }
+          failed=0
+          for i in "${!pids[@]}"; do
+            rc=0; wait "${pids[$i]}" || rc=$?
+            echo "::group::${hooks[$i]} (exit $rc)"
+            cat "$RUNNER_TEMP/prebuild/${hooks[$i]%%/*}.log"
+            echo "::endgroup::"
+            if [ "$rc" != 0 ]; then echo "::error::${hooks[$i]} failed"; failed=1; fi
+          done
+          exit "$failed"
       - name: Get the Khoj browser package
         env:
           GH_TOKEN: ${{ github.token }}
