@@ -13,8 +13,9 @@ redrawn, recoloured, cropped into a tile or given the folded corner. `logo/khoj-
 `khoj-logo.svg` byte for byte (as is `web/www/shared/khoj-logo.svg`); the one-colour versions use the drawing in
 `web/www/shared/icons.svg#khoj` (same ring, ticks and needle, with heavier strokes so it holds at 16 px).
 
-What makes it Khoj OS rather than the browser is the name next to it: the wordmark "Khoj OS" and "खोज ओएस", in the
-lockups below. The folded corner stays on the app tiles, where the identity puts it.
+The wordmark is the logo with the Latin word "Khoj" next to it. The product name is "Khoj OS", always in Latin script,
+in every language, Hindi included: a Hindi sentence writes "Khoj OS शुरू करें", never a transliteration. The folded
+corner stays on the app tiles, where the identity puts it.
 
 ## Files
 
@@ -22,12 +23,12 @@ All SVGs have their text as outlines, so they need no fonts. Pick by the backgro
 
 | File | Use |
 | --- | --- |
-| `logo/khoj-logo.svg` | The logo, in colour |
-| `logo/khoj-logo-black.svg`, `-white.svg` | One colour: print, stamps, engraving, single-colour screens, photos |
-| `logo/khoj-os-lockup-<bg>.svg` | Logo and "Khoj OS". The default |
-| `logo/khoj-os-lockup-hi-<bg>.svg` | Logo and "खोज ओएस", for Hindi pages |
-| `logo/khoj-os-lockup-bilingual-<bg>.svg` | Logo with both names, English above Hindi: covers, posters, the website header |
-| `logo/khoj-os-wordmark-<bg>.svg`, `logo/khoj-os-wordmark-hi-<bg>.svg` | The name alone, where the logo is already on screen |
+| `logo/khoj-os-symbol.svg` | The Khoj logo, in colour (the browser brand's `khoj-logo.svg`, byte for byte) |
+| `logo/khoj-os-symbol-small.svg` | The same file, for components that ask for a 24 px and smaller version (there is no separate small drawing) |
+| `logo/khoj-os-symbol-black.svg`, `-white.svg` | One colour: print, stamps, engraving, single-colour screens, photos |
+| `logo/khoj-os-lockup-<bg>.svg` | The wordmark: the logo and "Khoj". The default |
+| `logo/khoj-os-lockup-name-<bg>.svg` | The logo and the product name "Khoj OS": boot, installer, about, website header |
+| `logo/khoj-os-wordmark-<bg>.svg`, `logo/khoj-os-wordmark-name-<bg>.svg` | "Khoj" or "Khoj OS" alone, where the logo is already on screen |
 | `icons/hicolor/<size>/apps/khoj-os.png`, `scalable/apps/khoj-os.svg` | The OS icon (`Icon=khoj-os`), 16 to 512 px |
 | `icons/hicolor/symbolic/apps/khoj-os-symbolic.svg` | One-colour icon for panels and menus (GTK recolours it) |
 | `icons/favicon.svg`, `favicon.ico` (16, 32, 48), `apple-touch-icon.png` (180) | Web pages |
@@ -38,10 +39,10 @@ All SVGs have their text as outlines, so they need no fonts. Pick by the backgro
 
 - **Clear space:** a quarter of the logo's diameter on every side, more is better.
 - **Smallest size:** the logo 16 px; the lockup 20 px tall on screen, 8 mm in print. Below that, use the logo alone.
-- **The name** is "Khoj OS" in English and "खोज ओएस" in Hindi. In the wordmark "Khoj" is Noto Sans Semibold and "OS"
-  Regular, tracked in by 1.2%. The Hindi is Noto Sans Devanagari (a little lighter than Semibold for खोज, Regular for
-  ओएस, because Devanagari strokes read heavier), sized so its headline sits level with the Latin capitals. The gap
-  between logo and name is half a capital height. Never retype the wordmark in a font; use the files.
+- **The name** is "Khoj OS", in Latin script in every language, Hindi included. In the wordmark "Khoj" is Noto Sans
+  Semibold; in the product name "OS" is Regular. Both are tracked in by 1.2%. The disc is 1.95 capital heights tall,
+  the gap is half a capital height, and the capitals are centred on the disc. Never retype the wordmark in a font; use
+  the files. In running text, write "Khoj OS" in the text's own font.
 - **Colours:** the logo's own, from the browser brand: Khoj Neel `#1446A0` to `#0B2A66`, teal `#2DD4BF` to `#0D9488`,
   paper `#E6EEF9`. The name is ink `#141820` on light backgrounds and white on dark.
 - **Backgrounds:** the colour logo works on white, mica (`#EDF1F7`), night (`#0D1838`) and the wallpapers. On a photo or
@@ -64,7 +65,7 @@ All SVGs have their text as outlines, so they need no fonts. Pick by the backgro
 - **Updates** (`plymouth change-mode --updates`, `system-update --progress`): the line fills, with "Installing an update.
   Keep the computer on." in English and Hindi.
 - **Disk password** (only if a disk is ever encrypted; nothing asks for one today): "Enter the password to start
-  Khoj OS" in both languages, a field in the focus colour, and a diamond for each character typed.
+  Khoj OS" in English and Hindi ("Khoj OS शुरू करने के लिए पासवर्ड डालें"), a field in the focus colour, and a diamond for each character typed.
 - **Light and dark:** dark is the default, because the firmware screen before it is black. The light splash is chosen with
   the kernel argument `plymouth.splash=khoj-light`, for example when the student picks the light appearance:
   `ostree admin kargs edit-in-place --append-if-missing=plymouth.splash=khoj-light`. Both are in the initramfs.

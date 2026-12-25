@@ -155,12 +155,14 @@ class Text:
         bp = None
         x = 0.0
         self.bounds = None
-        for font, text, track in runs:
+        for run in runs:
+            font, text, track = run[:3]
+            rsize = run[3] if len(run) > 3 else size
             buf = hb.Buffer()
             buf.add_str(text)
             buf.guess_segment_properties()
             hb.shape(font.hb, buf, {'kern': True, 'liga': True})
-            s = size / font.upem
+            s = rsize / font.upem
             pen = SVGPathPen(font.gs, ntos=num)
             bp = BoundsPen(font.gs)
             for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
@@ -168,7 +170,7 @@ class Text:
                 t = (s, 0, 0, -s, x + pos.x_offset * s, -pos.y_offset * s)
                 font.gs[name].draw(TransformPen(pen, t))
                 font.gs[name].draw(TransformPen(bp, t))
-                x += pos.x_advance * s + track * size
+                x += pos.x_advance * s + track * rsize
             self.parts.append(pen.getCommands())
             if bp.bounds:
                 b = bp.bounds
@@ -195,17 +197,28 @@ HEADLINE = -_j.bounds[1] / 100        # Devanagari headline (shirorekha) height 
 DEV_MATCH = CAP / HEADLINE * 0.97     # Devanagari size that sits level with Latin capitals
 
 
-def wordmark(lang, size):
-    """'Khoj OS' or 'खोज ओएस': the name in Semibold, OS in Regular. Latin is tracked in by 1.2%."""
-    if lang == 'en':
-        return Text([(LAT_S, 'Khoj', -0.012), (LAT_R, ' OS', -0.012)], size)
-    return Text([(DEV_S, 'खोज', 0), (DEV_R, ' ओएस', 0)], size * DEV_MATCH)
+def wordmark(kind, size):
+    """The wordmark is Latin in every language. kind 'khoj': "Khoj" in Semibold, the wordmark that goes with the logo.
+    kind 'name': the product name "Khoj OS", OS in Regular. Tracked in by 1.2%."""
+    runs = [(LAT_S, 'Khoj', -0.012)]
+    if kind == 'name':
+        runs.append((LAT_R, ' OS', -0.012))
+    return Text(runs, size)
 
 
 def line(lang, text, size, bold=False):
+    """A caption line. Hindi lines keep Latin words (the name Khoj OS) in Noto Sans, at the same capital height."""
     if lang == 'en':
         return Text([(LAT_S if bold else LAT_R, text, 0)], size)
-    return Text([(DEV_S if bold else DEV_R, text, 0)], size * DEV_MATCH)
+    runs = []
+    for part in re.split(r'([A-Za-z][A-Za-z ]*[A-Za-z]|[A-Za-z])', text):
+        if not part:
+            continue
+        if re.match(r'[A-Za-z]', part):
+            runs.append((LAT_S if bold else LAT_R, part, 0, size))
+        else:
+            runs.append((DEV_S if bold else DEV_R, part, 0, size * DEV_MATCH))
+    return Text(runs, size)
 
 
 # ---------------------------------------------------------------- lockups
@@ -224,62 +237,45 @@ def place_symbol(scheme, uid, x, y, size):
 
 
 def lockup(kind, scheme, F=100.0):
-    """Symbol and name side by side. kind: en, hi, or bi (English over Hindi). Returns SVG text."""
+    """The logo and the wordmark side by side (kind 'khoj': "Khoj"; 'name': "Khoj OS"). Returns SVG text.
+    The disc is 1.95 capital heights tall, the gap half a capital height, the capitals centred on the disc."""
     ink = SCHEMES[scheme][1]
     cap = CAP * F
-    if kind == 'bi':
-        en = wordmark('en', F)
-        hi = wordmark('hi', F * 0.58)
-        hl = HEADLINE * F * 0.58 * DEV_MATCH
-        block = cap + 0.68 * cap + hl
-        body_h = block
-    else:
-        body_h = 1.95 * cap
+    body_h = 1.95 * cap
     S = body_h * SYM_GRID / (SYM_GRID - 2 * SYM_INSET)   # symbol box, so the disc is body_h tall
     pad = S * SYM_INSET / SYM_GRID                        # the box's inner margin around the disc
     cy = S / 2
     tx = S - pad + 0.52 * cap
-    parts = [place_symbol(scheme, 'k', 0, 0, S)]
-    if kind == 'en':
-        t = wordmark('en', F)
-        parts.append(t.path(ink, tx - t.bounds[0], cy + cap / 2))
-        right = tx + t.width
-        top, bottom = min(pad, cy + cap / 2 + t.bounds[1]), max(S - pad, cy + cap / 2 + t.bounds[3])
-    elif kind == 'hi':
-        t = wordmark('hi', F)
-        hl = HEADLINE * F * DEV_MATCH
-        base = cy + hl / 2
-        parts.append(t.path(ink, tx - t.bounds[0], base))
-        right = tx + t.width
-        top, bottom = min(pad, base + t.bounds[1]), max(S - pad, base + t.bounds[3])
-    else:
-        b1 = cy - block / 2 + cap
-        b2 = b1 + 0.68 * cap + hl
-        parts.append(en.path(ink, tx - en.bounds[0], b1))
-        parts.append(hi.path(ink, tx - hi.bounds[0], b2))
-        right = tx + max(en.width, hi.width)
-        top, bottom = min(pad, b1 + en.bounds[1]), max(S - pad, b2 + hi.bounds[3])
+    t = wordmark(kind, F)
+    base = cy + cap / 2
+    parts = [place_symbol(scheme, 'k', 0, 0, S), t.path(ink, tx - t.bounds[0], base)]
+    right = tx + t.width
+    top, bottom = min(pad, base + t.bounds[1]), max(S - pad, base + t.bounds[3])
     w, h = right - pad, bottom - top
     return svg(w, h, ''.join(parts), f'{num(pad)} {num(top)} {num(w)} {num(h)}')
 
 
-def wordmark_svg(lang, scheme, F=100.0):
-    t = wordmark(lang, F)
+def wordmark_svg(kind, scheme, F=100.0):
+    t = wordmark(kind, F)
     b = t.bounds
     return svg(b[2] - b[0], b[3] - b[1], t.path(SCHEMES[scheme][1]), f'{num(b[0])} {num(b[1])} {num(b[2] - b[0])} {num(b[3] - b[1])}')
 
 
 def build_logo():
-    out = {}
-    write('logo/khoj-logo.svg', LOGO_SRC)   # the browser brand's file, byte for byte
-    write('logo/khoj-logo-black.svg', symbol_svg(256, mono='#000000'))
-    write('logo/khoj-logo-white.svg', symbol_svg(256, mono='#FFFFFF'))
+    d = os.path.join(BR, 'logo')
+    for f in glob.glob(os.path.join(d, '*.svg')):
+        os.remove(f)
+    # The real Khoj logo, byte for byte from the browser brand. There is no separate small drawing: the same file is
+    # published as -small for the components that ask for one at 24 px and below.
+    write('logo/khoj-os-symbol.svg', LOGO_SRC)
+    write('logo/khoj-os-symbol-small.svg', LOGO_SRC)
+    write('logo/khoj-os-symbol-black.svg', symbol_svg(256, mono='#000000'))
+    write('logo/khoj-os-symbol-white.svg', symbol_svg(256, mono='#FFFFFF'))
     for scheme in SCHEMES:
-        for kind, name in (('en', 'lockup'), ('hi', 'lockup-hi'), ('bi', 'lockup-bilingual')):
-            out[(kind, scheme)] = write(f'logo/khoj-os-{name}-{scheme}.svg', lockup(kind, scheme))
-        write(f'logo/khoj-os-wordmark-{scheme}.svg', wordmark_svg('en', scheme))
-        write(f'logo/khoj-os-wordmark-hi-{scheme}.svg', wordmark_svg('hi', scheme))
-    return out
+        write(f'logo/khoj-os-lockup-{scheme}.svg', lockup('khoj', scheme))
+        write(f'logo/khoj-os-lockup-name-{scheme}.svg', lockup('name', scheme))
+        write(f'logo/khoj-os-wordmark-{scheme}.svg', wordmark_svg('khoj', scheme))
+        write(f'logo/khoj-os-wordmark-name-{scheme}.svg', wordmark_svg('name', scheme))
 
 
 # ---------------------------------------------------------------- icons
@@ -311,7 +307,7 @@ CAPTIONS = {
     'shutdown': ('Shutting down', 'बंद हो रहा है'),
     'reboot': ('Restarting', 'फिर से शुरू हो रहा है'),
     'updates': ('Installing an update. Keep the computer on.', 'अपडेट इंस्टॉल हो रहा है। कंप्यूटर चालू रखें।'),
-    'password': ('Enter the password to start Khoj OS', 'खोज ओएस शुरू करने के लिए पासवर्ड डालें'),
+    'password': ('Enter the password to start Khoj OS', 'Khoj OS शुरू करने के लिए पासवर्ड डालें'),
 }
 SYMBOL_PX = 88       # the splash symbol at scale 1 (1366 x 768)
 FIELD_W, FIELD_H = 300, 40
@@ -349,7 +345,7 @@ def build_plymouth():
     for ks, s in SCALES.items():
         rasterize(LOGO_SRC, os.path.join(d, f'symbol-{ks}.png'), round(SYMBOL_PX * s), round(SYMBOL_PX * s))
         for theme, T in PLY_THEMES.items():
-            wm = wordmark('en', 18 * s)
+            wm = wordmark('name', 18 * s)
             b = wm.bounds
             p = 2 * s
             rasterize(svg(round(b[2] - b[0] + 2 * p), round(b[3] - b[1] + 2 * p), wm.path(T['ink'], p - b[0], p - b[1])),
@@ -426,7 +422,7 @@ def build_grub():
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d)
     rasterize(LOGO_SRC, os.path.join(d, 'logo.png'), 80, 80)
-    wm = wordmark('en', 26)
+    wm = wordmark('name', 26)
     b = wm.bounds
     wpx, hpx = round(b[2] - b[0] + 4), round(b[3] - b[1] + 4)
     rasterize(svg(wpx, hpx, wm.path(DINK, 2 - b[0], 2 - b[1])), os.path.join(d, 'wordmark.png'))
@@ -579,10 +575,10 @@ def build_sheet():
          '<path d="M20 0H0V20" fill="none" stroke="#1446A0" stroke-opacity=".12" stroke-width="1"/></pattern></defs>']
     # Hero: the bilingual lockup on the boot screen's night.
     p.append(f'<rect width="{W}" height="900" fill="url(#night)"/>')
-    _, w, h = nest(lockup('bi', 'on-dark'), 0, 0, h=300)
-    p.append(nest(lockup('bi', 'on-dark'), (W - w) / 2, 450 - h / 2, h=300)[0])
+    _, w, h = nest(lockup('name', 'on-dark'), 0, 0, h=230)
+    p.append(nest(lockup('name', 'on-dark'), (W - w) / 2, 450 - h / 2, h=230)[0])
     p.append(label(120, 840, 'Khoj OS, Abhrak identity', 22, DINK3))
-    p.append(label(W - 120, 840, 'Noto Sans Semibold and Regular, Noto Sans Devanagari, set as outlines', 22, DINK3, anchor='end'))
+    p.append(label(W - 120, 840, 'Noto Sans Semibold and Regular, set as outlines', 22, DINK3, anchor='end'))
 
     # The logo itself, on its grid.
     y0 = 1000
@@ -606,14 +602,14 @@ def build_sheet():
     # Lockups
     y1 = 1800
     p.append(label(120, y1, 'Lockups', 34, INK, 600))
-    p.append(label(120, y1 + 46, 'English, Hindi and both. The name is Semibold, OS is Regular. Never retype the name: use these files.', 24, INK2))
-    cells = (('en', 'on-light', '#FFFFFF'), ('hi', 'on-light', '#FFFFFF'), ('bi', 'on-light', '#FFFFFF'),
-             ('en', 'on-dark', NIGHT), ('hi', 'white', NEEL), ('bi', 'black', '#FFFFFF'))
+    p.append(label(120, y1 + 46, 'The logo with "Khoj", and with the product name "Khoj OS". Latin in every language, Hindi included. Use these files.', 24, INK2))
+    cells = (('khoj', 'on-light', '#FFFFFF'), ('name', 'on-light', '#FFFFFF'), ('khoj', 'on-dark', NIGHT),
+             ('name', 'on-dark', NIGHT), ('khoj', 'white', NEEL), ('name', 'black', '#FFFFFF'))
     for i, (kind, scheme, bg) in enumerate(cells):
         cx, cy = 120 + (i % 3) * 730, y1 + 100 + (i // 3) * 330
         p.append(f'<rect x="{cx}" y="{cy}" width="690" height="290" rx="16" fill="{bg}"/>')
         svgt = lockup(kind, scheme)
-        el, w, h = nest(svgt, 0, 0, h=96 if kind != 'bi' else 120)
+        el, w, h = nest(svgt, 0, 0, h=104)
         if w > 560:
             el, w, h = nest(svgt, 0, 0, w=560)
         p.append(nest(svgt, cx + (690 - w) / 2, cy + (290 - h) / 2, w, h)[0])

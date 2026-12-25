@@ -2191,10 +2191,10 @@ and committed; it only copies files into `/usr`.
 | `/usr/lib/dracut/dracut.conf.d/50-khoj-plymouth.conf` | Puts Plymouth and both splash variants into the initramfs | `scripts/build-initramfs.sh` |
 | `/usr/share/grub/themes/khoj/`, `/usr/share/khoj-os/branding/grub-theme.cfg` | GRUB theme and the lines that load it, with the hidden menu | the bootloader step |
 | `/usr/share/khoj-os/branding/cmdline.txt` | The splash's kernel arguments | the image recipe |
-| `/usr/share/khoj-os/branding/logo/*.svg`, `favicon.*`, `apple-touch-icon.png` | The Khoj logo (unchanged), wordmarks and lockups (English, Hindi, both; colour and one colour) | setup, web, desktop, installer |
+| `/usr/share/khoj-os/branding/logo/*.svg`, `favicon.*`, `apple-touch-icon.png` | The Khoj logo unchanged (`khoj-os-symbol.svg`, `-small`, `-black`, `-white`), the lockups (`khoj-os-lockup-<bg>.svg`: logo and "Khoj"; `khoj-os-lockup-name-<bg>.svg`: logo and "Khoj OS") and wordmarks. The name is Latin "Khoj OS" in every language | setup, web, desktop, installer |
 | `/usr/share/icons/hicolor/*/apps/khoj-os.png`, `scalable/apps/khoj-os.svg`, `symbolic/apps/khoj-os-symbolic.svg` | The OS app icon (`Icon=khoj-os`, `LOGO=khoj-os` in os-release) | desktop, settings |
 | `/usr/share/sounds/khoj/` | Sound theme `khoj`: `desktop-login`, `message-new-instant`, `dialog-error`, `device-added`, `device-removed`, `screen-capture` | desktop |
-| `/usr/share/backgrounds/khoj-os/sahyadri-{light,dark}.svg`, `-1920x1080.jpg`, `-2560x1440.jpg` | The Abhrak wallpapers, from `design/desktop/2-abhrak/shared/wallpapers/` (= `web/www/shared/wallpapers/`) | desktop, lock screen, greeter |
+| `/usr/share/backgrounds/khoj-os/{sahyadri,abhrak}-{light,dark}.svg` (and `-1920x1080.jpg`, `-2560x1440.jpg`), `lock-rings.svg` | The identity's wallpapers, copied unchanged from `web/www/shared/wallpapers/` | desktop, lock screen, greeter |
 | `/usr/lib/environment.d/60-khoj-cursor.conf` | `XCURSOR_THEME=Adwaita`, `XCURSOR_SIZE=24` | user sessions |
 
 **Requested of the image owner:**
