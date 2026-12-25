@@ -69,7 +69,8 @@ n=0
 while [ $n -lt 140 ]; do   # up to 700 s: boot, the kiosk, the boot report (up to 180 s), then the hardware check
   sleep 5; n=$((n+1))
   [ $n = 8 ] && shot early
-  has "khoj-hw: done" && break
+  # Both reports: the boot report's browser line can come after the hardware check, now that less starts at boot.
+  has "khoj-hw: done" && has "khoj-os: browser " && break
   kill -0 $QPID 2>/dev/null || { echo "QEMU exited early"; break; }
 done
 shot screen
