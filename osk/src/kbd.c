@@ -77,7 +77,26 @@ static int monitor_width(void) {
 }
 
 #define SP 6
-static int key_h(void) { return CLAMP(settings()->key_size, 48, 96); }
+/* The key height: the student's size, but the keyboard (its rows and the bar) never takes more than 55% of the
+ * screen's height, so the app above keeps room for the field being typed in (a window cannot shrink below its own
+ * smallest size). Never below 48 px. */
+static int key_h(void) {
+  int want = CLAMP(settings()->key_size, 48, 96);
+  guint rows = 0;
+  for (guint i = 0; lay && lay->pages && i < lay->pages->len; i++)
+    rows = MAX(rows, ((Page *)lay->pages->pdata[i])->rows->len);
+  GdkDisplay *d = gdk_display_get_default();
+  GdkMonitor *m = NULL;
+  GdkSurface *surf = win ? gtk_native_get_surface(GTK_NATIVE(win)) : NULL;
+  if (d && surf) m = gdk_display_get_monitor_at_surface(d, surf);
+  if (!m && d && g_list_model_get_n_items(gdk_display_get_monitors(d)))
+    m = g_list_model_get_item(gdk_display_get_monitors(d), 0), g_object_unref(m);
+  if (!m || !rows) return want;
+  GdkRectangle geo;
+  gdk_monitor_get_geometry(m, &geo);
+  int fit = (int)((geo.height * 0.55 - 64) / rows) - SP;
+  return MAX(48, MIN(want, fit));
+}
 static int span(double w, double unit) { return (int)(w * (unit + SP) - SP + 0.5); }
 
 static void load_metrics(void) {

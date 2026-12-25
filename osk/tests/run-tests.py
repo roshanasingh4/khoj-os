@@ -680,6 +680,13 @@ def screenshots(field, theme):
     osk("set:number_row=false")
     osk("set:key_size=80")
     shot(f"osk-hi-easy-large-{theme}")
+    if theme == "light":
+        # The biggest keys still leave the field in view: the keyboard stays within 55% of the screen.
+        time.sleep(0.4)
+        info = field.info()
+        st = state()
+        record("gtk:large-field-visible", 0 < info["field_bottom"] <= info["height"] and st["height"] <= 768 * 0.56,
+               f"keyboard {st['height']} px; field bottom {info['field_bottom']} in a {info['height']} px window")
     osk("set:key_size=56")
     osk("set:position=top")
     shot(f"osk-hi-easy-top-{theme}")
