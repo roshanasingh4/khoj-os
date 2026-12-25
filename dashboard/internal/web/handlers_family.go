@@ -680,10 +680,12 @@ type updateView struct {
 	Staged     string // the version that starts at the next restart
 	Channel    string // canary, beta or stable
 	ReceivedAt time.Time
+	CheckedAt  time.Time // zero if the computer did not say
 }
 
 func updateViewOf(us store.UpdateStatus, paused bool) updateView {
-	v := updateView{Reported: !us.ReceivedAt.IsZero(), Version: us.Version, Channel: us.Channel, ReceivedAt: us.ReceivedAt}
+	v := updateView{Reported: !us.ReceivedAt.IsZero(), Version: us.Version, Channel: us.Channel, ReceivedAt: us.ReceivedAt,
+		CheckedAt: us.CheckedAt}
 	switch {
 	case !v.Reported:
 		v.Say, v.Tone = "os.upd.none", toneRest

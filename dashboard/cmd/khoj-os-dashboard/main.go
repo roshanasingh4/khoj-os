@@ -229,7 +229,8 @@ func seedDemo(ctx context.Context, st *sqlite.DB, cfg server.Config, out string)
 	}
 	// Its OS update: a new version downloaded, waiting for a restart.
 	if err := st.SaveUpdateStatus(ctx, d.ID, store.UpdateStatus{Channel: "stable", Version: "2026.12.20.41", State: "staged",
-		StagedVersion: "2026.12.24.57", UpdatedAt: now.Add(-2 * time.Hour), ReceivedAt: now.Add(-2 * time.Hour)}); err != nil {
+		StagedVersion: "2026.12.24.57", UpdatedAt: now.Add(-2 * time.Hour), ReceivedAt: now.Add(-2 * time.Hour),
+		CheckedAt: now.Add(-2*time.Hour - 5*time.Minute)}); err != nil {
 		return err
 	}
 	// The child forgot the PIN and asked for a new one.

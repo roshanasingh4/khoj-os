@@ -40,6 +40,9 @@ type updateStatusRequest struct {
 	State         string  `json:"state"`
 	StagedVersion *string `json:"staged_version"`
 	UpdatedAt     string  `json:"updated_at"`
+
+	// CheckedAt is status.json's checked_at: RFC3339, null or left out.
+	CheckedAt *string `json:"checked_at"`
 }
 
 var errBadUpdateStatus = errors.New("bad update status")
@@ -67,6 +70,17 @@ func validateUpdateStatus(req updateStatusRequest, now time.Time) (store.UpdateS
 		return st, errBadUpdateStatus
 	}
 	st.UpdatedAt = t
+	if req.CheckedAt != nil {
+		c, err := time.Parse(time.RFC3339, *req.CheckedAt)
+		if err != nil {
+			return st, errBadUpdateStatus
+		}
+		// A computer clock ahead of ours does not make a check in the future.
+		if c.After(now) {
+			c = now
+		}
+		st.CheckedAt = c
+	}
 	return st, nil
 }
 

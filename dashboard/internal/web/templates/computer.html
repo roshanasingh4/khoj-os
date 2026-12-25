@@ -44,7 +44,7 @@
       <span class="txt"><span class="t">{{$.T .Say}}</span>
         <span class="d">{{if .Version}}{{$.T "os.upd.version" .Version}}{{else if .Reported}}{{$.T "os.upd.version.none"}}{{else}}{{$.T "os.upd.none.d"}}{{end}}{{if .Staged}} {{$.T "os.upd.staged" .Staged}}{{end}}</span>
         {{if and .Channel (ne .Channel "stable")}}<span class="d">{{$.T "os.upd.channel" .Channel}}</span>{{end}}
-        {{if .Reported}}<span class="d">{{$.T "os.upd.seen" ($.Ago .ReceivedAt)}}</span>{{end}}
+        {{if not .CheckedAt.IsZero}}<span class="d">{{$.T "os.upd.checked" ($.Ago .CheckedAt)}}</span>{{else if .Reported}}<span class="d">{{$.T "os.upd.seen" ($.Ago .ReceivedAt)}}</span>{{end}}
       </span></div>
   </section>
   {{end}}

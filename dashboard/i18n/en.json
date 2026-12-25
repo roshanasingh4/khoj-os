@@ -731,5 +731,6 @@
   "rp.kids.bars": "{0}: {1} this week",
   "rp.kids.unnamed": "Child {0}",
   "rp.kids.min": "minutes",
-  "rp.kids.unit": "Numbers are minutes on each day. The week above adds up everyone on this computer."
+  "rp.kids.unit": "Numbers are minutes on each day. The week above adds up everyone on this computer.",
+  "os.upd.checked": "Last checked: {0}."
 }

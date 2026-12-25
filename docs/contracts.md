@@ -2669,8 +2669,9 @@ for a guardian or an admin.
   `channel` is status.json's (else the policy's); values the dashboards would refuse are left out or `null`, and
   nothing is sent without a usable `status.json`. It also carries `"checked_at"` (status.json's, in UTC) when known, as
   the school takes it. A dashboard that answers `400` to it gets the report without `checked_at`, until khoj-policyd
-  restarts. **Asked of `dashboard/`:** accept the optional `checked_at` too (today `decodeStrict` refuses it, so the
-  parent dashboard gets reports without it).
+  restarts. The dashboard (done) takes the optional `checked_at` (RFC3339 or `null`; a time ahead of
+  its clock is taken as now; anything else is still refused) and the child's page says "Last checked: …" / "आखिरी जाँच: …"
+  instead of the last report's time.
 
 ### Signing (shared by `updates/` and `release/`)
 

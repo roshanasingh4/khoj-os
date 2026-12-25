@@ -5,12 +5,14 @@
 package server
 
 import (
+	"context"
 	"html"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/policy"
 )
@@ -43,12 +45,35 @@ func TestUpdateStatus(t *testing.T) {
 	if p := page(); !strings.Contains(p, "Up to date") || !strings.Contains(p, "Gets test versions (beta).") {
 		t.Errorf("idle on beta: %.400s", p)
 	}
+	if p := page(); strings.Contains(p, "Last checked") || !strings.Contains(p, "Last report") {
+		t.Errorf("without checked_at: %.400s", p)
+	}
+	// checked_at (optional, may be null): the card says when the computer
+	// last checked, instead of when it last reported.
+	e.want(post(`{"schema":1,"channel":"stable","version":"2026.12.20.41","commit":"","state":"idle","staged_version":null,`+
+		`"updated_at":"2026-12-18T09:10:00Z","checked_at":null}`), http.StatusNoContent, "checked_at null")
+	e.want(post(`{"schema":1,"channel":"stable","version":"2026.12.20.41","commit":"","state":"idle","staged_version":null,`+
+		`"updated_at":"2026-12-18T09:10:00Z","checked_at":"2026-12-18T07:00:00Z"}`), http.StatusNoContent, "checked_at")
+	if us, err := e.st.UpdateStatus(context.Background(), id); err != nil || !us.CheckedAt.Equal(time.Date(2026, 12, 18, 7, 0, 0, 0, time.UTC)) {
+		t.Errorf("stored checked_at %v %v", us.CheckedAt, err)
+	}
+	if p := page(); !strings.Contains(p, "Last checked: ") || strings.Contains(p, "Last report") {
+		t.Errorf("with checked_at: %.400s", p)
+	}
+	// A clock ahead of the dashboard's is taken as now.
+	e.want(post(`{"schema":1,"channel":"stable","version":null,"commit":"","state":"idle","staged_version":null,`+
+		`"updated_at":"2026-12-18T09:10:00Z","checked_at":"2027-01-05T07:00:00Z"}`), http.StatusNoContent, "checked_at ahead")
+	if us, _ := e.st.UpdateStatus(context.Background(), id); us.CheckedAt.After(e.now) {
+		t.Errorf("checked_at in the future: %v", us.CheckedAt)
+	}
 	for name, body := range map[string]string{
 		"schema":  `{"schema":2,"channel":"stable","version":null,"commit":"","state":"idle","staged_version":null,"updated_at":"2026-12-18T09:00:00Z"}`,
 		"channel": `{"schema":1,"channel":"dev","version":null,"commit":"","state":"idle","staged_version":null,"updated_at":"2026-12-18T09:00:00Z"}`,
 		"state":   `{"schema":1,"channel":"stable","version":null,"commit":"","state":"sleeping","staged_version":null,"updated_at":"2026-12-18T09:00:00Z"}`,
 		"extra":   `{"schema":1,"channel":"stable","version":null,"commit":"","state":"idle","staged_version":null,"updated_at":"2026-12-18T09:00:00Z","message":"x"}`,
 		"time":    `{"schema":1,"channel":"stable","version":null,"commit":"","state":"idle","staged_version":null,"updated_at":"yesterday"}`,
+		"checked": `{"schema":1,"channel":"stable","version":null,"commit":"","state":"idle","staged_version":null,"updated_at":"2026-12-18T09:00:00Z","checked_at":"today"}`,
+		"checks":  `{"schema":1,"channel":"stable","version":null,"commit":"","state":"idle","staged_version":null,"updated_at":"2026-12-18T09:00:00Z","checked_at":5}`,
 	} {
 		e.want(post(body), http.StatusBadRequest, name)
 	}

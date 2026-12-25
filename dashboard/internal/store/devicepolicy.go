@@ -187,6 +187,10 @@ type UpdateStatus struct {
 	StagedVersion string    // "" if none
 	UpdatedAt     time.Time // the computer's own time of the status
 	ReceivedAt    time.Time // the dashboard's clock; zero if never reported
+
+	// CheckedAt is when the computer last finished an update check; zero
+	// if it did not say.
+	CheckedAt time.Time
 }
 
 // DevicePolicyStore is the storage for Khoj OS device policies.
