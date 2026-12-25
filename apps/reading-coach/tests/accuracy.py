@@ -126,6 +126,8 @@ def word_pool(content, lang, avoid):
 def plan(tokens, oov, rnd, n_skip, n_sub, pool):
     """Pick word positions to leave out and to replace: not the first or last, not unknown to the model, not next to
     the same word, and apart from each other."""
+    if n_skip + n_sub == 0:
+        return list(tokens), {}
     keys = [t.lower().strip(".,!?;:\"'()“”‘’।") for t in tokens]
     oovs = set(o.lower() for o in oov)
     ok = [i for i in range(1, len(tokens) - 1)
@@ -137,7 +139,7 @@ def plan(tokens, oov, rnd, n_skip, n_sub, pool):
             picked.append(i)
         if len(picked) == n_skip + n_sub:
             break
-    skips, subs = sorted(picked[:n_skip]), sorted(picked[n_skip:])
+    skips, subs = sorted(picked[:n_skip]), sorted(picked[n_skip:n_skip + n_sub])
     spoken, edits = [], {}
     for i, t in enumerate(tokens):
         if i in skips:
@@ -153,11 +155,11 @@ def plan(tokens, oov, rnd, n_skip, n_sub, pool):
 
 
 def score(marks, edits):
-    r = {"edits": 0, "flagged": 0, "exact": 0, "others": 0, "false": 0}
+    r = {"n_edits": 0, "flagged": 0, "exact": 0, "others": 0, "false": 0}
     for i, m in enumerate(marks):
         e = edits.get(i)
         if e:
-            r["edits"] += 1
+            r["n_edits"] += 1
             if m in "sm":
                 r["flagged"] += 1
             if (e == "skip" and m == "s") or (e.startswith("sub") and m == "m"):
@@ -264,10 +266,15 @@ def main():
     groups = {}
     for r in rows:
         groups.setdefault((r["engine"], r["model"]), []).append(r)
+    voices = sorted({r["voice"] for r in rows})
     for (eng, m), rs in groups.items():
-        for kind in ["fluent", "skip", "sub", "slow", "all"]:
-            sel = [r for r in rs if kind == "all" or r["kind"] == kind]
-            e = sum(r["edits"] for r in sel)
+        kinds = ["fluent", "skip", "sub", "slow", "all"] + ([f"all, {v}" for v in voices] if len(voices) > 1 else [])
+        for kind in kinds:
+            if kind.startswith("all, "):
+                sel = [r for r in rs if r["voice"] == kind[5:]]
+            else:
+                sel = [r for r in rs if kind == "all" or r["kind"] == kind]
+            e = sum(r["n_edits"] for r in sel)
             fl = sum(r["flagged"] for r in sel)
             ex = sum(r["exact"] for r in sel)
             ot = sum(r["others"] for r in sel)
@@ -284,7 +291,7 @@ def main():
                 if far > a.max_false:
                     failed.append(f"{m}: {far:.1%} of right words flagged (gate {a.max_false:.0%})")
     print()
-    misses = [r for r in rows if r["engine"] == "vosk" and (r["flagged"] < r["edits"] or r["false"])][:12]
+    misses = [r for r in rows if r["engine"] == "vosk" and (r["flagged"] < r["n_edits"] or r["false"])][:12]
     if misses:
         print("<details><summary>Cases with a miss or a false flag</summary>\n")
         for r in misses:

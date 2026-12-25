@@ -54,11 +54,18 @@ fetch() {
 unpack() {
   d=$WORK/unpacked/$2
   if [ ! -f "$d/.done" ]; then
-    rm -rf "$d" "$d.tmp" && mkdir -p "$d.tmp"
-    python3 -I -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$1" "$d.tmp"
-    # Archives hold one top folder: use what is inside it.
-    if [ "$(ls -A "$d.tmp" | wc -l)" = 1 ] && [ -d "$d.tmp/$(ls -A "$d.tmp")" ]; then mv "$d.tmp/$(ls -A "$d.tmp")" "$d"; rm -rf "$d.tmp"
-    else mv "$d.tmp" "$d"; fi
+    rm -rf "$d" "$d.tmp"
+    # Unzip; archives hold one top folder, so use what is inside it.
+    python3 -I - "$1" "$d.tmp" "$d" <<'PY'
+import os, sys, zipfile
+zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])
+top = os.listdir(sys.argv[2])
+if len(top) == 1 and os.path.isdir(os.path.join(sys.argv[2], top[0])):
+    os.rename(os.path.join(sys.argv[2], top[0]), sys.argv[3])
+    os.rmdir(sys.argv[2])
+else:
+    os.rename(sys.argv[2], sys.argv[3])
+PY
     touch "$d/.done"
   fi
   echo "$d"
@@ -66,7 +73,7 @@ unpack() {
 
 # place <dir> <lang> <name> <licence> <quality> <unpacked>: a model in the server's layout.
 place() {
-  rm -rf "$1/$2" && mkdir -p "$1/$2"
+  rm -rf "${1:?}/${2:?}" && mkdir -p "$1/$2"
   for f in graph/HCLr.fst graph/Gr.fst am/final.mdl; do
     [ -f "$6/$f" ] || { echo "::error::$3 has no $f: runtime grammars need the lookahead graph" >&2; return 1; }
   done
@@ -99,7 +106,7 @@ cp "$VOSK/libvosk.so" "$HERE/bin/libvosk.so"
   CGO_ENABLED=1 GOOS=linux GOARCH=amd64 CGO_CFLAGS="-I$VOSK" CGO_LDFLAGS="-L$VOSK -Wl,-rpath,\$ORIGIN" \
   go build -tags vosk -trimpath -ldflags='-s -w' -o ../bin/khoj-reading .)
 ls -l "$HERE/bin"
-ls "$HERE/models" 2>/dev/null | sed 's/^/model: /'
+for m in "$HERE"/models/*/model.json; do [ -f "$m" ] && echo "model: $(basename "$(dirname "$m")")"; done
 du -sh "$HERE/models" "$HERE/www" "$HERE/content" 2>/dev/null || true
 # Unpinned rows fail the prebuild (after building, so one CI run reports every hash), unless the run allows them.
 if [ -f "$WORK/unpinned" ]; then

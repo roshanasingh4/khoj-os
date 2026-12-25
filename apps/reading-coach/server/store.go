@@ -163,7 +163,9 @@ type Day struct {
 }
 
 // fluent reports whether words per minute means something at this level (not for single letters and words).
-func fluent(level string) bool { return level == "sentences" || level == "paragraph" || level == "story" }
+func fluent(level string) bool {
+	return level == "sentences" || level == "paragraph" || level == "story"
+}
 
 // Days sums records by date, from since (YYYY-MM-DD, inclusive) on, oldest first.
 func Days(recs []Record, since string) []Day {

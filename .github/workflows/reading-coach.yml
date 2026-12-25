@@ -16,13 +16,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: reading-coach-${{ github.ref }}
-  cancel-in-progress: true
+  group: reading-coach-${{ github.sha }}
+  cancel-in-progress: false
 
 env:
   APP: apps/reading-coach
-  # Until models.tsv pins every model (the first run reports the hashes): use them anyway, so the run measures them.
-  KHOJ_READING_ALLOW_UNPINNED: "1"
 
 jobs:
   server:
@@ -46,7 +44,10 @@ jobs:
           exit "${PIPESTATUS[0]}"
       - name: Pages, catalogs and scripts
         run: |
-          for f in "$APP"/www/js/*.js "$APP"/tests/*.mjs; do cp "$f" "$RUNNER_TEMP/check.mjs"; node --check "$RUNNER_TEMP/check.mjs" || { echo "::error::$f"; exit 1; }; done
+          for f in "$APP"/www/js/*.js "$APP"/tests/*.mjs; do
+            cp "$f" "$RUNNER_TEMP/check.mjs"
+            node --check "$RUNNER_TEMP/check.mjs" || { echo "::error::$f"; exit 1; }
+          done
           sh -n "$APP/ci-prebuild.sh" "$APP/install-into-rootfs.sh" "$APP/launcher/khoj-reading-open" "$APP/tests/fetch-ci.sh"
           python3 -I -m py_compile "$APP"/tests/*.py
           python3 -I - "$APP" <<'PY'
@@ -119,7 +120,9 @@ jobs:
           root=$(mktemp -d)
           ROOTDIR=$root sh -eu "$APP/install-into-rootfs.sh"
           test ! -e "$root/usr/lib/khoj-os/reading"
-          if ROOTDIR=$root KHOJ_STRICT=1 sh -eu "$APP/install-into-rootfs.sh"; then echo "::error::KHOJ_STRICT=1 did not fail"; exit 1; fi
+          if ROOTDIR=$root KHOJ_STRICT=1 sh -eu "$APP/install-into-rootfs.sh"; then
+            echo "::error::KHOJ_STRICT=1 did not fail"; exit 1
+          fi
       - uses: actions/cache@v4
         with:
           path: apps/reading-coach/.work/dl
@@ -131,7 +134,8 @@ jobs:
           KHOJ_READING_EVAL: "1"
         run: |
           time sh "$APP/ci-prebuild.sh"
-          ldd "$APP/bin/khoj-reading" | tee /dev/stderr | grep -q 'libvosk.so => .*apps/reading-coach/bin/libvosk.so'
+          libs=$(ldd "$APP/bin/khoj-reading"); echo "$libs"
+          grep -q 'libvosk.so => .*apps/reading-coach/bin/libvosk.so' <<< "$libs"
       - name: How many words of the content each model knows
         run: |
           {
@@ -148,14 +152,18 @@ jobs:
         run: |
           root=$(mktemp -d)
           ROOTDIR=$root KHOJ_STRICT=1 sh -eu "$APP/install-into-rootfs.sh"
-          for f in usr/lib/khoj-os/reading/khoj-reading usr/lib/khoj-os/reading/libvosk.so usr/share/khoj-os/apps.d/khoj-reading.json \
-                   usr/lib/systemd/system/khoj-reading.service usr/share/khoj-os/apps/reading-coach/www/index.html \
-                   usr/share/khoj-os/apps/reading-coach/content/index.json usr/share/khoj-os/apps/reading-coach/LICENSES.md; do
+          share=usr/share/khoj-os/apps/reading-coach
+          for f in usr/lib/khoj-os/reading/khoj-reading usr/lib/khoj-os/reading/libvosk.so \
+                   usr/share/khoj-os/apps.d/khoj-reading.json usr/lib/systemd/system/khoj-reading.service \
+                   $share/www/index.html $share/content/index.json $share/LICENSES.md; do
             test -e "$root/$f" || { echo "::error::$f not installed"; exit 1; }
           done
           test ! -e "$root/usr/share/khoj-os/apps/reading-coach/content/tools"
           ls "$root/usr/share/khoj-os/apps/reading-coach/models"
-          { echo "### Size added to the image"; echo '```'; du -sh "$root"/usr/share/khoj-os/apps/reading-coach/* "$root/usr/lib/khoj-os/reading"; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Size added to the image"; echo '```'
+            du -sh "$root/$share"/* "$root/usr/lib/khoj-os/reading"; echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Install on this runner (ROOTDIR=/) and start the hardened service
         run: |
           sudo mkdir -p /usr/share/khoj-os/www
@@ -164,7 +172,7 @@ jobs:
           sudo -E ROOTDIR=/ KHOJ_STRICT=1 sh -eu "$APP/install-into-rootfs.sh"
           sudo systemctl daemon-reload
           sudo systemctl start khoj-reading.service
-          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8749/healthz >/dev/null 2>&1 && break; sleep 1; done
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8749/healthz >/dev/null 2>&1 && break; sleep 1; done
           curl -fsS http://127.0.0.1:8749/api/v1/status | tee "$RUNNER_TEMP/status.json"; echo
           python3 -I - "$RUNNER_TEMP/status.json" <<'PY'
           import json, sys
@@ -174,12 +182,14 @@ jobs:
           assert st["engine"] == "vosk" and "en" in on and "hi" in on, st
           PY
           # A reading through the service: a second of silence, then the end. Nothing heard, nothing saved as read.
-          id=$(curl -fsS -X POST -H 'Content-Type: application/json' -d '{"lang":"hi","level":"sentences","text":"यह मेरा घर है।"}' \
+          json='Content-Type: application/json'
+          id=$(curl -fsS -X POST -H "$json" -d '{"lang":"hi","level":"sentences","text":"यह मेरा घर है।"}' \
                  http://127.0.0.1:8749/api/v1/sessions | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["id"])')
           head -c 32000 /dev/zero | curl -fsS -X POST -H 'Content-Type: application/octet-stream' --data-binary @- \
             "http://127.0.0.1:8749/api/v1/sessions/$id/audio"; echo
-          curl -fsS -X POST -H 'Content-Type: application/json' -d '{"save":false}' "http://127.0.0.1:8749/api/v1/sessions/$id/end"; echo
-          systemctl show khoj-reading.service -p MemoryCurrent -p MemoryPeak -p NRestarts -p ActiveState | tee -a "$GITHUB_STEP_SUMMARY"
+          curl -fsS -X POST -H "$json" -d '{"save":false}' "http://127.0.0.1:8749/api/v1/sessions/$id/end"; echo
+          systemctl show khoj-reading.service -p MemoryCurrent -p MemoryPeak -p NRestarts -p ActiveState |
+            tee -a "$GITHUB_STEP_SUMMARY"
           test "$(systemctl show khoj-reading.service -p NRestarts --value)" = 0
           sudo systemd-analyze security khoj-reading.service --no-pager | tail -n 1 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Service log
@@ -195,11 +205,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { lang: en, voices: "en_GB-cori-medium en_US-lessac-medium", gate: vosk-model-small-en-in-0.4, whisper: true }
-          - { lang: hi, voices: "hi_IN-rohan-medium hi_IN-priyamvada-medium", gate: vosk-model-small-hi-0.22, whisper: true }
-          - { lang: mr, voices: "mr_IN-google-medium", gate: "", whisper: false }
-          - { lang: gu, voices: "gu_IN-google-medium", gate: "", whisper: false }
-          - { lang: te, voices: "te_IN-google-medium", gate: "", whisper: false }
+          # hi_IN-rohan reading English: Hindi phonemes, the nearest Piper has to an Indian-accented English voice.
+          - lang: en
+            voices: en_GB-cori-medium en_US-lessac-medium hi_IN-rohan-medium
+            gate: vosk-model-small-en-in-0.4
+            whisper: true
+          - lang: hi
+            voices: hi_IN-rohan-medium hi_IN-priyamvada-medium
+            gate: vosk-model-small-hi-0.22
+            whisper: true
+          - {lang: mr, voices: mr_IN-google-medium, gate: "", whisper: false}
+          - {lang: gu, voices: gu_IN-google-medium, gate: "", whisper: false}
+          - {lang: te, voices: te_IN-google-medium, gate: "", whisper: false}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -237,14 +254,26 @@ jobs:
           cmake -S "$RUNNER_TEMP/whisper.cpp" -B "$RUNNER_TEMP/whisper.cpp/build" -DCMAKE_BUILD_TYPE=Release \
             -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_EXAMPLES=ON -DGGML_NATIVE=OFF >/dev/null
           cmake --build "$RUNNER_TEMP/whisper.cpp/build" -j 4 --target whisper-cli >/dev/null
-          echo "WHISPER_ARGS=--whisper $RUNNER_TEMP/whisper.cpp/build/bin/whisper-cli --whisper-model $APP/.work/ci/ggml-tiny-q5_1.bin --whisper-model $APP/.work/ci/ggml-base-q5_1.bin" >> "$GITHUB_ENV"
+          {
+            echo "WHISPER_BIN=$RUNNER_TEMP/whisper.cpp/build/bin/whisper-cli"
+            echo "WHISPER_TINY=$APP/.work/ci/ggml-tiny-q5_1.bin"
+            echo "WHISPER_BASE=$APP/.work/ci/ggml-base-q5_1.bin"
+          } >> "$GITHUB_ENV"
       - name: Accuracy and speed (${{ matrix.lang }})
+        env:
+          VOICES: ${{ matrix.voices }}
+          LANG_CODE: ${{ matrix.lang }}
+          GATE: ${{ matrix.gate }}
         run: |
-          voices=""; for v in ${{ matrix.voices }}; do voices="$voices --voice $v"; done
+          args=()
+          for v in $VOICES; do args+=(--voice "$v"); done
+          if [ -n "${WHISPER_BIN:-}" ]; then
+            args+=(--whisper "$WHISPER_BIN" --whisper-model "$WHISPER_TINY" --whisper-model "$WHISPER_BASE")
+          fi
           set -o pipefail
           "$RUNNER_TEMP/venv/bin/python" "$APP/tests/accuracy.py" --bin "$APP/bin/khoj-reading" --models "$APP/.work/eval" \
-            --content "$APP/content" --voices "$APP/.work/ci" --lang ${{ matrix.lang }} $voices --out "$APP/tests/out/acc" \
-            --gate-model "${{ matrix.gate }}" --perf ${WHISPER_ARGS:-} | tee -a "$GITHUB_STEP_SUMMARY"
+            --content "$APP/content" --voices "$APP/.work/ci" --lang "$LANG_CODE" --out "$APP/tests/out/acc" \
+            --gate-model "$GATE" --perf "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -298,23 +327,28 @@ jobs:
           python3 -I "$APP/tests/make-script.py" "$APP/content" "$t"
           python3 -I "$APP/tests/seed-progress.py" "$t/state" "$(id -un)" student
           "$APP/bin/khoj-reading" serve -addr 127.0.0.1:8749 -root "$APP/www" -content "$APP/content" -shared web/www/shared \
-            -reader apps/reader-mode/www -state "$t/state" -script-engine "$t/script.json" -web http://127.0.0.1:9 -tts http://127.0.0.1:9 \
+            -reader apps/reader-mode/www -state "$t/state" -script-engine "$t/script.json" \
+            -web http://127.0.0.1:9 -tts http://127.0.0.1:9 \
             > "$t/server.log" 2>&1 &
           echo $! > "$t/pid"
-          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8749/healthz >/dev/null 2>&1 && break; sleep 0.5; done
+          for _ in $(seq 1 20); do curl -fsS http://127.0.0.1:8749/healthz >/dev/null 2>&1 && break; sleep 0.5; done
           cd "$APP/tests" && node ui.mjs shots http://127.0.0.1:8749 out/shots "$t/meta.json"
       - name: The real microphone path (Vosk, Chromium's fake microphone playing a Piper reading)
         run: |
           t=$RUNNER_TEMP/ui
           kill "$(cat "$t/pid")" 2>/dev/null || true; sleep 1
-          wav=$(ls "$APP"/tests/out/acc/en/en-story-*-en_GB-cori-medium-fluent.wav 2>/dev/null | head -n 1)
+          wav=""
+          for f in "$APP"/tests/out/acc/en/en-story-*-en_GB-cori-medium-fluent.wav; do [ -f "$f" ] && wav=$f && break; done
           if [ -z "$wav" ]; then echo "::warning::no English reading from the accuracy job; skipped"; exit 0; fi
           base=$(basename "$wav" -en_GB-cori-medium-fluent.wav); item=${base%-*}; page=${base##*-}
           "$APP/bin/khoj-reading" serve -addr 127.0.0.1:8749 -root "$APP/www" -content "$APP/content" -shared web/www/shared \
-            -reader apps/reader-mode/www -state "$t/state2" -models "$APP/models" -web http://127.0.0.1:9 -tts http://127.0.0.1:9 \
+            -reader apps/reader-mode/www -state "$t/state2" -models "$APP/models" \
+            -web http://127.0.0.1:9 -tts http://127.0.0.1:9 \
             > "$t/server2.log" 2>&1 &
-          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8749/healthz >/dev/null 2>&1 && break; sleep 0.5; done
-          cd "$APP/tests" && node ui.mjs real http://127.0.0.1:8749 out/shots "$PWD/../../../$wav" "$item" "$page" | tee -a "$GITHUB_STEP_SUMMARY"
+          for _ in $(seq 1 20); do curl -fsS http://127.0.0.1:8749/healthz >/dev/null 2>&1 && break; sleep 0.5; done
+          wav=$PWD/$wav
+          cd "$APP/tests"
+          node ui.mjs real http://127.0.0.1:8749 out/shots "$wav" "$item" "$page" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Server logs
         if: always()
         run: tail -n 40 "$RUNNER_TEMP"/ui/server*.log || true
