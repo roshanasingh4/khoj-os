@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=Khoj
+Comment=Khoj OS sounds, synthesised by branding/sounds/build-sounds.sh
+Inherits=freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1366" height="768" viewBox="0 0 1366 768" preserveAspectRatio="xMidYMid slice">
+<!-- The lock screen's compass rings, drawn over sahyadri-{light,dark}.svg, centred on the sun or moon (1012, 300).
+     Lock screen only: the desktop wallpaper has no rings. -->
+<g fill="none" stroke="#FFFFFF" stroke-width="1.2" opacity=".25"><circle cx="1012" cy="300" r="96"/><circle cx="1012" cy="300" r="146"/><circle cx="1012" cy="300" r="206"/><circle cx="1012" cy="300" r="282"/></g>
+</svg>

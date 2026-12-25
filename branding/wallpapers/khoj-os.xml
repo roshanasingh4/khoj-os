@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
+<!-- Khoj OS wallpapers, for GNOME-style background pickers. Each is a light and dark pair. -->
+<wallpapers>
+  <wallpaper deleted="false">
+    <name>Sahyadri</name>
+    <filename>/usr/share/backgrounds/khoj-os/sahyadri-light.svg</filename>
+    <filename-dark>/usr/share/backgrounds/khoj-os/sahyadri-dark.svg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#9DBEEB</pcolor>
+    <scolor>#163A80</scolor>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>Abhrak</name>
+    <filename>/usr/share/backgrounds/khoj-os/abhrak-light.svg</filename>
+    <filename-dark>/usr/share/backgrounds/khoj-os/abhrak-dark.svg</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#EEF3FA</pcolor>
+    <scolor>#1B2132</scolor>
+  </wallpaper>
+</wallpapers>

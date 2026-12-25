@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Khoj OS (dark)
+Description=Khoj OS start-up, shutdown, update and disk-unlock screen (dark, the default)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/khoj
+ScriptFile=/usr/share/plymouth/themes/khoj/khoj.script

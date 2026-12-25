@@ -1,0 +1,6 @@
+desktop-login            1.97 s  RMS peak -23.97 dBFS  peak -13.86 dBFS
+message-new-instant      0.35 s  RMS peak -23.99 dBFS  peak  -4.65 dBFS
+dialog-error             0.32 s  RMS peak -23.95 dBFS  peak  -6.80 dBFS
+device-added             0.25 s  RMS peak -23.97 dBFS  peak  -2.50 dBFS
+device-removed           0.28 s  RMS peak -23.93 dBFS  peak  -3.28 dBFS
+screen-capture           0.17 s  RMS peak -24.59 dBFS  peak  -5.43 dBFS
