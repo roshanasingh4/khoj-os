@@ -24,6 +24,8 @@ agreement a reader will notice; **P3** word choice and tone.
 - [ ] **P1** `tutor.refusal_markers`: after U6 (round 2), each marker must match only the tutor's own "not in your
       books" sentence, never an ordinary sentence in a correct answer ("did not get", "was not found").
 - [ ] **P2** `tutor.companion_phrases`: after U7, no phrase that also names a school essay topic ("my friend").
+- [ ] **P2** Books, home and the shell: any count shown with 1 (`books.ready`, `get.imported`): singular forms once
+      the source has plural messages (round 3, S4).
 
 ## Marathi (mr)
 
