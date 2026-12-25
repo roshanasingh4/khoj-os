@@ -44,7 +44,7 @@ const maxUpload = 10 << 20
 
 // Pages may be framed only by the khoj-web shell. Images are drawn into canvases from blob: URLs.
 const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
-	"font-src 'self'; connect-src 'self'; media-src 'self' blob:; frame-src 'self' blob:; object-src 'self' blob:; " +
+	"font-src 'self'; connect-src 'self' blob:; media-src 'self' blob:; frame-src 'self' blob:; object-src 'self' blob:; " +
 	"worker-src 'self'; base-uri 'none'; form-action 'none'; " +
 	"frame-ancestors 'self' http://127.0.0.1:8730 http://localhost:8730"
 

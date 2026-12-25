@@ -109,17 +109,22 @@ jobs:
       - name: Files really are in the student's home folder
         if: always()
         run: |
+          docs="/var/home/student/Documents/My Documents"
           mkdir -p apps/life-skills/tests/out
-          sudo find "/var/home/student/Documents/My Documents" -type f -printf '%u %m %s %p\n' | tee apps/life-skills/tests/out/home-files.txt
-          sudo test -f "/var/home/student/Documents/My Documents/photos/Photo.jpg"
-          sudo test -f "/var/home/student/Documents/My Documents/marksheets/Marksheet_Class10_2026.pdf"
-          test "$(sudo stat -c %U "/var/home/student/Documents/My Documents/photos/Photo.jpg")" = student
+          sudo find "$docs" -type f -printf '%u %m %s %p\n' | tee apps/life-skills/tests/out/home-files.txt
+          sudo test -f "$docs/photos/Photo.jpg"
+          sudo test -f "$docs/marksheets/Marksheet_Class10_2026.pdf"
+          test "$(sudo stat -c %U "$docs/photos/Photo.jpg")" = student
           sudo journalctl -u khoj-lifeskills.service --no-pager | tail -20
       - name: Summary
         if: always()
         run: |
-          { echo "### Life skills"; echo '```'; cat apps/life-skills/tests/out/results.txt 2>/dev/null || echo "no results"
-            du -sh /usr/share/khoj-os/apps/life-skills /usr/lib/khoj-os/life-skills 2>/dev/null; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Life skills"; echo '```'
+            cat apps/life-skills/tests/out/results.txt 2>/dev/null || echo "no results"
+            du -sh /usr/share/khoj-os/apps/life-skills /usr/lib/khoj-os/life-skills 2>/dev/null
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
