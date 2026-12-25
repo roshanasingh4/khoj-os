@@ -108,7 +108,7 @@ printf 'khoj-browser\tKhoj browser\tdeb:khoj*\tsoftware\tBSD-3-Clause\thttps://e
   > "$R/release/third-party.tsv"
 python3 release/thirdparty.py resolve --repo "$R" --out "$R/out.tsv" --licences "$R/lic" --version 2026.12.0-dev \
   --browser-version 0.3.0
-awk -F'\t' '$1 == "khoj-browser" { print $3, $6 }' "$R/out.tsv" | grep -qx 'deb:khoj\* https://example.invalid/tree/v0.3.0' \
+grep -qx 'deb:khoj\* https://example.invalid/tree/v0.3.0' < <(awk -F'\t' '$1 == "khoj-browser" { print $3, $6 }' "$R/out.tsv") \
   || fail "browser row: $(awk -F'\t' '$1 == "khoj-browser"' "$R/out.tsv")"
 
 echo "== notice.py"
