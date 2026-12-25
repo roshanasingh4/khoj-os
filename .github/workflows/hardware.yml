@@ -137,9 +137,8 @@ jobs:
           if grep -qs khoj-hardware /usr/sbin/policy-rc.d; then echo "the hook left its policy-rc.d"; exit 1; fi
           # (dpkg-query -W also knows packages that are only recorded as not installed)
           # shellcheck disable=SC2016 # ${Status} is a dpkg-query field
-          if dpkg-query -W -f '${Status}' cups-browsed 2>/dev/null | grep -q 'install ok installed'; then
-            echo "cups-browsed must not be installed"; exit 1
-          fi
+          st=$(dpkg-query -W -f '${Status}' cups-browsed 2>/dev/null || true)
+          if [ "$st" = "install ok installed" ]; then echo "cups-browsed must not be installed"; exit 1; fi
           for f in rtw88/rtw8822c_fw.bin rtw88/rtw8821c_fw.bin rtlwifi/rtl8723befw_36.bin rtl_nic/rtl8168h-2.fw \
                    ath10k/QCA9377 ath10k/QCA6174 brcm intel/sof i915 amdgpu mediatek/WIFI_RAM_CODE_MT7961_1.bin \
                    intel-ucode amd-ucode regulatory.db; do
