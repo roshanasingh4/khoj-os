@@ -11,7 +11,7 @@ You need the Khoj OS computer, your phone and an internet connection on both. Ke
 
 ## Link with a QR code
 
-1. On the computer, go to the step **Link a dashboard**. During setup it is the last step. After setup, open [[Settings]] on the home screen, type the guardian PIN and choose [[Link with a dashboard]].
+1. On the computer, go to the step **Link a dashboard**. During setup it is the last step. After setup, open [[Settings]] on the home screen, type the parent or teacher PIN and choose [[Link with a dashboard]].
 
    ![The Link a dashboard step on the computer](shot:os-setup-link-qr)
 

@@ -35,4 +35,4 @@ Khoj OS tries a new version twice. If it does not reach the home screen, the com
    ![The home screen](shot:os-home)
 
 > [!tip]
-> To keep using the older version, choose **Khoj recovery** in the same menu, type the guardian PIN and choose **1**. See [Khoj recovery](recovery-usb).
+> To keep using the older version, choose **Khoj recovery** in the same menu, type the parent or teacher PIN and choose **1**. See [Khoj recovery](recovery-usb).

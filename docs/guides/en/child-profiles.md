@@ -18,9 +18,9 @@ On a shared computer each child can have a profile: their own files, progress an
 
    ![The profile picker](shot:prof-picker)
 
-2. Type the guardian PIN and choose [[Unlock]].
+2. Type the parent or teacher PIN and choose [[Unlock]].
 
-   ![The guardian PIN for profiles](shot:prof-manage-locked)
+   ![The parent or teacher PIN for profiles](shot:prof-manage-locked)
 
 3. Choose [[Add a profile]]. Type the child's **Name**, pick a **Picture** and, if you like, a **4-digit PIN (optional)** so brothers and sisters stay out of each other's profile.
 

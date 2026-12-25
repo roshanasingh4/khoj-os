@@ -8,7 +8,7 @@ where: both
 ---
 
 > [!note]
-> A dark blue screen that says **Computer time is over** is not a problem: the computer is outside its allowed hours. A guardian can add 30 minutes with the PIN.
+> A dark blue screen that says **Computer time is over** is not a problem: the computer is outside its allowed hours. A parent or teacher can add 30 minutes with the PIN.
 
 ![The Computer time is over screen](shot:os-blocked)
 

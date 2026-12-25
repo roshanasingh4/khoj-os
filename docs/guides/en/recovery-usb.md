@@ -7,7 +7,7 @@ status: early
 where: both
 ---
 
-Every Khoj OS computer has a recovery screen in its start-up menu. It works without the internet and asks for the guardian PIN first.
+Every Khoj OS computer has a recovery screen in its start-up menu. It works without the internet and asks for the parent or teacher PIN first.
 
 ## Open Khoj recovery
 
@@ -15,9 +15,9 @@ Every Khoj OS computer has a recovery screen in its start-up menu. It works with
 
    ![The start-up menu](shot:os-boot-menu)
 
-2. Type the guardian PIN and press Enter. After too many wrong PINs it makes you wait.
+2. Type the parent or teacher PIN and press Enter. After too many wrong PINs it makes you wait.
 
-   ![The guardian PIN on the recovery screen](shot:os-recovery-pin)
+   ![The parent or teacher PIN on the recovery screen](shot:os-recovery-pin)
 
 3. Type a number and press Enter. Every choice is explained first, and you type **YES** (or **HAAN**) to go on.
 
@@ -39,4 +39,4 @@ Every Khoj OS computer has a recovery screen in its start-up menu. It works with
 > The start-up menu also has **Khoj OS: check and repair the disk**. Choose it straight away when the computer stopped during a power cut and now starts badly.
 
 > [!warning]
-> Keep the guardian PIN secret. With it, anyone at the computer can reset it. A computer that was never set up accepts a key combination instead of the PIN.
+> Keep the parent or teacher PIN secret. With it, anyone at the computer can reset it. A computer that was never set up accepts a key combination instead of the PIN.

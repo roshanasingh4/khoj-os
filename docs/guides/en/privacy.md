@@ -13,7 +13,7 @@ There is no Khoj company server and no tracking. Your family or school runs the 
 
 - The websites visited, searches and the questions asked to the tutor.
 - What is on the screen, typing and files.
-- The computer's logs. A guardian can erase them.
+- The computer's logs. A parent or teacher can erase them.
 
 ## Sent to your dashboard, if you link one
 

@@ -19,9 +19,9 @@ where: dashboard
 
    ![Naming the computer in setup](shot:os-setup-name)
 
-4. Use the same guardian PIN on every lab computer, and keep it with the teachers.
+4. Use the same parent or teacher PIN on every lab computer, and keep it with the teachers.
 
-   ![Setting the guardian PIN](shot:os-setup-pin)
+   ![Setting the parent or teacher PIN](shot:os-setup-pin)
 
 5. Link each computer to the school dashboard by scanning its QR code with your phone. See [linking a computer](link-a-computer).
 

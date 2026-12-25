@@ -15,7 +15,7 @@ where: dashboard
 
    ![The Computer time used chart](shot:dash-usage)
 
-3. The line across the bars is the daily limit. A day marked **over the limit** went past it, for example after a guardian added time.
+3. The line across the bars is the daily limit. A day marked **over the limit** went past it, for example after a parent or teacher added time.
 
    ![A day over the limit](shot:dash-usage-over)
 

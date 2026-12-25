@@ -1,13 +1,13 @@
 ---
-title: Forgotten guardian PIN
-summary: What the guardian PIN is for, what to do after wrong tries, and how to set a new one.
+title: Forgotten parent or teacher PIN
+summary: What the parent or teacher PIN is for, what to do after wrong tries, and how to set a new one.
 section: parents
 order: 80
 status: ready
 where: both
 ---
 
-The guardian PIN is set during setup. It opens [[Settings]] on the computer, adds 30 minutes when time is over, and starts the classroom hub.
+The parent or teacher PIN is set during setup. It opens [[Settings]] on the computer, adds 30 minutes when time is over, and starts the classroom hub.
 
 ## Too many wrong tries
 

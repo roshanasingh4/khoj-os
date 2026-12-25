@@ -30,4 +30,4 @@ In exam mode the tutor is off, downloads are off and only the websites you list 
    ![Exam mode turned off](shot:dash-rules-exam-off)
 
 > [!tip]
-> If the computer is not linked to a dashboard, exam mode is in [[Settings]] on the computer, behind the guardian PIN.
+> If the computer is not linked to a dashboard, exam mode is in [[Settings]] on the computer, behind the parent or teacher PIN.

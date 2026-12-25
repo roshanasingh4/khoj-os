@@ -30,6 +30,6 @@ Exam mode is set for each computer. In exam mode the tutor is off, downloads are
    ![Last check-in times in the list](shot:dash-computers-seen)
 
 > [!note]
-> A computer that is not linked has exam mode in [[Settings]] on the computer itself, behind the guardian PIN.
+> A computer that is not linked has exam mode in [[Settings]] on the computer itself, behind the parent or teacher PIN.
 
-![Exam mode in Guardian settings on the computer](shot:os-guardian-exam)
+![Exam mode in the computer's Settings](shot:os-guardian-exam)

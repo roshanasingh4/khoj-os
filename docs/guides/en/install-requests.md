@@ -1,6 +1,6 @@
 ---
-title: Answer "Ask guardian" install requests
-summary: Asking a guardian to approve an app from the computer is not in Khoj OS yet. Here is how installs work today.
+title: Answer "Ask parent or teacher" install requests
+summary: Asking a parent or teacher to approve an app from the computer is not in Khoj OS yet. Here is how installs work today.
 section: parents
 order: 70
 status: planned

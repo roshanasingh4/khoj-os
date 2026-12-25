@@ -48,7 +48,7 @@ Khoj OS cannot be broken from inside: its system files are read-only. But anyone
 > If you forget the supervisor password, often only the computer's maker can remove it. Keep the written copy safe.
 
 > [!note]
-> The Khoj OS start-up menu (hold Shift while the computer starts) also has **Khoj recovery**, which can erase the computer. It asks for the guardian PIN first, so a stranger cannot use it on a computer that was set up. Keep the PIN secret. See [Khoj recovery](recovery-usb).
+> The Khoj OS start-up menu (hold Shift while the computer starts) also has **Khoj recovery**, which can erase the computer. It asks for the parent or teacher PIN first, so a stranger cannot use it on a computer that was set up. Keep the PIN secret. See [Khoj recovery](recovery-usb).
 
 > [!tip]
 > To reinstall Khoj OS later, open the settings with the supervisor password, turn USB boot on for that time, and turn it off again afterwards.
