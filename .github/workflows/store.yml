@@ -157,7 +157,8 @@ jobs:
           for a in org.kde.gcompris org.kde.ktouch org.kde.kgeography; do
             mkdir -p "$RUNNER_TEMP/media/KHOJ-USB/.ostree/repo/refs/mirrors/org.flathub.Stable/app/$a"
           done
-          printf '%s\n' '{"onboarded":true,"mode":"family","language":"en","now_allowed":true,"policy":{"version":1,"install_allowed":false,"allowed_apps":[],"exam_mode":false}}' > "$F/state.json"
+          printf '%s%s\n' '{"onboarded":true,"mode":"family","language":"en","now_allowed":true,' \
+            '"policy":{"version":1,"install_allowed":false,"allowed_apps":[],"exam_mode":false}}' > "$F/state.json"
           python3 -I store/tests/fakes.py "$F" > "$RUNNER_TEMP/fakes.log" 2>&1 &
           printf 'org.kde.kalzium\n' > "$RUNNER_TEMP/fake.db"
           FAKE_DB=$RUNNER_TEMP/fake.db FAKE_SECONDS=20 store/bin/khoj-store serve -catalog store/out/meta/catalog.json \

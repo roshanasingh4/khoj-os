@@ -120,7 +120,7 @@ jobs:
           (cd "$v/khoj-voices" && sha256sum te_IN-ci-medium.onnx > SHA256SUMS)
           updates/bin/khoj-update-serve -addr 127.0.0.1:18750 -root "$v/no-mirror" -voices "$v" & pid=$!
           sleep 2
-          curl -fsS http://127.0.0.1:18750/khoj-voices/SHA256SUMS | grep -q te_IN-ci-medium.onnx
+          grep -q te_IN-ci-medium.onnx <<< "$(curl -fsS http://127.0.0.1:18750/khoj-voices/SHA256SUMS)"
           [ "$(curl -fsS http://127.0.0.1:18750/khoj-voices/te_IN-ci-medium.onnx)" = voice ]
           code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18750/khoj-voices/)
           [ "$code" = 404 ] || { echo "folder listing answered $code"; exit 1; }
