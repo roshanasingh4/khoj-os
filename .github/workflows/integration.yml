@@ -76,6 +76,16 @@ jobs:
             ${{ matrix.dir }}/models
           key: integration-prebuild-${{ matrix.name }}-${{ hashFiles(format('{0}/**', matrix.dir)) }}
           restore-keys: integration-prebuild-${{ matrix.name }}-
+      - name: Cache the tutor's llama.cpp builds and models (same paths and keys as build.yml and tutor.yml)
+        if: matrix.dir == 'tutor'
+        uses: actions/cache@v4
+        with:
+          path: |
+            tutor/bin/llama-server-*
+            tutor/bin/llama.stamp
+            tutor/models
+          key: image-tutor-${{ hashFiles('tutor/models.json', 'tutor/ci/build-llama.sh') }}
+          restore-keys: tutor-${{ hashFiles('tutor/models.json', 'tutor/ci/build-llama.sh') }}
       - name: ${{ matrix.dir }}/ci-prebuild.sh
         # NCERT books are copyrighted: they never go through this workflow's artifacts or into a release image.
         # The test image gets them straight from the self-hosted web-prebuild artifact, inside its own job.
