@@ -23,6 +23,7 @@
  */
 #include <fcitx-module/dbus/dbus_public.h>
 #include <fcitx-utils/capabilityflags.h>
+#include <fcitx-utils/event.h>
 #include <fcitx-utils/dbus/bus.h>
 #include <fcitx-utils/dbus/objectvtable.h>
 #include <fcitx-utils/key.h>
@@ -146,6 +147,9 @@ public:
                 }
                 auto &e = static_cast<KeyEvent &>(event);
                 // The key the on-screen keyboard is sending itself (its Enter key while Return is a switch).
+                if (passSym_ != FcitxKey_None && now(CLOCK_MONOTONIC) > passUntil_) {
+                    passSym_ = FcitxKey_None;   // that key never came (no field took it): forget it
+                }
                 if (passSym_ != FcitxKey_None && e.key().sym() == passSym_) {
                     if (e.isRelease()) {
                         passSym_ = FcitxKey_None;
@@ -172,7 +176,10 @@ public:
         return ic && ic->hasFocus() ? ic : nullptr;
     }
 
-    void passNext(KeySym sym) { passSym_ = sym; }
+    void passNext(KeySym sym) {
+        passSym_ = sym;
+        passUntil_ = now(CLOCK_MONOTONIC) + 500000;   // half a second
+    }
 
     void setSwitchKeys(const std::vector<std::string> &names) {
         switchKeys_.clear();
@@ -210,6 +217,7 @@ private:
     std::vector<std::unique_ptr<HandlerTableEntry<EventHandler>>> handlers_;
     std::vector<Key> switchKeys_;
     KeySym passSym_ = FcitxKey_None;
+    uint64_t passUntil_ = 0;
     std::string lastIM_;
     uint32_t lastFlags_ = 0xffffffffu;
 };
