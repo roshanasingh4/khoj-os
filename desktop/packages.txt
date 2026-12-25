@@ -12,3 +12,6 @@ dbus-user-session
 # Noto Sans for Latin and the six Indic scripts the shell is translated into (Devanagari, Bengali, Tamil, Telugu,
 # Gujarati, Kannada).
 fonts-noto-core
+# khoj:// links from app windows: the browser hands them to xdg-open (khoj-desktop-links.desktop)
+xdg-utils
+desktop-file-utils

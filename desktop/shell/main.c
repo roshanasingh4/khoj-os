@@ -6,7 +6,9 @@
  *                                    toast:<title>|<body> | settings:<page> | open:<app-id>|<file> |
  *                                    night:on|off|toggle | contrast:on|off|toggle | text:large|normal|toggle |
  *                                    bt:on|off|toggle | reader:on|off|toggle | typing:toggle|english|native|phonetic|inscript|<fcitx5 method> |
- *                                    osk (the on-screen keyboard's state changed: osk.c)
+ *                                    osk (the on-screen keyboard's state changed: osk.c) | url:<khoj://app/...> |
+ *                                    activate:<app-id> (bring its window to the front)
+ *   khoj-shell --open-url <url>      the same as --cmd url:<url> (the x-scheme-handler/khoj handler, khojurl.c)
  * The socket is $XDG_RUNTIME_DIR/khoj-shell.sock (the runtime dir is private to the student). */
 #include "shell.h"
 #include <gtk4-layer-shell.h>
@@ -253,6 +255,8 @@ static void run_command(const char *cmd) {
   else if (g_str_has_prefix(cmd, "launch:")) {
     KApp *a = apps_find(cmd + 7);
     if (a) apps_launch(a); else g_warning("no app %s", cmd + 7);
+  } else if (g_str_has_prefix(cmd, "url:")) {   /* url:khoj://app/<id>[?path=...] (khojurl.c) */
+    shell_open_url(cmd + 4);
   } else if (g_str_has_prefix(cmd, "activate:")) {   /* activate:<app id>: bring its first window to the front */
     KApp *a = apps_find(cmd + 9);
     GPtrArray *tops = toplevels();
@@ -420,6 +424,10 @@ static void activate(GtkApplication *app, gpointer d) {
 
 int main(int argc, char **argv) {
   if (argc == 3 && !strcmp(argv[1], "--cmd")) return send_command(argv[2]);
+  if (argc == 3 && !strcmp(argv[1], "--open-url")) {
+    g_autofree char *c = g_strconcat("url:", argv[2], NULL);
+    return send_command(c);
+  }
   if (argc == 2 && !strcmp(argv[1], "--version")) {
     printf("khoj-shell (GTK %u.%u.%u, gtk4-layer-shell %u.%u.%u)\n", gtk_get_major_version(), gtk_get_minor_version(),
            gtk_get_micro_version(), gtk_layer_get_major_version(), gtk_layer_get_minor_version(),
@@ -433,7 +441,7 @@ int main(int argc, char **argv) {
   if (argc > 1) {
     g_printerr("usage: khoj-shell [--cmd start|quick|notify|power|lock|close|refresh|launch:<id>|volume:up|down|mute|"
                "lang:<code>|theme:light|dark|toggle|toast:|settings:<page>|open:<id>|<file>|night:|contrast:|text:|bt:|"
-               "reader:|typing:|osk] | --setup | --version\n");
+               "reader:|typing:|osk|url:<khoj://...>|activate:<id>] | --open-url <khoj://app/...> | --setup | --version\n");
     return 2;
   }
   data_dir = g_getenv("KHOJ_DESKTOP_DATA");

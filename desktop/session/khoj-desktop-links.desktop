@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Khoj links
+Comment=Opens khoj://app/<id> links from app windows in the Khoj app (desktop/shell/khojurl.c)
+Exec=khoj-shell --open-url %u
+NoDisplay=true
+Terminal=false
+MimeType=x-scheme-handler/khoj;

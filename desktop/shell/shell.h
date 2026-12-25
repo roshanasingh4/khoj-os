@@ -155,6 +155,8 @@ void toplevel_close(KTop *t);
 /* the app in front, reported to khoj-policyd's POST /v1/focus on every change and every 15 s (focus.c) */
 void focus_init(void);
 void focus_changed(void);
+/* khoj://app/<id>[?path=<file or folder in the home folder>] links (khojurl.c) */
+void shell_open_url(const char *url);
 
 /* ---- surfaces ---- */
 void background_init(void);

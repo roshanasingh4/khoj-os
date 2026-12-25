@@ -13,7 +13,7 @@ OUT=$SRC/desktop/.work/shots
 rm -rf "$OUT" && mkdir -p "$OUT"
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends ca-certificates curl dbus dbus-daemon python3 python3-dbus python3-gi \
-  grim wlr-randr chromium alsa-utils fonts-noto-core fonts-noto-ui-core fontconfig procps psmisc >/dev/null
+  grim wlr-randr chromium alsa-utils fonts-noto-core fonts-noto-ui-core fontconfig procps psmisc xdg-utils desktop-file-utils >/dev/null
 KHOJ_STRICT=1 ROOTDIR=/ sh -eu desktop/install-into-rootfs.sh
 khoj-shell --version
 labwc --version | head -1
@@ -47,6 +47,19 @@ for _ in $(seq 40); do
   sleep 0.5
 done
 curl -fsS http://127.0.0.1:8731/v1/state; echo
+
+# khoj:// links (ci/screens.sh): a stand-in Files app, hidden from Start, that writes the arguments it got.
+install -d -o student -g student /home/student/Downloads
+install -d /usr/share/khoj-os/desktop.d/apps
+cat > /usr/local/bin/khoj-test-files <<'SH'
+#!/bin/sh
+printf '%s\n' "$*" > /tmp/khoj-opened
+SH
+chmod 0755 /usr/local/bin/khoj-test-files
+cat > /usr/share/khoj-os/desktop.d/apps/90-ci-files.json <<'JSON'
+{ "apps": [ { "id": "files", "policy_id": "khoj-browser", "icon": "files", "hidden": true,
+              "name": { "en": "Files" }, "exec": ["/usr/local/bin/khoj-test-files"], "match": ["khoj-test-files"] } ] }
+JSON
 
 # Chromium in a container has no user namespaces for its sandbox.
 cat > /usr/local/bin/khoj-test-browser <<'SH'

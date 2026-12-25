@@ -103,6 +103,9 @@ rm -f "$R"/usr/share/applications/khoj-desktop-*.desktop
 for f in "$DIST"/applications/*.desktop; do
   install -m 0644 "$f" "$R/usr/share/applications/khoj-desktop-$(basename "$f" | sed 's/^khoj-//')"
 done
+# khoj://app/<id> links from app windows (the browser hands them to xdg-open): khoj-shell --open-url
+install -m 0644 "$HERE/session/khoj-desktop-links.desktop" "$R/usr/share/applications/khoj-desktop-links.desktop"
+if [ -x "$R/usr/bin/update-desktop-database" ]; then inroot update-desktop-database -q /usr/share/applications || true; fi
 install -m 0644 "$DIST"/icons/hicolor/scalable/apps/*.svg "$R/usr/share/icons/hicolor/scalable/apps/"
 if [ -x "$R/usr/bin/gtk-update-icon-cache" ] && [ -f "$R/usr/share/icons/hicolor/index.theme" ]; then
   inroot gtk-update-icon-cache -q -f /usr/share/icons/hicolor || true

@@ -66,6 +66,23 @@ PY
   then echo "focus test passed"; else echo "focus test failed"; fails=$((fails + 1)); fi
 }
 
+# khoj:// links: a folder in the home folder is passed to the app; one outside it is not; xdg-open finds the handler.
+links_test() {
+  local ok=1 got
+  opened() { rm -f /tmp/khoj-opened; "$@"; for _ in $(seq 20); do [ -f /tmp/khoj-opened ] && break; sleep 0.25; done; cat /tmp/khoj-opened 2>/dev/null || echo "(not opened)"; }
+  got=$(opened khoj-shell --open-url 'khoj://app/files?path=Downloads'); echo "links: Downloads -> $got"
+  [ "$got" = "$HOME/Downloads" ] || ok=0
+  got=$(opened khoj-shell --open-url 'khoj://app/files?path=%2E%2E%2F%2E%2E%2Fetc'); echo "links: ../../etc -> $got"
+  [ "$got" = "" ] || ok=0
+  got=$(opened khoj-shell --open-url 'khoj://app/files?path=/etc'); echo "links: /etc -> $got"
+  [ "$got" = "" ] || ok=0
+  echo "links: handler $(xdg-mime query default x-scheme-handler/khoj)"
+  [ "$(xdg-mime query default x-scheme-handler/khoj)" = khoj-desktop-links.desktop ] || ok=0
+  got=$(opened xdg-open 'khoj://app/files?path=~/Downloads'); echo "links: xdg-open ~/Downloads -> $got"
+  [ "$got" = "$HOME/Downloads" ] || ok=0
+  if [ $ok = 1 ]; then echo "links test passed"; else echo "links test failed"; fails=$((fails + 1)); fi
+}
+
 round() { # light|dark
   t=$1
   cmd "theme:$t"
@@ -90,6 +107,7 @@ round() { # light|dark
   sleep 2
   alive
 }
+links_test
 round light
 # The class teacher's lock over every window (classroom agent), then lifted.
 echo "Put your pens down and look at the board." > /tmp/teacher-lock
@@ -104,7 +122,7 @@ cmd start; shot start-hi-light; cmd close
 cmd quick; shot quick-settings-hi-light; cmd close
 cmd lang:en
 alive
-grep -E 'window: |policyd: |focus: |portal: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
+grep -E 'window: |policyd: |focus: |khoj-url: |portal: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
 ls /usr/share/applications/khoj-desktop-*.desktop
 kill $session 2>/dev/null
 sleep 1

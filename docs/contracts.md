@@ -626,10 +626,8 @@ Office task texts are catalog keys too (`task.<id>.title`, `.intro`, `.step.<n>[
   is missing; `KHOJ_STRICT=1` makes that fatal, `KHOJ_SKIP_LIBREOFFICE=1` skips the check.
 
 **Asks of other components:**
-- `desktop/`: open the Files app at a folder for `khoj://app/files?path=<folder under ~>` clicked in an app window
-  (for example a `x-scheme-handler/khoj` handler that runs `khoj-shell --cmd open:files|~/Downloads`), or tell this
-  section the link to use instead. Until then the button does nothing harmful: Chromium asks before it opens an unknown
-  scheme.
+- `desktop/`: open the Files app at a folder for `khoj://app/files?path=<folder under ~>` clicked in an app window.
+  *(Done: see "`khoj://` links" under "Desktop session"; the link is the one this section uses.)*
 
 (`apps/` runs every app's hook, `policyd/` knows `khoj-skills` on 8741 and `desktop/session/apps.json` lists it.) With `?khoj-session=desktop` (remembered for the tab) or inside a frame, the
 pages leave out their own system bar.
@@ -1602,6 +1600,23 @@ for the local apps).
   allowed) as the interface; a lock that should last through a restart of the agent is the agent's to keep.
 - **Classroom teacher screen.** An app entry for `http://127.0.0.1:8745/classroom/display/`, shown only where
   `khoj-classroom-teacher.service` is enabled (its `multi-user.target.wants` link in `/etc` or `/run`).
+- **`khoj://` links.** A page in an app window can open a Khoj app with a link `khoj://app/<id>[?path=<path>]`:
+  - `<id>` is the app's id in Start (`apps.json`, `desktop.d/apps/*.json`, for example `files`, `notes`) or its
+    `policy_id` (`khoj-skills`); not `khoj-browser`.
+  - `path` (URL-encoded) is `~`, `~/<sub>`, a path relative to the home folder (`Downloads`) or an absolute path. It is
+    given to the app as its last argument only when it exists and, with symbolic links resolved, is inside the student's
+    home folder, and only for program apps (not `@browser` web apps). Otherwise the app opens without it, and the
+    shell's log says why.
+  - The app starts as from Start: khoj-policyd's `/v1/apps/allowed` is asked first.
+  - The browser hands `khoj:` links to `xdg-open`, which runs `/usr/share/applications/khoj-desktop-links.desktop`
+    (`MimeType=x-scheme-handler/khoj`, `Exec=khoj-shell --open-url %u`; also `khoj-shell --cmd url:<link>`). Chromium
+    asks once before it opens the scheme; `browser/` may allow it for `http://127.0.0.1:*` pages without asking
+    (`AutoLaunchProtocolsFromOrigins`). In the kiosk the link does nothing.
+  - `desktop.yml` checks that `khoj://app/files?path=Downloads` opens Files at `~/Downloads`, that `../../etc` and
+    `/etc` are not passed, and that `xdg-open` finds the handler.
+- **Files.** `apps.json` has a `files` entry (Nautilus, `nautilus --new-window <folder>`), offered when
+  `/usr/bin/nautilus` exists; core-apps' `50-core-apps.json` entry with the same id replaces it (its tile, names and
+  policy id), so the Files app has one entry either way. Links use the id `files`.
 - **Fonts.** `FONTCONFIG_FILE=/usr/share/khoj-os/desktop/fonts.conf` for the whole session: Noto Sans, then Noto Sans
   Devanagari, Bengali, Tamil, Telugu, Gujarati and Kannada for every generic family (`fonts-noto-core`), DejaVu
   rejected, greyscale antialiasing with slight hinting.
