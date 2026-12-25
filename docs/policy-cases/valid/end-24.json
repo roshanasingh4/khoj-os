@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "install_allowed": false,
+  "run_hours": [
+    {
+      "days": [
+        "sun"
+      ],
+      "start": "00:00",
+      "end": "24:00"
+    }
+  ],
+  "daily_limit_minutes": null,
+  "allowed_apps": [
+    "khoj-browser",
+    "khoj-books",
+    "khoj-tutor",
+    "khoj-coding",
+    "khoj-wiki"
+  ],
+  "blocked_sites": [],
+  "allowed_sites_only": false,
+  "safe_search": true,
+  "exam_mode": false
+}

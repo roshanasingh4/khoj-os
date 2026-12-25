@@ -152,7 +152,7 @@ func (e *env) putPolicy(p map[string]any) result {
 
 func TestStateBeforeOnboarding(t *testing.T) {
 	e := newEnv(t)
-	r := e.do("GET", "/v1/state", nil)
+	r := e.call(e.admin, "GET", "/v1/state", nil)
 	e.want(r, 200, "")
 	b := r.body
 	if b["onboarded"] != false || b["linked"] != false || b["now_allowed"] != true || b["dashboard_url"] != nil ||
@@ -201,9 +201,9 @@ func TestOnboarding(t *testing.T) {
 		"mode": "school", "language": "en", "device_name": "X", "guardian_pin": "8642"}), 409, "already_onboarded")
 
 	// Survives a restart, with the same device id.
-	id := r.body["device_id"]
+	id := e.call(e.admin, "GET", "/v1/state", nil).body["device_id"]
 	e.start()
-	r = e.do("GET", "/v1/state", nil)
+	r = e.call(e.admin, "GET", "/v1/state", nil)
 	if r.body["onboarded"] != true || r.body["device_id"] != id {
 		t.Errorf("after restart %s", r.raw)
 	}

@@ -6,12 +6,16 @@ on:
       - 'policyd/**'
       - 'safety/blocklist/**'
       - 'safety/go.mod'
+      - 'apps/*/launcher/**'
+      - 'docs/policy-cases/**'
       - '.github/workflows/policyd.yml'
   pull_request:
     paths:
       - 'policyd/**'
       - 'safety/blocklist/**'
       - 'safety/go.mod'
+      - 'apps/*/launcher/**'
+      - 'docs/policy-cases/**'
       - '.github/workflows/policyd.yml'
   workflow_dispatch:
 concurrency:

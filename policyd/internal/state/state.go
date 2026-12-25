@@ -135,6 +135,9 @@ const (
 	// EventClockChanged: the clock was set back or forward (in the
 	// firmware setup screen, or as root).
 	EventClockChanged = "clock_changed"
+	// EventLinkLost: the dashboard revoked the device token, so the
+	// computer unlinked itself (security review D1).
+	EventLinkLost = "link_lost"
 )
 
 // MaxClockChanges is the most clock changes counted in one day.

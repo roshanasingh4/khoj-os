@@ -97,7 +97,8 @@ func TestSystemApplyDefault(t *testing.T) {
 	if !strings.Contains(readFile(t, s, ResolvedPath), "DNS=1.1.1.3#family.cloudflare-dns.com") {
 		t.Error("resolved drop-in missing family DNS")
 	}
-	want := []string{"systemctl try-restart systemd-resolved.service", "nft -f " + filepath.Join(s.Root, NftPath)}
+	want := []string{"systemctl try-restart systemd-resolved.service", "nft -f " + filepath.Join(s.Root, NftPath),
+		"nft -f " + filepath.Join(s.Root, ClassroomNftPath)}
 	if got := rec.take(); !slices.Equal(got, want) {
 		t.Errorf("commands %q, want %q", got, want)
 	}

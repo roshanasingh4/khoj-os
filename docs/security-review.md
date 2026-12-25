@@ -41,8 +41,8 @@ still covers), **Low** (defence in depth).
 | P8 | Medium | policyd, web | App blocks name only `127.0.0.1`; the same apps answer on `localhost` | Fixed in `9cb29a5`; add `0.0.0.0` too (on Linux it reaches services bound to 127.0.0.1) |
 | S1 | Medium | image, browser | School labs share one browser profile: one child's sign-ins, history and saved passwords are left for the next | Partly fixed in `a9d991e` (password manager, autofill and sign-in off); per-session profile in school mode still open |
 | S2 | Low | policyd, docs | The family DNS filter sends every site name the child visits to Cloudflare; the README and setup don't say so | Open |
-| P9 | Medium | policyd, apps | The app block list is hard-coded, so new apps (Life skills on 8739) are never blocked | Open |
-| L1 | High | lab | Recovery console falls back to a public key combination whenever policyd does not answer, then offers factory reset | Fixed in 21ec520 (in-VM test pending) |
+| P9 | Medium | policyd, apps | The app block list is hard-coded, so new apps (Life skills on 8739) are never blocked | Fixed in policyd: known apps include every `apps.d` launcher entry. Closing unknown local ports by default is still open |
+| L1 | High | lab | Recovery console falls back to a public key combination whenever policyd does not answer, then offers factory reset | Fixed in 21ec520 (in-VM test pending); policyd also has `khoj-policyd pin-check` (offline, lockout on disk) |
 | L2 | High | lab | Recovery's network install skips the OSTree signature, downgrade and bad-commit checks | Fixed in 21ec520 (in-VM test pending) |
 | L3 | Medium | lab | Recovery's USB re-image writes any GPT disk image; its checksum is optional and comes from the same stick | Fixed in 21ec520 (in-VM test pending) |
 | N1 | High | installer | The installer ships enabled in every image and starts on any disk whose kernel command line has `khoj.live` (with `/var` on a tmpfs, so no policy), and `khoj.installer.test` erases a disk with no confirmation | Fixed: the units exist only in the stick's own `/etc` (not in the commit), need `/dev/disk/by-label/khoj-live`, and the binary refuses to run unless `/sysroot` is `khoj-live`; the unattended test needs a signed, expiring answer file and release builds have no key; CI boots an installed disk with `khoj.live khoj.installer.test` and a valid answer and checks the installer never runs |
@@ -52,9 +52,9 @@ still covers), **Low** (defence in depth).
 | H1 | Medium | hub, image | Hub firewall is skipped when `nft` is missing, which it is in the image today | Open |
 | H2 | Low | hub, policyd | The hub teacher view (Wi-Fi password, phone count) is open to whoever sits at the kiosk, without the PIN, and allowed in exam mode too (`policyd/internal/enforce/chromium.go:82`) | Open: show the password only after the PIN, and leave `HubPages` out of the exam allowlist |
 | T1 | Medium | CI | The test image opens remote debugging and LAN port forwards; nothing stops it reaching a real PC | Partly fixed in `f33e6ad` (TEST-ONLY artifact, release build refuses test hooks); in-image check and banner open |
-| D1 | Medium | dashboard | Re-linking takes over an existing computer by its self-reported id | Open |
+| D1 | Medium | dashboard | Re-linking takes over an existing computer by its self-reported id | Device side done: `device_id` only on the admin socket, `link_lost` event for the guardian. Dashboard side open |
 | D2 | Low | dashboard | Daily usage is kept for 400 days by default | Open |
-| D3 | Medium | dashboard, policyd | The dashboard accepts policies the device refuses, so a guardian's change can silently not apply | Open |
+| D3 | Medium | dashboard, policyd | The dashboard accepts policies the device refuses, so a guardian's change can silently not apply | policyd takes Flatpak ids and runs the shared cases in `docs/policy-cases/`; the dashboard's `Validate` must run them too (start equal to end, 64 KiB) |
 
 ## Image (`recipes/`, `scripts/`, `overlay/`), reviewed at `c4dcbd7`
 

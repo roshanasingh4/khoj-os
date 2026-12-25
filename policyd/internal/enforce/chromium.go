@@ -21,6 +21,8 @@ const (
 	HubPages = "http://127.0.0.1:8736"
 	// ProfilesPages is khoj-profiles: the profile picker, the Parent corner and the manager (docs/contracts.md).
 	ProfilesPages = "http://127.0.0.1:8740"
+	// ClassroomPages is the classroom teacher screen (classroom/, docs/contracts.md).
+	ClassroomPages = "http://127.0.0.1:8745"
 )
 
 // Internal pages stay chrome:// inside the browser; it only shows them as
@@ -47,6 +49,9 @@ var AppPatterns = map[string][]string{
 	"khoj-skills": {"http://127.0.0.1:8741"},
 	// Reading coach (apps/reading-coach/).
 	"khoj-reading": {"http://127.0.0.1:8749"},
+	// Pages khoj-web serves: maths practice (apps/practice/) and the welcome tour (apps/welcome-tour/).
+	"khoj-practice":     {"http://127.0.0.1:8730/practice"},
+	"khoj-welcome-tour": {"http://127.0.0.1:8730/tour"},
 }
 
 // MicrophoneApps are the apps that may use the microphone without a prompt,
@@ -62,6 +67,10 @@ var MicrophoneApps = map[string][]string{
 // no developer tools, private or guest windows, new profiles, local files
 // or internal pages.
 func ChromiumPolicy(p policy.Policy, blocked bool) map[string]any {
+	return chromiumPolicy(p, blocked, AppPatterns)
+}
+
+func chromiumPolicy(p policy.Policy, blocked bool, apps map[string][]string) map[string]any {
 	out := map[string]any{
 		"DeveloperToolsAvailability": 2,
 		"IncognitoModeAvailability":  1,
@@ -81,18 +90,18 @@ func ChromiumPolicy(p policy.Policy, blocked bool) map[string]any {
 	}
 	block := slices.Clone(BaseBlocklist)
 	allow := slices.Clone(InternalAllowed)
-	allowedApps, blockedApps := appPatterns(p)
+	allowedApps, blockedApps := appPatterns(p, apps)
 	switch {
 	case blocked:
 		block = append(block, "*")
 		allow = []string{BlockedPage, LocalAPI}
 	case p.ExamMode:
 		block = append(append(block, "*"), blockedApps...)
-		allow = append(append(append(allow, LocalPages, HubPages, ProfilesPages), allowedApps...), chromiumPatterns(p.ExamSites)...)
+		allow = append(append(append(allow, LocalPages, HubPages, ProfilesPages, ClassroomPages), allowedApps...), chromiumPatterns(p.ExamSites)...)
 		out["DownloadRestrictions"] = 3
 	case p.AllowedSitesOnly:
 		block = append(append(block, "*"), blockedApps...)
-		allow = append(append(append(allow, LocalPages, HubPages, ProfilesPages), allowedApps...), chromiumPatterns(p.AllowedSites)...)
+		allow = append(append(append(allow, LocalPages, HubPages, ProfilesPages, ClassroomPages), allowedApps...), chromiumPatterns(p.AllowedSites)...)
 	default:
 		block = append(append(block, blockedApps...), chromiumPatterns(p.BlockedSites)...)
 	}
@@ -127,21 +136,21 @@ func microphonePatterns(p policy.Policy) []string {
 // appPatterns returns the addresses of apps on other ports that p allows
 // (needed where everything else is blocked) and of every app it does not
 // allow.
-func appPatterns(p policy.Policy) (allowed, blocked []string) {
-	ids := make([]string, 0, len(AppPatterns))
-	for id := range AppPatterns {
+func appPatterns(p policy.Policy, apps map[string][]string) (allowed, blocked []string) {
+	ids := make([]string, 0, len(apps))
+	for id := range apps {
 		ids = append(ids, id)
 	}
 	sort.Strings(ids)
 	for _, id := range ids {
 		if ok, _ := p.AppAllowed(id); ok {
-			for _, pat := range AppPatterns[id] {
+			for _, pat := range apps[id] {
 				if !strings.HasPrefix(pat, LocalPages+"/") {
 					allowed = append(allowed, pat)
 				}
 			}
 		} else {
-			for _, pat := range AppPatterns[id] {
+			for _, pat := range apps[id] {
 				blocked = append(blocked, loopbackNames(pat)...)
 			}
 		}

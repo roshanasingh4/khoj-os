@@ -501,6 +501,7 @@ func (d *Daemon) forgetLink(token, why string) {
 		return
 	}
 	d.cfg.Log.Warn("unlinked", "why", why)
+	d.noteLinkLostLocked()
 	d.clearLinkLocked()
 }
 

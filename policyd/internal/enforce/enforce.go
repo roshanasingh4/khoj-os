@@ -26,6 +26,9 @@ import (
 
 // Desired is what the system should look like.
 type Desired struct {
+	// School opens the classroom tools' ports to the lab network
+	// (ClassroomNftRules); otherwise they are closed to the network.
+	School bool
 	// HubOff keeps the classroom hub (HubUnit) stopped: the policy's hub is
 	// "off", or exam mode is on.
 	HubOff bool
@@ -113,6 +116,8 @@ type System struct {
 
 	pauseSet bool
 	pauseOn  bool
+
+	classroomSet, classroomSchool bool
 }
 
 func (s *System) path(rel string) string { return filepath.Join(s.Root, rel) }
@@ -137,6 +142,7 @@ func (s *System) Apply(ctx context.Context, d Desired) error {
 		s.applyDNS(ctx, d.FamilyDNS, d.DNSFilter),
 		s.applyHub(ctx, d.HubOff),
 		s.applyPause(ctx, d.InternetPaused),
+		s.applyClassroom(ctx, d.School),
 	)
 }
 

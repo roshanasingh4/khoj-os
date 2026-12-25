@@ -706,8 +706,8 @@ and `/usr/lib/khoj-os/practice/khoj-practice-open`, which opens the page as an a
 - `web/`: proxy `GET /api/fleet/v1/impact` and `POST /api/fleet/v1/impact/practice` to `http://127.0.0.1:8764/v1/...`
   (same origin; the page's CSP allows no other), passing `Host: 127.0.0.1` and `Origin: http://127.0.0.1:8730`.
 - `policyd/`: add `POST /v1/practice/daily` as above, keep the days (31 at most) in its state, and add them to the next
-  usage report as each day's `practice` field (see "Dashboard device-policy endpoints"). Add `khoj-practice` to the known
-  apps (path `http://127.0.0.1:8730/practice`) and to the default `allowed_apps`.
+  usage report as each day's `practice` field (see "Dashboard device-policy endpoints"). (Known app and default
+  `allowed_apps`: done.)
 - `dashboard/`: accept and show `practice` in usage reports, as above.
 - `web/`: a home tile for `/practice/` (or list `apps.d` entries as tiles). `khoj-web` already serves it.
 
@@ -752,7 +752,9 @@ The full API is in `apps/reading-coach/README.md`; the parts other components us
 ## khoj-policyd HTTP API (v1, JSON)
 
 - `GET /v1/state` returns
-  `{ "onboarded": bool, "mode": "home"|"school", "language": "en"|"hi"|"mr"|"bn"|"ta"|"te"|"gu"|"kn", "linked": bool, "dashboard_url": string|null, "device_id": string, "device_name": string, "policy": Policy, "now_allowed": bool, "next_change": RFC3339|null, "time_left_minutes"?: int|null }`
+  `{ "onboarded": bool, "mode": "home"|"school", "language": "en"|"hi"|"mr"|"bn"|"ta"|"te"|"gu"|"kn", "linked": bool, "dashboard_url": string|null, "device_id"?: string, "device_name": string, "policy": Policy, "now_allowed": bool, "next_change": RFC3339|null, "time_left_minutes"?: int|null }`
+  (`device_id` only on the admin socket: no page needs it, and keeping it from the kiosk makes re-linking in someone
+  else's name harder, security review D1.)
   (`time_left_minutes`, optional: minutes left today under `daily_limit_minutes`; null or absent when there is no limit.
   The UI shows time left and the 10, 5 and 1 minute warnings from it and from `next_change`.)
   khoj-policyd also returns `"server_name": string|null` (the linked dashboard's name),
@@ -810,7 +812,10 @@ The full API is in `apps/reading-coach/README.md`; the parts other components us
   own time, which run hours, the daily limit's date, extra time and the PIN lockout all use (see "Time" below);
   `trusted` is true once NTP, the guardian, the dashboard or the hub has confirmed it this boot. Events are generic:
   the guardian screen shows `clock_changed` as "The computer's clock was changed" (हिंदी: "कंप्यूटर की घड़ी बदली गई"),
-  with its time and nothing else, and a way to dismiss them.
+  with its time and nothing else, and a way to dismiss them. `link_lost`: the dashboard revoked this computer's link
+  (`401`), so it unlinked itself; shown as "This computer was unlinked by its dashboard. Link it again if you did not
+  do this." (हिंदी: "डैशबोर्ड ने इस कंप्यूटर का लिंक हटा दिया। अगर यह आपने नहीं किया, तो इसे फिर से लिंक करें।"). It is never
+  sent to a dashboard.
 - `POST /v1/events/clear` with `{ "guardian_pin" }` forgets the events and returns the new `/v1/state` body.
 - `POST /v1/clock` with `{ "guardian_pin", "time"?: RFC3339, "timezone"?: string }` (at least one) sets the clock or the time
   zone through timedated. Only the guardian can: polkit denies `org.freedesktop.timedate1.*` (set-time, set-timezone,
@@ -872,6 +877,11 @@ Optional fields, with their defaults when missing:
 - `"lab_my_work": "usb"`: in lab mode, the `~/My work` folder that survives restarts, and where it is copied:
   `"off"` (no such folder), `"usb"` (to USB sticks that have a `Khoj My work` folder) or `"hub"` (to the hub).
 
+**Shared validation cases** (`docs/policy-cases/`, security review D3): `valid/*.json` are policies the dashboard may
+save and the device must take; `invalid/*.json` are policies the device refuses, which the dashboard must refuse too.
+policyd's tests run `policy.Parse` on every case; the dashboard's tests should run `Validate` on the same files. Add a
+case to both folders' tests whenever a rule changes.
+
 Rules: site patterns are `example.com` (that host only) or `*.example.com` (the host and its subdomains), lower-case ASCII
 (punycode). `run_hours` times are wall-clock times in the device's zone (Asia/Kolkata), read from khoj-policyd's own time
 (see "Time" below); `end` may be `24:00`, and an `end`
@@ -913,7 +923,10 @@ not synchronised the clock, and uses answers that came back within 5 seconds.
 - **Run hours and daily limit:** outside the allowed hours it shows `khoj-web` `/blocked`, and after a 5-minute grace period it
   powers the computer off.
 - **Install lock:** it blocks Flatpak installs and app changes.
-- **Allowed apps:** only listed apps can start.
+- **Allowed apps:** only listed apps can start. The known apps are a built-in list plus every launcher entry in
+  `/usr/share/khoj-os/apps.d/*.json` (`url` and `shell_path`, on this computer only; entries for Khoj's own pages and
+  APIs are skipped), so a new app is blocked when the policy leaves it out without a change to policyd (security review
+  P9). The default `allowed_apps` lists every app the image installs.
 - **Per-app rules:** it counts the minutes each app is in front (from the foreground app reports below). An app outside
   its `run_hours` or over its `daily_limit_minutes` is refused by `/v1/apps/allowed`, its local addresses are added to the
   browser's `URLBlocklist` (khoj-* apps), and, if it is in front, it is closed: Flatpak apps with `flatpak kill <id>` run as
@@ -1447,9 +1460,10 @@ leading `'`. Nothing leaves the school network.
   `khoj-os.js`: `import('/classroom/hook.js').catch(() => {})`. The hook draws the lock screen over the page, opens a
   pushed page once, and opens the quiz once; with no agent it does nothing. Add a "Classroom" tile in school mode that
   opens `/classroom/`.
-- `policyd/`: in school mode, let the lab network reach TCP 8743 (agent) and 8744 (teacher server) and UDP 5353 (mDNS);
-  treat `http://127.0.0.1:8745` as one of Khoj's own pages in the browser policy; keep pushed `http(s)` pages under the
-  normal browser policy.
+- `policyd/` (done): in school mode an nftables table `inet khoj_policyd_classroom` lets private and link-local
+  addresses (10/8, 172.16/12, 192.168/16, 169.254/16, fe80::/10, fc00::/7) reach TCP 8743 and 8744 and UDP 5353, and
+  drops them from anywhere else; in home mode 8743 and 8744 are closed to the network. `http://127.0.0.1:8745` is one of
+  Khoj's own pages in the browser policy; pushed pages stay under the normal browser policy.
 - `hub/`: on a hub PC, run `khoj-classroom-teacher.service` with `-public-url http://khoj.lan` while the hub is on, and
   proxy `/classroom/*` (GET and POST) to `http://127.0.0.1:8744` as it is, with no rewriting. It is the only classroom
   prefix; the hub's 403 list (`/api`, `/v1`, `/teacher`, ...) stays as it is. The teacher screen (8745) is never
@@ -2280,6 +2294,11 @@ file is honoured too. Only when neither hash can be read does recovery fall back
 `lab/` here before changing either); store the school's `admin_pin_hash` (from enrolment and the config) in
 `state.json` as `admin_pin_hash`; and add a way to tell the linked dashboard before a factory reset (for example
 `POST /v1/factory-reset/notify` on the admin socket), which recovery will call once it exists.
+policyd also has `echo "$pin" | khoj-policyd pin-check [-state-dir dir]` (root only): the same check against
+`pin_hash` with policyd's own lockout (`pin_lockout`, the only field it rewrites), printing one line and exiting 0 `ok`,
+1 `pin_wrong attempts_left=N` (`retry_after=S` once the next try must wait), 3 `state_error`, 4 `rate_limited
+retry_after=S`, 5 `not_set_up` (no state file, or setup never finished), 2 usage or not root. Only for when the daemon
+does not answer, since the daemon keeps its own copy of the lockout.
 **Asked of `updates/`:** in `khoj-grub-cfg`, keep the `khoj-lab` block (from its BEGIN to its END line) at the end of the
 file when rewriting it, so grub.cfg is not written twice at every boot; and leave `khoj_next` in grubenv alone.
 

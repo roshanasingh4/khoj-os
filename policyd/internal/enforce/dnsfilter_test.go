@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/roshanasingh4/khoj-os/policyd/internal/atomicfile"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/policy"
 )
 
@@ -19,6 +20,14 @@ func TestDNSFilterInFrontOfTheFamilyServers(t *testing.T) {
 	ctx := context.Background()
 	d := desired(policy.Default(), false)
 	d.DNSFilter = "127.0.0.153:53"
+	if err := s.Apply(ctx, d); err != nil {
+		t.Fatal(err)
+	}
+	if got := rec.take(); !slices.Contains(got, "nft -f "+filepath.Join(s.Root, ClassroomNftPath)) {
+		t.Errorf("classroom table not loaded: %q", got)
+	}
+	_, _ = atomicfile.Remove(filepath.Join(s.Root, ResolvedPath))
+	s.nftSet = false
 	if err := s.Apply(ctx, d); err != nil {
 		t.Fatal(err)
 	}

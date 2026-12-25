@@ -98,6 +98,7 @@ func (d *Daemon) routes(admin bool) http.Handler {
 				writeJSON(w, ae.status, body)
 				return
 			}
+			out = redactState(out, admin)
 			if _, ok := out.(noContent); ok {
 				w.WriteHeader(http.StatusNoContent)
 				return
@@ -179,7 +180,7 @@ type StateResponse struct {
 	Linked           bool            `json:"linked"`
 	DashboardURL     *string         `json:"dashboard_url"`
 	ServerName       *string         `json:"server_name"`
-	DeviceID         string          `json:"device_id"`
+	DeviceID         string          `json:"device_id,omitempty"`
 	DeviceName       string          `json:"device_name"`
 	Policy           policy.Policy   `json:"policy"`
 	NowAllowed       bool            `json:"now_allowed"`
