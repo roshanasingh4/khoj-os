@@ -45,6 +45,7 @@ still covers), **Low** (defence in depth).
 | L1 | High | lab | Recovery console falls back to a public key combination whenever policyd does not answer, then offers factory reset | Open |
 | L2 | High | lab | Recovery's network install skips the OSTree signature, downgrade and bad-commit checks | Open |
 | L3 | Medium | lab | Recovery's USB re-image writes any GPT disk image; its checksum is optional and comes from the same stick | Open |
+| N1 | High | installer | The installer ships enabled in every image and starts on any disk whose kernel command line has `khoj.live` (with `/var` on a tmpfs, so no policy), and `khoj.installer.test` erases a disk with no confirmation | Open (the GRUB lock, I1, blocks the command line today) |
 | W1 | Medium | web | `khoj-web` must check `Host` and pass `Origin` through on `/api/policyd/*` | Fixed in `34a8905` (khoj-web landed with both) |
 | W2 | Low | web | Wi-Fi password is passed to `busctl` on the command line | Open |
 | W3 | Low | web | Book downloads: no size cap, any `source` URL (also `http://` and LAN), and the network now reaches the process that holds power and Wi-Fi rights | Open |
@@ -582,6 +583,30 @@ where the image came from. After L1, that is "install any OS".
 Fix: require the release's detached GPG signature (the image signing key from `release/`, the same key as the updates)
 and refuse unsigned images. Keep the checksum for damage.
 
+## Installer (`installer/`), reviewed at `00fad57`
+
+What is right: loopback-only screens with the Host and Origin checks; the disk list leaves out the live stick, mounted,
+in-use, read-only and small disks; erasing needs a 3-second hold on a screen that names the disk; the image's own
+`install-bootloader.sh` (with the I1 lock) and `install-esp.sh` are reused, not copied.
+
+### N1. High: the installer is armed on every installed computer
+
+`installer/install-into-rootfs.sh:27-37` enables `khoj-installer.service` and `khoj-live-overlay.service` in the OSTree
+commit that every computer runs, and they are gated only by `ConditionKernelCommandLine=khoj.live`. So the installed
+system turns into the live installer (with `/var` on a tmpfs, so policyd starts with no state and no rules) whenever
+`khoj.live` is on its kernel command line, and `khoj.installer.test=<serial>` (`installer/main.go:44-63`) runs an
+unattended install with no confirmation. Today the only thing in the way is the GRUB lock (I1); a future recovery
+entry, a boot-once argument or a mistake in `grub.cfg` would reopen it.
+
+Fix:
+- Only arm it on the stick: the units (and the binary itself) also require that `/sysroot` is the partition labelled
+  `khoj-live` (`ConditionPathExists=/dev/disk/by-label/khoj-live` plus a check of the root device in `main.go`), or
+  install the units only in the live recipe (`installer/ci/live-recipe.sh`).
+- Accept `khoj.installer.test` only in TEST-ONLY builds (T1), never in a release.
+- When the chosen disk already has a `khoj-root` partition, say "This disk has Khoj OS with a guardian's settings" on
+  the erase screen. Asking for that computer's PIN is optional (anyone with the stick can wipe the disk with any other
+  tool), but saying it stops a mistaken wipe of a lab PC.
+
 ## Wiping or replacing the OS (R1), reviewed at `27cd1ae`
 
 The threat: a student who wants the computer without rules can try to replace Khoj OS, or wipe it so it comes back
@@ -596,7 +621,7 @@ a guardian credential, and that the guardian finds out when it happens.
 | Booting a USB stick | Open (I4). Secure Boot (`11832b8`) uses the Microsoft-signed shim, so any mainstream Linux live USB still boots, and the root and `/var` partitions are not encrypted or verified | Setup docs and the setup screen: set a firmware (BIOS/UEFI) setup password, turn USB and network boot off or put the internal disk first, then turn Secure Boot on. Longer term: TPM-bound encryption of `/var` (I4). Pin the ESP stub's `search --label khoj-root` to the root partition's UUID at install time, so a USB stick with a partition called `khoj-root` can't be picked instead |
 | Update sticks | Good: `khoj-update` mounts any USB file system read-only, `nosuid,nodev,noexec`, and takes only commits signed by the image's keys, bound to the collection and ref, never older than the running one, never a known-bad one | Keep the "no trusted key, no update" rule; never add an option that turns checking off |
 | `ostree admin` | Needs root. The student has no shell, no `sudo`, no root password and no polkit rule for OSTree; only `khoj-update` (root, signed commits) deploys | Keep it that way: no polkit action, socket or web API that runs `ostree admin` with input from the kiosk |
-| Installer | Not in the repo yet | It must never run from a booted Khoj OS (only from its own USB), must show the target disk and ask for a typed confirmation, and when the disk already holds Khoj OS (`khoj-root` label, or an OSTree sysroot) must say so and ask for the guardian PIN or school admin credential, checked against that disk's policyd state. It must never copy an old PIN hash or device token onto a "fresh" install by default |
+| Installer (`installer/`, `00fad57`) | Shows the disk and needs a 3-second hold to erase; refuses the stick it runs from; see N1 | It must never run from a booted Khoj OS (only from its own USB), must show the target disk and ask for a typed confirmation, and when the disk already holds Khoj OS (`khoj-root` label, or an OSTree sysroot) must say so and ask for the guardian PIN or school admin credential, checked against that disk's policyd state. It must never copy an old PIN hash or device token onto a "fresh" install by default |
 | Recovery console and USB re-image (`lab/`, `778db8b`) | PIN and a typed YES, but see L1 to L3 | Same rules as the installer. Restoring or resetting must need the guardian PIN (checked against the disk's own state) or a school admin credential, and must not offer a shell, a "skip" or a way to clear the PIN alone. Use the update keys to sign what it writes. Anyone who can boot it can wipe the disk, so the firmware lock above is what really stops a student |
 | Guardian "Delete my child's data" (`/v1/erase`, `7203a29`) | Needs the PIN; keeps the PIN, the rules and home or school, so it is not a back door to an unlocked computer. It unlinks from the dashboard, and the dashboard then deletes the computer | The dashboard should keep a short notice ("This computer erased its data and unlinked on <date>") instead of the computer silently vanishing from the list |
 | Factory reset (`khoj-lab factory-reset`, from the recovery console) | Needs the console's authorization (L1); wipes `/var`, so the PIN and the dashboard link go, and the dashboard is not told | If one is added: guardian PIN, typed confirmation, it resets to the setup screen (which needs a new PIN) and tells the linked dashboard before it unlinks |
