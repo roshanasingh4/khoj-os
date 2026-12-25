@@ -143,7 +143,10 @@ func TestPINResetFromDashboard(t *testing.T) {
 	deadline := time.Now().Add(3 * time.Second)
 	for {
 		c.mu.Lock()
-		last := c.polls[len(c.polls)-1]
+		var last map[string]any
+		if n := len(c.polls); n > 0 {
+			last = c.polls[n-1]
+		}
 		c.mu.Unlock()
 		if st, _ := last["state"].(map[string]any); st["pin_reset_requested"] == at {
 			break
