@@ -26,7 +26,7 @@ else
   echo "SETTINGS_BUILD=failed"
 fi
 
-mapfile -t pkgs < <(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' /core/packages.txt)
+mapfile -t pkgs < <(sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^$/d' /core/packages.txt)
 empty=$(mktemp -d)
 touch "$empty/status"
 apt_closure() {

@@ -6,7 +6,7 @@
  * it starts in a fraction of a second and stays near 30 MB on the 4 GB, 2-core PCs Khoj OS is built for.
  *
  * It holds no state of its own. Everything is read from and written to the services that own it:
- *   khoj-web   127.0.0.1:8730  /api/system/* (Wi-Fi, volume, power, a11y)
+ *   khoj-web   127.0.0.1:8730  /api/system/... (Wi-Fi, volume, power, a11y)
  *   policyd    127.0.0.1:8731  /v1/state, /v1/pin/check, /v1/policy, /v1/pin, /v1/update (guardian PIN for writes)
  *   profiles   127.0.0.1:8740  /v1/profiles, /v1/session/end
  *   khoj-shell --cmd ...       theme, language, night light, large text, contrast, typing, Bluetooth power, reader
