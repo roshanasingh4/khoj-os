@@ -6,7 +6,8 @@ Fixed items are removed.
 
 Fixed since the first notes: `/v1/pin/check`, `shutdown_at`, `rate_limited` with `retry_after`/`attempts_left`, the
 `/v1/extend` range (policyd and setup UI); the kiosk start page (image); exam mode keeping the student home open (policyd);
-the time-over screen waiting for `now_allowed` (setup UI); `time_left_minutes` (policyd now sends it).
+the time-over screen waiting for `now_allowed` (setup UI); `time_left_minutes` (policyd now sends it); the tutor's
+token budget, run hours, exam-mode kill, answer deadline, Hinglish grounding and CI cache (tutor); root-owned UI files (web).
 
 ## Contract and integration
 
@@ -52,8 +53,6 @@ When policyd's `policy.Parse` rejects a fetched policy, the device keeps its old
 
 ## Correctness
 
-- `web/install-into-rootfs.sh:26,33`: `cp -a` keeps the CI runner's uid (1001) on everything under `/usr/share/khoj-os`.
-  The first local account with that uid would own the UI files. Use `cp -R --no-preserve=ownership` or `chown -R 0:0`.
 - `web/internal/system/system.go` (Wi-Fi join, around `AddAndActivateConnection`): the Wi-Fi password is passed on
   `busctl`'s command line (readable in `/proc/<pid>/cmdline`), every attempt adds a new saved profile (wrong passwords pile
   up and NetworkManager keeps retrying them), and only WPA-PSK is handled. Reuse or update the saved connection for the
@@ -62,18 +61,6 @@ When policyd's `policy.Parse` rejects a fetched policy, the device keeps its old
   version (`vendor/pyodide/pyodide.asm.wasm`). After an OS update the browser keeps old cached files, possibly mixed with
   new ones, and Python breaks. Put the version in the path or drop `immutable` (OSTree sets every mtime to 0, so
   `Last-Modified` cannot tell versions apart; use an ETag from the content hash).
-- `tutor/internal/tutor/server.go:293-294` allows 16,000 bytes of passages, but `tutor/models.json:17,29` sets `ctx` to
-  4096 tokens. About 4,000 tokens of passages plus the system prompt and 320 answer tokens overflow, and the student gets
-  `model_failed`. Budget in tokens (llama-server `/tokenize`) and drop the lowest-ranked passages to fit; on a 2-core PC a
-  ~1,500-token prompt is already slow.
-- `tutor/internal/tutor/server.go:81` polls policy every 5 s and the supervisor waits up to 5 s after SIGTERM, so exam mode
-  can take about 10 s to unload the model. Kill at once for exam-mode stops.
-- Tutor ignores run hours: it answers while `now_allowed` is false. `GET /v1/apps/allowed?app=khoj-tutor` on policyd
-  already combines allowed apps, exam mode and time over.
-- Tutor generation has no overall deadline (`server.go`, around the streaming call): a hung llama-server holds the single
-  generation slot until the client goes away. Wrap it in `context.WithTimeout`.
-- Tutor grounding check (`tutor/internal/tutor/safety.go`, overlap test) refuses most Hinglish answers, because romanised
-  Hindi rarely overlaps English book text. `OffTopic` already skips Hinglish; do the same here, or require the citation only.
 - `scripts/install-bootloader.sh:32`: `set timeout=2` shows the GRUB menu on every boot. PLAN.md asks for a hidden menu
   (`timeout_style=hidden`, menu on Shift/Esc).
 - `scripts/install-bootloader.sh`: `grub.cfg` is written once at build time from the BLS entries. After an OSTree update
@@ -106,18 +93,12 @@ When policyd's `policy.Parse` rejects a fetched policy, the device keeps its old
 - **ETags hash whole files on first request** (`web/internal/server/server.go`, ETag code): the first range request for a
   20 to 50 MB PDF or the ONNX model is fully SHA-256 hashed before any byte is sent, after every reboot. Write an ETag
   manifest at build time.
-- **Tutor polls policyd every 5 s for ever** (`tutor/internal/tutor/server.go:81`), even with no model loaded. Poll only
-  while a model is loaded or a request is running.
 - **Tutor ships both models** (`tutor/install-into-rootfs.sh`): about 1.5 GB, though 4 GB PCs never use the 1.7B model.
 - `policyd/internal/pin/pin.go:27`: 600,000 PBKDF2-SHA256 iterations is roughly 0.5 to 1.5 s per check on an old
   Celeron, and checks are serialised. Measure on the boot-test VM and note it in the README.
 
 ## CI
 
-- `.github/workflows/tutor.yml`: one cache key covers both the llama.cpp build and the models, so a `models.json` change
-  rebuilds llama.cpp, and `actions/cache` saves only on success, so a failed test throws away a 20-minute build. Split it
-  into a build cache (llama.cpp tag + `build-llama.sh`) and per-model caches, save with `cache/save` and `if: always()`
-  right after the prebuild, and add ccache. The AVX2, baseline and 1.7B runs could be a matrix.
 - `.github/workflows/integration.yml` re-runs `tutor/ci-prebuild.sh` in its prebuild matrix with only `.work`/`zim`
   cached: two llama.cpp builds and a 1.5 GB download per run. `build.yml` now restores `tutor.yml`'s cache (same paths,
   `restore-keys: tutor-<hash>`); do the same in the integration prebuild job for `matrix.dir == 'tutor'`.
