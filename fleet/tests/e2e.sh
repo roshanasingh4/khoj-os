@@ -98,18 +98,15 @@ for i in 1 2 3; do
 done
 
 step "the agent's local API"
-code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8730' \
-  -d '{"app":"khoj-books"}' http://127.0.0.1:18731/v1/foreground)
-[ "$code" = 204 ] || fail "foreground from the shell: $code"
 code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -H 'Origin: http://evil.example' \
-  -d '{"app":"khoj-books"}' http://127.0.0.1:18731/v1/foreground)
-[ "$code" = 403 ] || fail "foreground from another origin: $code"
+  -d '{"days":[]}' http://127.0.0.1:18731/v1/impact/practice)
+[ "$code" = 403 ] || fail "a post from another origin: $code"
 code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: evil.example' http://127.0.0.1:18731/v1/today)
 [ "$code" = 421 ] || fail "a foreign Host name: $code"
 sleep 4
 active=$(curl -fsS http://127.0.0.1:18731/v1/today | python3 -c 'import json,sys; print(json.load(sys.stdin)["active_minutes"])')
 [ "$active" -ge 1 ] || fail "today's active minutes are not counted"
-ok "foreground accepted only from the shell; today counts $active active minutes"
+ok "posts accepted only from khoj-web's origin; today counts $active active minutes"
 khoj-fleet-agent id -dir "$WORK/pc1" | grep -Eq '^[0-9a-f]{4}(-[0-9a-f]{4}){3}$' || fail "id"
 ok "fingerprint printed"
 

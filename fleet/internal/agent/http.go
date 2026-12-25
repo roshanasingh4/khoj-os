@@ -10,50 +10,19 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"regexp"
 
 	"github.com/roshanasingh4/khoj-os/fleet/internal/record"
 )
 
-// The shell (khoj-web's origin) may tell the agent which app is in front.
+// Pages on khoj-web's origin (practice, the shell) may post to the agent.
 var shellOrigins = map[string]bool{"http://127.0.0.1:8730": true, "http://localhost:8730": true}
-
-var reApp = regexp.MustCompile(`^[A-Za-z0-9._-]{1,128}$`)
 
 // Handler is the agent's loopback API on 127.0.0.1:8764:
 //
-//	POST /v1/foreground {"app": "khoj-books"}  the app in front (from the shell)
 //	GET  /v1/today                              today's counts so far
 //	GET  /v1/id                                 this computer's key fingerprint
 func (a *Agent) Handler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/v1/foreground", func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodOptions:
-			w.Header().Set("Access-Control-Allow-Methods", "POST")
-			w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
-			w.Header().Set("Access-Control-Max-Age", "600")
-			w.WriteHeader(http.StatusNoContent)
-			return
-		case http.MethodPost:
-		default:
-			writeErr(w, http.StatusMethodNotAllowed, "method_not_allowed")
-			return
-		}
-		if r.Header.Get("Content-Type") != "application/json" {
-			writeErr(w, http.StatusUnsupportedMediaType, "json_only")
-			return
-		}
-		var req struct {
-			App string `json:"app"`
-		}
-		if err := json.NewDecoder(io.LimitReader(r.Body, 1024)).Decode(&req); err != nil || !reApp.MatchString(req.App) {
-			writeErr(w, http.StatusBadRequest, "bad_request")
-			return
-		}
-		a.Foreground(req.App)
-		w.WriteHeader(http.StatusNoContent)
-	})
 	mux.HandleFunc("/v1/impact/day", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodOptions:

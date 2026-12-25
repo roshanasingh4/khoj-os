@@ -189,9 +189,12 @@ func TestTornLastLineIsSkippedAndNotGluedTo(t *testing.T) {
 func TestLocalAPIGuards(t *testing.T) {
 	r := newRig(t)
 	a := r.agent()
+	if err := a.SetImpactOptIn(ImpactOptIn{OptIn: true, School: "UD-0001"}); err != nil {
+		t.Fatal(err)
+	}
 	h := a.Handler()
-	do := func(method, host, origin, ctype, body string) int {
-		req := httptest.NewRequest(method, "http://"+host+"/v1/foreground", strings.NewReader(body))
+	do := func(method, path, host, origin, ctype, body string) int {
+		req := httptest.NewRequest(method, "http://"+host+path, strings.NewReader(body))
 		req.Host = host
 		if origin != "" {
 			req.Header.Set("Origin", origin)
@@ -203,21 +206,29 @@ func TestLocalAPIGuards(t *testing.T) {
 		h.ServeHTTP(w, req)
 		return w.Code
 	}
-	ok := `{"app":"khoj-coding"}`
-	if c := do("POST", "127.0.0.1:8764", "http://127.0.0.1:8730", "application/json", ok); c != http.StatusNoContent {
-		t.Fatalf("shell: %d", c)
+	const pr = "/v1/impact/practice"
+	ok := `{"days":[{"date":"2026-12-21","practice":[{"grade":6,"profiles":2,"active":1,"minutes":10,"items":5,"mastered":0}],"checkpoints":[]}]}`
+	if c := do("POST", pr, "127.0.0.1:8764", "http://127.0.0.1:8730", "application/json", ok); c != http.StatusNoContent {
+		t.Fatalf("from khoj-web: %d", c)
 	}
-	if c := do("POST", "10.0.0.5:8764", "", "application/json", ok); c != http.StatusMisdirectedRequest {
+	if c := do("POST", pr, "10.0.0.5:8764", "", "application/json", ok); c != http.StatusMisdirectedRequest {
 		t.Fatalf("LAN host: %d", c)
 	}
-	if c := do("POST", "127.0.0.1:8764", "http://evil.example", "application/json", ok); c != http.StatusForbidden {
+	if c := do("POST", pr, "127.0.0.1:8764", "http://evil.example", "application/json", ok); c != http.StatusForbidden {
 		t.Fatalf("other origin: %d", c)
 	}
-	if c := do("POST", "127.0.0.1:8764", "", "application/json", `{"app":"https://example.com/page"}`); c != http.StatusBadRequest {
-		t.Fatalf("a URL as app: %d", c)
+	if c := do("POST", pr, "127.0.0.1:8764", "", "application/json", `{"days":[],"name":"Asha"}`); c != http.StatusBadRequest {
+		t.Fatalf("an unknown field: %d", c)
 	}
-	if c := do("POST", "127.0.0.1:8764", "", "text/plain", ok); c != http.StatusUnsupportedMediaType {
+	if c := do("POST", pr, "127.0.0.1:8764", "", "text/plain", ok); c != http.StatusUnsupportedMediaType {
 		t.Fatalf("text/plain: %d", c)
+	}
+	// The app in front is policyd's to know; the agent takes no reports of it.
+	if c := do("POST", "/v1/foreground", "127.0.0.1:8764", "", "application/json", `{"app":"khoj-books"}`); c != http.StatusNotFound {
+		t.Fatalf("/v1/foreground: %d", c)
+	}
+	if c := do("GET", "/v1/impact", "127.0.0.1:8764", "", "", ""); c != http.StatusOK {
+		t.Fatalf("GET /v1/impact: %d", c)
 	}
 }
 

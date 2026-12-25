@@ -217,10 +217,7 @@ func (a *Agent) signImpactLocked(s day, now time.Time) {
 		return // learning reports are made only once the school opts in
 	}
 	p := a.pending[s.Date]
-	apps := map[string]int{}
-	for k, v := range s.Apps {
-		apps[k] = v
-	}
+	apps := appsLocked(s)
 	d := &impact.Day{Seq: a.ihead.Seq + 1, Prev: a.ihead.Hash, Date: s.Date, TZ: a.Loc.String(), MadeAt: now.In(a.Loc),
 		School: a.Conf.School, Practice: p.Practice, Checkpoints: p.Checkpoints, Books: p.Books,
 		Lab: impact.Lab{OnMinutes: s.OnMinutes, ActiveMinutes: s.ActiveMinutes, Apps: apps}}

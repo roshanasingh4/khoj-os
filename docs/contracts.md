@@ -2875,8 +2875,6 @@ a minute per address; 2 MiB per request):
 
 **Agent local API** (`127.0.0.1:8764`). `Host` must be `127.0.0.1` or `localhost`, else 421.
 
-- `POST /v1/foreground` with `{ "app": "<app id>" }`. It needs `Content-Type: application/json` and, from a
-  browser, `Origin: http://127.0.0.1:8730`. It returns 204.
 - `GET /v1/today` returns `{ "date", "on_minutes", "active_minutes", "sessions", "apps" }`.
 - `GET /v1/id` returns `{ "device_id", "fingerprint", "seat", "school", "records", "last_date" }`.
 - `GET /v1/impact` returns `{ "opt_in": true, "school": "<code>" }` or `{ "opt_in": false }`: the collector's answer
@@ -2915,9 +2913,13 @@ a minute per address; 2 MiB per request):
 
 **Asked of other components:**
 
-- **web/:** the shell posts the app in front to `POST http://127.0.0.1:8764/v1/foreground` when it changes (at most
-  once a minute), and again every 30 minutes while it stays in front. App ids only, never titles or URLs. Until it does, apps are counted from the running Flatpak
-  scopes.
+- **policyd/:** the app in front is reported to khoj-policyd only (see "Foreground app reports"). The agent reads
+  `GET http://127.0.0.1:8731/v1/usage/apps?date=YYYY-MM-DD` every 5 minutes for today, without an `Origin`, and
+  expects `{ "date": "YYYY-MM-DD", "apps": { "<app id>": minutes } }`: whole minutes in front per app id for that
+  local date, summed over all profiles, counted as for the usage report (`khoj-browser` for the browser and the home
+  screen). 404 for a date policyd no longer keeps. The agent maps app ids to its categories and splits its active
+  minutes in that proportion, never adding up to more than the active minutes. Until policyd has the endpoint (or
+  when it cannot be reached), the agent counts the newest running Flatpak app, as before.
 - **web/:** the guardian or teacher screen links to `http://127.0.0.1:8763/` on the computer that collects.
   khoj-policyd's browser policy treats `http://127.0.0.1:8764` and `http://127.0.0.1:8763` as Khoj's own pages.
 - **hub/:** hub mode's nftables table lets the lab network reach port 8762 (TCP and UDP). The phone network is

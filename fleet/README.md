@@ -126,7 +126,7 @@ signature and every link when a report arrives. It checks every stored record ag
 | `/usr/lib/khoj-os/fleet/fleet.conf`, `/etc/khoj/fleet.conf` | Settings. The second wins. See `conf/fleet.conf`. |
 | `/var/lib/khoj-fleet/` | Agent: `device.key`, `records.jsonl` (append-only), `state.json` (today so far). |
 | `/var/lib/khoj-fleet-collect/` | Collector: `collector.key`, `devices/<id>.jsonl`, `status/`, `rejected.jsonl`. |
-| `127.0.0.1:8764` | Agent's local API: `POST /v1/foreground` from the shell, `GET /v1/today`, `GET /v1/id`. |
+| `127.0.0.1:8764` | Agent's local API: `GET /v1/today`, `GET /v1/id`, and the learning report hand-offs (`GET /v1/impact`, `POST /v1/impact/practice`, `POST /v1/impact/day`). Minutes per app come from khoj-policyd (`GET 127.0.0.1:8731/v1/usage/apps`). |
 | `:8762` TCP and UDP | Collector's lab API (private addresses only; hub mode's phone network `10.42.0.0/24` is refused) and its announcement. |
 | `127.0.0.1:8763` | Collector's teacher page. |
 | `:8790` | District server, by default. Put it behind HTTPS and run with `-secure`. |

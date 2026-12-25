@@ -42,6 +42,7 @@ type day struct {
 	ActiveMinutes    int            `json:"active_minutes"`
 	Sessions         int            `json:"sessions"`
 	Apps             map[string]int `json:"apps"`
+	Front            map[string]int `json:"front,omitempty"` // policyd's minutes in front, per category
 	OnBatteryMinutes int            `json:"on_battery_minutes"`
 	Boots            int            `json:"boots"`
 	Unclean          int            `json:"unclean_shutdowns"`
@@ -66,11 +67,14 @@ type Agent struct {
 	Probe    probe.Probe
 	Activity probe.Activity
 	Apps     func() []string // running Flatpak apps, newest first
-	Loc      *time.Location
-	Conf     Config
-	Now      func() time.Time
-	Version  string
-	Log      *log.Logger
+	// AppMinutes returns khoj-policyd's minutes per app id for a date
+	// (PolicydAppMinutes), or nil to count from Apps alone.
+	AppMinutes func(ctx context.Context, date string) (map[string]int, error)
+	Loc        *time.Location
+	Conf       Config
+	Now        func() time.Time
+	Version    string
+	Log        *log.Logger
 	// Persist saves state every minute. Simulations turn it off and save
 	// at the end.
 	Persist bool
@@ -79,6 +83,7 @@ type Agent struct {
 	ihead   Head                  // the last impact record
 	pending map[string]impactPart // impact totals posted for days not yet signed
 	optIn   ImpactOptIn
+	appsAt  time.Time // when policyd's minutes were last read
 	st      day
 	head    Head
 	fg      struct {
@@ -201,6 +206,7 @@ func (a *Agent) rollLocked(now time.Time) {
 // Tick counts one minute.
 func (a *Agent) Tick(ctx context.Context) {
 	now := a.now()
+	a.refreshApps(ctx, now)
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.rollLocked(now)
@@ -263,7 +269,8 @@ func (a *Agent) saveLocked(force bool) error {
 	return atomicfile.Write(a.statePath(), b, 0o600)
 }
 
-// Foreground notes the app in front, as the shell reports it.
+// Foreground notes the app in front. The simulator uses it; on a computer
+// policyd's minutes (AppMinutes) take its place.
 func (a *Agent) Foreground(app string) {
 	a.mu.Lock()
 	a.fg.app, a.fg.at = app, a.now()
@@ -286,10 +293,7 @@ func (a *Agent) categoryLocked(now time.Time) string {
 
 func (a *Agent) bodyLocked(typ string, now time.Time) *record.Body {
 	s := a.st
-	apps := map[string]int{}
-	for k, v := range s.Apps {
-		apps[k] = v
-	}
+	apps := appsLocked(s)
 	h := s.Health
 	h.Boots, h.UncleanShutdowns, h.Power.OnBatteryMinutes = s.Boots, s.Unclean, s.OnBatteryMinutes
 	b := &record.Body{
@@ -359,10 +363,7 @@ type Today struct {
 func (a *Agent) Today() Today {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	apps := map[string]int{}
-	for k, v := range a.st.Apps {
-		apps[k] = v
-	}
+	apps := appsLocked(a.st)
 	return Today{Date: a.st.Date, OnMinutes: a.st.OnMinutes, ActiveMinutes: a.st.ActiveMinutes, Sessions: a.st.Sessions, Apps: apps}
 }
 

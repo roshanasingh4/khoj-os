@@ -104,6 +104,7 @@ func run(args []string) error {
 	probeFile := fs.String("probe-file", "", "read health and input from this JSON file instead of the computer (tests)")
 	tick := fs.Duration("tick", time.Minute, "how often a minute is counted (tests may shorten it)")
 	pushEvery := fs.Duration("push-every", 15*time.Minute, "how often records are sent to the collector")
+	policyd := fs.String("policyd", agent.PolicydURL, "khoj-policyd's local API, for minutes per app (empty: count running Flatpak apps)")
 	_ = fs.Parse(args)
 
 	conf := config(*confPath)
@@ -113,6 +114,9 @@ func run(args []string) error {
 	}
 	a := &agent.Agent{Dir: *dir, Key: key, Loc: location(conf.TZ), Conf: conf, Version: version,
 		Log: log.New(os.Stderr, "", 0), Persist: true}
+	if *policyd != "" {
+		a.AppMinutes = agent.PolicydAppMinutes(*policyd)
+	}
 	if created {
 		log.Printf("made this computer's key: %s", record.Fingerprint(a.DeviceID()))
 	}
