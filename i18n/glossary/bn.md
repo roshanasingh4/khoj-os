@@ -43,6 +43,14 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | Coding (app) | কোডিং | |
 | Khoj browser | Khoj ব্রাউজার | |
 | Life skills | জীবনের দক্ষতা | |
+| Parent corner | অভিভাবক কর্নার | কর্নার is the everyday loanword (as in কিডস কর্নার); কোণ reads as a geometric corner. |
+| resume | বায়োডেটা | What job seekers in West Bengal call it; রেজ্যুমে is office English. |
+| government scheme | সরকারি প্রকল্প | As in কন্যাশ্রী প্রকল্প. |
+| turn (taking turns) | পালা | "{name}-এর পালা". |
+| grown-up (child screens) | বড় মানুষ / তোমার বড়রা | "a grown-up you trust" = `বিশ্বাস করো এমন কোনো বড় মানুষ`. |
+| scam | ঠকানো, প্রতারণা | Child screens: ঠকানো; adult screens: প্রতারণা. |
+| never in trouble for telling | বললে কেউ তোমাকে বকবে না | Means not blamed or scolded (review round 6, W1). Never বিপদে পড়বে না (danger). |
+| time-left ring | বৃত্ত | Never আংটি (a finger ring; round 6, B7). |
 | My Documents | আমার ফাইল | `নথি` is official-sounding. |
 | Typing and office skills | টাইপিং আর অফিসের কাজ | |
 | dashboard | ড্যাশবোর্ড | |
