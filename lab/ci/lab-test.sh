@@ -267,13 +267,18 @@ if [ -n "$PINHASH" ]; then
     vm 'dev=$(lsblk -dnrpo NAME,TRAN | awk "\$2 == \"usb\" { print \$1; exit }")
   spare=$(lsblk -dnrbpo NAME,SIZE,TRAN | awk "\$2 == 67108864 && \$3 != \"usb\" { print \$1; exit }")
   echo "stick=$dev spare=$spare stick-ro=$(cat "/sys/block/${dev##*/}/ro" 2>/dev/null)"
-  # The runner has just put this variant on the stick (mtools on its image file): drop what the VM had cached.
-  for i in $(seq 30); do lsblk -nro MOUNTPOINTS "$dev" | grep -q . || break; sleep 2; done
+  echo "diag: mounted in $(grep -l " $dev " /proc/[0-9]*/mountinfo 2>/dev/null | wc -l) mount tables, here at: $(findmnt -rno TARGET --source "$dev" | tr "\n" " ")"
+  echo "diag: usb units: $(systemctl list-units --plain --no-legend "khoj-update-usb@*" "khoj-lab-usb-sync@*" | cut -c1-60 | tr "\n" ";")"
+  # The runner has just put this variant on the stick (mtools on its image file). The updater looks at every new
+  # stick and keeps it mounted while it waits; stop it so the stick is read fresh, then drop what the VM had cached.
+  systemctl stop "khoj-update-usb@*" "khoj-lab-usb-sync@*" >/dev/null 2>&1
+  for i in $(seq 30); do findmnt -rn --source "$dev" >/dev/null || break; umount "$dev" 2>/dev/null; sleep 2; done
   sync; blockdev --flushbufs "$dev"; echo 3 > /proc/sys/vm/drop_caches
+  mkdir -p /run/st; mount -o ro "$dev" /run/st && { echo "diag: stick has: $(ls /run/st | tr "\n" " ")"; umount /run/st; }
   # 1: the only image on the stick; 1: the only disk offered (the spare; the running disk and the stick are not listed)
   { sleep 3; printf "1\n"; sleep 25; printf "1\n"; sleep 3; printf "YES\n"; sleep 30; printf "\n\n"; } |
     timeout 120 script -qfec /usr/lib/khoj-lab/reimage /dev/null > /run/ri.out 2>&1
-  tr -d "\r" < /run/ri.out | grep -a "reimage:\|Inside this computer\|इस कंप्यूटर के अंदर"
+  tr -d "\r" < /run/ri.out | grep -a "reimage:\|Inside this computer\|इस कंप्यूटर के अंदर\|No Khoj OS image\|Choose the Khoj OS\|^  [0-9]  "
   /usr/lib/khoj-lab/reimage --check >/dev/null 2>&1; echo "check=$?"
   echo "spare-sha=$(head -c 4194304 "$spare" | sha256sum | cut -d" " -f1)"
   echo "spare-nonzero=$(head -c 4194304 "$spare" | tr -d "\000" | wc -c)"' 200

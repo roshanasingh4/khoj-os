@@ -38,9 +38,12 @@ while read -r disk tran type; do
   while read -r part ptype fstype; do
     case $ptype in part|disk) ;; *) continue ;; esac
     case $fstype in vfat|exfat|ext4|ext3|ext2) ;; *) continue ;; esac
-    lsblk -rno MOUNTPOINTS "$part" 2>/dev/null | grep -q . && continue
-    m=$SRC_MNT/${part##*/}; install -d -m 0700 "$m"
-    mount -t "$fstype" -o ro,nosuid,nodev,noexec "$part" "$m" 2>/dev/null || { rmdir "$m"; continue; }
+    # A stick that is already mounted (the updater looking at it, or the desktop) is read where it is.
+    m=$(findmnt -rno TARGET --source "$part" 2>/dev/null | head -1)
+    if [ -z "$m" ]; then
+      m=$SRC_MNT/${part##*/}; install -d -m 0700 "$m"
+      mount -t "$fstype" -o ro,nosuid,nodev,noexec "$part" "$m" 2>/dev/null || { rmdir "$m"; continue; }
+    fi
     while IFS= read -r -d '' f; do
       sources+=("$f"); labels+=("${f#"$m"/} on $part ($(du -h "$f" | cut -f1))")
     done < <(find "$m" "$m/khoj-os" -maxdepth 1 -type f \( -name 'khoj-os*.img' -o -name 'khoj-os*.img.zst' \
