@@ -1,6 +1,6 @@
 {
   "@meta": {
-    "component": "shell",
+    "component": "desktop",
     "locale": "gu"
   },
   "apps": "ઍપ",
@@ -151,5 +151,14 @@
   "mshort.8": "સપ્ટે",
   "mshort.9": "ઑક્ટો",
   "mshort.10": "નવે",
-  "mshort.11": "ડિસે"
+  "mshort.11": "ડિસે",
+  "typing": "હિન્દી ટાઇપિંગ",
+  "typing_phonetic": "ઉચ્ચાર પ્રમાણે",
+  "typing_inscript": "InScript",
+  "open_again_today": "તમે આજે {0}થી ફરી કમ્પ્યુટર વાપરી શકશો.",
+  "open_again_tomorrow": "તમે આવતીકાલે {0}થી ફરી કમ્પ્યુટર વાપરી શકશો.",
+  "open_again_on": "તમે {0}ના રોજ {1}થી ફરી કમ્પ્યુટર વાપરી શકશો.",
+  "app_not_allowed": "{0} હમણાં ખોલી શકાશે નહીં",
+  "lock_locks_at": "કમ્પ્યુટર આજે {0} લૉક થશે",
+  "volume_tile": "અવાજ"
 }
