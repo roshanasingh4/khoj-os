@@ -30,6 +30,8 @@ func TestLookupCategoriesAndAllowList(t *testing.T) {
 		"ok.adult.example":   "", // allow-list wins
 		"x.ok.adult.example": "",
 		"gov.in":             "",
+		"ncert.nic.in":       "", // always allowed, though on a list
+		"WWW.NCERT.NIC.IN.":  "",
 		"wikipedia.org":      "",
 		"notcasino.example":  "",
 		"127.0.0.1":          "",
@@ -112,5 +114,16 @@ func touch(t *testing.T, dir string) {
 	next := fi.ModTime().Add(time.Duration(1+len(t.Name())) * time.Second)
 	if err := os.Chtimes(p, next, next); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestAlwaysAllowed(t *testing.T) {
+	for name, want := range map[string]bool{
+		"ncert.nic.in": true, "www.ncert.nic.in": true, "NCERT.nic.in.": true, " ncert.nic.in ": true,
+		"notncert.nic.in": false, "ncert.nic.in.evil.example": false, "nic.in": false, "": false,
+	} {
+		if got := AlwaysAllowed(name); got != want {
+			t.Errorf("AlwaysAllowed(%q) = %v", name, got)
+		}
 	}
 }

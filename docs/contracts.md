@@ -855,6 +855,8 @@ The full API is in `apps/reading-coach/README.md`; the parts other components us
 
 Optional fields, with their defaults when missing:
 - `"allowed_sites": []`: the only sites that open when `allowed_sites_only` is true (Khoj's own pages always open).
+  `ncert.nic.in` and `www.ncert.nic.in` (the NCERT books download and its manual fallback) also stay open in normal and
+  allowed-sites-only mode, even when `blocked_sites` lists them; exam mode and the time-over lock still block them.
 - `"exam_sites": []`: the sites that open in exam mode. Exam mode also keeps Khoj's own pages (home, books) open, turns the
   tutor off and turns off downloads. Developer tools, private and guest windows are off in every mode.
 - `"family_filter": true`: the family DNS filter (Cloudflare for Families, as the browser's ADR 0005).
@@ -1515,7 +1517,8 @@ remove it. Plain http on the LAN means a phone's requests can be read on the net
   `400 bad_request` without `host`.
 - The filter is khoj-policyd's own forwarder on `127.0.0.153:53`, systemd-resolved's only server while it runs; only
   root may then send DNS to the family servers (nftables), so nothing can go around the lists. If it cannot start,
-  resolved asks the family servers directly. It logs no names.
+  resolved asks the family servers directly. It logs no names. `ncert.nic.in` and its subdomains are never blocked by
+  the filter or `/v1/safety/lookup`, whatever the lists say (books download); `safety/lists/allow.txt` lists it too.
 - `POST /v1/safety/event` with `{ "kind": "warning"|"blocked"|"alert" }` (no PIN, like onboarding; the same Host,
   Origin and Content-Type checks as every write) returns `200 { "counted": bool, "notified": bool }`. Nothing but the
   kind is accepted (`400 bad_request` for any other field). policyd keeps per-day counts in its state (`warning` and

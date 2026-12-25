@@ -3,6 +3,8 @@
 # Government of India and state governments, and the National Informatics Centre.
 gov.in
 nic.in
+# NCERT, for the books download and its manual fallback (already under nic.in; listed so it is never dropped).
+ncert.nic.in
 # Official exam and education bodies that are not under gov.in or nic.in (also in ../www/data/official.json).
 nta.ac.in
 cisce.org

@@ -34,6 +34,11 @@ var (
 	// InternalAllowed are the internal pages the kiosk still needs: the new
 	// tab page and the browser's own block page.
 	InternalAllowed = []string{"chrome://newtab", "chrome://new-tab-page", "chrome://blocked"}
+	// BookSources are the sites the NCERT books download and its manual
+	// fallback use. They stay open in normal and allowed-sites-only mode
+	// (over the guardian's blocked_sites too); exam mode and the time-over
+	// lock still block them.
+	BookSources = []string{"ncert.nic.in", "www.ncert.nic.in"}
 )
 
 // AppPatterns maps app ids to the addresses that serve them, so an app the
@@ -102,8 +107,10 @@ func chromiumPolicy(p policy.Policy, blocked bool, apps map[string][]string) map
 	case p.AllowedSitesOnly:
 		block = append(append(block, "*"), blockedApps...)
 		allow = append(append(append(allow, LocalPages, HubPages, ProfilesPages, ClassroomPages), allowedApps...), chromiumPatterns(p.AllowedSites)...)
+		allow = append(allow, BookSources...)
 	default:
 		block = append(append(block, blockedApps...), chromiumPatterns(p.BlockedSites)...)
+		allow = append(allow, BookSources...)
 	}
 	out["URLBlocklist"] = block
 	out["URLAllowlist"] = allow

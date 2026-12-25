@@ -290,7 +290,7 @@ func TestChromiumPolicy(t *testing.T) {
 	if !slices.Contains(bl, ".games.example.com") || !slices.Contains(bl, "social.example") || slices.Contains(bl, "*") {
 		t.Errorf("blocklist %v", bl)
 	}
-	if got := list(t, m, "URLAllowlist"); !slices.Equal(got, InternalAllowed) {
+	if got := list(t, m, "URLAllowlist"); !slices.Equal(got, append(slices.Clone(InternalAllowed), BookSources...)) {
 		t.Errorf("allowlist %v", got)
 	}
 	if m["ForceYouTubeRestrict"] != 1 || m["ForceBingSafeSearch"] != 2 || m["DnsOverHttpsMode"] != "off" {

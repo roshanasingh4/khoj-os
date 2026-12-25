@@ -15,15 +15,15 @@ import (
 )
 
 // Write writes a blocklist folder into dir with the given version:
-// casino.example (gambling), phish.example (phishing), malware.example
-// (malware), adult.example (adult), and an allow-list with gov.in and
-// ok.adult.example.
+// casino.example (gambling), phish.example and ncert.nic.in (phishing; the
+// latter must still never be blocked), malware.example (malware),
+// adult.example (adult), and an allow-list with gov.in and ok.adult.example.
 func Write(t testing.TB, dir, version string) {
 	t.Helper()
 	m := blocklist.Manifest{Schema: blocklist.Schema, Version: version, Categories: map[string]blocklist.FileInfo{}}
 	for cat, ds := range map[string][]string{
 		"gambling": {"casino.example"},
-		"phishing": {"phish.example"},
+		"phishing": {"phish.example", "ncert.nic.in"},
 		"malware":  {"malware.example"},
 		"adult":    {"adult.example"},
 	} {

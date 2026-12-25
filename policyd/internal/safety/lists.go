@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -121,10 +122,27 @@ func (l *Lists) Lookup(name string) string {
 	}
 	l.maybeRefresh()
 	s := l.set.Load()
-	if s == nil {
+	if s == nil || AlwaysAllowed(name) {
 		return ""
 	}
 	return s.Lookup(name)
+}
+
+// AlwaysAllowedSites are names the safety filter never blocks, whatever the
+// lists say: the NCERT books download and its manual fallback need them.
+// They and their subdomains are covered.
+var AlwaysAllowedSites = []string{"ncert.nic.in"}
+
+// AlwaysAllowed reports whether name is, or is under, an AlwaysAllowedSites
+// entry (case and a trailing dot ignored).
+func AlwaysAllowed(name string) bool {
+	name = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(name)), ".")
+	for _, s := range AlwaysAllowedSites {
+		if name == s || strings.HasSuffix(name, "."+s) {
+			return true
+		}
+	}
+	return false
 }
 
 // Version is the version of the set in use, or "" without lists.

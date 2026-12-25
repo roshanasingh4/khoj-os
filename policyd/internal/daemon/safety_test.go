@@ -44,7 +44,10 @@ func TestSafetyLookup(t *testing.T) {
 		t.Errorf("allow-listed: %v", b)
 	}
 	if b := look("ncert.nic.in"); b["blocked"] != false || b["category"] != nil || b["lists_version"] != "2026.12.20" {
-		t.Errorf("not listed: %v", b)
+		t.Errorf("NCERT (listed, but always allowed): %v", b)
+	}
+	if e.d.SafetyBlocked("www.ncert.nic.in") || !e.d.SafetyBlocked("phish.example") {
+		t.Error("DNS filter: NCERT blocked or phishing let through")
 	}
 	e.want(e.do("GET", "/v1/safety/lookup", nil), 400, "bad_request")
 	e.want(e.do("GET", "/v1/safety/lookup?host="+strings.Repeat("a", 300), nil), 400, "bad_request")
