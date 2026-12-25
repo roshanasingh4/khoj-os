@@ -4,45 +4,45 @@
 # {n}, {q}, {lang} and {shown} are filled in by the page: keep them as they are.
 #
 # The guides' own labels (sections, statuses, notes, steps).
-# section.parents	For parents
-# section.parents.intro	Link your child's computer, set its rules and see its time.
-# section.teachers	For teachers
-# section.teachers.intro	Use Khoj OS in a classroom: the hub for phones and exam mode.
-# section.admins	For lab admins
-# section.admins.intro	Install Khoj OS on lab computers, keep them updated and set them up again.
-# section.troubleshooting	Fix a problem
-# section.troubleshooting.intro	Short checks for the most common problems. These guides are also on every Khoj OS computer, for when there is no internet.
-# section.students	For students
-# section.students.intro	How to use your Khoj OS computer.
+section.parents	ಪೋಷಕರಿಗಾಗಿ
+section.parents.intro	ನಿಮ್ಮ ಮಗುವಿನ ಕಂಪ್ಯೂಟರ್ ಜೋಡಿಸಿ, ಅದರ ನಿಯಮಗಳನ್ನು ಹೊಂದಿಸಿ ಮತ್ತು ಅದರ ಸಮಯ ನೋಡಿ.
+section.teachers	ಶಿಕ್ಷಕರಿಗಾಗಿ
+section.teachers.intro	ತರಗತಿಯಲ್ಲಿ Khoj OS ಬಳಸಿ: ಫೋನ್‌ಗಳಿಗಾಗಿ ಹಬ್ ಮತ್ತು ಪರೀಕ್ಷಾ ಮೋಡ್.
+section.admins	ಲ್ಯಾಬ್ ಅಡ್ಮಿನ್‌ಗಳಿಗಾಗಿ
+section.admins.intro	ಲ್ಯಾಬ್ ಕಂಪ್ಯೂಟರ್‌ಗಳಲ್ಲಿ Khoj OS ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ, ಅಪ್‌ಡೇಟ್ ಆಗಿಡಿ ಮತ್ತು ಮತ್ತೆ ಸಿದ್ಧಪಡಿಸಿ.
+section.troubleshooting	ಸಮಸ್ಯೆ ಸರಿಪಡಿಸಿ
+section.troubleshooting.intro	ಹೆಚ್ಚಾಗಿ ಬರುವ ಸಮಸ್ಯೆಗಳಿಗೆ ಚಿಕ್ಕ ಪರಿಶೀಲನೆಗಳು. ಇಂಟರ್ನೆಟ್ ಇಲ್ಲದಾಗಲೂ ಸಿಗುವಂತೆ ಈ ಮಾರ್ಗದರ್ಶಿಗಳು ಪ್ರತಿ Khoj OS ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲೂ ಇವೆ.
+section.students	ವಿದ್ಯಾರ್ಥಿಗಳಿಗಾಗಿ
+section.students.intro	ನಿಮ್ಮ Khoj OS ಕಂಪ್ಯೂಟರ್ ಅನ್ನು ಹೇಗೆ ಬಳಸುವುದು.
 # status.ready	
-# status.early	Early version
-# status.planned	Coming later
-# status.early.long	This works in the current development builds of Khoj OS. Some parts may change.
-# status.planned.long	This is not in Khoj OS yet. This guide says what you can do today.
-# callout.tip	Tip
-# callout.note	Good to know
-# callout.warning	Careful
-# shot.missing	Picture coming soon
-# steps	{n} steps
-# steps.1	1 step
-# fallback	This guide is not in {lang} yet, so it is shown in {shown}.
+status.early	ಮೊದಲ ಆವೃತ್ತಿ
+status.planned	ನಂತರ ಬರುತ್ತದೆ
+status.early.long	ಇದು Khoj OS ನ ಈಗಿನ ಡೆವಲಪ್‌ಮೆಂಟ್ ಬಿಲ್ಡ್‌ಗಳಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತದೆ. ಕೆಲವು ಭಾಗಗಳು ಬದಲಾಗಬಹುದು.
+status.planned.long	ಇದು ಇನ್ನೂ Khoj OS ನಲ್ಲಿ ಇಲ್ಲ. ಇಂದು ನೀವು ಏನು ಮಾಡಬಹುದು ಎಂದು ಈ ಮಾರ್ಗದರ್ಶಿ ಹೇಳುತ್ತದೆ.
+callout.tip	ಸಲಹೆ
+callout.note	ತಿಳಿದಿರಲಿ
+callout.warning	ಎಚ್ಚರಿಕೆ
+shot.missing	ಚಿತ್ರ ಬೇಗ ಬರಲಿದೆ
+steps	{n} ಹಂತಗಳು
+steps.1	1 ಹಂತ
+fallback	ಈ ಮಾರ್ಗದರ್ಶಿ ಇನ್ನೂ {lang} ನಲ್ಲಿ ಇಲ್ಲ, ಹಾಗಾಗಿ {shown} ನಲ್ಲಿ ತೋರಿಸಲಾಗಿದೆ.
 #
 # Language names, for the note on guides not translated yet (lang.<code>).
-# lang.en	
-# lang.hi	
-# lang.kn	
+lang.en	ಇಂಗ್ಲಿಷ್
+lang.hi	ಹಿಂದಿ
+lang.kn	ಕನ್ನಡ
 #
 # The Help app on the computer (os.<key>).
-# os.title	Help
-# os.intro	Short guides for using this computer, and fixes for common problems. They work without internet.
-# os.search	Search help
-# os.placeholder	Search, for example books or Wi-Fi
-# os.none	No guides match “{q}”.
-# os.hint	Try one word, like books, sound or PIN.
-# os.count	{n} guides found
-# os.count1	1 guide found
-# os.results	Search results
-# os.all	All help
-# os.onpage	On this page
-# os.more	More guides
-# os.online	Parents and teachers can find more guides on their dashboard, under Help.
+os.title	ಸಹಾಯ
+os.intro	ಈ ಕಂಪ್ಯೂಟರ್ ಬಳಸಲು ಚಿಕ್ಕ ಮಾರ್ಗದರ್ಶಿಗಳು, ಮತ್ತು ಸಾಮಾನ್ಯ ಸಮಸ್ಯೆಗಳಿಗೆ ಪರಿಹಾರಗಳು. ಇಂಟರ್ನೆಟ್ ಇಲ್ಲದೆಯೂ ಕೆಲಸ ಮಾಡುತ್ತವೆ.
+os.search	ಸಹಾಯ ಹುಡುಕಿ
+os.placeholder	ಹುಡುಕಿ, ಉದಾಹರಣೆಗೆ ಪುಸ್ತಕಗಳು ಅಥವಾ ವೈ-ಫೈ
+os.none	“{q}” ಗೆ ಹೊಂದುವ ಮಾರ್ಗದರ್ಶಿ ಇಲ್ಲ.
+os.hint	ಒಂದು ಪದದಿಂದ ಪ್ರಯತ್ನಿಸಿ, ಉದಾಹರಣೆಗೆ ಪುಸ್ತಕಗಳು, ಧ್ವನಿ ಅಥವಾ PIN.
+os.count	{n} ಮಾರ್ಗದರ್ಶಿಗಳು ಸಿಕ್ಕಿವೆ
+os.count1	1 ಮಾರ್ಗದರ್ಶಿ ಸಿಕ್ಕಿದೆ
+os.results	ಹುಡುಕಾಟದ ಫಲಿತಾಂಶಗಳು
+os.all	ಎಲ್ಲಾ ಸಹಾಯ
+os.onpage	ಈ ಪುಟದಲ್ಲಿ
+os.more	ಇನ್ನಷ್ಟು ಮಾರ್ಗದರ್ಶಿಗಳು
+os.online	ಪೋಷಕರು ಮತ್ತು ಶಿಕ್ಷಕರು ತಮ್ಮ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ, ಸಹಾಯ ವಿಭಾಗದಲ್ಲಿ ಇನ್ನಷ್ಟು ಮಾರ್ಗದರ್ಶಿಗಳನ್ನು ನೋಡಬಹುದು.
