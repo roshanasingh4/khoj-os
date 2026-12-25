@@ -2583,7 +2583,8 @@ See `updates/README.md`. What other components can rely on, and what they are as
   `updates_paused`. The internet is skipped while NetworkManager reports the connection as metered (`Metered` 1 or 3), and
   outside 22:00 to 06:00 local time when the policy has `update_night_only`.
 - **Nothing resident at idle** (docs/review-notes.md): `khoj-update-boot.service` exits once the boot is confirmed
-  (the session, `khoj-kiosk`, `khoj-desktop` or `khoj-desktop-setup`, and the browser up for 20 s). A boot that is not
+  (the session, `khoj-kiosk`, `khoj-desktop` or `khoj-desktop-setup`, and the browser of `student` or of the
+  sign-in screen's `khoj-greeter` up for 20 s). A boot that is not
   a trial waits at most `BOOT_CONFIRM_SECONDS` and exits, and the next check confirms it; a trial boot still waits
   and restarts. `khoj-update-idle.service` (the input-idle watch) is not enabled: khoj-update starts it when it stages
   a version (and at boot while the default is not the booted version), marking `/run/khoj-update/staged`, and it exits
