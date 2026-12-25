@@ -619,7 +619,7 @@ func tooMany(w http.ResponseWriter, r *http.Request, wait time.Duration) {
 	}
 	plainPage(w, http.StatusTooManyRequests, "Slow down a little", "धीरे-धीरे",
 		"Too many requests from this phone. Wait a few seconds, then try again.",
-		"इस फ़ोन से बहुत ज़्यादा अनुरोध आए हैं। कुछ सेकंड रुककर फिर कोशिश करें।")
+		"इस फ़ोन से बहुत जल्दी-जल्दी पेज खोले गए। कुछ सेकंड रुककर फिर कोशिश करें।")
 }
 
 func forbidden(w http.ResponseWriter, r *http.Request) {
@@ -628,8 +628,8 @@ func forbidden(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	plainPage(w, http.StatusForbidden, "Only on the classroom computer", "सिर्फ़ कक्षा के कंप्यूटर पर",
-		"This part of Khoj can only be opened on the computer itself.",
-		"Khoj का यह हिस्सा सिर्फ़ उसी कंप्यूटर पर खुलता है।")
+		"Settings for parents and teachers open only on the classroom computer. Ask your teacher.",
+		"माता-पिता और शिक्षकों की सेटिंग्स सिर्फ़ कक्षा के कंप्यूटर पर खुलती हैं। अपने शिक्षक से पूछें।")
 }
 
 func unavailable(w http.ResponseWriter, r *http.Request) {

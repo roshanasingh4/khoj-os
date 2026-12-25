@@ -2,7 +2,7 @@
 // On phones it searches by words: the hub doesn't send the search model to every phone.
 import { setRouter, onLang, motionOK } from '/shared/khoj-os.js';
 import * as books from '/books/books.js';
-import { bindLang } from './strings.js';
+import { bindLang, phoneBooksCopy } from './strings.js';
 
 bindLang(document.getElementById('lang'));
 const views = { books: document.querySelector('[data-view="books"]'), reader: document.querySelector('[data-view="reader"]') };
@@ -38,5 +38,5 @@ document.addEventListener('click', e => {
   if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
   if (navigate(a.getAttribute('href'))) e.preventDefault();
 });
-onLang(() => render(false));
+onLang(() => { phoneBooksCopy(); render(false); });
 render(false);
