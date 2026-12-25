@@ -46,8 +46,16 @@ df -h "$M"
 # commit only, the limit is lifted and then put back as it was.
 old_mfs=$(ostree --repo="$REPO" config get core.min-free-space-percent 2>/dev/null || true)
 ostree --repo="$REPO" config set core.min-free-space-percent 0
+# No --owner-uid/--owner-gid: with them OSTree rewrites the owner of every file from A too (dbus, polkit and the
+# setgid helpers then fail on boot). $T is made by root, so the marker file is root's anyway.
 ostree --repo="$REPO" commit --branch=khoj-lab-ci/b --tree=ref="$A" --tree=dir="$T" \
-  --owner-uid=0 --owner-gid=0 --subject="lab CI: second deployment (B)"
+  --subject="lab CI: second deployment (B)"
+# B must keep A's owners and modes (everything but the marker file is the same tree).
+owners() { ostree --repo="$REPO" ls -R "$1" | grep -v ' /usr/share/khoj-lab-ci' | sort -k5; }
+if ! diff <(owners "$A") <(owners khoj-lab-ci/b) > "$T.diff"; then
+  head -20 "$T.diff" >&2; echo "deployment B changes owners or modes of A's files" >&2; exit 1
+fi
+rm -f "$T.diff"
 # OSTree would otherwise run the runner's grub-mkconfig; the device sets sysroot.bootloader=none itself (khoj-update),
 # and install-bootloader.sh below writes grub.cfg from the boot entries, as in the image build.
 old_bl=$(ostree --repo="$REPO" config get sysroot.bootloader 2>/dev/null || true)
