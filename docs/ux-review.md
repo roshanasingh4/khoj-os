@@ -14,17 +14,19 @@ run.
 
 ## Across the whole OS
 
-1. **[S1] Wrong logo everywhere.**
-   - **Problem:** The system bar's Home button and the hub, web, life skills and classroom pages use `icon('khoj')`,
-     a magnifier with a plus sign. It is the same drawing as the reader's zoom-in button, so it reads as "zoom".
-     Setup, guardian, safety and the time-over screen set the word "खोज" in type instead of a logo. The desktop Start
-     button is the bare needle. The dashboard favicon has no folded corner.
-   - **Hurts:** everyone.
-   - **Fix:** Use `branding/logo/khoj-os-symbol-small.svg` (the folded-corner tile with the needle) in the bar, the
-     Start button and the favicons. Use the lockup in page headers, with the `-hi-` version on Hindi pages. Delete
-     `dashboard/internal/web/static/logo.svg`, which is the browser's round compass.
-   - **Owners:** `web/www/shared/icons.svg`, `desktop/shell/bar.c`, `safety/www/*/index.html`,
-     `web/www/setup/index.html`, `dashboard/.../static/favicon.svg`.
+1. **[S1] Logo.** The rule is now in `design/IDENTITY.md` rule 2.
+   - **The real logo:** the Khoj browser's compass, unchanged: a Neel disc, a white ring with four ticks, and a
+     needle turned 35 degrees. It is never put in a tile and never given the folded corner; the folded corner
+     belongs on app tiles only.
+   - **Superseded:** round 1 of this review asked for a folded-corner tile. That advice is withdrawn.
+   - **Still wrong:**
+     - Places that use the bare needle (the desktop Start button) or plain text "Khoj"/"खोज" instead of the logo:
+       safety, setup, guardian and time-over.
+     - The store rail mark (stacked tiles) and its "Made by Khoj" tile (compass inside a folded tile).
+     - The dashboard header (compass in a rounded square).
+   - **Fix:** use `web/www/shared/khoj-logo.svg` (colour) or `icons.svg#khoj` (one colour), and
+     `branding/logo/khoj-os-lockup-name-<bg>.svg` where the product name is needed.
+   - **Name:** "Khoj OS" stays in Latin script in every language, Hindi included.
 
 2. **[S1] Coloured side stripes remain.**
    - **Problem:** These all draw a coloured bar on one edge:
@@ -197,15 +199,16 @@ run.
 ## design (`design/`)
 
 1. **[S1] The Abhrak spec defines the Start button as the bare needle.**
-   - **Problem:** That contradicts `branding/README.md`, where the needle alone is the browser's mark.
-   - **Fix:** In `design/desktop/2-abhrak/index.md` and `os.js`, use the Khoj OS symbol.
+   - **Problem:** `design/IDENTITY.md` rule 2 says the Start button is the full Khoj compass logo, never the bare
+     needle.
+   - **Fix:** Use the logo in `index.md` and `os.js`.
 
 2. **[S2] The dashboard mockups say "studied" when the data is computer minutes.**
    - **Problem:** A's home card and B's feed both say "studied".
    - **Fix:** "used the computer" / "कंप्यूटर चलाया". The A HTML files are generated, so change `build.mjs` and
      regenerate them.
 
-3. **[S2] Both dashboard mockups use a round logo.** It should be the folded-corner tile.
+3. **[S2] Mock A uses a generic compass icon instead of the real Khoj logo.** Use `khoj-logo.svg` unchanged.
 
 4. **[S2] The Abhrak quick settings sliders have no words.** Add "Brightness" / "चमक" and "Volume" / "आवाज़".
 
