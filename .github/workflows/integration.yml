@@ -184,7 +184,8 @@ jobs:
           id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow web-prebuild.yml --branch main --status success -L 1 \
             --json databaseId -q '.[0].databaseId' || true)
           rm -rf wp && mkdir wp
-          if [ -n "$id" ] && gh run download "$id" -R "$GITHUB_REPOSITORY" -n web-prebuild -D wp && [ -d wp/dist/books/index ]; then
+          if [ -n "$id" ] && gh run download "$id" -R "$GITHUB_REPOSITORY" -n web-prebuild -D wp \
+            && [ -d wp/dist/books/index ]; then
             rm -rf web/dist/books && mkdir -p web/dist && mv wp/dist/books web/dist/books
             echo "NCERT books from web-prebuild run $id"
           else
@@ -272,7 +273,9 @@ jobs:
           rm -f out/khoj-os.img
           [ -d test-out/e2e ] || exit 0
           cp components.txt test-out/e2e/
-          if ! grep -q '^books: demo' components.txt; then rm -f test-out/e2e/kiosk-4-books.png test-out/e2e/kiosk-5-books-search.png; fi
+          if ! grep -q '^books: demo' components.txt; then
+            rm -f test-out/e2e/kiosk-4-books.png test-out/e2e/kiosk-5-books-search.png
+          fi
       - name: Summary
         if: always() && matrix.flavor == 'test'
         run: |
@@ -357,7 +360,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          python3 ci/integration/release-notes.py e2e/results.json rel/components.txt "$GITHUB_SHA" "$RUN_URL" e2e/components.txt > notes.md
+          python3 ci/integration/release-notes.py e2e/results.json rel/components.txt "$GITHUB_SHA" "$RUN_URL" \
+            e2e/components.txt > notes.md
           cat notes.md
           cd rel
           sha256sum khoj-os.img.zst > SHA256SUMS
