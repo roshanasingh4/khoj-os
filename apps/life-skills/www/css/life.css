@@ -41,7 +41,7 @@
 }
 .ls-row-text { display: grid; gap: 2px; }
 .ls-row-title { font-weight: var(--k-w-bold); font-size: var(--k-t-l); line-height: var(--k-lh-tight); }
-.ls-row-desc { color: var(--k-ink-2); font-size: var(--k-t-s); }
+.ls-row-desc { color: var(--k-ink-2); font-size: var(--k-t-m); }
 .ls-row-state { font-size: var(--k-t-s); color: var(--k-ink-2); white-space: nowrap; }
 .ls-row-state.is-earned { color: var(--k-ok); font-weight: var(--k-w-bold); }
 .ls-row-go { color: var(--k-ink-2); }
@@ -95,7 +95,7 @@
 .ls-tasks li.is-done .ls-task-mark .k-icon { width: 1.1rem; height: 1.1rem; }
 .ls-task-text { display: grid; gap: 2px; }
 .ls-task-title { font-weight: var(--k-w-bold); line-height: 1.3; }
-.ls-task-tip { font-size: var(--k-t-s); color: var(--k-ink-2); }
+.ls-task-tip { font-size: var(--k-t-m); color: var(--k-ink-2); }
 .ls-tasks li.is-done .ls-task-tip { display: none; }
 .ls-guide-note { font-size: var(--k-t-s); color: var(--k-ink-2); }
 .ls-guide-actions { display: flex; flex-wrap: wrap; gap: var(--k-s2); }
@@ -129,10 +129,10 @@
 .ls-site-addr { font-size: var(--k-t-xs); padding: 2px var(--k-s2); border-radius: var(--k-r-pill); background: rgb(255 255 255 / .16); }
 .ls-site-body { padding: var(--k-s5); display: grid; gap: var(--k-s4); }
 .ls-site-h { font-size: var(--k-t-l); font-weight: var(--k-w-bold); line-height: var(--k-lh-tight); color: var(--ls-tone); }
-.ls-site-p { color: var(--k-ink-2); font-size: var(--k-t-s); }
+.ls-site-p { color: var(--k-ink-2); font-size: var(--k-t-m); }
 .ls-site .k-btn--primary { background: var(--ls-tone); border-color: var(--ls-tone); }
 .ls-site .k-input:focus { border-color: var(--ls-tone); }
-.ls-linkbtn { appearance: none; border: 0; background: none; padding: 0; color: var(--ls-tone, var(--k-primary)); text-decoration: underline; cursor: pointer; font: inherit; min-height: 2rem; text-align: left; }
+.ls-linkbtn { appearance: none; border: 0; background: none; padding: 0; color: var(--ls-tone, var(--k-primary)); text-decoration: underline; cursor: pointer; font: inherit; min-height: 2.75rem; text-align: left; }
 
 /* ---------- Form mission ---------- */
 .ls-form { display: grid; gap: var(--k-s4); }
@@ -176,7 +176,7 @@
 .ls-mail-item { appearance: none; border: 0; border-bottom: 1px solid var(--k-line); background: none; width: 100%; text-align: left;
   display: grid; grid-template-columns: 1fr auto; gap: 2px var(--k-s2); padding: var(--k-s3) var(--k-s4); cursor: pointer; }
 .ls-mail-item:hover { background: var(--k-surface-2); }
-.ls-mail-item.is-open { background: color-mix(in srgb, var(--ls-tone) 10%, var(--k-surface)); box-shadow: inset 4px 0 0 var(--ls-tone); }
+.ls-mail-item.is-open { background: color-mix(in srgb, var(--ls-tone) 10%, var(--k-surface)); box-shadow: inset 0 0 0 2px var(--ls-tone); }
 .ls-mail-who { font-weight: var(--k-w-bold); font-size: var(--k-t-s); }
 .ls-mail-time { font-size: var(--k-t-xs); color: var(--k-ink-2); }
 .ls-mail-subj { grid-column: 1 / -1; font-size: var(--k-t-s); color: var(--k-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -190,7 +190,7 @@
 .ls-mail-body { white-space: pre-line; line-height: 1.6; }
 .ls-mail-files { display: flex; gap: var(--k-s2); align-items: center; font-size: var(--k-t-s); }
 .ls-mail-actions { display: flex; flex-wrap: wrap; gap: var(--k-s2); margin-top: var(--k-s2); }
-.ls-fake-link { appearance: none; border: 0; background: none; padding: 0; color: #1a4fd6; text-decoration: underline; font: inherit; font-weight: var(--k-w-bold); cursor: pointer; min-height: 2rem; }
+.ls-fake-link { appearance: none; border: 0; background: none; padding: 0; color: #1a4fd6; text-decoration: underline; font: inherit; font-weight: var(--k-w-bold); cursor: pointer; min-height: 2.75rem; }
 .ls-trap { display: grid; gap: var(--k-s3); justify-items: start; padding: var(--k-s5); border-radius: var(--k-r-m);
   background: color-mix(in srgb, var(--k-danger) 8%, var(--k-surface)); border: 2px solid var(--k-danger); }
 .ls-trap-icon { width: 2.5rem; height: 2.5rem; color: var(--k-danger); }
@@ -210,7 +210,7 @@
 .ls-tool { display: grid; gap: var(--k-s4); }
 .ls-tool-head { display: flex; gap: var(--k-s2); align-items: center; color: var(--k-primary); }
 .ls-tool-head .k-h2 { color: var(--k-ink); }
-.ls-tool-note { font-size: var(--k-t-s); color: var(--k-ink-2); margin-top: calc(-1 * var(--k-s3)); }
+.ls-tool-note { font-size: var(--k-t-m); color: var(--k-ink-2); margin-top: calc(-1 * var(--k-s3)); }
 .ls-tool-src { display: flex; flex-wrap: wrap; gap: var(--k-s2); }
 .ls-tool-orig { font-size: var(--k-t-s); color: var(--k-ink-2); }
 .ls-tool-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--k-s5); align-items: start; }
@@ -290,7 +290,7 @@
 .ls-meter-label { font-weight: var(--k-w-bold); min-height: 1.5em; }
 .ls-meter-label[data-level="weak"] { color: var(--k-danger); }
 .ls-meter-label[data-level="strong"] { color: var(--k-ok); }
-.ls-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--k-s1); font-size: var(--k-t-s); }
+.ls-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--k-s1); font-size: var(--k-t-m); }
 .ls-rules li { display: flex; gap: var(--k-s2); align-items: center; color: var(--k-ink-2); }
 .ls-rules li .k-icon { width: 1.1rem; height: 1.1rem; color: var(--k-danger); }
 .ls-rules li.is-ok { color: var(--k-ink); }
@@ -319,7 +319,7 @@
 .ls-verdict--safe:hover:not(:disabled) { border-color: var(--k-ok); color: var(--k-ok); }
 .ls-verdict--scam:hover:not(:disabled) { border-color: var(--k-danger); color: var(--k-danger); }
 .ls-scam-result:empty { display: none; }
-.ls-scam-result { display: grid; gap: var(--k-s2); padding: var(--k-s4); border-radius: var(--k-r-m); border-left: 6px solid; }
+.ls-scam-result { display: grid; gap: var(--k-s2); padding: var(--k-s4); border-radius: var(--k-r-m); border: 2px solid; }
 .ls-scam-result.is-right { border-color: var(--k-ok); background: color-mix(in srgb, var(--k-ok) 7%, var(--k-surface)); }
 .ls-scam-result.is-wrong { border-color: var(--k-danger); background: color-mix(in srgb, var(--k-danger) 6%, var(--k-surface)); }
 .ls-scam-verdict { display: flex; gap: var(--k-s2); align-items: center; font-weight: var(--k-w-bold); }
@@ -337,11 +337,11 @@
 .ls-result { display: grid; gap: 2px; max-width: 40rem; }
 .ls-result-url { font-size: var(--k-t-s); color: var(--k-ok); word-break: break-all; }
 .ls-result-title { appearance: none; border: 0; background: none; padding: 0; text-align: left; cursor: pointer;
-  font-size: var(--k-t-l); color: #1a4fd6; min-height: 2rem; }
+  font-size: var(--k-t-l); color: #1a4fd6; min-height: 2.75rem; }
 .ls-result-title:hover { text-decoration: underline; }
 .ls-result-desc { color: var(--k-ink-2); font-size: var(--k-t-s); }
 .ls-ad { justify-self: start; font-size: var(--k-t-xs); font-weight: var(--k-w-bold); padding: 0 var(--k-s2); border: 1px solid var(--k-ink-2); border-radius: var(--k-r-s); }
-.ls-opened { display: grid; gap: var(--k-s3); justify-items: start; padding: var(--k-s5); border-radius: var(--k-r-m); border-left: 6px solid; }
+.ls-opened { display: grid; gap: var(--k-s3); justify-items: start; padding: var(--k-s5); border-radius: var(--k-r-m); border: 2px solid; }
 .ls-opened.is-good { border-color: var(--k-ok); background: color-mix(in srgb, var(--k-ok) 7%, var(--k-surface)); }
 .ls-opened.is-bad { border-color: var(--k-danger); background: color-mix(in srgb, var(--k-danger) 6%, var(--k-surface)); }
 .ls-opened .ls-site-addr { background: var(--k-surface-2); }
@@ -425,3 +425,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ls-stamp.is-new { animation: none; }
 }
+
+/* The "Undo" button in a toast is a real target, not a small link. */
+.k-toast .k-toast-action { min-height: 2.75rem; }
