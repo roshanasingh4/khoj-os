@@ -3,6 +3,7 @@ package teacher
 import (
 	"encoding/json"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/roshanasingh4/khoj-os/classroom/internal/proto"
@@ -117,5 +118,23 @@ func TestRosterEditKeepsIDs(t *testing.T) {
 		if x.Name == "Bilal Khan" && x.ID != ids["Bilal Khan"] {
 			t.Fatal("the ID the phone sent was not kept")
 		}
+	}
+}
+
+func TestQuizLiveHasJoinQR(t *testing.T) {
+	s := testServer(t)
+	call(t, func(w *httptest.ResponseRecorder) {
+		s.rQuizStart(w, httptest.NewRequest("POST", "/", nil), []byte(`{"id":"bank-sci6-food"}`))
+	}, nil)
+	var live struct {
+		Active    bool
+		JoinCode  string `json:"join_code"`
+		JoinQRSVG string `json:"join_qr_svg"`
+	}
+	call(t, func(w *httptest.ResponseRecorder) {
+		s.rQuizLive(w, httptest.NewRequest("GET", "/", nil), nil)
+	}, &live)
+	if !live.Active || live.JoinCode == "" || !strings.HasPrefix(live.JoinQRSVG, "<svg") {
+		t.Fatalf("live quiz without a join QR code: active=%v code=%q svg=%.20q", live.Active, live.JoinCode, live.JoinQRSVG)
 	}
 }

@@ -564,6 +564,7 @@ func (s *Server) rQuizLive(w http.ResponseWriter, r *http.Request, _ []byte) {
 	}
 	live["active"] = true
 	live["seats"] = s.seatsLocked()
+	live["join_qr_svg"] = joinQR(live) // the phone shows it first, so students scan rather than type the address
 	httpx.JSON(w, 200, live)
 }
 

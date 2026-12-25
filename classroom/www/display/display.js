@@ -10,7 +10,7 @@ addStrings({
     'd.phone': 'Your phone is the remote', 'd.phone.n': '{n} phones connected', 'd.another': 'Connect another phone',
     'd.forget': 'Disconnect all phones', 'd.forget.q': 'Disconnect all phones?', 'd.forget.body': 'Each phone has to scan a new code to run the class again.',
     'd.add': 'Add computers', 'd.add.off': 'Stop adding computers', 'd.add.code': 'Open Classroom on each computer and type',
-    'd.join': 'Have a phone? Join the classroom Wi-Fi, open {url} and type', 'd.quiz': 'Quiz: {title}', 'd.answers': '{n} answers',
+    'd.join': 'Have a phone? Join the classroom Wi-Fi and scan this. Or open {url} and type', 'd.quiz': 'Quiz: {title}', 'd.answers': '{n} answers',
     'd.unreachable': 'The class server is not running on this computer.',
   },
   hi: {
@@ -18,7 +18,7 @@ addStrings({
     'd.phone': 'आपका फ़ोन रिमोट है', 'd.phone.n': '{n} फ़ोन जुड़े हैं', 'd.another': 'दूसरा फ़ोन जोड़ें',
     'd.forget': 'सारे फ़ोन हटाएँ', 'd.forget.q': 'सारे फ़ोन हटाएँ?', 'd.forget.body': 'कक्षा चलाने के लिए हर फ़ोन को नया कोड स्कैन करना होगा।',
     'd.add': 'कंप्यूटर जोड़ें', 'd.add.off': 'कंप्यूटर जोड़ना बंद करें', 'd.add.code': 'हर कंप्यूटर पर कक्षा खोलें और लिखें',
-    'd.join': 'फ़ोन है? कक्षा के वाई-फ़ाई से जुड़ें, {url} खोलें और लिखें', 'd.quiz': 'क्विज़: {title}', 'd.answers': '{n} जवाब',
+    'd.join': 'फ़ोन है? कक्षा के वाई-फ़ाई से जुड़कर इसे स्कैन करें। या {url} खोलकर लिखें', 'd.quiz': 'क्विज़: {title}', 'd.answers': '{n} जवाब',
     'd.unreachable': 'इस कंप्यूटर पर कक्षा का सर्वर नहीं चल रहा।',
   },
 });
@@ -42,8 +42,9 @@ function render() {
   const quiz = D.quiz;
   let left;
   if (quiz) {
-    left = `<div class="c-qrcard"><h2>${esc(t('d.join', { url: D.join_url }))}</h2><div class="c-qr">${quiz.join_qr_svg}</div>
-      <span class="c-code">${esc(quiz.join_code)}</span></div>`;
+    // The QR code leads: most phones scan it; the address and the code are for those that can't.
+    left = `<div class="c-qrcard c-joincard"><div class="c-qr" id="join-qr">${quiz.join_qr_svg}</div>
+      <h2>${esc(t('d.join', { url: D.join_url }))}</h2><span class="c-code">${esc(quiz.join_code)}</span></div>`;
   } else if (D.remote) {
     left = `<div class="c-qrcard"><h2>${esc(t('d.scan'))}</h2><div class="c-qr" id="remote-qr">${D.remote.qr_svg}</div><p>${esc(t('d.scan.note'))}</p></div>`;
   } else {

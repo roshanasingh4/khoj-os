@@ -121,6 +121,14 @@
 .c-who li { padding: var(--k-s1) var(--k-s3); border-radius: var(--k-r-pill); background: var(--k-surface-2); font-size: var(--k-t-s); }
 .c-who li b { font-variant-numeric: tabular-nums; }
 
+/* Joining a quiz: the QR code is the big thing; the address and the code under it are the fallback. */
+.c-joincard { display: grid; justify-items: center; text-align: center; gap: var(--k-s3); padding: var(--k-s4); }
+.c-joincard .c-qr { width: min(100%, 15rem); aspect-ratio: 1; }
+.c-joincard .c-qr svg { width: 100%; height: 100%; display: block; }
+.c-joincard .c-note { margin: 0; max-width: 28rem; }
+.c-qrcard.c-joincard .c-qr { width: 100%; max-width: 20rem; }
+.c-qrcard.c-joincard h2 { font-size: var(--k-t-m); font-weight: var(--k-w-regular); color: var(--k-ink-2); }
+
 /* While a quiz runs, End quiz stays in reach just above the tabs. */
 .c-endbar {
   position: sticky; bottom: calc(3.75rem + 1px + env(safe-area-inset-bottom)); z-index: 4;

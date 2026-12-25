@@ -172,7 +172,7 @@
   "quiz.delete.q": "Delete this quiz?",
   "quiz.n": "{n} questions",
   "quiz.none": "You have not written a quiz yet.",
-  "quiz.join": "Students with a phone: join the classroom Wi-Fi, open {url} and type this code.",
+  "quiz.join": "Have a phone? Join the classroom Wi-Fi and scan this. Or open {url} and type",
   "quiz.end": "End quiz",
   "quiz.end.q": "End the quiz now?",
   "quiz.end.body": "Students can't answer after this. They see their score.",
@@ -262,7 +262,7 @@
   "d.add": "Add computers",
   "d.add.off": "Stop adding computers",
   "d.add.code": "Open Classroom on each computer and type",
-  "d.join": "Have a phone? Join the classroom Wi-Fi, open {url} and type",
+  "d.join": "Have a phone? Join the classroom Wi-Fi and scan this. Or open {url} and type",
   "d.quiz": "Quiz: {title}",
   "d.answers": "{n} answers",
   "d.unreachable": "The class server is not running on this computer."

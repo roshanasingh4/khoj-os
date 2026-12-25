@@ -24,6 +24,11 @@ func qrSVG(s string) string {
 	return c.SVG()
 }
 
+// joinQR is the QR code a student's phone scans to join the live quiz: the join page with the code filled in.
+func joinQR(live map[string]any) string {
+	return qrSVG(live["join_url"].(string) + "?code=" + live["join_code"].(string))
+}
+
 // DisplayHandler serves the loopback API (and, for the CI and the hub's own screen, the static pages).
 func (s *Server) DisplayHandler() http.Handler {
 	m := http.NewServeMux()
@@ -67,8 +72,7 @@ func (s *Server) displayLocked() map[string]any {
 	}
 	var quiz any
 	if live := s.liveLocked(); live != nil {
-		ju := live["join_url"].(string)
-		live["join_qr_svg"] = qrSVG(ju + "?code=" + live["join_code"].(string))
+		live["join_qr_svg"] = joinQR(live)
 		quiz = live
 	}
 	seats := s.seatsLocked()

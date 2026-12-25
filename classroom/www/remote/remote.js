@@ -30,7 +30,7 @@ addStrings({
     'quiz.new': 'Write a quiz', 'quiz.mine': 'Your quizzes', 'quiz.bank': 'Sample questions', 'quiz.past': 'Past results',
     'quiz.start': 'Start', 'quiz.print': 'Print', 'quiz.edit': 'Edit', 'quiz.copy': 'Copy and edit', 'quiz.delete': 'Delete',
     'quiz.delete.q': 'Delete this quiz?', 'quiz.n': '{n} questions', 'quiz.none': 'You have not written a quiz yet.',
-    'quiz.join': 'Students with a phone: join the classroom Wi-Fi, open {url} and type this code.',
+    'quiz.join': 'Have a phone? Join the classroom Wi-Fi and scan this. Or open {url} and type',
     'quiz.end': 'End quiz', 'quiz.end.q': 'End the quiz now?', 'quiz.end.body': 'Students can\'t answer after this. They see their score.',
     'quiz.answers': '{n} answers', 'quiz.right': '{n} right', 'quiz.who': 'Answers so far', 'quiz.answered': '{a} of {n} answered', 'quiz.answered.n': '{a} answered',
     'quiz.showall': 'Show all', 'quiz.hideall': 'Hide names', 'quiz.scores': 'Scores', 'quiz.nobody': 'No answers yet.',
@@ -76,7 +76,7 @@ addStrings({
     'quiz.new': 'क्विज़ बनाएँ', 'quiz.mine': 'आपकी क्विज़', 'quiz.bank': 'नमूना प्रश्न', 'quiz.past': 'पिछले नतीजे',
     'quiz.start': 'शुरू करें', 'quiz.print': 'छापें', 'quiz.edit': 'बदलें', 'quiz.copy': 'कॉपी करके बदलें', 'quiz.delete': 'हटाएँ',
     'quiz.delete.q': 'यह क्विज़ हटाएँ?', 'quiz.n': '{n} प्रश्न', 'quiz.none': 'आपने अभी कोई क्विज़ नहीं बनाई है।',
-    'quiz.join': 'जिन छात्रों के पास फ़ोन है: कक्षा के वाई-फ़ाई से जुड़ें, {url} खोलें और यह कोड लिखें।',
+    'quiz.join': 'फ़ोन है? कक्षा के वाई-फ़ाई से जुड़कर इसे स्कैन करें। या {url} खोलकर लिखें',
     'quiz.end': 'क्विज़ खत्म करें', 'quiz.end.q': 'क्विज़ अभी खत्म करें?', 'quiz.end.body': 'इसके बाद छात्र जवाब नहीं दे सकेंगे। उन्हें अपना स्कोर दिखेगा।',
     'quiz.answers': '{n} जवाब', 'quiz.right': '{n} सही', 'quiz.who': 'अब तक के जवाब', 'quiz.answered': '{n} में से {a} ने जवाब दिए', 'quiz.answered.n': '{a} ने जवाब दिए',
     'quiz.showall': 'सब दिखाएँ', 'quiz.hideall': 'नाम छिपाएँ', 'quiz.scores': 'अंक', 'quiz.nobody': 'अभी कोई जवाब नहीं।',
@@ -422,8 +422,8 @@ async function renderLive() {
       ${a ? `<button class="k-btn k-btn--quiet" type="button" data-who aria-expanded="${S.whoOpen}">${esc(S.whoOpen ? t('quiz.hideall') : t('quiz.showall'))}</button>` : ''}</div>
     ${S.whoOpen && a ? whoHTML(L.respondents, n) : ''}`;
   main.innerHTML = `<h2 class="c-h">${esc(L.title_hi && getLang() === 'hi' ? L.title_hi : L.title)}</h2>
-    <div class="k-card c-stack" style="padding:var(--k-s4)"><p class="c-note" style="margin:0">${esc(t('quiz.join', { url: L.join_url }))}</p>
-      <span class="c-code">${esc(L.join_code)}</span></div>
+    <div class="k-card c-joincard">${L.join_qr_svg ? `<div class="c-qr" id="join-qr">${L.join_qr_svg}</div>` : ''}
+      <p class="c-note">${esc(t('quiz.join', { url: L.join_url }))}</p><span class="c-code">${esc(L.join_code)}</span></div>
     <h2 class="c-h">${esc(t('quiz.who'))}</h2>${who}
     ${questionsHTML(L.questions)}
     <div class="c-endbar"><button class="k-btn k-btn--danger c-big" type="button" data-end>${cicon('stop')}${esc(t('quiz.end'))}</button></div>`;

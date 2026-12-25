@@ -312,6 +312,10 @@ await step('quiz round trip', async () => {
   check('live results count every answer (4 on question 1)', counted, JSON.stringify(counted?.questions?.[0]));
   await disp.waitForTimeout(2500);
   await shot(disp, '17-teacher-screen-quiz');
+  await disp.locator('#join-qr').screenshot({ path: join(SHOTS, 'qr-join.png') });
+  const joinURL = execFileSync('zbarimg', ['--raw', '-q', join(SHOTS, 'qr-join.png')]).toString().trim();
+  check('the quiz QR code on the teacher screen scans to the join page with the code', joinURL.endsWith(`/classroom/join/?code=${live.join_code}`), joinURL);
+  check('the remote shows the join QR code first', (await phone.locator('.c-joincard > :first-child svg').count()) === 1);
   await phone.waitForTimeout(2500);
   check('the remote sums up who answered in one line', await until(async () => /5 of 6 answered/.test(await phone.locator('.c-whocount').textContent()), 8000),
     await phone.locator('.c-whocount').textContent().catch(() => ''));
