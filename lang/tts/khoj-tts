@@ -12,6 +12,7 @@ Text is never logged or stored; logs hold only lengths, the language and timings
 """
 
 import argparse
+import contextlib
 import io
 import json
 import os
@@ -27,14 +28,13 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
-def import_onnxruntime():
-    """Import onnxruntime with its C++ start-up noise filtered out.
+@contextlib.contextmanager
+def onnx_quiet():
+    """Filter onnxruntime's C++ start-up noise out of stderr while it loads.
 
-    Debian's build prints some 560 "Schema error: ... already registered" lines to stderr on import (harmless,
-    from libonnx), which would fill the journal each time a voice loads. Anything else it prints is kept.
+    Debian's build prints some 560 "Schema error: ... already registered" lines (harmless, from libonnx) when the
+    first model session is made, which would fill the journal each time a voice loads. Anything else is kept.
     """
-    if "onnxruntime" in sys.modules:
-        return sys.modules["onnxruntime"]
     import tempfile
 
     sys.stderr.flush()
@@ -42,8 +42,9 @@ def import_onnxruntime():
     with tempfile.TemporaryFile() as captured:
         os.dup2(captured.fileno(), 2)
         try:
-            import onnxruntime
+            yield
         finally:
+            sys.stderr.flush()
             os.dup2(saved, 2)
             os.close(saved)
             captured.seek(0)
@@ -51,7 +52,6 @@ def import_onnxruntime():
             kept = [ln for ln in text.splitlines() if ln.strip() and not ln.startswith("Schema error:")]
             if kept:
                 print("\n".join(kept), file=sys.stderr)
-    return onnxruntime
 
 VERSION = "1"
 PYTHON_DIR = os.environ.get("KHOJ_TTS_PYTHON", "/usr/lib/khoj-os/lang/python")
@@ -104,12 +104,12 @@ class Voices:
         with self.lock:
             entry = self.loaded.get(v["id"])
             if entry is None:
-                import_onnxruntime()
-                from piper_tts import PiperVoice  # imported late: the HTTP checks answer without numpy/onnxruntime
-
                 t = time.monotonic()
                 model = os.path.join(self.dir, v["model"])
-                entry = [PiperVoice.load(model, config_path=model + ".json"), 0.0]
+                with onnx_quiet():
+                    from piper_tts import PiperVoice  # imported late: the HTTP checks answer without onnxruntime
+
+                    entry = [PiperVoice.load(model, config_path=model + ".json"), 0.0]
                 self.loaded[v["id"]] = entry
                 log(f"loaded {v['id']} in {int((time.monotonic() - t) * 1000)} ms")
             entry[1] = time.monotonic()
@@ -411,8 +411,9 @@ def say(args):
 def check(_args):
     import numpy  # noqa: F401
 
-    onnxruntime = import_onnxruntime()
-    import piper_tts  # noqa: F401
+    with onnx_quiet():
+        import onnxruntime
+        import piper_tts  # noqa: F401
 
     voices = Voices(VOICES_DIR)
     print(f"onnxruntime {onnxruntime.__version__}; voices: " + ", ".join(v["id"] for v in voices.list))
