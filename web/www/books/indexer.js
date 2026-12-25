@@ -13,7 +13,9 @@ async function tools() {
   if (!pdfjs) {
     log('loading pdf.js');
     pdfjs = await import(DATA + 'vendor/pdfjs/pdf.min.mjs');
-    pdfjs.GlobalWorkerOptions.workerSrc = DATA + 'vendor/pdfjs/pdf.worker.min.mjs';
+    // Give pdf.js its own worker port. Left to itself in a worker it checks window.location, gives up on a worker and
+    // runs its parser in this scope, where parts of it expect a document.
+    pdfjs.GlobalWorkerOptions.workerPort = new Worker(DATA + 'vendor/pdfjs/pdf.worker.min.mjs', { type: 'module', name: 'khoj-books-pdfjs' });
   }
   if (!embed) {
     log('loading the search model');
@@ -106,7 +108,7 @@ async function indexOne(f) {
   // The bytes, not a URL: pdf.js resolves URLs against window.location, which a worker doesn't have.
   const res = await fetch(`${DATA}pdf/${f.name}`);
   if (!res.ok) throw new Error(`read ${f.name}: ${res.status}`);
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(await res.arrayBuffer()), isEvalSupported: false,
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(await res.arrayBuffer()), isEvalSupported: false, disableFontFace: true,
     cMapUrl: DATA + 'vendor/pdfjs/cmaps/', cMapPacked: true, standardFontDataUrl: DATA + 'vendor/pdfjs/standard_fonts/' }).promise;
   log(`reading ${f.name} (${doc.numPages} pages)`);
   const pages = []; let title = null;
@@ -148,7 +150,7 @@ async function run() {
     await tools();
     try { await indexOne(pending[0]); }
     catch (e) {
-      postMessage({ type: 'error', file: pending[0], message: String(e?.message || e) });
+      postMessage({ type: 'error', file: pending[0], message: String(e?.message || e) + (e?.stack ? ' | ' + e.stack.split('\n').slice(0, 3).join(' | ') : '') });
       if (stopped) return;
       // Skip this chapter for now; try the rest, then this one again next time.
       await sleep(5000);
