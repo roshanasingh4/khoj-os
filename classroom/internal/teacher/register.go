@@ -26,7 +26,7 @@ func (s *Server) rRoster(w http.ResponseWriter, r *http.Request, _ []byte) {
 	httpx.JSON(w, 200, map[string]any{"students": nonNilRoster(s.st.Roster), "version": s.st.RosterVersion})
 }
 
-// POST /classroom/api/remote/roster {students: [{id?, roll, name}]} replaces the class list.
+// POST /classroom/api/remote/roster {students: [{id?, roll, name}]} replaces the class list, keeping students' IDs.
 func (s *Server) rRosterSet(w http.ResponseWriter, r *http.Request, body []byte) {
 	var req struct{ Students []proto.Student }
 	if !decodeBody(body, &req) || len(req.Students) > 200 {
@@ -34,22 +34,45 @@ func (s *Server) rRosterSet(w http.ResponseWriter, r *http.Request, body []byte)
 		return
 	}
 	s.mu.Lock()
-	old := map[string]bool{}
+	// A student keeps their ID (and so their attendance) when the list is edited: the ID the phone sent if it is
+	// one of ours, else the old student with the same roll number, else the one with the same name.
+	old, byRoll, byName := map[string]bool{}, map[string]string{}, map[string]string{}
 	for _, st := range s.st.Roster {
 		old[st.ID] = true
+		if st.Roll != "" {
+			byRoll[st.Roll] = st.ID
+		}
+		byName[strings.ToLower(st.Name)] = st.ID
 	}
 	var out []proto.Student
 	used := map[string]bool{}
+	var clean []proto.Student
 	for _, st := range req.Students {
 		st.Name = cleanName(st.Name, 60)
 		st.Roll = cleanName(st.Roll, 12)
-		if st.Name == "" {
-			continue
+		if st.Name != "" {
+			clean = append(clean, st)
 		}
-		if !old[st.ID] || used[st.ID] {
-			st.ID = "s-" + proto.RandomHex(4)
+	}
+	// Explicit IDs first, so a match by roll or name can't take an ID another line asked for.
+	for i, st := range clean {
+		if old[st.ID] && !used[st.ID] {
+			used[st.ID] = true
+		} else {
+			clean[i].ID = ""
 		}
-		used[st.ID] = true
+	}
+	for _, st := range clean {
+		if st.ID == "" {
+			if id := byRoll[st.Roll]; st.Roll != "" && id != "" && !used[id] {
+				st.ID = id
+			} else if id := byName[strings.ToLower(st.Name)]; id != "" && !used[id] {
+				st.ID = id
+			} else {
+				st.ID = "s-" + proto.RandomHex(4)
+			}
+			used[st.ID] = true
+		}
 		out = append(out, st)
 	}
 	sort.SliceStable(out, func(i, j int) bool { return naturalLess(out[i].Roll, out[j].Roll) })

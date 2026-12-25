@@ -85,3 +85,37 @@ func TestRegisterAllAndUndo(t *testing.T) {
 		t.Fatal("undo left a mark where there was none")
 	}
 }
+
+func TestRosterEditKeepsIDs(t *testing.T) {
+	s := testServer(t)
+	st := setRoster(t, s, []proto.Student{{Roll: "1", Name: "Asha Kumari"}, {Roll: "2", Name: "Bilal Khan"}, {Roll: "3", Name: "Chitra Devi"}})
+	ids := map[string]string{}
+	for _, x := range st {
+		ids[x.Name] = x.ID
+	}
+	// The phone sends no IDs: a name spelt again under the same roll, a roll number changed, one student gone, one new.
+	st = setRoster(t, s, []proto.Student{{Roll: "1", Name: "Asha Kumari Singh"}, {Roll: "7", Name: "Bilal Khan"}, {Roll: "4", Name: "Dev Sharma"}})
+	got := map[string]string{}
+	for _, x := range st {
+		got[x.Name] = x.ID
+	}
+	if got["Asha Kumari Singh"] != ids["Asha Kumari"] {
+		t.Fatal("renaming a student (same roll number) gave them a new ID")
+	}
+	if got["Bilal Khan"] != ids["Bilal Khan"] {
+		t.Fatal("changing a roll number (same name) gave the student a new ID")
+	}
+	if d := got["Dev Sharma"]; d == "" || d == ids["Chitra Devi"] || d == ids["Asha Kumari"] || d == ids["Bilal Khan"] {
+		t.Fatalf("a new student got an old ID: %q", d)
+	}
+	// An ID the phone sends wins over a roll number match.
+	st = setRoster(t, s, []proto.Student{{ID: got["Bilal Khan"], Roll: "1", Name: "Bilal Khan"}, {Roll: "1", Name: "Asha"}})
+	if st[0].ID == st[1].ID {
+		t.Fatal("two students share an ID")
+	}
+	for _, x := range st {
+		if x.Name == "Bilal Khan" && x.ID != ids["Bilal Khan"] {
+			t.Fatal("the ID the phone sent was not kept")
+		}
+	}
+}

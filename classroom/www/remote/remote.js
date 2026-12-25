@@ -44,6 +44,8 @@ addStrings({
     'reg.edit': 'Edit class list', 'reg.save': 'Save class list', 'reg.csv': 'Download this month (CSV)', 'reg.saved': 'Class list saved',
     'reg.prev': 'Day before', 'reg.next': 'Next day', 'reg.list': 'Class list',
     'reg.all': 'Mark everyone else present', 'reg.all.done': 'Everyone is marked present', 'reg.undo': 'Undo', 'reg.undone': 'Marks put back as they were',
+    'reg.remove.title': 'Save the class list?', 'reg.remove.q': '{n} students will be removed: {names}. Their attendance stays in old downloads.',
+    'reg.remove.q1': '1 student will be removed: {names}. Their attendance stays in old downloads.',
     'wk.title': 'Week of {d}', 'wk.met': 'Days the class met', 'wk.present': 'Average attendance', 'wk.shows': 'Pages shown',
     'wk.quizzes': 'Quizzes', 'wk.score': 'Average quiz score', 'wk.lessons': 'Chapters shown', 'wk.none': 'None this week.',
     'wk.note': 'Class totals only, for the head teacher. No student or teacher is named.', 'wk.csv': 'Download (CSV)', 'wk.print': 'Print',
@@ -87,6 +89,8 @@ addStrings({
     'reg.edit': 'कक्षा की सूची बदलें', 'reg.save': 'सूची सहेजें', 'reg.csv': 'इस महीने की हाज़िरी (CSV)', 'reg.saved': 'सूची सहेजी गई',
     'reg.prev': 'पिछला दिन', 'reg.next': 'अगला दिन', 'reg.list': 'कक्षा की सूची',
     'reg.all': 'बाकी सबको हाज़िर करें', 'reg.all.done': 'सबको हाज़िर लगा दिया', 'reg.undo': 'वापस लें', 'reg.undone': 'हाज़िरी पहले जैसी कर दी',
+    'reg.remove.title': 'कक्षा की सूची सहेजें?', 'reg.remove.q': '{n} छात्र हटेंगे: {names}। उनकी पुरानी हाज़िरी डाउनलोड में रहेगी।',
+    'reg.remove.q1': '1 छात्र हटेगा: {names}। उसकी पुरानी हाज़िरी डाउनलोड में रहेगी।',
     'wk.title': '{d} वाला हफ़्ता', 'wk.met': 'कक्षा कितने दिन लगी', 'wk.present': 'औसत हाज़िरी', 'wk.shows': 'दिखाए गए पेज',
     'wk.quizzes': 'क्विज़', 'wk.score': 'क्विज़ का औसत स्कोर', 'wk.lessons': 'दिखाए गए अध्याय', 'wk.none': 'इस हफ़्ते कोई नहीं।',
     'wk.note': 'प्रधानाध्यापक के लिए सिर्फ़ कक्षा के कुल आँकड़े। किसी छात्र या शिक्षक का नाम नहीं है।', 'wk.csv': 'डाउनलोड (CSV)', 'wk.print': 'छापें',
@@ -615,13 +619,24 @@ main.addEventListener('click', async e => {
     } else if ('roster' in d) { S.editingRoster = true; renderRosterEditor(); }
     else if ('rosterCancel' in d) { S.editingRoster = false; renderRegister(); }
     else if ('rosterSave' in d) {
-      const students = $('roster').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+      // Match each line to a student already on the list (roll number first, then name) so a renamed student
+      // keeps their attendance. The server matches the same way for lines sent without an ID.
+      const before = S.reg?.students || [];
+      const taken = new Set();
+      const lines = $('roster').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
         const m = /^([0-9A-Za-z-]{1,12})\s*[,.)\t]\s*(.+)$/.exec(l);
-        const name = m ? m[2] : l;
-        const old = S.reg?.students?.find(s => s.name === name.trim());
-        return { id: old?.id || '', roll: m ? m[1] : '', name: name.trim() };
+        return { roll: m ? m[1] : '', name: (m ? m[2] : l).trim() };
       });
-      await call('POST', '/classroom/api/remote/roster', { students });
+      const pick = f => { const o = before.find(s => !taken.has(s.id) && f(s)); if (o) taken.add(o.id); return o?.id || ''; };
+      for (const x of lines) x.id = x.roll ? pick(s => s.roll === x.roll) : '';
+      for (const x of lines) if (!x.id) x.id = pick(s => s.name.toLowerCase() === x.name.toLowerCase());
+      const gone = before.filter(s => !taken.has(s.id));
+      if (gone.length) {
+        const names = gone.map(s => s.name).join(', ');
+        const body = gone.length === 1 && getLang() === 'en' ? t('reg.remove.q1', { names }) : t('reg.remove.q', { n: gone.length, names });
+        if (!await confirm({ title: t('reg.remove.title'), body, ok: t('reg.save'), danger: true })) return;
+      }
+      await call('POST', '/classroom/api/remote/roster', { students: lines });
       S.editingRoster = false;
       toast({ title: t('reg.saved'), timeout: 2500 });
       renderRegister();
