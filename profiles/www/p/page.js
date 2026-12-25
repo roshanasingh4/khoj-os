@@ -13,7 +13,7 @@ export function wirePage() {
 }
 
 export async function switchProfile() {
-  const ok = await confirm({ title: t('kp.switch.title'), body: t('kp.switch.body'), ok: t('kp.switch.go'), cancel: t('kp.switch.cancel') });
+  const ok = await confirm({ title: t('kp.switch.title'), body: t('kp.switch.body2'), ok: t('kp.switch.go'), cancel: t('kp.switch.cancel') });
   if (!ok) return;
   await call('/session/end', { method: 'POST', body: {} });
 }

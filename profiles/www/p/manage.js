@@ -22,14 +22,14 @@ function errText(r) {
   const d = r.data || {};
   switch (d.error) {
     case 'pin_wrong': return Number.isInteger(d.attempts_left) && d.attempts_left > 0 ? t('kp.pin.wrong', { n: d.attempts_left }) : t('kp.pin.wrong0');
-    case 'rate_limited': return t('kp.pin.wait', { s: d.retry_after || 30 });
+    case 'rate_limited': return t('kp.pin.wait2', { s: d.retry_after || 30 });
     case 'bad_profile':
       if (d.field === 'window') return t('m.err.window');
       if (d.reason === 'overlap') return t('m.err.overlap');
       return t('m.err.bad_profile', { field: d.field || '', reason: d.reason || '' });
     case 'too_many_profiles': case 'user_failed': case 'linked': case 'extend_limit': return t('m.err.' + d.error);
-    case 'unavailable': case 'policyd_unavailable': return t('kp.err.unavailable');
-    case 'state_error': return t('kp.err.state');
+    case 'unavailable': case 'policyd_unavailable': return t('kp.err.unavailable2');
+    case 'state_error': return t('kp.err.state2');
     default: return t('kp.err.generic');
   }
 }
@@ -62,6 +62,8 @@ $('#lock').addEventListener('submit', async (e) => {
   $('#lock-again').hidden = false;
   bumpIdle();
   await load();
+  // From the picker's "Add a child": open the new-profile form straight away.
+  if (location.hash === '#add') { history.replaceState(null, '', location.pathname); openEditor(null); }
 });
 $('#lock-again').addEventListener('click', lockAgain);
 $('#to-picker').addEventListener('click', async () => {

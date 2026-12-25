@@ -26,9 +26,10 @@ function render() {
   const turn = $('#turn');
   const notice = $('#notice');
   if (data.error) {
-    people.innerHTML = '';
-    turn.textContent = data.error === 'state_error' ? t('kp.err.state') : t('kp.err.unavailable');
+    turn.innerHTML = '';
     notice.hidden = true;
+    people.innerHTML = `<li class="kp-empty-state" data-testid="picker-error"><p>${esc(data.error === 'state_error' ? t('kp.err.state2') : t('kp.err.unavailable2'))}</p>
+      <button type="button" class="k-btn k-btn--primary" data-act="retry">${esc(t('kp.retry'))}</button></li>`;
     return;
   }
   // Whose turn
@@ -47,14 +48,15 @@ function render() {
   // Why the last session ended
   if (data.notice && byId(data.notice.profile)) {
     const p = byId(data.notice.profile);
-    let key = 'kp.notice.' + data.notice.reason;
+    let key = 'kp.notice.' + (data.notice.reason === 'switched' ? 'finished' : data.notice.reason);
     const vars = { name: displayName(p) };
     if (data.notice.reason === 'turn') {
       if (data.turn && byId(data.turn.profile)) vars.next = displayName(byId(data.turn.profile)); else key = 'kp.notice.turn2';
     }
     notice.textContent = t(key, vars);
     notice.hidden = false;
-  } else notice.hidden = true;
+    notice.classList.remove('kp-notice--why');
+  } else if (!notice.classList.contains('kp-notice--why')) notice.hidden = true;
 
   const students = data.profiles.filter(p => p.kind === 'student');
   people.innerHTML = students.map(p => {
@@ -64,8 +66,9 @@ function render() {
     const limit = p.daily_limit_minutes;
     const left = p.time_left_minutes;
     const frac = limit == null || left == null ? 1 : Math.max(0, Math.min(1, left / Math.max(1, limit + (p.extra_minutes_today || 0))));
-    const icon = blocked ? '<svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#lock"></use></svg>'
-      : (p.has_pin ? '<svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#lock"></use></svg>' : '');
+    // Blocked: a clock (time is over, or not now). Has a PIN: a key. Never the same icon for both.
+    const icon = blocked ? '<svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#clock"></use></svg>'
+      : (p.has_pin ? '<svg class="k-icon" aria-hidden="true"><use href="/p/avatars.svg#key"></use></svg>' : '');
     return `<li><button type="button" class="kp-person" data-id="${esc(p.id)}" data-testid="person-${esc(p.id)}"
         aria-disabled="${blocked}" aria-label="${esc(displayName(p) + '. ' + status)}">
       <span class="kp-ring" style="--left:${frac.toFixed(3)}" ${limit == null ? 'data-unlimited' : ''}>${avatar(p.avatar)}</span>
@@ -73,21 +76,45 @@ function render() {
       <span class="kp-status">${icon}<span>${esc(status)}</span></span>
     </button></li>`;
   }).join('');
+  if (!students.length) {
+    people.innerHTML = `<li class="kp-empty-state" data-testid="picker-empty"><p>${esc(t('kp.empty'))}</p>
+      <a class="k-btn k-btn--primary" href="/manage/#add"><svg class="k-icon" aria-hidden="true"><use href="/p/avatars.svg#plus"></use></svg><span>${esc(t('kp.empty.add'))}</span></a></li>`;
+  }
 
   const parents = data.profiles.filter(p => p.kind === 'parent');
   $('#parents').innerHTML = parents.map(p => `<button type="button" class="kp-parent" data-id="${esc(p.id)}" data-testid="parent-${esc(p.id)}">
       ${avatar(p.avatar)}<span class="kp-parent-text"><strong>${esc(t('kp.parent'))}</strong><small>${esc(p.name || t('kp.parent.sub'))}</small></span></button>`).join('');
 }
 
+// Why a child cannot start now, and who to ask.
+function whyText(p) {
+  const vars = { name: displayName(p) };
+  switch (p.blocked_reason) {
+    case 'daily_limit': return t('kp.why.daily_limit', vars);
+    case 'run_hours': return p.next_change ? t('kp.why.run_hours', { ...vars, time: hm(p.next_change) }) : t('kp.why.run_hours0', vars);
+    case 'turn': {
+      const other = data.turn && byId(data.turn.profile);
+      return other ? t('kp.why.turn', { ...vars, other: displayName(other) }) : t('kp.why.run_hours0', vars);
+    }
+    default: return t('kp.why.device', vars);
+  }
+}
+
+function explain(b, p) {
+  const notice = $('#notice');
+  notice.textContent = whyText(p);
+  notice.hidden = false;
+  notice.classList.add('kp-notice--why');
+  b.animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 240 });
+}
+
 document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-act="retry"]')) { data = null; $('#people').innerHTML = ''; load(); return; }
   const b = e.target.closest('.kp-person, .kp-parent');
   if (!b || pad) return;
   const p = byId(b.dataset.id);
   if (!p) return;
-  if (p.kind === 'student' && !p.now_allowed) {
-    b.animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 240 });
-    return;
-  }
+  if (p.kind === 'student' && !p.now_allowed) { explain(b, p); return; }
   if (p.kind === 'parent' || p.has_pin) openPad(p);
   else start(p, '');
 });
@@ -110,23 +137,24 @@ function errorText(p, r) {
   const d = r.data || {};
   switch (d.error) {
     case 'pin_wrong': return Number.isInteger(d.attempts_left) && d.attempts_left > 0 ? t('kp.pin.wrong', { n: d.attempts_left }) : t('kp.pin.wrong0');
-    case 'rate_limited': return t('kp.pin.wait', { s: d.retry_after || 30 });
+    case 'rate_limited': return t('kp.pin.wait2', { s: d.retry_after || 30 });
     case 'not_allowed': return t('kp.err.not_allowed', { name: displayName(p) });
-    case 'unavailable': case 'policyd_unavailable': return t('kp.err.unavailable');
+    case 'unavailable': case 'policyd_unavailable': return t('kp.err.unavailable2');
     default: return t('kp.err.generic');
   }
 }
 
 function openPad(p) {
   const parent = p.kind === 'parent';
-  const max = parent ? 8 : 4;
+  const max = parent ? 6 : 4; // a profile PIN is 4 digits; the parent's (or guardian's) PIN is 4 to 6, as setup asks
   let digits = '';
   let busy = false;
   const el = document.createElement('div');
   el.className = 'kp-scrim';
   el.innerHTML = `<div class="kp-pad" role="dialog" aria-modal="true" aria-labelledby="pad-title" data-testid="pin-pad">
     ${avatar(p.avatar)}
-    <h2 id="pad-title">${esc(parent ? t('kp.pin.parent') : t('kp.pin.title', { name: displayName(p) }))}</h2>
+    <h2 id="pad-title">${esc(parent ? t('kp.pin.parent2') : t('kp.pin.title', { name: displayName(p) }))}</h2>
+    ${parent ? `<p class="kp-pad-note">${esc(t('kp.pin.parent.note'))}</p>` : ''}
     <div class="kp-dots" aria-hidden="true"></div>
     <p class="kp-pad-msg" role="alert" data-testid="pin-msg"></p>
     <div class="kp-keys">
@@ -157,7 +185,14 @@ function openPad(p) {
     msg.className = 'kp-pad-msg err';
     msg.textContent = errorText(p, r);
     if (r.data?.error === 'rate_limited') {
-      setTimeout(() => { setBusy(false); msg.textContent = ''; }, (r.data.retry_after || 30) * 1000);
+      // Count down live, then let the child try again.
+      let left = Math.max(1, Math.ceil(r.data.retry_after || 30));
+      const tick = setInterval(() => {
+        left -= 1;
+        if (!pad || pad.el !== el) { clearInterval(tick); return; }
+        if (left <= 0) { clearInterval(tick); setBusy(false); msg.textContent = ''; return; }
+        msg.textContent = t('kp.pin.wait2', { s: left });
+      }, 1000);
     } else setBusy(false);
     if (r.data?.error === 'not_allowed') setTimeout(() => { closePad(); load(); }, 2500);
   };

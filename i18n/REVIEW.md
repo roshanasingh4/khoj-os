@@ -154,3 +154,8 @@ listen: a word eSpeak NG says badly may be worth swapping for one it says well.
       in `mr` and `gu` (new keys; bn, ta, te and kn have no profiles catalog yet and show English).
 - [ ] **P2** critic L1: the क्ष/ક્ષ example "क्षत्रिय" is a caste name; suggest कक्षा (hi, mr) / કક્ષા (gu), see round 7.
 - [ ] **P3** critic L2: kn ಷ example spelling "ಷಟ್ಕೋಣ" vs "ಷಟ್ಕೋನ".
+- [ ] **P2** profiles, all six: re-translate the keys renamed by the UX review (the English changed):
+      `kp.notice.finished` (was `.switched`), `kp.pin.parent2` and `kp.pin.parent.note`, `kp.pin.wait2` (counts down
+      every second), `kp.err.state2`, `kp.err.unavailable2`, `kp.retry`, `kp.empty`, `kp.empty.add`, `kp.why.*` (why a
+      child cannot start, and who to ask: a child reads them), `kp.switch.body2`, `pc.search.safe` (plain words, no
+      "SafeSearch"), `m.done`. Hindi `m.rota.to` is now "तक".

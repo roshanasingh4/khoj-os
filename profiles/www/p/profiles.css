@@ -140,8 +140,9 @@ html.kp-dark, html.kp-dark body { background: var(--kp-night); color: var(--kp-n
 .kp-dots { display: flex; gap: var(--k-s3); height: 1.25rem; align-items: center; }
 .kp-dots span { width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid var(--k-ink-2); }
 .kp-dots span.on { background: var(--k-primary); border-color: var(--k-primary); }
-.kp-pad-msg { min-height: 1.5rem; font-size: var(--k-t-s); text-align: center; }
-.kp-pad-msg.err { color: var(--k-danger); }
+.kp-pad-msg { min-height: 1.75rem; font-size: var(--k-t-body-l); text-align: center; max-width: 17rem; }
+.kp-pad-msg.err { color: var(--k-danger); font-weight: var(--k-w-bold); font-size: var(--k-t-l); line-height: var(--k-lh-tight); }
+.kp-pad-note { margin: 0; font-size: var(--k-t-s); color: var(--k-ink-2); text-align: center; }
 .kp-keys { display: grid; grid-template-columns: repeat(3, 4.25rem); gap: var(--k-s2); }
 .kp-key {
   appearance: none; border: 1px solid var(--k-line); background: var(--k-surface); color: var(--k-ink);
@@ -289,7 +290,7 @@ html.kp-dark, html.kp-dark body { background: var(--kp-night); color: var(--kp-n
 .kp-hours-row input[type="time"] { width: 8rem; }
 .kp-rota-today { list-style: none; margin: 0 0 var(--k-s4); padding: 0; display: grid; gap: var(--k-s1); }
 .kp-rota-today li { display: flex; gap: var(--k-s3); align-items: center; padding: var(--k-s2) var(--k-s3); border-radius: var(--k-r-m); background: var(--k-surface); border: 1px solid var(--k-line); }
-.kp-rota-today li.now { border-color: var(--k-primary); box-shadow: inset 4px 0 0 var(--k-primary); }
+.kp-rota-today li.now { border-color: var(--k-primary); background: var(--k-primary-soft); font-weight: var(--k-w-bold); }
 .kp-rota-today .kp-av { --kp-size: 2rem; }
 .kp-rota-time { min-width: 9.5rem; font-variant-numeric: tabular-nums; }
 .kp-msg { min-height: 1.5rem; }
@@ -314,3 +315,8 @@ html.kp-dark, html.kp-dark body { background: var(--kp-night); color: var(--kp-n
 :lang(te) { font-family: "Noto Sans Telugu", var(--k-font); }
 :lang(gu) { font-family: "Noto Sans Gujarati", var(--k-font); }
 :lang(kn) { font-family: "Noto Sans Kannada", var(--k-font); }
+
+/* Picker: no children yet, or the profiles could not load. */
+.kp-empty-state { grid-column: 1 / -1; display: grid; justify-items: center; gap: var(--k-s4); text-align: center; font-size: var(--k-t-l); max-width: 28rem; margin: 0 auto; list-style: none; }
+.kp-empty-state p { margin: 0; }
+.kp-notice--why { font-size: var(--k-t-l); font-weight: var(--k-w-bold); }
