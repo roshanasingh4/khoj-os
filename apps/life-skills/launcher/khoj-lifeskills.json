@@ -1,0 +1,14 @@
+{
+  "id": "khoj-lifeskills",
+  "url": "http://127.0.0.1:8739/",
+  "shell_path": "/life-skills/",
+  "icon": "/shared/icons.svg#check",
+  "app_icon": "http://127.0.0.1:8739/img/life-icons.svg#app",
+  "name": { "en": "Life skills", "hi": "जीवन कौशल" },
+  "description": {
+    "en": "Practise forms, email, photos, PDFs and staying safe online",
+    "hi": "फ़ॉर्म, ईमेल, फ़ोटो, PDF और ऑनलाइन सुरक्षा का अभ्यास करें"
+  },
+  "category": "learn",
+  "offline": true
+}

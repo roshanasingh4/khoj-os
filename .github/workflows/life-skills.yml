@@ -1,0 +1,138 @@
+name: Life skills (practice missions and My Documents)
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/life-skills/**"
+      - "web/www/shared/**"
+      - ".github/workflows/life-skills.yml"
+  workflow_dispatch:
+concurrency:
+  # Keyed on the commit, so pushes to main never cancel each other's runs.
+  group: life-skills-${{ github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  server:
+    name: Server tests (Go)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/life-skills/server/go.mod
+          cache-dependency-path: apps/life-skills/server/go.mod
+      - name: gofmt, vet and tests
+        working-directory: apps/life-skills/server
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
+          go vet ./...
+          go test -race -count=1 ./...
+
+  missions:
+    name: Missions in a browser, on the installed service
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      KHOJ_STRICT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/life-skills/server/go.mod
+          cache-dependency-path: apps/life-skills/server/go.mod
+      - name: Prebuild (server)
+        run: apps/life-skills/ci-prebuild.sh
+      - name: Install into this runner (ROOTDIR=/) and start the hardened service
+        run: |
+          set -eu
+          # The image has the student user (overlay sysusers.d) and khoj-web's design system; make them here.
+          sudo mkdir -p /var/home
+          id student >/dev/null 2>&1 || sudo useradd --create-home --home-dir /var/home/student --shell /bin/sh student
+          sudo chmod 0700 /var/home/student
+          sudo install -d -m 0755 /usr/share/khoj-os/www
+          sudo cp -R web/www/shared /usr/share/khoj-os/www/shared
+          echo "not for the app" | sudo -u student tee /var/home/student/private.txt >/dev/null
+          sudo -E ROOTDIR=/ apps/life-skills/install-into-rootfs.sh
+          sudo systemd-tmpfiles --create /usr/lib/tmpfiles.d/khoj-lifeskills.conf
+          sudo systemctl daemon-reload
+          sudo systemctl start khoj-lifeskills.service
+          for _ in $(seq 1 30); do curl -fs http://127.0.0.1:8739/healthz && break; sleep 1; done
+          systemctl status --no-pager khoj-lifeskills.service ||
+            { sudo journalctl -u khoj-lifeskills.service --no-pager | tail -40; exit 1; }
+          test -f /usr/share/khoj-os/apps.d/khoj-lifeskills.json
+          python3 -m json.tool /usr/share/khoj-os/apps.d/khoj-lifeskills.json >/dev/null
+      - name: Server smoke tests (headers, host check, design system, sandbox)
+        run: |
+          set -eu
+          curl -fsSI http://127.0.0.1:8739/ | tee headers.txt
+          grep -qi '^content-security-policy:.*frame-ancestors' headers.txt
+          grep -qi '^cross-origin-embedder-policy: require-corp' headers.txt
+          curl -fsS http://127.0.0.1:8739/shared/khoj-os.css | head -c 100 >/dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: evil.example' http://127.0.0.1:8739/)" = 421
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8739/js/)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H 'Origin: http://evil.example' \
+            --data-binary @/dev/null http://127.0.0.1:8739/api/docs/v1/files/other/a.jpg)" = 403
+          # The service sees only ~/Documents: the rest of the student's home is hidden from it.
+          pid=$(systemctl show -p MainPID --value khoj-lifeskills.service)
+          sudo nsenter -t "$pid" -m ls -la /var/home/student
+          if sudo nsenter -t "$pid" -m test -e /var/home/student/private.txt; then
+            echo "the service can see files outside Documents"; exit 1
+          fi
+          sudo nsenter -t "$pid" -m test -d "/var/home/student/Documents/My Documents/marksheets"
+          systemd-analyze security --no-pager khoj-lifeskills.service | tail -3
+          systemctl show -p IPAddressDeny -p IPAddressAllow -p User khoj-lifeskills.service
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/life-skills/tests/package.json
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('apps/life-skills/tests/package.json') }}-chromium-shell
+      - name: Complete every mission (Playwright, Chromium headless shell, offline)
+        working-directory: apps/life-skills/tests
+        env:
+          PW_CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
+        run: |
+          sudo apt-get install -y -qq fonts-noto-core fonts-noto-color-emoji >/dev/null
+          npm install --no-audit --no-fund
+          if [ "$PW_CACHE_HIT" = true ]; then npx playwright install-deps chromium >/dev/null
+          else npx playwright install --with-deps --only-shell chromium >/dev/null; fi
+          node missions.mjs http://127.0.0.1:8739 out
+      - name: Files really are in the student's home folder
+        if: always()
+        run: |
+          mkdir -p apps/life-skills/tests/out
+          sudo find "/var/home/student/Documents/My Documents" -type f -printf '%u %m %s %p\n' | tee apps/life-skills/tests/out/home-files.txt
+          sudo test -f "/var/home/student/Documents/My Documents/photos/Photo.jpg"
+          sudo test -f "/var/home/student/Documents/My Documents/marksheets/Marksheet_Class10_2026.pdf"
+          test "$(sudo stat -c %U "/var/home/student/Documents/My Documents/photos/Photo.jpg")" = student
+          sudo journalctl -u khoj-lifeskills.service --no-pager | tail -20
+      - name: Summary
+        if: always()
+        run: |
+          { echo "### Life skills"; echo '```'; cat apps/life-skills/tests/out/results.txt 2>/dev/null || echo "no results"
+            du -sh /usr/share/khoj-os/apps/life-skills /usr/lib/khoj-os/life-skills 2>/dev/null; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: life-skills-screenshots
+          path: apps/life-skills/tests/out/
+
+  skip-cleanly:
+    # Without the prebuild output, the install script must exit 0 and install nothing, so the image still builds.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          root=$(mktemp -d)
+          ROOTDIR=$root apps/life-skills/install-into-rootfs.sh
+          test -z "$(ls -A "$root")"

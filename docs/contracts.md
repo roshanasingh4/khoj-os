@@ -26,6 +26,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `web/www/setup/`, `web/www/guardian/`, `web/www/blocked/` | First-boot onboarding, parent linking, guardian PIN screen, time-over screen |
 | `dashboard/` | Device-policy extension and parent dashboard UI for the self-hosted Khoj dashboard (Go) |
 | `apps/`, `.github/workflows/apps.yml` | Offline Wikipedia (`apps/wiki/`, kiwix-serve) and offline coding (`apps/coding/`, Python and blocks) |
+| `apps/life-skills/`, `.github/workflows/life-skills.yml` | Real-life digital skills: practice missions and the My Documents folder (Go server plus static pages) |
 | `tutor/`, `.github/workflows/tutor.yml` | `khoj-tutor`, the local tutor service (Go), supervising llama.cpp `llama-server` |
 | `hub/`, `.github/workflows/hub.yml` | Classroom hub mode: hotspot, DHCP and DNS, the LAN proxy for phones, phone pages and the teacher view (Go) |
 | `lang/`, `.github/workflows/lang.yml` | Indian languages: Hindi typing (Fcitx5, GoVarnam, InScript), read-aloud (`khoj-tts`, Piper), Noto Indic fonts, `hi_IN`/`en_IN` locales |
@@ -57,6 +58,7 @@ only in GitHub Actions.
 | Classroom hub switch and teacher view (`khoj-hub-ctl.service`) | `http://127.0.0.1:8736/` | `hub/` |
 | Wikipedia for phones (`khoj-hub-wiki.service`, kiwix-serve rooted at `/wiki`) | `http://127.0.0.1:8737/wiki/` | `hub/` |
 | Read-aloud (`khoj-tts.socket`, Piper voices) | `http://127.0.0.1:8738/` | `lang/` |
+| Life skills and My Documents (`khoj-lifeskills.service`) | `http://127.0.0.1:8739/` | `apps/life-skills/` |
 
 The one exception to loopback-only is hub mode's proxy (`khoj-hub.service`), which listens on the classroom network's
 own address (`10.42.0.1:80`) while the hub is on. See "Classroom hub mode" below.
@@ -220,6 +222,58 @@ unused. It runs as a hardened `DynamicUser` service with loopback-only IP access
   `KHOJ_LANG_VOICES=all`.
 - **Screen reader.** speech-dispatcher has a `khoj-piper` output module, `sd_khoj-piper` in its module directory, which
   speaks through `khoj-tts say`. Orca (when the image gets it) can choose it as its synthesizer, in Hindi and English.
+
+## Life skills and My Documents (`apps/life-skills/`)
+
+**`http://127.0.0.1:8739/`** (app id `khoj-lifeskills`), served by `/usr/lib/khoj-os/life-skills/khoj-lifeskills` (Go).
+Pages are in `/usr/share/khoj-os/apps/life-skills/`. It works with no network.
+
+- `/` is one page: `#/` the missions, `#/m/<id>` a mission (`form`, `email`, `photo`, `scan`, `password`, `scams`,
+  `search`), `#/docs` My Documents. `?lang=en|hi` sets the language. Badges and progress are kept in this origin's
+  `localStorage` (`khoj.lifeskills.v1`); nothing typed in a mission is stored or sent.
+- Every practice website is drawn inside a frame labelled "Practice — not a real website", with made-up names and
+  `.example` addresses. No real portal's name, logo or branding is used.
+- The design system: the server serves `/shared/*` from khoj-web's installed `/usr/share/khoj-os/www/shared/`, so the
+  pages load `/shared/khoj-os.css` and `/shared/khoj-os.js` like every other screen. For the system bar it copies
+  three read-only answers from khoj-web: `GET /api/policyd/v1/state`, `GET /api/system/status` and
+  `GET /api/system/wifi` (no request headers are forwarded; writes are never proxied, so the bar's power and Wi-Fi
+  actions work only inside the shell). Inside an iframe the page leaves out its own system bar.
+- Headers: CSP `script-src 'self'` (no inline scripts), `frame-ancestors 'self' http://127.0.0.1:8730
+  http://localhost:8730`, COOP `same-origin`, COEP `require-corp`, CORP `same-site` (the shell on port 8730 is the same
+  site, so it can frame the app). Requests need a loopback `Host` (others get 421).
+- The service runs as `student` (the image's kiosk user), not a dynamic user, because My Documents is in the
+  student's home. It sees only `/var/home/student/Documents` (`TemporaryFileSystem=/var/home:ro` plus `BindPaths`),
+  and its own tmpfiles.d entry creates `~/Documents/My Documents`. Loopback-only IP access, no capabilities.
+
+**My Documents API (`/api/docs/v1/`, JSON errors `{ "error": code }`).** Files live in
+`/var/home/student/Documents/My Documents/<folder>/`, `<folder>` one of `marksheets`, `certificates`, `photos`,
+`other`. Only JPEG, PNG and PDF are kept (the first bytes are checked), at most 10 MiB each and 500 MiB in all.
+- `GET /api/docs/v1/files` returns `{ "location": "Documents/My Documents", "folders": [...], "files": [ { "folder",
+  "name", "size", "modified": RFC3339, "type" } ], "used": bytes, "quota": bytes }`, newest first.
+- `GET /api/docs/v1/files/<folder>/<name>` returns the file. `PUT` the same path with the file as the body saves it
+  (`201` with the entry; `409 exists` unless `?replace=1`). `DELETE` removes it (`204`).
+- `POST /api/docs/v1/rename` with `{ "folder", "name", "to_folder"?, "to_name" }` renames or moves it.
+- Names: `^[A-Za-z0-9][A-Za-z0-9 _.()-]{0,78}\.(jpg|jpeg|png|pdf)$`. **ID numbers are never stored:** a name with
+  nine or more digits in a row (spaces, dots, dashes or underscores may separate them) or the PAN layout is refused
+  with `400 id_number`. The app has no field that asks for an Aadhaar or other ID number, warns the student not to
+  type or keep them, and applies the same check before saving.
+- Errors: `400 bad_name`, `400 id_number`, `415 bad_type`, `413 too_large`, `409 exists`, `404 not_found`,
+  `507 quota`, `403 cross_origin`. Writes are allowed from the app's own origin and from `http://127.0.0.1:8730` /
+  `http://localhost:8730` (so khoj-web may proxy the app); local tools without `Origin` are allowed.
+- If the API cannot be reached, the page falls back to a folder the student picks (File System Access API) or, without
+  that, to downloads.
+
+**Asks of other components (not yet done):**
+- `web/`: optionally proxy `/life-skills/*` to `http://127.0.0.1:8739/*` (like `/api/policyd/*`), so the app runs on
+  the shell's origin with the full system bar and the shared language setting. Every path in the app is relative
+  except `/shared/`, so it works under that prefix unchanged.
+- Launcher entries: each app may install `/usr/share/khoj-os/apps.d/<app id>.json`:
+  `{ "id", "url", "shell_path"?, "icon", "app_icon"?, "name": { "en", "hi" }, "description": { "en", "hi" },
+  "category", "offline": bool }`. `apps/life-skills/` installs `khoj-lifeskills.json`. The shell can list these as tiles.
+- `policyd/`: add `khoj-lifeskills` to the known apps (`http://127.0.0.1:8739` and `http://127.0.0.1:8730/life-skills`)
+  and to the default `allowed_apps`.
+- Image build: the hooks loops run only top-level `*/ci-prebuild.sh` and `*/install-into-rootfs.sh`; `apps/*/`
+  (wiki, coding, life-skills) also need to run.
 
 ## khoj-policyd HTTP API (v1, JSON)
 

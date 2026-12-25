@@ -1,0 +1,3 @@
+# My Documents for the life-skills app (apps/life-skills). The student owns it; only the student can read it.
+d /var/home/student/Documents 0700 student student -
+d "/var/home/student/Documents/My Documents" 0700 student student -
