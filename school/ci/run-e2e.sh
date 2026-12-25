@@ -65,10 +65,10 @@ for d in devs:
     after = [c for c in seen if at(c) >= end and not near(c)]
     assert during and after, (d["name"], "no config before or after the session end", seen)
     for c in during:
-        assert cls in c["classes"] and c["roster"] > 0, (d["name"], "roster missing during the booking", c)
+        assert cls in (c["classes"] or []) and c["roster"] > 0, (d["name"], "roster missing during the booking", c)
         assert datetime.fromisoformat(c["valid_until"].replace("Z", "+00:00")) == end, (d["name"], "valid_until is not the booking end", c, end_s)
     for c in after:
-        assert cls not in c["classes"], (d["name"], "roster kept after the booking", c)
+        assert cls not in (c["classes"] or []) and c["roster"] == 0, (d["name"], "roster kept after the booking", c)
     lines.append(f"| {d['name']} | {during[-1]['roster']} ({cls}) | {during[-1]['valid_until']} | {after[0]['roster']} |")
 with open(sys.argv[3], "a") as f:
     f.write("\n### Lab session roster (K2)\n\n| Computer | Roster during the booking | valid_until | Roster after |\n|---|---|---|---|\n" + "\n".join(lines) + "\n")
