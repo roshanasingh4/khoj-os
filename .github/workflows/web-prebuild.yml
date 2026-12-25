@@ -54,7 +54,7 @@ jobs:
         continue-on-error: true
         run: |
           echo "KHOJ_CACHE=${KHOJ_CACHE:-unset}"
-          ls -la "${KHOJ_CACHE:-/nonexistent}/ncert" | head -30
+          ls -la "${KHOJ_CACHE:-/nonexistent}/ncert/"
           find "${KHOJ_CACHE:-/nonexistent}/ncert" -maxdepth 3 | head -40
           find "${KHOJ_CACHE:-/nonexistent}/ncert" -name '*.pdf' | wc -l
           curl -s -o /dev/null -w 'ncert: %{http_code} %{content_type}\n' --max-time 30 \
