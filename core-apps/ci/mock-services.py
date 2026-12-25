@@ -5,7 +5,7 @@
 
   127.0.0.1:8731  khoj-policyd: /v1/state, /v1/apps/allowed, /v1/pin/check, /v1/policy, /v1/extend, /v1/pin,
                   /v1/update (and /v1/update/check), as in docs/contracts.md. The guardian PIN is 2468.
-  127.0.0.1:8730  khoj-web's /api/system/*: status, wifi (three networks), wifi/connect, volume, power, a11y
+  127.0.0.1:8730  khoj-web's /api/system/*: status, wifi (three networks), wifi/connect, wifi/forget, volume, power, a11y
   127.0.0.1:8740  khoj-profiles: /v1/profiles, /v1/active, /v1/session/end
 
 Everything is read from and written back to the state file on each request, so the test script can switch the
@@ -139,6 +139,12 @@ class Web(Base):
             return self.send(200, {"available": True, "networks": w["networks"]})
         if m == "POST" and p == "/api/system/wifi/connect":
             return self.send(202, {"ok": True})
+        if m == "POST" and p == "/api/system/wifi/forget":
+            for n in w["networks"]:
+                if n["ssid"] == b.get("ssid"):
+                    n["saved"] = False
+            save(d)
+            return self.send(200, {"ok": True})
         if m == "POST" and p == "/api/system/volume":
             w["volume"].update({k: v for k, v in b.items() if k in ("percent", "muted")})
             save(d)

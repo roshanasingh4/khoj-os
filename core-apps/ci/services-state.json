@@ -23,8 +23,8 @@
   "network": {"state": "connected", "kind": "wifi", "ssid": "Sharma Home", "strength": 78},
   "volume": {"percent": 60, "muted": false},
   "networks": [
-   {"ssid": "Sharma Home", "strength": 78, "secure": true, "active": true},
-   {"ssid": "School-Lab", "strength": 52, "secure": true, "active": false},
+   {"ssid": "Sharma Home", "strength": 78, "secure": true, "active": true, "saved": true},
+   {"ssid": "School-Lab", "strength": 52, "secure": true, "active": false, "saved": true},
    {"ssid": "JioFi_4G", "strength": 30, "secure": false, "active": false}
   ],
   "a11y": {"contrast": false, "large": false}

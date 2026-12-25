@@ -65,6 +65,23 @@ static void on_bool(GObject *o, GParamSpec *ps, gpointer d) {
   put_policy(m_bool, d);
 }
 
+/* "06:00" as people say it: "6 am", "सुबह 6 बजे" (the clock words per language, time.morning … time.midnight). */
+static char *hour_label(const char *hhmm) {
+  int h = atoi(hhmm);
+  if (h == 0 || h == 24) return g_strdup(T("time.midnight"));
+  if (h == 12) return g_strdup(T("time.noon"));
+  g_autofree char *n = g_strdup_printf("%d", h > 12 ? h - 12 : h);
+  const char *k = h < 12 ? "time.morning" : h < 16 ? "time.afternoon" : h < 20 ? "time.evening" : "time.night";
+  return TF(k, "h", n, NULL);
+}
+/* The daily limit in hours and minutes ("2 hr 30 min"), in 15-minute steps. */
+static gboolean limit_output(AdwSpinRow *row, gpointer d) {
+  (void)d;
+  g_autofree char *t = ks_minutes((int)adw_spin_row_get_value(row));
+  gtk_editable_set_text(GTK_EDITABLE(row), t);
+  return TRUE;
+}
+
 static GtkWidget *limit_switch, *limit_spin, *hours_switch, *from_row, *until_row;
 
 static void m_limit(JsonObject *p, gpointer d) {
@@ -230,6 +247,8 @@ static void build_home(JsonObject *s) {
   limit_switch = ks_switch_row(t, "hourglass", T("fam.limit"), T("fam.limit_sub"));
   limit_spin = adw_spin_row_new_with_range(15, 720, 15);
   adw_preferences_row_set_title(ADW_PREFERENCES_ROW(limit_spin), T("fam.minutes"));
+  gtk_editable_set_editable(GTK_EDITABLE(limit_spin), FALSE);   /* − and + only: the text is "2 hr 30 min" */
+  g_signal_connect(limit_spin, "output", G_CALLBACK(limit_output), NULL);
   adw_preferences_group_add(ADW_PREFERENCES_GROUP(t), limit_spin);
   gboolean has_limit = !jnull(pol, "daily_limit_minutes");
   adw_switch_row_set_active(ADW_SWITCH_ROW(limit_switch), has_limit);
@@ -239,7 +258,11 @@ static void build_home(JsonObject *s) {
   g_signal_connect(limit_spin, "notify::value", G_CALLBACK(on_limit), NULL);
 
   hours_switch = ks_switch_row(t, "clock", T("fam.hours"), T("fam.hours_sub"));
-  GtkStringList *hl = gtk_string_list_new(HOURS);
+  GtkStringList *hl = gtk_string_list_new(NULL);
+  for (guint i = 0; HOURS[i]; i++) {
+    g_autofree char *l = hour_label(HOURS[i]);
+    gtk_string_list_append(hl, l);
+  }
   from_row = adw_combo_row_new();
   until_row = adw_combo_row_new();
   adw_preferences_row_set_title(ADW_PREFERENCES_ROW(from_row), T("fam.from"));

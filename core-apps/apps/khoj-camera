@@ -1,0 +1,18 @@
+#!/bin/sh
+# Camera (Snapshot), or a plain "No camera found" when the computer has none: Snapshot itself shows an empty window
+# with a spinner that never ends. The words follow the language the shell started the app in (LANG).
+if [ -z "${KHOJ_CAMERA_SKIP_CHECK:-}" ] && ! ls /dev/video* >/dev/null 2>&1; then
+  case "${LANG:-en}" in
+    hi*) t="कोई कैमरा नहीं मिला"; b="USB कैमरा लगाएँ, फिर कैमरा दोबारा खोलें।" ;;
+    mr*) t="कॅमेरा सापडला नाही"; b="USB कॅमेरा लावा, मग कॅमेरा पुन्हा उघडा." ;;
+    gu*) t="કોઈ કૅમેરા મળ્યો નહીં"; b="USB કૅમેરા લગાવો, પછી કૅમેરા ફરી ખોલો." ;;
+    bn*) t="কোনো ক্যামেরা পাওয়া যায়নি"; b="USB ক্যামেরা লাগান, তারপর ক্যামেরা আবার খুলুন।" ;;
+    kn*) t="ಕ್ಯಾಮೆರಾ ಸಿಗಲಿಲ್ಲ"; b="USB ಕ್ಯಾಮೆರಾ ಹಾಕಿ, ನಂತರ ಕ್ಯಾಮೆರಾವನ್ನು ಮತ್ತೆ ತೆರೆಯಿರಿ." ;;
+    ta*) t="கேமரா எதுவும் இல்லை"; b="USB கேமராவை இணைத்து, பிறகு கேமராவை மீண்டும் திறக்கவும்." ;;
+    te*) t="కెమెరా కనిపించలేదు"; b="USB కెమెరాను పెట్టి, తర్వాత కెమెరాను మళ్ళీ తెరవండి." ;;
+    *)   t="No camera found"; b="Plug in a USB camera, then open Camera again." ;;
+  esac
+  khoj-shell --cmd "toast:$t|$b" 2>/dev/null || echo "$t. $b" >&2
+  exit 0
+fi
+exec snapshot "$@"

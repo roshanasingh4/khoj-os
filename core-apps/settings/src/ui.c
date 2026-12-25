@@ -19,6 +19,9 @@ KsPage *ks_page_new(const char *title_key, const char *hero_icon) {
   KsPage *p = g_new0(KsPage, 1);
   p->root = gtk_scrolled_window_new();
   gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(p->root), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+  /* A scroll bar that stays, and a soft edge (settings.css), so a page that goes on below says so. */
+  gtk_scrolled_window_set_overlay_scrolling(GTK_SCROLLED_WINDOW(p->root), FALSE);
+  gtk_widget_add_css_class(p->root, "ks-scroll");
   GtkWidget *clamp = adw_clamp_new();
   adw_clamp_set_maximum_size(ADW_CLAMP(clamp), 760);
   adw_clamp_set_tightening_threshold(ADW_CLAMP(clamp), 560);
@@ -36,10 +39,9 @@ KsPage *ks_page_new(const char *title_key, const char *hero_icon) {
     gtk_widget_add_css_class(disc, "ks-disc");
     gtk_widget_set_valign(disc, GTK_ALIGN_CENTER);
     p->hero_icon = ks_icon(hero_icon, 26);
-    gtk_widget_set_hexpand(p->hero_icon, TRUE);
     gtk_widget_set_halign(p->hero_icon, GTK_ALIGN_CENTER);
+    gtk_box_set_homogeneous(GTK_BOX(disc), TRUE);   /* centres the icon in the 52 px disc without expanding it */
     gtk_box_append(GTK_BOX(disc), p->hero_icon);
-    gtk_widget_set_hexpand(disc, FALSE);   /* a 52 px disc: the icon's expand must not stretch it */
     gtk_box_append(GTK_BOX(p->hero), disc);
     GtkWidget *txt = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
     gtk_widget_set_valign(txt, GTK_ALIGN_CENTER);
@@ -283,9 +285,8 @@ GtkWidget *ks_pin_gate(const char *why, void (*done)(void)) {
   GtkWidget *disc = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_add_css_class(disc, "ks-disc");
   GtkWidget *ic = ks_icon("lock", 26);
-  gtk_widget_set_hexpand(ic, TRUE);
+  gtk_box_set_homogeneous(GTK_BOX(disc), TRUE);
   gtk_box_append(GTK_BOX(disc), ic);
-  gtk_widget_set_hexpand(disc, FALSE);
   gtk_widget_set_valign(disc, GTK_ALIGN_START);
   gtk_box_append(GTK_BOX(top), disc);
   GtkWidget *txt = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);

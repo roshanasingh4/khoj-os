@@ -94,3 +94,11 @@ button.ks-theme:checked .ks-theme-label { font-weight: 600; }
 /* ---- about ---- */
 .ks-about { padding: 8px 0 4px; }
 .ks-about-name { font-size: 22px; font-weight: 600; }
+
+/* The page goes on below: a soft shadow at the bottom edge while there is more to scroll. */
+.ks-scroll > undershoot.bottom {
+  background: linear-gradient(to top, rgb(0 0 0 / .14), rgb(0 0 0 / 0) 18px);
+}
+.ks-scroll > undershoot.top {
+  background: linear-gradient(to bottom, rgb(0 0 0 / .08), rgb(0 0 0 / 0) 12px);
+}

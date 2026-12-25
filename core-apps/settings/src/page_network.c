@@ -114,6 +114,39 @@ static void on_net(AdwActionRow *row, gpointer d) {
   ks_confirm(h, T("net.join_body"), T("net.connect"), FALSE, e, pw_ok, g_strdup(ssid));
 }
 
+/* Forget a saved network: khoj-web deletes its saved connection (docs/contracts.md, POST /api/system/wifi/forget). */
+static void got_wifi(int status, JsonObject *o, gpointer d);
+static void wifi_refresh(void) { ks_http("GET", PORT_WEB, "/api/system/wifi", NULL, got_wifi, NULL); }
+static void forgot(int status, JsonObject *o, gpointer d) {
+  (void)o;
+  char *ssid = d;
+  g_autofree char *t = TF(status == 200 ? "net.forgot" : "net.forget_failed", "ssid", ssid, NULL);
+  ks_toast(t);
+  g_free(ssid);
+  g_clear_pointer(&wifi_sig, g_free);
+  wifi_refresh();
+}
+static void wifi_forget_ok(GtkWidget *extra, gpointer d) {
+  (void)extra;
+  char *ssid = d;
+  JsonBuilder *b = json_builder_new();
+  json_builder_begin_object(b);
+  json_builder_set_member_name(b, "ssid");
+  json_builder_add_string_value(b, ssid);
+  json_builder_end_object(b);
+  JsonNode *n = json_builder_get_root(b);
+  g_autofree char *body = jdump(n);
+  json_node_unref(n);
+  g_object_unref(b);
+  ks_http("POST", PORT_WEB, "/api/system/wifi/forget", body, forgot, ssid);
+}
+static void on_wifi_forget(GtkButton *btn, gpointer d) {
+  (void)d;
+  const char *ssid = g_object_get_data(G_OBJECT(btn), "ssid");
+  g_autofree char *h = TF("net.forget_title", "ssid", ssid, NULL);
+  ks_confirm(h, T("net.forget_body"), T("net.forget"), TRUE, NULL, wifi_forget_ok, g_strdup(ssid));
+}
+
 static void got_wifi(int status, JsonObject *o, gpointer d) {
   (void)d;
   if (!pg) return;
@@ -122,8 +155,8 @@ static void got_wifi(int status, JsonObject *o, gpointer d) {
   g_string_append_printf(sig, "|%d|%d", status, jbool(o, "available", FALSE));
   for (guint i = 0; nets && i < json_array_get_length(nets) && i < 12; i++) {
     JsonObject *n = json_array_get_object_element(nets, i);
-    g_string_append_printf(sig, "|%s/%d/%d/%d", jstr(n, "ssid", ""), (int)jint(n, "strength", 0) / 25,
-                           jbool(n, "secure", FALSE), jbool(n, "active", FALSE));
+    g_string_append_printf(sig, "|%s/%d/%d/%d/%d", jstr(n, "ssid", ""), (int)jint(n, "strength", 0) / 25,
+                           jbool(n, "secure", FALSE), jbool(n, "active", FALSE), jbool(n, "saved", FALSE));
   }
   if (!g_strcmp0(sig->str, wifi_sig)) { g_string_free(sig, TRUE); return; }
   g_free(wifi_sig);
@@ -139,9 +172,10 @@ static void got_wifi(int status, JsonObject *o, gpointer d) {
   }
   for (guint i = 0; i < json_array_get_length(nets) && i < 12; i++) {
     JsonObject *n = json_array_get_object_element(nets, i);
-    gboolean active = jbool(n, "active", FALSE), secure = jbool(n, "secure", FALSE);
+    gboolean active = jbool(n, "active", FALSE), secure = jbool(n, "secure", FALSE), saved = jbool(n, "saved", FALSE);
     int s = (int)jint(n, "strength", 0);
-    const char *sub = active ? T("net.connected") : secure ? T("net.needs_password") : T("net.open");
+    const char *sub = active ? T("net.connected") : saved ? T("net.saved") : secure ? T("net.needs_password")
+                                                                                     : T("net.open");
     GtkWidget *r = ks_row(g_wifi, "wifi", jstr(n, "ssid", "?"), sub);
     GtkWidget *ic = g_object_get_data(G_OBJECT(r), "ks-icon");
     gtk_widget_set_opacity(ic, s > 66 ? 1 : s > 33 ? 0.72 : 0.45);
@@ -153,6 +187,16 @@ static void got_wifi(int status, JsonObject *o, gpointer d) {
     } else {
       gtk_list_box_row_set_activatable(GTK_LIST_BOX_ROW(r), TRUE);
       g_signal_connect(r, "activated", G_CALLBACK(on_net), NULL);
+    }
+    if (saved) {   /* a saved network can be forgotten, so the computer stops joining it */
+      GtkWidget *f = ks_button(T("net.forget"), FALSE);
+      gtk_widget_add_css_class(f, "flat");
+      gtk_widget_set_valign(f, GTK_ALIGN_CENTER);
+      g_autofree char *tip = TF("net.forget_title", "ssid", jstr(n, "ssid", ""), NULL);
+      gtk_accessible_update_property(GTK_ACCESSIBLE(f), GTK_ACCESSIBLE_PROPERTY_LABEL, tip, -1);
+      g_object_set_data_full(G_OBJECT(f), "ssid", g_strdup(jstr(n, "ssid", "")), g_free);
+      g_signal_connect(f, "clicked", G_CALLBACK(on_wifi_forget), NULL);
+      adw_action_row_add_suffix(ADW_ACTION_ROW(r), f);
     }
     g_object_set_data_full(G_OBJECT(r), "ssid", g_strdup(jstr(n, "ssid", "")), g_free);
     g_object_set_data(G_OBJECT(r), "secure", GINT_TO_POINTER(secure));

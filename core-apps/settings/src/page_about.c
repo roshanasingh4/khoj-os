@@ -78,6 +78,8 @@ GtkWidget *about_build(void) {
     gtk_widget_set_halign(pic, GTK_ALIGN_CENTER);
     gtk_accessible_update_property(GTK_ACCESSIBLE(pic), GTK_ACCESSIBLE_PROPERTY_LABEL, "Khoj OS", -1);
     gtk_box_append(GTK_BOX(top), pic);
+  } else {
+    g_critical("about: the Khoj OS logo is missing (%s); branding/ installs it", logo);
   }
   GtkWidget *name = gtk_label_new("Khoj OS");
   gtk_widget_add_css_class(name, "ks-about-name");

@@ -11,7 +11,7 @@
 #   shell      /usr/share/khoj-os/desktop.d: the apps for Start and the taskbar, and their tiles; the session hook in
 #              /usr/lib/khoj-os/desktop/session.d
 #   Settings   /usr/bin/khoj-settings with /usr/share/khoj-os/core-apps/settings (i18n, stylesheet)
-#   tools      /usr/bin/khoj-screenshot, /usr/lib/khoj-os/core-apps/khoj-videos (Videos with VA-API decoding)
+#   tools      /usr/bin/khoj-screenshot, /usr/lib/khoj-os/core-apps/khoj-videos (Videos with VA-API decoding), khoj-camera (No camera found)
 #   system     a polkit rule (the student may start khoj-update.service)
 # With no prebuild output nothing is installed (exit 0), unless KHOJ_STRICT=1. ROOTDIR=/ installs into the running
 # system (the CI container).
@@ -129,6 +129,7 @@ install -m 0644 "$HERE/settings/settings.css" "$SHARE/settings/settings.css"
 install -m 0644 "$HERE"/settings/i18n/*.json "$SHARE/settings/i18n/"
 install -m 0755 "$HERE/screenshot/khoj-screenshot" "$R/usr/bin/khoj-screenshot"
 install -m 0755 "$HERE/apps/khoj-videos" "$R/usr/lib/khoj-os/core-apps/khoj-videos"
+install -m 0755 "$HERE/apps/khoj-camera" "$R/usr/lib/khoj-os/core-apps/khoj-camera"
 install -m 0644 "$HERE/LICENSES.md" "$SHARE/LICENSES.md"
 
 # ---------------------------------------------------------------- system

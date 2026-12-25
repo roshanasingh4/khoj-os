@@ -150,7 +150,7 @@
    "icon": "core-camera",
    "exam_off": true,
    "exec": [
-    "snapshot"
+    "/usr/lib/khoj-os/core-apps/khoj-camera"
    ],
    "match": [
     "org.gnome.Snapshot"
