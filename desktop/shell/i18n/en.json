@@ -118,7 +118,7 @@
   "settings": "Settings",
   "lock": "Lock",
   "unlock": "Start using the computer",
-  "guardian": "Guardian",
+  "guardian": "Parent or teacher",
   "guardian_pin": "Guardian PIN",
   "time_over_title": "Computer time is over",
   "time_over_body": "Your work is saved. Ask a parent or teacher to type their PIN here for more time.",

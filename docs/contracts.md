@@ -2020,14 +2020,14 @@ for the local apps).
   `/usr/bin/nautilus` exists; core-apps' `50-core-apps.json` entry with the same id replaces it (its tile, names and
   policy id), so the Files app has one entry either way. Links use the id `files`.
 - **The lock screen's name and class line (asked of `policy/`).** The lock screen shows the family profile's name
-  (`/run/khoj/profile.json`) and, with a profile, "Switch profile" beside Guardian (back to the picker, also when
+  (`/run/khoj/profile.json`) and, with a profile, "Switch profile" beside "Parent or teacher" (back to the picker, also when
   time is over; hidden while the teacher or the guardian has locked the computer). Under the name it shows a class
   line only when something says the class, never the computer's name. The field asked for: `GET /v1/state` gains
   `"student": null | { "name": string, "class": string|int, "section": string|null }`, the person using this
   computer: the signed-in roster student on a school PC (`roster[].name`, `class`, `section` from the school
   config), or the family profile's class if the profiles have one. The shell shows "Class 7 B" ("कक्षा 7 B",
   `class_n_section`, or `class_n` without a section) and uses `name` when there is no profile. Until policyd
-  sends it, a school PC paired with a class shows the classroom agent's `class_name`
+  sends it, a school PC (no family profile) paired with a class shows the classroom agent's `class_name`
   (`GET /api/classroom/state`, when `paired`); otherwise there is no class line. `desktop.yml` checks both shots.
 - **Khoj Apps.** `apps.json` has a `store` entry ("Khoj Apps" in every language, policy id `khoj-store`, in Start but
   not on the taskbar: `"taskbar": false`), offered when `khoj-store.service` is installed. It opens

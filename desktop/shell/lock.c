@@ -11,7 +11,7 @@
 
 static GtkWindow *win;
 static GtkWidget *pic, *time_l, *date_l, *name_l, *cls_l, *msg_t, *msg_b, *unlock_btn, *unlock_l, *pin_box, *pin;
-static GtkWidget *avatar_l, *open_l, *power_l, *switch_btn, *switch_l;
+static GtkWidget *avatar_l, *guard_av, *open_l, *power_l, *switch_btn, *switch_l;
 static GtkWidget *err_l, *pill, *pill_ring, *pill_l, *guard_btn, *guard_l, *lang_l, *bat_box, *bat_l, *net_icon;
 static gboolean active, time_over, guardian_mode;
 static gboolean remote;   /* locked from the dashboard (policyd "locked"): the PIN unlocks with POST /v1/unlock */
@@ -64,7 +64,8 @@ void lock_update(void) {
   g_autofree char *cls = ps->student_class
                            ? (ps->student_section ? trf("class_n_section", ps->student_class, ps->student_section, NULL)
                                                   : trf("class_n", ps->student_class, NULL))
-                           : g_strdup(classroom_class_name());
+                           : profile_active() ? NULL   /* a family profile: only the class it set itself */
+                                              : g_strdup(classroom_class_name());   /* a school PC paired with a class */
   gtk_label_set_text(GTK_LABEL(cls_l), cls ? cls : "");
   gtk_widget_set_visible(cls_l, cls != NULL);
   /* Time over: when the computer opens again (policyd's next_change). */
@@ -105,7 +106,9 @@ void lock_update(void) {
   }
   gtk_label_set_text(GTK_LABEL(unlock_l), tr("unlock"));
   g_object_set(pin, "placeholder-text", tr("guardian_pin"), NULL);
-  gtk_label_set_text(GTK_LABEL(guard_l), tr("guardian"));
+  gtk_label_set_text(GTK_LABEL(guard_l), tr("guardian"));   /* "Parent or teacher" */
+  g_autofree char *gi = first_grapheme(tr("guardian"));
+  gtk_label_set_text(GTK_LABEL(guard_av), gi);
   gtk_label_set_text(GTK_LABEL(switch_l), tr("switch_profile"));
   /* Back to the profile picker: another child's turn, also when this one's time is over; not while the teacher or
    * the guardian has locked the computer. */
@@ -426,7 +429,7 @@ void lock_init(void) {
   gtk_widget_set_margin_bottom(other, 20);
   guard_btn = gtk_button_new();
   GtkWidget *gr = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-  gtk_box_append(GTK_BOX(gr), avatar("G", NULL));
+  gtk_box_append(GTK_BOX(gr), avatar("P", &guard_av));
   guard_l = gtk_label_new(NULL);
   gtk_box_append(GTK_BOX(gr), guard_l);
   gtk_button_set_child(GTK_BUTTON(guard_btn), gr);

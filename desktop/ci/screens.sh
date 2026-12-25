@@ -184,7 +184,7 @@ sleep 2
 shot desktop-profile-light 1
 cmd start; shot start-profile-light; cmd close
 cmd power; shot power-profile-light; cmd close
-cmd lock; shot lock-profile-light 1.5; cmd unlock   # the profile's name, and "Switch profile" by Guardian
+cmd lock; shot lock-profile-light 1.5; cmd unlock   # the profile's name, and "Switch profile" by "Parent or teacher"; no class line (none set)
 cmd switch-profile
 sleep 2
 [ "$(curl -fsS http://127.0.0.1:8731/mock/switches)" = '{"count": 1}' ] || { echo "profiles: Switch profile did not post to /v1/session/end"; fails=$((fails + 1)); }
