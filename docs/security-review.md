@@ -47,7 +47,7 @@ still covers), **Low** (defence in depth).
 | L3 | Medium | lab | Recovery's USB re-image writes any GPT disk image; its checksum is optional and comes from the same stick | Open |
 | N1 | High | installer | The installer ships enabled in every image and starts on any disk whose kernel command line has `khoj.live` (with `/var` on a tmpfs, so no policy), and `khoj.installer.test` erases a disk with no confirmation | Open (the GRUB lock, I1, blocks the command line today) |
 | W1 | Medium | web | `khoj-web` must check `Host` and pass `Origin` through on `/api/policyd/*` | Fixed in `34a8905` (khoj-web landed with both) |
-| W2 | Low | web | Wi-Fi password is passed to `busctl` on the command line | Open |
+| W2 | Low | web | Wi-Fi password is passed to `busctl` on the command line | Fixed in `bee5021` |
 | W3 | Low | web | Book downloads: no size cap, any `source` URL (also `http://` and LAN), and the network now reaches the process that holds power and Wi-Fi rights | Open |
 | H1 | Medium | hub, image | Hub firewall is skipped when `nft` is missing, which it is in the image today | Open |
 | H2 | Low | hub, policyd | The hub teacher view (Wi-Fi password, phone count) is open to whoever sits at the kiosk, without the PIN, and allowed in exam mode too (`policyd/internal/enforce/chromium.go:82`) | Open: show the password only after the PIN, and leave `HubPages` out of the exam allowlist |
