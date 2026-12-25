@@ -327,12 +327,12 @@ cmd_usb_sync() {
   fi
   name=$(hostname | tr -c 'A-Za-z0-9._\n-' '_')
   dest="$mnt/Khoj My work/$name"
-  notify usb-sync info "Copying My work to the USB stick…" "My work यूएसबी स्टिक पर कॉपी हो रहा है…" \
+  notify usb-sync info "Copying My work to the USB stick…" "My work USB स्टिक पर कॉपी हो रहा है…" \
     "Do not remove the stick yet." "अभी स्टिक न निकालें।"
   mkdir -p "$dest" && cp -R --update --preserve=timestamps "$MYWORK_STORE/." "$dest/" 2>/dev/null
   sync; umount "$mnt" && rmdir "$mnt"
   notify usb-sync info "My work is copied" "My work कॉपी हो गया" "You can remove the USB stick now." \
-    "अब आप यूएसबी स्टिक निकाल सकते हैं।" 8000
+    "अब आप USB स्टिक निकाल सकते हैं।" 8000
 }
 cmd_hub_sync() {
   if ! lab_mode_on || [ "$(my_work_mode)" != hub ]; then return 0; fi

@@ -3,18 +3,25 @@
 # image file on a stick (khoj-os*.img, .img.zst or .img.gz, at the top or in a khoj-os/ folder) next to the
 # release's SHA256SUMS and its signature SHA256SUMS.asc (or .sig). Only images signed with the Khoj OS key in
 # /usr/share/khoj-os/updates/keys are written; a missing or wrong signature, or a checksum that does not match,
-# writes nothing. The disk to erase is never guessed: it must be typed by name, it must be an internal disk (not
-# USB, not removable, not the source, not the disk the computer is running from), and the YES/HAAN confirmation
-# names it.
+# writes nothing. The disk to erase is never guessed: it is chosen by number from a list of the internal disks (not
+# USB, not removable, not the source, not the disk the computer is running from), each described by size and what
+# is on it, and the YES/HAAN confirmation names it and what is lost.
 set -u
 # shellcheck source=lab/files/usr/lib/khoj-lab/common.sh
 . /usr/lib/khoj-lab/common.sh
 # shellcheck source=lab/files/usr/lib/khoj-lab/ui.sh
 . /usr/lib/khoj-lab/ui.sh
 [ "$(id -u)" = 0 ] || die "run as root"
-SRC_MNT=$KL_RUN/src
+# --check: no questions; exit 0 when a USB stick holds an image whose SHA256SUMS is signed by a trusted key (the
+# recovery menu shows option 3 as ready only then).
+CHECK=0; [ "${1:-}" = --check ] && CHECK=1
+SRC_MNT=$KL_RUN/src.$$
 
-cleanup() { local m; for m in "$SRC_MNT"/*; do mountpoint -q "$m" && umount "$m"; rmdir "$m" 2>/dev/null; done; }
+cleanup() {
+  local m
+  for m in "$SRC_MNT"/*; do mountpoint -q "$m" && umount "$m"; rmdir "$m" 2>/dev/null; done
+  rmdir "$SRC_MNT" 2>/dev/null
+}
 trap cleanup EXIT
 nothing() { t "Nothing was changed." "कुछ नहीं बदला गया।" "Kuch nahi badla gaya."; pause; exit 0; }
 
@@ -41,13 +48,22 @@ while read -r disk tran type; do
   done < <(lsblk -rnpo NAME,TYPE,FSTYPE "$disk")
 done < <(lsblk -dnrpo NAME,TRAN,TYPE)
 
+if [ $CHECK = 1 ]; then
+  for f in "${sources[@]}"; do
+    d=$(dirname "$f")
+    for g in "$d/SHA256SUMS.asc" "$d/SHA256SUMS.sig"; do
+      if [ -f "$d/SHA256SUMS" ] && [ -f "$g" ] && verify_signed "$d/SHA256SUMS" "$g" 2>/dev/null; then exit 0; fi
+    done
+  done
+  exit 1
+fi
 if [ ${#sources[@]} = 0 ]; then
   t "No Khoj OS image found on a USB stick. Plug in a stick with khoj-os.img.zst and try again." \
-    "किसी यूएसबी स्टिक पर खोज ओएस इमेज नहीं मिली। khoj-os.img.zst वाली स्टिक लगाकर फिर कोशिश करें।" \
+    "किसी USB स्टिक पर Khoj OS इमेज नहीं मिली। khoj-os.img.zst वाली स्टिक लगाकर फिर कोशिश करें।" \
     "Kisi USB stick par Khoj OS image nahi mili. khoj-os.img.zst wali stick lagakar phir koshish kariye."
   pause; exit 0
 fi
-t "Choose the Khoj OS to copy:" "कॉपी करने के लिए खोज ओएस चुनें:" "Copy karne ke liye Khoj OS chuniye:"
+t "Choose the Khoj OS to copy:" "कॉपी करने के लिए Khoj OS चुनें:" "Copy karne ke liye Khoj OS chuniye:"
 for i in "${!sources[@]}"; do printf '  %d  %s\n' "$((i+1))" "${labels[$i]}"; done
 read -r -p "> " n || exit 0
 if ! [[ $n =~ ^[0-9]+$ ]] || [ "$n" -lt 1 ] || [ "$n" -gt ${#sources[@]} ]; then nothing; fi
@@ -60,12 +76,12 @@ sig=""
 for f in "$dir/SHA256SUMS.asc" "$dir/SHA256SUMS.sig"; do if [ -f "$f" ]; then sig=$f; break; fi; done
 if [ ! -f "$dir/SHA256SUMS" ] || [ -z "$sig" ]; then
   bad "SHA256SUMS and SHA256SUMS.asc from the Khoj OS release must be next to the image." \
-    "इमेज के साथ खोज ओएस रिलीज़ की SHA256SUMS और SHA256SUMS.asc फ़ाइलें होनी चाहिए।" \
+    "इमेज के साथ Khoj OS रिलीज़ की SHA256SUMS और SHA256SUMS.asc फ़ाइलें होनी चाहिए।" \
     "Image ke saath Khoj OS release ki SHA256SUMS aur SHA256SUMS.asc files honi chahiye."
 fi
 if ! verify_signed "$dir/SHA256SUMS" "$sig"; then
   bad "This image is not signed by Khoj OS. It will not be used." \
-    "यह इमेज खोज ओएस द्वारा हस्ताक्षरित नहीं है। इसका इस्तेमाल नहीं होगा।" \
+    "यह इमेज Khoj OS का साइन किया हुआ नहीं है। इसका इस्तेमाल नहीं होगा।" \
     "Yeh image Khoj OS dwara signed nahi hai. Iska istemaal nahi hoga."
 fi
 want=$(awk -v n="$imgname" '{ f = $2; sub(/^\*/, "", f) } f == n { print $1; exit }' "$dir/SHA256SUMS")
@@ -92,52 +108,78 @@ case $path in
   *)     reader=(cat "$path"); need=$(stat -c %s "$path") ;;
 esac
 if ! gpt_at "${reader[@]}"; then
-  bad "This is not a Khoj OS disk image." "यह खोज ओएस डिस्क इमेज नहीं है।" "Yeh Khoj OS disk image nahi hai."
+  bad "This is not a Khoj OS disk image." "यह Khoj OS डिस्क इमेज नहीं है।" "Yeh Khoj OS disk image nahi hai."
 fi
 
-# ---- choose the disk to erase: typed by name, from the internal disks only
+# ---- choose the disk to erase: from a numbered list of the internal disks (never the one Khoj OS runs from), each
+# described by what is on it, then a YES that names what is lost
+gb() { # device -> "240 GB"
+  local b; b=$(lsblk -dnbo SIZE "$1" 2>/dev/null | tr -d ' ')
+  if [ "${b:-0}" -ge 1000000000 ]; then echo "$(( (b + 500000000) / 1000000000 )) GB"; else echo "$(( b / 1000000 )) MB"; fi
+}
+has_en="" has_hi="" has_hl=""
+disk_has() { # device -> has_en/has_hi/has_hl: what is on it, in words
+  local info; info=$(lsblk -rno FSTYPE,LABEL,PARTLABEL "$1" 2>/dev/null)
+  if grep -qiE '(^| )khoj-root( |$)' <<< "$info"; then
+    has_en="has Khoj OS"; has_hi="इसमें Khoj OS है"; has_hl="ismein Khoj OS hai"
+  elif grep -qiE '^ntfs|microsoft|windows|basic\\x20data' <<< "$info"; then
+    has_en="has Windows"; has_hi="इसमें Windows है"; has_hl="ismein Windows hai"
+  elif grep -qE '^(ext[234]|btrfs|xfs|f2fs)' <<< "$info"; then
+    has_en="has Linux"; has_hi="इसमें Linux है"; has_hl="ismein Linux hai"
+  elif grep -qE '^[a-z]' <<< "$info"; then
+    has_en="has files"; has_hi="इसमें फ़ाइलें हैं"; has_hl="ismein files hain"
+  else
+    has_en="looks empty"; has_hi="खाली लगती है"; has_hl="khaali lagti hai"
+  fi
+}
 targets=()
 while read -r name tran type rm ro; do
   if [ "$type" != disk ] || [ "$rm" != 0 ] || [ "$ro" != 0 ]; then continue; fi
   [ "$tran" = usb ] && continue
   case ${name##*/} in loop*|zram*|sr*|ram*|fd*) continue ;; esac
-  [ "$name" = "$srcdisk" ] && continue
+  if [ "$name" = "$srcdisk" ] || [ "$name" = "$rootdisk" ]; then continue; fi
   targets+=("$name")
 done < <(lsblk -dnrpo NAME,TRAN,TYPE,RM,RO)
 if [ ${#targets[@]} = 0 ]; then
-  t "No internal disk found to put Khoj OS on." "खोज ओएस डालने के लिए कोई अंदरूनी डिस्क नहीं मिली।" "Khoj OS daalne ke liye koi andaroonee disk nahi mili."
+  if [ -n "$rootdisk" ]; then
+    t "Khoj OS is running from this computer's own disk, so it cannot be replaced now. Start the computer from a Khoj USB stick, choose Khoj recovery, then 3." \
+      "Khoj OS इसी कंप्यूटर की डिस्क से चल रहा है, इसलिए अभी उसे बदला नहीं जा सकता। कंप्यूटर को Khoj USB स्टिक से चालू करें, Khoj रिकवरी चुनें, फिर 3।" \
+      "Khoj OS isi computer ki disk se chal raha hai, isliye abhi use badla nahi ja sakta. Computer ko Khoj USB stick se chalu kariye, Khoj recovery chuniye, phir 3."
+  else
+    t "No disk inside this computer was found to put Khoj OS on." "इस कंप्यूटर के अंदर Khoj OS डालने के लिए कोई डिस्क नहीं मिली।" \
+      "Is computer ke andar Khoj OS daalne ke liye koi disk nahi mili."
+  fi
   nothing
 fi
-t "Disks in this computer:" "इस कंप्यूटर की डिस्क:" "Is computer ki disk:"
-for d in "${targets[@]}"; do
-  printf '  %-10s %8s  %s%s\n' "${d##*/}" "$(lsblk -dno SIZE "$d" | tr -d ' ')" "$(lsblk -dno MODEL "$d" | sed 's/ *$//')" \
-    "$([ "$d" = "$rootdisk" ] && echo '  (Khoj OS now)')"
+t "Where should Khoj OS go? Choose a number:" "Khoj OS कहाँ डालें? एक नंबर चुनें:" "Khoj OS kahaan daalein? Ek number chuniye:"
+for i in "${!targets[@]}"; do
+  disk_has "${targets[$i]}"
+  t "  $((i+1))  Inside this computer, $(gb "${targets[$i]}"), $has_en" \
+    "  $((i+1))  इस कंप्यूटर के अंदर, $(gb "${targets[$i]}"), $has_hi" \
+    "  $((i+1))  Is computer ke andar, $(gb "${targets[$i]}"), $has_hl"
 done
-t "Type the name of the disk to ERASE (for example ${targets[0]##*/}):" \
-  "जिस डिस्क को मिटाना है उसका नाम लिखें (जैसे ${targets[0]##*/}):" \
-  "Jis disk ko mitaana hai uska naam likhiye (jaise ${targets[0]##*/}):"
-read -r -p "> " typed || exit 0
-target=""
-for d in "${targets[@]}"; do [ "$typed" = "${d##*/}" ] && target=$d; done
-[ -n "$target" ] || nothing
-if [ "$target" = "$rootdisk" ]; then
-  t "This is the disk Khoj OS is running from. Start the computer from a Khoj USB stick, choose Khoj recovery, then 3." \
-    "खोज ओएस इसी डिस्क से चल रहा है। कंप्यूटर को खोज यूएसबी स्टिक से चालू करें, खोज रिकवरी चुनें, फिर 3।" \
-    "Khoj OS isi disk se chal raha hai. Computer ko Khoj USB stick se chalu kariye, Khoj recovery chuniye, phir 3."
-  nothing
-fi
+read -r -p "> " n || exit 0
+if ! [[ $n =~ ^[0-9]+$ ]] || [ "$n" -lt 1 ] || [ "$n" -gt ${#targets[@]} ]; then nothing; fi
+target=${targets[$((n-1))]}
 size=$(blockdev --getsize64 "$target")
 if [ "${need:-0}" -gt 0 ] && [ "$size" -lt "$need" ]; then
   t "That disk is too small for this image." "यह डिस्क इस इमेज के लिए छोटी है।" "Yeh disk is image ke liye chhoti hai."; nothing
 fi
-if lsblk -nro MOUNTPOINTS "$target" | grep -q .; then
+if grep -q . <<< "$(lsblk -nro MOUNTPOINTS "$target")"; then
   t "That disk is in use." "वह डिस्क इस्तेमाल में है।" "Woh disk istemaal mein hai."; nothing
 fi
-desc="${target##*/} ($(lsblk -dno SIZE "$target" | tr -d ' ') $(lsblk -dno MODEL "$target" | sed 's/ *$//'))"
+disk_has "$target"
+lost_en="everything on it" lost_hi="उस पर सब कुछ" lost_hl="us par sab kuch"
+case $has_en in
+  "has Windows") lost_en="Windows and every file on it"; lost_hi="Windows और उस पर हर फ़ाइल"; lost_hl="Windows aur us par har file" ;;
+  "has Khoj OS") lost_en="Khoj OS and every file and setting on it"; lost_hi="Khoj OS और उस पर हर फ़ाइल और सेटिंग"
+                 lost_hl="Khoj OS aur us par har file aur setting" ;;
+  "has Linux"|"has files") lost_en="every file on it"; lost_hi="उस पर हर फ़ाइल"; lost_hl="us par har file" ;;
+esac
 rule
-t "EVERYTHING on disk $desc will be erased and replaced by Khoj OS." \
-  "डिस्क $desc पर सब कुछ मिट जाएगा और उसकी जगह खोज ओएस आएगा।" \
-  "Disk $desc par sab kuch mit jaayega aur uski jagah Khoj OS aayega."
+t "Disk $n (inside this computer, $(gb "$target"), $has_en) will be ERASED: $lost_en will be lost for good. Khoj OS goes in its place." \
+  "डिस्क $n (इस कंप्यूटर के अंदर, $(gb "$target"), $has_hi) पूरी मिट जाएगी: $lost_hi हमेशा के लिए चला जाएगा। उसकी जगह Khoj OS आएगा।" \
+  "Disk $n (is computer ke andar, $(gb "$target"), $has_hl) poori mit jaayegi: $lost_hl hamesha ke liye chala jaayega. Uski jagah Khoj OS aayega."
 t "Do not turn off the computer until it restarts by itself." \
   "कंप्यूटर अपने आप फिर से चालू होने तक उसे बंद न करें।" "Computer apne aap phir se chalu hone tak use band na kariye."
 confirm || nothing
@@ -170,7 +212,7 @@ if [ $rc = 0 ]; then
 fi
 if [ $rc = 0 ]; then
   say "reimage: done"
-  t "Done. Remove the USB stick; the computer restarts now." "हो गया। यूएसबी स्टिक निकालें; कंप्यूटर अब फिर से चालू होगा।" \
+  t "Done. Remove the USB stick; the computer restarts now." "हो गया। USB स्टिक निकालें; कंप्यूटर अब फिर से चालू होगा।" \
     "Ho gaya. USB stick nikaaliye; computer ab phir se chalu hoga."
   sleep 10
   systemctl reboot

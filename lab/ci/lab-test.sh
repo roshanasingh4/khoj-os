@@ -199,7 +199,7 @@ vm_ok 'khoj-lab boot-once recovery'; check "recovery chosen for the next start" 
 vm 'systemd-run --on-active=2 systemctl reboot' 20 >/dev/null
 ok=1
 for _ in $(seq 100); do
-  if tail -n +"$lines" "$SER" | grep -qa 'khoj-lab: recovery: console on' && tail -n +"$lines" "$SER" | grep -qa 'खोज रिकवरी'; then ok=0; break; fi
+  if tail -n +"$lines" "$SER" | grep -qa 'khoj-lab: recovery: console on' && tail -n +"$lines" "$SER" | grep -qa 'Khoj रिकवरी'; then ok=0; break; fi
   sleep 3
 done
 check "Khoj recovery shows its console (English and Hindi)" 0 $ok
@@ -252,9 +252,11 @@ if [ -n "$PINHASH" ]; then
   rm -f /run/st/khoj-os-test.img /run/st/SHA256SUMS /run/st/SHA256SUMS.asc
   cp /run/st/variants/'"$1"'/* /run/st/; sync; umount /run/st
   for i in $(seq 30); do lsblk -nro MOUNTPOINTS "$dev" | grep -q . || break; sleep 2; done
-  { sleep 3; printf "1\n"; sleep 25; printf "%s\n" "${spare##*/}"; sleep 3; printf "YES\n"; sleep 30; printf "\n\n"; } |
+  # 1: the only image on the stick; 1: the only disk offered (the spare; the running disk and the stick are not listed)
+  { sleep 3; printf "1\n"; sleep 25; printf "1\n"; sleep 3; printf "YES\n"; sleep 30; printf "\n\n"; } |
     timeout 120 script -qfec /usr/lib/khoj-lab/reimage /dev/null > /run/ri.out 2>&1
-  tr -d "\r" < /run/ri.out | grep -a "reimage:"
+  tr -d "\r" < /run/ri.out | grep -a "reimage:\|Inside this computer\|इस कंप्यूटर के अंदर"
+  /usr/lib/khoj-lab/reimage --check >/dev/null 2>&1; echo "check=$?"
   echo "spare-sha=$(head -c 4194304 "$spare" | sha256sum | cut -d" " -f1)"
   echo "spare-nonzero=$(head -c 4194304 "$spare" | tr -d "\000" | wc -c)"' 200
   }
@@ -264,9 +266,14 @@ if [ -n "$PINHASH" ]; then
     case $v in a) n="no signature" ;; b) n="signed by an untrusted key" ;; c) n="changed after signing" ;; esac
     check "L3: re-image refuses an image with $n (target untouched)" 1 $ok
   done
+  if grep -q 'check=1' "$OUT/L3-a.txt" && grep -q 'check=1' "$OUT/L3-b.txt"; then ok=0; else ok=1; fi
+  check "recovery option 3 shows \"not ready yet\" without a signed image on the stick" 1 $ok
   l3 d > "$OUT/L3-d.txt"
   if grep -q 'signed and checked' "$OUT/L3-d.txt" && grep -q "spare-sha=$IMGSUM" "$OUT/L3-d.txt"; then ok=0; else ok=1; fi
   check "L3: re-image writes a signed image to the chosen disk" 1 $ok
+  grep -q 'check=0' "$OUT/L3-d.txt"; check "recovery option 3 is offered with a signed image on the stick" 1 $?
+  grep -q 'Inside this computer, 67 MB, \|इस कंप्यूटर के अंदर, 67 MB, ' "$OUT/L3-d.txt"
+  check "re-image lists disks by number, size and what is on them" 0 $?
 else
   check "security checks L1-L3 (no test keys)" 1 1
 fi

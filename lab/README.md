@@ -76,7 +76,7 @@ All entries are `--unrestricted` (the menu is locked against editing, but every 
 see the menu. `khoj-lab boot-once rollback|recovery|repair` picks an entry for the next start only (`khoj_next` in
 `grubenv`, cleared once the system is up); `rollback` picks entry 1, the previous deployment.
 
-Khoj recovery is a text console on the PC screen (and the serial port). It asks for the **guardian PIN**, checked by
+Khoj recovery is a text console on the PC screen (and the serial port). It asks for the **parent or teacher PIN** (khoj-policyd's guardian PIN, set when the PC was first started), checked by
 khoj-policyd with its wrong-PIN limit. Only a PC that was never set up (no khoj-policyd settings or dashboard link on
 its disk, decided from the disk) accepts a **key combination** typed on the PC's own keyboard instead: hold Ctrl, press
 K, then R. On a PC that was set up, when khoj-policyd does not answer within 45 seconds or reports damaged settings,
@@ -91,12 +91,15 @@ has no Devanagari font; in Devanagari elsewhere).
    `/etc` reset and a new machine id made, keeping the OS and the books (`var-keep.conf`; the books in the image are in
    read-only `/usr`). It can turn the PC off instead of restarting, to clone its disk to other PCs.
 3. **Put Khoj OS on this computer again from a USB stick**: from a release image on a stick, next to the release's
-   `SHA256SUMS` and `SHA256SUMS.asc`; only images signed with the Khoj OS key are written. The disk to erase must be typed by name and is never the disk the PC is running from (start from the
-   Khoj USB stick for that), never a USB or removable disk, never the source. The copy gets its own machine id and a
+   `SHA256SUMS` and `SHA256SUMS.asc`; only images signed with the Khoj OS key (`updates/keys/khoj-os-updates.asc`,
+   installed in `/usr/share/khoj-os/updates/keys/`) are written. Shown as "not ready yet" until a stick with a signed
+   image is plugged in. The disk is chosen by number from a list that gives each internal disk's size and what is on
+   it ("has Windows", "has Khoj OS", "looks empty"), the next screen names what will be lost, and YES confirms. The disk the PC is running from (start
+   from the Khoj USB stick for that), USB and removable disks and the source are never listed. The copy gets its own machine id and a
    factory reset on first start.
 4. **Check and repair the disk**, 5. restart, 6. turn off.
 7. **Get a newer Khoj OS from the school's computer** over the LAN, through `khoj-update` and its signature checks (see
-   [imaging/README.md](imaging/README.md)).
+   [imaging/README.md](imaging/README.md)). Shown as "not ready yet" without khoj-update or a trusted key.
 
 ## Tests
 

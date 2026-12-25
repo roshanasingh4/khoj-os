@@ -23,9 +23,10 @@ On each lab PC:
 
 1. Start it from the stick (the boot menu key is usually F12, F11, F9 or Esc).
 2. Hold Shift while it starts, to see the GRUB menu, and choose **Khoj recovery**.
-3. Press Ctrl+K then Ctrl+R (the stick was never set up, so it has no guardian PIN), choose **3**, choose the image on
-   `KHOJ-IMAGE`, type the internal disk's name (shown in the list, for example `sda` or `nvme0n1`) and confirm with YES.
-   The signature and the checksum are checked before anything is written.
+3. Press Ctrl+K then Ctrl+R (the stick was never set up, so it has no parent or teacher PIN), choose **3**, choose the
+   image on `KHOJ-IMAGE`, then choose the disk by number from the list ("1  Inside this computer, 240 GB, has
+   Windows"). The next screen says what will be lost; type YES. The signature and the checksum are checked before
+   anything is written. Option 3 says "not ready yet" until a stick with a signed image is plugged in.
 4. When it says done, remove the stick. The PC restarts into Khoj OS with first-time setup.
 
 The copy makes its own machine id and starts with a factory reset, so PCs imaged from the same stick do not share an
@@ -40,7 +41,7 @@ To give every lab PC a newer version without carrying sticks, serve a signed Kho
 sudo ./khoj-lab-imaging serve khoj-os-repo/      # needs ostree and python3; port 8750
 ```
 
-It prints an address (`http://<teacher-pc>:8750/khoj-update/repo`). On each lab PC: Khoj recovery, guardian PIN, **7**,
+It prints an address (`http://<teacher-pc>:8750/khoj-update/repo`). On each lab PC: Khoj recovery, parent or teacher PIN, **7**,
 type the address. The address is added to the PC's update mirrors (`/etc/khoj-update/mirrors`) and `khoj-update` takes
 the newer version with all its checks (signed with the Khoj OS keys, the right collection and channel, never older,
 never a known-bad version), pulls only what changed, deploys it next to the current one (files and settings are
