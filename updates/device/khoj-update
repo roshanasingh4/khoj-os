@@ -127,7 +127,7 @@ set_status() { # STATE [MESSAGE]
       "$(json_str "${BOOTED:-}")" "$(json_str "$(commit_version "${BOOTED:-}")")" "$(json_str "$staged")" \
       "$(json_str "$staged_version")"
     local checked="" result=""
-    if read -r checked result < "$STATE/last-check-result" 2>/dev/null; then checked=$(date -u -d "@$checked" +%Y-%m-%dT%H:%M:%SZ); fi
+    if { read -r checked result < "$STATE/last-check-result"; } 2>/dev/null; then checked=$(date -u -d "@$checked" +%Y-%m-%dT%H:%M:%SZ); fi
     printf '  "checked_at": %s, "check_result": %s,\n' "$(json_str "$checked")" "$(json_str "$result")"
     printf '  "source": %s, "reboot_approved": %s, "channel": %s, "paused": %s }\n' \
       "$(json_str "$(cat "$STATE/staged-source" 2>/dev/null || true)")" \
