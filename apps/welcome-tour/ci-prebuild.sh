@@ -28,6 +28,11 @@ import json, os, re, sys
 d, cat = sys.argv[1], sys.argv[2]
 for f in ['launcher/khoj-welcome-tour.json', 'www/news.json'] + ['www/i18n/' + x for x in os.listdir(os.path.join(d, 'www/i18n'))]:
     json.load(open(os.path.join(d, f), encoding='utf-8'))
+# The catalogue has no display names yet; these are the apps' own spellings.
+NAMES = {'GeoGebra': 'GeoGebra', 'kbruch': 'KBruch', 'kmplot': 'KmPlot', 'kalgebra': 'KAlgebra', 'kig': 'Kig',
+         'gcompris': 'GCompris', 'kgeography': 'KGeography', 'kwordquiz': 'KWordQuiz', 'khangman': 'KHangMan',
+         'kanagram': 'Kanagram', 'klettres': 'KLettres', 'Tuxpaint': 'Tux Paint', 'kturtle': 'KTurtle',
+         'TurboWarp': 'TurboWarp', 'xournalpp': 'Xournal++', 'ktouch': 'KTouch'}
 apps = []
 if os.path.exists(cat):
     c = json.load(open(cat, encoding='utf-8'))
@@ -35,7 +40,7 @@ if os.path.exists(cat):
         if a.get('offline') not in ('yes', True):
             continue
         last = a['id'].split('.')[-1]
-        name = a.get('name') or re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', last)
+        name = a.get('name') or NAMES.get(last) or (last[:1].upper() + last[1:])
         if isinstance(name, dict):
             name = name.get('en') or last
         apps.append({'id': a['id'], 'name': name, 'summary': a.get('summary', {}), 'categories': a.get('categories', []), 'ages': a.get('ages')})

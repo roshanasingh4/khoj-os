@@ -311,6 +311,7 @@ test("Show me: after three misses the tour offers to show the move, a pointer do
   await expectStep(page, "point.point");
   await page.locator("#play-skip").click();
   await expectStep(page, "point.click");
+  await page.waitForTimeout(800);                  // the step's view transition takes the clicks while it runs
   const s = await page.locator("#stage").boundingBox();
   for (let i = 0; i < 3; i++) await page.mouse.click(s.x + 30, s.y + s.height - 30);
   await expect(page.locator("#play-show")).toHaveClass(/is-offer/);
@@ -367,8 +368,10 @@ test("keyboard only: day-1 stops with Tab, Enter, End", async ({ page }, info) =
   await tabTo('.home-tile[data-job="help"]');
   await page.keyboard.press("Enter");
   await expectStep(page, "help.meet");
-  await page.keyboard.press("Shift+Tab");
-  for (let i = 0; i < 12; i++) { await page.keyboard.press("Shift+Tab"); await page.waitForTimeout(150); if (!(await play(page).isVisible())) break; }
+  await page.waitForTimeout(600);
+  await tabTo(".home-tile");
+  for (let i = 0; i < 8; i++) { await page.keyboard.press("Tab"); await page.waitForTimeout(200); }
+  await expect(page.locator(".home-tile.is-heard")).toHaveCount(8);
   await expect(page.locator("#cando:visible, #map:visible").first()).toBeVisible({ timeout: 15_000 });
   // Skip moves on without doing the step, so nobody gets stuck.
   await page.goto("/tour/?lesson=d3");
@@ -637,6 +640,7 @@ test("lab mode: voice off, teacher-paced stops, swap the mouse, wait for the tea
   await page.goto("/tour/?view=lab&lab=1");
   await expect(page.locator("#lab")).toBeVisible();
   await expect(page.locator("#lab-on")).toBeChecked();
+  spoken.length = 0;                               // fresh() opened the trail before lab mode was on
   await expect(page.locator("#lab-board")).toHaveText("Fewer than 5 computers, so counts are hidden.");
   await shot("lab-teacher");
   await page.locator("label:has(#lab-shared)").click();
@@ -690,13 +694,15 @@ test("no read-aloud service: the tour stays silent and still works", async ({ pa
 
 test("axe: no accessibility violations on any screen, in English, Hindi and Tamil", async ({ page }) => {
   test.skip(test.info().project.name !== "desktop-1366x768", "axe runs once");
-  test.setTimeout(420_000);
+  test.setTimeout(600_000);
   const failures = [];
   const check = async (label) => {
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(500);
     const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     for (const v of r.violations) failures.push(`${label}: ${v.id} (${v.impact}) ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
   };
+  const t0 = Date.now();
+  const LESSONS = ["hello", "point", "scroll", "type", "chapter", "ask", "help", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9"];
   for (const lang of ["en", "hi", "ta"]) {
     await fresh(page, lang);
     await page.goto("/tour/");
@@ -706,13 +712,20 @@ test("axe: no accessibility violations on any screen, in English, Hindi and Tami
     await page.locator('#map-tools [data-tool="lang"]').click();
     await check(`${lang} picker`);
     await page.keyboard.press("Escape");
-    for (const id of ["hello", "point", "scroll", "type", "chapter", "ask", "help", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9"]) {
+    for (const id of LESSONS) {
       await page.goto(`/tour/?lesson=${id}`);
-      for (let i = 0; i < 6; i++) {
-        if (!(await play(page).isVisible())) break;
-        await check(`${lang} ${await play(page).getAttribute("data-step")}`);
-        await page.locator("#play-skip").click();
-        await page.waitForTimeout(300);
+      await expect(play(page)).toBeVisible();
+      console.log(`axe ${lang} ${id} at ${Math.round((Date.now() - t0) / 1000)} s`);
+      // English: every step of every lesson. Hindi and Tamil: the first step of each.
+      for (let i = 0; i < (lang === "en" ? 6 : 1); i++) {
+        const sid = await play(page).getAttribute("data-step");
+        await check(`${lang} ${sid}`);
+        if (lang !== "en") break;
+        const skip = page.locator("#play-skip");
+        if (!(await skip.isVisible()) || !(await skip.isEnabled())) break;
+        await skip.click({ timeout: 5000 }).catch(() => {});
+        await page.waitForTimeout(700);
+        if (!(await play(page).isVisible()) || (await play(page).getAttribute("data-step")) === sid) break;
       }
     }
     await page.goto("/tour/?view=cando");

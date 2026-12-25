@@ -502,9 +502,13 @@ function point(el) {
   g.classList.add('is-on');
   let last = '';
   const tick = () => {
-    const r = targetRect(guideTarget);
-    if (!r) { g.classList.remove('is-on'); return; }
+    const raw = targetRect(guideTarget);
+    if (!raw) { g.classList.remove('is-on'); return; }
     const wrap = $('stage').parentElement.getBoundingClientRect();
+    // A tall page inside a docked app would draw the ring past the stage: keep it to what can be seen.
+    const st = $('stage').getBoundingClientRect();
+    const left = Math.max(raw.left, st.left), top = Math.max(raw.top, st.top);
+    const r = { left, top, width: Math.max(0, Math.min(raw.right ?? raw.left + raw.width, st.right) - left), height: Math.max(0, Math.min(raw.bottom ?? raw.top + raw.height, st.bottom) - top) };
     const vis = r.width > 0 && r.height > 0;
     const key = `${r.left - wrap.left}|${r.top - wrap.top}|${r.width}|${r.height}|${vis}`;
     if (key !== last) {
@@ -597,11 +601,18 @@ function renderHub(items) {
   const p = progress();
   const today = todayLesson();
   const l = lang();
+  // The spoken line starts with the job's name ("Find a chapter: …"); under the name on a card, drop it.
+  const jobLine = job => {
+    const name = t(`job.${job}`), line = t(`job.${job}.say`);
+    if (!line.startsWith(name)) return line;
+    const rest = line.slice(name.length).replace(/^[\s:：,।—-]+/u, '');
+    return rest ? rest[0].toLocaleUpperCase(locale()) + rest.slice(1) : line;
+  };
   const appCard = a => {
     const has = a.builtin || !installed || installed.has(a.id);
     return `<li class="hub-app${has ? '' : ' is-missing'}" data-job="${a.job}">
       <${has ? `a href="${esc(a.url)}"` : 'div'} class="hub-app-main" data-say="job.${a.job}.say">${tile(a.tile)}
-        <span class="hub-app-job">${esc(t(`job.${a.job}`))}</span><span class="hub-app-line">${esc(has ? t(`job.${a.job}.say`) : t('hub.missing'))}</span></${has ? 'a' : 'div'}></li>`;
+        <span class="hub-app-job">${esc(t(`job.${a.job}`))}</span><span class="hub-app-line">${esc(has ? jobLine(a.job) : t('hub.missing'))}</span></${has ? 'a' : 'div'}></li>`;
   };
   const check = `<span class="hub-lesson-check">${ic('check')}<span class="k-visually-hidden">${esc(t('hub.done'))}</span></span>`;
   const go = `<span class="hub-lesson-go">${ic('play')}</span>`;
