@@ -93,6 +93,18 @@ await runAndWait("Try again");
 await expectDone(true, "marks = 20");
 await shot("python-marks-800x600");
 
+// A Python error: one plain line first, the traceback folded under "Details".
+await page.setViewportSize({ width: 1366, height: 768 });
+await page.goto(`${base}/python.html?lang=en&lesson=namaste`);
+await page.fill("#code", "print(namste)\n");
+await runAndWait("namste");
+const plain = await page.locator(".k-err-plain").textContent();
+if (!plain.includes("doesn’t know the word ‘namste’")) errors.push("no plain NameError line: " + plain);
+if (await page.locator(".k-err-details > .k-err").isVisible()) errors.push("the full error message is not folded away");
+await page.click(".k-err-details summary");
+if (!(await page.locator(".k-err-details > .k-err").textContent()).includes("NameError")) errors.push("Details has no traceback");
+await shot("python-error-en");
+
 await browser.close();
 if (errors.length) {
   console.error(errors.join("\n"));

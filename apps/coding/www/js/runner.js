@@ -64,6 +64,23 @@ export class OutputPanel {
   }
 }
 
+// One plain line for a Python error, by its type, in the student's language. The full message stays behind "Details".
+const FRIENDLY = {
+  NameError: "errName", SyntaxError: "errSyntax", IndentationError: "errIndent", TabError: "errIndent",
+  TypeError: "errType", ZeroDivisionError: "errZero", ValueError: "errValue", EOFError: "noInput",
+};
+export function explain(error, t) {
+  const lines = String(error).trim().split("\n");
+  const last = [...lines].reverse().find((l) => /^[A-Za-z_][\w.]*(:|$)/.test(l.trim())) || "";
+  const type = last.trim().match(/^([A-Za-z_][\w.]*)/)?.[1].split(".").pop() || "";
+  const key = FRIENDLY[type] || "errGeneric";
+  const name = key === "errName" ? (last.match(/name '([^']+)'/)?.[1] ?? "?") : undefined;
+  let text = t(key, { name });
+  const line = [...String(error).matchAll(/File "<exec>", line (\d+)/g)].pop()?.[1];
+  if (line && key !== "noInput") text += " " + t("errLine", { line });
+  return text;
+}
+
 // Runs code and reports the result in the panel. Returns the printed text, or null if the run failed.
 export async function runInto(runner, panel, code) {
   panel.clear();
@@ -72,8 +89,16 @@ export async function runInto(runner, panel, code) {
   if (!res) return null;
   if (res.stopped) { panel.status("stopped"); return null; }
   if (res.error) {
-    panel.write(res.error + "\n", "k-err");
-    if (res.noInput) panel.write(panel.t("noInput") + "\n", "k-hint");
+    panel.write(explain(res.error, panel.t) + "\n", "k-err k-err-plain");
+    const details = document.createElement("details");
+    details.className = "k-err-details";
+    const summary = document.createElement("summary");
+    summary.textContent = panel.t("errDetails");
+    const full = document.createElement("span");
+    full.className = "k-err";
+    full.textContent = res.error + "\n";
+    details.append(summary, full);
+    panel.pre.append(details);
     panel.status("finished");
     return null;
   }
