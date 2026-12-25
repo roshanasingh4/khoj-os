@@ -1,9 +1,11 @@
 <!doctype html>
-<html lang="{{.Lang}}">
+<html lang="{{.Lang}}"{{if .Theme}} data-theme="{{.Theme}}"{{end}}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="{{if .Theme}}{{.Theme}}{{else}}light dark{{end}}">
+{{if eq .Theme "dark"}}<meta name="theme-color" content="#0E1118">{{else if eq .Theme "light"}}<meta name="theme-color" content="#FFFFFF">{{else}}<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1118" media="(prefers-color-scheme: dark)">{{end}}
 <meta name="robots" content="noindex, nofollow">
 <title>{{block "title" .}}{{.T .Title}}{{end}} · {{.ServerName}}</title>
 <link rel="stylesheet" href="{{asset "style.css"}}">
@@ -16,16 +18,11 @@
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a class="brand" href="/">
-      <img src="{{asset "logo.svg"}}" alt="" width="32" height="32">
-      <span class="brand-text"><span class="brand-name">Khoj</span><span class="brand-server">{{.ServerName}}</span></span>
+      {{template "mark"}}
+      <span class="brand-name">Khoj</span>
+      <span class="brand-sep" aria-hidden="true">/</span>
+      <span class="brand-server">{{.ServerName}}</span>
     </a>
-    {{if .User}}
-    <nav class="mainnav" aria-label="{{.T "nav.label"}}">
-      <ul>
-        <li><a href="/computers"{{if eq .Nav "computers"}} aria-current="page"{{end}}>{{.T "nav.computers"}}</a></li>
-      </ul>
-    </nav>
-    {{end}}
     <div class="topbar-tools">
       <div class="langswitch" role="group" aria-label="{{.T "nav.language"}}">
         <a href="/lang/en?next={{.Path}}" lang="en" hreflang="en"{{if eq .Lang "en"}} aria-current="true"{{end}}>English</a>
@@ -34,23 +31,56 @@
       {{if .User}}
       <form method="post" action="/logout" class="inline">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
-        <button type="submit" class="btn btn-ghost-inverse">{{.T "nav.signout"}}</button>
+        <button type="submit" class="btn btn-ghost btn-small">{{.T "nav.signout"}}</button>
       </form>
       {{end}}
     </div>
   </div>
+  {{if .User}}
+  <nav class="wrap tabs" aria-label="{{.T "nav.label"}}">
+    <ul>
+      <li><a href="/computers"{{if eq .Nav "computers"}} aria-current="page"{{end}}>{{.T "nav.computers"}}</a></li>
+    </ul>
+  </nav>
+  {{end}}
 </header>
-<main id="main" class="wrap" tabindex="-1">
-  {{if .Flash}}<div class="notice notice-ok" role="status">{{.T .Flash}}</div>{{end}}
-  {{if .Error}}<div class="notice notice-error" role="alert">{{.T .Error}}</div>{{end}}
+<main id="main" tabindex="-1">
+  {{if or .Flash .Error}}
+  <div class="wrap notices">
+    {{if .Flash}}<div class="notice notice-ok" role="status">{{template "ic-check"}}<span>{{.T .Flash}}</span></div>{{end}}
+    {{if .Error}}<div class="notice notice-error" role="alert">{{template "ic-alert"}}<span>{{.T .Error}}</span></div>{{end}}
+  </div>
+  {{end}}
   {{block "content" .}}{{end}}
 </main>
-<footer class="wrap footer">
-  <p>{{.T "footer.privacy"}}</p>
-  <p class="muted">Khoj dashboard {{.Version}}</p>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <p class="footer-privacy">{{template "ic-shield"}}<span>{{.T "os.footer"}}</span></p>
+    <div class="footer-row">
+      <div class="themeswitch" role="group" aria-label="{{.T "theme.label"}}">
+        <a href="/theme/system?next={{.Path}}" title="{{.T "theme.system"}}"{{if not .Theme}} aria-current="true"{{end}}>{{template "ic-monitor"}}<span class="sr-only">{{.T "theme.system"}}</span></a>
+        <a href="/theme/light?next={{.Path}}" title="{{.T "theme.light"}}"{{if eq .Theme "light"}} aria-current="true"{{end}}>{{template "ic-sun"}}<span class="sr-only">{{.T "theme.light"}}</span></a>
+        <a href="/theme/dark?next={{.Path}}" title="{{.T "theme.dark"}}"{{if eq .Theme "dark"}} aria-current="true"{{end}}>{{template "ic-moon"}}<span class="sr-only">{{.T "theme.dark"}}</span></a>
+      </div>
+      <p class="footer-version">Khoj dashboard <span class="mono">{{.Version}}</span></p>
+    </div>
+  </div>
 </footer>
 </body>
 </html>
+{{define "mark"}}<svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><g transform="rotate(35 16 16)"><path class="mark-n" d="M16 2.5l5.2 13.5H10.8z"/><path class="mark-s" d="M16 29.5l5.2-13.5H10.8z"/></g><circle class="mark-c" cx="16" cy="16" r="2.4"/></svg>{{end}}
+{{/* Icons: the Khoj OS (Abhrak) set, 24 grid, 1.6 strokes in currentColor. */}}
+{{define "ic-check"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{end}}
+{{define "ic-alert"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5"/><circle class="fill" cx="12" cy="16.2" r="1.1"/></svg>{{end}}
+{{define "ic-shield"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 8.2-7.5 9.5-4.4-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/></svg>{{end}}
+{{define "ic-monitor"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/></svg>{{end}}
+{{define "ic-sun"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>{{end}}
+{{define "ic-moon"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg>{{end}}
+{{define "ic-right"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 6l6 6-6 6"/></svg>{{end}}
+{{define "ic-clock"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>{{end}}
+{{define "ic-copy"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg>{{end}}
+{{define "ic-lock"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><circle class="fill" cx="12" cy="15.5" r="1.3"/></svg>{{end}}
+{{define "ic-user"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.8-3.8 3.8-6 7.5-6s6.7 2.2 7.5 6"/></svg>{{end}}
 {{define "newpassword"}}
 <div class="field">
   <label for="password">{{.T "field.newpassword"}}</label>
@@ -61,93 +91,4 @@
   <label for="confirm">{{.T "field.confirm"}}</label>
   <input id="confirm" name="confirm" type="password" autocomplete="new-password" required minlength="10" maxlength="256">
 </div>
-{{end}}
-{{define "range"}}
-<div class="segmented" role="group" aria-label="{{.T "range.label"}}">
-  <a href="?range=7"{{if eq .Data.Summary.Range.Days 7}} aria-current="true"{{end}}>{{.T "range.7"}}</a>
-  <a href="?range=30"{{if eq .Data.Summary.Range.Days 30}} aria-current="true"{{end}}>{{.T "range.30"}}</a>
-</div>
-{{end}}
-{{define "summary"}}
-{{$s := .Data.Summary}}
-<dl class="tiles">
-  <div class="tile"><dt>{{.T "tile.time"}}</dt><dd>{{.Minutes $s.TotalMinutes}}</dd></div>
-  <div class="tile"><dt>{{.T "tile.days"}}</dt><dd>{{.T "tile.days.value" $s.ActiveDays $s.Range.Days}}</dd></div>
-  <div class="tile"><dt>{{.T "tile.top"}}</dt><dd>{{if $s.TopSubject}}{{.Subject $s.TopSubject}}{{else}}<span class="muted">{{.T "none"}}</span>{{end}}</dd></div>
-  <div class="tile"><dt>{{.T "tile.blocked"}}</dt><dd>{{$s.Blocked}}</dd></div>
-</dl>
-<div class="grid-2">
-  <section class="card" aria-labelledby="subjects-h">
-    <h2 id="subjects-h">{{.T "chart.subjects.h"}}</h2>
-    {{if $s.Subjects}}
-    <figure class="chartfig">{{$s.SubjectChart}}</figure>
-    <details class="tableview">
-      <summary>{{.T "chart.astable"}}</summary>
-      <table class="table">
-        <caption class="sr-only">{{.T "chart.subjects.title" $s.Range.Days}}</caption>
-        <thead><tr><th scope="col">{{.T "col.subject"}}</th><th scope="col" class="num">{{.T "col.time"}}</th><th scope="col" class="num">{{.T "col.share"}}</th></tr></thead>
-        <tbody>
-        {{range $s.Subjects}}<tr><th scope="row">{{$.Subject .Subject}}</th><td class="num">{{$.Minutes .Minutes}}</td><td class="num">{{.Percent}}%</td></tr>{{end}}
-        </tbody>
-      </table>
-    </details>
-    {{else}}
-    <p class="empty">{{.T "chart.empty"}}</p>
-    {{end}}
-  </section>
-  <section class="card" aria-labelledby="daily-h">
-    <h2 id="daily-h">{{.T "chart.daily.h"}}</h2>
-    <figure class="chartfig">{{$s.DailyChart}}</figure>
-    <details class="tableview">
-      <summary>{{.T "chart.astable"}}</summary>
-      {{template "daytable" .}}
-    </details>
-  </section>
-</div>
-{{end}}
-{{define "daytable"}}
-{{$s := .Data.Summary}}
-{{if $s.Days}}
-<table class="table">
-  <caption class="sr-only">{{.T "chart.daily.title" $s.Range.Days}}</caption>
-  <thead><tr><th scope="col">{{.T "col.date"}}</th><th scope="col" class="num">{{.T "col.time"}}</th><th scope="col">{{.T "col.subjects"}}</th><th scope="col" class="num">{{.T "col.blocked"}}</th></tr></thead>
-  <tbody>
-  {{range $s.Days}}
-  <tr>
-    <th scope="row">{{$.Date .Date}}</th>
-    <td class="num">{{$.Minutes .Total}}</td>
-    <td>{{range $i, $x := .Subjects}}{{if $i}}, {{end}}{{$.Subject $x.Subject}} {{$.Minutes $x.Minutes}}{{else}}<span class="muted">{{$.T "none"}}</span>{{end}}</td>
-    <td class="num">{{.Blocked}}</td>
-  </tr>
-  {{end}}
-  </tbody>
-</table>
-{{else}}
-<p class="empty">{{.T "chart.empty"}}</p>
-{{end}}
-{{end}}
-{{define "requestlist"}}
-{{$back := .Data.Back}}
-<ul class="requests" role="list">
-  {{range .Data.Requests}}
-  <li class="request request-{{.Status}}">
-    <div class="request-main">
-      <p class="request-host"><span class="mono">{{.Host}}</span>{{if eq $back "group"}} <span class="muted">· <a href="/devices/{{.DeviceID}}#requests">{{.Nickname}}</a></span>{{end}}</p>
-      {{if .Note}}<p class="request-note"><span class="sr-only">{{$.T "requests.note"}}: </span>&ldquo;{{.Note}}&rdquo;</p>{{end}}
-      <p class="request-meta muted"><time datetime="{{.CreatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{$.DateTime .CreatedAt}}</time>
-        · <span class="badge badge-{{.Status}}">{{$.T (printf "requests.status.%s" .Status)}}{{if .Scope}}: {{$.T (printf "requests.scope.%s" .Scope)}}{{end}}</span>
-        {{if .DecidedBy}}<span>{{$.T "requests.by" .DecidedBy}}</span>{{end}}</p>
-    </div>
-    {{if eq .Status "pending"}}
-    <form method="post" action="/requests/{{.ID}}/decide" class="request-actions" aria-label="{{$.T "requests.decide" .Host}}">
-      <input type="hidden" name="csrf" value="{{$.CSRF}}">
-      <input type="hidden" name="back" value="{{$back}}">
-      <button type="submit" name="decision" value="today" class="btn btn-small btn-primary">{{$.T "requests.today"}}<span class="sr-only"> {{.Host}}</span></button>
-      <button type="submit" name="decision" value="always" class="btn btn-small btn-secondary">{{$.T "requests.always"}}<span class="sr-only"> {{.Host}}</span></button>
-      <button type="submit" name="decision" value="deny" class="btn btn-small btn-danger-ghost">{{$.T "requests.deny"}}<span class="sr-only"> {{.Host}}</span></button>
-    </form>
-    {{end}}
-  </li>
-  {{end}}
-</ul>
 {{end}}

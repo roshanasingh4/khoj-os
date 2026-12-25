@@ -1,13 +1,16 @@
 {{define "content"}}
-<div class="card narrow">
-  <h1>{{.T "login.title"}}</h1>
-  <p class="muted">{{.T "login.intro"}}</p>
-  <form method="post" action="/login" class="form">
+<div class="wrap auth">
+  <div class="auth-head">
+    {{template "mark"}}
+    <h1>{{.T "login.title"}}</h1>
+    <p class="muted">{{.T "login.intro"}}</p>
+  </div>
+  <form method="post" action="/login" class="card card-pad form">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <input type="hidden" name="next" value="{{.Data.Next}}">
     <div class="field">
       <label for="email">{{.T "field.email"}}</label>
-      <input id="email" name="email" type="email" autocomplete="username" required maxlength="254" value="{{.Data.Email}}" autofocus>
+      <input id="email" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254" value="{{.Data.Email}}" autofocus>
     </div>
     <div class="field">
       <label for="password">{{.T "field.password"}}</label>
@@ -15,6 +18,6 @@
     </div>
     <button class="btn btn-primary btn-block" type="submit">{{.T "login.submit"}}</button>
   </form>
-  <p class="muted small">{{.T "login.forgot"}}</p>
+  <p class="muted small auth-foot">{{.T "login.forgot"}}</p>
 </div>
 {{end}}

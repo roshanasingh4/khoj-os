@@ -387,6 +387,8 @@ type computerStatus struct {
 	Limit      int    // daily limit in minutes, 0 for none
 	ExamMode   bool
 	Ribbon     template.HTML
+	// Meter is today's time against the limit, empty without both.
+	Meter      template.HTML
 	Waiting    bool // never fetched its rules
 	Bad        bool // the stored policy cannot be read
 	LastSeenAt time.Time
@@ -427,7 +429,25 @@ func (w *Web) statusOf(r *http.Request, lang string, d store.OSDevice) (computer
 		}
 	}
 	s.Ribbon = ribbonSVG(ranges, m, ribbonLabel(lang, ranges))
+	if s.TodayUsed >= 0 && s.Limit > 0 {
+		s.Meter = meterSVG(s.TodayUsed, s.Limit)
+	}
 	return s, nil
+}
+
+// meterSVG draws today's minutes against the daily limit as a thin bar.
+// The numbers are next to it in text.
+func meterSVG(used, limit int) template.HTML {
+	cls := "meter-fill"
+	if used >= limit {
+		cls += " meter-over"
+	}
+	w := min(used, limit) * 1000 / limit
+	if used > 0 {
+		w = max(w, 16)
+	}
+	return template.HTML(fmt.Sprintf(`<svg class="meter" viewBox="0 0 1000 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">`+
+		`<rect class="meter-track" x="0" y="0" width="1000" height="8"/><rect class="%s" x="0" y="0" width="%d" height="8"/></svg>`, cls, w))
 }
 
 // ribbonLabel describes a day's allowed ranges in words.

@@ -24,7 +24,8 @@ needs are copied here, trimmed. **Do not merge the copies**; the server already 
 | `internal/auth`, `ratelimit`, `hostname`, `clientip` | copies | already there |
 | `internal/store/store.go`, `internal/store/sqlite/sqlite.go`, `migrations/0001_init.sql` | trimmed copies | already there |
 | `internal/api/api.go`, `internal/web/web.go`, `i18n.go`, `i18n_test.go`, `messages.go`, `handlers_auth.go` | trimmed copies | already there |
-| `internal/web/templates/layout.html`, `login.html`, `error.html`, `static/style.css`, `app.js`, `logo.svg`, `favicon.svg` | copies | already there |
+| `internal/web/templates/layout.html`, `login.html`, `error.html`, `static/style.css`, `favicon.svg` | redesigned (see below) | replace the server's, keeping its own pages' blocks |
+| `internal/web/static/app.js`, `logo.svg` | copies | already there |
 | `internal/server/server.go`, `cmd/khoj-os-dashboard` | standalone only | not merged |
 
 After copying, replace the import path `github.com/roshanasingh4/khoj-os/dashboard/internal/` with
@@ -61,6 +62,23 @@ After copying, replace the import path `github.com/roshanasingh4/khoj-os/dashboa
 10. **Docs**: copy the endpoint section of Khoj OS `docs/contracts.md` into `docs/dashboard-protocol.md`, and add an ADR
     ("Khoj OS computers link by QR code and receive a device policy") next to ADRs 0009 and 0010. Add `os_devices`,
     `os_usage` and `device_claims` to PRIVACY.md: computer minutes per day, a computer's own id and name, nothing else.
+
+## The redesign
+
+The dashboard was redesigned (`DESIGN.md`): a minimal, monochrome layout with Khoj Neel as the one accent, hairline
+borders, Noto Sans and Noto Sans Devanagari, and light and dark themes. `layout.html`, `login.html`, `error.html`,
+`style.css` and `favicon.svg` are no longer plain copies:
+
+- `layout.html` has a new header (mark, server name, language, sign out), a tab row for the nav, notices with icons, a
+  footer with the privacy line (`os.footer`, which replaces `footer.privacy`), and the theme switch. It also defines the
+  `mark` and `ic-*` icon templates the pages use. The browser dashboard's `range`, `summary`, `daytable` and
+  `requestlist` blocks were left out here; keep them when merging.
+- `style.css` keeps the browser dashboard's class names for buttons, fields, cards and notices, but the browser's own
+  pages (tiles, charts, tables, website requests) need their rules ported to the new tokens.
+- **Theme:** `Page.Theme` (in `web.go`) is read from the `khoj_theme` cookie by `themeOf`, and `GET /theme/{theme}`
+  (`setTheme` in `i18n.go`, registered next to `/lang/{lang}`) sets it to `light` or `dark`, or clears it for
+  `system`. The `<html>` element gets `data-theme` only when one is chosen.
+- The CSP needs no change: no web fonts, no inline styles or scripts.
 
 ## Design decisions to keep
 
@@ -103,5 +121,6 @@ After copying, replace the import path `github.com/roshanasingh4/khoj-os/dashboa
 `go vet ./...` and `go test -race ./...` cover the claim flow, single use and expiry, relinking, policy validation, ETag and
 If-Match, usage limits, rate limits, and sign-in, CSRF and group checks on every endpoint and page. The workflow
 `.github/workflows/dashboard.yml` also starts the demo server and takes Playwright screenshots of the link page, the rules
-editor and the list in English and Hindi at 390 and 1366 pixels wide. It fails on console or CSP errors, sideways
-scrolling on phones and small tap targets.
+editor, usage, the list, the empty list, sign-in and an error page in English and Hindi, at 390 and 1366 pixels wide,
+light and dark. It fails on console or CSP errors, sideways scrolling on phones, small tap targets and a theme switch
+that does not work.

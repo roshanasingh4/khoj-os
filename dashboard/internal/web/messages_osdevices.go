@@ -9,6 +9,13 @@ package web
 // key in both languages, no em dashes, and अभिभावक for parent or guardian.
 var osDeviceMessages = map[string]map[string]string{
 	"en": {
+		"theme.label":        "Theme",
+		"theme.system":       "Same as this device",
+		"theme.light":        "Light",
+		"theme.dark":         "Dark",
+		"os.footer":          "This dashboard stores only each computer's total time per day. It never sees the websites visited, the screen, messages or questions.",
+		"os.list.empty.body": "Link a Khoj OS computer from its own screen. It takes about a minute.",
+		"os.sections":        "On this page",
 		"nav.computers":    "Computers",
 		"platform.khoj-os": "Khoj OS",
 
@@ -49,7 +56,6 @@ var osDeviceMessages = map[string]map[string]string{
 		"link.done.list":           "See your computers",
 		"link.denied.h":            "Not linked",
 		"link.denied.body":         "The computer shows that it was not linked. If this was a mistake, show a new code on the computer and scan it again.",
-		"os.privacy":               "From this computer, the dashboard gets only the total computer time for each day. It never sees the websites visited, the screen, messages or questions.",
 		"os.list.title":            "Computers",
 		"os.list.h":                "Computers",
 		"os.list.intro":            "Khoj OS computers linked to you. Open one to change its rules.",
@@ -124,7 +130,7 @@ var osDeviceMessages = map[string]map[string]string{
 		"os.apps.other.label":      "App ids, one per line",
 		"os.apps.other.hint":       "For apps your school added, for example org.gnome.Calculator.",
 		"os.exam.h":                "Exam mode",
-		"os.exam":                  "Exam mode",
+		"os.exam":                  "Turn on exam mode",
 		"os.exam.hint":             "Keeps the computer on the exam. The tutor and other apps stay closed until you turn this off.",
 		"os.save":                  "Save rules",
 		"os.save.note":             "The computer gets new rules within 5 minutes.",
@@ -156,6 +162,13 @@ var osDeviceMessages = map[string]map[string]string{
 		"flash.os_unlinked":        "Computer unlinked. Its time records were deleted.",
 	},
 	"hi": {
+		"theme.label":        "रंग-रूप",
+		"theme.system":       "इस डिवाइस जैसा",
+		"theme.light":        "हल्का",
+		"theme.dark":         "गहरा",
+		"os.footer":          "यह डैशबोर्ड हर कंप्यूटर का केवल रोज़ का कुल समय रखता है। वह कभी नहीं देखता कि कौन सी वेबसाइट खोली गई, स्क्रीन पर क्या था, संदेश या सवाल।",
+		"os.list.empty.body": "Khoj OS कंप्यूटर को उसकी अपनी स्क्रीन से जोड़ें। इसमें करीब एक मिनट लगता है।",
+		"os.sections":        "इस पेज पर",
 		"nav.computers":    "कंप्यूटर",
 		"platform.khoj-os": "Khoj OS",
 
@@ -196,7 +209,6 @@ var osDeviceMessages = map[string]map[string]string{
 		"link.done.list":           "अपने कंप्यूटर देखें",
 		"link.denied.h":            "नहीं जोड़ा गया",
 		"link.denied.body":         "कंप्यूटर पर दिखेगा कि उसे नहीं जोड़ा गया। अगर यह गलती से हुआ, तो कंप्यूटर पर नया कोड दिखाकर दोबारा स्कैन करें।",
-		"os.privacy":               "इस कंप्यूटर से डैशबोर्ड को केवल हर दिन का कुल कंप्यूटर समय मिलता है। वह कभी नहीं देखता कि कौन सी वेबसाइट खोली गई, स्क्रीन पर क्या था, संदेश या सवाल।",
 		"os.list.title":            "कंप्यूटर",
 		"os.list.h":                "कंप्यूटर",
 		"os.list.intro":            "आपसे जुड़े Khoj OS कंप्यूटर। नियम बदलने के लिए किसी को खोलें।",
@@ -271,7 +283,7 @@ var osDeviceMessages = map[string]map[string]string{
 		"os.apps.other.label":      "ऐप आईडी, हर लाइन में एक",
 		"os.apps.other.hint":       "स्कूल के जोड़े गए ऐप के लिए, जैसे org.gnome.Calculator।",
 		"os.exam.h":                "परीक्षा मोड",
-		"os.exam":                  "परीक्षा मोड",
+		"os.exam":                  "परीक्षा मोड चालू करें",
 		"os.exam.hint":             "कंप्यूटर पर केवल परीक्षा खुली रहती है। जब तक आप इसे बंद न करें, ट्यूटर और दूसरे ऐप बंद रहेंगे।",
 		"os.save":                  "नियम सहेजें",
 		"os.save.note":             "नए नियम 5 मिनट में कंप्यूटर तक पहुँच जाते हैं।",

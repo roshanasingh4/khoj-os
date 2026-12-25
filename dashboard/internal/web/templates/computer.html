@@ -3,27 +3,43 @@
 <script src="{{asset "osdevices.js"}}" defer></script>{{end}}
 {{define "content"}}
 {{$d := .Data.Device}}{{$s := .Data.Status}}{{$f := .Data.Form}}
-<div class="os-col">
-  <nav class="crumbs" aria-label="{{.T "nav.crumbs"}}"><a href="/computers">{{.T "nav.computers"}}</a> <span aria-hidden="true">/</span> <span aria-current="page">{{$d.Nickname}}</span></nav>
-  <div class="pagehead os-head">
-    <div>
+<div class="pagehead">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="{{.T "nav.crumbs"}}"><a href="/computers">{{.T "nav.computers"}}</a> <span aria-hidden="true">/</span> <span aria-current="page">{{$d.Nickname}}</span></nav>
+    <div class="pagehead-row">
       <h1>{{$d.Nickname}}</h1>
-      <p class="muted">{{$d.GroupName}}{{if ne $d.DeviceName $d.Nickname}}, {{$d.DeviceName}}{{end}}</p>
+      <p class="pill">
+        <span class="dot {{if $s.ExamMode}}dot-exam{{else if $s.Allowed}}dot-on{{else}}dot-off{{end}}" aria-hidden="true"></span>
+        <span>{{- if $s.ExamMode}}{{.T "os.state.exam"}}{{else if $s.Allowed}}{{.T "os.state.on" $s.Until}}{{else if $s.From}}{{.T "os.state.later" $s.From}}{{else}}{{.T "os.state.off"}}{{end -}}</span>
+      </p>
     </div>
-    <p class="pc-state {{if $s.ExamMode}}pc-state-exam{{else if $s.Allowed}}pc-state-on{{else}}pc-state-off{{end}}">
-      {{- if $s.ExamMode}}{{.T "os.state.exam"}}{{else if $s.Allowed}}{{.T "os.state.on" $s.Until}}{{else if $s.From}}{{.T "os.state.later" $s.From}}{{else}}{{.T "os.state.off"}}{{end -}}
-    </p>
+    <p class="pagehead-meta">{{$d.GroupName}}{{if ne $d.DeviceName $d.Nickname}} · <span class="mono">{{$d.DeviceName}}</span>{{end}}</p>
+    <p class="pagehead-meta os-seen">{{if $s.Waiting}}{{.T "os.seen.never.long"}}{{else}}{{.T "os.seen.long" ($.Ago $s.LastSeenAt)}}{{end}}</p>
   </div>
-  <p class="muted small os-seen">{{if $s.Waiting}}{{.T "os.seen.never.long"}}{{else}}{{.T "os.seen.long" ($.Ago $s.LastSeenAt)}}{{end}}</p>
-
+</div>
+<div class="wrap page settings">
+  <nav class="toc" aria-label="{{.T "os.sections"}}">
+    <ul>
+      <li><a href="#sec-time">{{.T "os.time.h"}}</a></li>
+      <li><a href="#sec-limit">{{.T "os.limit.h"}}</a></li>
+      <li><a href="#sec-sites">{{.T "os.sites.h"}}</a></li>
+      <li><a href="#sec-apps">{{.T "os.apps.h"}}</a></li>
+      <li><a href="#sec-exam">{{.T "os.exam.h"}}</a></li>
+      <li><a href="#sec-use">{{.T "os.use.h"}}</a></li>
+      <li><a href="#sec-unlink" class="toc-danger">{{.T "os.unlink.h"}}</a></li>
+    </ul>
+  </nav>
+  <div class="settings-main">
   <form method="post" action="/computers/{{$d.ID}}/policy" class="rules" id="rules" novalidate>
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <input type="hidden" name="revision" value="{{$f.Revision}}">
 
     <section class="card rules-sec" id="sec-time" aria-labelledby="time-h">
-      <h2 id="time-h">{{.T "os.time.h"}}</h2>
-      <p class="muted">{{.T "os.time.intro"}}</p>
-      {{if $f.MultiRange}}<p class="notice notice-info">{{.T "os.time.multi"}}</p>{{end}}
+      <div class="card-head">
+        <h2 id="time-h">{{.T "os.time.h"}}</h2>
+        <p class="muted">{{.T "os.time.intro"}}</p>
+        {{if $f.MultiRange}}<p class="notice notice-info">{{template "ic-alert"}}<span>{{.T "os.time.multi"}}</span></p>{{end}}
+      </div>
       <div class="days">
         {{range $f.Days}}
         <fieldset class="day" data-day="{{.Key}}" data-mode="{{.Mode}}"{{if .Error}} aria-describedby="err-day-{{.Key}}"{{end}}>
@@ -45,13 +61,17 @@
         {{end}}
       </div>
       {{with $f.Err "days"}}<p class="field-error" id="err-days" role="alert">{{$.T .}}</p>{{end}}
-      <p class="day-scale" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></p>
-      <p class="js-only-block"><button type="button" class="btn btn-secondary" data-copy-monday data-copied="{{.T "os.time.copied"}}">{{.T "os.time.copy"}}</button></p>
-      <p class="hint">{{.T "os.time.midnight"}}</p>
+      <div class="day-scale" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+      <div class="card-foot">
+        <p class="hint">{{.T "os.time.midnight"}}</p>
+        <button type="button" class="btn btn-secondary btn-small js-only-block" data-copy-monday data-copied="{{.T "os.time.copied"}}">{{template "ic-copy"}}<span>{{.T "os.time.copy"}}</span></button>
+      </div>
+    </section>
 
-      <fieldset class="limit" id="sec-limit"{{with $f.Err "limit"}} aria-describedby="err-limit"{{end}}>
-        <legend>{{.T "os.limit.h"}}</legend>
-        <p class="hint" id="limit-hint">{{.T "os.limit.hint"}}</p>
+    <section class="card rules-sec" id="sec-limit">
+      <fieldset class="limit"{{with $f.Err "limit"}} aria-describedby="err-limit"{{end}}>
+        <legend class="card-head"><h2>{{.T "os.limit.h"}}</h2><span class="muted" id="limit-hint">{{.T "os.limit.hint"}}</span></legend>
+        <div class="card-body">
         <div class="chips">
           <label class="chip"><input type="radio" name="limit" value="none"{{if eq $f.Limit "none"}} checked{{end}}><span>{{.T "os.limit.none"}}</span></label>
           {{range $f.LimitPresets}}
@@ -64,11 +84,13 @@
           <input id="limit_custom" name="limit_custom" type="number" inputmode="numeric" min="1" max="1440" step="1" value="{{$f.LimitCustom}}">
         </div>
         {{with $f.Err "limit"}}<p class="field-error" id="err-limit" role="alert">{{$.T .}}</p>{{end}}
+        </div>
       </fieldset>
     </section>
 
     <section class="card rules-sec" id="sec-sites" aria-labelledby="sites-h">
-      <h2 id="sites-h">{{.T "os.sites.h"}}</h2>
+      <div class="card-head"><h2 id="sites-h">{{.T "os.sites.h"}}</h2></div>
+      <div class="card-body">
       <div class="row">
         <div class="row-text"><label for="safe_search">{{.T "os.safesearch"}}</label><p class="hint" id="safe_search-hint">{{.T "os.safesearch.hint"}}</p></div>
         <input class="switch" type="checkbox" role="switch" id="safe_search" name="safe_search" aria-describedby="safe_search-hint"{{if $f.SafeSearch}} checked{{end}}>
@@ -93,16 +115,18 @@
         <textarea id="blocked_sites" name="blocked_sites" rows="4" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="blocked-hint{{with $f.Err "blocked_sites"}} err-sites{{end}}"{{with $f.Err "blocked_sites"}} aria-invalid="true"{{end}}>{{$f.BlockedSites}}</textarea>
         {{with $f.Err "blocked_sites"}}<p class="field-error" id="err-sites" role="alert">{{$.T .}}{{range $f.Bad "blocked_sites"}} <span class="mono">{{.}}</span>{{end}}</p>{{end}}
       </div>
+      </div>
     </section>
 
     <section class="card rules-sec" id="sec-apps" aria-labelledby="apps-h">
-      <h2 id="apps-h">{{.T "os.apps.h"}}</h2>
+      <div class="card-head"><h2 id="apps-h">{{.T "os.apps.h"}}</h2></div>
+      <div class="card-body">
       <div class="row">
         <div class="row-text"><label for="install_allowed">{{.T "os.install"}}</label><p class="hint" id="install-hint">{{.T "os.install.hint"}}</p></div>
         <input class="switch" type="checkbox" role="switch" id="install_allowed" name="install_allowed" aria-describedby="install-hint"{{if $f.InstallAllowed}} checked{{end}}>
       </div>
       <fieldset class="apps">
-        <legend>{{.T "os.apps.allowed"}}</legend>
+        <legend class="sublabel">{{.T "os.apps.allowed"}}</legend>
         {{range $f.Apps}}
         <div class="row">
           <div class="row-text"><label for="app_{{.ID}}">{{$.T .NameKey}}</label>{{if .Locked}}<p class="hint" id="app_{{.ID}}-hint">{{$.T "os.app.locked"}}</p>{{end}}</div>
@@ -119,10 +143,12 @@
           {{with $f.Err "other_apps"}}<p class="field-error" id="err-apps" role="alert">{{$.T .}}</p>{{end}}
         </div>
       </details>
+      </div>
     </section>
 
     <section class="card rules-sec rules-exam" id="sec-exam" aria-labelledby="exam-h">
-      <h2 id="exam-h">{{.T "os.exam.h"}}</h2>
+      <div class="card-head"><h2 id="exam-h">{{.T "os.exam.h"}}</h2></div>
+      <div class="card-body">
       <div class="row">
         <div class="row-text"><label for="exam_mode">{{.T "os.exam"}}</label><p class="hint" id="exam-hint">{{.T "os.exam.hint"}}</p></div>
         <input class="switch" type="checkbox" role="switch" id="exam_mode" name="exam_mode" aria-describedby="exam-hint"{{if $f.ExamMode}} checked{{end}}>
@@ -133,18 +159,22 @@
         <textarea id="exam_sites" name="exam_sites" rows="2" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="exam-sites-hint{{with $f.Err "exam_sites"}} err-exam{{end}}"{{with $f.Err "exam_sites"}} aria-invalid="true"{{end}}>{{$f.ExamSites}}</textarea>
         {{with $f.Err "exam_sites"}}<p class="field-error" id="err-exam" role="alert">{{$.T .}}{{range $f.Bad "exam_sites"}} <span class="mono">{{.}}</span>{{end}}</p>{{end}}
       </div>
+      </div>
     </section>
 
     <div class="savebar">
-      <p class="savebar-note" id="savebar-note" aria-live="polite" data-dirty="{{.T "os.save.dirty"}}">{{.T "os.save.note"}}</p>
-      <button type="submit" class="btn btn-primary btn-big">{{.T "os.save"}}</button>
+      <p class="savebar-note" id="savebar-note" aria-live="polite" data-dirty="{{.T "os.save.dirty"}}"><span class="savebar-dot" aria-hidden="true"></span><span class="savebar-text">{{.T "os.save.note"}}</span></p>
+      <button type="submit" class="btn btn-primary">{{.T "os.save"}}</button>
     </div>
   </form>
 
   <section class="card" id="sec-use" aria-labelledby="use-h">
-    <h2 id="use-h">{{.T "os.use.h"}}</h2>
-    <p class="muted">{{.T "os.use.intro"}}</p>
-    {{if .Data.Days}}<p class="use-total">{{.T "os.use.total" (.Minutes .Data.Total) .Data.Days}}</p>{{end}}
+    <div class="card-head">
+      <h2 id="use-h">{{.T "os.use.h"}}</h2>
+      <p class="muted">{{.T "os.use.intro"}}</p>
+    </div>
+    <div class="card-body">
+    {{if .Data.Days}}<p class="use-total num">{{.T "os.use.total" (.Minutes .Data.Total) .Data.Days}}</p>{{end}}
     <ol class="usage" role="list">
       {{range .Data.Usage}}
       <li class="use{{if .Today}} use-today{{end}}{{if .Over}} use-over{{end}}">
@@ -154,20 +184,24 @@
       </li>
       {{end}}
     </ol>
-    {{if .Data.Limit}}<p class="hint"><span class="use-key" aria-hidden="true"></span> {{.T "os.use.limitline" (.Minutes .Data.Limit)}}</p>{{end}}
+    </div>
+    {{if .Data.Limit}}<div class="card-foot"><p class="hint"><span class="use-key" aria-hidden="true"></span> {{.T "os.use.limitline" (.Minutes .Data.Limit)}}</p></div>{{end}}
   </section>
 
-  <section class="card" aria-labelledby="unlink-h">
-    <h2 id="unlink-h">{{.T "os.unlink.h"}}</h2>
-    <p>{{.T "os.unlink.body"}}</p>
-    <form method="post" action="/computers/{{$d.ID}}/unlink" class="form-inline unlink">
+  <section class="card card-danger" id="sec-unlink" aria-labelledby="unlink-h">
+    <div class="card-head">
+      <h2 id="unlink-h">{{.T "os.unlink.h"}}</h2>
+      <p class="muted">{{.T "os.unlink.body"}}</p>
+    </div>
+    <form method="post" action="/computers/{{$d.ID}}/unlink" class="card-foot unlink">
       <input type="hidden" name="csrf" value="{{.CSRF}}">
       <div class="check">
         <input type="checkbox" id="confirm-unlink" name="confirm" value="yes" required>
         <label for="confirm-unlink">{{.T "os.unlink.confirm" $d.Nickname}}</label>
       </div>
-      <button type="submit" class="btn btn-danger btn-big">{{.T "os.unlink"}}</button>
+      <button type="submit" class="btn btn-danger">{{.T "os.unlink"}}</button>
     </form>
   </section>
+  </div>
 </div>
 {{end}}

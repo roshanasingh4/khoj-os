@@ -171,6 +171,7 @@ func (w *Web) Register(mux *http.ServeMux) {
 
 	mux.HandleFunc("GET /{$}", w.withUser(w.home))
 	mux.HandleFunc("GET /lang/{lang}", w.setLang)
+	mux.HandleFunc("GET /theme/{theme}", w.setTheme)
 	mux.HandleFunc("GET /login", w.loginPage)
 	mux.HandleFunc("POST /login", w.loginSubmit)
 	mux.HandleFunc("POST /logout", w.withUser(w.logout))
@@ -359,6 +360,7 @@ type Page struct {
 	Error      string
 	Path       string
 	Version    string
+	Theme      string // "light" or "dark" when chosen, "" to follow the system
 	Data       any
 	now        time.Time
 }
@@ -410,6 +412,7 @@ func (w *Web) render(rw http.ResponseWriter, r *http.Request, status int, name s
 	p.now = w.Now()
 	p.Path = r.URL.RequestURI()
 	p.Version = w.opt.Version
+	p.Theme = themeOf(r)
 	var buf bytes.Buffer
 	if err := t.ExecuteTemplate(&buf, "layout.html", p); err != nil {
 		w.log.Error("render", "template", name, "err", err)

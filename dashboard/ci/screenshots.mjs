@@ -2,12 +2,16 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-// Screenshots of the Khoj OS pages for review, run in CI against the demo
-// server (cmd/khoj-os-dashboard -demo): the link page signed out and signed
-// in, the rules editor and the list of computers, in English and Hindi, at
-// phone width and at 1366 pixels. It fails on console errors (including CSP
-// reports), on horizontal scrolling at phone width, and on tap targets
-// smaller than 44 pixels (switches are 32 pixels in rows at least 56 tall).
+// Screenshots of the dashboard for review, run in CI against the demo
+// server (cmd/khoj-os-dashboard -demo): sign-in, the link page signed out
+// and signed in, the rules editor and each of its sections, usage, the list
+// of computers, the empty list and an error page, in English and Hindi, at
+// 390 and 1366 pixels, in light and dark. File names end in
+// -{en|hi}-{phone|desktop}-{light|dark}. It fails on console errors
+// (including CSP reports), on horizontal scrolling at phone width, on tap
+// targets smaller than 44 pixels (switches are 24 pixels in rows at least
+// 48 tall, whose label also toggles them), and if the theme switch does not
+// follow the system setting or keep the guardian's choice.
 //
 //   node ci/screenshots.mjs demo.json out-dir
 
@@ -40,7 +44,7 @@ async function check(page, label, vp) {
       const s = getComputedStyle(el);
       if (s.display === 'none' || s.visibility === 'hidden' || el.type === 'hidden') continue;
       if (el.closest('.seg, .chip') && el.tagName === 'INPUT') continue; // drawn by the label
-      if (el.classList.contains('switch')) continue; // 32px, inside a 64px row whose label also toggles it
+      if (el.classList.contains('switch')) continue; // 24px, inside a row at least 48px tall whose label also toggles it
       const b = el.getBoundingClientRect();
       if (b.width === 0) continue;
       if (b.height < 44 && !(el.type === 'checkbox' && el.closest('.check'))) small.push(`${el.tagName.toLowerCase()}#${el.id || ''}.${el.className} ${Math.round(b.width)}x${Math.round(b.height)}`);
@@ -52,61 +56,107 @@ async function check(page, label, vp) {
 }
 
 const browser = await chromium.launch();
-for (const lang of ['en', 'hi']) {
-  for (const vp of viewports) {
-    const context = await browser.newContext({
-      viewport: { width: vp.width, height: vp.height }, isMobile: vp.isMobile, hasTouch: vp.hasTouch,
-      deviceScaleFactor: vp.deviceScaleFactor, locale: lang === 'hi' ? 'hi-IN' : 'en-IN', colorScheme: 'light',
-    });
-    await context.addCookies([{ name: 'khoj_lang', value: lang, url: demo.list_url }]);
-    const page = await context.newPage();
-    page.on('console', (m) => { if (m.type() === 'error') problems.push(`${lang} ${vp.name}: console: ${m.text()}`); });
-    page.on('pageerror', (e) => problems.push(`${lang} ${vp.name}: page error: ${e.message}`));
-    const shot = async (name) => {
-      const label = `${name}-${lang}-${vp.name}`;
-      await check(page, label, vp);
-      await page.screenshot({ path: path.join(outDir, `${label}.png`), fullPage: true });
-    };
+for (const scheme of ['light', 'dark']) {
+  for (const lang of ['en', 'hi']) {
+    for (const vp of viewports) {
+      const tag = `${lang}-${vp.name}-${scheme}`;
+      const context = await browser.newContext({
+        viewport: { width: vp.width, height: vp.height }, isMobile: vp.isMobile, hasTouch: vp.hasTouch,
+        deviceScaleFactor: vp.deviceScaleFactor, locale: lang === 'hi' ? 'hi-IN' : 'en-IN', colorScheme: scheme,
+      });
+      await context.addCookies([{ name: 'khoj_lang', value: lang, url: demo.list_url }]);
+      const page = await context.newPage();
+      let allow404 = false;
+      page.on('console', (m) => {
+        if (m.type() !== 'error') return;
+        if (allow404 && /status of 404/.test(m.text())) return;
+        problems.push(`${tag}: console: ${m.text()}`);
+      });
+      page.on('pageerror', (e) => problems.push(`${tag}: page error: ${e.message}`));
+      const shot = async (name) => {
+        const label = `${name}-${tag}`;
+        await check(page, label, vp);
+        await page.screenshot({ path: path.join(outDir, `${label}.png`), fullPage: true });
+      };
+      const part = async (name, sel) => {
+        await page.locator(sel).screenshot({ path: path.join(outDir, `${name}-${tag}.png`) });
+      };
 
-    await page.goto(demo.link_url);
-    await shot('link-signin');
-    await page.fill('#email', email);
-    await page.fill('#password', password);
-    await Promise.all([page.waitForURL(/\/link\?c=/), page.click('form[action="/link/signin"] button[type=submit]')]);
-    await shot('link-approve');
+      await page.goto(demo.login_url);
+      await shot('signin');
 
-    await page.goto(demo.computer_url);
-    // The whole editor in one picture: the save bar is sticky, so put it
-    // in place (CSSOM, allowed by the CSP) or it lands mid-page.
-    await check(page, `policy-editor-${lang}-${vp.name}`, vp);
-    await page.screenshot({ path: path.join(outDir, `policy-editor-${lang}-${vp.name}-viewport.png`) });
-    await page.evaluate(() => { const b = document.querySelector('.savebar'); if (b) b.style.position = 'static'; });
-    await page.screenshot({ path: path.join(outDir, `policy-editor-${lang}-${vp.name}.png`), fullPage: true });
-    // Each part of the editor, and the usage list, on its own.
-    const part = async (name, sel) => {
-      await page.locator(sel).screenshot({ path: path.join(outDir, `${name}-${lang}-${vp.name}.png`) });
-    };
-    await part('rules-hours', '#sec-time');
-    await part('rules-limit', '#sec-limit');
-    await part('rules-sites', '#sec-sites');
-    await part('rules-apps', '#sec-apps');
-    await page.check('#exam_mode', { force: true });
-    await page.fill('#exam_sites', 'exam.example.org');
-    await part('rules-exam-on', '#sec-exam');
-    await part('usage', '#sec-use');
-    await page.evaluate(() => { const b = document.querySelector('.savebar'); if (b) b.style.position = ''; });
-    await page.locator('#sec-exam').scrollIntoViewIfNeeded();
-    await page.screenshot({ path: path.join(outDir, `rules-exam-on-${lang}-${vp.name}-unsaved.png`) });
-    // The editor's script: switch Sunday to set hours and see the ribbon.
-    await page.check('input[name="day_sun"][value="hours"]', { force: true });
-    await page.fill('#start_sun', '10:00');
-    await page.fill('#end_sun', '13:00');
-    const w = await page.getAttribute('fieldset[data-day="sun"] .ribbon-on', 'width');
-    if (w !== '180') problems.push(`${lang} ${vp.name}: ribbon did not follow the times (width ${w})`);
+      await page.goto(demo.link_url);
+      await shot('link-signin');
+      await page.fill('#email', email);
+      await page.fill('#password', password);
+      await Promise.all([page.waitForURL(/\/link\?c=/), page.click('form[action="/link/signin"] button[type=submit]')]);
+      await shot('link-approve');
 
-    await page.goto(demo.list_url);
-    await shot('computers');
-    await context.close();
+      await page.goto(demo.list_url);
+      await shot('computers');
+
+      await page.goto(demo.computer_url);
+      // The whole editor in one picture: the save bar is sticky, so put it
+      // in place (CSSOM, allowed by the CSP) or it lands mid-page.
+      await check(page, `policy-editor-${tag}`, vp);
+      await page.screenshot({ path: path.join(outDir, `policy-editor-${tag}-viewport.png`) });
+      await page.evaluate(() => { const b = document.querySelector('.savebar'); if (b) b.style.position = 'static'; });
+      await page.screenshot({ path: path.join(outDir, `policy-editor-${tag}.png`), fullPage: true });
+      await part('rules-hours', '#sec-time');
+      await part('rules-limit', '#sec-limit');
+      await part('rules-sites', '#sec-sites');
+      await part('rules-apps', '#sec-apps');
+      await part('rules-exam', '#sec-exam');
+      await page.check('#exam_mode', { force: true });
+      await page.fill('#exam_sites', 'exam.example.org');
+      await part('usage', '#sec-use');
+      await part('unlink', '#sec-unlink');
+      await page.evaluate(() => { const b = document.querySelector('.savebar'); if (b) b.style.position = ''; });
+      await page.locator('#sec-exam').scrollIntoViewIfNeeded();
+      await page.screenshot({ path: path.join(outDir, `rules-exam-on-${tag}-unsaved.png`) });
+      // The editor's script: switch Sunday to set hours and see the ribbon.
+      await page.check('input[name="day_sun"][value="hours"]', { force: true });
+      await page.fill('#start_sun', '10:00');
+      await page.fill('#end_sun', '13:00');
+      const w = await page.getAttribute('fieldset[data-day="sun"] .ribbon-on', 'width');
+      if (w !== '180') problems.push(`${tag}: ribbon did not follow the times (width ${w})`);
+
+      allow404 = true;
+      await page.goto(new URL('/computers/00000000-0000-4000-8000-000000000000', demo.list_url).href);
+      await shot('error');
+      allow404 = false;
+
+      // The theme follows the system until the guardian picks one, and the
+      // choice wins over the system setting.
+      if (lang === 'en' && vp.name === 'phone') {
+        await page.goto(demo.list_url);
+        const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+        const system = await bg();
+        const other = scheme === 'light' ? 'dark' : 'light';
+        await Promise.all([page.waitForURL(/\/computers$/), page.click(`.themeswitch a[href^="/theme/${other}"]`)]);
+        const theme = await page.getAttribute('html', 'data-theme');
+        if (theme !== other || (await bg()) === system) problems.push(`${tag}: choosing the ${other} theme did not change the page`);
+        await Promise.all([page.waitForURL(/\/computers$/), page.click('.themeswitch a[href^="/theme/system"]')]);
+        if ((await page.getAttribute('html', 'data-theme')) !== null || (await bg()) !== system) problems.push(`${tag}: the system theme did not come back`);
+      }
+      await context.close();
+
+      // A guardian in no family yet sees the empty list.
+      const fresh = await browser.newContext({
+        viewport: { width: vp.width, height: vp.height }, isMobile: vp.isMobile, hasTouch: vp.hasTouch,
+        deviceScaleFactor: vp.deviceScaleFactor, locale: lang === 'hi' ? 'hi-IN' : 'en-IN', colorScheme: scheme,
+      });
+      await fresh.addCookies([{ name: 'khoj_lang', value: lang, url: demo.list_url }]);
+      const p2 = await fresh.newPage();
+      p2.on('console', (m) => { if (m.type() === 'error') problems.push(`${tag} empty: console: ${m.text()}`); });
+      await p2.goto(demo.login_url + '?next=/computers');
+      await p2.fill('#email', demo.empty_email);
+      await p2.fill('#password', password);
+      await Promise.all([p2.waitForURL(/\/computers$/), p2.click('form[action="/login"] button[type=submit]')]);
+      await check(p2, `computers-empty-${tag}`, vp);
+      await p2.screenshot({ path: path.join(outDir, `computers-empty-${tag}.png`), fullPage: true });
+      await fresh.close();
+    }
   }
 }
 await browser.close();

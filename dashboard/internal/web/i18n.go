@@ -76,6 +76,35 @@ func (w *Web) setLang(rw http.ResponseWriter, r *http.Request) {
 	http.Redirect(rw, r, safeNext(r.URL.Query().Get("next")), http.StatusSeeOther)
 }
 
+// themeOf is the colour theme the guardian chose, or "" to follow the
+// system setting.
+func themeOf(r *http.Request) string {
+	if c, err := r.Cookie("khoj_theme"); err == nil && (c.Value == "light" || c.Value == "dark") {
+		return c.Value
+	}
+	return ""
+}
+
+// setTheme remembers light, dark or system (which follows the device) in
+// a cookie, so the page is drawn in the right colours from the first byte,
+// with or without JavaScript.
+func (w *Web) setTheme(rw http.ResponseWriter, r *http.Request) {
+	t := r.PathValue("theme")
+	if t != "light" && t != "dark" && t != "system" {
+		w.notFound(rw, r)
+		return
+	}
+	c := &http.Cookie{
+		Name: "khoj_theme", Value: t, Path: "/", MaxAge: 365 * 24 * 3600,
+		HttpOnly: true, Secure: w.secure(r), SameSite: http.SameSiteLaxMode,
+	}
+	if t == "system" {
+		c.Value, c.MaxAge = "", -1
+	}
+	http.SetCookie(rw, c)
+	http.Redirect(rw, r, safeNext(r.URL.Query().Get("next")), http.StatusSeeOther)
+}
+
 func formatDate(lang string, v any) string {
 	var t time.Time
 	switch x := v.(type) {

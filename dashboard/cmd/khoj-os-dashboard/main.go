@@ -72,6 +72,8 @@ type demoOut struct {
 	LinkURL     string `json:"link_url"`
 	ComputerURL string `json:"computer_url"`
 	ListURL     string `json:"list_url"`
+	LoginURL    string `json:"login_url"`
+	EmptyEmail  string `json:"empty_email"` // a guardian in no family, for the empty list
 	ClaimToken  string `json:"claim_token"`
 }
 
@@ -140,7 +142,35 @@ func seedDemo(ctx context.Context, st *sqlite.DB, cfg server.Config, out string)
 		return err
 	}
 
-	// A second computer showing its QR code right now.
+	// A second linked computer, in exam mode, last seen two days ago.
+	claim3, link3 := auth.NewToken(), auth.NewToken()
+	if err := st.CreateDeviceClaim(ctx, auth.HashToken(claim3), auth.HashToken(link3), "demo-machine-0003", "khoj-pc-9c04", now, now.Add(api.ClaimTTL)); err != nil {
+		return err
+	}
+	if err := st.ApproveDeviceClaim(ctx, auth.HashToken(link3), gid, "Ravi's computer", email, now, now.Add(api.ClaimCollectTTL)); err != nil {
+		return err
+	}
+	d3, err := st.CollectDeviceClaim(ctx, auth.HashToken(claim3), auth.HashToken(auth.NewToken()), auth.NewUUID(), policy.Default().JSON(), now)
+	if err != nil {
+		return err
+	}
+	p3 := policy.Default()
+	p3.ExamMode = true
+	p3.ExamSites = []string{"exam.example.org"}
+	if _, err := st.SaveDevicePolicy(ctx, d3.ID, p3.JSON(), 0, email, now); err != nil {
+		return err
+	}
+	if err := st.TouchOSDevice(ctx, d3.ID, now.Add(-50*time.Hour)); err != nil {
+		return err
+	}
+
+	// A guardian who is in no family yet: their list is empty.
+	emptyEmail := "new-guardian@example.com"
+	if _, err := st.CreateUser(ctx, emptyEmail, hash, store.RoleViewer, now); err != nil {
+		return fmt.Errorf("create user: %w", err)
+	}
+
+	// A third computer showing its QR code right now.
 	claim2, link2 := auth.NewToken(), auth.NewToken()
 	if err := st.CreateDeviceClaim(ctx, auth.HashToken(claim2), auth.HashToken(link2), "demo-machine-0002", "khoj-pc-21bd", now, now.Add(time.Hour)); err != nil {
 		return err
@@ -149,6 +179,8 @@ func seedDemo(ctx context.Context, st *sqlite.DB, cfg server.Config, out string)
 		LinkURL:     base + "/link?c=" + link2,
 		ComputerURL: base + "/computers/" + d.ID,
 		ListURL:     base + "/computers",
+		LoginURL:    base + "/login",
+		EmptyEmail:  emptyEmail,
 		ClaimToken:  claim2,
 	}, "", "  ")
 	if err != nil {

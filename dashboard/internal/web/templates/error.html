@@ -1,7 +1,10 @@
 {{define "content"}}
-<div class="card narrow">
-  <h1>{{.T .Title}}</h1>
-  <p>{{.T .Data}}</p>
-  <p><a class="btn btn-secondary" href="/">{{.T "err.home"}}</a></p>
+<div class="wrap auth">
+  <section class="empty">
+    <span class="empty-icon">{{template "ic-alert"}}</span>
+    <h1 class="empty-title">{{.T .Title}}</h1>
+    <p class="empty-body">{{.T .Data}}</p>
+    <p><a class="btn btn-secondary" href="/">{{.T "err.home"}}</a></p>
+  </section>
 </div>
 {{end}}

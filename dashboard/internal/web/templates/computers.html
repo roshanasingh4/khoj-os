@@ -1,37 +1,40 @@
 {{define "head"}}<link rel="stylesheet" href="{{asset "osdevices.css"}}">{{end}}
 {{define "content"}}
-<div class="os-col">
-  <div class="pagehead">
-    <div>
-      <h1>{{.T "os.list.h"}}</h1>
-      <p class="muted">{{.T "os.list.intro"}}</p>
-    </div>
+<div class="pagehead">
+  <div class="wrap">
+    <h1>{{.T "os.list.h"}}</h1>
+    <p class="muted">{{.T "os.list.intro"}}</p>
   </div>
+</div>
+<div class="wrap page">
   {{if .Data.Items}}
-  <ul class="pcs" role="list">
+  <ul class="pcs card" role="list">
     {{range .Data.Items}}{{$s := .Status}}
     <li class="pc">
       <a class="pc-link" href="/computers/{{.Device.ID}}">
-        <span class="pc-head">
+        <span class="pc-main">
           <span class="pc-name">{{.Device.Nickname}}</span>
-          <span class="pc-state {{if $s.Bad}}pc-state-off{{else if $s.ExamMode}}pc-state-exam{{else if $s.Allowed}}pc-state-on{{else}}pc-state-off{{end}}">
-            {{- if $s.Bad}}{{$.T "os.state.bad"}}{{else if $s.ExamMode}}{{$.T "os.state.exam"}}{{else if $s.Allowed}}{{$.T "os.state.on" $s.Until}}{{else if $s.From}}{{$.T "os.state.later" $s.From}}{{else}}{{$.T "os.state.off"}}{{end -}}
-          </span>
+          <span class="pc-sub">{{.Device.GroupName}}{{if ne .Device.DeviceName .Device.Nickname}} · <span class="mono">{{.Device.DeviceName}}</span>{{end}}</span>
         </span>
-        <span class="pc-sub muted">{{.Device.GroupName}}{{if ne .Device.DeviceName .Device.Nickname}}, {{.Device.DeviceName}}{{end}}</span>
-        <span class="pc-ribbon">{{$s.Ribbon}}</span>
-        <span class="pc-scale" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></span>
-        <span class="pc-foot">
-          <span>{{if lt $s.TodayUsed 0}}{{$.T "os.today.none"}}{{else if $s.Limit}}{{$.T "os.today.limit" ($.Minutes $s.TodayUsed) ($.Minutes $s.Limit)}}{{else}}{{$.T "os.today" ($.Minutes $s.TodayUsed)}}{{end}}</span>
-          <span class="muted">{{if $s.Waiting}}{{$.T "os.seen.never"}}{{else}}{{$.T "os.seen" ($.Ago $s.LastSeenAt)}}{{end}}</span>
+        <span class="pc-state">
+          <span class="dot {{if $s.Bad}}dot-bad{{else if $s.ExamMode}}dot-exam{{else if $s.Allowed}}dot-on{{else}}dot-off{{end}}" aria-hidden="true"></span>
+          <span>{{- if $s.Bad}}{{$.T "os.state.bad"}}{{else if $s.ExamMode}}{{$.T "os.state.exam"}}{{else if $s.Allowed}}{{$.T "os.state.on" $s.Until}}{{else if $s.From}}{{$.T "os.state.later" $s.From}}{{else}}{{$.T "os.state.off"}}{{end -}}</span>
         </span>
+        <span class="pc-use">
+          <span class="num">{{if lt $s.TodayUsed 0}}<span class="muted">{{$.T "os.today.none"}}</span>{{else if $s.Limit}}{{$.T "os.today.limit" ($.Minutes $s.TodayUsed) ($.Minutes $s.Limit)}}{{else}}{{$.T "os.today" ($.Minutes $s.TodayUsed)}}{{end}}</span>
+          {{$s.Meter}}
+        </span>
+        <span class="pc-seen">{{if $s.Waiting}}{{$.T "os.seen.never"}}{{else}}{{$.T "os.seen" ($.Ago $s.LastSeenAt)}}{{end}}</span>
+        <span class="pc-go" aria-hidden="true">{{template "ic-right"}}</span>
       </a>
     </li>
     {{end}}
   </ul>
   {{else}}
-  <section class="card os-empty">
-    <h2>{{.T "os.list.empty.h"}}</h2>
+  <section class="empty empty-boxed" aria-labelledby="empty-h">
+    <span class="empty-icon">{{template "ic-monitor"}}</span>
+    <h2 class="empty-title" id="empty-h">{{.T "os.list.empty.h"}}</h2>
+    <p class="empty-body">{{.T "os.list.empty.body"}}</p>
     <ol class="steps">
       <li>{{.T "os.list.empty.1"}}</li>
       <li>{{.T "os.list.empty.2"}}</li>
@@ -39,6 +42,5 @@
     </ol>
   </section>
   {{end}}
-  <p class="os-privacy small">{{.T "os.privacy"}}</p>
 </div>
 {{end}}

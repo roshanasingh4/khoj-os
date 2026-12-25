@@ -48,9 +48,10 @@
   days.forEach(update);
 
   const note = document.getElementById('savebar-note');
+  const noteText = note && (note.querySelector('.savebar-text') || note);
   const say = (text, dirty) => {
     if (!note || !text) return;
-    note.textContent = text;
+    noteText.textContent = text;
     note.classList.toggle('dirty', dirty);
   };
 
