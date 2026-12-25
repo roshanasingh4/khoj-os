@@ -432,6 +432,8 @@ func TestNewAppsAndHub(t *testing.T) {
 		"blocked bad id":  {"blocked_apps", `["a b"]`, "blocked_apps[0]"},
 		"start is end":    {"run_hours", `[{"days":["mon"],"start":"09:00","end":"09:00"}]`, "run_hours[0].end"},
 		"midnight both":   {"run_hours", `[{"days":["mon"],"start":"00:00","end":"00:00"}]`, "run_hours[0].end"},
+		"channel":         {"update_channel", `"nightly"`, "update_channel"},
+		"block feedback":  {"blocked_apps", `["khoj-feedback"]`, "blocked_apps[0]"},
 	} {
 		_, err := Parse(edit(t, tc.field, tc.value))
 		var pe *Error
@@ -444,6 +446,19 @@ func TestNewAppsAndHub(t *testing.T) {
 		if err != nil || p.Hub != h || !strings.Contains(string(p.JSON()), `"hub":"`+h+`"`) {
 			t.Errorf("hub %s: %v %s", h, err, p.JSON())
 		}
+	}
+	up, err := Parse(edit(t, "health_reports", `true`))
+	if err != nil || !up.HealthReports || !strings.Contains(string(up.JSON()), `"health_reports":true`) {
+		t.Errorf("health_reports: %v %s", err, up.JSON())
+	}
+	for _, c := range UpdateChannels {
+		q, err := Parse(edit(t, "update_channel", `"`+c+`"`))
+		if err != nil || q.UpdateChannel != c {
+			t.Errorf("update_channel %s: %v", c, err)
+		}
+	}
+	if strings.Contains(string(old.JSON()), "health_reports") || strings.Contains(string(old.JSON()), "update_") {
+		t.Errorf("update fields were added: %s", old.JSON())
 	}
 	big := `{"version":1,"install_allowed":false,"run_hours":[],"daily_limit_minutes":null,"allowed_apps":["khoj-browser"],` +
 		`"blocked_sites":[],"allowed_sites_only":false,"safe_search":true,"exam_mode":false,"exam_sites":["` +

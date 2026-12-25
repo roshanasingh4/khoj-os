@@ -104,7 +104,23 @@ type Policy struct {
 	AllowedAppsVersion *int `json:"allowed_apps_version,omitempty"`
 	// BlockedApps are apps turned off on purpose, whatever AllowedApps says.
 	BlockedApps []string `json:"blocked_apps,omitempty"`
+	// Updates (contract "Policy fields for updates"): the channel ("" is
+	// stable), whether every update is paused, and internet downloads only
+	// from 22:00 to 06:00. Missing means stable, false and false.
+	UpdateChannel   string `json:"update_channel,omitempty"`
+	UpdatesPaused   bool   `json:"updates_paused,omitempty"`
+	UpdateNightOnly bool   `json:"update_night_only,omitempty"`
+	// HealthReports is the beta programme's "Help test Khoj OS: send daily
+	// health counts" switch (contract "Beta programme"); false by default.
+	HealthReports bool `json:"health_reports,omitempty"`
 }
+
+// Update channels (update_channel).
+var UpdateChannels = []string{"stable", "beta", "canary"}
+
+// FeedbackApp is Send feedback and Software updates: always allowed, so it
+// can never be blocked.
+const FeedbackApp = "khoj-feedback"
 
 // AppAllowed reports whether app id may run under p, as khoj-policyd
 // decides it: listed and not blocked, or a known app newer than the
@@ -188,6 +204,10 @@ type wire struct {
 	Hub                *string             `json:"hub"`
 	AllowedAppsVersion *int                `json:"allowed_apps_version"`
 	BlockedApps        *[]string           `json:"blocked_apps"`
+	UpdateChannel      *string             `json:"update_channel"`
+	UpdatesPaused      *bool               `json:"updates_paused"`
+	UpdateNightOnly    *bool               `json:"update_night_only"`
+	HealthReports      *bool               `json:"health_reports"`
 }
 
 // Parse decodes and validates a policy. Unknown fields, missing required
@@ -258,6 +278,12 @@ func Parse(b []byte) (Policy, error) {
 	if w.BlockedApps != nil && len(*w.BlockedApps) > 0 {
 		p.BlockedApps = *w.BlockedApps
 	}
+	if w.UpdateChannel != nil {
+		p.UpdateChannel = *w.UpdateChannel
+	}
+	p.UpdatesPaused = w.UpdatesPaused != nil && *w.UpdatesPaused
+	p.UpdateNightOnly = w.UpdateNightOnly != nil && *w.UpdateNightOnly
+	p.HealthReports = w.HealthReports != nil && *w.HealthReports
 	if raw := bytes.TrimSpace(w.DailyLimitMinutes); !bytes.Equal(raw, []byte("null")) {
 		n, err := strconv.Atoi(string(raw))
 		if err != nil {
@@ -339,6 +365,9 @@ func (p Policy) Validate() error {
 	default:
 		return errf("hub", "must be off, teacher or on")
 	}
+	if c := p.UpdateChannel; c != "" && !slices.Contains(UpdateChannels, c) {
+		return errf("update_channel", "must be stable, beta or canary")
+	}
 	if v := p.AllowedAppsVersion; v != nil && (*v < 0 || *v > MaxAppsVersion) {
 		return errf("allowed_apps_version", "must be 0 to %d", MaxAppsVersion)
 	}
@@ -353,6 +382,8 @@ func (p Policy) Validate() error {
 			return errf(f, "is not an app id")
 		case a == BrowserApp:
 			return errf(f, "%q cannot be blocked: it is the session itself", BrowserApp)
+		case a == FeedbackApp:
+			return errf(f, "%q cannot be blocked: it is always allowed", FeedbackApp)
 		case blocked[a]:
 			return errf(f, "%q is listed twice", a)
 		}

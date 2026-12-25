@@ -167,7 +167,8 @@ func TestPolicyHubAndApps(t *testing.T) {
 	// Set through the API: hub, an old apps version and a blocked app.
 	old := `{"version":1,"install_allowed":false,"run_hours":[],"daily_limit_minutes":null,` +
 		`"allowed_apps":["khoj-browser","khoj-books"],"blocked_sites":[],"allowed_sites_only":false,"safe_search":true,` +
-		`"exam_mode":false,"hub":"off","allowed_apps_version":1,"blocked_apps":["khoj-skills","org.example.Game"]}`
+		`"exam_mode":false,"hub":"off","allowed_apps_version":1,"blocked_apps":["khoj-skills","org.example.Game"],` +
+		`"update_channel":"beta","update_night_only":true,"health_reports":true}`
 	e.want(e.do(c, http.MethodPut, "/api/devices/"+id+"/policy", old, "X-CSRF-Token", csrf), 200, "put")
 	e.want(e.do(c, http.MethodPut, "/api/devices/"+id+"/policy", strings.Replace(old, `"off"`, `"school"`, 1), "X-CSRF-Token", csrf),
 		http.StatusBadRequest, "bad hub")
@@ -190,8 +191,14 @@ func TestPolicyHubAndApps(t *testing.T) {
 	if !strings.Contains(page.body, `name="app_khoj-skills">`) {
 		t.Error("a blocked app is not shown as off")
 	}
+	for _, h := range []string{`name="update_channel" value="beta"`, `name="update_night_only" value="on"`, `name="health_reports" value="on"`} {
+		if !strings.Contains(page.body, h) {
+			t.Errorf("editor lacks %s", h)
+		}
+	}
 	v := url.Values{"csrf": {csrfOf(t, page.body)}, "revision": {"2"}, "limit": {"none"}, "safe_search": {"on"},
-		"hub": {"off"}, "blocked_apps": {"khoj-skills org.example.Game"}}
+		"hub": {"off"}, "blocked_apps": {"khoj-skills org.example.Game"},
+		"update_channel": {"beta"}, "update_night_only": {"on"}, "health_reports": {"on"}}
 	for _, d := range policy.Days {
 		v.Set("day_"+d, "all")
 	}
@@ -199,6 +206,9 @@ func TestPolicyHubAndApps(t *testing.T) {
 	v.Set("app_khoj-skills", "on") // ticked again: no longer blocked
 	e.want(e.form(c, "/computers/"+id+"/policy", v), http.StatusSeeOther, "save")
 	got := e.policyOf(id)
+	if got.UpdateChannel != "beta" || !got.UpdateNightOnly || !got.HealthReports || got.UpdatesPaused {
+		t.Errorf("update fields not kept by the form: %s", got.JSON())
+	}
 	if got.Hub != "off" || got.AllowedAppsVersion == nil || *got.AllowedAppsVersion != 2 ||
 		strings.Join(got.BlockedApps, ",") != "org.example.Game" || !got.AppAllowed("khoj-skills") || got.AppAllowed("khoj-practice") {
 		t.Fatalf("saved %s", got.JSON())

@@ -582,6 +582,10 @@ type policyForm struct {
 	AppRules         []appRuleForm
 	Hub              string
 	BlockedApps      string
+	UpdateChannel    string
+	UpdatesPaused    bool
+	UpdateNightOnly  bool
+	HealthReports    bool
 	Revision         int64
 	Errors           map[string]string   // field -> i18n key
 	BadLines         map[string][]string // field -> lines that could not be read
@@ -658,6 +662,7 @@ func formFromPolicy(p policy.Policy, rev int64, lang string) policyForm {
 	f.AppRules = appRuleForms(p)
 	// Kept through the form as they are (the editor does not show them).
 	f.Hub, f.BlockedApps = p.Hub, strings.Join(p.BlockedApps, " ")
+	f.UpdateChannel, f.UpdatesPaused, f.UpdateNightOnly, f.HealthReports = p.UpdateChannel, p.UpdatesPaused, p.UpdateNightOnly, p.HealthReports
 	return f
 }
 
@@ -801,6 +806,11 @@ func policyFromForm(r *http.Request, lang string) (policy.Policy, policyForm, bo
 	p.AllowedAppsVersion = &v
 	f.Hub, f.BlockedApps = r.PostFormValue("hub"), r.PostFormValue("blocked_apps")
 	p.Hub = f.Hub
+	f.UpdateChannel = r.PostFormValue("update_channel")
+	f.UpdatesPaused = r.PostFormValue("updates_paused") == "on"
+	f.UpdateNightOnly = r.PostFormValue("update_night_only") == "on"
+	f.HealthReports = r.PostFormValue("health_reports") == "on"
+	p.UpdateChannel, p.UpdatesPaused, p.UpdateNightOnly, p.HealthReports = f.UpdateChannel, f.UpdatesPaused, f.UpdateNightOnly, f.HealthReports
 	for _, a := range strings.Fields(f.BlockedApps) {
 		// An app ticked or listed now is no longer blocked.
 		if !slices.Contains(p.AllowedApps, a) && !slices.Contains(p.BlockedApps, a) {

@@ -108,6 +108,7 @@
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <input type="hidden" name="revision" value="{{$f.Revision}}">
     <input type="hidden" name="hub" value="{{$f.Hub}}"><input type="hidden" name="blocked_apps" value="{{$f.BlockedApps}}">
+    <input type="hidden" name="update_channel" value="{{$f.UpdateChannel}}">{{if $f.UpdatesPaused}}<input type="hidden" name="updates_paused" value="on">{{end}}{{if $f.UpdateNightOnly}}<input type="hidden" name="update_night_only" value="on">{{end}}{{if $f.HealthReports}}<input type="hidden" name="health_reports" value="on">{{end}}
 
     <section class="card rules-sec" id="sec-time" aria-labelledby="time-h">
       <div class="card-head">
