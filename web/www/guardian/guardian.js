@@ -246,7 +246,7 @@ function relabelForm() {
 function labelMinutes(v) {
   const h = Math.floor(v / 60), m = v % 60;
   if (!h) return t("rule.m", { m });
-  if (!m) return h === 1 ? t("rule.h1") : t("rule.h", { h });
+  if (!m) return t("rule.h", { h });
   return t("rule.hm", { h, m });
 }
 

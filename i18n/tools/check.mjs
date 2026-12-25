@@ -22,7 +22,8 @@ const read = f => {
   try { return JSON.parse(readFileSync(join(root, f), 'utf8')); } catch (e) { err(f, `not valid JSON: ${e.message}`); return null; }
 };
 const msgs = j => Object.fromEntries(Object.entries(j || {}).filter(([k]) => k[0] !== '@'));
-const sig = m => { try { return [...placeholders(m)].map(([n, k]) => `${n}:${[...k].sort().join('|')}`).sort().join(', '); } catch { return null; } };
+// Placeholders match by name: a translation may use a plural or select where English has a plain {n} (and back).
+const sig = m => { try { return [...placeholders(m).keys()].sort().join(', '); } catch { return null; } };
 
 // Keys used in code: data-i18n="k", data-i18n-attr="attr:k", and t('a.b') / T("a.b") / tr("a.b") with a literal
 // dotted key. Keys built at run time ("day." + d) cannot be seen and are not checked.

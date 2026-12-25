@@ -4,7 +4,8 @@
     "time.afternoon",
     "time.evening",
     "time.night",
-    "time.lateNight"
+    "time.lateNight",
+    "time.warn"
   ],
   "bar.home": "Home",
   "bar.lang": "हिन्दी",
@@ -50,7 +51,7 @@
   "ok": "OK",
   "close": "Close",
   "dismiss": "Dismiss",
-  "time.warn": "{n} minutes of computer time left",
+  "time.warn": "{n, plural, one {# minute} other {# minutes}} of computer time left",
   "time.warn1": "1 minute of computer time left",
   "time.warn.body": "Save what you're doing.",
   "lock.title": "Computer time is over",

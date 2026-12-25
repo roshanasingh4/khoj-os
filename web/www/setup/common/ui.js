@@ -68,7 +68,7 @@ export function renderRules(dl, policy) {
   add("rule.apps", (p.allowed_apps || []).map(appName).join(", ") || "-");
   const n = (p.blocked_sites || []).length;
   const sites = [t(p.safe_search ? "rule.safe" : "rule.safeOff")];
-  if (n) sites.push(n === 1 ? t("rule.blocked1") : t("rule.blockedN", { n }));
+  if (n) sites.push(t("rule.blockedN", { n }));
   add("rule.sites", sites.join(", "));
   if (p.exam_mode) add("rule.exam", t("rule.on"));
 }

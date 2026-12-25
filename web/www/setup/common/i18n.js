@@ -1,4 +1,5 @@
 import * as K from "/shared/khoj-os.js";
+import { format } from "/shared/i18n/i18n.js";
 
 // Strings for setup, guardian and the time-over screen. Every key exists in
 // both English ("en") and Hindi ("hi"). tests-setup checks that the two match.
@@ -20,7 +21,7 @@ export const STRINGS = {
 
     "err.network": "Khoj couldn't reach its settings service on this computer. Wait a few seconds and try again.",
     "err.pin_wrong": "That PIN is not right. Check it and try again.",
-    "err.pin_wrong_left": "That PIN is not right. {n} tries left before a short wait.",
+    "err.pin_wrong_left": "That PIN is not right. {n, plural, one {# try} other {# tries}} left before a short wait.",
     "err.pin_wrong_last": "That PIN is not right. One more wrong try means a short wait.",
     "err.rate_limited": "Too many wrong tries. Please wait {time} before trying again.",
     "err.rate_limited_done": "You can try again now.",
@@ -156,14 +157,12 @@ export const STRINGS = {
     "rule.installs.yes": "Can be installed",
     "rule.safe": "SafeSearch on",
     "rule.safeOff": "SafeSearch off",
-    "rule.blockedN": "{n} sites blocked",
-    "rule.blocked1": "1 site blocked",
+    "rule.blockedN": "{n, plural, one {# site blocked} other {# sites blocked}}",
     "rule.on": "On",
     "rule.off": "Off",
     "rule.hm": "{h} h {m} min",
-    "rule.h": "{h} hours",
-    "rule.h1": "1 hour",
-    "rule.m": "{m} minutes",
+    "rule.h": "{h, plural, one {# hour} other {# hours}}",
+    "rule.m": "{m, plural, one {# minute} other {# minutes}}",
     "rule.range": "{days}, {from} to {to}",
 
     "days.everyday": "Every day",
@@ -278,7 +277,7 @@ export const STRINGS = {
 
     "err.network": "Khoj इस कंप्यूटर पर अपनी सेटिंग सेवा तक नहीं पहुँच पाया। कुछ सेकंड रुककर फिर कोशिश करें।",
     "err.pin_wrong": "यह PIN सही नहीं है। जाँचकर फिर से कोशिश करें।",
-    "err.pin_wrong_left": "यह PIN सही नहीं है। थोड़ी देर रुकने से पहले {n} कोशिशें बाकी हैं।",
+    "err.pin_wrong_left": "यह PIN सही नहीं है। थोड़ी देर रुकने से पहले {n, plural, one {# कोशिश बाकी है} other {# कोशिशें बाकी हैं}}।",
     "err.pin_wrong_last": "यह PIN सही नहीं है। एक और गलत कोशिश पर थोड़ी देर रुकना होगा।",
     "err.rate_limited": "बहुत बार गलत PIN डाला गया। {time} रुककर फिर कोशिश करें।",
     "err.rate_limited_done": "अब आप फिर से कोशिश कर सकते हैं।",
@@ -414,13 +413,11 @@ export const STRINGS = {
     "rule.installs.yes": "इंस्टॉल हो सकते हैं",
     "rule.safe": "SafeSearch चालू",
     "rule.safeOff": "SafeSearch बंद",
-    "rule.blockedN": "{n} साइटें बंद",
-    "rule.blocked1": "1 साइट बंद",
+    "rule.blockedN": "{n, plural, one {# साइट बंद} other {# साइटें बंद}}",
     "rule.on": "चालू",
     "rule.off": "बंद",
     "rule.hm": "{h} घंटे {m} मिनट",
-    "rule.h": "{h} घंटे",
-    "rule.h1": "1 घंटा",
+    "rule.h": "{h, plural, one {# घंटा} other {# घंटे}}",
     "rule.m": "{m} मिनट",
     "rule.range": "{days}, {from} से {to} तक",
 
@@ -550,8 +547,8 @@ export function t(key, vars) {
   let s = STRINGS[lang] && STRINGS[lang][key];
   if (s === undefined) s = STRINGS.en[key];
   if (s === undefined) return K.t(key, vars || {});
-  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m));
-  return s;
+  // ICU MessageFormat (docs/i18n.md): {x}, plurals, selects. Digits stay Latin.
+  return format(s, vars || {}, STRINGS[lang] && STRINGS[lang][key] !== undefined ? lang : "en");
 }
 
 // data-i18n="key" sets textContent; data-i18n-attr="attr:key,attr2:key2" sets attributes.
@@ -595,6 +592,6 @@ export function minutesLabel(n) {
   if (n === null || n === undefined) return t("rule.noLimit");
   const h = Math.floor(n / 60), m = n % 60;
   if (h === 0) return t("rule.m", { m });
-  if (m === 0) return h === 1 ? t("rule.h1") : t("rule.h", { h });
+  if (m === 0) return t("rule.h", { h });
   return t("rule.hm", { h, m });
 }
