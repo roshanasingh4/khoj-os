@@ -34,13 +34,17 @@ apt_closure() {
     install -y --no-install-recommends "$@"
 }
 inst_list() {   # "Inst pkg (ver ... [arch])" lines of a simulated install from nothing -> "pkg ver arch"
-  sed -n 's/^Inst \([^ ]*\) (\([^ ]*\) .*\[\([a-z0-9]*\)\])$/\1 \2 \3/p'
+  # apt may append " [other packages]" (the ones it breaks for a moment) after the closing parenthesis.
+  sed -n 's/^Inst \([^ ]*\) (\([^ ]*\) .*\[\([a-z0-9]*\)\]).*$/\1 \2 \3/p'
 }
 
 debs() {
   apt-get install -y -qq --no-install-recommends apt-utils dpkg-dev ca-certificates python3 >/dev/null || return 1
   apt_closure -qq --download-only "${pkgs[@]}" >/dev/null || return 1
-  apt_closure --simulate "${pkgs[@]}" | inst_list > /tmp/closure
+  apt_closure --simulate "${pkgs[@]}" > /tmp/simulate
+  inst_list < /tmp/simulate > /tmp/closure
+  [ "$(grep -c '^Inst ' /tmp/simulate)" = "$(wc -l < /tmp/closure)" ] ||
+    { echo "closure: some Inst lines were not understood" >&2; grep '^Inst ' /tmp/simulate | head >&2; return 1; }
   while read -r p v a; do
     cp "$CACHE/${p}_${v/:/%3a}_${a}.deb" "$OUT/" || { echo "missing ${p}_${v}_${a}.deb" >&2; return 1; }
   done < /tmp/closure
