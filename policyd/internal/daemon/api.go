@@ -123,6 +123,7 @@ func (d *Daemon) routes(admin bool) http.Handler {
 	d.safetyRoutes(route)
 	d.practiceRoutes(route)
 	d.updateRoutes(route)
+	d.usageRoutes(route)
 	route("/v1/clock", http.MethodPost, d.postClock)
 	route("/v1/events/clear", http.MethodPost, d.postEventsClear)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {

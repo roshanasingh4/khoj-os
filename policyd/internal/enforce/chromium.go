@@ -28,6 +28,13 @@ const (
 	// where only listed sites open; not in exam mode (feedback is refused
 	// there).
 	BetaPages = "http://127.0.0.1:8756"
+)
+
+// FleetPages are fleet/'s lab report pages (the collecting computer's
+// report on 8763 and the agent's on 8764), Khoj's own pages like the hub's.
+var FleetPages = []string{"http://127.0.0.1:8763", "http://127.0.0.1:8764"}
+
+const (
 	// ClassroomPages is the classroom teacher screen (classroom/, docs/contracts.md).
 	ClassroomPages = "http://127.0.0.1:8745"
 )
@@ -110,10 +117,12 @@ func chromiumPolicy(p policy.Policy, blocked bool, apps map[string][]string) map
 	case p.ExamMode:
 		block = append(append(block, "*"), blockedApps...)
 		allow = append(append(append(allow, LocalPages, HubPages, ProfilesPages, ClassroomPages, ReadAloudPages), allowedApps...), chromiumPatterns(p.ExamSites)...)
+		allow = append(allow, FleetPages...)
 		out["DownloadRestrictions"] = 3
 	case p.AllowedSitesOnly:
 		block = append(append(block, "*"), blockedApps...)
 		allow = append(append(append(allow, LocalPages, HubPages, ProfilesPages, ClassroomPages, ReadAloudPages, BetaPages), allowedApps...), chromiumPatterns(p.AllowedSites)...)
+		allow = append(allow, FleetPages...)
 		allow = append(allow, BookSources...)
 	default:
 		block = append(append(block, blockedApps...), chromiumPatterns(p.BlockedSites)...)

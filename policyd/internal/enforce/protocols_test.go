@@ -38,3 +38,20 @@ func TestKhojProtocolFromLocalOriginsOnly(t *testing.T) {
 		}
 	}
 }
+
+// fleet/'s report pages are Khoj's own pages, and may open khoj:// links.
+func TestFleetPages(t *testing.T) {
+	for name, p := range modes() {
+		m := ChromiumPolicy(p, false)
+		al := list(t, m, "URLAllowlist")
+		origins := m["AutoLaunchProtocolsFromOrigins"].([]map[string]any)[0]["allowed_origins"].([]string)
+		for _, f := range FleetPages {
+			if name != "normal" && !slices.Contains(al, f) {
+				t.Errorf("%s: %s not on the allowlist", name, f)
+			}
+			if !slices.Contains(origins, f) {
+				t.Errorf("%s: %s may not open khoj:// links", name, f)
+			}
+		}
+	}
+}

@@ -3088,9 +3088,12 @@ a minute per address; 2 MiB per request):
   local date, summed over all profiles, counted as for the usage report (`khoj-browser` for the browser and the home
   screen). 404 for a date policyd no longer keeps. The agent maps app ids to its categories and splits its active
   minutes in that proportion, never adding up to more than the active minutes. Until policyd has the endpoint (or
-  when it cannot be reached), the agent counts the newest running Flatpak app, as before.
+  when it cannot be reached), the agent counts the newest running Flatpak app, as before. (policyd: done. A request
+  with an `Origin` is `403 forbidden_origin`; a bad or missing `date` is `400 bad_date`; a date after today or before
+  the 35 kept days is `404 not_kept`; a kept day with nothing is `"apps": {}`.)
 - **web/:** the guardian or teacher screen links to `http://127.0.0.1:8763/` on the computer that collects.
-  khoj-policyd's browser policy treats `http://127.0.0.1:8764` and `http://127.0.0.1:8763` as Khoj's own pages.
+  khoj-policyd's browser policy treats `http://127.0.0.1:8764` and `http://127.0.0.1:8763` as Khoj's own pages
+  (policyd: done, also for `khoj://` links).
 - **hub/:** hub mode's nftables table lets the lab network reach port 8762 (TCP and UDP). The phone network is
   refused by the collector itself.
 - **Image:** add `smartmontools` and `nut-client` (for `upsc`). Without them, SMART and UPS readings are left out.
