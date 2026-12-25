@@ -193,7 +193,7 @@ func (s *Server) run(parent context.Context, j *Job) {
 		s.log.Info("job finished", "id", j.ID, "state", j.State)
 	}
 	if j.RequestID != "" {
-		s.requestJobDone(j.RequestID, code == "")
+		s.requestJobDone(j.RequestID, code)
 	}
 }
 

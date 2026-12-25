@@ -1721,7 +1721,7 @@ read-only) from two remotes, and only apps in `/usr/share/khoj-os/store/catalog.
 - Pages: `/`, `/c/<category>`, `/app/<id>`, `/installed`, `/requests`, `/offline`, `/search`; `/meta/*` (icons and
   screenshots); `/shared/*` (the design system); `/api/system/*` and `GET /api/policyd/v1/state` proxied to khoj-web.
 
-**Ask guardian goes through `requests/`.** The store does not decide who approves, and has no approve endpoint. When a
+**Ask parent or teacher goes through `requests/`.** The store does not decide who approves, and has no approve endpoint. When a
 student asks, the store calls the requests service and keeps only the request id; it installs only after the request
 is `approved`, and runs the checks above again (catalog, time, exam mode) before it does. What the store sends and reads
 (`requests/` serves this at `127.0.0.1:8748`, the store's `-requests` default; see "Requests"):
@@ -1730,6 +1730,8 @@ is `approved`, and runs the checks above again (catalog, time, exam mode) before
 - `GET /v1/requests/{id}` → `{ "id", "state": "pending"|"approved"|"denied"|"cancelled"|"expired" }`; 404 counts as expired.
   The store asks every 30 seconds while a request is open.
 - `POST /v1/requests/{id}/cancel` when the student takes the request back.
+- `POST /v1/requests/{id}/applied` `{ "result": "done"|"failed", "error"? }` after the approved install (a failed
+  install stays approved and is tried again at the next sync).
 - `requests/` routes the request to the parent, the school admin or the teacher by device mode; the dashboard shows it.
   A guardian at the computer can still unlock one install with the PIN on the app's page.
 

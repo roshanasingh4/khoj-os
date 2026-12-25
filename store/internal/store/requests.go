@@ -188,16 +188,27 @@ func (s *Server) cancelRequest(ctx context.Context, id string) (*Request, *denia
 	return &c, nil
 }
 
-// requestJobDone records the outcome of the install an approval led to.
-func (s *Server) requestJobDone(id string, ok bool) {
+// requestJobDone records the outcome of the install an approval led to (code is empty when it worked) and tells the
+// requests service, so the parent or teacher sees whether the app arrived. A failed install stays approved and is
+// tried again at the next sync (for example once the computer is back online).
+func (s *Server) requestJobDone(id, code string) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if r := s.findRequestLocked(id); r != nil {
 		r.Installing = false
-		if ok {
+		if code == "" {
 			r.State = "installed"
 		}
 		s.saveRequestsLocked()
+	}
+	s.mu.Unlock()
+	body := map[string]string{"result": "done"}
+	if code != "" {
+		body = map[string]string{"result": "failed", "error": code}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if st, err := s.requestsCall(ctx, http.MethodPost, "/v1/requests/"+url.PathEscape(id)+"/applied", body, nil); err != nil || st >= 300 {
+		s.log.Warn("telling the requests service the install result failed", "id", id, "code", st, "err", err)
 	}
 }
 

@@ -84,9 +84,10 @@ func (f *fakePolicy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 type fakeRequests struct {
-	mu    sync.Mutex
-	made  []map[string]string
-	state map[string]string
+	mu      sync.Mutex
+	made    []map[string]string
+	state   map[string]string
+	applied []string
 }
 
 func (f *fakeRequests) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -109,6 +110,12 @@ func (f *fakeRequests) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		_ = json.NewEncoder(w).Encode(map[string]string{"id": id, "state": st})
+	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/applied"):
+		var in map[string]string
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/v1/requests/"), "/applied")
+		f.applied = append(f.applied, id+"="+in["result"])
+		_ = json.NewEncoder(w).Encode(map[string]string{"id": id})
 	case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/cancel"):
 		id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/v1/requests/"), "/cancel")
 		f.state[id] = "cancelled"
@@ -334,8 +341,19 @@ func TestAskGuardian(t *testing.T) {
 	if !strings.Contains(installed(t, e.db), "org.tuxpaint.Tuxpaint") {
 		t.Fatal("approved app not installed")
 	}
+	// The job is marked done before the request and the report to the requests service.
+	applied := ""
+	for i := 0; i < 200 && applied == ""; i++ {
+		time.Sleep(10 * time.Millisecond)
+		e.req.mu.Lock()
+		applied = strings.Join(e.req.applied, " ")
+		e.req.mu.Unlock()
+	}
 	if rs := e.srv.requestsCopy(); rs[0].State != "installed" {
 		t.Fatalf("request state %+v", rs)
+	}
+	if applied != "r1=done" {
+		t.Fatalf("the requests service was told %q", applied)
 	}
 	// A denied request installs nothing; a request can be taken back.
 	e.do(t, "POST", "/v1/requests", `{"app":"org.kde.kig"}`)
