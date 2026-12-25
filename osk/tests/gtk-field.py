@@ -56,6 +56,7 @@ class App(Gtk.Application):
         self.button.set_halign(Gtk.Align.END)
         box.append(self.button)
         self.scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.content = box
         self.scroll.set_child(box)  # a GtkViewport, which scrolls to the focused widget when focus moves
         self.win.set_child(self.scroll)
         # The keyboard opened and the window got shorter: once the size has settled, the field is brought back.
@@ -90,7 +91,7 @@ class App(Gtk.Application):
 
     def bring(self):
         adj = self.scroll.get_vadjustment()
-        ok, r = self.entry.compute_bounds(self.scroll.get_child())
+        ok, r = self.entry.compute_bounds(self.content)  # in page coordinates (the viewport's are on screen)
         if ok:
             top, page = adj.get_value(), adj.get_page_size()
             bottom = r.origin.y + r.size.height + 12
