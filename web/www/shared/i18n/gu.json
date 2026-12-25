@@ -69,5 +69,9 @@
   "time.evening": "સાંજે {t}",
   "time.night": "રાત્રે {t}",
   "time.lateNight": "રાત્રે {t}",
-  "bar.lang.pick": "ભાષા"
+  "bar.lang.pick": "ભાષા",
+  "net.paused.pill": "ઇન્ટરનેટ રોક્યું છે",
+  "net.paused.title": "તમારા વાલી કે શિક્ષકે ઇન્ટરનેટ રોક્યું છે.",
+  "net.paused.body": "પુસ્તકો અને પ્રેક્ટિસ હજી પણ ચાલે છે.",
+  "time.added": "{n, plural, other {તમારા વાલી કે શિક્ષકે # મિનિટ વધારી આપી}}"
 }
