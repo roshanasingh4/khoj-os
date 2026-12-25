@@ -50,6 +50,7 @@ still covers), **Low** (defence in depth).
 | W2 | Low | web | Wi-Fi password is passed to `busctl` on the command line | Open |
 | W3 | Low | web | Book downloads: no size cap, any `source` URL (also `http://` and LAN), and the network now reaches the process that holds power and Wi-Fi rights | Open |
 | H1 | Medium | hub, image | Hub firewall is skipped when `nft` is missing, which it is in the image today | Open |
+| H2 | Low | hub, policyd | The hub teacher view (Wi-Fi password, phone count) is open to whoever sits at the kiosk, without the PIN, and allowed in exam mode too (`policyd/internal/enforce/chromium.go:82`) | Open: show the password only after the PIN, and leave `HubPages` out of the exam allowlist |
 | T1 | Medium | CI | The test image opens remote debugging and LAN port forwards; nothing stops it reaching a real PC | Partly fixed in `f33e6ad` (TEST-ONLY artifact, release build refuses test hooks); in-image check and banner open |
 | D1 | Medium | dashboard | Re-linking takes over an existing computer by its self-reported id | Open |
 | D2 | Low | dashboard | Daily usage is kept for 400 days by default | Open |
