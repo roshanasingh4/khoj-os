@@ -1,0 +1,13 @@
+{
+  "id": "khoj-skills",
+  "url": "http://127.0.0.1:8741/",
+  "icon": "/shared/icons.svg#code",
+  "app_icon": "http://127.0.0.1:8741/img/app.svg",
+  "name": { "en": "Typing and office skills", "hi": "टाइपिंग और ऑफ़िस कौशल" },
+  "description": {
+    "en": "Learn to type in English and Hindi, and practise LibreOffice tasks for CBSE IT",
+    "hi": "अंग्रेज़ी और हिंदी में टाइप करना सीखें, और CBSE IT के लिए LibreOffice का अभ्यास करें"
+  },
+  "category": "learn",
+  "offline": true
+}

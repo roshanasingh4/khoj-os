@@ -1,0 +1,47 @@
+# Typing tutor and office-skills trainer for Khoj OS, on 127.0.0.1:8741.
+# No PrivateUsers and no PrivateNetwork: /api/whoami reads the owner of the browser's loopback socket from
+# /proc/net/tcp, which needs the host's user and network namespaces. It reads the design system from khoj-web's folder.
+[Unit]
+Description=Khoj typing and office skills
+After=network.target
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/khoj-os/skills/khoj-skills -addr 127.0.0.1:8741 -root /usr/share/khoj-os/apps/skills -shared /usr/share/khoj-os/www/shared
+Restart=on-failure
+RestartSec=3
+DynamicUser=yes
+UMask=0077
+MemoryMax=64M
+TasksMax=32
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=multi-user.target

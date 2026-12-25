@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Typing practice</title>
+<style>html{background:#F3F5F4}</style>
+<script src="js/session.js"></script>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="css/skills.css">
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="js/practice.js"></script>
+</head>
+<body class="sk-practice-body">
+<main class="k-screen sk-screen">
+  <header data-sk-header></header>
+  <div class="sk-page sk-practice">
+    <div class="sk-practice-top">
+      <a class="k-btn k-btn--quiet" id="back" href="./"></a>
+      <h1 class="k-h2" id="title"></h1>
+      <button class="k-btn k-btn--quiet" id="restart"></button>
+    </div>
+    <section id="stage">
+      <div class="sk-stats" role="status">
+        <p><span class="sk-stat-label" id="lbl-wpm"></span><span class="sk-stat" id="st-wpm">0</span></p>
+        <p><span class="sk-stat-label" id="lbl-acc"></span><span class="sk-stat" id="st-acc">100%</span></p>
+        <p><span class="sk-stat-label" id="st-time-label"></span><span class="sk-stat" id="st-time">0:00</span></p>
+        <span class="k-progress sk-bar" id="bar"><span></span></span>
+      </div>
+      <div class="sk-tape-window" id="tape-window">
+        <div class="sk-tape" id="tape"></div>
+        <span class="sk-caret" aria-hidden="true"></span>
+      </div>
+      <p class="sk-preview" id="preview" lang="hi" hidden></p>
+      <p class="sk-hint" id="hint"></p>
+      <div id="kb"></div>
+      <p class="sk-finger" id="finger"></p>
+      <details class="sk-chart-box" id="chart" hidden></details>
+    </section>
+    <section id="result" hidden aria-live="polite"></section>
+  </div>
+</main>
+</body>
+</html>

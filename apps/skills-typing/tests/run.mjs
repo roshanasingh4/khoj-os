@@ -1,0 +1,355 @@
+// Tests and screenshots for the typing and office-skills trainer (GitHub Actions only).
+//   node run.mjs typing <base> <out>   type lessons with Playwright, check WPM and accuracy, take screenshots
+//   node run.mjs export <base> <out>   write every task's starter, solved and partial file to <out>/files/
+//   node run.mjs check  <base> <out>   check those files (and LibreOffice's re-saved copies in <out>/lo/) and the task UI
+import { chromium } from 'playwright';
+import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+
+const [mode, base = 'http://127.0.0.1:8741', out = 'out'] = process.argv.slice(2);
+mkdirSync(join(out, 'shots'), { recursive: true });
+const failures = [];
+const fail = (m) => { failures.push(m); console.log('FAIL', m); };
+const ok = (c, m) => (c ? console.log('ok  ', m) : fail(m));
+
+const browser = await chromium.launch();
+
+async function newPage({ width = 1366, height = 768, clock = false, mobile = false, init } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile, acceptDownloads: true });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => fail('page error: ' + e));
+  page.on('console', (m) => { if (m.type() === 'error' && !/favicon/.test(m.text())) fail('console error: ' + m.text()); });
+  // Offline: nothing may leave the app's own origin (khoj-web is not running here; its addresses are allowed to fail).
+  await page.route('**/*', (r) => {
+    const u = r.request().url();
+    if (u.startsWith(base) || u.startsWith('blob:') || u.startsWith('data:')) return r.continue();
+    if (u.startsWith('http://127.0.0.1:8730/')) return r.abort();
+    fail('external request: ' + u);
+    return r.abort();
+  });
+  if (clock) await page.clock.install({ time: new Date('2027-01-12T10:00:00+05:30') });
+  if (init) await page.addInitScript(init);
+  return { ctx, page };
+}
+
+const shot = async (page, name, opts = {}) => { await page.waitForTimeout(150); await page.screenshot({ path: join(out, 'shots', name + '.png'), ...opts }); console.log('shot', name); };
+
+/** Type the current lesson. wrongAt: positions where a wrong key is pressed first. step: fake ms between keys. */
+async function typeLesson(page, { limit = Infinity, wrongAt = [], step = 150, real = 0 } = {}) {
+  const keys = await page.evaluate(() => window.__skills.keysFor());
+  let wrong = 0, n = 0;
+  for (const k of keys) {
+    if (n >= limit) break;
+    if (!k) { fail('no key for a character in ' + (await page.evaluate(() => window.__skills.lesson.id))); return { wrong, n }; }
+    if (wrongAt.includes(n)) {
+      const bad = k.code === 'KeyQ' ? 'KeyZ' : 'KeyQ';
+      await page.keyboard.press(bad);
+      wrong++;
+      if (real) await page.waitForTimeout(real); else await page.clock.runFor(step);
+    }
+    await page.keyboard.press(k.shift ? 'Shift+' + k.code : k.code);
+    n++;
+    if (real) await page.waitForTimeout(real);
+    else await page.clock.runFor(step);
+    if (await page.evaluate(() => window.__skills.session.done)) break;
+  }
+  return { wrong, n };
+}
+
+async function result(page) {
+  await page.locator('#result:not([hidden])').waitFor({ timeout: 20000 });
+  return page.evaluate(() => {
+    const r = document.getElementById('result');
+    return { wpm: +r.dataset.wpm, acc: +r.dataset.accuracy, correct: +r.dataset.correct, wrong: +r.dataset.wrong, ms: +r.dataset.ms,
+      shownWpm: +r.querySelector('[data-out="wpm"]').textContent, shownAcc: parseInt(r.querySelector('[data-out="acc"]').textContent, 10) };
+  });
+}
+
+function checkStats(name, r, { wrong, step, timedMs }) {
+  ok(r.wrong === wrong, `${name}: ${wrong} wrong keys counted (got ${r.wrong})`);
+  // With the fake clock every key press is `step` ms after the last; the clock starts on the first press.
+  const ms = timedMs ?? (r.correct + r.wrong - 1) * step;
+  ok(Math.abs(r.ms - ms) <= step, `${name}: elapsed ${r.ms} ms, expected ${ms}`);
+  const want = (r.correct / 5) / (ms / 60000);
+  ok(Math.abs(r.wpm - want) < 0.6, `${name}: WPM ${r.wpm.toFixed(2)}, expected ${want.toFixed(2)}`);
+  ok(r.shownWpm === Math.round(r.wpm), `${name}: shows ${r.shownWpm} WPM`);
+  const acc = 100 * r.correct / (r.correct + r.wrong);
+  ok(Math.abs(r.acc - acc) < 0.01 && r.shownAcc === Math.round(acc), `${name}: accuracy ${r.acc.toFixed(2)}% (shows ${r.shownAcc}%)`);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+async function typing() {
+  // Lesson data: every character has a key, drills only use keys already taught, phonetic spellings are right.
+  {
+    const { page, ctx } = await newPage();
+    await page.goto(base + '/?lang=en');
+    const bad = await page.evaluate(async () => {
+      const { LESSONS, PHONETIC_PAIRS, transliterate } = await import('/js/lessons.js');
+      const { keyFor } = await import('/js/layouts.js');
+      const out = [];
+      for (const l of LESSONS) {
+        const layout = l.layout === 'inscript' ? 'inscript' : 'en';
+        const units = Array.from(l.text.normalize('NFD'));
+        if (units.length < 20) out.push(`${l.id}: only ${units.length} characters`);
+        for (const c of new Set(units)) if (!keyFor(layout, c)) out.push(`${l.id}: no key for ${JSON.stringify(c)} U+${c.codePointAt(0).toString(16)}`);
+        if (l.allowed) for (const c of new Set(units)) if (!l.allowed.has(c)) out.push(`${l.id}: ${JSON.stringify(c)} is not taught yet`);
+      }
+      for (const pairs of Object.values(PHONETIC_PAIRS)) for (const [ro, de] of pairs) {
+        if (transliterate(ro).normalize('NFD') !== de.normalize('NFD')) out.push(`phonetic ${ro} -> ${transliterate(ro)}, want ${de}`);
+      }
+      return { out, count: LESSONS.length, per: ['en', 'inscript', 'phonetic'].map(x => LESSONS.filter(l => l.layout === x).length) };
+    });
+    console.log('lessons', bad.count, bad.per);
+    for (const b of bad.out) fail('lesson data: ' + b);
+    ok(!bad.out.length, 'lesson data is consistent');
+    const who = await page.evaluate(() => fetch('/api/whoami').then(r => r.json()));
+    ok(who.user === process.env.EXPECT_USER || !process.env.EXPECT_USER, `whoami says ${who.user} (uid ${who.uid})`);
+    await shot(page, 'typing-home-en-new');
+    await ctx.close();
+  }
+
+  // English: first lesson with the fake clock, three wrong keys.
+  const { page, ctx } = await newPage({ clock: true });
+  await page.goto(base + '/practice.html?lesson=en-01&lang=en');
+  await page.locator('.sk-key').first().waitFor();
+  await shot(page, 'practice-en-01-start');
+  let t = await typeLesson(page, { limit: 25, wrongAt: [4, 9, 17] });
+  await shot(page, 'practice-en-01-typing');
+  t = await typeLesson(page, {});
+  await shot(page, 'practice-en-01-result');
+  checkStats('en-01', await result(page), { wrong: 3, step: 150 });
+
+  // English sentences, Hindi UI.
+  await page.goto(base + '/practice.html?lesson=en-26&lang=hi');
+  await typeLesson(page, { limit: 40, step: 240 });
+  await shot(page, 'practice-en-26-typing-hi');
+  await typeLesson(page, { step: 240 });
+  checkStats('en-26', await result(page), { wrong: 0, step: 240 });
+  await shot(page, 'practice-en-26-result-hi');
+
+  // A drill with errors on one key, twice, so it becomes a weak key.
+  for (let i = 0; i < 2; i++) {
+    await page.goto(base + '/practice.html?lesson=en-02&lang=en');
+    const keys = await page.evaluate(() => window.__skills.keysFor().map(k => k.code));
+    const wrongAt = keys.map((c, j) => (c === 'KeyD' ? j : -1)).filter(j => j >= 0);
+    const r = await typeLesson(page, { wrongAt });
+    void r;
+    await result(page);
+  }
+
+  // Timed 1-minute test: about 57 WPM with 4 errors, then the certificate.
+  await page.goto(base + '/practice.html?lesson=en-t1&lang=en');
+  await typeLesson(page, { limit: 40, step: 210, wrongAt: [7, 19] });
+  await shot(page, 'practice-en-t1-timed');
+  await typeLesson(page, { step: 210, wrongAt: [11, 60] });
+  const rt = await result(page);
+  checkStats('en-t1', rt, { wrong: 4, step: 210, timedMs: 60000 });
+  await shot(page, 'practice-en-t1-result');
+
+  // Home with progress and weak keys.
+  await page.goto(base + '/?layout=en&lang=en');
+  const weak = await page.locator('.sk-weak .sk-kbd').allTextContents();
+  ok(weak.includes('d'), `weak keys show d (got ${weak.join(' ')})`);
+  await shot(page, 'typing-home-en-progress', { fullPage: true });
+  await page.goto(base + '/?layout=en&lang=hi');
+  await shot(page, 'typing-home-hi-progress');
+  await page.goto(base + '/practice.html?weak=en&lang=en');
+  const wtext = await page.evaluate(() => window.__skills.lesson.text);
+  ok(wtext.includes('ddd'), 'weak-key drill drills d');
+  await typeLesson(page, { limit: 30 });
+  await shot(page, 'practice-weak-en');
+
+  // Certificate, English and Hindi, and the print layout.
+  await page.goto(base + '/certificate.html?layout=en&lang=en');
+  const cw = await page.locator('.sk-cert').getAttribute('data-wpm');
+  ok(cw && Math.abs(+cw - rt.wpm) < 0.1, `certificate shows the test's ${rt.wpm.toFixed(1)} WPM (data-wpm ${cw})`);
+  await shot(page, 'certificate-en');
+  await page.goto(base + '/certificate.html?layout=en&lang=hi');
+  await shot(page, 'certificate-hi');
+  await page.emulateMedia({ media: 'print' });
+  await page.setViewportSize({ width: 1123, height: 794 });
+  await shot(page, 'certificate-print');
+  await page.pdf({ path: join(out, 'shots', 'certificate.pdf'), format: 'A4', landscape: true, printBackground: true });
+  await page.emulateMedia({ media: 'screen' });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto(base + '/certificate.html?layout=inscript&lang=en');
+  await shot(page, 'certificate-none-inscript');
+
+  // Hindi InScript: first lesson, then sentences with nukta, conjuncts and the danda.
+  await page.goto(base + '/practice.html?lesson=is-01&lang=hi');
+  await typeLesson(page, { limit: 12, wrongAt: [5] });
+  await shot(page, 'practice-inscript-01-hi');
+  await typeLesson(page, {});
+  checkStats('is-01', await result(page), { wrong: 1, step: 150 });
+  await page.goto(base + '/practice.html?lesson=is-22&lang=hi');
+  await typeLesson(page, { limit: 30, step: 300 });
+  await shot(page, 'practice-inscript-22-hi');
+  await typeLesson(page, { step: 300 });
+  checkStats('is-22', await result(page), { wrong: 0, step: 300 });
+  // An OS Hindi keyboard sends Devanagari itself: that must count too.
+  await page.goto(base + '/practice.html?lesson=is-01&lang=hi');
+  const first = await page.evaluate(() => window.__skills.session.expected);
+  await page.keyboard.insertText(first); // not a key event: must be ignored
+  await page.evaluate((c) => dispatchEvent(new KeyboardEvent('keydown', { key: c, code: 'KeyZ', bubbles: true })), first);
+  ok(await page.evaluate(() => window.__skills.session.pos === 1 && window.__skills.session.wrong === 0), 'InScript accepts Devanagari from an OS keyboard');
+
+  // Hindi phonetic.
+  await page.goto(base + '/practice.html?lesson=ph-02&lang=hi');
+  await typeLesson(page, { limit: 17, wrongAt: [3] });
+  await page.locator('#chart summary').click();
+  await shot(page, 'practice-phonetic-02-hi', { fullPage: true });
+  await typeLesson(page, {});
+  checkStats('ph-02', await result(page), { wrong: 1, step: 150 });
+  await page.goto(base + '/practice.html?lesson=ph-07&lang=en');
+  await typeLesson(page, { limit: 31 });
+  await shot(page, 'practice-phonetic-07-en');
+
+  await page.goto(base + '/?layout=inscript&lang=hi');
+  await shot(page, 'typing-home-inscript-hi');
+  await page.goto(base + '/?layout=phonetic&lang=en');
+  await shot(page, 'typing-home-phonetic-en');
+  await page.locator('[data-learner]').click();
+  await shot(page, 'learner-dialog');
+  await page.keyboard.press('Escape');
+  await ctx.close();
+
+  // Real time (no fake clock): WPM against the wall clock.
+  {
+    const { page: p2, ctx: c2 } = await newPage();
+    await p2.goto(base + '/practice.html?lesson=en-25&lang=en');
+    await p2.locator('.sk-key').first().waitFor();
+    const t0 = Date.now();
+    await typeLesson(p2, { real: 60 });
+    const wall = Date.now() - t0;
+    const r = await result(p2);
+    const want = (r.correct / 5) / (wall / 60000);
+    ok(r.wpm >= want * 0.9 && r.wpm <= want * 1.25, `real-time WPM ${r.wpm.toFixed(1)} vs wall clock ${want.toFixed(1)}`);
+    await c2.close();
+  }
+
+  // Phone-sized screen.
+  {
+    const { page: p3, ctx: c3 } = await newPage({ width: 390, height: 844, mobile: true });
+    await p3.goto(base + '/?lang=hi');
+    await shot(p3, 'mobile-home-hi');
+    await p3.goto(base + '/practice.html?lesson=en-07&lang=en');
+    await shot(p3, 'mobile-practice-en');
+    await p3.goto(base + '/office.html?lang=en');
+    await shot(p3, 'mobile-office-en');
+    await c3.close();
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+async function exportFiles() {
+  const dir = join(out, 'files');
+  mkdirSync(dir, { recursive: true });
+  const { page, ctx } = await newPage();
+  await page.goto(base + '/office.html?lang=en');
+  const files = await page.evaluate(async () => {
+    const { TASKS } = await import('/js/tasks.js');
+    const b64 = (buf) => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
+    const out = [];
+    for (const t of TASKS) for (const v of ['starter', 'solved', 'partial']) {
+      out.push({ name: `${t.id}.${v}.${t.ext}`, data: b64(await t.build(v).arrayBuffer()) });
+    }
+    return out;
+  });
+  for (const f of files) writeFileSync(join(dir, f.name), Buffer.from(f.data, 'base64'));
+  ok(files.length === 30, `exported ${files.length} files`);
+  await ctx.close();
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+async function check() {
+  const { page, ctx } = await newPage();
+  await page.goto(base + '/office.html?lang=en');
+  const tasks = await page.evaluate(async () => (await import('/js/tasks.js')).TASKS.map(t => ({ id: t.id, ext: t.ext, partialFails: t.partialFails, checks: t.checks.length })));
+  ok(tasks.length === 10, `${tasks.length} tasks`);
+  const run = (bytes, id) => page.evaluate(async ({ b, id }) => {
+    const { taskById, runChecks } = await import('/js/tasks.js');
+    const { openODF } = await import('/js/odf.js');
+    const u = Uint8Array.from(atob(b), c => c.charCodeAt(0));
+    return runChecks(taskById(id), u.buffer, openODF);
+  }, { b: bytes.toString('base64'), id });
+
+  const report = [];
+  for (const src of ['files', 'lo']) {
+    const dir = join(out, src);
+    if (!existsSync(dir)) { fail(`no ${dir}: run export${src === 'lo' ? ' and the LibreOffice round trip' : ''} first`); continue; }
+    for (const t of tasks) {
+      for (const v of ['starter', 'solved', 'partial']) {
+        const f = join(dir, `${t.id}.${v}.${t.ext}`);
+        if (!existsSync(f)) { fail(`missing ${f}`); continue; }
+        const r = await run(readFileSync(f), t.id);
+        const failed = r.results.filter(x => !x.ok).map(x => x.id);
+        report.push(`${src.padEnd(5)} ${t.id.padEnd(14)} ${v.padEnd(8)} ${r.error ? 'ERROR ' + r.error : `${r.score}/${r.total}`}${failed.length ? '  failed: ' + failed.join(',') : ''}`);
+        if (r.error) { fail(`${src}/${t.id}.${v}: ${r.error}`); continue; }
+        if (v === 'starter') ok(!r.passed && r.score < r.total, `${src}: ${t.id} starter does not pass (${r.score}/${r.total})`);
+        if (v === 'solved') ok(r.passed, `${src}: ${t.id} solved passes (${r.score}/${r.total})${failed.length ? ' failed ' + failed : ''}`);
+        if (v === 'partial') ok(failed.length === 1 && failed[0] === t.partialFails, `${src}: ${t.id} partial fails only ${t.partialFails} (failed: ${failed.join(',')})`);
+      }
+    }
+  }
+  // Things that are not ODF at all.
+  const notZip = await run(Buffer.from('hello, not a file'), 'w1-letter');
+  ok(notZip.error === 'not_zip', `plain text is refused (${notZip.error})`);
+  const wrongKind = await run(readFileSync(join(out, 'files', 'c1-marks.solved.ods')), 'w1-letter');
+  ok(wrongKind.error === 'wrong_kind', `a Calc file for a Writer task is refused (${wrongKind.error})`);
+  writeFileSync(join(out, 'checker-report.txt'), report.join('\n') + '\n');
+  console.log(report.join('\n'));
+  await ctx.close();
+
+  // The task screens, as a student uses them: download the starter, then choose the saved file.
+  const lo = existsSync(join(out, 'lo')) ? 'lo' : 'files';
+  const init = () => { window.__skillsNoPicker = true; delete window.showSaveFilePicker; delete Window.prototype.showSaveFilePicker; };
+  const { page: p, ctx: c } = await newPage({ init });
+  await p.goto(base + '/office.html?lang=en');
+  await shot(p, 'office-en', { fullPage: true });
+  await p.goto(base + '/office.html?lang=hi');
+  await shot(p, 'office-hi');
+  for (const [id, ext, lang, variant] of [['w1-letter', 'odt', 'en', 'solved'], ['c1-marks', 'ods', 'hi', 'partial'], ['c3-chart', 'ods', 'en', 'solved'],
+    ['w3-timetable', 'odt', 'en', 'partial'], ['p1-slides', 'odp', 'hi', 'solved'], ['c4-library', 'ods', 'en', 'starter']]) {
+    await p.goto(`${base}/task.html?id=${id}&lang=${lang}`);
+    await p.locator('#get').waitFor();
+    if (id === 'w1-letter') {
+      await shot(p, `task-${id}-start-${lang}`, { fullPage: true });
+      const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#get')]);
+      const path = join(out, 'downloaded-' + dl.suggestedFilename());
+      await dl.saveAs(path);
+      ok(dl.suggestedFilename() === 'khoj-letter.odt', `starter downloads as ${dl.suggestedFilename()}`);
+      const r = await p.evaluate(async (b) => {
+        const { openODF } = await import('/js/odf.js');
+        const d = await openODF(Uint8Array.from(atob(b), x => x.charCodeAt(0)).buffer);
+        return d.kind;
+      }, readFileSync(path).toString('base64'));
+      ok(r === 'odt', 'downloaded starter is an ODF text file');
+    }
+    await p.locator('details.sk-step-hint').first().evaluate(d => { d.open = true; });
+    const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('#choose')]);
+    await fc.setFiles(join(out, lo, `${id}.${variant}.${ext}`));
+    await p.locator(`#checks-panel[data-passed="${variant === 'solved'}"]`).waitFor({ timeout: 10000 });
+    await shot(p, `task-${id}-${variant}-${lang}`, { fullPage: true });
+  }
+  await p.goto(base + '/office.html?lang=en');
+  const done = await p.locator('.sk-task.is-done').count();
+  ok(done === 3, `office list shows 3 tasks done (got ${done})`);
+  await shot(p, 'office-en-progress', { fullPage: true });
+  await c.close();
+}
+
+try {
+  if (mode === 'typing') await typing();
+  else if (mode === 'export') await exportFiles();
+  else if (mode === 'check') await check();
+  else throw new Error('mode: typing | export | check');
+} catch (e) {
+  fail('crashed: ' + (e.stack || e));
+}
+await browser.close();
+if (failures.length) {
+  console.log(`\n${failures.length} failure(s):\n` + failures.map(f => '  - ' + f).join('\n'));
+  process.exit(1);
+}
+console.log('\nall good');
+void readdirSync;

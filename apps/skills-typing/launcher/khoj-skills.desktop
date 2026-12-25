@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Typing and office skills
+Name[hi]=टाइपिंग और ऑफ़िस कौशल
+GenericName=Typing tutor
+GenericName[hi]=टाइपिंग ट्यूटर
+Comment=Learn to type in English and Hindi, and practise LibreOffice tasks for CBSE IT
+Comment[hi]=अंग्रेज़ी और हिंदी में टाइप करना सीखें, और CBSE IT के लिए LibreOffice का अभ्यास करें
+Exec=/usr/lib/khoj-os/skills/khoj-skills-open
+Icon=khoj-skills
+Terminal=false
+Categories=Education;Office;
+Keywords=typing;keyboard;hindi;inscript;libreoffice;writer;calc;
+X-Khoj-App-Id=khoj-skills
+X-Khoj-Url=http://127.0.0.1:8741/

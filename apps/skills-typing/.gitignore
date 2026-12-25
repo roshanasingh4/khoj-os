@@ -1,0 +1,5 @@
+# Filled in GitHub Actions. Never commit built or generated content.
+bin/
+tests/node_modules/
+tests/package-lock.json
+tests/out/

@@ -1,0 +1,140 @@
+name: Typing and office skills
+# apps/skills-typing: the Go server (unit tests), the install hook (into a real Debian trixie tree, with LibreOffice),
+# Playwright typing tests with WPM checks, the ODF checker on pass and fail files re-saved by that LibreOffice, and
+# screenshots for review (artifact skills-typing-screenshots).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/skills-typing/**'
+      - 'web/www/shared/**'
+      - '.github/workflows/skills-typing.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skills-typing-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      APP: apps/skills-typing
+      ROOTFS: /srv/khoj-skills/root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: stable
+          cache-dependency-path: apps/skills-typing/server/go.mod
+
+      - name: Server (gofmt, vet, unit tests)
+        working-directory: apps/skills-typing/server
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then echo "::error::not gofmt-ed:"; gofmt -d .; exit 1; fi
+          go vet ./...
+          go test -v ./...
+      - name: Prebuild
+        env:
+          KHOJ_STRICT: "1"
+        run: |
+          sh -n "$APP/ci-prebuild.sh" "$APP/install-into-rootfs.sh" "$APP/launcher/khoj-skills-open"
+          "$APP/ci-prebuild.sh"
+      - name: Install hook skips cleanly
+        run: |
+          root=$(mktemp -d)
+          mv "$APP/bin" "$APP/bin.off"
+          ROOTDIR=$root KHOJ_SKIP_LIBREOFFICE=1 sh -eu "$APP/install-into-rootfs.sh"
+          test ! -e "$root/usr/lib/khoj-os/skills"
+          if ROOTDIR=$root KHOJ_SKIP_LIBREOFFICE=1 KHOJ_STRICT=1 sh -eu "$APP/install-into-rootfs.sh"; then
+            echo "::error::KHOJ_STRICT=1 did not fail without the server"; exit 1
+          fi
+          mv "$APP/bin.off" "$APP/bin"
+
+      - name: Install hook into a Debian trixie tree, with LibreOffice (as the image build runs it)
+        run: |
+          sudo mkdir -p /srv/khoj-skills
+          docker run --rm --privileged -v "$PWD:/repo" -v /srv/khoj-skills:/srv/khoj-skills debian:trixie \
+            sh -eu /repo/apps/skills-typing/tests/image-rootfs.sh /repo "$ROOTFS"
+          {
+            echo "### Typing and office skills: size added to the image"; echo '```'
+            sudo du -sh "$ROOTFS/usr/lib/libreoffice" "$ROOTFS/usr/share/khoj-os/apps/skills" "$ROOTFS/usr/lib/khoj-os/skills"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Install on this runner (ROOTDIR=/) and start the hardened service
+        run: |
+          sudo mkdir -p /usr/share/khoj-os/www
+          sudo cp -R web/www/shared /usr/share/khoj-os/www/
+          sudo -E ROOTDIR=/ KHOJ_SKIP_LIBREOFFICE=1 KHOJ_STRICT=1 sh -eu "$APP/install-into-rootfs.sh"
+          # The UI asks whether LibreOffice is there: point at the one installed into the trixie tree above.
+          sudo ln -sfn "$ROOTFS/usr/lib/libreoffice" /usr/lib/libreoffice
+          sudo systemctl daemon-reload
+          sudo systemctl start khoj-skills.service
+          for _ in $(seq 1 30); do curl -fs http://127.0.0.1:8741/healthz && break; sleep 1; done
+          systemctl status --no-pager khoj-skills.service ||
+            { sudo journalctl -u khoj-skills.service --no-pager | tail -40; exit 1; }
+          curl -fsS http://127.0.0.1:8741/api/whoami | tee whoami.json; echo
+          test "$(jq -r .user whoami.json)" = "$(id -un)"
+          test "$(jq -r .libreoffice whoami.json)" = true
+          curl -fsSI http://127.0.0.1:8741/shared/khoj-os.css | grep -i '^content-type: text/css'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8741/js/)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8741/api/system/status)" = 405
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: evil.example' http://127.0.0.1:8741/)" = 421
+          curl -fsSI http://127.0.0.1:8741/ | grep -i "^content-security-policy: default-src 'self'; script-src 'self';"
+          systemd-analyze security --no-pager khoj-skills.service | tail -3
+          desktop-file-validate "$APP/launcher/khoj-skills.desktop" 2>/dev/null || true
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "22"
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('apps/skills-typing/tests/package.json') }}-chromium-shell
+      - name: Playwright
+        working-directory: apps/skills-typing/tests
+        env:
+          PW_CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
+        run: |
+          sudo apt-get install -y -qq fonts-noto-core fonts-noto-color-emoji >/dev/null
+          npm install --no-audit --no-fund
+          if [ "$PW_CACHE_HIT" = true ]; then npx playwright install-deps chromium >/dev/null
+          else npx playwright install --with-deps --only-shell chromium >/dev/null; fi
+      - name: Typing tests (lessons typed by Playwright, WPM and accuracy checked)
+        working-directory: apps/skills-typing/tests
+        run: EXPECT_USER="$(id -un)" node run.mjs typing http://127.0.0.1:8741 out
+      - name: Export the task files (starter, solved, partial)
+        if: ${{ !cancelled() }}
+        working-directory: apps/skills-typing/tests
+        run: node run.mjs export http://127.0.0.1:8741 out
+      - name: Open and re-save every task file in that LibreOffice
+        if: ${{ !cancelled() }}
+        run: |
+          docker run --rm --privileged -v "$PWD:/repo" -v /srv/khoj-skills:/srv/khoj-skills debian:trixie \
+            sh -eu /repo/apps/skills-typing/tests/lo-roundtrip.sh "$ROOTFS" \
+            /repo/apps/skills-typing/tests/out/files /repo/apps/skills-typing/tests/out/lo
+      - name: ODF checker on pass and fail files, and the task screens
+        if: ${{ !cancelled() }}
+        working-directory: apps/skills-typing/tests
+        run: |
+          node run.mjs check http://127.0.0.1:8741 out
+          { echo '```'; cat out/checker-report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Server log
+        if: always()
+        run: sudo journalctl -u khoj-skills.service --no-pager | tail -30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: skills-typing-screenshots
+          path: apps/skills-typing/tests/out/
+          retention-days: 14

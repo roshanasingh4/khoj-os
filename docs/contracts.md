@@ -28,6 +28,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `apps/`, `.github/workflows/apps.yml` | Offline Wikipedia (`apps/wiki/`, kiwix-serve) and offline coding (`apps/coding/`, Python and blocks) |
 | `apps/life-skills/`, `.github/workflows/life-skills.yml` | Real-life digital skills: practice missions and the My Documents folder (Go server plus static pages) |
 | `tutor/`, `.github/workflows/tutor.yml` | `khoj-tutor`, the local tutor service (Go), supervising llama.cpp `llama-server` |
+| `apps/skills-typing/`, `.github/workflows/skills-typing.yml` | Typing tutor (English, Hindi InScript, Hindi phonetic) and LibreOffice practice for CBSE IT (402) |
 | `hub/`, `.github/workflows/hub.yml` | Classroom hub mode: hotspot, DHCP and DNS, the LAN proxy for phones, phone pages and the teacher view (Go) |
 | `lang/`, `.github/workflows/lang.yml` | Indian languages: Hindi typing (Fcitx5, GoVarnam, InScript), read-aloud (`khoj-tts`, Piper), Noto Indic fonts, `hi_IN`/`en_IN` locales |
 | `secureboot/`, `.github/workflows/secureboot.yml` | Secure Boot: Debian's signed shim, GRUB and kernel on the ESP, and the Secure Boot boot test |
@@ -45,7 +46,8 @@ to the image root, before the OSTree commit. The script may only copy files into
 It may not write to `/etc` or `/var`; use `/usr/lib/...`, tmpfiles.d and sysusers.d instead. One exception: `lang/`
 and `desktop/` install Debian trixie packages with apt inside `$ROOTDIR`, offline, from a local repository its prebuild made (see
 "Indian languages" below). Those packages put their own files where Debian does, as `recipes/rootfs.yaml` does; the
-component's own files still go only into `/usr`. Before debos runs, the image
+component's own files still go only into `/usr`. A second exception: `apps/skills-typing/` installs LibreOffice from the Debian mirror with
+apt in a chroot of `$ROOTDIR` (see "Typing and office skills" below). Before debos runs, the image
 workflow runs `<folder>/ci-prebuild.sh` if it exists (from the repo root, on the Ubuntu runner, with Go installed). Use it to build
 Go binaries (`CGO_ENABLED=0 GOOS=linux GOARCH=amd64`) into `<folder>/bin/`, or to fetch and prepare data. The image build then
 copies the repo into the build, and the install script uses those outputs. Nothing is built or tested on developer machines:
@@ -65,6 +67,7 @@ only in GitHub Actions.
 | Wikipedia for phones (`khoj-hub-wiki.service`, kiwix-serve rooted at `/wiki`) | `http://127.0.0.1:8737/wiki/` | `hub/` |
 | Read-aloud (`khoj-tts.socket`, Piper voices) | `http://127.0.0.1:8738/` | `lang/` |
 | Life skills and My Documents (`khoj-lifeskills.service`) | `http://127.0.0.1:8739/` | `apps/life-skills/` |
+| Typing and office skills (`khoj-skills.service`) | `http://127.0.0.1:8741/` | `apps/skills-typing/` |
 | Family profiles: API, profile picker, Parent corner (`khoj-profiles.service`) | `http://127.0.0.1:8740/` | `profiles/` |
 | `khoj-profiles` admin socket (root only, no PIN) | `/run/khoj/profiles.sock` | `profiles/` |
 
@@ -282,6 +285,50 @@ Pages are in `/usr/share/khoj-os/apps/life-skills/`. It works with no network.
   and to the default `allowed_apps`.
 - Image build: the hooks loops run only top-level `*/ci-prebuild.sh` and `*/install-into-rootfs.sh`; `apps/*/`
   (wiki, coding, life-skills) also need to run.
+
+## Typing and office skills (`apps/skills-typing/`)
+
+**`http://127.0.0.1:8741/`** (app id `khoj-skills`), served by `/usr/lib/khoj-os/skills/khoj-skills` (Go) from
+`/usr/share/khoj-os/apps/skills/`, as a hardened unit (`DynamicUser`, loopback-only IP access, no capabilities). It
+follows the khoj-web screen rules (shared design system, English and Hindi, CSP `script-src 'self'`, framed only by
+`http://127.0.0.1:8730`). The bar's Home button goes to `http://127.0.0.1:8730/`. `?lang=en|hi` sets the language.
+
+| Path | What it serves |
+|---|---|
+| `/` | Typing home: keyboard choice (`?layout=` `en`, `inscript` or `phonetic`), lesson path, weak keys, certificate status |
+| `/practice.html?lesson=<id>`, `/practice.html?weak=<layout>` | A lesson or timed test, or a drill of the learner's weak keys |
+| `/office.html`, `/task.html?id=<task>` | LibreOffice practice tasks: steps, starter file, checklist |
+| `/certificate.html?layout=<layout>` | Printable certificate of typing speed (A4 landscape) |
+| `/shared/*` | The OS design system, read from khoj-web's `/usr/share/khoj-os/www/shared/` (same files, same origin) |
+| `GET /api/whoami` | `{ "user": string, "uid": int, "libreoffice": bool }`: the OS account that owns the browser's end of the connection (from the kernel's socket table, so the unit has no `PrivateUsers`), and whether LibreOffice is installed |
+| `GET /api/policyd/v1/state`, `GET /api/system/status` | Read-only copies of khoj-web's answers, for the lock screen and the system bar. Nothing else is proxied; writes get 405 |
+
+- **Progress** stays in the browser: `localStorage['khoj.skills.v1:<OS user>']` holds one or more learners (school labs
+  share accounts), each with lesson results, per-key statistics, timed tests and task results. Office files are read
+  and checked in the page, never uploaded. File handles of saved task files are kept in IndexedDB (`khoj-skills`).
+- **Typing** works with the app's own key maps (US keys to InScript or to the phonetic scheme), and also accepts
+  Devanagari sent by Fcitx5 (`lang/`), so either way of typing Hindi counts.
+- **Office tasks** give a starter `.odt`, `.ods` or `.odp` file (written by the app), saved where the student chooses
+  (File System Access API) or downloaded. The page reads the saved file's ODF XML again each time LibreOffice saves it.
+- **Launcher:** `/usr/share/khoj-os/apps.d/khoj-skills.json` (the shell's format, see life skills above) and
+  `/usr/share/applications/khoj-skills.desktop` (`Icon=khoj-skills` in hicolor, `X-Khoj-App-Id=khoj-skills`), whose
+  `Exec` opens the URL in the Khoj browser as an app window, for `desktop/`.
+- **LibreOffice:** `apps/skills-typing/install-into-rootfs.sh` installs `libreoffice-writer`, `libreoffice-calc`,
+  `libreoffice-impress`, `libreoffice-l10n-hi`, `libreoffice-gtk3` and the Carlito and Caladea fonts with `apt-get` in a
+  chroot of `$ROOTDIR` (it mounts `/proc`, `/sys` and `/dev`, uses a temporary `resolv.conf` and `policy-rc.d`, and puts
+  everything back). dpkg writes to `/etc` and `/var` as for every package; `ostree-prepare-tree.sh` moves them.
+  `KHOJ_SKIP_LIBREOFFICE=1` skips it. If it fails, the image still builds and the office screens say LibreOffice is
+  missing; `KHOJ_STRICT=1` makes it fatal. It adds about 400 MB. `recipes/` may move these packages into
+  `rootfs.yaml`; the hook then sees LibreOffice installed and does nothing.
+
+**Asks of other components (not yet done):**
+- `apps/`: `apps/ci-prebuild.sh` and `apps/install-into-rootfs.sh` loop over `wiki coding` only, so the image build
+  does not run `apps/skills-typing/` (nor `apps/life-skills/`). Please run every `apps/*/` folder that has the hook.
+- `policyd/` and `dashboard/`: add `khoj-skills` to the known apps (`http://127.0.0.1:8741`), named "Typing and office
+  skills" / "टाइपिंग और ऑफ़िस कौशल".
+- `desktop/`: list the app in `desktop/session/apps.json` (`"exec": ["@browser", "--app=http://127.0.0.1:8741/"]`,
+  match `127.0.0.1_8741__`, icon `http://127.0.0.1:8741/img/app.svg`), or read `/usr/share/khoj-os/apps.d/*.json`.
+  With `?khoj-session=desktop` (remembered for the tab) or inside a frame, the pages leave out their own system bar.
 
 ## khoj-policyd HTTP API (v1, JSON)
 
