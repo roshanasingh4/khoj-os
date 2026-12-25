@@ -1,0 +1,13 @@
+# The tutor's API (docs/contracts.md): http://127.0.0.1:8733/. khoj-tutor.service starts on
+# the first request instead of at boot, and exits again when idle.
+[Unit]
+Description=Khoj tutor (local NCERT answers) socket
+
+[Socket]
+ListenStream=127.0.0.1:8733
+NoDelay=true
+IPAddressAllow=localhost
+IPAddressDeny=any
+
+[Install]
+WantedBy=sockets.target

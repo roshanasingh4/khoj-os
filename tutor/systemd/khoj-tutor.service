@@ -1,13 +1,18 @@
 # The Khoj tutor: answers NCERT questions on this computer (http://127.0.0.1:8733/).
 # The model (llama-server) is a child process in this unit's cgroup, so the memory limits cover it.
+# Socket-activated (khoj-tutor.socket): it starts on the first request, not at boot, and exits
+# after 10 minutes without one (--idle-exit), taking the model with it. KillMode stays the
+# default control-group, so no llama-server outlives the tutor.
 [Unit]
 Description=Khoj tutor (local NCERT answers)
 Documentation=https://github.com/roshanasingh4/khoj-os/blob/main/docs/contracts.md
-After=network.target khoj-policyd.service
+Requires=khoj-tutor.socket
+After=khoj-tutor.socket network.target khoj-policyd.service
 
 [Service]
 Type=exec
 ExecStart=/usr/lib/khoj-tutor/khoj-tutor --listen 127.0.0.1:8733 --policyd http://127.0.0.1:8731 --bin-dir /usr/lib/khoj-tutor --manifest /usr/share/khoj-tutor/models.json --model-dir /usr/share/khoj-tutor/models --runtime-dir /run/khoj-tutor
+# on-failure, not always: an idle exit is status 0 and the socket starts it again.
 Restart=on-failure
 RestartSec=2
 
@@ -59,6 +64,3 @@ SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallFilter=~@privileged
 SystemCallErrorNumber=EPERM
-
-[Install]
-WantedBy=multi-user.target

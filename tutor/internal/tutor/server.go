@@ -662,16 +662,19 @@ func (s *Server) WatchPolicy(ctx context.Context) {
 	}
 }
 
-// ListenAndServe serves until ctx ends, then unloads the model.
-func (s *Server) ListenAndServe(ctx context.Context) error {
+// Serve serves on ln until ctx ends or run returns, then unloads the model. run is
+// (*http.Server).Serve or, in main, the socket-activated serve that returns nil after
+// an idle exit; the model is stopped then too, so no llama-server is left behind.
+func (s *Server) Serve(ctx context.Context, ln net.Listener, run func(*http.Server, net.Listener) error) error {
 	if err := os.MkdirAll(s.cfg.RuntimeDir, 0o700); err != nil {
+		ln.Close()
 		return err
 	}
-	srv := &http.Server{Addr: s.cfg.Listen, Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go s.WatchPolicy(ctx)
 	errc := make(chan error, 1)
-	go func() { errc <- srv.ListenAndServe() }()
-	s.log.Printf("listening on http://%s/", s.cfg.Listen)
+	go func() { errc <- run(srv, ln) }()
+	s.log.Printf("listening on http://%s/", ln.Addr())
 	select {
 	case err := <-errc:
 		s.sup.Stop()

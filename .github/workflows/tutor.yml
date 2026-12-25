@@ -30,7 +30,7 @@ jobs:
       - run: go vet ./...
       - run: go test -race -count=1 -v ./...
       - name: Shell scripts
-        run: bash -n ci-prebuild.sh ci/build-llama.sh ci/run-integration.sh && sh -n install-into-rootfs.sh
+        run: bash -n ci-prebuild.sh ci/build-llama.sh ci/run-integration.sh ci/idle-exit.sh && sh -n install-into-rootfs.sh
       - name: Install script skips cleanly without build outputs
         run: |
           ROOTDIR=$(mktemp -d) ./install-into-rootfs.sh
@@ -78,9 +78,17 @@ jobs:
           R=$(mktemp -d)
           ROOTDIR=$R KHOJ_TUTOR_REQUIRED=1 tutor/install-into-rootfs.sh
           find "$R" -maxdepth 6 | sort
-          systemd-analyze verify --root="$R" "$R/usr/lib/systemd/system/khoj-tutor.service" || true
+          systemd-analyze verify --root="$R" "$R/usr/lib/systemd/system/khoj-tutor.service" \
+            "$R/usr/lib/systemd/system/khoj-tutor.socket" || true
+          # Started on the first request: the socket is enabled, the service is not.
+          test -L "$R/usr/lib/systemd/system/sockets.target.wants/khoj-tutor.socket"
+          if find "$R/usr/lib/systemd/system" -path '*.wants/khoj-tutor.service' | grep -q .; then
+            echo "khoj-tutor.service is enabled at boot"; exit 1
+          fi
       - name: Questions, Qwen3-0.6B, AVX2 build, 2 threads
         run: tutor/ci/run-integration.sh avx2 0.6b-avx2 --model qwen3-0.6b
+      - name: Idle exit (the tutor and its model exit after 20 s without a request)
+        run: tutor/ci/idle-exit.sh avx2 qwen3-0.6b
       - name: Speed, Qwen3-0.6B, AVX build (no AVX2), 2 threads
         run: tutor/ci/run-integration.sh avx 0.6b-avx --quick --model qwen3-0.6b
       - name: Speed, Qwen3-0.6B, baseline build, 2 threads
