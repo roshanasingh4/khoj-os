@@ -140,6 +140,9 @@ phone requests signed with a key from a one-time QR code.
 | `/api/books/*` | Getting NCERT books onto the device, and storing the search index built on it (below) |
 | `/api/apps` | The launcher entries in `/usr/share/khoj-os/apps.d/*.json` (local URLs only); the home shows them as tiles |
 | `/life-skills/*` | Proxy to `http://127.0.0.1:8739/*` (life skills and My Documents), on the shell's origin |
+| `/api/a11y/*` | Proxy to `http://127.0.0.1:8751/*` (the screen reader switch) |
+| `/api/classroom/*` | Proxy to `http://127.0.0.1:8742/api/classroom/*` (classroom agent; server-sent events pass through) |
+| `/a11y/*`, `/classroom/*` | `/usr/share/khoj-os/a11y/www/` and `/usr/share/khoj-os/classroom/www/`; without classroom, `/classroom/hook.js` is an empty module |
 
 The kiosk opens `http://127.0.0.1:8730/`. Before onboarding is finished, `khoj-web` redirects `/` to `/setup/`. It checks with
 `GET http://127.0.0.1:8731/v1/state`; if policyd can't be reached, or `/setup/index.html` isn't installed, it shows the home.
@@ -153,6 +156,9 @@ Rules for every screen served by `khoj-web`:
   `/api/policyd/*`) are refused with 403 unless they come from the same origin.
 - Every user-facing string has English and Hindi text. The chosen language is `localStorage['khoj.lang']` (`en`|`hi`).
 - Help: the power menu has a Help item, and Alt+Shift+H on any page with `khoj-os.js` opens `/safety/help/`.
+- Screen reader: on every page with `khoj-os.js` (setup included), Ctrl+Alt+N turns it on and Super+Alt+S toggles it,
+  through `POST /api/a11y/v1/screen-reader`; the power menu has a Screen reader on/off item.
+- Classroom: `khoj-os.js` imports `/classroom/hook.js` on every page.
 - Desktop session: a page opened with `?khoj-session=desktop` (optionally `&khoj-theme=light|dark`) keeps that for the
   window (sessionStorage), draws no system bar, follows the OS theme (or `khoj-theme`) instead of the kiosk's stored one,
   and sets its window title to the app's name (`KhojOS.setTitle`): the shell views use "Khoj", "Books", "Ask a question",

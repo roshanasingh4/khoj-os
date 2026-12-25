@@ -28,6 +28,10 @@ func main() {
 	booksManifest := flag.String("books-manifest", "", "NCERT books manifest (default: <books>/books-manifest.json)")
 	policyd := flag.String("policyd", "http://127.0.0.1:8731", "khoj-policyd HTTP API")
 	lifeSkills := flag.String("life-skills", "http://127.0.0.1:8739", "life skills app, proxied at /life-skills/ (empty: off)")
+	a11y := flag.String("a11y", "http://127.0.0.1:8751", "screen reader switch, proxied at /api/a11y/ (empty: off)")
+	classroom := flag.String("classroom", "http://127.0.0.1:8742", "classroom agent, proxied at /api/classroom/ (empty: off)")
+	a11yWWW := flag.String("a11y-www", "/usr/share/khoj-os/a11y/www", "served at /a11y/")
+	classroomWWW := flag.String("classroom-www", "/usr/share/khoj-os/classroom/www", "served at /classroom/")
 	appsDir := flag.String("apps-dir", "/usr/share/khoj-os/apps.d", "launcher entries for the home")
 	noSystem := flag.Bool("no-system", false, "answer /api/system/* with 503 (for tests)")
 	alsaCard := flag.String("alsa-card", "0", "ALSA card for the volume control")
@@ -46,6 +50,20 @@ func main() {
 		logger.Fatalf("bad -policyd URL %q", *policyd)
 	}
 	cfg := server.Config{WWW: *www, Books: *books, Policyd: pu, AppsDir: *appsDir, Logger: logger}
+	for _, p := range []struct {
+		prefix, target string
+		strip          bool
+	}{{"/api/a11y", *a11y, true}, {"/api/classroom", *classroom, false}} {
+		if p.target == "" {
+			continue
+		}
+		u, err := url.Parse(p.target)
+		if err != nil || u.Scheme != "http" || u.Host == "" {
+			logger.Fatalf("bad URL for %s: %q", p.prefix, p.target)
+		}
+		cfg.Proxies = append(cfg.Proxies, server.Proxy{Prefix: p.prefix, Target: u, Strip: p.strip})
+	}
+	cfg.Mounts = []server.Mount{{Prefix: "/a11y", Dir: *a11yWWW}, {Prefix: "/classroom", Dir: *classroomWWW}}
 	if *lifeSkills != "" {
 		lu, err := url.Parse(*lifeSkills)
 		if err != nil || lu.Scheme != "http" || lu.Host == "" {

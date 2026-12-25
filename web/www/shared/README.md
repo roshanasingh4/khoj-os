@@ -144,3 +144,6 @@ do nothing. Links never open new windows.
   window), else `'kiosk'`. In the desktop session the system bar is left out and the theme follows the OS (or
   `?khoj-theme=light|dark`), not `localStorage['khoj.theme']`. `<html data-session="desktop">` is set for CSS.
 - `setTitle(name)` sets the window title to the app's name ("Books"); the desktop's taskbar shows it.
+- `setScreenReader(on)` switches the screen reader (Orca) through `/api/a11y/`. Ctrl+Alt+N (on) and Super+Alt+S (toggle)
+  work on every page; the power menu has the same switch.
+- Every page imports `/classroom/hook.js` (the classroom lock, pushed pages and quizzes; empty without classroom).

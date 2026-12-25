@@ -69,7 +69,7 @@ func newEnv(t *testing.T, withSetup bool) *env {
 		case "/v1/state":
 			w.Header().Set("Content-Type", "application/json")
 			io.WriteString(w, e.state)
-		case "/v1/echo":
+		case "/v1/echo", "/api/classroom/state":
 			b, _ := io.ReadAll(r.Body)
 			w.Header().Set("Content-Type", "application/json")
 			json.NewEncoder(w).Encode(map[string]string{"method": r.Method, "path": r.URL.Path, "query": r.URL.RawQuery,
@@ -101,7 +101,10 @@ func newEnv(t *testing.T, withSetup bool) *env {
 	write(t, filepath.Join(apps, "broken.json"), `{`)
 	pu, _ := url.Parse(e.policyd.URL)
 	// The fake policyd also stands in for the life skills app (its /v1/echo shows what arrived).
-	s, err := New(Config{WWW: e.www, Books: books, Policyd: pu, LifeSkills: pu, AppsDir: apps, System: e.sys})
+	write(t, filepath.Join(dir, "a11y", "keys", "index.html"), "keys")
+	proxies := []Proxy{{Prefix: "/api/a11y", Target: pu, Strip: true}, {Prefix: "/api/classroom", Target: pu}}
+	mounts := []Mount{{Prefix: "/a11y", Dir: filepath.Join(dir, "a11y")}, {Prefix: "/classroom", Dir: filepath.Join(dir, "missing")}}
+	s, err := New(Config{WWW: e.www, Books: books, Policyd: pu, LifeSkills: pu, AppsDir: apps, System: e.sys, Proxies: proxies, Mounts: mounts})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -421,5 +424,27 @@ func TestAppsList(t *testing.T) {
 	var apps []App
 	if res.StatusCode != 200 || json.Unmarshal([]byte(body), &apps) != nil || len(apps) != 1 || apps[0].ShellPath != "/life-skills/" || apps[0].Name["hi"] == "" {
 		t.Fatalf("%d %s", res.StatusCode, body)
+	}
+}
+
+func TestOtherProxiesAndMounts(t *testing.T) {
+	e := newEnv(t, false)
+	if res, body := e.post(t, "/api/a11y/v1/echo", `{"enabled":true}`); res.StatusCode != 200 || !strings.Contains(body, `"path":"/v1/echo"`) || !strings.Contains(body, `"method":"POST"`) {
+		t.Fatalf("a11y: %d %s", res.StatusCode, body)
+	}
+	if res, body := e.get(t, "/api/classroom/state"); res.StatusCode != 200 || !strings.Contains(body, `"path":"/api/classroom/state"`) {
+		t.Fatalf("classroom: %d %s", res.StatusCode, body)
+	}
+	if res, body := e.get(t, "/a11y/keys/"); res.StatusCode != 200 || body != "keys" {
+		t.Fatalf("a11y keys: %d %s", res.StatusCode, body)
+	}
+	if res, _ := e.get(t, "/a11y"); res.StatusCode != http.StatusMovedPermanently {
+		t.Fatalf("a11y no slash: %d", res.StatusCode)
+	}
+	if res, body := e.get(t, "/classroom/hook.js"); res.StatusCode != 200 || !strings.Contains(body, "export {}") {
+		t.Fatalf("hook without classroom: %d %s", res.StatusCode, body)
+	}
+	if res, _ := e.get(t, "/classroom/other.js"); res.StatusCode != 404 {
+		t.Fatalf("missing mount: %d", res.StatusCode)
 	}
 }

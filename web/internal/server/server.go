@@ -36,8 +36,33 @@ type Config struct {
 	Policyd    *url.URL     // e.g. http://127.0.0.1:8731
 	LifeSkills *url.URL     // /life-skills/* is proxied here, e.g. http://127.0.0.1:8739; nil: off
 	AppsDir    string       // launcher entries (<id>.json), e.g. /usr/share/khoj-os/apps.d
+	Proxies    []Proxy      // other local services on the shell's origin (/api/a11y/, /api/classroom/)
+	Mounts     []Mount      // other components' static pages (/a11y/, /classroom/); missing folders are skipped
 	System     System       // system state and actions; nil answers 503 on /api/system/*
 	Logger     *log.Logger
+}
+
+// Proxy forwards Prefix/* to Target. With Strip, Prefix is removed from the path (/api/a11y/v1/x -> /v1/x).
+type Proxy struct {
+	Prefix string // e.g. "/api/a11y"
+	Target *url.URL
+	Strip  bool
+}
+
+// Mount serves the folder Dir at Prefix/ (e.g. "/a11y" -> /usr/share/khoj-os/a11y/www).
+type Mount struct {
+	Prefix string
+	Dir    string
+}
+
+type proxyRoute struct {
+	prefix string
+	rp     *httputil.ReverseProxy
+}
+
+type mountRoute struct {
+	prefix string
+	root   *os.Root
 }
 
 // Server is an http.Handler.
@@ -47,7 +72,8 @@ type Server struct {
 	books  *os.Root // nil when the books folder is missing
 	state  *os.Root // nil when there is no books state folder
 	proxy  *httputil.ReverseProxy
-	life   *httputil.ReverseProxy // nil when LifeSkills is not set
+	routes []proxyRoute
+	mounts []mountRoute
 	client *http.Client
 	etags  sync.Map // etagKey -> string
 	log    *log.Logger
@@ -110,18 +136,37 @@ func New(cfg Config) (*Server, error) {
 			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "policyd_unavailable"})
 		},
 	}
+	proxies := cfg.Proxies
 	if cfg.LifeSkills != nil {
-		s.life = s.prefixProxy(cfg.LifeSkills, "/life-skills", "life_skills_unavailable")
+		proxies = append([]Proxy{{Prefix: "/life-skills", Target: cfg.LifeSkills, Strip: true}}, proxies...)
+	}
+	for _, p := range proxies {
+		pre := strings.TrimSuffix(p.Prefix, "/")
+		s.routes = append(s.routes, proxyRoute{pre, s.prefixProxy(p.Target, pre, p.Strip)})
+	}
+	for _, m := range cfg.Mounts {
+		root, err := os.OpenRoot(m.Dir)
+		if err != nil {
+			cfg.Logger.Printf("%s not served: %v", m.Prefix, err)
+			continue
+		}
+		s.mounts = append(s.mounts, mountRoute{strings.TrimSuffix(m.Prefix, "/"), root})
 	}
 	return s, nil
 }
 
-// prefixProxy forwards <prefix>/* to target/*, without cookies and without caching.
-func (s *Server) prefixProxy(target *url.URL, prefix, unavailable string) *httputil.ReverseProxy {
+// prefixProxy forwards <prefix>/* to the target, without cookies. Server-sent events stream through unbuffered
+// (httputil flushes text/event-stream at once).
+func (s *Server) prefixProxy(target *url.URL, prefix string, strip bool) *httputil.ReverseProxy {
+	unavailable := strings.Trim(strings.NewReplacer("/api/", "", "/", "_", "-", "_").Replace(prefix+"/"), "_") + "_unavailable"
 	return &httputil.ReverseProxy{
 		Rewrite: func(r *httputil.ProxyRequest) {
 			r.SetURL(target)
-			r.Out.URL.Path = singleJoin(target.Path, strings.TrimPrefix(r.In.URL.Path, prefix))
+			p := r.In.URL.Path
+			if strip {
+				p = strings.TrimPrefix(p, prefix)
+			}
+			r.Out.URL.Path = singleJoin(target.Path, p)
 			r.Out.URL.RawPath = ""
 			r.Out.Host = target.Host
 			r.Out.Header.Del("Cookie")
@@ -157,6 +202,9 @@ func (s *Server) Close() error {
 	}
 	if s.state != nil {
 		s.state.Close()
+	}
+	for _, m := range s.mounts {
+		m.root.Close()
 	}
 	return s.www.Close()
 }
@@ -215,10 +263,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case strings.HasPrefix(p, "/api/policyd/"):
 		s.proxy.ServeHTTP(w, r)
-	case p == "/life-skills" && s.life != nil:
-		http.Redirect(w, r, "/life-skills/", http.StatusMovedPermanently)
-	case strings.HasPrefix(p, "/life-skills/") && s.life != nil:
-		s.life.ServeHTTP(w, r)
+	case s.route(w, r):
 	case p == "/api/apps" && r.Method == http.MethodGet:
 		writeJSON(w, http.StatusOK, s.apps())
 	case strings.HasPrefix(p, "/api/books/"):
@@ -255,8 +300,41 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		s.serveFile(w, r, s.books, rel, p)
 	default:
+		for _, m := range s.mounts {
+			if p == m.prefix {
+				http.Redirect(w, r, p+"/", http.StatusMovedPermanently)
+				return
+			}
+			if strings.HasPrefix(p, m.prefix+"/") {
+				s.serveFile(w, r, m.root, strings.TrimPrefix(p, m.prefix), p)
+				return
+			}
+		}
+		if p == "/classroom/hook.js" {
+			// Every screen loads the classroom hook; without the classroom component it is an empty module.
+			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-cache")
+			io.WriteString(w, "// classroom is not installed\nexport {};\n")
+			return
+		}
 		s.serveFile(w, r, s.www, p, p)
 	}
+}
+
+// route sends a request to a proxied service when its path is under one; it reports whether it did.
+func (s *Server) route(w http.ResponseWriter, r *http.Request) bool {
+	p := r.URL.Path
+	for _, rt := range s.routes {
+		if p == rt.prefix && !strings.HasPrefix(rt.prefix, "/api/") {
+			http.Redirect(w, r, p+"/", http.StatusMovedPermanently)
+			return true
+		}
+		if strings.HasPrefix(p, rt.prefix+"/") {
+			rt.rp.ServeHTTP(w, r)
+			return true
+		}
+	}
+	return false
 }
 
 // needsSetup asks khoj-policyd whether onboarding is finished. Only a clear "onboarded": false sends the kiosk to

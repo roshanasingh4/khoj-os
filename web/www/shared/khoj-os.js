@@ -18,7 +18,7 @@ const STRINGS = {
     'net.secure': 'Needs a password', 'net.open': 'Open network',
     'vol.mute': 'Mute', 'vol.unmute': 'Turn sound on', 'vol.none': 'Volume control not available',
     'bat.charging': '{n}%, charging', 'bat.left': '{n}%, about {h} left', 'bat.pct': '{n}%',
-    'power.title': 'Power', 'power.off': 'Shut down', 'power.restart': 'Restart', 'help': 'Help',
+    'power.title': 'Power', 'power.off': 'Shut down', 'power.restart': 'Restart', 'help': 'Help', 'on': 'On', 'off': 'Off', 'sr': 'Screen reader', 'sr.on': 'Screen reader on', 'sr.off': 'Screen reader off', 'sr.none': 'The screen reader is not available on this computer.',
     'power.off.q': 'Shut down the computer?', 'power.restart.q': 'Restart the computer?',
     'power.body': 'Anything open will close.', 'power.failed': 'Couldn\'t do that. Hold the computer\'s power button instead.',
     'cancel': 'Cancel', 'ok': 'OK', 'close': 'Close', 'dismiss': 'Dismiss',
@@ -41,7 +41,7 @@ const STRINGS = {
     'net.secure': 'पासवर्ड चाहिए', 'net.open': 'खुला नेटवर्क',
     'vol.mute': 'आवाज़ बंद करें', 'vol.unmute': 'आवाज़ चालू करें', 'vol.none': 'आवाज़ बदलने की सुविधा नहीं है',
     'bat.charging': '{n}%, चार्ज हो रही है', 'bat.left': '{n}%, लगभग {h} बाकी', 'bat.pct': '{n}%',
-    'power.title': 'पावर', 'power.off': 'बंद करें', 'power.restart': 'फिर से चालू करें', 'help': 'मदद',
+    'power.title': 'पावर', 'power.off': 'बंद करें', 'power.restart': 'फिर से चालू करें', 'help': 'मदद', 'on': 'चालू', 'off': 'बंद', 'sr': 'स्क्रीन रीडर', 'sr.on': 'स्क्रीन रीडर चालू', 'sr.off': 'स्क्रीन रीडर बंद', 'sr.none': 'इस कंप्यूटर पर स्क्रीन रीडर नहीं है।',
     'power.off.q': 'कंप्यूटर बंद करें?', 'power.restart.q': 'कंप्यूटर फिर से चालू करें?',
     'power.body': 'जो कुछ खुला है, वह बंद हो जाएगा।', 'power.failed': 'यह नहीं हो पाया। कंप्यूटर का पावर बटन दबाकर रखें।',
     'cancel': 'रहने दें', 'ok': 'ठीक है', 'close': 'बंद करें', 'dismiss': 'हटाएँ',
@@ -131,6 +131,23 @@ export function setRouter(fn) { router = fn; }
 export function go(path) {
   if (router && router(path)) return;
   location.assign(path);
+}
+
+/* ---------- Screen reader (a11y/: Orca, switched through khoj-web's /api/a11y/ proxy) ---------- */
+let screenReader = null;   // last status: { enabled, running, available, ... }
+async function readScreenReader() {
+  try { screenReader = await api('/api/a11y/v1/screen-reader', { timeout: 4000 }); } catch { screenReader = { enabled: false, available: false }; }
+  return screenReader;
+}
+/** Turn the screen reader on or off (Orca says so itself). */
+export async function setScreenReader(enabled) {
+  try {
+    screenReader = await api('/api/a11y/v1/screen-reader', { method: 'POST', body: { enabled: !!enabled }, timeout: 15000 });
+    toast({ title: t(screenReader.enabled ? 'sr.on' : 'sr.off'), iconName: 'eye', timeout: 3000 });
+  } catch {
+    toast({ kind: 'warn', title: t('sr.none'), iconName: 'eye' });
+  }
+  return screenReader;
 }
 
 /** Help (safety helplines and "Something made me uncomfortable"), reachable from every screen: Alt+Shift+H. */
@@ -454,8 +471,11 @@ function powerPanel(el) {
   el.innerHTML = `<p class="k-pop-title">${esc(t('power.title'))}</p><ul class="k-menu">
     <li><button class="k-menu-item" data-act="reboot" ${p.can_reboot === false ? 'disabled' : ''}>${icon('restart')}<span>${esc(t('power.restart'))}</span></button></li>
     <li><button class="k-menu-item" data-act="poweroff" ${p.can_poweroff === false ? 'disabled' : ''}>${icon('power')}<span>${esc(t('power.off'))}</span></button></li>
+    <li><button class="k-menu-item" role="menuitemcheckbox" aria-checked="${screenReader?.enabled ? 'true' : 'false'}" data-sr ${screenReader && screenReader.available === false ? 'disabled' : ''}>${icon('eye')}<span>${esc(t('sr'))}</span><span class="k-kbd">${esc(screenReader?.enabled ? t('on') : t('off'))}</span></button></li>
     <li><button class="k-menu-item" data-help>${icon('info')}<span>${esc(t('help'))}</span><kbd class="k-kbd">Alt+Shift+H</kbd></button></li></ul>`;
   el.querySelector('[data-help]').addEventListener('click', () => { closePop(); openHelp(); });
+  el.querySelector('[data-sr]').addEventListener('click', async () => { await setScreenReader(!screenReader?.enabled); powerPanel(el); });
+  if (!screenReader) readScreenReader().then(() => { if (el.isConnected) powerPanel(el); });
   el.querySelectorAll('[data-act]').forEach(btn => btn.addEventListener('click', async () => {
     const act = btn.dataset.act;
     closePop(false);
@@ -507,6 +527,12 @@ function suppressBrowser() {
     }
     if (e.key === 'Escape' && openPop) { e.preventDefault(); closePop(); }
     if (e.altKey && e.shiftKey && !mod && e.code === 'KeyH') { e.preventDefault(); openHelp(); }
+    // Screen reader keys (the kiosk has no compositor bindings): Ctrl+Alt+N turns it on, Super+Alt+S toggles it.
+    if (e.ctrlKey && e.altKey && !e.shiftKey && e.code === 'KeyN') { e.preventDefault(); setScreenReader(true); }
+    if (e.metaKey && e.altKey && !e.ctrlKey && e.code === 'KeyS') {
+      e.preventDefault();
+      (screenReader ? Promise.resolve(screenReader) : readScreenReader()).then(st => setScreenReader(!st?.enabled));
+    }
   }, true);
   addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
   ['gesturestart', 'gesturechange'].forEach(ev => addEventListener(ev, e => e.preventDefault()));
@@ -603,9 +629,11 @@ function start() {
   setInterval(tickClocks, 10000);
   pollState();
   setInterval(pollState, 30000);
+  // Classroom (lab PCs): the teacher's lock, pushed pages and quizzes. khoj-web serves an empty module without it.
+  import('/classroom/hook.js').catch(() => {});
 }
 
 export const KhojOS = { t, getLang, setLang, onLang, addStrings, applyI18n, icon, esc, api, dialog, confirm, toast, lock, unlock,
-  onState, getState, minutesLeft, formatTime, formatDate, formatDuration, go, setRouter, motionOK, setTheme, setEffects, openHelp, session, setTitle };
+  onState, getState, minutesLeft, formatTime, formatDate, formatDuration, go, setRouter, motionOK, setTheme, setEffects, openHelp, session, setTitle, setScreenReader };
 window.KhojOS = KhojOS;
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

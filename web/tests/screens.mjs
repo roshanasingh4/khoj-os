@@ -31,6 +31,7 @@ async function page(size, lang) {
   p.on('pageerror', e => problems.push(`[${size} ${lang}] page error: ${e.message}`));
   await p.route('**/api/system/status', r => r.fulfill({ json: status }));
   await p.route('**/api/system/wifi', r => r.fulfill({ json: wifi }));
+  await p.route('**/api/a11y/v1/screen-reader', r => r.fulfill({ json: { enabled: false, running: false, available: true, keyboard_monitor: false } }));
   return p;
 }
 
