@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2054 # the commas belong to QEMU's option syntax, not to the arrays
 # Boots a Khoj OS image in QEMU with one emulated device set from device-sets.tsv (CI only, with KVM) and checks:
 #   the kiosk starts and the browser runs, the display mode is set (and matches the QMP screenshot), the network
 #   device has its driver and gets DHCP, the HDA sound card has a playback device, the USB tablet and keyboard are

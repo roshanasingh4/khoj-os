@@ -100,11 +100,11 @@ fw_package() { # firmware path -> the Debian package that ships it
     ath*|qca/*|ar3k/*|qcom/*) echo firmware-atheros ;;
     brcm/*|b43*) echo "firmware-brcm80211 (b43 needs firmware-b43-installer, see TARGETS.md)" ;;
     intel/sof*|intel/avs/*) echo firmware-sof-signed ;;
-    intel/*sst*|intel/fw_sst*|intel/dsp_fw*|intel/IntcSST*) echo firmware-intel-sound ;;
+    intel/*sst*|intel/dsp_fw*|intel/IntcSST*) echo firmware-intel-sound ;;
     i915/*|xe/*) echo firmware-intel-graphics ;;
     amdgpu/*|radeon/*|amdtee/*) echo firmware-amd-graphics ;;
     nvidia/*) echo firmware-nvidia-graphics ;;
-    mediatek/*|mt76*|mt7601u*) echo firmware-mediatek ;;
+    mediatek/*|mt7*) echo firmware-mediatek ;;
     intel-ucode/*) echo intel-microcode ;;
     amd-ucode/*|amd/*) echo amd64-microcode ;;
     regulatory.db*) echo wireless-regdb ;;
@@ -152,10 +152,10 @@ report() {
     mode=UEFI; bits=$(rd /sys/firmware/efi/fw_platform_size); bits=${bits:-64}
     [ "$bits" = 32 ] && warn "32-bit UEFI: the Khoj OS image has only a 64-bit UEFI loader. Boot in legacy BIOS mode if the PC offers it."
     sb=unknown
-    for sbfile in /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c; do
-      [ -r "$sbfile" ] || continue
+    sbfile=/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c
+    if [ -r "$sbfile" ]; then
       case $(od -An -t u1 -j4 -N1 "$sbfile" 2>/dev/null | tr -d ' ') in 1) sb=on ;; 0) sb=off ;; esac
-    done
+    fi
     [ "$sb" = on ] && warn "Secure Boot is on. If Khoj OS does not start, turn Secure Boot off in the firmware setup (signed boot is being added)."
   else
     mode="legacy BIOS"; bits=-; sb=-
@@ -274,6 +274,7 @@ report() {
   {
     printf '%s\n' "$KLOG" | grep -E 'Direct firmware load for .* failed|firmware: failed to load|[Ff]ailed to load firmware|no suitable firmware|failed to request firmware' | sort -u | head -40
     local m fws f any missing_list=""
+    # shellcheck disable=SC2013 # module names are single words
     for m in $(cut -d' ' -f1 /proc/modules 2>/dev/null); do
       fws=$(modinfo -F firmware "$m" 2>/dev/null) || continue
       [ -n "$fws" ] || continue

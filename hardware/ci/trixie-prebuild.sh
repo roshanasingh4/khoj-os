@@ -19,18 +19,22 @@ apt-get install -y -qq --no-install-recommends apt-utils dpkg-dev ca-certificate
 mapfile -t pkgs < <(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' /hw/packages.txt)
 empty=$(mktemp -d)
 touch "$empty/status"
-apt_closure() {
-  apt-get -o Dir::State::status="$empty/status" -o Dir::Cache::archives="$CACHE" \
+apt_closure() { # archives-dir apt-get-options...
+  local archives=$1; shift
+  apt-get -o Dir::State::status="$empty/status" -o Dir::Cache::archives="$archives" \
     install -y --no-install-recommends "$@" "${pkgs[@]}"
 }
-apt_closure -qq --download-only >/dev/null
-# Copy only the files of this closure (the cache may hold older versions from earlier runs).
-# "Inst libc6 (2.41-12 Debian:13.2/stable [amd64])" -> libc6_2.41-12_amd64.deb (an epoch "1:" is "1%3a" in file names)
-apt_closure --simulate | sed -n 's/^Inst \([^ ]*\) (\([^ ]*\) .*\[\([a-z0-9]*\)\])$/\1 \2 \3/p' |
-  while read -r p v a; do
-    f="${p}_${v/:/%3a}_${a}.deb"
-    cp "$CACHE/$f" "$OUT/" || { echo "missing $f" >&2; exit 1; }
-  done
+apt_closure "$CACHE" -qq --download-only >/dev/null
+# The closure's file names, from --print-uris against an empty archive folder, so every package is listed. (Parsing
+# --simulate's "Inst" lines misses packages in a dependency loop, which apt prints with a trailing "[]".)
+# Each line: 'URI' file-name size hash. The cache may hold older versions from earlier runs; only these are copied.
+nocache=$(mktemp -d)
+mkdir -p "$nocache/partial"
+apt_closure "$nocache" -qq --print-uris | awk -v q="'" 'index($0, q) == 1 { print $2 }' > "$empty/files"
+[ -s "$empty/files" ] || { echo "hardware: empty package closure" >&2; exit 1; }
+while read -r f; do
+  cp "$CACHE/$f" "$OUT/" || { echo "missing $f" >&2; exit 1; }
+done < "$empty/files"
 # Every listed package must be in the repository (a renamed package would otherwise go missing quietly).
 for p in "${pkgs[@]}"; do
   compgen -G "$OUT/${p}_*.deb" >/dev/null || { echo "hardware: $p is not in the closure" >&2; exit 1; }
