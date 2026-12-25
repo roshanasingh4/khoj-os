@@ -38,6 +38,7 @@ func setup(t *testing.T) *fixture {
 	write("shared/README.md", "readme")
 	write("booksui/books.js", "booksjs")
 	write("booksui/secret.js", "no")
+	write("booksui/impact.js", "impactjs")
 	write("booksui/i18n/hi.json", `{"books.sub":"x"}`)
 	write("booksui/i18n/notes.json", "no")
 	write("data/index/manifest.json", "[]")
@@ -108,6 +109,8 @@ func TestRoutes(t *testing.T) {
 		{"GET", "/shared/README.md", 404, ""},
 		{"GET", "/books/books.js", 200, "booksjs"},
 		{"GET", "/books/secret.js", 404, ""},
+		{"GET", "/books/impact.js", 200, "impactjs"},
+		{"GET", "/api/fleet/v1/impact", 403, ""},
 		{"GET", "/books/i18n/hi.json", 200, "books.sub"},
 		{"GET", "/books/i18n/notes.json", 404, ""},
 		{"GET", "/books/i18n/../secret.js", 404, ""},

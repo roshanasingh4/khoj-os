@@ -29,8 +29,8 @@ async function page(kind, lang) {
   p.on('pageerror', e => problems.push(`[${kind} ${lang}] page error: ${e.message}`));
   p.on('response', r => {
     const u = new URL(r.url());
-    // policyd's state (the shared runtime asks on every screen) and the books UI's "get books" API stay on the computer.
-    const expected = u.pathname === '/api/policyd/v1/state' || u.pathname.startsWith('/api/books/') ||
+    // Every /api/ path is the computer's own (policyd, getting books, read-aloud voices, the fleet agent): phones get 403.
+    const expected = u.pathname.startsWith('/api/') ||
       u.pathname.startsWith('/books/data/vendor/transformers');
     if (r.status() >= 400 && !expected && !p.allowFail?.(u)) {
       problems.push(`[${kind} ${lang}] ${r.status()} ${u.pathname}`);

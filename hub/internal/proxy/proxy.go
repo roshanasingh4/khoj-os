@@ -69,8 +69,10 @@ var pages = map[string]string{
 }
 
 // Files of the books UI that phones may load (the rest of web/www is not served).
-// getbooks.js is imported by books.js; its downloads and imports call /api/books/*, which phones never reach.
-var booksUIFiles = map[string]bool{"books.js": true, "search.js": true, "books.css": true, "getbooks.js": true}
+// getbooks.js and impact.js are imported by books.js; they call /api/books/* and /api/fleet/*, which phones never
+// reach (403), so a phone gets nothing from them: no book downloads, and its reading is never counted.
+var booksUIFiles = map[string]bool{"books.js": true, "search.js": true, "books.css": true, "getbooks.js": true,
+	"impact.js": true}
 
 // booksUIAllowed: those files, and the books UI's string catalogs (i18n/<code>.json), which books.js loads.
 func booksUIAllowed(rel string) bool {
