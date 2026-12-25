@@ -25,8 +25,8 @@ fetch() {
   z="$work/zip/$k.zip"
   for _ in 1 2 3; do
     if curl -sfL -A "$ua" --retry 3 --connect-timeout 20 --max-time 900 -o "$z.part" "$base/${k}dd.zip" \
-       && unzip -tq "$z.part" >/dev/null 2>&1; then
-      unzip -oqj "$z.part" '*.pdf' -d "$d" && rm -f "$z.part" && touch "$d/.done" && echo "zip $k" && return 0
+       && unzip_pdfs "$z.part" "$d"; then
+      rm -f "$z.part"; touch "$d/.done"; echo "zip $k"; return 0
     fi
     [ "$(head -c 2 "$z.part" 2>/dev/null)" = PK ] || break   # not a zip at all: NCERT has no zip for this book
     sleep 5
@@ -36,12 +36,32 @@ fetch() {
   for i in $(seq 1 "$n"); do
     f=$(printf '%s/%s%02d.pdf' "$d" "$k" "$i")
     [ -s "$f" ] && { got=$((got+1)); continue; }
-    curl -sfL -A "$ua" --retry 3 --connect-timeout 20 --max-time 300 -o "$f" "$base/$(basename "$f")" || true
-    if [ "$(head -c 4 "$f" 2>/dev/null)" = '%PDF' ]; then got=$((got+1)); else rm -f "$f"; fi
+    curl -sfL -A "$ua" --retry 3 --connect-timeout 20 --max-time 300 -o "$f.part" "$base/$(basename "$f")" || true
+    # Written to a temp name and moved into place, so a cancelled job never leaves half a file in the cache.
+    if [ "$(head -c 4 "$f.part" 2>/dev/null)" = '%PDF' ]; then mv "$f.part" "$f"; got=$((got+1)); else rm -f "$f.part"; fi
   done
   echo "chapters $k $got/$n"
   [ "$got" -gt 0 ] && touch "$d/.done" || true
 }
-export -f fetch
+# Check a zip and extract its PDFs (flat) into a folder, each through a temp name. Python, so unzip isn't needed.
+unzip_pdfs() {
+  python3 -I - "$1" "$2" <<'PY'
+import os, sys, zipfile
+z, d = sys.argv[1:3]
+try:
+    zf = zipfile.ZipFile(z)
+    if zf.testzip() is not None:
+        sys.exit(1)
+except zipfile.BadZipFile:
+    sys.exit(1)
+for n in zf.namelist():
+    b = os.path.basename(n)
+    if b.lower().endswith('.pdf') and b and not b.startswith('.'):
+        with open(os.path.join(d, b + '.part'), 'wb') as f:
+            f.write(zf.read(n))
+        os.replace(os.path.join(d, b + '.part'), os.path.join(d, b))
+PY
+}
+export -f fetch unzip_pdfs
 xargs -P 12 -L 1 bash -c 'fetch "$0" $1 $2' "$work" < "$work/want.txt"
 echo "fetched: $(find "$work/pdf" -name '*.pdf' | wc -l) PDFs, $(du -sh "$work/pdf" | cut -f1)"

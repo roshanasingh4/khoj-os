@@ -7,7 +7,8 @@
 # Run from the repo root. Options (environment):
 #   KHOJ_BOOKS_FULL=1         all of Classes 3-12 (default: Class 6 only, for speed; "6 8" is the next step)
 #   KHOJ_BOOKS_CLASSES="6 8"  an explicit list of classes
-#   KHOJ_BOOKS_WORK=dir       download and scratch folder (default web/.work; cache it between runs)
+#   KHOJ_BOOKS_WORK=dir       download and scratch folder (default $KHOJ_CACHE/ncert on the self-hosted runner,
+#                             else web/.work)
 #   KHOJ_SKIP_BOOKS=1         build the binary and runtimes only, no books
 #   KHOJ_BOOKS_MIRROR=url     download from a mirror with ncert.nic.in's layout (<url>/<book>dd.zip, <url>/<file>.pdf)
 #   KHOJ_BOOKS_REQUIRED=1     fail if no books could be built (default: warn and ship without books)
@@ -16,9 +17,25 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 WEB=$PWD/web
 OUT=$WEB/dist/books
-WORK=$(mkdir -p "${KHOJ_BOOKS_WORK:-$WEB/.work}" && cd "${KHOJ_BOOKS_WORK:-$WEB/.work}" && pwd)
+DEFAULT_WORK=$WEB/.work
+if [ -n "${KHOJ_CACHE:-}" ]; then DEFAULT_WORK=$KHOJ_CACHE/ncert; fi
+WORK=$(mkdir -p "${KHOJ_BOOKS_WORK:-$DEFAULT_WORK}" && cd "${KHOJ_BOOKS_WORK:-$DEFAULT_WORK}" && pwd)
 CLASSES=${KHOJ_BOOKS_CLASSES:-"6"}
 if [ "${KHOJ_BOOKS_FULL:-0}" = 1 ]; then CLASSES="3 4 5 6 7 8 9 10 11 12"; fi
+
+# Outputs already here and built from these same sources (e.g. the web-prebuild artifact from the self-hosted runner,
+# downloaded by the image workflow): keep them.
+STAMP_FILE=$WEB/dist/.prebuilt
+stamp() {
+  { git -C "$WEB/.." ls-tree -r HEAD -- web/cmd web/internal web/go.mod web/books-pipeline web/ci-prebuild.sh 2>/dev/null || echo nogit
+    echo "classes=$CLASSES full=${KHOJ_BOOKS_FULL:-0} demo=${KHOJ_BOOKS_DEMO:-0}"; } | sha256sum | cut -d' ' -f1
+}
+if [ "${KHOJ_WEB_REBUILD:-0}" != 1 ] && [ -f "$STAMP_FILE" ] && [ -f "$WEB/bin/khoj-web" ] && [ "$(cat "$STAMP_FILE")" = "$(stamp)" ] \
+   && [ "$(cut -d' ' -f1 <<<"$(stamp)")" != "" ] && [ -s "$WEB/dist/books/index/manifest.json" ]; then
+  chmod +x "$WEB/bin/khoj-web"
+  echo "web: reusing prebuilt outputs ($(grep -o '"cls"' "$WEB/dist/books/index/manifest.json" | wc -l) classes of books)"
+  exit 0
+fi
 
 # Pinned downloads. Hugging Face files by commit and sha256; npm tarballs by their registry sha512 integrity and
 # the files used from them by sha256.
@@ -138,7 +155,7 @@ CATALOG=$P/catalog.json
 if [ "${KHOJ_BOOKS_DEMO:-0}" = 1 ]; then
   # CI only: a tiny made-up book (our own text, not NCERT) that exercises the whole pipeline and the UI.
   log "demo book (KHOJ_BOOKS_DEMO=1)"
-  rm -rf "$WORK/pdf" && mkdir -p "$WORK/pdf"
+  WORK=$WORK/demo && rm -rf "$WORK" && mkdir -p "$WORK/pdf"   # never touches the cached NCERT PDFs
   "$PY" "$P/make_demo_book.py" "$WORK"
   CATALOG=$WORK/catalog_demo.json
   awk '{print}' <<<"demo1 3" > "$WORK/want.txt"
@@ -148,6 +165,19 @@ else
   "$P/fetch_books.sh" "$WORK" $CLASSES
   n=$(find "$WORK/pdf" -name '*.pdf' | wc -l)
   [ "$n" -gt 0 ] || no_books "no NCERT PDFs could be downloaded (ncert.nic.in may refuse this network; set KHOJ_BOOKS_MIRROR)"
+fi
+
+# A built index for exactly these books, pipeline and model is reused from the cache.
+INDEX_KEY=$( { cat "$P"/*.py "$CATALOG"; cat "$WORK/want.txt"; echo "$HF_REV"; find "$WORK/pdf" -name '*.pdf' -printf '%P %s\n' | sort; } | sha256sum | cut -c1-16)
+INDEX_CACHE=$WORK/built/$INDEX_KEY
+if [ -f "$INDEX_CACHE/index/manifest.json" ]; then
+  log "reusing the built index $INDEX_KEY"
+  cp -a "$INDEX_CACHE/index/." "$OUT/index/"
+  cp -a "$INDEX_CACHE/pdf/." "$OUT/pdf/"
+  "$PY" "$P/check_index.py" "$OUT"
+  stamp > "$STAMP_FILE"
+  du -sh "$OUT"/* "$OUT"
+  exit 0
 fi
 
 log "extract, split and index"
@@ -176,4 +206,10 @@ PYEOF
 
 log "check"
 "$PY" "$P/check_index.py" "$OUT"
+if [ "${KHOJ_BOOKS_DEMO:-0}" != 1 ]; then
+  rm -rf "$INDEX_CACHE.part" && mkdir -p "$INDEX_CACHE.part"
+  cp -a "$OUT/index" "$OUT/pdf" "$INDEX_CACHE.part/"
+  rm -rf "$INDEX_CACHE" && mv "$INDEX_CACHE.part" "$INDEX_CACHE"
+fi
+stamp > "$STAMP_FILE"
 du -sh "$OUT"/* "$OUT"

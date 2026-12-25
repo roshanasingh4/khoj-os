@@ -1,0 +1,69 @@
+# web/ci-prebuild.sh on the self-hosted runner: ncert.nic.in refuses GitHub-hosted runners, and the runner keeps the
+# NCERT PDFs and built indexes in $KHOJ_CACHE/ncert between runs.
+#
+# Hand-off: the artifact `web-prebuild` holds web/bin/ (khoj-web) and web/dist/ (books data). Download it into web/
+# before running web/ci-prebuild.sh or web/install-into-rootfs.sh; ci-prebuild.sh then sees the outputs match the
+# sources and keeps them. Other workflows can call this one (workflow_call) and download the artifact in a later job.
+name: web prebuild (books, self-hosted)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/ci-prebuild.sh'
+      - 'web/books-pipeline/**'
+      - 'web/cmd/**'
+      - 'web/internal/**'
+      - 'web/go.mod'
+      - '.github/workflows/web-prebuild.yml'
+  workflow_dispatch:
+    inputs:
+      classes:
+        description: 'Classes to build, e.g. "6 8" (empty: the default, Class 6)'
+        type: string
+        default: ''
+      full:
+        description: 'All of Classes 3-12'
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      classes:
+        type: string
+        default: ''
+      full:
+        type: boolean
+        default: false
+concurrency:
+  group: web-prebuild-${{ github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  prebuild:
+    # Self-hosted: push and workflow_dispatch only, never pull requests (docs/ci-runners.md).
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: [self-hosted, khoj-cache]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version-file: web/go.mod, cache: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: ci-prebuild.sh (books from ncert.nic.in, cached in $KHOJ_CACHE/ncert)
+        env:
+          KHOJ_BOOKS_CLASSES: ${{ inputs.classes }}
+          KHOJ_BOOKS_FULL: ${{ inputs.full && '1' || '0' }}
+          KHOJ_BOOKS_REQUIRED: '1'
+        run: |
+          if [ -z "$KHOJ_BOOKS_CLASSES" ]; then unset KHOJ_BOOKS_CLASSES; fi
+          echo "cache: ${KHOJ_CACHE:-none}"
+          ./web/ci-prebuild.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-prebuild
+          path: |
+            web/bin/
+            web/dist/
+          include-hidden-files: true
+          retention-days: 7
