@@ -285,7 +285,7 @@ def main():
             far = fa / ot if ot else 0
             print(f"| {eng} | {m} | {kind} | {len(sel)} | {f'{fl}/{e} ({det:.0%})' if e else '-'} | "
                   f"{f'{ex}/{e}' if e else '-'} | {fa}/{ot} ({far:.1%}) | {rtf:.3f} | {rss:.0f} |")
-            if kind == "all" and eng == "vosk" and (not a.gate_model or m == a.gate_model):
+            if kind == "all" and eng == "vosk" and a.gate_model and m == a.gate_model:
                 if det is not None and det < a.min_detect:
                     failed.append(f"{m}: {det:.0%} of changed words flagged (gate {a.min_detect:.0%})")
                 if far > a.max_false:

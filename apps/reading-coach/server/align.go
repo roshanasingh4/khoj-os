@@ -110,6 +110,9 @@ func Align(tokens []Token, heard []Heard, final bool) Alignment {
 			switch {
 			case t.OOV:
 				diag, dop = costOOVMatch, opOOV
+				if mt.ahead(i, n, j-1) { // the next word, heard: this one went by unheard
+					diag += costAhead
+				}
 			case t.matches(heard[j-1].Word):
 				diag, dop = 0, opMatch
 			case mt.ahead(i, n, j-1):
