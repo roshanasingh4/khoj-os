@@ -66,7 +66,7 @@ fi
 F=check-files.py
 expect pass files-clean      $F src/main.go 'package main\n'
 expect fail pdf-ext          $F book.pdf 'x\n'
-expect fail pdf-magic        $F book.dat '%%PDF-1.4\n'
+expect fail pdf-magic        $F book.dat '%PDF-1.4\n'
 expect fail elf              $F policyd/bin/x '\x7fELF\x02\x01\x01'
 expect fail ncert-name       $F "data/nc""ert-class6.json" '{}\n'
 expect fail book-text        $F notes.txt "Not to be re""published\n"
