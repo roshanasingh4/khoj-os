@@ -1,5 +1,9 @@
-# Components whose strings still live in code. CI checks that <catalog dir>/<locale>.json equals the table in the
-# source (node i18n/tools/extract.mjs --check). When a component loads its JSON directly, delete its line here and
-# make the JSON the source. Columns: source file, catalog dir, variable name (tab-separated).
-web/www/setup/common/i18n.js	web/www/setup/i18n	STRINGS
-desktop/shell/i18n.c	desktop/shell/i18n	-
+# Components whose strings still live in code. CI checks that <catalog dir>/{en,hi}.json equal the tables in the
+# sources (node i18n/tools/extract.mjs --check <dir> <sources>). When a component loads its JSON directly, delete its
+# line here and make the JSON the source. Columns (tab-separated): catalog dir, then space-separated sources, each
+# <file>[:NAME] where NAME is a variable (default STRINGS) or addStrings.
+web/www/setup/i18n	web/www/setup/common/i18n.js
+desktop/shell/i18n	desktop/shell/i18n.c
+web/www/shared/i18n	web/www/shared/khoj-os.js
+web/www/i18n	web/www/shell.js:addStrings
+web/www/books/i18n	web/www/books/books.js:addStrings web/www/books/getbooks.js:addStrings

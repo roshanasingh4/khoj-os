@@ -1,14 +1,16 @@
-// Extract a component's in-code string table into <outdir>/<locale>.json (the shared catalog format).
-//   node i18n/tools/extract.mjs <source file> <outdir> [variable name, default STRINGS]
-//   node i18n/tools/extract.mjs --check <source file> <outdir> [name]   exit 1 if the catalogs differ from the source
-// The source must hold `NAME = { en: {...}, hi: {...} }` as a plain object literal (no function calls inside).
+// Extract a component's in-code string tables into <outdir>/<locale>.json (the shared catalog format).
+//   node i18n/tools/extract.mjs <outdir> <source>[:NAME] ...           write en.json and hi.json
+//   node i18n/tools/extract.mjs --check <outdir> <source>[:NAME] ...   exit 1 if the catalogs differ from the sources
+// NAME is a variable (`STRINGS = { en: {...}, hi: {...} }`, the default) or `addStrings` (`addStrings({ en, hi })`).
+// The object must be a plain literal (no function calls inside). A .c source is read as the shell's C table.
+// Several sources merge into one catalog (later sources win on a repeated key).
 // Used while a component still keeps its strings in code: CI runs --check so the JSON never drifts.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse, CODES } from '../../web/www/shared/i18n/i18n.js';
 
 export function literal(src, name = 'STRINGS') {
-  const m = new RegExp(`\\b${name}\\s*=\\s*\\{`).exec(src);
+  const m = new RegExp(name === 'addStrings' ? '\\baddStrings\\(\\s*\\{' : `\\b${name}\\s*=\\s*\\{`).exec(src);
   if (!m) throw new Error(`no ${name} = { ... } found`);
   let i = m.index + m[0].length - 1, depth = 0, q = null;
   const start = i;
@@ -52,20 +54,24 @@ export function cTable(src) {
   return out;
 }
 
-export function catalogs(file, name) {
-  const src = readFileSync(file, 'utf8');
-  const table = file.endsWith('.c') ? cTable(src) : literal(src, name);
-  const out = {};
-  for (const [loc, dict] of Object.entries(table)) {
-    if (!CODES.includes(loc)) continue;
-    const d = {};
-    for (const k of Object.keys(dict)) {
-      if (typeof dict[k] !== 'string') continue;
-      parse(dict[k]); // throws on text that is not valid ICU
-      d[k] = dict[k];
+export function catalogs(specs) {
+  const merged = {};
+  for (const spec of specs) {
+    const [file, name = 'STRINGS'] = spec.split(':');
+    const src = readFileSync(file, 'utf8');
+    const table = file.endsWith('.c') ? cTable(src) : literal(src, name);
+    for (const [loc, dict] of Object.entries(table)) {
+      if (!CODES.includes(loc)) continue;
+      const d = (merged[loc] ||= {});
+      for (const k of Object.keys(dict)) {
+        if (typeof dict[k] !== 'string') continue;
+        try { parse(dict[k]); } catch (e) { throw new Error(`${file}: ${loc} ${k}: ${e.message}`); }
+        d[k] = dict[k];
+      }
     }
-    out[loc] = JSON.stringify(d, null, 2) + '\n';
   }
+  const out = {};
+  for (const [loc, d] of Object.entries(merged)) out[loc] = JSON.stringify(d, null, 2) + '\n';
   return out;
 }
 
@@ -74,14 +80,25 @@ if (isMain) {
   const args = process.argv.slice(2);
   const check = args[0] === '--check';
   if (check) args.shift();
-  const [file, outdir, name] = args;
-  const out = catalogs(file, name);
+  // --all: every line of i18n/sources.tsv (what CI runs: node i18n/tools/extract.mjs --check --all).
+  const jobs = args[0] === '--all'
+    ? readFileSync(new URL('../sources.tsv', import.meta.url), 'utf8').split('\n').filter(l => l.trim() && l[0] !== '#')
+      .map(l => { const [d, srcs = ''] = l.split('\t'); return [d, srcs.trim().split(/\s+/)]; })
+    : [[args[0], args.slice(1)]];
+  let bad = 0;
+  for (const [outdir, specs] of jobs) bad += run(outdir, specs);
+  process.exit(bad ? 1 : 0);
+}
+
+function run(outdir, specs) {
+  const check = process.argv.includes('--check');
+  const out = catalogs(specs);
   let bad = 0;
   for (const [loc, text] of Object.entries(out)) {
     const p = join(outdir, `${loc}.json`);
     if (check) {
-      if (!existsSync(p) || readFileSync(p, 'utf8') !== text) { console.error(`${p} differs from ${file}; run: node i18n/tools/extract.mjs ${file} ${outdir}${name ? ' ' + name : ''}`); bad++; }
+      if (!existsSync(p) || readFileSync(p, 'utf8') !== text) { console.error(`::error file=${p}::${p} differs from ${specs.join(' ')}; run: node i18n/tools/extract.mjs ${outdir} ${specs.join(' ')}`); bad++; }
     } else { mkdirSync(outdir, { recursive: true }); writeFileSync(p, text); console.log(`wrote ${p}`); }
   }
-  process.exit(bad ? 1 : 0);
+  return bad;
 }
