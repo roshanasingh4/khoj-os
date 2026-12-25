@@ -73,4 +73,4 @@ Markdown lint.
 Screenshots are never committed. `ci/pull-shots.sh <dir>` downloads the latest screenshot artifacts from `main` and
 copies them to `<dir>/<id>.<lang>.png`. The dashboard shows them when `KHOJ_HELP_SHOTS=<dir>` is set, and
 `help/cmd/khoj-help-build -shots <dir>` puts them in the OS Help app. `guides.yml` does both and uploads the result
-as the `guides-site` artifact, and runs again whenever a workflow that takes screenshots finishes on `main`.
+as the `guides-site` artifact, and runs again every night with the newest ones.

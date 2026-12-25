@@ -9,15 +9,9 @@ on:
       - 'dashboard/**'
       - 'web/www/**'
       - '.github/workflows/guides.yml'
-  # New screenshots from the workflows that take them: render the guides with them again.
-  workflow_run:
-    workflows:
-      - Dashboard device policies
-      - web (khoj-web, shell, books)
-      - hub (classroom hub mode)
-      - ui-setup
-    types: [completed]
-    branches: [main]
+  # Render the guides again with the newest screenshots from the workflows that take them, once a day.
+  schedule:
+    - cron: '30 22 * * *'
   workflow_dispatch:
 
 permissions:
@@ -31,7 +25,6 @@ concurrency:
 jobs:
   check:
     name: Guides (Hindi for every guide, Markdown lint, renderer and links between guides)
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -61,7 +54,7 @@ jobs:
 
   links:
     name: External links (warnings for sites that refuse CI)
-    if: github.event_name != 'workflow_run'
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     # Links between guides are checked strictly in the other jobs. Outside websites can be down for a while.
