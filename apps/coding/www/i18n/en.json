@@ -29,6 +29,7 @@
   "errGeneric": "Something in your code stopped Python. Open Details to see which line.",
   "errLine": "Look at line {line}.",
   "errDetails": "Details",
+  "errHide": "Hide details",
   "done": "Well done! You finished the task.",
   "prev": "Previous",
   "next": "Next",
@@ -45,5 +46,6 @@
   "zoomIn": "Make the blocks bigger",
   "zoomOut": "Make the blocks smaller",
   "zoomReset": "Blocks back to normal size, in the middle",
-  "trash": "Bin: drag a block here to remove it"
+  "trash": "Bin: drag a block here to remove it",
+  "newVariable": "Make a box (variable)…"
 }

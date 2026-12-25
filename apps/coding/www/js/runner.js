@@ -94,6 +94,7 @@ export async function runInto(runner, panel, code) {
     details.className = "k-err-details";
     const summary = document.createElement("summary");
     summary.textContent = panel.t("errDetails");
+    details.addEventListener("toggle", () => { summary.textContent = panel.t(details.open ? "errHide" : "errDetails"); });
     const full = document.createElement("span");
     full.className = "k-err";
     full.textContent = res.error + "\n";

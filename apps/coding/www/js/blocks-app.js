@@ -17,7 +17,11 @@ for (const l of langChain) {
     s.onerror = () => { s.remove(); resolve(false); };
     document.head.append(s);
   });
-  if (ok) break;
+  if (ok) {
+    // Blockly's Hindi says "चर" for a variable; the lessons call it a box (डिब्बा).
+    if (l === "hi") Blockly.Msg.NEW_VARIABLE = t("newVariable");
+    break;
+  }
 }
 
 const $ = (id) => document.getElementById(id);
@@ -103,7 +107,9 @@ let saved = null;
 try { saved = JSON.parse(localStorage.getItem(saveKey)); } catch {}
 Blockly.serialization.workspaces.load(saved ?? view.lesson.blocks, workspace);
 
-const toPython = () => pythonGenerator.workspaceToCode(workspace);
+// Blockly starts the code with "i = None" for every variable. The loops set them anyway, so leave that line out of what
+// the student sees and runs (line numbers in errors then match the code under the blocks).
+const toPython = () => pythonGenerator.workspaceToCode(workspace).replace(/^(?:[A-Za-z_]\w* = None\n)+\n*/, "");
 function refresh() { peek.textContent = toPython(); }
 workspace.addChangeListener((e) => {
   if (e.isUiEvent) return;

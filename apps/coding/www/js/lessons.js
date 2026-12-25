@@ -81,9 +81,9 @@ export const blockLessons = [
     title: { en: "Say namaste", hi: "नमस्ते बोलो" },
     body: {
       en: "The print block shows what is inside it. Press Run to see namaste.",
-      hi: "print ब्लॉक अपने अंदर की चीज़ दिखाता है। namaste देखने के लिए चलाओ दबाओ।",
+      hi: "\"प्रिंट करें\" ब्लॉक अपने अंदर की चीज़ दिखाता है। namaste देखने के लिए चलाओ दबाओ।",
     },
-    task: { en: "Drag another print block under it and write your name.", hi: "उसके नीचे एक और print ब्लॉक लगाओ और अपना नाम लिखो।" },
+    task: { en: "Drag another print block under it and write your name.", hi: "उसके नीचे एक और \"प्रिंट करें\" ब्लॉक लगाओ और उसमें अपना नाम लिखो।" },
     blocks: { blocks: { languageVersion: 0, blocks: [{ ...print(text("namaste")), x: 40, y: 40 }] } },
     starter: "namaste",
     rule: twoLines("namaste"),
@@ -93,9 +93,9 @@ export const blockLessons = [
     title: { en: "Repeat", hi: "दोहराओ" },
     body: {
       en: "The repeat block runs the blocks inside it again and again. Here it prints a star 5 times.",
-      hi: "repeat ब्लॉक अपने अंदर के ब्लॉक बार-बार चलाता है। यहाँ यह 5 बार तारा छापता है।",
+      hi: "\"बार दोहराएँ\" ब्लॉक अपने अंदर के ब्लॉक बार-बार चलाता है। यहाँ यह 5 बार तारा छापता है।",
     },
-    task: { en: "Make it repeat 10 times.", hi: "इसे 10 बार दोहराओ।" },
+    task: { en: "Make it repeat 10 times.", hi: "5 को 10 करो, ताकि यह 10 बार दोहराए।" },
     blocks: {
       blocks: {
         languageVersion: 0,
@@ -110,7 +110,7 @@ export const blockLessons = [
     title: { en: "Times table", hi: "पहाड़ा" },
     body: {
       en: "count with i from 1 to 10 gives i the numbers 1 to 10. Each time, print joins 7, i and 7 × i into one line.",
-      hi: "count with i from 1 to 10 से i को 1 से 10 तक संख्याएँ मिलती हैं। हर बार print 7, i और 7 × i को एक लाइन में जोड़ता है।",
+      hi: "\"गिनती करें\" ब्लॉक i को बारी-बारी 1 से 10 तक की संख्याएँ देता है। हर बार \"इसके साथ टेक्स्ट बनाएँ\" ब्लॉक 7, i और 7 × i को एक लाइन में जोड़ता है, और \"प्रिंट करें\" उसे दिखाता है।",
     },
     task: { en: "Change both 7s to 9 to make the table of 9.", hi: "दोनों 7 को 9 करके 9 का पहाड़ा बनाओ।" },
     blocks: {
