@@ -37,6 +37,8 @@ func TestAlignReadingCases(t *testing.T) {
 		{"live: the word being read is not wrong yet", "the cat [unk]", false, "ccpppp", 2, 2},
 		{"live: a skip shows once a later word is heard", "the cat on", false, "ccscpp", 4, 4},
 		{"nothing heard", "", true, "pppppp", 0, 0},
+		{"a later word is a skip ahead, not a misreading", "the cat mat", true, "ccsssc", 6, 6},
+		{"a later word is a skip ahead, not the end", "cat on the mat", true, "scsccc", 6, 6},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

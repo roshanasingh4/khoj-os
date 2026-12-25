@@ -28,12 +28,18 @@ const UnknownWord = "[unk]"
 // more than a misread, so "hat" for "mat" at the end of a page is a misread, not noise. A word the model cannot hear
 // (OOV) costs almost nothing either way.
 const (
-	costSub       = 1.0
-	costSkip      = 0.9
-	costExtra     = 1.1
-	costExtraUnk  = 0.3
-	costOOVMatch  = 0.1
-	costOOVSkip   = 0.2
+	costSub      = 1.0
+	costSkip     = 0.9
+	costExtra    = 1.1
+	costExtraUnk = 0.3
+	costOOVMatch = 0.1
+	costOOVSkip  = 0.2
+
+	// A heard word that is one of the next lookAhead page words is not taken as a misreading of this one.
+	costAhead  = 3.0
+	lookAhead  = 4
+	lookBehind = 8
+
 	opNone        = 0
 	opMatch       = 1
 	opSub         = 2
@@ -80,6 +86,7 @@ func Align(tokens []Token, heard []Heard, final bool) Alignment {
 		heard = heard[m-4*maxAlignWords:]
 		m = len(heard)
 	}
+	mt := newMatcher(tokens[:n], heard)
 	w := m + 1
 	cost := make([]float64, (n+1)*w)
 	op := make([]byte, (n+1)*w)
@@ -105,13 +112,16 @@ func Align(tokens []Token, heard []Heard, final bool) Alignment {
 				diag, dop = costOOVMatch, opOOV
 			case t.matches(heard[j-1].Word):
 				diag, dop = 0, opMatch
+			case mt.ahead(i, n, j-1):
+				// The child said a word that is a little further on: they read past this one; it is not a misreading.
+				diag, dop = costSub+costAhead, opSub
 			default:
 				diag, dop = costSub, opSub
 			}
 			if c := cost[at(i-1, j-1)] + diag; c < best || (c == best && dop == opMatch) {
 				best, bop = c, dop
 			}
-			if c := cost[at(i, j-1)] + extraCost(heard[j-1]); c < best {
+			if c := cost[at(i, j-1)] + extraCost(heard[j-1]) + mt.aheadExtra(i, n, j-1); c < best {
 				best, bop = c, opExtra
 			}
 			cost[at(i, j)], op[at(i, j)] = best, bop
@@ -178,6 +188,66 @@ func Align(tokens []Token, heard []Heard, final bool) Alignment {
 	// While reading, the word after the last one heard right is the one the child is on: it is not wrong yet.
 	a.Current, a.Read = judged, judged
 	return a
+}
+
+// matcher answers "is heard word j page word k?" from forms worked out once, as Align asks it many times.
+type matcher struct {
+	tokens []Token
+	keys   [][]string // each page word's forms, normalised
+	heard  []string   // each heard word, normalised
+}
+
+func newMatcher(tokens []Token, heard []Heard) *matcher {
+	m := &matcher{tokens: tokens, keys: make([][]string, len(tokens)), heard: make([]string, len(heard))}
+	for k, t := range tokens {
+		m.keys[k] = append(m.keys[k], Norm(t.Key))
+		for _, a := range t.Alts {
+			m.keys[k] = append(m.keys[k], Norm(a))
+		}
+	}
+	for j, h := range heard {
+		if h.Word != UnknownWord {
+			m.heard[j] = Norm(h.Word)
+		}
+	}
+	return m
+}
+
+func (m *matcher) is(j, k int) bool {
+	if m.heard[j] == "" || m.tokens[k].OOV {
+		return false
+	}
+	for _, f := range m.keys[k] {
+		if f == m.heard[j] {
+			return true
+		}
+	}
+	return false
+}
+
+// ahead says whether heard word j is one of the next few page words after the first i (i counts from 1, as in Align).
+func (m *matcher) ahead(i, n, j int) bool {
+	for k := i; k < n && k < i+lookAhead; k++ {
+		if m.is(j, k) {
+			return true
+		}
+	}
+	return false
+}
+
+// aheadExtra is the added cost of passing over heard word j after page word i when that word is a little further
+// on: then the child read ahead, and stopping here would leave the words they did read pending. A word that is also
+// just behind is a repeat (going back over a line), which costs nothing more.
+func (m *matcher) aheadExtra(i, n, j int) float64 {
+	if !m.ahead(i, n, j) {
+		return 0
+	}
+	for k := i - 1; k >= 0 && k >= i-lookBehind; k-- {
+		if m.is(j, k) {
+			return 0
+		}
+	}
+	return costAhead
 }
 
 func extraCost(h Heard) float64 {
