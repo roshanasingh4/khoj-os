@@ -308,3 +308,31 @@ func TestClassroomProxy(t *testing.T) {
 		t.Errorf("without a classroom server: %d, want 404", w.Code)
 	}
 }
+
+func TestHubTimeProxy(t *testing.T) {
+	got := make(chan string, 1)
+	ctl := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got <- r.URL.RequestURI()
+		_, _ = io.WriteString(w, `{"time":"t"}`)
+	}))
+	t.Cleanup(ctl.Close)
+	srv, err := New(Config{Hostname: "khoj.lan", Tutor: "http://127.0.0.1:1", Wiki: "http://127.0.0.1:2",
+		Coding: "http://127.0.0.1:3", HubTime: ctl.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest("GET", "/time/v1?nonce=00112233445566778899aabbccddeeff", nil)
+	r.Host, r.RemoteAddr = "khoj.lan", "10.42.0.23:40000"
+	w := httptest.NewRecorder()
+	srv.ServeHTTP(w, r)
+	if w.Code != 200 || <-got != "/time/v1?nonce=00112233445566778899aabbccddeeff" {
+		t.Fatalf("GET /time/v1: %d", w.Code)
+	}
+	r = httptest.NewRequest("GET", "/v1/status", nil)
+	r.Host, r.RemoteAddr = "khoj.lan", "10.42.0.23:40000"
+	w = httptest.NewRecorder()
+	srv.ServeHTTP(w, r)
+	if w.Code != http.StatusForbidden {
+		t.Errorf("GET /v1/status: %d, want 403 (the teacher view is never reachable)", w.Code)
+	}
+}

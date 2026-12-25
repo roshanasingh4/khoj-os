@@ -41,6 +41,7 @@ type Config struct {
 	Tutor     string   // http://127.0.0.1:8733
 	Wiki      string   // http://127.0.0.1:8737 (the hub's own kiwix-serve, rooted at /wiki)
 	Coding    string   // http://127.0.0.1:8735
+	HubTime   string   // http://127.0.0.1:8736 (khoj-hub-ctl, which signs the hub time at /time/v1); "" for none
 	Classroom string   // http://127.0.0.1:8744 (khoj-classroom-teacher's phone pages and API, under /classroom/); "" for none
 
 	// Limits (zero means the default).
@@ -104,6 +105,7 @@ type Server struct {
 	coding    *httputil.ReverseProxy
 	tutor     *httputil.ReverseProxy
 	classroom *httputil.ReverseProxy // nil without a classroom teacher server
+	hubTime   *httputil.ReverseProxy // nil without hub time
 	idx       *bookIndex
 	stats     struct{ requests, limited, captive, asked atomic.Int64 }
 	startedAt time.Time
@@ -149,6 +151,11 @@ func New(cfg Config) (*Server, error) {
 		return nil, err
 	}
 	s.tutor.FlushInterval = -1 // answers stream as NDJSON
+	if cfg.HubTime != "" {
+		if s.hubTime, err = upstream(cfg.HubTime, ""); err != nil {
+			return nil, err
+		}
+	}
 	if cfg.Classroom != "" {
 		if s.classroom, err = upstream(cfg.Classroom, ""); err != nil {
 			return nil, err
@@ -287,6 +294,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch {
+	case p == "/time/v1" && s.hubTime != nil:
+		// The hub's signed time for lab computers (docs/contracts.md, "Hub time"); only this one path of khoj-hub-ctl.
+		s.hubTime.ServeHTTP(w, r)
 	case pages[p] != "":
 		if p == "/" && r.Method == http.MethodGet {
 			s.portal.Store(client, time.Now())

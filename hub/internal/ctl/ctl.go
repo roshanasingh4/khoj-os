@@ -9,6 +9,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
@@ -54,11 +55,13 @@ const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inl
 
 // Server is the teacher service.
 type Server struct {
-	cfg    Config
-	client *http.Client
-	web    *httputil.ReverseProxy
-	mu     sync.Mutex // serialises start, stop and reconcile
-	last   struct {
+	cfg      Config
+	client   *http.Client
+	web      *httputil.ReverseProxy
+	timePriv ed25519.PrivateKey // signs the hub time for lab computers (hubtime.go)
+	now      func() time.Time
+	mu       sync.Mutex // serialises start, stop and reconcile
+	last     struct {
 		policy     *policyState
 		reachable  bool
 		startedAt  time.Time
@@ -107,7 +110,7 @@ func New(cfg Config) (*Server, error) {
 	if cfg.Every <= 0 {
 		cfg.Every = 10 * time.Second
 	}
-	s := &Server{cfg: cfg, client: &http.Client{Timeout: 5 * time.Second}}
+	s := &Server{cfg: cfg, client: &http.Client{Timeout: 5 * time.Second}, now: time.Now}
 	u, err := url.Parse(cfg.Web)
 	if err != nil || u.Host == "" {
 		return nil, fmt.Errorf("bad -web %q", cfg.Web)
@@ -127,6 +130,9 @@ func New(cfg Config) (*Server, error) {
 		return nil, err
 	}
 	if _, err := s.wifi(); err != nil {
+		return nil, err
+	}
+	if s.timePriv, err = s.timeKey(); err != nil {
 		return nil, err
 	}
 	return s, nil
@@ -344,6 +350,7 @@ type Status struct {
 	Address    string  `json:"address"`
 	IP         *string `json:"ip"`
 	Device     string  `json:"device_name"`
+	TimeKey    string  `json:"time_key"` // base64 Ed25519 public key of the hub time, for /etc/khoj/hub-time.conf
 }
 
 func strp(s string) *string {
@@ -358,7 +365,7 @@ func (s *Server) status(ctx context.Context) Status {
 	reachable := err == nil
 	ok, why := allowed(p, reachable)
 	st := Status{Allowed: ok, Reason: strp(why), Policy: p.hubPolicy(), Switch: s.switchOn(),
-		Address: "http://" + s.cfg.Hostname + "/"}
+		Address: "http://" + s.cfg.Hostname + "/", TimeKey: s.TimePublicKey()}
 	if p != nil {
 		st.Device = p.Name
 	}
@@ -476,6 +483,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	p := r.URL.Path
 	switch {
+	case p == "/time/v1" && !write:
+		s.serveTime(w, r)
 	case p == "/v1/status" && !write:
 		writeJSON(w, http.StatusOK, s.status(r.Context()))
 	case (p == "/v1/start" || p == "/v1/stop") && r.Method == http.MethodPost:

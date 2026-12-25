@@ -674,7 +674,8 @@ The clock can be changed in the firmware setup screen, so run hours and the dail
   change neither adds nor removes minutes, and run hours use khoj-policyd's own time. A computer whose clock was set
   back stays at the floor until a trusted time or the guardian sets it.
 
-**Hub time** (asked of `hub/`, not built yet). `GET http://khoj.lan/time/v1?nonce=<32 hex>` returns
+**Hub time** (built: `khoj-hub-ctl` signs, the hub proxy serves `/time/v1` on the hub network; the key is a seed in
+`/var/lib/khoj-hub-ctl/time.key` and `GET /v1/status` on 8736 returns it as `time_key`). `GET http://khoj.lan/time/v1?nonce=<32 lowercase hex>` returns
 `{ "time": RFC3339 with fractions, "nonce": the same nonce, "sig": base64 Ed25519 signature of "khoj-hub-time/1\n" + nonce + "\n" + time }`.
 The hub makes its key once and shows the public key (base64) in the teacher view. A lab admin pins it on each computer in
 `/etc/khoj/hub-time.conf` (`url=http://khoj.lan/time/v1` and `key=<base64>`). khoj-policyd asks every 10 minutes while NTP has
@@ -1092,7 +1093,7 @@ and drops all forwarding to and from it. Image packages hub mode needs: `network
 
 **Teacher view and API** (`http://127.0.0.1:8736/`; `Host` must be `127.0.0.1:8736` or `localhost:8736`, else 421; writes
 need `Content-Type: application/json` and, from a browser, the same origin):
-- `GET /v1/status` returns `{ "state": "off"|"starting"|"on"|"stopping"|"failed", "allowed": bool, "reason": null|"policy_unavailable"|"exam_mode"|"policy_off"|"no_adapter"|"no_ap_support"|"network_failed"|"no_firewall", "policy": "off"|"teacher"|"on", "switch": bool, "clients": int, "max_clients": int|null, "adapter": "usb-wifi"|"onboard-wifi"|"ethernet"|null, "ssid", "password", "address": "http://khoj.lan/", "ip": string|null, "device_name" }`.
+- `GET /v1/status` returns `{ "state": "off"|"starting"|"on"|"stopping"|"failed", "allowed": bool, "reason": null|"policy_unavailable"|"exam_mode"|"policy_off"|"no_adapter"|"no_ap_support"|"network_failed"|"no_firewall", "policy": "off"|"teacher"|"on", "switch": bool, "clients": int, "max_clients": int|null, "adapter": "usb-wifi"|"onboard-wifi"|"ethernet"|null, "ssid", "password", "address": "http://khoj.lan/", "ip": string|null, "device_name", "time_key": base64 Ed25519 public key of the hub time }`.
   `clients` is the number of devices on the hub network (complete ARP entries on its interface). No phone is ever listed,
   named or logged; the proxy logs only totals.
 - `POST /v1/start` and `POST /v1/stop` with `{ "guardian_pin" }`. The PIN is checked with khoj-policyd's

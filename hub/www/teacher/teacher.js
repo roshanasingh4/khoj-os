@@ -20,6 +20,7 @@ addStrings({
     'th.why.no_ap_support': 'This Wi-Fi adapter couldn\'t make a hotspot. Try a USB Wi-Fi adapter.',
     'th.why.network_failed': 'The classroom network couldn\'t be set up. Check the adapter or cable and start again.',
     'th.why.no_firewall': 'The classroom network was not started because its firewall could not be set up. Restart the computer; if it happens again, the system needs repair.',
+    'th.timekey': 'Clock key for the lab computers (hub time):',
     'th.why.policy_on': 'The school\'s settings keep the hub on.',
     'th.join': 'How students join',
     'th.step1': 'Scan the code with the phone camera, or join this Wi-Fi:', 'th.ssid': 'Wi-Fi', 'th.password': 'Password',
@@ -47,6 +48,7 @@ addStrings({
     'th.why.no_ap_support': 'यह वाई-फ़ाई अडैप्टर हॉटस्पॉट नहीं बना पाया। USB वाई-फ़ाई अडैप्टर आज़माएँ।',
     'th.why.network_failed': 'कक्षा का नेटवर्क नहीं बन पाया। अडैप्टर या केबल जाँचकर फिर चालू करें।',
     'th.why.no_firewall': 'कक्षा का नेटवर्क चालू नहीं हुआ, क्योंकि उसका फ़ायरवॉल नहीं बन पाया। कंप्यूटर फिर से चालू करें; दोबारा हो तो सिस्टम की मरम्मत ज़रूरी है।',
+    'th.timekey': 'लैब कंप्यूटरों के लिए घड़ी की कुंजी (हब का समय):',
     'th.why.policy_on': 'स्कूल की सेटिंग्स हब को चालू रखती हैं।',
     'th.join': 'छात्र कैसे जुड़ें',
     'th.step1': 'फ़ोन के कैमरे से कोड स्कैन करें, या इस वाई-फ़ाई से जुड़ें:', 'th.ssid': 'वाई-फ़ाई', 'th.password': 'पासवर्ड',
@@ -90,6 +92,8 @@ function render() {
   btn.textContent = t(on ? 'th.stop' : 'th.start');
   btn.className = 'k-btn th-action ' + (on ? '' : 'k-btn--primary');
   btn.disabled = st.state === 'stopping' || (!on && !st.allowed) || (on && st.policy === 'on');
+  $('timekey-row').hidden = !st.time_key;
+  $('timekey').textContent = st.time_key || '';
   $('ssid').textContent = st.ssid;
   $('password').textContent = st.password.replace(/(\d{4})(?=\d)/g, '$1 ');
   const code = wifiQR(st.ssid, st.password);
