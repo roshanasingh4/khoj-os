@@ -158,7 +158,7 @@ export function mountLink(root, { getPin, defaultUrl, onLinked, onBusy }) {
     $("#lk-qr-new").hidden = true;
     root.classList.add("is-qr");
     renderExpiry();
-    requestAnimationFrame(() => qr.scrollIntoView({ block: "nearest" }));
+    requestAnimationFrame(() => $(".lk-qr-text").scrollIntoView({ block: "nearest" }));
     tickTimer = setInterval(renderExpiry, 1000);
     pollTimer = setInterval(poll, POLL_MS);
   }
