@@ -82,7 +82,7 @@
       <div class="grow"><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>
       ${right}
     </header>`;
-  const langPill = `<button class="lang-pill" lang="${hi ? 'en' : 'hi'}">${I('speaker')}${hi ? 'English' : 'हिंदी'}</button>`;
+  const langPill = `<button class="lang-pill" lang="${hi ? 'en' : 'hi'}" aria-label="${hi ? 'Switch to English' : 'हिंदी में देखें'}">${hi ? 'English' : 'हिंदी'}</button>`;
 
   // Day strip: 6 am to 11 pm. Allowed window, the part already behind us, and "now".
   const pct = (h) => ((h - 6) / 17 * 100).toFixed(2) + '%';
@@ -104,12 +104,12 @@
     : L(`Today Aarav studied for <b>1 hour 20 minutes</b>. <span class="left">15 minutes are left.</span>`,
         `आज आरव ने <b>1 घंटा 20 मिनट</b> पढ़ाई की। <span class="left">15 मिनट बाकी हैं।</span>`);
 
-  const aaravNote = ({ reading = false, chips = true, sel = false } = {}) => `
+  const aaravNote = ({ reading = false, chips = true, sel = false, strip = true, meta } = {}) => `
     <article class="note ${sel ? 'sel' : ''}">
-      <div class="head"><span class="av">${L('A', 'आ')}</span><div><div class="name">${L('Aarav', 'आरव')}</div><div class="meta">${L('Class 7, using the computer now', 'कक्षा 7, अभी कंप्यूटर पर है')}</div></div></div>
+      <div class="head"><span class="av">${L('A', 'आ')}</span><div><div class="name">${L('Aarav', 'आरव')}</div><div class="meta">${meta || L('Class 7, using the computer now', 'कक्षा 7, अभी कंप्यूटर पर है')}</div></div></div>
       <p class="line ${reading ? 'reading' : ''}">${aaravLine(reading)}</p>
       ${listen(reading ? '0:04 / 0:12' : '0:12', reading ? 11 : 0, reading, L('Listen to Aarav’s day', 'आरव का दिन सुनें'))}
-      ${day(16, 20.5, 18.67, L('Allowed 4 pm to 8:30 pm', 'शाम 4 से रात 8:30 तक की छूट'))}
+      ${strip ? day(16, 20.5, 18.67, L('Allowed 4 pm to 8:30 pm', 'शाम 4 से रात 8:30 तक की छूट')) : ''}
       ${chips ? `<div class="chips">
         <button class="chip fill">${I('more')}${L('Give 30 more minutes', '30 मिनट और दें')}</button>
         <button class="chip">${I('lock')}${L('Lock now', 'अभी लॉक करें')}</button>
@@ -192,7 +192,7 @@
     <div class="foot"><button class="btn ghost">${L('No code? Link with numbers instead', 'कोड नहीं दिख रहा? अंकों से जोड़ें')}</button></div>
   </div>`;
 
-  const pcArt = `<svg viewBox="0 0 112 84" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="4" width="96" height="60" rx="8" style="fill:var(--neel-wash)"/><path d="M40 80h32M56 64v16"/><g transform="translate(43 21)"><path d="M13 0l4.2 11H8.8z" style="fill:var(--sui);stroke:none" transform="rotate(35 13 13)"/><path d="M13 26l4.2-11H8.8z" style="fill:var(--neel);stroke:none" transform="rotate(35 13 13)"/></g></svg>`;
+  const pcArt = `<svg viewBox="0 0 112 84" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="4" width="96" height="60" rx="8" style="fill:var(--neel-wash)"/><path d="M40 80h32M56 64v16"/><g transform="translate(40 18) rotate(35 16 16)" style="stroke:none"><path d="M16 2.5l5.2 13.5H10.8z" style="fill:var(--sui)"/><path d="M16 29.5l5.2-13.5H10.8z" style="fill:var(--neel)"/></g></svg>`;
 
   S['link-approve'] = () => `<div class="phone">${status}
     ${top(L('Computer found', 'कंप्यूटर मिल गया'), L('Check it is yours', 'देख लें कि यह आपका है'), { back: true })}
@@ -226,10 +226,13 @@
 
       <div class="say"><span class="who">${needle}</span><div class="body">
         <p>${L('What would you like to do?', 'अभी क्या करना है?')}</p>
-        <div class="chips">
-          <button class="chip">${I('more')}${L('15 more min', '15 मिनट और')}</button>
-          <button class="chip">${I('more')}${L('30 more min', '30 मिनट और')}</button>
-          <button class="chip">${I('more')}${L('1 more hour', '1 घंटा और')}</button>
+        <p class="small" style="margin:10px 0 8px">${L('Give more time today', 'आज और समय दें')}</p>
+        <div class="chips grid3 wide" style="margin-left:-44px">
+          <button class="chip noicon">${L('+15 min', '+15 मिनट')}</button>
+          <button class="chip noicon">${L('+30 min', '+30 मिनट')}</button>
+          <button class="chip noicon">${L('+1 hour', '+1 घंटा')}</button>
+        </div>
+        <div class="chips wide" style="margin-left:-44px;margin-top:8px">
           <button class="chip warn">${I('lock')}${L('Lock now', 'अभी लॉक करें')}</button>
           <button class="chip">${I('net')}${L('Pause internet', 'इंटरनेट रोकें')}</button>
           <button class="chip">${I('exam')}${L('Exam week mode', 'परीक्षा वाला हफ़्ता')}</button>
@@ -294,7 +297,7 @@
 
       <div>
         <p class="small" style="margin:0 0 10px;color:var(--ink-2);font-size:15px">${L('Which days are school days?', 'स्कूल किन दिनों खुलता है?')}</p>
-        <div class="chips" style="gap:6px">${days.map(([d, on]) => `<button class="chip noicon ${on ? 'sel' : 'quiet'}" style="padding:0 12px;min-width:44px;justify-content:center" aria-pressed="${!!on}">${d}</button>`).join('')}</div>
+        <div class="chips days">${days.map(([d, on]) => `<button class="chip ${on ? 'sel' : 'quiet'}" aria-pressed="${!!on}">${d}</button>`).join('')}</div>
       </div>
     </main>
     <div class="foot" style="position:fixed;left:0;right:0;bottom:0;background:linear-gradient(to top,var(--canvas) 80%,transparent);padding-top:22px">
@@ -319,11 +322,11 @@
       </div></div>
       <section class="panel">
         ${rows.map(([k, n, m, v, edited]) => `
-          <div class="row">${tile(k)}<div class="t">${n}<small>${m ? L(`${m} min today`, `आज ${m} मिनट`) : L('Not used today', 'आज नहीं चला')}</small></div>
-            <div class="stepper" style="display:flex;align-items:center;gap:2px">
-              <button class="round" style="width:44px;height:44px;border:1.5px solid var(--line-2);color:var(--ink-2)" aria-label="${L('Less', 'कम')}">${I('minus')}</button>
-              <span style="min-width:${hi ? 76 : 70}px;text-align:center;font-size:${hi ? 15 : 14.5}px;line-height:20px;font-weight:600;${edited ? 'color:var(--neel)' : 'color:var(--ink-2);font-weight:500'}">${v}</span>
-              <button class="round" style="width:44px;height:44px;border:1.5px solid var(--line-2);color:var(--neel)" aria-label="${L('More', 'ज़्यादा')}">${I('plus')}</button>
+          <div class="row">${tile(k)}<div class="t">${n}<small>${m ? L(`${m} min today`, `आज ${m} मिनट`) : L('Not today', 'आज नहीं')}</small></div>
+            <div class="step ${edited ? 'edited' : ''}">
+              <button aria-label="${L('Less', 'कम')}">${I('minus')}</button>
+              <span class="v ${v === L('No limit', 'बिना सीमा') ? 'none' : ''}">${v}</span>
+              <button aria-label="${L('More', 'ज़्यादा')}">${I('plus')}</button>
             </div></div>`).join('')}
       </section>
       <div class="say"><span class="who">${needle}</span><div class="body">
@@ -363,12 +366,12 @@
         <p>${L('Dear Sunita ji,', 'प्रिय सुनीता जी,')}</p>
         <p>${L('This week Aarav studied for 8 hours 10 minutes, 40 minutes more than last week. Most of it was in his books.', 'इस हफ़्ते आरव ने 8 घंटे 10 मिनट पढ़ाई की, पिछले हफ़्ते से 40 मिनट ज़्यादा। ज़्यादातर समय किताबों में गया।')}</p>
         <div class="mini">
-          <div class="c"><div class="n"><span class="av">${L('A', 'आ')}</span>${L('Aarav', 'आरव')}</div><div class="big">${L('8 h 10 m', '8 घं 10 मि')}</div><div class="delta">${L('40 min more', '40 मिनट ज़्यादा')}</div><div class="wk">${[70, 85, 95, 60, 6, 90, 80].map((h) => `<i style="height:${h * 0.3}px"></i>`).join('')}</div></div>
-          <div class="c"><div class="n"><span class="av h">${L('M', 'मी')}</span>${L('Meera', 'मीरा')}</div><div class="big">${L('4 h 20 m', '4 घं 20 मि')}</div><div class="delta dn">${L('15 min less', '15 मिनट कम')}</div><div class="wk">${[45, 40, 50, 45, 6, 45, 35].map((h) => `<i style="height:${h * 0.55}px"></i>`).join('')}</div></div>
+          <div class="c"><div class="n"><span class="av">${L('A', 'आ')}</span>${L('Aarav', 'आरव')}</div><div class="big">${L('8 hours 10 min', '8 घंटे 10 मिनट')}</div><div class="delta">${L('40 min more', '40 मिनट ज़्यादा')}</div><div class="wk">${[70, 85, 95, 60, 6, 90, 80].map((h) => `<i style="height:${h * 0.3}px"></i>`).join('')}</div></div>
+          <div class="c"><div class="n"><span class="av h">${L('M', 'मी')}</span>${L('Meera', 'मीरा')}</div><div class="big">${L('4 hours 20 min', '4 घंटे 20 मिनट')}</div><div class="delta dn">${L('15 min less', '15 मिनट कम')}</div><div class="wk">${[45, 40, 50, 45, 6, 45, 35].map((h) => `<i style="height:${h * 0.55}px"></i>`).join('')}</div></div>
         </div>
         <p>${L('Meera studied for 4 hours 20 minutes. On Monday the computer stayed off, so that day is empty. That is all right.', 'मीरा ने 4 घंटे 20 मिनट पढ़ाई की। सोमवार को कंप्यूटर बंद रहा, इसलिए वह दिन खाली है। कोई बात नहीं।')}</p>
         <div class="todo"><div class="k">${L('One thing for this week', 'इस हफ़्ते एक काम')}</div><p>${L('One evening, ask Aarav what new thing he read. Ten minutes is enough.', 'किसी शाम आरव से पूछें कि उसने किताब में क्या नया पढ़ा। 10 मिनट काफ़ी हैं।')}</p></div>
-        <p class="sign">${L('Yours, Khoj', 'आपका, खोज')}</p>
+        <p class="sign">${L('From Khoj, on the home computer', 'घर के कंप्यूटर से, खोज')}</p>
       </article>
       <div class="chips"><button class="chip">${I('share')}${L('Send to family', 'परिवार को भेजें')}</button><button class="chip">${I('rules')}${L('Change next week’s rules', 'अगले हफ़्ते के नियम')}</button></div>
     </main>
@@ -383,7 +386,7 @@
           .map(([q, d]) => `<div class="qa"><button class="play sm ghost" aria-label="${L('Listen', 'सुनें')}">${I('play')}</button><div class="t">${q}<small>${L(`Listen, ${d}`, `सुनें, ${d}`)}</small></div>${I('next')}</div>`).join('')}
       </section>
       <section class="promise">
-        <h3>${L('What Khoj tells you, and what it never does', 'खोज आपको क्या बताता है, और क्या कभी नहीं')}</h3>
+        <h3>${L('What you see here, and what you never see', 'यहाँ आपको क्या दिखता है, और क्या कभी नहीं')}</h3>
         <ul>
           <li>${I('check')}${L('How long each child used the computer, each day and each app', 'हर बच्चे ने रोज़ और हर ऐप पर कितनी देर चलाया')}</li>
           <li>${I('check')}${L('When your child asks for help on the computer', 'जब बच्चा कंप्यूटर पर मदद माँगे')}</li>
@@ -395,7 +398,6 @@
         <a href="#"><b>14416</b><span>${L('Tele-MANAS, someone to talk to', 'टेली-मानस, किसी से बात करें')}</span></a>
       </div>
     </main>
-    ${bar()}
   </div>`;
 
   const emptyArt = `<svg viewBox="0 0 220 150" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -426,7 +428,7 @@
     ${homeTop}
     <main class="feed" style="gap:18px">
       <div class="banner" role="status">${I('off')}<div><p>${L('No internet on this phone.', 'इस फ़ोन पर इंटरनेट नहीं है।')}</p><small>${L('You are seeing the news from 6:12.', 'आप 6:12 बजे तक की खबर देख रहे हैं।')}</small></div><button class="act">${L('Try again', 'फिर देखें')}</button></div>
-      ${aaravNote({ chips: false })}
+      ${aaravNote({ chips: false, strip: false, meta: L('Class 7, as of 6:12', 'कक्षा 7, 6:12 बजे तक') })}
       <div class="me"><span class="bub">${L('Give 30 more minutes', '30 मिनट और दें')}</span><br>
         <span class="state bad">${I('warn')}${L('Did not reach it. The computer was off for 10 minutes.', 'नहीं पहुँचा। कंप्यूटर 10 मिनट तक बंद रहा।')}</span></div>
       <div class="chips" style="justify-content:flex-end;margin-top:-10px"><button class="chip noicon">${L('Send again', 'फिर भेजें')}</button></div>

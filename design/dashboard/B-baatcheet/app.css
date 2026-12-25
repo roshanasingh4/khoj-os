@@ -122,7 +122,8 @@ svg { display: block; }
   font-size: 16px; line-height: 22px; font-weight: 540; text-align: left;
 }
 :lang(hi) .me .bub { font-size: 17px; line-height: 26px; }
-.me .state { margin-top: 6px; font-size: 13.5px; line-height: 18px; color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; }
+.me .state { margin-top: 6px; font-size: 13.5px; line-height: 18px; color: var(--ink-2); display: inline-flex; gap: 6px; align-items: flex-start; justify-content: flex-end; }
+.me .state .ico { margin-top: 1px; }
 :lang(hi) .me .state { font-size: 14px; line-height: 20px; }
 .me .state .ico { width: 16px; height: 16px; }
 .me .state.ok { color: var(--sui-ink); }
@@ -131,7 +132,7 @@ svg { display: block; }
 
 /* ---------- The day note: a sheet of paper with the Abhrak dog-ear ---------- */
 .note {
-  position: relative; background: var(--paper); border-radius: 22px 0 22px 22px; padding: 18px 18px 16px;
+  position: relative; background: var(--paper); border-radius: 22px 0 22px 22px; padding: 16px 16px 16px;
   box-shadow: var(--lift);
 }
 .note::before { /* the folded corner */
@@ -157,10 +158,10 @@ svg { display: block; }
 :lang(hi) .line { font-size: 23px; line-height: 38px; letter-spacing: 0; }
 .line b { font-weight: 640; }
 .line .left { color: var(--sui-ink); font-weight: 640; }
-.line .over { color: var(--haldi-ink); font-weight: 640; }
+.line .over { color: var(--ink-2); }
 /* read-aloud progress: words already spoken are full ink, the rest waits in grey */
 .line.reading .later { color: var(--ink-3); }
-.line.reading .now { background: var(--neel-soft); border-radius: 6px; box-shadow: 0 0 0 3px var(--neel-soft); }
+.line.reading .now { background: var(--neel-soft); border-radius: 6px; padding: 0 3px; margin: 0 -3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
 /* Play control: the one bold element. A Neel disc with the time it takes to listen. */
 .listen { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
@@ -168,6 +169,7 @@ svg { display: block; }
   width: 52px; height: 52px; border-radius: 50%; background: var(--neel); color: var(--on-neel); display: grid; place-items: center; flex: none;
   box-shadow: 0 6px 16px -6px rgba(20, 70, 160, 0.6);
 }
+[data-theme="dark"] .cam { background: #05080F; }
 [data-theme="dark"] .play { box-shadow: 0 6px 18px -6px rgba(141, 178, 255, 0.45); }
 .play .ico { width: 24px; height: 24px; fill: currentColor; stroke: none; }
 .play.sm { width: 40px; height: 40px; box-shadow: none; }
@@ -195,17 +197,25 @@ svg { display: block; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .note .chips { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--line-2); }
 .chip {
-  min-height: 44px; padding: 0 16px 0 12px; border-radius: 22px; border: 1.5px solid color-mix(in srgb, var(--neel) 40%, transparent);
+  min-height: 44px; padding: 0 14px 0 11px; border-radius: 22px; border: 1.5px solid color-mix(in srgb, var(--neel) 40%, transparent);
   display: inline-flex; align-items: center; gap: 8px; color: var(--neel); font-size: 15px; line-height: 20px; font-weight: 580;
   background: var(--paper);
 }
-:lang(hi) .chip { font-size: 16px; line-height: 22px; }
+:lang(hi) .chip { font-size: 16px; line-height: 22px; padding-top: 3px; }
+:lang(hi) .btn, :lang(hi) .mic { padding-top: 3px; }
 .chip .ico { width: 20px; height: 20px; }
 .chip.fill { background: var(--neel); border-color: var(--neel); color: var(--on-neel); }
 .chip.quiet { border-color: var(--line-2); color: var(--ink-2); }
 .chip.warn { border-color: color-mix(in srgb, var(--danger) 45%, transparent); color: var(--danger); }
 .chip.sel { background: var(--neel-soft); border-color: var(--neel); }
-.chip.noicon { padding: 0 16px; }
+.chip.noicon { padding-left: 16px; padding-right: 16px; }
+.chips.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.chips.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.chips.grid3 .chip, .chips.grid2 .chip { justify-content: center; padding-left: 8px; padding-right: 8px; }
+.chips.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.chips.days .chip { padding: 0; justify-content: center; font-size: 14px; }
+:lang(hi) .chips.days .chip { font-size: 14.5px; }
+.say .chips.wide { margin-left: -44px; }
 
 /* ---------- Bottom bar: help, speak, letters ---------- */
 .bar {
@@ -274,6 +284,16 @@ svg { display: block; }
 .btn .ico { width: 22px; height: 22px; }
 .stack { display: flex; flex-direction: column; gap: 8px; }
 
+.step { display: flex; align-items: center; border-radius: 22px; background: var(--neel-wash); box-shadow: inset 0 0 0 1px var(--line); flex: none; }
+.step button { width: 42px; height: 44px; display: grid; place-items: center; color: var(--neel); }
+.step button:first-child { color: var(--ink-2); }
+.step button .ico { width: 18px; height: 18px; }
+.step .v { min-width: 66px; text-align: center; font-size: 14px; line-height: 18px; font-weight: 600; color: var(--ink); }
+:lang(hi) .step .v { font-size: 14.5px; line-height: 20px; padding-top: 2px; }
+.step .v.none { color: var(--ink-3); font-weight: 500; }
+.step.edited { background: var(--neel-soft); box-shadow: inset 0 0 0 1.5px var(--neel); }
+.step.edited .v { color: var(--neel); }
+
 /* ---------- Questions (rules) ---------- */
 .qstep { display: flex; gap: 6px; align-items: center; font-size: 13.5px; color: var(--ink-2); }
 :lang(hi) .qstep { font-size: 14px; }
@@ -330,10 +350,7 @@ svg { display: block; }
 /* ---------- Letter ---------- */
 .letter {
   position: relative; background: var(--paper); border-radius: 6px 0 6px 6px; padding: 26px 22px 24px; box-shadow: var(--lift);
-  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--neel) 9%, transparent) 31px 32px);
-  background-position: 0 66px;
 }
-:lang(hi) .letter { background-image: repeating-linear-gradient(to bottom, transparent 0 33px, color-mix(in srgb, var(--neel) 9%, transparent) 33px 34px); }
 .letter::before { content: ""; position: absolute; top: 0; right: 0; width: 34px; height: 34px; background: linear-gradient(225deg, var(--canvas) 50%, var(--paper-2) 50%); border-bottom-left-radius: 10px; box-shadow: -1px 1px 0 var(--line); }
 .letter .date { font-size: 13.5px; color: var(--ink-3); margin: 0 0 14px; }
 .letter p { margin: 0 0 16px; font-size: 17px; line-height: 32px; }
@@ -347,7 +364,8 @@ svg { display: block; }
 .mini .c { flex: 1; background: var(--paper-2); border-radius: 14px; padding: 12px; }
 .mini .c .n { font-size: 14px; font-weight: 600; display: flex; gap: 8px; align-items: center; }
 .mini .c .n .av { width: 24px; height: 24px; font-size: 11px; }
-.mini .c .big { font-size: 22px; line-height: 30px; font-weight: 620; margin-top: 6px; }
+.mini .c .big { font-size: 17px; line-height: 24px; font-weight: 640; margin-top: 8px; }
+:lang(hi) .mini .c .big { font-size: 17px; line-height: 26px; }
 .mini .c .delta { font-size: 13px; line-height: 18px; color: var(--sui-ink); font-weight: 560; }
 .mini .c .delta.dn { color: var(--haldi-ink); }
 .mini .wk { display: flex; gap: 3px; align-items: flex-end; height: 30px; margin-top: 8px; }
@@ -366,7 +384,7 @@ svg { display: block; }
 .langbtn .w b { display: block; font-size: 22px; line-height: 32px; font-weight: 620; }
 .langbtn .w span { font-size: 14px; line-height: 20px; color: var(--ink-2); }
 .foot { padding: 16px 20px 22px; display: flex; flex-direction: column; gap: 8px; }
-.cam { margin: 20px 0 0; border-radius: 28px; background: #0B1220; aspect-ratio: 1 / 1; position: relative; overflow: hidden; display: grid; place-items: center; }
+.cam { margin: 20px 0 0; border-radius: 28px; background: #0B1220; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); aspect-ratio: 1 / 1; position: relative; overflow: hidden; display: grid; place-items: center; }
 .cam .monitor { width: 76%; aspect-ratio: 16/10; border-radius: 10px; background: linear-gradient(160deg, #24365F, #142242); border: 6px solid #2C344A; display: grid; place-items: center; transform: perspective(600px) rotateX(8deg) rotateY(-10deg); filter: blur(.3px); }
 .cam .qr { width: 42%; aspect-ratio: 1; background: #fff; border-radius: 6px; padding: 6px; }
 .cam .qr svg { width: 100%; height: 100%; }
@@ -424,7 +442,8 @@ svg { display: block; }
 .chat-top .st { font-size: 13px; color: var(--ink-2); }
 .chat { flex: 1; padding: 14px 12px 20px; display: flex; flex-direction: column; gap: 10px; background: var(--canvas-2); }
 .msg { max-width: 84%; background: var(--paper); border-radius: 4px 16px 16px 16px; padding: 10px 12px 8px; box-shadow: 0 1px 0 rgba(0,0,0,.05); }
-.msg .tm { font-size: 11.5px; color: var(--ink-3); text-align: right; margin-top: 2px; }
+.msg .tm { font-size: 11.5px; line-height: 14px; color: var(--ink-3); float: right; margin: 8px 0 -2px 12px; }
+.msg::after { content: ""; display: block; clear: both; }
 .msg p { margin: 0; font-size: 15px; line-height: 22px; }
 :lang(hi) .msg p { font-size: 16px; line-height: 26px; }
 .msg.mine { align-self: flex-end; background: var(--neel-soft); border-radius: 16px 4px 16px 16px; }
@@ -437,7 +456,7 @@ svg { display: block; }
 
 /* ---------- Desktop adaptation ---------- */
 .desk { display: grid; grid-template-columns: 248px minmax(0, 1fr) 420px; min-height: 100vh; }
-.desk .rail { padding: 24px 16px; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--line); }
+.desk .rail { position: sticky; top: 0; height: 100vh; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--line); }
 .desk .rail .brand { display: flex; gap: 10px; align-items: center; padding: 0 8px 22px; font-weight: 640; font-size: 18px; }
 .desk .rail .brand .mark { width: 36px; height: 36px; }
 .desk .rail .it { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 12px; color: var(--ink-2); font-size: 15px; }
@@ -451,6 +470,9 @@ svg { display: block; }
 [data-theme="dark"] .desk .side-p { background: var(--canvas-2); }
 .desk .side-p h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 620; }
 .desk .side-p .panel { box-shadow: none; border: 1px solid var(--line); }
+.desk .line { font-size: 25px; line-height: 36px; }
+:lang(hi) .desk .line { font-size: 25px; line-height: 42px; }
+.desk .side-p { position: sticky; top: 0; height: 100vh; overflow: hidden; }
 .desk .note.sel { box-shadow: 0 0 0 2px var(--neel), var(--lift); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
