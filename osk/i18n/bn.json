@@ -62,5 +62,9 @@
   "auto.never": "কখনো না",
   "settings.position": "জায়গা",
   "position.bottom": "নিচে",
-  "position.top": "ওপরে"
+  "position.top": "ওপরে",
+  "bar.move_word": "সরাও",
+  "bar.settings_word": "সেটিংস",
+  "bar.hide_word": "বন্ধ",
+  "key.join_word": "জোড়ো"
 }

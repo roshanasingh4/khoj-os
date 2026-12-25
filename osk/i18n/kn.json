@@ -62,5 +62,9 @@
   "auto.never": "ಎಂದಿಗೂ ಇಲ್ಲ",
   "settings.position": "ಜಾಗ",
   "position.bottom": "ಕೆಳಗೆ",
-  "position.top": "ಮೇಲೆ"
+  "position.top": "ಮೇಲೆ",
+  "bar.move_word": "ಸರಿಸಿ",
+  "bar.settings_word": "ಸೆಟ್ಟಿಂಗ್",
+  "bar.hide_word": "ಮುಚ್ಚಿ",
+  "key.join_word": "ಸೇರಿಸಿ"
 }
