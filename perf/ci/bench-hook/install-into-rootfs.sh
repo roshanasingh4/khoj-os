@@ -58,6 +58,15 @@ else
   echo "zz-perf-bench: warning: no test session script with /tmp/khoj-test-profile; the profile stays where it is" >&2
 fi
 
+# The kiosk policies (overlay khoj-os-kiosk.json, policyd khoj-os.json) set DeveloperToolsAvailability 2, which hides
+# every page from the DevTools protocol (/json/list is empty), so the bench could not reach the kiosk. Chromium lets
+# the file that sorts last win, so this test-only file turns it back on. /etc here is still the build tree's /etc
+# (ostree-prepare-tree.sh moves it to /usr/etc after the hooks).
+install -d "$ROOTDIR/etc/khoj/policies/managed"
+cat > "$ROOTDIR/etc/khoj/policies/managed/zz-perf-test.json" <<'JSON'
+{ "DeveloperToolsAvailability": 1, "RemoteDebuggingAllowed": true }
+JSON
+
 # Browser flags to try (perf.yml input chromium_flags, written to ./extra-chromium-flags): added after --kiosk.
 # --disable-features=/--enable-features= lists are merged into the session's own, since Chromium keeps only one.
 if [ -s "$HERE/extra-chromium-flags" ] && [ -f "$s" ]; then
