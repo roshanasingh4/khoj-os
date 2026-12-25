@@ -210,7 +210,7 @@ function render(stage, api) {
     if (keys.length) {
       summary.replaceChildren(h('p', { class: 'ls-summary-h' }, ic('alert'), t('form.summary', { n: keys.length })),
         h('ul', {}, keys.map(k => {
-          const label = document.querySelector(`label[for="f-${k}"]`)?.textContent.replace(' *', '') || t('form.f.declare');
+          const label = (document.querySelector(`label[for="f-${k}"]`)?.textContent || t('form.f.declare')).replace(/\s*\*\s*$/, '');
           return h('li', {}, h('button', { type: 'button', class: 'ls-linkbtn', onclick: () => fields[k].focus() }, label));
         })));
       summary.focus();

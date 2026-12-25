@@ -1,5 +1,5 @@
 // Small DOM helpers shared by the missions and My Documents.
-import { t } from '/shared/khoj-os.js';
+import { t, toast } from '/shared/khoj-os.js';
 
 /** h('div', { class: 'x', onclick: fn }, child, 'text') builds an element. Text is never parsed as HTML. */
 export function h(tag, attrs = {}, ...kids) {
@@ -57,8 +57,8 @@ export function practiceFrame(brandKey, kids, { tone = 'plum', address } = {}) {
 
 /** Format a byte count the way upload pages do (KB = 1000 bytes, so "under 50 KB" is true for every reading). */
 export function kb(bytes) {
-  if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(2)} MB`;
-  return `${(bytes / 1000).toFixed(1)} KB`;
+  if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(2).replace(/\.?0+$/, '')} MB`;
+  return `${(bytes / 1000).toFixed(1).replace(/\.0$/, '')} KB`;
 }
 
 export function digitsOnly(s) { return String(s).replace(/\D+/g, ''); }
@@ -66,6 +66,14 @@ export function digitsOnly(s) { return String(s).replace(/\D+/g, ''); }
 /** True for text shaped like an Aadhaar, PAN, bank account or other ID number. Same rule as the server. */
 export function looksLikeID(s) {
   return /\d(?:[ ._-]?\d){8,}/.test(s) || /(^|[^a-z])[a-z]{5}[0-9]{4}[a-z]($|[^a-z])/i.test(s);
+}
+
+/** A toast that replaces the previous one, so notes never pile up over the work. */
+let lastNote = null;
+export function note(opts) {
+  lastNote?.();
+  lastNote = toast({ timeout: 3500, ...opts });
+  return lastNote;
 }
 
 export function blobURL(blob) {

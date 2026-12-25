@@ -1,6 +1,6 @@
 // Mission: turn a phone photo of a page into a clean PDF under an upload limit.
-import { t, toast, getLang } from '/shared/khoj-os.js';
-import { h, tx, ic, practiceFrame, kb, blobURL } from '../ui.js';
+import { t, getLang } from '/shared/khoj-os.js';
+import { h, tx, ic, practiceFrame, kb, blobURL, note } from '../ui.js';
 import { loadBitmap, rotate, scanLook, trim, sampleScan, fit } from '../imagetools.js';
 import { canvasesToPdf } from '../pdf.js';
 import * as docs from '../docsapi.js';
@@ -121,7 +121,7 @@ function render(stage, api) {
     view.width = c.width; view.height = c.height;
     view.getContext('2d').drawImage(c, 0, 0);
     view.dataset.rot = String(((p.rot % 4) + 4) % 4);
-    ctrls.replaceChildren(
+    ctrls.replaceChildren(...[
       h('button', { class: 'k-btn', 'data-test': 'rot-left', onclick: () => { p.rot -= 1; changed(); } }, ic('rotate', 'ls-flip'), tx('scan.left')),
       h('button', { class: 'k-btn', 'data-test': 'rot-right', onclick: () => { p.rot += 1; changed(); } }, ic('rotate'), tx('scan.right')),
       h('label', { class: 'k-check' }, h('input', { type: 'checkbox', checked: p.clean, 'data-test': 'clean',
@@ -132,7 +132,7 @@ function render(stage, api) {
           onchange: e => { p.crop = +e.target.value; changed(); },
           oninput: e => e.target.style.setProperty('--k-fill', `${(e.target.value / 0.2) * 100}%`) })),
       pages.length > 1 ? h('button', { class: 'k-btn k-btn--quiet', onclick: () => { pages.splice(sel, 1); sel = Math.max(0, sel - 1); changed(); } },
-        ic('trash'), tx('scan.removepage')) : null);
+        ic('trash'), tx('scan.removepage')) : null].filter(Boolean));
   }
 
   function changed() {
@@ -196,9 +196,9 @@ function render(stage, api) {
     const name = 'Marksheet_Class10_2026.pdf';
     try {
       const m = await docs.save('marksheets', name, pdf, { replace: true });
-      toast({ title: t(m === 'download' ? 'scan.downloaded' : 'scan.saved', { name }), iconName: 'check' });
+      note({ title: t(m === 'download' ? 'scan.downloaded' : 'scan.saved', { name }), iconName: 'check' });
     } catch (e) {
-      toast({ kind: 'error', title: t(`docs.e.${e.code || 'failed'}`) });
+      note({ kind: 'error', title: t(`docs.e.${e.code || 'failed'}`) });
     }
   }
 

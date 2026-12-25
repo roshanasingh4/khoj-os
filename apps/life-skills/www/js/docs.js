@@ -1,7 +1,7 @@
 // My Documents: keep scans of marksheets and certificates, named well and small enough to upload.
 // It never asks for an Aadhaar or other ID number, refuses names that look like one, and says why.
-import { addStrings, t, toast, confirm, dialog, formatDate, getLang } from '/shared/khoj-os.js';
-import { h, tx, ic, kb, blobURL, looksLikeID } from './ui.js';
+import { addStrings, t, confirm, dialog, formatDate, getLang } from '/shared/khoj-os.js';
+import { h, tx, ic, kb, blobURL, looksLikeID, note } from './ui.js';
 import * as docs from './docsapi.js';
 import { loadBitmap, canvas, fit, fitJpeg, toBlob, scanLook, rotate, sampleScan } from './imagetools.js';
 import { canvasesToPdf } from './pdf.js';
@@ -234,8 +234,8 @@ export function renderDocs(view) {
       const fname = name.value.trim();
       const mode = await docs.save(folder, fname, blob);
       const sz = kb(blob.size);
-      if (limit && blob.size > limit) toast({ kind: 'warn', title: t('docs.overlimit', { size: sz }) });
-      else toast({ title: t(mode === 'download' ? 'docs.downloaded' : 'docs.saved', { name: fname, size: sz }), iconName: 'check' });
+      if (limit && blob.size > limit) note({ kind: 'warn', title: t('docs.overlimit', { size: sz }) });
+      else note({ title: t(mode === 'download' ? 'docs.downloaded' : 'docs.saved', { name: fname, size: sz }), iconName: 'check' });
       chosen = [];
       nameTouched = false;
       drawChosen();
@@ -259,7 +259,7 @@ export function renderDocs(view) {
     const mode = await docs.detect();
     folderBtn.hidden = mode !== 'picker';
     let res = { files: [], used: 0 };
-    try { res = await docs.list(); } catch (e) { toast({ kind: 'error', title: errText(e) }); }
+    try { res = await docs.list(); } catch (e) { note({ kind: 'error', title: errText(e) }); }
     where.textContent = mode === 'server' ? t('docs.where.server') : mode === 'folder' ? t('docs.where.folder', { name: res.location || '' })
       : mode === 'picker' ? t('docs.where.picker') : t('docs.where.download');
     used.textContent = mode === 'server' || mode === 'folder' ? t('docs.used', { used: kb(res.used || 0) }) : '';
@@ -300,7 +300,7 @@ export function renderDocs(view) {
 
   async function openDoc(f) {
     let b;
-    try { b = await docs.read(f.folder, f.name); } catch (e) { toast({ kind: 'error', title: errText(e) }); return; }
+    try { b = await docs.read(f.folder, f.name); } catch (e) { note({ kind: 'error', title: errText(e) }); return; }
     const u = blobURL(b);
     const d = h('dialog', { class: 'k-dialog ls-viewer', 'aria-label': f.name },
       h('div', { class: 'ls-viewer-head' }, h('p', { class: 'k-dialog-title' }, f.name),
@@ -322,9 +322,9 @@ export function renderDocs(view) {
     if (to && !/\.(jpe?g|png|pdf)$/i.test(to)) to += f.name.slice(f.name.lastIndexOf('.'));
     try {
       await docs.rename(f.folder, f.name, f.folder, to);
-      toast({ title: t('docs.renamed', { name: to }), iconName: 'check' });
+      note({ title: t('docs.renamed', { name: to }), iconName: 'check' });
       await refresh();
-    } catch (e) { toast({ kind: 'error', title: errText(e) }); }
+    } catch (e) { note({ kind: 'error', title: errText(e) }); }
   }
 
   async function deleteDoc(f) {
@@ -332,9 +332,9 @@ export function renderDocs(view) {
     if (!ok) return;
     try {
       await docs.remove(f.folder, f.name);
-      toast({ title: t('docs.deleted', { name: f.name }), iconName: 'check' });
+      note({ title: t('docs.deleted', { name: f.name }), iconName: 'check' });
       await refresh();
-    } catch (e) { toast({ kind: 'error', title: errText(e) }); }
+    } catch (e) { note({ kind: 'error', title: errText(e) }); }
   }
 
   const field = (id, key, el, hintKey, err) => h('div', { class: 'k-field' }, h('label', { class: 'k-field-label', for: id }, tx(key)), el,

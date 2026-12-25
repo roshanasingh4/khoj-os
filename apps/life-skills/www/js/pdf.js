@@ -58,7 +58,8 @@ export async function canvasesToPdf(canvases, maxBytes, opts = {}) {
   const pages = [];
   for (const c of canvases) {
     const sized = fit(c, c.width > c.height ? 1754 : 1240, c.width > c.height ? 1240 : 1754);
-    const r = await fitJpeg(sized, share, { shrink: true });
+    // Grey scans look the same at 0.8 and are much smaller.
+    const r = await fitJpeg(sized, share, { shrink: true, maxQ: 0.8 });
     pages.push({ jpeg: new Uint8Array(await r.blob.arrayBuffer()), width: r.width, height: r.height });
   }
   const bytes = makePdf(pages, opts);

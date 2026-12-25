@@ -1,6 +1,6 @@
 // Mission: make a photo and a signature fit an upload page's limits, with a real image tool on this computer.
-import { t, toast } from '/shared/khoj-os.js';
-import { h, tx, ic, practiceFrame, kb, blobURL } from '../ui.js';
+import { t } from '/shared/khoj-os.js';
+import { h, tx, ic, practiceFrame, kb, blobURL, note } from '../ui.js';
 import { loadBitmap, cover, toBlob, fitJpeg, whiten, samplePhoto, sampleSignature } from '../imagetools.js';
 import * as docs from '../docsapi.js';
 
@@ -192,9 +192,9 @@ function render(stage, api) {
     const name = TARGETS[kind].name;
     try {
       const m = await docs.save('photos', name, result.blob, { replace: true });
-      toast({ title: t(m === 'download' ? 'photo.downloaded' : 'photo.saved', { name }), iconName: 'check' });
+      note({ title: t(m === 'download' ? 'photo.downloaded' : 'photo.saved', { name }), iconName: 'check' });
     } catch (e) {
-      toast({ kind: 'error', title: t(`docs.e.${e.code || 'failed'}`) });
+      note({ kind: 'error', title: t(`docs.e.${e.code || 'failed'}`) });
     }
   }
 
@@ -231,13 +231,13 @@ function render(stage, api) {
 
   function drawControls() {
     const o = opts[kind];
-    controls.replaceChildren(
+    controls.replaceChildren(...[
       slider('zoom', 'photo.zoom', 1, 3, 0.01, o.zoom, e => { o.zoom = +e.target.value; schedule(); }),
       slider('cx', 'photo.x', 0, 1, 0.01, o.cx, e => { o.cx = +e.target.value; schedule(); }),
       slider('cy', 'photo.y', 0, 1, 0.01, o.cy, e => { o.cy = +e.target.value; schedule(); }),
       slider('q', 'photo.quality', 10, 95, 1, Math.round(o.q * 100), e => { o.q = e.target.value / 100; schedule(); }),
       kind === 'sign' ? h('label', { class: 'k-check' }, h('input', { type: 'checkbox', 'data-test': 'white', checked: o.white,
-        onchange: e => { o.white = e.target.checked; schedule(); } }), tx('photo.white')) : null);
+        onchange: e => { o.white = e.target.checked; schedule(); } }), tx('photo.white')) : null].filter(Boolean));
   }
 
   function drawKinds() {

@@ -1,6 +1,6 @@
 // Life skills: the home screen, the mission screen and its badge, and the route to My Documents.
-import { addStrings, t, onLang, setRouter, applyI18n, toast } from '/shared/khoj-os.js';
-import { h, tx, ic } from './ui.js';
+import { addStrings, t, onLang, setRouter, applyI18n } from '/shared/khoj-os.js';
+import { h, tx, ic, note } from './ui.js';
 import * as store from './store.js';
 import { runQuiz } from './quiz.js';
 import { missions } from './missions/index.js';
@@ -177,7 +177,7 @@ function renderMission(m) {
       done.add(task);
       store.markTask(m.id, task);
       drawTasks();
-      toast({ title: t('mission.taskdone', { task: t(`${m.id}.task.${task}`) }), iconName: 'check', timeout: 3500 });
+      note({ title: t('mission.taskdone', { task: t(`${m.id}.task.${task}`) }), iconName: 'check', timeout: 3500 });
     },
     isDone: task => done.has(task),
   };

@@ -81,7 +81,7 @@
 .ls-mhead-title { display: flex; align-items: center; gap: var(--k-s3); }
 .ls-mhead-icon { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 50%; background: var(--ls-tone, var(--k-primary)); color: #fff; flex: none; }
 .ls-docs-page .ls-mhead-icon { background: var(--k-primary); }
-.ls-mission { display: grid; grid-template-columns: 18rem minmax(0, 1fr); gap: var(--k-s5); align-items: start; }
+.ls-mission { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: var(--k-s5); align-items: start; }
 .ls-guide { position: sticky; top: calc(var(--k-bar-h) + var(--k-s4)); display: grid; gap: var(--k-s3); }
 [data-khoj-no-bar] .ls-guide { top: var(--k-s4); }
 .ls-tasks { list-style: none; margin: 0; padding: 0; counter-reset: task; display: grid; gap: var(--k-s2); }
@@ -100,7 +100,7 @@
 .ls-guide-note { font-size: var(--k-t-s); color: var(--k-ink-2); }
 .ls-guide-actions { display: flex; flex-wrap: wrap; gap: var(--k-s2); }
 .ls-stage { min-width: 0; display: grid; gap: var(--k-s5); }
-.ls-two { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--k-s5); align-items: start; }
+.ls-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); gap: var(--k-s5); align-items: start; }
 .ls-stack { display: grid; gap: var(--k-s5); }
 .ls-part { display: grid; gap: var(--k-s3); }
 
@@ -140,6 +140,7 @@
 .k-field.is-invalid .k-input { border-color: var(--k-danger); }
 .ls-summary { padding: var(--k-s4); border: 2px solid var(--k-danger); border-radius: var(--k-r-m); background: color-mix(in srgb, var(--k-danger) 6%, var(--k-surface)); }
 .ls-summary:focus { outline: none; }
+.ls-summary { scroll-margin-top: calc(var(--k-bar-h) + 9rem); }
 .ls-summary-h { display: flex; gap: var(--k-s2); align-items: center; font-weight: var(--k-w-bold); color: var(--k-danger); }
 .ls-summary ul { margin: var(--k-s2) 0 0; padding-left: var(--k-s6); }
 .ls-summary .ls-linkbtn { color: var(--k-danger); }
@@ -166,6 +167,7 @@
   min-height: var(--k-target); padding: 0 var(--k-s3); border-radius: var(--k-r-m); cursor: pointer; text-align: left; }
 .ls-mail-folder[aria-pressed="true"] { background: color-mix(in srgb, var(--ls-tone) 14%, var(--k-surface)); font-weight: var(--k-w-bold); color: var(--ls-tone); }
 .ls-mail-n { font-size: var(--k-t-xs); color: var(--k-ink-2); min-width: 1.5rem; text-align: right; }
+.k-seg .ls-mail-n { min-width: 0; margin-left: var(--k-s2); font-weight: var(--k-w-regular); }
 .ls-mail-list { border-right: 1px solid var(--k-line); overflow: auto; max-height: 34rem; }
 .ls-mail-item { appearance: none; border: 0; border-bottom: 1px solid var(--k-line); background: none; width: 100%; text-align: left;
   display: grid; grid-template-columns: 1fr auto; gap: 2px var(--k-s2); padding: var(--k-s3) var(--k-s4); cursor: pointer; }
@@ -226,8 +228,8 @@
 .ls-tool-need { font-size: var(--k-t-s); color: var(--k-ink-2); }
 .ls-tool-actions { display: flex; flex-wrap: wrap; gap: var(--k-s2); }
 .ls-slots { display: grid; gap: var(--k-s4); }
-.ls-slot { display: grid; grid-template-columns: 6rem 1fr; gap: var(--k-s4); align-items: start; padding: var(--k-s4); border: 1px dashed var(--k-line); border-radius: var(--k-r-m); }
-.ls-slot-thumb { width: 6rem; display: grid; place-items: center; background: var(--k-surface-2); border-radius: var(--k-r-s); overflow: hidden; color: var(--k-ink-2); }
+.ls-slot { display: grid; grid-template-columns: 4.5rem 1fr; gap: var(--k-s4); align-items: start; padding: var(--k-s4); border: 1px dashed var(--k-line); border-radius: var(--k-r-m); }
+.ls-slot-thumb { width: 4.5rem; display: grid; place-items: center; background: var(--k-surface-2); border-radius: var(--k-r-s); overflow: hidden; color: var(--k-ink-2); }
 .ls-slot-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .ls-slot-pdf { aspect-ratio: 3 / 4; }
 .ls-slot-pdf .k-icon { width: 2.5rem; height: 2.5rem; }
@@ -391,11 +393,13 @@
 /* ---------- Smaller screens (old 1366 x 768 laptops get the full layout) ---------- */
 @media (max-width: 75rem) {
   .ls-two { grid-template-columns: minmax(0, 1fr); }
+  .ls-two > .ls-practice { order: -1; }
 }
 @media (max-width: 64rem) {
   .ls-home-grid, .ls-mission, .ls-docs-grid { grid-template-columns: minmax(0, 1fr); }
   .ls-guide { position: static; }
   .ls-mail { grid-template-columns: 9.5rem minmax(0, 1fr); }
+  .ls-mail { grid-template-rows: auto; min-height: 0; }
   .ls-mail-pane { grid-column: 1 / -1; border-top: 1px solid var(--k-line); }
 }
 @media (max-width: 40rem) {

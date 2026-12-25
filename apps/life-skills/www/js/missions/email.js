@@ -1,6 +1,6 @@
 // Mission: a practice inbox. Write an email with a subject, reply with an attachment, and report a phishing email.
-import { t, toast } from '/shared/khoj-os.js';
-import { h, tx, ic, practiceFrame } from '../ui.js';
+import { t } from '/shared/khoj-os.js';
+import { h, tx, ic, practiceFrame, note } from '../ui.js';
 
 const ME = 'you@student.example';
 const OFFICE = 'office@school.example';
@@ -161,10 +161,10 @@ function render(stage, api) {
   }
 
   function report(m) {
-    if (!m.fake) { toast({ kind: 'warn', title: t('email.notfake'), timeout: 5000 }); return; }
+    if (!m.fake) { note({ kind: 'warn', title: t('email.notfake'), timeout: 5000 }); return; }
     m.folder = 'spam';
     open = null;
-    toast({ title: t('email.reported'), iconName: 'check', timeout: 4000 });
+    note({ title: t('email.reported'), iconName: 'check', timeout: 4000 });
     api.complete('phish');
     draw();
   }
@@ -207,7 +207,7 @@ function render(stage, api) {
       mails.unshift({ id: `s${mails.length}`, folder: 'sent', to: toV, addr: toV, subject: subj, body: text, files: [...files], time: t('email.sent') });
       if (replyTo?.id === 'm1') api.complete('reply');
       else if (!replyTo && toV.toLowerCase() === OFFICE) api.complete('compose');
-      toast({ title: t('email.sent.toast'), iconName: 'check', timeout: 3000 });
+      note({ title: t('email.sent.toast'), iconName: 'check', timeout: 3000 });
       compose = null;
       folder = 'sent';
       draw();

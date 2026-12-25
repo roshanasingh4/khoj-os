@@ -72,9 +72,9 @@ export function toBlob(c, type = 'image/jpeg', q = 0.9) {
  * If even low quality is too big and shrink is allowed, the picture is made smaller and tried again.
  * Returns { blob, quality, width, height }.
  */
-export async function fitJpeg(c, maxBytes, { shrink = false, minQ = 0.1 } = {}) {
+export async function fitJpeg(c, maxBytes, { shrink = false, minQ = 0.1, maxQ = 0.95 } = {}) {
   for (let pass = 0; pass < 8; pass++) {
-    let lo = minQ, hi = 0.95, best = null;
+    let lo = minQ, hi = maxQ, best = null;
     const top = await toBlob(c, 'image/jpeg', hi);
     if (top.size <= maxBytes) return { blob: top, quality: hi, width: c.width, height: c.height };
     for (let i = 0; i < 8; i++) {

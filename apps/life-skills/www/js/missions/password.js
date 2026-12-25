@@ -122,7 +122,8 @@ export function checkPassword(pw) {
     mix: words.length >= 3 || classes >= 3,
   };
   const passed = Object.values(rules).filter(Boolean).length;
-  const level = passed === 5 ? 'strong' : pw.length >= 8 && passed >= 3 ? 'ok' : 'weak';
+  // A common word or a name with a year is weak however long it is.
+  const level = !rules.common || !rules.namey || pw.length < 8 ? 'weak' : passed === 5 ? 'strong' : passed >= 3 ? 'ok' : 'weak';
   return { rules, level };
 }
 
