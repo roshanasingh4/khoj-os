@@ -1272,13 +1272,10 @@ Details and reasons are in `secureboot/README.md`.
   (Microsoft-signed shim), `EFI/BOOT/grubx64.efi` (Debian-signed GRUB), `EFI/BOOT/mmx64.efi`, and `grub.cfg` stubs in
   `EFI/debian/` and `EFI/BOOT/` that load `/boot/grub/grub.cfg` from the partition labelled `khoj-root`. It takes the
   binaries from the deployment's `/usr/lib/khoj-os/secureboot/` (put there by `secureboot/install-into-rootfs.sh`).
-  `scripts/install-bootloader.sh` is to call it after `grub-install` (requested below); the installer and the update path (M7) must call it
+  `scripts/install-bootloader.sh` calls it after `grub-install`; the installer and the update path (M7) must call it
   too, instead of copying EFI binaries themselves. Without the prebuild outputs it changes nothing.
-- **Requested of the image owner (`scripts/install-bootloader.sh`), two lines:** emit
-  `if [ "$grub_platform" = efi ]; then insmod efi_gop; else insmod all_video; fi` instead of `insmod all_video`, and
-  after `cat "$CFG"` add
-  `[ ! -f "$RECIPEDIR/../secureboot/install-esp.sh" ] || sh "$RECIPEDIR/../secureboot/install-esp.sh" "$DEP" "$M/boot/efi"`.
-  Until the call is there, `secureboot.yml` skips its boot test with a notice.
+- **In `scripts/install-bootloader.sh` (two lines, by the Secure Boot work):** `grub.cfg` loads `efi_gop` instead of
+  `all_video` under EFI, and the script ends by calling `install-esp.sh`. Keep both when changing that script.
 - **`/boot/grub/grub.cfg` must work in Debian's signed GRUB:** only built-in commands, no `blscfg`, and no `insmod`
   of modules outside the signed image's list (`all_video` is not in it; `part_gpt`, `ext2`, `search`, `serial`,
   `keystatus`, `efi_gop`, `gfxterm`, `test`, `linux` and `password_pbkdf2` are). Under Secure Boot GRUB refuses

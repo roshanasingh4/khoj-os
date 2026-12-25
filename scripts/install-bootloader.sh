@@ -27,7 +27,9 @@ CFG="$M/boot/grub/grub.cfg"
 {
   echo 'insmod part_gpt'
   echo 'insmod ext2'
-  echo 'insmod all_video'
+  # Debian's signed EFI GRUB (secureboot/) has efi_gop built in but not all_video, and loads no modules from disk.
+  # shellcheck disable=SC2016 # $grub_platform is GRUB's variable
+  echo 'if [ "$grub_platform" = efi ]; then insmod efi_gop; else insmod all_video; fi'
   echo 'insmod keystatus'
   echo 'search --no-floppy --label khoj-root --set root'
   # Locked menu (docs/security-review.md, I1): a superuser with no password means nobody can edit an entry or open
@@ -59,4 +61,7 @@ grep -qx 'set superusers="khoj"' "$CFG"
 if grep -Eq '^[[:space:]]*password(_pbkdf2)?[[:space:]]' "$CFG"; then echo "grub.cfg must not define a password" >&2; exit 1; fi
 [ "$(grep -c '^menuentry ' "$CFG")" -ge 1 ]
 [ "$(grep -c '^menuentry ' "$CFG")" = "$(grep -c '^menuentry .* --unrestricted {$' "$CFG")" ]
+# Secure Boot: replace the unsigned EFI GRUB with Debian's signed shim -> GRUB chain (secureboot/README.md).
+SB="${RECIPEDIR:-}/../secureboot/install-esp.sh"
+[ ! -f "$SB" ] || sh "$SB" "$DEP" "$M/boot/efi"
 find "$M/boot/efi" | head -20
