@@ -416,6 +416,13 @@ func (d *Dry) BlockApps(_ context.Context, rules map[int][]int) error {
 	return nil
 }
 
+// StartsCopy returns the sessions started so far.
+func (d *Dry) StartsCopy() []Session {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return append([]Session(nil), d.Starts...)
+}
+
 // Session returns the current session.
 func (d *Dry) Session() Session {
 	d.mu.Lock()

@@ -261,6 +261,24 @@ func TestPolicydProfileBlock(t *testing.T) {
 	if n := out["notice"].(map[string]any); n["reason"] != "daily_limit" || n["profile"] != asha {
 		t.Fatalf("notice %v", n)
 	}
+	// The picker started under policyd's block (its time-over page may show): once policyd lifts it, the picker
+	// starts again, once.
+	starts := e.starts()
+	e.advance(15 * time.Second)
+	if e.starts() != starts {
+		t.Fatal("picker restarted while policyd still blocks")
+	}
+	setBlock("")
+	e.advance(30 * time.Second)
+	if got := e.starts(); got != starts+1 {
+		t.Fatalf("picker starts after the block was lifted: %d, want %d", got-starts, 1)
+	}
+}
+
+// starts is how many times a session was started.
+func (e *env) starts() int {
+	time.Sleep(20 * time.Millisecond) // the session end API starts the picker a moment later
+	return len(e.sys.StartsCopy())
 }
 
 func (e *env) view(id string) map[string]any {

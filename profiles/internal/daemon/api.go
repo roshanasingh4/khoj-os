@@ -458,6 +458,7 @@ func (d *Daemon) apiEnd(r *http.Request, body map[string]json.RawMessage) (int, 
 	}
 	d.writeActiveLocked()
 	ps := d.pickerSession()
+	d.pickerBlocked = d.dev != nil && !d.dev.NowAllowed
 	d.later(func(ctx context.Context) {
 		if err := d.cfg.System.SetSession(ctx, ps, true); err != nil {
 			d.cfg.Log.Error("could not return to the picker", "err", err)

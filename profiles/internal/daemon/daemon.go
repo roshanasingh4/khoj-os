@@ -70,6 +70,9 @@ type Daemon struct {
 	devErr    error
 	active    string // profile id, "" for the picker
 	picker    bool   // profiles mode: the kiosk runs the picker between sessions
+	// pickerBlocked: the picker session was last started while khoj-policyd blocked the computer, so its time-over
+	// page (its EnvironmentFile wins over our URL) may be showing instead of the picker.
+	pickerBlocked bool
 	lastTick  time.Time
 	lastSaved time.Time
 	dirty     bool
@@ -182,10 +185,15 @@ func (d *Daemon) enterPickerModeLocked(ctx context.Context, restart bool) {
 		}
 	}
 	d.active = ""
+	d.startPickerLocked(ctx, restart)
+	d.writeActiveLocked()
+}
+
+func (d *Daemon) startPickerLocked(ctx context.Context, restart bool) {
+	d.pickerBlocked = d.dev != nil && !d.dev.NowAllowed
 	if err := d.cfg.System.SetSession(ctx, d.pickerSession(), restart); err != nil {
 		d.cfg.Log.Error("could not set the picker session", "err", err)
 	}
-	d.writeActiveLocked()
 }
 
 // pickerSession is the profile picker: always the kiosk (a full-screen page),
@@ -286,6 +294,13 @@ func (d *Daemon) Tick(ctx context.Context) {
 	if err == nil {
 		d.dev, d.devErr = dev, nil
 		d.syncRemoteLocked()
+		// The picker started under khoj-policyd's block (a child's time ran out on its count), and the block is
+		// lifted: start the picker again so it does not stay on the time-over page. khoj-policyd also restarts the
+		// session when the block ends; this covers it being late, or not doing it.
+		if d.picker && d.active == "" && d.pickerBlocked && dev.NowAllowed {
+			d.cfg.Log.Info("the computer is no longer blocked: starting the picker again")
+			d.startPickerLocked(ctx, true)
+		}
 	} else {
 		d.devErr = err
 	}
@@ -325,10 +340,9 @@ func (d *Daemon) endLocked(ctx context.Context, reason string) {
 	d.active = ""
 	d.dirty = true
 	d.saveLocked(true)
-	if err := d.cfg.System.SetSession(ctx, d.pickerSession(), true); err != nil {
-		d.cfg.Log.Error("could not return to the picker", "err", err)
-	}
+	// profile.json first: khoj-policyd then counts no one's time and lifts a block that was this profile's.
 	d.writeActiveLocked()
+	d.startPickerLocked(ctx, true)
 }
 
 func (d *Daemon) saveLocked(force bool) {
