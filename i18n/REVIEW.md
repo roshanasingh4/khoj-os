@@ -176,3 +176,5 @@ listen: a word eSpeak NG says badly may be worth swapping for one it says well.
       "SafeSearch"), `m.done`. Hindi `m.rota.to` is now "तक".
 - [ ] **P3** profiles, all six: new `m.f.apps.own` ("Only the apps ticked below"; the manager showed "Their own hours"
       there by mistake).
+- [ ] **P3** profiles, all six: `m.lock`, `m.pin`, `m.remove.body`, `m.f.parentpin.hint` now say "parent or teacher"
+      (PIN), not "guardian" (consent text keeps "parent or guardian"). Hindi: माता-पिता या शिक्षक.
