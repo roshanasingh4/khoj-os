@@ -66,5 +66,6 @@
   "time.afternoon": "দুপুর {t}",
   "time.evening": "সন্ধ্যা {t}",
   "time.night": "রাত {t}",
-  "time.lateNight": "রাত {t}"
+  "time.lateNight": "রাত {t}",
+  "bar.lang.pick": "ভাষা"
 }

@@ -66,5 +66,6 @@
   "time.afternoon": "ಮಧ್ಯಾಹ್ನ {t}",
   "time.evening": "ಸಂಜೆ {t}",
   "time.night": "ರಾತ್ರಿ {t}",
-  "time.lateNight": "ರಾತ್ರಿ {t}"
+  "time.lateNight": "ರಾತ್ರಿ {t}",
+  "bar.lang.pick": "ಭಾಷೆ"
 }
