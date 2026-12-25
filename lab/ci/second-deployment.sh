@@ -59,6 +59,7 @@ if [ -n "$old_mfs" ]; then ostree --repo="$REPO" config set core.min-free-space-
 else ostree --repo="$REPO" config unset core.min-free-space-percent; fi
 ostree admin status --sysroot="$M"
 ls -la "$M/boot/loader/entries"
-# Reuse the image build's bootloader step unchanged (it writes grub.cfg from the OSTree boot entries).
-IMAGEMNTDIR=$M IMAGE=$LOOP sh "$REPO_ROOT/scripts/install-bootloader.sh"
+# Reuse the image build's bootloader step unchanged (grub.cfg from the OSTree boot entries; RECIPEDIR as debos sets it,
+# so the signed shim and GRUB chain goes back on the ESP as in the built image).
+RECIPEDIR=$REPO_ROOT/recipes IMAGEMNTDIR=$M IMAGE=$LOOP sh "$REPO_ROOT/scripts/install-bootloader.sh"
 grep -c '^menuentry' "$M/boot/grub/grub.cfg"
