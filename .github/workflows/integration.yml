@@ -427,6 +427,9 @@ jobs:
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             if [ "${{ inputs.republish || false }}" = true ]; then
               gh release delete "$RELEASE_TAG" --yes --cleanup-tag; echo "publish=true" >> "$GITHUB_OUTPUT"
+            elif [ "$(gh release view "$RELEASE_TAG" --json assets -q '.assets | length')" = 0 ]; then
+              echo "$RELEASE_TAG exists with no files; uploading them"; echo "publish=true" >> "$GITHUB_OUTPUT"
+              echo "RELEASE_EXISTS=true" >> "$GITHUB_ENV"
             else
               echo "$RELEASE_TAG exists; run by hand with republish to replace it"; echo "publish=false" >> "$GITHUB_OUTPUT"
             fi
@@ -464,6 +467,12 @@ jobs:
           fi
           [ -f khoj-os.img.zst ] || sha256sum khoj-os.img.zst.part-* >> SHA256SUMS
           cat SHA256SUMS
-          gh release create "$RELEASE_TAG" --prerelease --target "$SRC_SHA" \
-            --title "Khoj OS $RELEASE_TAG (development build)" --notes-file ../notes.md \
-            khoj-os.img.zst* SHA256SUMS
+          if [ "${RELEASE_EXISTS:-false}" = true ]; then
+            # The release was created by the owner; the token can still upload its files.
+            gh release edit "$RELEASE_TAG" --prerelease --notes-file ../notes.md
+            gh release upload "$RELEASE_TAG" --clobber khoj-os.img.zst* SHA256SUMS
+          else
+            gh release create "$RELEASE_TAG" --prerelease --target "$SRC_SHA" \
+              --title "Khoj OS $RELEASE_TAG (development build)" --notes-file ../notes.md \
+              khoj-os.img.zst* SHA256SUMS
+          fi
