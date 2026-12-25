@@ -8,6 +8,9 @@
 #   - the header (everything before the first menuentry: insmod, search --label khoj-root, timeout, serial) is
 #     kept from the current grub.cfg, so the image build stays in charge of it;
 #   - one menuentry per BLS entry, newest deployment first, `linux /boot<path> <options>`, `initrd /boot<path>`.
+# Always written here, whatever the kept header says: the menu lock (docs/security-review.md, I1). `set superusers`
+# with no password means nobody can edit an entry or open the GRUB shell at the keyboard; every entry is
+# --unrestricted, so it still boots without a password. The file is checked before it replaces the old one.
 # Added here, between the khoj-update markers: boot counting with the GRUB environment block (/boot/grub/grubenv).
 #   khoj_trial=N  set by khoj-update when it stages an update (N = BOOT_TRIES). GRUB counts it down on each boot
 #                 of the new version; khoj-update clears it once the kiosk runs. At 0 GRUB starts entry 1, the
@@ -59,10 +62,12 @@ new=$CFG.khoj-new
 {
   if [ -f "$CFG" ] && grep -q '^menuentry ' "$CFG"; then
     # The header of the current file, without an older khoj-update block.
-    sed -n '/^menuentry /q; p' "$CFG" | sed '/^# >>> khoj-update/,/^# <<< khoj-update/d'
+    sed -n '/^menuentry /q; p' "$CFG" | sed '/^# >>> khoj-update/,/^# <<< khoj-update/d' |
+      grep -v '^[[:space:]]*set superusers=' || true
   else
     default_header
   fi
+  echo 'set superusers="khoj"'
   cat <<'GRUB'
 # >>> khoj-update boot counting (updates/device/khoj-grub-cfg; do not edit)
 set default=0
@@ -88,12 +93,23 @@ GRUB
     title=$(sed -n 's/^title //p' "$e" | head -1); linux=$(sed -n 's/^linux //p' "$e" | head -1)
     initrd=$(sed -n 's/^initrd //p' "$e" | head -1); opts=$(sed -n 's/^options //p' "$e" | head -1)
     title=$(printf '%s' "${title:-Khoj OS}" | sed "s/'/'\\\\''/g")
-    echo "menuentry '$title' {"
+    echo "menuentry '$title' --unrestricted {"
     echo "  linux /boot$linux $opts"
     echo "  initrd /boot$initrd"
     echo "}"
   done
 } > "$new"
+
+# The lock must be there and must never stop a normal boot: one superuser line, no password, every entry unrestricted.
+n_all=$(grep -c '^menuentry ' "$new" || true)
+n_open=$(grep -c "^menuentry '.*' --unrestricted {\$" "$new" || true)
+if [ "$(grep -cx 'set superusers="khoj"' "$new" || true)" != 1 ] ||
+   grep -Eq '^[[:space:]]*password(_pbkdf2)?[[:space:]]' "$new" ||
+   [ "$n_all" -lt 1 ] || [ "$n_all" != "$n_open" ]; then
+  echo "khoj-grub-cfg: the new grub.cfg failed the menu-lock check; keeping the old one" >&2
+  rm -f "$new"
+  exit 1
+fi
 
 if [ -f "$CFG" ] && cmp -s "$new" "$CFG"; then
   rm -f "$new"

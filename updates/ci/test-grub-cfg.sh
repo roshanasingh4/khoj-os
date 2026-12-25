@@ -1,0 +1,39 @@
+#!/bin/sh
+# Unit test for device/khoj-grub-cfg (no VM): boot counting is written, the GRUB menu lock is always there
+# (docs/security-review.md, I1), and a header from an older grub.cfg without the lock gets it on the next run.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+gen=$here/../device/khoj-grub-cfg
+t=$(mktemp -d)
+trap 'rm -rf "$t"' EXIT
+fail() { echo "FAIL: $*" >&2; cat "$t/boot/grub/grub.cfg" >&2 2>/dev/null || true; exit 1; }
+mkdir -p "$t/boot/grub" "$t/boot/loader/entries"
+for n in 1 2; do
+  printf 'title Khoj OS %s\nlinux /ostree/khoj-%s/vmlinuz\ninitrd /ostree/khoj-%s/initramfs.img\noptions root=LABEL=khoj-root ostree=/ostree/boot.1/khoj/%s/0\n' \
+    "$n" "$n" "$n" "$n" > "$t/boot/loader/entries/ostree-$n-khoj.conf"
+done
+check() {
+  cfg=$t/boot/grub/grub.cfg
+  [ "$(grep -cx 'set superusers="khoj"' "$cfg")" = 1 ] || fail "$1: want exactly one superusers line"
+  ! grep -Eq '^[[:space:]]*password' "$cfg" || fail "$1: grub.cfg defines a password"
+  [ "$(grep -c '^menuentry ' "$cfg")" = 2 ] || fail "$1: want 2 entries"
+  [ "$(grep -c "^menuentry '.*' --unrestricted {\$" "$cfg")" = 2 ] || fail "$1: every entry must be --unrestricted"
+  sed -n '/^menuentry /q; p' "$cfg" | grep -qx 'set superusers="khoj"' || fail "$1: the lock must come before the entries"
+  grep -q '^# >>> khoj-update boot counting' "$cfg" || fail "$1: no boot counting block"
+  grep -m1 '^menuentry ' "$cfg" | grep -q "Khoj OS 2" || fail "$1: newest entry must be first"
+}
+# 1. No grub.cfg yet: the default header.
+sh "$gen" --boot "$t/boot" >/dev/null
+check "fresh"
+# 2. Running again changes nothing.
+sh "$gen" --boot "$t/boot" --check || fail "second run would change grub.cfg"
+# 3. An older grub.cfg (before the lock) keeps its header and gains the lock.
+printf "insmod part_gpt\nsearch --no-floppy --label khoj-root --set root\nset timeout=0\nmenuentry 'old' {\n  linux /boot/x\n}\n" \
+  > "$t/boot/grub/grub.cfg"
+sh "$gen" --boot "$t/boot" >/dev/null
+check "upgrade"
+grep -qx 'set timeout=0' "$t/boot/grub/grub.cfg" || fail "upgrade: the old header was not kept"
+# 4. A header that already has the lock (the image's own) does not get a second one.
+sh "$gen" --boot "$t/boot" >/dev/null
+check "rerun"
+echo "khoj-grub-cfg: ok"

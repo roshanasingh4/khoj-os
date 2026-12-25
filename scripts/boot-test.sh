@@ -34,7 +34,7 @@ rm -f "$OUT/disk.img" "$OUT/vars.fd"
 echo "----- serial log ($MODE), last 150 lines"
 tail -150 "$OUT/serial.log" | tr -d '\r' | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g'
 fail=0
-for want in "khoj-os: kiosk starting" "khoj-os: ostree-status ok" "khoj-os: browser running"; do
+for want in "khoj-os: kiosk starting" "khoj-os: ostree-status ok" "khoj-os: lockdown ok" "khoj-os: browser running"; do
   if has "$want"; then echo "OK   $want"; else echo "MISS $want"; fail=1; fi
 done
 if [ $fail = 0 ]; then echo "BOOT TEST $MODE: passed"; else echo "BOOT TEST $MODE: failed"; exit 1; fi

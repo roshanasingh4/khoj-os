@@ -30,6 +30,9 @@ CFG="$M/boot/grub/grub.cfg"
   echo 'insmod all_video'
   echo 'insmod keystatus'
   echo 'search --no-floppy --label khoj-root --set root'
+  # Locked menu (docs/security-review.md, I1): a superuser with no password means nobody can edit an entry or open
+  # the GRUB shell, so the kernel command line can't be changed at the keyboard. --unrestricted entries still boot.
+  echo 'set superusers="khoj"'
   echo 'serial --unit=0 --speed=115200'
   echo 'terminal_input console serial'
   echo 'terminal_output console serial'
@@ -44,11 +47,16 @@ CFG="$M/boot/grub/grub.cfg"
   for e in $(ls -r "$M"/boot/loader/entries/*.conf); do
     title=$(sed -n 's/^title //p' "$e"); linux=$(sed -n 's/^linux //p' "$e")
     initrd=$(sed -n 's/^initrd //p' "$e"); opts=$(sed -n 's/^options //p' "$e")
-    echo "menuentry '$title' {"
+    echo "menuentry '$title' --unrestricted {"
     echo "  linux /boot$linux $opts"
     echo "  initrd /boot$initrd"
     echo "}"
   done
 } > "$CFG"
 cat "$CFG"
+# Check the lock: a superuser is set, no password is defined, and every entry is --unrestricted.
+grep -qx 'set superusers="khoj"' "$CFG"
+if grep -Eq '^[[:space:]]*password(_pbkdf2)?[[:space:]]' "$CFG"; then echo "grub.cfg must not define a password" >&2; exit 1; fi
+[ "$(grep -c '^menuentry ' "$CFG")" -ge 1 ]
+[ "$(grep -c '^menuentry ' "$CFG")" = "$(grep -c '^menuentry .* --unrestricted {$' "$CFG")" ]
 find "$M/boot/efi" | head -20

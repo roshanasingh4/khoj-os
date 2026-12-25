@@ -20,15 +20,16 @@ still covers), **Low** (defence in depth).
 
 | # | Severity | Area | Finding | Status |
 |---|---|---|---|---|
-| I1 | Critical | image | GRUB menu and kernel command line can be edited | Open (patch below) |
+| I1 | Critical | image, updates | GRUB menu and kernel command line can be edited | Fixed: menu lock in `install-bootloader.sh` and `khoj-grub-cfg`, with tests |
 | I2 | High | image | Browser starts with no baseline lockdown policy (DevTools, `file://`, internal pages) | Fixed: P1 (`dbd06ff`) plus the image's own `khoj-os-kiosk.json` (`a9d991e`) |
 | I3 | High | image, policyd | Run hours trust the wall clock, which the firmware setup screen can change | Open |
-| I4 | High | image | Booting another OS from USB reads and rewrites everything; data is not encrypted | Open |
-| I5 | Medium | image | Cage is started with VT switching on; gettys and SysRq are on | Mostly fixed in `a9d991e` (no `-s`, `NAutoVTs=0`, gettys masked); `kernel.sysrq=0` still open |
+| I4 | High | image | Booting another OS from USB reads and rewrites everything; data is not encrypted | Open (Secure Boot in `11832b8` does not stop it; see R1) |
+| R1 | High | image, setup docs | Wiping or replacing the OS: firmware lock, recovery entries, installer, recovery USB, fleet alerts | Partly fixed (GRUB lock, `rd.emergency=reboot`); rest open |
+| I5 | Medium | image | Cage is started with VT switching on; gettys and SysRq are on | Fixed: `a9d991e` (no `-s`, `NAutoVTs=0`) and `kernel.sysrq=0`, checked by the boot test |
 | I6 | Medium | image | The browser package and the debos container are not pinned | Open |
 | I7 | Medium | image | OSTree commits are not signed (matters once USB/LAN updates land, M7) | Open |
 | I8 | Low | image | The student account is in the `input` group and has a login shell | Open |
-| I9 | Low | image | The kiosk unit can hit systemd's start limit | Open |
+| I9 | Low | image | The kiosk unit can hit systemd's start limit | Fixed: `StartLimitIntervalSec=0` |
 | I10 | Low | image | Serial console and serial getty are on in every build | Open |
 | P1 | High | policyd | Browser lockdown keys are only set while blocked or in exam mode | Fixed in `dbd06ff` |
 | P2 | High | policyd, apps | `allowed_apps` is not enforced below the UI: local app ports stay reachable | Fixed in `dbd06ff` (URL blocklist per app) |
@@ -71,7 +72,11 @@ Fix:
 - Hide the menu as PLAN.md says (`set timeout_style=hidden`, `set timeout=0`), so there is less to poke at.
 - When OSTree writes new boot entries on update, regenerate `grub.cfg` the same way (keep `--unrestricted`).
 
-Patch for `scripts/install-bootloader.sh` (the image owner was editing nearby files, so it is not pushed from here):
+Status: fixed. `scripts/install-bootloader.sh` and `updates/device/khoj-grub-cfg` (which rewrites `grub.cfg` after every
+update and keeps the image's header) both write the lock. `khoj-grub-cfg` adds it to headers from older images too, and
+refuses to install a `grub.cfg` that lacks it, defines a password, or has an entry without `--unrestricted` (that would
+stop every normal boot). Tests: the build-time checks below, `updates/ci/test-grub-cfg.sh` in `updates.yml`, and the
+boot and update VM tests, which boot through the locked menu. The original patch, for reference:
 
 ```sh
   echo 'search --no-floppy --label khoj-root --set root'
@@ -86,9 +91,8 @@ if grep -Eq '^[[:space:]]*password(_pbkdf2)?[[:space:]]' "$CFG"; then exit 1; fi
 [ "$(grep -c '^menuentry ' "$CFG")" = "$(grep -c '^menuentry .* --unrestricted {$' "$CFG")" ]
 ```
 
-For I5 and a boot-time test, `boot-report` can print `khoj-os: lockdown ok` when `/proc/sys/kernel/sysrq` is `0` and
-`busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager NAutoVTs` is `u 0`,
-and `boot-test.sh` can require that line.
+For I5, `boot-report` now prints `khoj-os: lockdown ok` when `/proc/sys/kernel/sysrq` is `0` (set by
+`/usr/lib/sysctl.d/50-khoj-os.conf`) and logind's `NAutoVTs` is `0`, and `boot-test.sh` requires that line.
 
 ### I2. High: the browser starts with no baseline lockdown policy
 
@@ -523,6 +527,36 @@ Fix:
   bad run hours cannot).
 - Have the device report the revision it applied (for example in the usage report or a header on the policy fetch), and
   show "not applied yet" on the computer page when it lags.
+
+## Wiping or replacing the OS (R1), reviewed at `27cd1ae`
+
+The threat: a student who wants the computer without rules can try to replace Khoj OS, or wipe it so it comes back
+"new". With physical access nothing in software stops a disk wipe; the goals are that it needs the firmware password or
+a guardian credential, and that the guardian finds out when it happens.
+
+| Path | Today | What to do |
+|---|---|---|
+| GRUB editor and shell | Fixed (I1): hidden menu, Shift shows it, entries boot, `e` and `c` need a superuser that has no password | Keep `--unrestricted` on normal entries only |
+| Recovery entries in GRUB | None today; entry 2 is the previous signed deployment (fine, boot counting uses it) | Any future recovery, reinstall or "safe mode" entry must be restricted (`--users khoj`, no `--unrestricted`) and need a password: a school admin hash made with `grub-mkpasswd-pbkdf2` in a separate file sourced by the header (for example `/boot/grub/khoj-admin.cfg`, written by a root-only tool). Never derive it from the guardian PIN: a 4 to 6 digit PIN hash on an unencrypted disk falls to an offline search in seconds |
+| Emergency shells | Root is locked, so systemd's emergency and rescue targets ask for a password that does not exist. `rd.emergency=reboot` and `panic=30` were only added by the first update | Fixed: both are now in the image's own kernel command line (`recipes/khoj-os.yaml`) |
+| Booting a USB stick | Open (I4). Secure Boot (`11832b8`) uses the Microsoft-signed shim, so any mainstream Linux live USB still boots, and the root and `/var` partitions are not encrypted or verified | Setup docs and the setup screen: set a firmware (BIOS/UEFI) setup password, turn USB and network boot off or put the internal disk first, then turn Secure Boot on. Longer term: TPM-bound encryption of `/var` (I4). Pin the ESP stub's `search --label khoj-root` to the root partition's UUID at install time, so a USB stick with a partition called `khoj-root` can't be picked instead |
+| Update sticks | Good: `khoj-update` mounts any USB file system read-only, `nosuid,nodev,noexec`, and takes only commits signed by the image's keys, bound to the collection and ref, never older than the running one, never a known-bad one | Keep the "no trusted key, no update" rule; never add an option that turns checking off |
+| `ostree admin` | Needs root. The student has no shell, no `sudo`, no root password and no polkit rule for OSTree; only `khoj-update` (root, signed commits) deploys | Keep it that way: no polkit action, socket or web API that runs `ostree admin` with input from the kiosk |
+| Installer | Not in the repo yet | It must never run from a booted Khoj OS (only from its own USB), must show the target disk and ask for a typed confirmation, and when the disk already holds Khoj OS (`khoj-root` label, or an OSTree sysroot) must say so and ask for the guardian PIN or school admin credential, checked against that disk's policyd state. It must never copy an old PIN hash or device token onto a "fresh" install by default |
+| Recovery USB (`lab/`) | Not in the repo yet | Same rules as the installer. Restoring or resetting must need the guardian PIN (checked against the disk's own state) or a school admin credential, and must not offer a shell, a "skip" or a way to clear the PIN alone. Use the update keys to sign what it writes. Anyone who can boot it can wipe the disk, so the firmware lock above is what really stops a student |
+| Guardian "Delete my child's data" (`/v1/erase`, `7203a29`) | Needs the PIN; keeps the PIN, the rules and home or school, so it is not a back door to an unlocked computer. It unlinks from the dashboard, and the dashboard then deletes the computer | The dashboard should keep a short notice ("This computer erased its data and unlinked on <date>") instead of the computer silently vanishing from the list |
+| Factory reset | None today | If one is added: guardian PIN, typed confirmation, it resets to the setup screen (which needs a new PIN) and tells the linked dashboard before it unlinks |
+
+**Fleet reports.** The dashboard shows "seen N ago" and nothing more (`dashboard/internal/web/handlers_osdevices.go:394-399`).
+A wiped or replaced computer just stops checking in, or comes back as a new link (with D1, it can even take over the old
+entry). Recommended:
+
+- Flag a computer that has not been seen for 2 days (school mode: 3 school days) on the computer list and in the
+  guardian's notices.
+- Have the device send its OS version (the OSTree commit's `version`), whether Secure Boot is on, and its boot ID with
+  each policy fetch, and flag: a version older than the last one seen, Secure Boot turning off, or a relink of a
+  computer that was seen recently (D1).
+- Counts and versions only: none of this needs anything about what the child does.
 
 ## Known limits (by design, for the guardian docs)
 

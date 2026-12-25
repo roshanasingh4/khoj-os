@@ -10,6 +10,9 @@ Wants=dbus.socket systemd-logind.service
 Conflicts=getty@tty1.service plymouth-quit.service
 OnFailure=plymouth-quit.service
 
+# Never give up restarting the kiosk, however often the browser exits (docs/security-review.md, I9).
+StartLimitIntervalSec=0
+
 [Service]
 User=student
 WorkingDirectory=~

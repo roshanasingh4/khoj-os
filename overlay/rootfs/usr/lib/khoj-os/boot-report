@@ -2,6 +2,13 @@
 # See khoj-boot-report.service.
 if ostree admin status; then echo "khoj-os: ostree-status ok"; else echo "khoj-os: ostree-status FAILED"; fi
 findmnt -no OPTIONS /usr | grep -q '\bro\b' && echo "khoj-os: /usr read-only" || echo "khoj-os: /usr NOT read-only"
+# Kiosk lockdown (docs/security-review.md, I5): no SysRq, no login prompts on other VTs.
+lock=ok
+sysrq=$(cat /proc/sys/kernel/sysrq 2>/dev/null)
+[ "$sysrq" = 0 ] || lock="sysrq=$sysrq"
+vts=$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager NAutoVTs 2>/dev/null)
+[ "$vts" = "u 0" ] || lock="$lock autovts=$vts"
+echo "khoj-os: lockdown $lock"
 i=0
 while [ $i -lt 90 ]; do
   if pgrep -u student -f '/opt/khoj/' >/dev/null; then
