@@ -61,7 +61,7 @@
   "night_light": "नाइट लाइट",
   "bluetooth": "ब्लूटूथ",
   "bt_connected": "{0, plural, one {# डिवाइस जुड़ा है} other {# डिवाइस जुड़े हैं}}",
-  "night_none": "इस स्क्रीन पर नहीं",
+  "night_none": "उपलब्ध नहीं",
   "teacher_lock": "आपके शिक्षक ने यह कंप्यूटर रोका है",
   "teacher_lock_body": "कक्षा में सामने की ओर देखें।",
   "screen_reader": "स्क्रीन रीडर",

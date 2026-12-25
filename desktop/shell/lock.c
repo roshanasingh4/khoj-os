@@ -315,6 +315,7 @@ void lock_init(void) {
   gtk_box_append(GTK_BOX(user), name_l);
   gtk_box_append(GTK_BOX(user), cls_l);
   msg_t = label("lock-name");
+  gtk_widget_add_css_class(msg_t, "lock-title");
   msg_b = label("lock-msg");
   gtk_label_set_wrap(GTK_LABEL(msg_b), TRUE);
   gtk_label_set_justify(GTK_LABEL(msg_b), GTK_JUSTIFY_CENTER);

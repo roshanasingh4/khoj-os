@@ -61,7 +61,7 @@
   "night_light": "Night light",
   "bluetooth": "Bluetooth",
   "bt_connected": "{0, plural, one {# device connected} other {# devices connected}}",
-  "night_none": "Not on this screen",
+  "night_none": "Unavailable",
   "teacher_lock": "Your teacher has paused this computer",
   "teacher_lock_body": "Look up at the front of the class.",
   "screen_reader": "Screen reader",
