@@ -11,7 +11,7 @@ where: dashboard
 
    ![Time used today in the list](shot:dash-computers)
 
-2. Open [[Report]] and choose the computer if asked. **Computer time used** has one bar for each of the **Last 7 days**.
+2. Open [[Report]] and choose the computer if asked. **Last 7 days** has one bar for each day, and **Computer time used** lists each day.
 
    ![The Computer time used chart](shot:dash-usage)
 

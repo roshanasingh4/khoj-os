@@ -27,6 +27,8 @@ If the computer is linked, you do not need the PIN to change its rules: change t
 
 2. On a linked family computer, choose [[Ask for a new PIN on the dashboard]]. On your dashboard, open the computer: it says **Your child's computer asks for a new PIN**. Type the **New PIN** twice and choose [[Send the new PIN]]. The request lasts a day.
 
+   ![The new PIN asked for on the dashboard](shot:dash-pinreset)
+
 3. On a family computer that is not linked, choose [[Use the recovery code]]. Type the code you wrote on paper during setup and the new PIN twice, then choose [[Set the new PIN]]. If the code is lost too, Khoj OS has to be installed again, which keeps nothing on the computer.
 
 4. On a school computer, the lab in-charge chooses [[Use the school's recovery code]] and sets a new PIN with the school's admin recovery code.
