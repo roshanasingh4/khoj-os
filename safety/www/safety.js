@@ -101,6 +101,13 @@ addStrings({
     'k.breathe': 'Breathe in slowly as the circle grows, and out as it shrinks.',
     'k.call': 'You can talk to someone now: 1098 Childline, 14416 Tele-MANAS.',
     'k.ok': 'I’m ready to go back to home',
+
+    // Back and Home on outside pages (the extension's nav.js)
+    'n.label': 'Back and Home',
+    'n.back': 'Back',
+    'n.home': 'Home',
+    'n.home.title': 'Go to Khoj home',
+    'n.back.none': 'There is no page to go back to',
   },
   hi: {
     's.lang': 'English',
@@ -196,6 +203,13 @@ addStrings({
     'k.breathe': 'घेरा बड़ा हो तो धीरे से साँस लें, छोटा हो तो छोड़ें।',
     'k.call': 'आप अभी किसी से बात कर सकते हैं: 1098 चाइल्डलाइन, 14416 टेली-मानस।',
     'k.ok': 'मैं होम पर लौटने के लिए तैयार हूँ',
+
+    // Back and Home on outside pages (the extension's nav.js)
+    'n.label': 'वापस और होम',
+    'n.back': 'वापस',
+    'n.home': 'होम',
+    'n.home.title': 'Khoj होम पर जाएँ',
+    'n.back.none': 'वापस जाने के लिए कोई पेज नहीं है',
   },
 });
 

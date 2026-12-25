@@ -6,12 +6,16 @@ on:
       - 'safety/**'
       - 'requests/www/**'
       - 'requests/i18n/**'
+      - 'web/www/shared/i18n/i18n.js'
+      - 'web/www/shared/khoj-os.css'
       - '.github/workflows/safety.yml'
   pull_request:
     paths:
       - 'safety/**'
       - 'requests/www/**'
       - 'requests/i18n/**'
+      - 'web/www/shared/i18n/i18n.js'
+      - 'web/www/shared/khoj-os.css'
       - '.github/workflows/safety.yml'
   workflow_dispatch:
 concurrency:
@@ -44,6 +48,8 @@ jobs:
         run: go test -run '^$' -bench Lookup -benchmem ./blocklist
       - name: shellcheck
         run: shellcheck safety/ci-prebuild.sh safety/install-into-rootfs.sh safety/extension/prepare.sh
+      - name: Back/Home bar tokens equal the shared Abhrak tokens
+        run: python3 -I safety/tests/check-nav-tokens.py
 
   build:
     # Blocklists from the pinned sources, size checks, and the packed extension.
@@ -162,6 +168,10 @@ jobs:
           ./safety/extension/prepare.sh
           cd safety/tests
           xvfb-run -a node extension.test.mjs http://127.0.0.1:8730 http://127.0.0.1:8731 "$GITHUB_WORKSPACE/safety/extension" out
+      - name: Back and Home on outside pages (where it shows, Back, Home, page scripts, eight languages, screenshots)
+        if: success() || failure()
+        working-directory: safety/tests
+        run: xvfb-run -a node nav.test.mjs http://127.0.0.1:8730 "$GITHUB_WORKSPACE/safety/extension" out/nav
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1791,15 +1791,21 @@ it. The extension needs no extension pages, so policyd's `chrome-extension://*` 
 - A main-frame `ERR_NAME_NOT_RESOLVED` (and the other DNS-block errors) opens `/safety/blocked/#h=<host>`, which asks
   policyd's lookup and counts a `blocked` event only when the name is on a list.
 - Alt+Shift+H opens `/safety/help/` from any page.
-- **Back and Home on outside pages (asked of `safety/`, proposed by `web/`).** The kiosk browser runs `--kiosk --app`,
-  so on an outside page (Wikipedia, ncert.nic.in, a page the teacher pushed) a child has no Back or Home. The Khoj
-  Safety extension already runs on every page, so it adds a control on every main-frame page **not** served from
-  `127.0.0.1:8730` or another Khoj port. The control is a small bar fixed at the top-left corner, in a closed shadow root
-  so pages cannot restyle or hide it. It has two labelled buttons of at least 44 px, **Back** / **वापस**
-  (`history.back()`, disabled when there is no history) and **Home** / **होम** (opens `http://127.0.0.1:8730/`). It uses the
-  shared tokens' colours, and its strings come from `safety/www/i18n` in all eight languages. It shows in the desktop
-  session's app windows too (`desktop/`: labwc's title bars have only close, maximise and minimise, and Chromium `--app`
-  windows have no toolbar). Exam mode and allowed-sites-only mode keep it.
+- **Back and Home on outside pages (built by `safety/`, `safety/extension/nav.js`).** The kiosk browser runs
+  `--kiosk --app`, so on an outside page (Wikipedia, ncert.nic.in, a page the teacher pushed) a child has no Back or
+  Home. The Khoj Safety extension already runs on every page, so it adds a control on every top-level page **not**
+  served from a Khoj port: Khoj's pages are `127.0.0.1`, `localhost` or `[::1]` on ports 8730 to 8769 (every
+  loopback service in "Local services" is in that block; keep new ones there). The control is a small rounded pill
+  fixed at the top-left corner, in a closed shadow root in the top layer with inline `!important` styles, so pages
+  cannot restyle, hide or remove it (it comes back), and it answers only real presses. It has two labelled buttons of
+  48 px, **Back** / **वापस** (`history.back()`, disabled when the tab has nothing behind it) and **Home** / **होम**
+  (opens `http://127.0.0.1:8730/`, with the system bar's Khoj mark). It uses the shared Abhrak tokens (light and dark
+  from `prefers-color-scheme`), and its strings are the `n.*` keys of `safety/www/i18n` in all eight languages, shown
+  in the language khoj-web's pages show (the extension notes `localStorage['khoj.lang']`, else `<html lang>` from
+  policyd's `language`, from those pages; before any, the browser's UI language). It shows in the desktop session's
+  app windows too (`desktop/`: labwc's title bars have only close, maximise and minimise, and Chromium `--app`
+  windows have no toolbar). Exam mode and allowed-sites-only mode keep it. Browser error pages (other than the DNS
+  block, which opens `/safety/blocked/`) run no extension code, so they have no bar.
   Khoj's own pages need nothing, because they have the system bar.
 
 **Help is always reachable.** `/safety/help/` lists 1930 (cyber crime), 14416 (Tele-MANAS), 1098 (Childline) and 112,
@@ -1993,8 +1999,8 @@ for the local apps).
   khoj-web's `/v1/volume` agree; without PipeWire it uses the first card's mixer.
 - **Back and Home on outside pages.** The desktop's title bars are labwc's (close, maximise, minimise only) and app
   windows are Chromium `--app` windows without a toolbar, so the desktop has no Back or Home of its own. Asked of
-  `browser/`: keep the Khoj Safety extension's Back/Home bar on non-Khoj pages in the desktop's app windows too, or
-  open outside pages in a normal browser window with its toolbar.
+  `browser/`: keep the Khoj Safety extension's Back/Home bar (built, see "Child online safety") on non-Khoj pages in
+  the desktop's app windows too, or open outside pages in a normal browser window with its toolbar.
 - **Dark mode for web content (for `web/` and `browser/`).** Pages see `prefers-color-scheme: dark` when the session is
   dark: khoj-shell starts browser app windows with `--force-dark-mode`, answers the portal's
   `org.freedesktop.appearance color-scheme`, and sets `org.gnome.desktop.interface color-scheme` (`prefer-dark` /

@@ -86,5 +86,10 @@
   "k.sending": "Telling your grown-up…",
   "k.breathe": "Breathe in slowly as the circle grows, and out as it shrinks.",
   "k.call": "You can talk to someone now: 1098 Childline, 14416 Tele-MANAS.",
-  "k.ok": "I’m ready to go back to home"
+  "k.ok": "I’m ready to go back to home",
+  "n.label": "Back and Home",
+  "n.back": "Back",
+  "n.home": "Home",
+  "n.home.title": "Go to Khoj home",
+  "n.back.none": "There is no page to go back to"
 }

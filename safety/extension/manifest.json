@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Khoj Safety",
-  "version": "1.0.0",
-  "description": "Warns before a page takes a UPI PIN, OTP, card or bank details or an Aadhaar number, and explains blocked sites. Works offline and sends nothing.",
+  "version": "1.1.0",
+  "description": "Warns before a page takes a UPI PIN, OTP, card or bank details or an Aadhaar number, explains blocked sites, and adds Back and Home to outside pages. Works offline and sends nothing.",
   "minimum_chrome_version": "120",
   "permissions": ["storage", "webNavigation"],
   "background": { "service_worker": "background.js" },
@@ -12,6 +12,12 @@
       "js": ["official-check.js", "official-data.js", "detector.js", "content.js"],
       "run_at": "document_idle",
       "all_frames": true
+    },
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["khoj-i18n.js", "nav-strings.js", "nav.js"],
+      "run_at": "document_end",
+      "all_frames": false
     }
   ],
   "commands": {

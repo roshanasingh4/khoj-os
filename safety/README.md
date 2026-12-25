@@ -6,7 +6,7 @@ components is in [docs/contracts.md](../docs/contracts.md), section "Child onlin
 | Part | What it does |
 |---|---|
 | `lists/`, `blocklist/`, `cmd/khoj-safety-build/` | DNS blocklists for gambling and betting, adult content, malware and phishing, built from pinned, openly licensed lists ([LICENSES.md](LICENSES.md)). `blocklist/` is the Go reader that khoj-policyd can use. |
-| `extension/` | Khoj Safety, a browser extension force-installed by Chromium policy. Its detector warns before a page takes a UPI PIN, an OTP, card or bank details or an Aadhaar number, and it opens the blocked screen when the DNS filter blocks a site. |
+| `extension/` | Khoj Safety, a browser extension force-installed by Chromium policy. Its detector warns before a page takes a UPI PIN, an OTP, card or bank details or an Aadhaar number, it opens the blocked screen when the DNS filter blocks a site, and it adds Back and Home to outside pages. |
 | `www/` | The safety screens, served by khoj-web at `/safety/`: the warning, the blocked site screen, "Is this site real?", help with the helplines, and the calm screen after "Something made me uncomfortable". English and Hindi, built on `web/www/shared/`. |
 | `crx/` | Packs and signs the extension as CRX3. |
 
@@ -32,6 +32,19 @@ a web page. Words such as "scholarship", "prize", "refund" and "KYC" on the page
 Fixtures for the tests are in `tests/fixtures/positive/` and `tests/fixtures/negative/`; each says what it expects in
 `<meta name="khoj-expect">`.
 
+## Back and Home on outside pages
+
+The kiosk and the desktop's browser app windows have no toolbar, so `extension/nav.js` adds a small pill at the
+top-left of every top-level page that is not Khoj's own (Khoj's pages are `127.0.0.1`, `localhost` or `[::1]` on ports
+8730 to 8769). **Back** calls `history.back()` and is off when the tab has nothing behind it; **Home** opens
+`http://127.0.0.1:8730/`. It is a piece of the system bar: the same solid sheet, the same Khoj mark on Home, the Abhrak
+tokens (copied in, and checked against `web/www/shared/khoj-os.css` by `tests/check-nav-tokens.py`), light and dark from
+`prefers-color-scheme`, 48 px targets and a focus ring. It sits in a closed shadow root in the top layer, with inline
+`!important` styles, comes back if a page removes or hides it, and answers only real presses (`isTrusted`).
+Its words are the `n.*` keys of `www/i18n/`, in the language khoj-web's pages show (noted from them into the
+extension's storage); `extension/prepare.sh` puts them and the shared i18n loader into the extension. Exam mode and
+allowed-sites-only mode keep it. `tests/nav.test.mjs` checks it end to end.
+
 ## "Is this site real?"
 
 `www/official-check.js` classifies a host as official (gov.in, nic.in, or a listed body such as the National Testing
@@ -52,4 +65,4 @@ or "cbse" without being official), or unknown. To add a site, take its address f
 
 Everything is built and tested in GitHub Actions ([safety.yml](../.github/workflows/safety.yml)): Go tests, the
 blocklist build and size checks, the detector on the fixtures, the extension end to end in Chromium with the real
-khoj-web, screenshots of every screen in English and Hindi, and the packed extension in the released Khoj browser.
+khoj-web, Back and Home on outside pages, screenshots of every screen in English and Hindi, and the packed extension in the released Khoj browser.
