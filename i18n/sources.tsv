@@ -7,3 +7,4 @@ desktop/shell/i18n	desktop/shell/i18n.c
 web/www/shared/i18n	web/www/shared/khoj-os.js
 web/www/i18n	web/www/shell.js:addStrings
 web/www/books/i18n	web/www/books/books.js:addStrings web/www/books/getbooks.js:addStrings
+dashboard/i18n	dashboard/internal/web/messages.go:messages dashboard/internal/web/messages_osdevices.go:osDeviceMessages

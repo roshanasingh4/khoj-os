@@ -2,7 +2,8 @@
 //   node i18n/tools/extract.mjs <outdir> <source>[:NAME] ...           write en.json and hi.json
 //   node i18n/tools/extract.mjs --check <outdir> <source>[:NAME] ...   exit 1 if the catalogs differ from the sources
 // NAME is a variable (`STRINGS = { en: {...}, hi: {...} }`, the default) or `addStrings` (`addStrings({ en, hi })`).
-// The object must be a plain literal (no function calls inside). A .c source is read as the shell's C table.
+// The object must be a plain literal (no function calls inside). A .c source is read as the shell's C table, a .go
+// source as NAME = map[string]map[string]string{...} (printf verbs become positional ICU arguments {0}, {1}).
 // Several sources merge into one catalog (later sources win on a repeated key).
 // Used while a component still keeps its strings in code: CI runs --check so the JSON never drifts.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
@@ -30,7 +31,11 @@ export function literal(src, name = 'STRINGS') {
 /** printf to ICU: "%d%%, about %s left" -> "{0}%, about {1} left". */
 export function printfToICU(s) {
   let n = 0;
-  return s.replace(/%%|%[-+ 0#]*\d*(?:\.\d+)?(?:l|ll|z)?[sdiuxfgc]/g, m => (m === '%%' ? '%' : `{${n++}}`)).replace(/'(?=[{}])/g, "''");
+  return s.replace(/%%|%(?:\[(\d+)\])?[-+ 0#]*\d*(?:\.\d+)?(?:l|ll|z)?[sdiuxfgcvq]/g, (m, at) => {
+    if (m === '%%') return '%';
+    if (at) n = +at - 1;
+    return `{${n++}}`;
+  }).replace(/'(?=[{}])/g, "''");
 }
 
 const cstr = s => JSON.parse(s.replace(/\\'/g, "'"));
@@ -54,12 +59,31 @@ export function cTable(src) {
   return out;
 }
 
+/** A Go table: NAME = map[string]map[string]string{ "en": { "key": "value", ... }, "hi": { ... } }. */
+export function goTable(src, name) {
+  const start = src.search(new RegExp(`\\b${name}\\s*=\\s*map\\[string\\]map\\[string\\]string\\{`));
+  if (start < 0) throw new Error(`no ${name} = map[string]map[string]string{ found`);
+  const out = {};
+  let loc = null;
+  for (const line of src.slice(start).split('\n').slice(1)) {
+    if (/^}/.test(line)) break;
+    const open = /^\s*"(\w+)":\s*\{\s*$/.exec(line);
+    if (open) { loc = open[1]; out[loc] ||= {}; continue; }
+    const pair = /("(?:[^"\\]|\\.)*")\s*:\s*("(?:[^"\\]|\\.)*")\s*,?/g;
+    const code = line.replace(/\/\/[^"]*$/, '');
+    let rest = code, m;
+    while (loc && (m = pair.exec(code))) { out[loc][JSON.parse(m[1])] = printfToICU(JSON.parse(m[2])); rest = rest.replace(m[0], ''); }
+    if (loc && rest.trim() && !/^\s*},?\s*$/.test(rest)) throw new Error(`cannot read Go line: ${line}`);
+  }
+  return out;
+}
+
 export function catalogs(specs) {
   const merged = {};
   for (const spec of specs) {
     const [file, name = 'STRINGS'] = spec.split(':');
     const src = readFileSync(file, 'utf8');
-    const table = file.endsWith('.c') ? cTable(src) : literal(src, name);
+    const table = file.endsWith('.c') ? cTable(src) : file.endsWith('.go') ? goTable(src, name) : literal(src, name);
     for (const [loc, dict] of Object.entries(table)) {
       if (!CODES.includes(loc)) continue;
       const d = (merged[loc] ||= {});
