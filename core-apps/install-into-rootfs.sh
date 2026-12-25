@@ -65,9 +65,17 @@ printf 'deb [trusted=yes] file:%s/debs ./\n' "$REPO" > "$R$REPO/sources.list"
 APT_OPTS="-o Dir::Etc::SourceList=$REPO/sources.list -o Dir::Etc::SourceParts=/nonexistent
  -o Dir::State::Lists=$REPO/lists -o Dir::Cache::Archives=$REPO/archives -o Dir::Cache::pkgcache=
  -o Dir::Cache::srcpkgcache= -o APT::Get::List-Cleanup=0 -o Acquire::Languages=none"
-pkgs=$(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$HERE/packages.txt" | tr '\n' ' ')
+pkgs=$(sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^$/d' "$HERE/packages.txt" | tr '\n' ' ')
 # shellcheck disable=SC2086 # word splitting of the option and package lists is intended
 inroot apt-get -q $APT_OPTS update
+# A repository that cannot satisfy the packages (an old prebuild) leaves the image without the core apps rather than
+# stopping the image build; KHOJ_STRICT=1 (core-apps CI) makes it an error.
+# shellcheck disable=SC2086
+if ! inroot apt-get -q -y $APT_OPTS --simulate install --no-install-recommends $pkgs > /dev/null; then
+  echo "core-apps: the local repository cannot install the packages (rebuild core-apps/ci-prebuild.sh); not installed" >&2
+  if [ "${KHOJ_STRICT:-0}" = 1 ]; then exit 1; fi
+  exit 0
+fi
 # shellcheck disable=SC2086
 inroot apt-get -q -y $APT_OPTS install --no-install-recommends $pkgs
 rm -rf "$R$REPO"
