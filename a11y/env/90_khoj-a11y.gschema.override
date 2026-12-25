@@ -1,0 +1,4 @@
+# Khoj OS (a11y/): GTK apps and Chromium load their at-spi bridge, so a screen reader can read them as soon as it
+# starts. Orca turns this on itself; having it on from the first login means apps started before Orca are readable.
+[org.gnome.desktop.interface]
+toolkit-accessibility=true

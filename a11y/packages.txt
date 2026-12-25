@@ -1,0 +1,16 @@
+# Debian trixie packages the screen reader needs at run time. ci-prebuild.sh downloads them with their whole
+# dependency closure; install-into-rootfs.sh installs them offline with apt (as lang/ and desktop/ do).
+# labwc is our rebuild (labwc_<trixie version>+khoj1, with org.freedesktop.a11y.KeyboardMonitor). Its version is
+# higher than trixie's, so desktop/'s install of labwc keeps it.
+labwc
+orca
+at-spi2-core
+gir1.2-atspi-2.0
+python3-gi
+python3-speechd
+speech-dispatcher
+speech-dispatcher-espeak-ng
+espeak-ng-data
+dbus-user-session
+# xkbcomp: Orca 48 runs it at start
+x11-xkb-utils

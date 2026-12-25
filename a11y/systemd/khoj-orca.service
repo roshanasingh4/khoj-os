@@ -1,0 +1,13 @@
+# The Orca screen reader in the user's session (a user unit). Started and stopped by khoj-screen-reader: the
+# Ctrl+Alt+N and Super+Alt+S keys, the quick settings switch, and at login when it was left on.
+[Unit]
+Description=Orca screen reader
+Documentation=man:orca(1)
+After=dbus.socket
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/khoj-os/a11y/khoj-screen-reader run-orca
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=5

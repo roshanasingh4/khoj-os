@@ -1,0 +1,122 @@
+diff --git a/meson.build b/meson.build
+index c28c3a24..51846d6c 100644
+--- a/meson.build
++++ b/meson.build
+@@ -130,6 +130,25 @@ conf_data.set10('HAVE_RSVG', have_rsvg)
+ 
+ conf_data.set10('HAVE_LIBSFDO', have_libsfdo)
+ 
++sdbus = dependency('libsystemd', version: '>=239', required: false)
++sdbus_provider = 'libsystemd'
++if not sdbus.found()
++  sdbus = dependency('libelogind', version: '>=239', required: false)
++  sdbus_provider = 'libelogind'
++endif
++if not sdbus.found()
++  sdbus = dependency('basu', required: false)
++  sdbus_provider = 'basu'
++endif
++if get_option('a11y-keyboard-monitor').enabled() and not sdbus.found()
++  error('a11y-keyboard-monitor needs sd-bus: libsystemd, libelogind or basu')
++endif
++have_a11y_kbmon = not get_option('a11y-keyboard-monitor').disabled() and sdbus.found()
++conf_data.set10('HAVE_A11Y_KEYBOARD_MONITOR', have_a11y_kbmon)
++conf_data.set10('HAVE_LIBSYSTEMD', have_a11y_kbmon and sdbus_provider == 'libsystemd')
++conf_data.set10('HAVE_LIBELOGIND', have_a11y_kbmon and sdbus_provider == 'libelogind')
++conf_data.set10('HAVE_BASU', have_a11y_kbmon and sdbus_provider == 'basu')
++
+ foreach sym : ['LIBINPUT_CONFIG_DRAG_LOCK_ENABLED_STICKY', 'LIBINPUT_CONFIG_3FG_DRAG_ENABLED_3FG']
+   has_sym = input.type_name() != 'internal' \
+               and cc.has_header_symbol('libinput.h', sym, dependencies: input)
+@@ -191,6 +210,11 @@ if have_libsfdo
+     sfdo_icon,
+   ]
+ endif
++if have_a11y_kbmon
++  labwc_deps += [
++    sdbus,
++  ]
++endif
+ 
+ subdir('include')
+ subdir('src')
+diff --git a/meson_options.txt b/meson_options.txt
+index e059220d..34980467 100644
+--- a/meson_options.txt
++++ b/meson_options.txt
+@@ -8,3 +8,4 @@ option('systemd-session', type: 'feature', value: 'auto', description: 'Install
+ option('static_analyzer', type: 'feature', value: 'disabled', description: 'Run gcc static analyzer')
+ option('test', type: 'feature', value: 'disabled', description: 'Run tests')
+ option('sections', type: 'feature', value: 'disabled', description: 'Show unused functions')
++option('a11y-keyboard-monitor', type: 'feature', value: 'auto', description: 'Offer org.freedesktop.a11y.KeyboardMonitor for screen readers (needs sd-bus)')
+diff --git a/src/input/keyboard.c b/src/input/keyboard.c
+index ad0bdfe9..5cc6f765 100644
+--- a/src/input/keyboard.c
++++ b/src/input/keyboard.c
+@@ -13,6 +13,7 @@
+ #include "config/rcxml.h"
+ #include "cycle.h"
+ #include "idle.h"
++#include "input/a11y-keyboard-monitor.h"
+ #include "input/ime.h"
+ #include "input/key-state.h"
+ #include "labwc.h"
+@@ -649,6 +650,13 @@ handle_key(struct wl_listener *listener, void *data)
+ 	/* any new press/release cancels current keybind repeat */
+ 	keyboard_cancel_keybind_repeat(keyboard);
+ 
++#if HAVE_A11Y_KEYBOARD_MONITOR
++	/* A screen reader may keep this key for one of its own commands */
++	if (a11y_keyboard_monitor_filter_key(keyboard->wlr_keyboard, event)) {
++		return;
++	}
++#endif
++
+ 	enum lab_key_handled handled =
+ 		handle_compositor_keybindings(keyboard, event);
+ 
+diff --git a/src/input/meson.build b/src/input/meson.build
+index 4d56f00d..5c86977a 100644
+--- a/src/input/meson.build
++++ b/src/input/meson.build
+@@ -9,3 +9,7 @@ labwc_sources += files(
+   'touch.c',
+   'ime.c',
+ )
++
++if have_a11y_kbmon
++  labwc_sources += files('a11y-keyboard-monitor.c')
++endif
+diff --git a/src/server.c b/src/server.c
+index 792cbaa4..2720189e 100644
+--- a/src/server.c
++++ b/src/server.c
+@@ -61,6 +61,7 @@
+ #include "decorations.h"
+ #include "desktop-entry.h"
+ #include "idle.h"
++#include "input/a11y-keyboard-monitor.h"
+ #include "input/keyboard.h"
+ #include "labwc.h"
+ #include "layers.h"
+@@ -491,6 +492,10 @@ server_init(void)
+ 	wl_display_set_global_filter(server.wl_display, server_global_filter, NULL);
+ 	server.wl_event_loop = wl_display_get_event_loop(server.wl_display);
+ 
++#if HAVE_A11Y_KEYBOARD_MONITOR
++	a11y_keyboard_monitor_init(server.wl_event_loop);
++#endif
++
+ 	wlr_fixes_create(server.wl_display, 1);
+ 
+ 	/* Catch signals */
+@@ -901,6 +906,9 @@ server_finish(void)
+ 	wl_display_destroy_clients(server.wl_display);
+ 
+ 	nag_finish();
++#if HAVE_A11Y_KEYBOARD_MONITOR
++	a11y_keyboard_monitor_finish();
++#endif
+ 	seat_finish();
+ 	output_finish();
+ 	xdg_shell_finish();

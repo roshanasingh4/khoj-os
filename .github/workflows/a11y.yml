@@ -1,0 +1,177 @@
+name: a11y (screen reader)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'a11y/**'
+      - '.github/workflows/a11y.yml'
+      # The key list page uses the shared design system.
+      - 'web/www/shared/khoj-os.css'
+  workflow_dispatch:
+concurrency:
+  # Keyed on the commit, so pushes to main never cancel each other's runs.
+  group: a11y-${{ github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  files:
+    name: Scripts, settings and install
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Parse
+        run: |
+          for f in a11y/ci-prebuild.sh a11y/ci/trixie-prebuild.sh a11y/tests/e2e.sh; do bash -n "$f"; done
+          for f in a11y/install-into-rootfs.sh a11y/labwc/build-deb.sh a11y/labwc/make-patch.sh; do sh -n "$f"; done
+          python3 -m py_compile a11y/bin/khoj-screen-reader a11y/tests/kbmon_client.py
+          python3 -c 'import json, sys; json.load(open(sys.argv[1]))' a11y/orca/user-settings.conf
+          python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' a11y/labwc-config/keybinds.xml
+      - name: Orca key bindings name real Orca 48.1 handlers
+        run: |
+          # Debian trixie ships Orca 48.1. A binding for a handler Orca doesn't have is silently ignored.
+          curl -fsSL -o /tmp/orca.tar.gz https://gitlab.gnome.org/GNOME/orca/-/archive/48.1/orca-48.1.tar.gz
+          mkdir /tmp/orca && tar -xzf /tmp/orca.tar.gz -C /tmp/orca --strip-components 1
+          python3 - <<'EOF'
+          import json, pathlib
+          src = "".join(p.read_text(errors="replace") for p in pathlib.Path("/tmp/orca/src/orca").rglob("*.py"))
+          names = json.load(open("a11y/orca/user-settings.conf"))["keybindings"]
+          missing = [n for n in names if f'"{n}"' not in src]
+          print("checked:", ", ".join(sorted(names)))
+          assert not missing, f"Orca 48.1 has no handler {missing}"
+          EOF
+      - name: Patch builds from the sources in the repo
+        run: |
+          a11y/labwc/make-patch.sh 0.8.3 > /tmp/p083.patch
+          a11y/labwc/make-patch.sh master > /tmp/pmaster.patch
+          grep -c '^+++ ' /tmp/p083.patch /tmp/pmaster.patch
+      - name: install-into-rootfs.sh into an empty root
+        run: |
+          root=$(mktemp -d)
+          ROOTDIR=$root a11y/install-into-rootfs.sh
+          find "$root" -type f -o -type l | sort
+          test -x "$root/usr/lib/khoj-os/a11y/khoj-screen-reader"
+          test -L "$root/usr/lib/systemd/user/sockets.target.wants/khoj-a11y-ctl.socket"
+          test -L "$root/usr/lib/systemd/user/default.target.wants/khoj-screen-reader-session.service"
+          test -f "$root/usr/share/khoj-os/a11y/www/keys/index.html"
+          if [ -n "$(find "$root" -mindepth 1 -maxdepth 1 ! -name usr)" ]; then
+            echo "install-into-rootfs.sh wrote outside /usr"; exit 1
+          fi
+      - name: systemd units
+        run: |
+          sudo install -Dm755 a11y/bin/khoj-screen-reader /usr/lib/khoj-os/a11y/khoj-screen-reader
+          [ -e /usr/bin/orca ] || sudo install -m755 /bin/true /usr/bin/orca
+          systemd-analyze --user verify --man=no a11y/systemd/khoj-orca.service \
+            a11y/systemd/khoj-screen-reader-session.service a11y/systemd/khoj-a11y-ctl.socket \
+            a11y/systemd/khoj-a11y-ctl.service
+
+  labwc-deb:
+    name: Patched labwc for Debian trixie
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build labwc with the keyboard monitor
+        env:
+          KHOJ_STRICT: '1'
+        run: sh a11y/labwc/build-deb.sh debs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: labwc-deb
+          path: debs/
+          retention-days: 7
+
+  labwc-upstream:
+    name: Patch on labwc main (wlroots 0.20)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Dependencies (as labwc's own CI)
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm
+          pacman -S --noconfirm git meson clang wlroots0.20 libdrm libinput wayland-protocols cairo pango \
+            libxml2 xorg-xwayland librsvg libdisplay-info libsfdo systemd-libs perl
+      - name: labwc at the pinned commit, with the patch
+        run: |
+          . a11y/labwc/pin.env
+          git init -q /tmp/labwc
+          cd /tmp/labwc
+          git fetch -q --depth 1 https://github.com/labwc/labwc.git "$LABWC_UPSTREAM_COMMIT"
+          git checkout -q FETCH_HEAD
+          "$GITHUB_WORKSPACE/a11y/labwc/make-patch.sh" master > /tmp/a11y.patch
+          git apply --check /tmp/a11y.patch
+          git apply /tmp/a11y.patch
+          git -c user.name=ci -c user.email=ci@example.invalid add -A
+          git -c user.name=ci -c user.email=ci@example.invalid commit -qm "input: add org.freedesktop.a11y.KeyboardMonitor"
+          git format-patch -1 --stdout > /tmp/labwc-a11y-keyboard-monitor.patch
+      - name: labwc code style (scripts/check, checkpatch --strict)
+        working-directory: /tmp/labwc
+        run: |
+          ./scripts/check --file=src/input/a11y-keyboard-monitor.c
+          ./scripts/check --file=include/input/a11y-keyboard-monitor.h
+          make -C scripts/helper
+          ./scripts/find-banned.sh
+      - name: Build with gcc and clang, warnings are errors
+        working-directory: /tmp/labwc
+        run: |
+          meson setup build-gcc -Dxwayland=enabled -Da11y-keyboard-monitor=enabled --werror
+          meson compile -C build-gcc
+          CC=clang meson setup build-clang -Dxwayland=enabled -Da11y-keyboard-monitor=enabled --werror
+          meson compile -C build-clang
+          meson setup build-off -Da11y-keyboard-monitor=disabled --werror
+          meson compile -C build-off
+          grep -qF org.freedesktop.a11y.KeyboardMonitor build-gcc/labwc
+          if grep -qF org.freedesktop.a11y.KeyboardMonitor build-off/labwc; then exit 1; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: labwc-upstream-patch
+          path: /tmp/labwc-a11y-keyboard-monitor.patch
+          retention-days: 30
+
+  e2e:
+    name: Orca in headless labwc
+    needs: labwc-deb
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container: debian:trixie
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: labwc-deb
+          path: debs
+      - name: Packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends ./debs/labwc_*.deb orca at-spi2-core \
+            gir1.2-atspi-2.0 python3-gi speech-dispatcher speech-dispatcher-espeak-ng espeak-ng-data \
+            python3-speechd dbus dbus-user-session xwayland x11-xkb-utils wtype wev curl procps \
+            fonts-dejavu-core >/dev/null
+          dpkg -s labwc | grep '^Version:'
+          labwc --version
+      - name: Run the end-to-end checks
+        run: bash a11y/tests/e2e.sh /tmp/a11y-e2e
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: a11y-e2e-logs
+          path: /tmp/a11y-e2e/
+          retention-days: 7
+          if-no-files-found: ignore

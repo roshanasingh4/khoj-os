@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<!--
+  Screen reader keys for labwc's rc.xml, inside <keyboard> (docs/contracts.md, "Screen reader").
+  They work everywhere, also on the first-boot setup screen and on the lock screen.
+    Ctrl+Alt+N   start the screen reader, or restart it (as in NVDA on Windows)
+    Super+Alt+S  screen reader on or off (as in GNOME)
+-->
+<keyboard>
+  <keybind key="C-A-n" allowWhenLocked="yes">
+    <action name="Execute" command="/usr/lib/khoj-os/a11y/khoj-screen-reader on" />
+  </keybind>
+  <keybind key="W-A-s" allowWhenLocked="yes">
+    <action name="Execute" command="/usr/lib/khoj-os/a11y/khoj-screen-reader toggle" />
+  </keybind>
+</keyboard>

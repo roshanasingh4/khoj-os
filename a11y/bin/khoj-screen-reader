@@ -1,0 +1,456 @@
+#!/usr/bin/python3 -I
+"""Turn the Orca screen reader on and off in the Khoj OS session (docs/contracts.md, "Screen reader").
+
+  khoj-screen-reader on            start Orca (restart it if it runs), say "Screen reader on" in English and Hindi
+  khoj-screen-reader off           stop Orca, say "Screen reader off"
+  khoj-screen-reader toggle        on if it is off, off if it is on
+  khoj-screen-reader status        print the state as JSON
+  khoj-screen-reader session-start once at login (khoj-screen-reader-session.service): wait for the Wayland
+                                   session, then start Orca if it was left on, or (before onboarding) say how to turn it on
+  khoj-screen-reader serve         the quick settings switch, http://127.0.0.1:8751/v1/screen-reader (socket activated
+                                   by khoj-a11y-ctl.socket, or --listen HOST:PORT)
+  khoj-screen-reader run-orca      exec Orca with the session's settings (khoj-orca.service runs this)
+
+The choice is kept in $XDG_CONFIG_HOME/khoj/screen-reader.json, so the screen reader comes back after a restart.
+Orca runs as the user unit khoj-orca.service when the systemd user manager is there, otherwise as a child process.
+Nothing here is sent anywhere: the only network use is a GET of khoj-policyd's /v1/state on 127.0.0.1.
+"""
+import http.server
+import json
+import os
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+
+SHARE = os.environ.get("KHOJ_A11Y_SHARE", "/usr/share/khoj-os/a11y")
+ORCA = os.environ.get("KHOJ_ORCA", "/usr/bin/orca")
+UNIT = "khoj-orca.service"
+POLICYD_STATE = "http://127.0.0.1:8731/v1/state"
+LISTEN = "127.0.0.1:8751"
+WAIT_FOR_SESSION_S = 120
+SHELL_ORIGINS = {"http://127.0.0.1:8730", "http://localhost:8730"}
+IDLE_EXIT_S = 300
+ENV_FOR_ORCA = ("WAYLAND_DISPLAY", "DISPLAY", "XDG_SESSION_TYPE", "XDG_CURRENT_DESKTOP", "XDG_RUNTIME_DIR",
+                "DBUS_SESSION_BUS_ADDRESS")
+
+# What is said, in the user's language first. Hindi is spoken by eSpeak NG's Hindi voice.
+SAY = {
+    "on": {"en": "Screen reader on", "hi": "स्क्रीन रीडर चालू"},
+    "off": {"en": "Screen reader off", "hi": "स्क्रीन रीडर बंद"},
+    "failed": {"en": "The screen reader could not start", "hi": "स्क्रीन रीडर शुरू नहीं हो सका"},
+    "hint": {"en": "To turn on the screen reader, press Control, Alt and N together.",
+             "hi": "स्क्रीन रीडर चालू करने के लिए कंट्रोल, ऑल्ट और एन एक साथ दबाएँ।"},
+}
+
+
+def xdg_dir(env, default):
+    return os.environ.get(env) or os.path.join(os.path.expanduser("~"), default)
+
+
+def state_file():
+    return os.path.join(xdg_dir("XDG_CONFIG_HOME", ".config"), "khoj", "screen-reader.json")
+
+
+def orca_prefs_dir():
+    return os.path.join(xdg_dir("XDG_DATA_HOME", ".local/share"), "orca")
+
+
+def runtime_dir():
+    return os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
+
+
+def pid_file():
+    return os.path.join(runtime_dir(), "khoj-orca.pid")
+
+
+def log(msg):
+    print(f"khoj-screen-reader: {msg}", file=sys.stderr, flush=True)
+
+
+def read_enabled():
+    try:
+        with open(state_file(), encoding="utf-8") as f:
+            return bool(json.load(f).get("enabled"))
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def write_enabled(enabled):
+    path = state_file()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"enabled": bool(enabled)}, f)
+    os.replace(tmp, path)
+
+
+def policyd_state():
+    """khoj-policyd's /v1/state, or {} if it can't be reached (the screen reader works without it)."""
+    if os.environ.get("KHOJ_A11Y_NO_POLICYD") == "1":
+        return {}
+    try:
+        req = urllib.request.Request(POLICYD_STATE, headers={"Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=1) as r:
+            return json.load(r)
+    except (OSError, ValueError):
+        return {}
+
+
+def ui_language():
+    lang = os.environ.get("KHOJ_LANG") or policyd_state().get("language")
+    return "hi" if lang == "hi" else "en"
+
+
+def languages():
+    return ["hi", "en"] if ui_language() == "hi" else ["en", "hi"]
+
+
+def say(key):
+    """Speak SAY[key] in both languages through speech-dispatcher. Never fails the caller."""
+    spd = shutil.which("spd-say")
+    if not spd:
+        log("spd-say is missing; nothing spoken")
+        return
+    for lang in languages():
+        try:
+            subprocess.run([spd, "--wait", "--language", lang, "--", SAY[key][lang]],
+                           timeout=15, check=False, stdin=subprocess.DEVNULL)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            log(f"spd-say failed: {e}")
+
+
+def have_user_manager():
+    if os.environ.get("KHOJ_A11Y_NO_SYSTEMD") == "1" or not shutil.which("systemctl"):
+        return False
+    return os.path.exists(os.path.join(runtime_dir(), "systemd", "private"))
+
+
+def systemctl(*args):
+    return subprocess.run(["systemctl", "--user", *args], check=False, capture_output=True, text=True,
+                          stdin=subprocess.DEVNULL, timeout=30)
+
+
+def find_wayland():
+    """Set WAYLAND_DISPLAY from the runtime dir if it is not set (units started by the user manager). True if found."""
+    if os.environ.get("WAYLAND_DISPLAY"):
+        return True
+    try:
+        names = sorted(n for n in os.listdir(runtime_dir()) if n.startswith("wayland-") and not n.endswith(".lock"))
+    except OSError:
+        names = []
+    for name in names:
+        if os.path.exists(os.path.join(runtime_dir(), name)):
+            os.environ["WAYLAND_DISPLAY"] = name
+            os.environ.setdefault("XDG_SESSION_TYPE", "wayland")
+            return True
+    return False
+
+
+def orca_env():
+    env = dict(os.environ, ACCESSIBILITY_ENABLED="1")
+    # Orca 48 runs xkbcomp on $DISPLAY at start and fails without it. A display that isn't there is harmless (the
+    # Orca key is Insert, which needs no X keymap change); labwc's Xwayland sets the real one.
+    env.setdefault("DISPLAY", ":99")
+    return env
+
+
+def run_orca():
+    find_wayland()
+    args = [ORCA, "--replace", *os.environ.get("KHOJ_ORCA_ARGS", "").split()]
+    os.execve(ORCA, args, orca_env())
+
+
+def import_session_env():
+    """Give the user manager the Wayland session's variables, so units it starts (Orca) can reach the display."""
+    names = [n for n in ENV_FOR_ORCA if os.environ.get(n)]
+    if names and have_user_manager():
+        systemctl("import-environment", *names)
+
+
+def seed_orca_prefs():
+    """First start: copy the Khoj defaults (Insert as the Orca key, NVDA-like keys, English and Hindi profiles)."""
+    prefs = orca_prefs_dir()
+    target = os.path.join(prefs, "user-settings.conf")
+    if os.path.exists(target):
+        return
+    try:
+        with open(os.path.join(SHARE, "orca", "user-settings.conf"), encoding="utf-8") as f:
+            settings = json.load(f)
+    except (OSError, ValueError) as e:
+        log(f"no Orca defaults ({e}); Orca uses its own")
+        return
+    if ui_language() == "hi":
+        hindi = settings["profiles"]["hindi"]["profile"]
+        for key in ("profile", "activeProfile", "startingProfile"):
+            settings["general"][key] = hindi
+    os.makedirs(prefs, exist_ok=True)
+    with open(target + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(settings, f, ensure_ascii=False, indent=4)
+    os.replace(target + ".tmp", target)
+
+
+def child_pid():
+    try:
+        with open(pid_file(), encoding="ascii") as f:
+            pid = int(f.read().strip())
+        os.kill(pid, 0)
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            if b"orca" not in f.read():
+                return None
+        return pid
+    except (OSError, ValueError):
+        return None
+
+
+def running():
+    if have_user_manager():
+        return systemctl("is-active", "--quiet", UNIT).returncode == 0
+    return child_pid() is not None
+
+
+def start_orca():
+    seed_orca_prefs()
+    if have_user_manager():
+        import_session_env()
+        result = systemctl("restart", UNIT)
+        if result.returncode != 0:
+            log(f"systemctl --user restart {UNIT}: {result.stderr.strip()}")
+            return False
+        return True
+    stop_orca()
+    if not os.path.exists(ORCA):
+        log(f"{ORCA} is missing")
+        return False
+    args = [ORCA, "--replace", *os.environ.get("KHOJ_ORCA_ARGS", "").split()]
+    env = orca_env()
+    logf = open(os.path.join(runtime_dir(), "khoj-orca.log"), "ab")  # the child keeps it open
+    proc = subprocess.Popen(args, env=env, stdin=subprocess.DEVNULL, stdout=logf, stderr=logf,
+                            start_new_session=True)
+    with open(pid_file(), "w", encoding="ascii") as f:
+        f.write(str(proc.pid))
+    return True
+
+
+def stop_orca():
+    if have_user_manager():
+        systemctl("stop", UNIT)
+        return
+    pid = child_pid()
+    if pid is None:
+        return
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except OSError:
+        pass
+    for _ in range(50):
+        time.sleep(0.1)
+        try:
+            os.waitpid(pid, os.WNOHANG)  # reap it if we started it (serve mode)
+        except ChildProcessError:
+            pass
+        if child_pid() is None:
+            break
+    else:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+    try:
+        os.unlink(pid_file())
+    except OSError:
+        pass
+
+
+def keyboard_monitor_ready():
+    """True if the compositor offers org.freedesktop.a11y.KeyboardMonitor (the patched labwc)."""
+    try:
+        r = subprocess.run(["dbus-send", "--session", "--print-reply", "--dest=org.freedesktop.DBus",
+                            "/org/freedesktop/DBus", "org.freedesktop.DBus.NameHasOwner",
+                            "string:org.freedesktop.a11y.Manager"],
+                           capture_output=True, text=True, timeout=5, check=False)
+        return "boolean true" in r.stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def status():
+    return {
+        "enabled": read_enabled(),
+        "running": running(),
+        "available": os.path.exists(ORCA),
+        "keyboard_monitor": keyboard_monitor_ready(),
+        "keys": {"start": "Ctrl+Alt+N", "toggle": "Super+Alt+S"},
+    }
+
+
+def turn_on(announce=True):
+    write_enabled(True)
+    ok = start_orca()
+    if announce:
+        say("on" if ok else "failed")
+    return ok
+
+
+def turn_off(announce=True):
+    write_enabled(False)
+    stop_orca()
+    if announce:
+        say("off")
+    return True
+
+
+def session_start():
+    deadline = time.monotonic() + WAIT_FOR_SESSION_S
+    while not find_wayland():
+        if time.monotonic() > deadline:
+            log("no Wayland session appeared; nothing to do")
+            return
+        time.sleep(1)
+    import_session_env()
+    if read_enabled():
+        turn_on()
+        return
+    state = policyd_state()
+    if state and state.get("onboarded") is False and os.environ.get("KHOJ_A11Y_HINT", "1") != "0":
+        # The first-boot setup screen: tell a blind user how to get speech. Give the screen time to appear.
+        time.sleep(float(os.environ.get("KHOJ_A11Y_HINT_DELAY", "8")))
+        if not running():
+            say("hint")
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    server_version = "khoj-a11y"
+    sys_version = ""
+    lock = threading.Lock()
+
+    def log_message(self, fmt, *args):  # only methods and status codes, never bodies
+        pass
+
+    def reply(self, code, body):
+        data = json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def allowed(self, write):
+        host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
+        if host not in ("127.0.0.1", "localhost"):
+            self.reply(421, {"error": "forbidden_host"})
+            return False
+        origin = self.headers.get("Origin")
+        if origin is not None and origin not in SHELL_ORIGINS:
+            self.reply(403, {"error": "forbidden_origin"})
+            return False
+        if write and (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
+            self.reply(415, {"error": "invalid"})
+            return False
+        return True
+
+    def do_GET(self):  # noqa: N802
+        self.server.last_use = time.monotonic()
+        if not self.allowed(False):
+            return
+        if self.path != "/v1/screen-reader":
+            self.reply(404, {"error": "not_found"})
+            return
+        self.reply(200, status())
+
+    def do_POST(self):  # noqa: N802
+        self.server.last_use = time.monotonic()
+        if not self.allowed(True):
+            return
+        if self.path != "/v1/screen-reader":
+            self.reply(404, {"error": "not_found"})
+            return
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            body = json.loads(self.rfile.read(min(n, 4096)) or b"{}")
+            enabled = body["enabled"]
+            if not isinstance(enabled, bool):
+                raise ValueError
+        except (ValueError, KeyError, TypeError):
+            self.reply(400, {"error": "invalid"})
+            return
+        with self.lock:
+            if enabled:
+                write_enabled(True)
+                ok = start_orca()
+            else:
+                write_enabled(False)
+                stop_orca()
+                ok = True
+        # Speak after answering, so the switch in quick settings reacts at once.
+        word = ("on" if ok else "failed") if enabled else "off"
+        threading.Thread(target=say, args=(word,), daemon=True).start()
+        if not ok:
+            self.reply(503, {"error": "unavailable"})
+            return
+        self.reply(200, status())
+
+    def do_PUT(self):  # noqa: N802
+        self.reply(405, {"error": "invalid"})
+
+    do_DELETE = do_PUT
+
+
+def serve(listen):
+    fds = int(os.environ.get("LISTEN_FDS", "0")) if os.environ.get("LISTEN_PID") == str(os.getpid()) else 0
+    if fds >= 1:
+        sock = socket.socket(fileno=3)
+        server = http.server.ThreadingHTTPServer(sock.getsockname()[:2], Handler, bind_and_activate=False)
+        server.socket = sock
+        idle_exit = True
+    else:
+        host, port = listen.rsplit(":", 1)
+        server = http.server.ThreadingHTTPServer((host, int(port)), Handler)
+        idle_exit = False
+    server.last_use = time.monotonic()
+    server.timeout = 5
+    while True:
+        server.handle_request()
+        if idle_exit and time.monotonic() - server.last_use > IDLE_EXIT_S:
+            return  # systemd starts us again on the next request
+
+
+def main(argv):
+    cmd = argv[1] if len(argv) > 1 else ""
+    if cmd in ("on", "off", "toggle", "status"):
+        find_wayland()
+    if cmd == "on":
+        return 0 if turn_on() else 1
+    if cmd == "off":
+        turn_off()
+        return 0
+    if cmd == "toggle":
+        if running():
+            turn_off()
+            return 0
+        return 0 if turn_on() else 1
+    if cmd == "status":
+        print(json.dumps(status()))
+        return 0
+    if cmd == "session-start":
+        session_start()
+        return 0
+    if cmd == "run-orca":
+        run_orca()
+    if cmd == "serve":
+        listen = argv[3] if len(argv) > 3 and argv[2] == "--listen" else LISTEN
+        serve(listen)
+        return 0
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

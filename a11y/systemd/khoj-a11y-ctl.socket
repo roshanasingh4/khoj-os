@@ -1,0 +1,10 @@
+# The quick settings switch for the screen reader (docs/contracts.md, "Screen reader"). Loopback only; khoj-web
+# proxies /api/a11y/* here.
+[Unit]
+Description=Screen reader switch for Khoj quick settings
+
+[Socket]
+ListenStream=127.0.0.1:8751
+
+[Install]
+WantedBy=sockets.target

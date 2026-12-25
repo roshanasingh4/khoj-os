@@ -1,0 +1,13 @@
+# At login, for every Khoj session (the kiosk and the desktop): wait for the Wayland session, then start Orca if the
+# user left it on, or, on the first-boot setup screen, say in English and Hindi how to turn it on.
+[Unit]
+Description=Screen reader at login
+After=dbus.socket
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/khoj-os/a11y/khoj-screen-reader session-start
+TimeoutStartSec=3min
+
+[Install]
+WantedBy=default.target

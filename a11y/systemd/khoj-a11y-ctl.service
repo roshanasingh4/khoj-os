@@ -1,0 +1,7 @@
+[Unit]
+Description=Screen reader switch for Khoj quick settings
+Requires=khoj-a11y-ctl.socket
+
+[Service]
+ExecStart=/usr/lib/khoj-os/a11y/khoj-screen-reader serve
+NoNewPrivileges=yes

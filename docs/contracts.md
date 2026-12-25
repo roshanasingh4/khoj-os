@@ -52,6 +52,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `perf/`, `.github/workflows/perf.yml` | Performance budgets for 4 GB, 2-core PCs: the QEMU benchmark, `perf/budgets.json`, `perf/baseline.json`, and tuning installed by `perf/install-into-rootfs.sh` (sysctl, unit drop-ins) |
 | `profiles/`, `.github/workflows/profiles.yml` | Family profiles: one Linux user per family member, the profile picker, the Parent corner and fair turns (`khoj-profiles`, Go) |
 | `desktop/`, `.github/workflows/desktop.yml` | The desktop session (Abhrak): labwc with the Khoj window theme, `khoj-shell` (taskbar, Start, quick settings, notifications, lock screen), apps as windows |
+| `a11y/`, `.github/workflows/a11y.yml` | The screen reader: Orca with eSpeak NG (English and Hindi), labwc rebuilt with `org.freedesktop.a11y.KeyboardMonitor`, the on/off keys and switch, the key list (`a11y/README.md`) |
 | `lab/`, `.github/workflows/lab.yml` | School-lab resilience: lab mode, power cuts and UPS, GRUB recovery entries, mass imaging (`lab/README.md`) |
 | `apps/reader-mode/`, `.github/workflows/reader-mode.yml` | The reading layer: read-aloud with word and syllable highlighting, line focus, spacing, reader view, Hindi-English word help, OS-wide high contrast and large text (JS module, eSpeak NG voice, contrast extension) |
 | `apps/practice/`, `.github/workflows/practice.yml` | Maths practice: adaptive daily practice for Classes 1 to 8 (skill graph, item generators, placement, mastery and spaced review), static pages served by `khoj-web` at `/practice/` |
@@ -68,7 +69,7 @@ Each component has its own workflow, `.github/workflows/<component>.yml`, runnin
 To get into the image, each component provides `<folder>/install-into-rootfs.sh`. The image build runs it with `ROOTDIR` set
 to the image root, before the OSTree commit. The script may only copy files into `$ROOTDIR/usr/...` and enable systemd units.
 It may not write to `/etc` or `/var`; use `/usr/lib/...`, tmpfiles.d and sysusers.d instead. One exception: `lang/`,
-`desktop/`, `hardware/` and `store/` install Debian trixie packages with apt inside `$ROOTDIR`, offline, from a local repository
+`desktop/`, `hardware/`, `store/` and `a11y/` install Debian trixie packages with apt inside `$ROOTDIR`, offline, from a local repository
 their prebuilds made (see "Indian languages" and "Hardware support" below). Those packages put their own files where Debian does, as `recipes/rootfs.yaml` does; the
 component's own files still go only into `/usr`. LibreOffice for `apps/skills-typing/` is in the image's package list
 (`recipes/rootfs.yaml`, see "Typing and office skills" below), not installed by a hook. Before debos runs, the image
@@ -102,6 +103,7 @@ only in GitHub Actions.
 | Khoj Apps, the app store: pages and API (`khoj-store.service`, user `khoj-store`) | `http://127.0.0.1:8747/` | `store/` |
 | Requests service, "Ask guardian" and other child requests (proposed address; `requests/` decides) | `http://127.0.0.1:8748/` | `requests/` |
 | Reading coach: pages, on-device speech recognition and fluency records (`khoj-reading.service`) | `http://127.0.0.1:8749/` | `apps/reading-coach/` |
+| Screen reader switch (`khoj-a11y-ctl.socket`, a user unit, one per session) | `http://127.0.0.1:8751/` | `a11y/` |
 
 The exceptions to loopback-only are hub mode's proxy (`khoj-hub.service`), which listens on the classroom network's
 own address (`10.42.0.1:80`) while the hub is on (see "Classroom hub mode" below), and the classroom tools' two LAN
@@ -1390,6 +1392,58 @@ the store copies it with `ostree pull --mirror` into `/var/cache/khoj-store/hub`
 - **dashboard/ and requests/:** show `app_install` requests with the app's name and icon
   (`/usr/share/khoj-os/store/meta/icons/<id>.png` on the device; the catalog is public in `store/catalog.json`).
 - **hub/:** serve a teacher's `export-usb` folder at `/apps/` on `http://khoj.lan`.
+
+## Screen reader (`a11y/`)
+
+Orca 48 (Debian trixie) with speech-dispatcher and eSpeak NG, in English and Hindi. Design and limits:
+`a11y/README.md`.
+
+- **Keys.** **Ctrl+Alt+N** starts the screen reader (or restarts it, as in NVDA); **Super+Alt+S** turns it on or off.
+  Both say "Screen reader on" / "स्क्रीन रीडर चालू" or "Screen reader off" / "स्क्रीन रीडर बंद", in the UI language
+  first. The Orca key is **Insert** (twice quickly for a normal Insert). The key list, English and Hindi, is
+  `/usr/share/khoj-os/a11y/www/keys/index.html`.
+- **Commands.** `/usr/lib/khoj-os/a11y/khoj-screen-reader on|off|toggle|status`, run as the session's user. `status`
+  prints `{ "enabled": bool, "running": bool, "available": bool, "keyboard_monitor": bool, "keys": {...} }`.
+  `keyboard_monitor` is false when the compositor has no KeyboardMonitor (Cage), so Orca's own commands won't work.
+  The choice is kept per user in `~/.config/khoj/screen-reader.json`; Orca's settings in `~/.local/share/orca/`
+  (seeded from `/usr/share/khoj-os/a11y/orca/user-settings.conf`, the Hindi profile first when the UI is Hindi).
+- **At login** (`khoj-screen-reader-session.service`, a user unit wanted by `default.target`, in every session): it
+  waits for the Wayland socket, then starts Orca if the user left it on. While khoj-policyd's `/v1/state` says
+  `onboarded: false` it says, in English and Hindi, "To turn on the screen reader, press Control, Alt and N together."
+- **Switch API, `http://127.0.0.1:8751/v1/screen-reader`** (`khoj-a11y-ctl.socket`, started on the first request).
+  `GET` returns the `status` JSON above; `POST` with `{ "enabled": bool }` turns it on or off and returns the new
+  status (`503 { "error": "unavailable" }` if Orca could not start). `Host` must be loopback (else `421 forbidden_host`);
+  an `Origin`, if sent, must be `http://127.0.0.1:8730` or `http://localhost:8730` (else `403 forbidden_origin`);
+  writes must be `Content-Type: application/json` (else `415`). Bad bodies get `400 { "error": "invalid" }`.
+- **labwc.** `a11y/` installs labwc from its own offline repository: trixie's source rebuilt with the
+  KeyboardMonitor (`labwc_<version>+khoj1`). The version is higher than trixie's, so `desktop/`'s apt install of
+  `labwc` keeps it, in either hook order. On the session bus it owns `org.freedesktop.a11y.Manager`; only the owner
+  of `org.gnome.Orca.KeyboardMonitor` may use it. `LABWC_A11Y_KEYBOARD_MONITOR=0` turns it off.
+- **Packages** (offline, like `lang/`): `a11y/packages.txt` (labwc, orca, at-spi2-core, speech-dispatcher,
+  speech-dispatcher-espeak-ng, espeak-ng-data, python3-speechd, ...). eSpeak NG is Orca's voice: it starts
+  speaking at once, even on 2-core PCs. `lang/`'s `khoj-piper` speech-dispatcher module can be chosen in Orca's
+  settings for reading long text.
+- **Session switches.** `/usr/share/glib-2.0/schemas/90_khoj-a11y.gschema.override` turns on
+  `org.gnome.desktop.interface toolkit-accessibility`.
+- **Asked of `desktop/`:**
+  - Add the two `<keybind>`s in `/usr/share/khoj-os/a11y/labwc-keybinds.xml` to `rc.xml` (`allowWhenLocked="yes"`,
+    so they also work on the lock screen).
+  - Start labwc and the apps with the variables in `/usr/share/khoj-os/a11y/session.env` (`ACCESSIBILITY_ENABLED=1`
+    and the Qt switches; `KEY=value` lines), for example from `desktop/labwc/environment`.
+  - Start every Chromium window with the flags in `/usr/share/khoj-os/a11y/browser-flags`
+    (`--force-renderer-accessibility`), when that file exists.
+  - A "Screen reader" / "स्क्रीन रीडर" toggle in `khoj-shell`'s quick settings, using `khoj-screen-reader status`
+    and `on`/`off` (or the switch API). Grey it out when `available` is false.
+  - Labelled widgets in `khoj-shell` (GTK 4 reads them to Orca over at-spi).
+- **Asked of `recipes/` (`khoj-session`, the kiosk):** the same browser flags and `ACCESSIBILITY_ENABLED=1`.
+- **Asked of `web/`:**
+  - Proxy `/api/a11y/*` to `http://127.0.0.1:8751/*` (the CSP keeps pages from calling 8751 directly). The kiosk has
+    no compositor key bindings, so `khoj-os.js` should catch Ctrl+Alt+N (turn on) and Super+Alt+S (toggle) on every
+    page, the setup screen first, and `POST /api/a11y/v1/screen-reader`. Add the same toggle to the system bar's
+    quick settings.
+  - Serve `/usr/share/khoj-os/a11y/www/` at `/a11y/` (the key list is `/a11y/keys/`).
+- **Asked of `policyd/` and `safety/`:** keep `AccessibilityImageLabelsEnabled` false (it sends images to Google), and
+  never block Insert, Ctrl+Alt+N or Super+Alt+S in the browser's key handling.
 
 ## OS updates (`updates/`)
 
