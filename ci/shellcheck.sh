@@ -6,10 +6,13 @@ cd "$(git rev-parse --show-toplevel)"
 files=()
 while IFS= read -r -d '' f; do
   if [ ! -f "$f" ] || [ -L "$f" ]; then continue; fi
-  case $f in
+  case ${f##*/} in
     *.sh) files+=("$f") ;;
-    */*.*|*.*) ;;
-    *) head -c 64 "$f" | head -1 | grep -qE '^#!.*[/ ](ba|da|k)?sh( |$)' && files+=("$f") ;;
+    *.*) ;;
+    *)
+      first=""
+      IFS= read -r first < "$f" || true
+      if [[ $first =~ ^\#!.*[/\ ](ba|da|k)?sh(\ |$) ]]; then files+=("$f"); fi ;;
   esac
 done < <(git ls-files -z)
 if [ ${#files[@]} -eq 0 ]; then echo "No shell scripts."; exit 0; fi

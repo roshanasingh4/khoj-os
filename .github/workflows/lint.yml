@@ -16,8 +16,8 @@ concurrency:
 env:
   # Style checks start as warnings. Set to "1" once main is clean for that check (see ci/README.md).
   STRICT_SHELLCHECK: "0"
-  STRICT_YAMLLINT: "0"
-  STRICT_ACTIONLINT: "0"
+  STRICT_YAMLLINT: "1"
+  STRICT_ACTIONLINT: "1"
   STRICT_GO: "0"
 jobs:
   privacy:
@@ -144,11 +144,13 @@ jobs:
         run: |
           mods=$(ci/go-modules.sh | tr '\n' ' ')
           echo "Go modules: ${mods:-none}"
-          echo "found=$([ -n "$mods" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          if [ -n "$mods" ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
+          if git ls-files -- 'go.sum' '*/go.sum' | grep -q .; then echo "gosum=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
         if: steps.mods.outputs.found == 'true'
         with:
           go-version: "1.27.5"
+          cache: ${{ steps.mods.outputs.gosum == 'true' }}
           cache-dependency-path: "**/go.sum"
       - if: steps.mods.outputs.found == 'true'
         run: ci/go-check.sh
