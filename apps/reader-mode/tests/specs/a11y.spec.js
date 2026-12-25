@@ -80,6 +80,11 @@ test('reflow: at 320 px wide and with the most spacing, nothing runs off the sid
   await page.setViewportSize({ width: 320, height: 640 });
   await openStory(page, 'hi', { settings: { spacing: 'most', size: 150 } });
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  if (over > 1) {
+    console.log('wider than the page:', await page.evaluate(() => [...document.querySelectorAll('body *')]
+      .filter(e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
+      .slice(0, 8).map(e => `${e.tagName.toLowerCase()}.${e.className} right=${Math.round(e.getBoundingClientRect().right)}`)));
+  }
   expect(over).toBeLessThanOrEqual(1);
   const bar = await page.locator('.rm-bar').boundingBox();
   expect(bar.x).toBeGreaterThanOrEqual(0);

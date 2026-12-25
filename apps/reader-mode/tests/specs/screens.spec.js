@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { control, openStory, shot } from './helpers.js';
 
-test.beforeEach(async ({ page }) => { await control(page, { tts: 'words', wordMs: 420 }); });
+test.beforeEach(async ({ page }) => { await control(page, { tts: 'words', wordMs: 420, better: null }); });
 
 async function readTo(page, n) {
   await page.locator('[data-act="play"]').click();

@@ -57,6 +57,7 @@ test('high contrast and large text reach another website', async () => {
     await expect.poll(bg).toBe('rgb(250, 250, 250)');
     // Only Khoj's pages may change the setting: another site's message is refused.
     const refused = await site.evaluate(i => new Promise(r => {
+      setTimeout(() => r('refused'), 3000);
       try { chrome.runtime.sendMessage(i, { type: 'khoj-theme:set', theme: { contrast: true } }, x => r(x === undefined ? 'refused' : x)); } catch { r('refused'); }
     }), id).catch(() => 'refused');
     expect(refused).toBe('refused');

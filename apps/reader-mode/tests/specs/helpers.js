@@ -27,6 +27,8 @@ export async function shot(page, name, opts = {}) {
 const AXE = fs.readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
 export async function axe(page, { exclude = [] } = {}) {
   if (!(await page.evaluate(() => !!window.axe))) await page.evaluate(AXE);   // evaluate is not blocked by the page CSP
+  // Colours are checked as they end up, not halfway through a theme change.
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
   const res = await page.evaluate(async exc => {
     const r = await window.axe.run(exc.length ? { exclude: exc.map(e => [e]) } : document, {
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },

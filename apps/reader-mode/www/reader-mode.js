@@ -12,7 +12,7 @@ import { TextIndex, Highlights } from './lib/textindex.js';
 import { timeline, stepAt } from './lib/timeline.js';
 import { defaultEngines } from './lib/tts.js';
 import { Glossary } from './lib/glossary.js';
-import { fromTextContent, fromTextLayer, fromPdfPage } from './lib/pdftext.js';
+import { fromTextContent, fromTextLayer, fromPdfPage, devanagariLooksBroken } from './lib/pdftext.js';
 import { t, esc, icon, getLang, setLang, onLang } from './lib/i18n.js';
 
 export { fromTextContent, fromTextLayer, fromPdfPage, Glossary, setLang };
@@ -71,6 +71,8 @@ export class ReaderMode {
 
     this.ui = document.createElement('div');
     this.ui.className = 'rm-ui' + (this.opts.mount ? '' : ' rm-dock');
+    // Docked tools are a landmark of their own (a page's content belongs in landmarks; screen readers can jump here).
+    if (!this.opts.mount) { this.ui.setAttribute('role', 'region'); this.ui.setAttribute('aria-label', t('rm.tools')); }
     (this.opts.mount || document.body).append(this.ui);
     this.ui.innerHTML = `
       <div class="rm-live k-visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -714,7 +716,10 @@ export async function openReaderView({ paragraphs, pdfPage, textContent, textLay
   fill();
   if (!paras.length) article.innerHTML = `<p class="rm-empty" data-rm-skip>${esc(t('rm.view.empty'))}</p>`;
   else {
-    article.innerHTML = paras.map(p => (p.heading ? `<h3 lang="${esc(p.lang)}">${esc(p.text)}</h3>` : `<p lang="${esc(p.lang)}">${esc(p.text)}</p>`)).join('') +
+    // A book page whose Hindi text came out of the PDF without its vowel signs: say so, calmly, before the text.
+    const broken = fromBook && devanagariLooksBroken(paras.filter(p => p.lang === 'hi').map(p => p.text).join(' '));
+    article.innerHTML = (broken ? `<p class="rm-from rm-badtext" data-rm-skip>${esc(t('rm.view.badtext'))}</p>` : '') +
+      paras.map(p => (p.heading ? `<h3 lang="${esc(p.lang)}">${esc(p.text)}</h3>` : `<p lang="${esc(p.lang)}">${esc(p.text)}</p>`)).join('') +
       (fromBook ? `<p class="rm-from" data-rm-skip>${esc(t('rm.view.from'))}</p>` : '');
   }
   document.body.append(d);

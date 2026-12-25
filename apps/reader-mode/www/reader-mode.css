@@ -35,6 +35,9 @@
 .rm-root:focus-visible { outline: 3px solid var(--k-focus, #1446A0); outline-offset: 6px; border-radius: var(--k-r-s, 6px); }
 .rm-zoom { zoom: var(--rm-scale, 1); }
 
+/* Long words wrap rather than push the page sideways at large sizes (WCAG 1.4.10 reflow). */
+.rm-root { overflow-wrap: break-word; }
+
 /* ---------- Spacing. Most meets WCAG 1.4.12. Devanagari never gets letter spacing: it would break the headline
    (shirorekha) that joins the letters of a word; it gets more line height and word spacing instead. ---------- */
 .rm-root[data-rm-spacing="more"], .rm-root[data-rm-spacing="more"] :is(p, li, dd, dt, blockquote, td, th, figcaption, h1, h2, h3, h4, h5, h6) {
@@ -194,6 +197,7 @@
 .rm-sheet p { margin: 0 0 1em; max-width: 64ch; }
 .rm-sheet :lang(hi) { line-height: 1.85; }
 .rm-sheet h3 { margin: 0 0 .6em; font-size: 1.15em; font-weight: var(--k-w-bold, 650); line-height: 1.35; }
+.rm-sheet .rm-badtext { padding: var(--k-s2, .5rem) var(--k-s3, .75rem); border-left: 4px solid var(--k-accent, #E9A21F); background: var(--k-surface-2, #E9EDF3); color: var(--k-ink, #141820); }
 .rm-sheet .rm-from, .rm-sheet .rm-empty { color: var(--k-ink-2, #465063); font-size: var(--k-t-s, .9375rem); letter-spacing: 0; word-spacing: 0; line-height: 1.5; }
 .rm-sheet .rm-from { border-top: 1px solid var(--k-line, #D5DBE5); padding-top: var(--k-s3, .75rem); margin-top: var(--k-s5, 1.5rem); }
 .rm-view-foot { padding: var(--k-s2, .5rem) var(--k-s3, .75rem) var(--k-s3, .75rem); display: flex; justify-content: center; background: transparent; }

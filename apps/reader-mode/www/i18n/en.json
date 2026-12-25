@@ -52,6 +52,7 @@
   "rm.gloss.closeit": "Close",
   "rm.gloss.source": "From Wiktionary, CC BY-SA 4.0",
   "rm.view.empty": "This page has no text to read. It may be a picture of a page.",
+  "rm.view.badtext": "Some Hindi letters could not be read from this book file, so this text may have mistakes. The page itself is correct.",
   "rm.view.from": "Text taken from the book page. Some words may be out of order.",
   "pos.noun": "noun",
   "pos.verb": "verb",

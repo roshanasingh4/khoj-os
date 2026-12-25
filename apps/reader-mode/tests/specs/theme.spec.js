@@ -29,8 +29,11 @@ test('large text tile scales text tokens only', async ({ page }) => {
   const before = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.k-lede')).fontSize));
   await page.getByRole('button', { name: /बड़े अक्षर/ }).click();
   await expect(page.locator('.rm-tile-live')).toHaveText('बड़े अक्षर चालू');
-  const after = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.k-lede')).fontSize));
-  expect(after / before).toBeCloseTo(1.25, 1);
+  const size = () => page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.k-lede')).fontSize));
+  await expect.poll(async () => (await size()) / before, { timeout: 5000 }).toBeCloseTo(1.25, 1);
+  // The token itself, as a check that only text tokens moved.
+  const tok = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--k-s4').trim());
+  expect(tok).toBe('1rem');
 });
 
 test('a second page follows a change made on another page', async ({ page, context }) => {

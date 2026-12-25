@@ -6,6 +6,7 @@ const marks = page => page.evaluate(() => window.events.filter(e => e.type === '
 const firstChunkEnd = page => page.waitForFunction(() => window.events.some(e => e.type === 'rm:mark' && e.chunk >= 1) || window.events.some(e => e.type === 'rm:end'), null, { timeout: 60_000 });
 
 test.beforeEach(async ({ page }) => { await control(page, { tts: 'words', wordMs: 300, better: null, requests: [] }); });
+test.afterEach(async ({ page }) => { await control(page, { tts: 'words', better: null }); });
 
 test('English: each word lights up when its mark is reached, in order and in time', async ({ page }) => {
   await openStory(page, 'en');

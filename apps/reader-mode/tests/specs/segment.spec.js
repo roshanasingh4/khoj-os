@@ -72,3 +72,12 @@ test('timeline: word marks widen to words; syllables share the word time by weig
   expect(est[1].ms).toBeGreaterThan(500);
   expect(est[2].ms).toBeGreaterThan(est[1].ms);
 });
+
+test('a Hindi text layer that lost its vowel signs is recognised', async () => {
+  const { devanagariLooksBroken } = await import('../../www/lib/pdftext.js');
+  const good = 'जुम्मन शेख और अलगू चौधरी में गाढ़ी मित्रता थी। साझेमें खेती होती थी। कुछ लेन-देनमें भी साझा था। एकको दूसरेपर अटल विश्वास था। जुम्मन जब हज करने गये थे तब अपना घर अलगू को सौंप गये थे।';
+  const bad = 'जुम्मन शेख और अलगू चौधरी म गाढ़ मत्रता थी। साझेम खेती होती थी। कुछ लेन-देनम भी साझा था। एकको दूसरेपर अटल वास था। जुम्मन जब हज करने गये थे तब अपना घर अलगू को सप गये थे।';
+  expect(devanagariLooksBroken(good)).toBe(false);
+  expect(devanagariLooksBroken(bad)).toBe(true);
+  expect(devanagariLooksBroken('The postmaster first took up his duties.')).toBe(false);
+});

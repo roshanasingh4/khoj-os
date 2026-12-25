@@ -17,7 +17,12 @@ function toLines(pieces) {
       lines.push(cur);
     } else {
       const gap = p.x - cur.right;
-      if (gap > 0.15 * (p.h || cur.h) && !/\s$/.test(cur.text) && !/^\s/.test(p.str)) cur.text += ' ';
+      // A gap means a space, unless the PDF breaks a Devanagari word into glyph runs (conjuncts and the reph are
+      // placed apart): there a word gap is much wider than a run gap.
+      const deva = /[\u0900-\u097F]$/.test(cur.text) && /^[\u0900-\u097F]/.test(p.str);
+      // Never a space after a virama or before a vowel sign: those are inside a word, wherever the glyphs sit.
+      const inWord = /\u094D$/.test(cur.text) || /^[\u0900-\u0903\u093A-\u094F\u0955-\u0957\u0962\u0963]/.test(p.str);
+      if (!inWord && gap > (deva ? 0.35 : 0.15) * (p.h || cur.h) && !/\s$/.test(cur.text) && !/^\s/.test(p.str)) cur.text += ' ';
     }
     cur.text += p.str;
     cur.right = Math.max(cur.right, p.x + p.w);
@@ -27,9 +32,10 @@ function toLines(pieces) {
   return lines.map(l => ({ ...l, text: l.text.replace(/\s+/g, ' ').trim() })).filter(l => l.text);
 }
 
+/** The lower median: with few lines, paragraph gaps must not pass for the line spacing. */
 function median(xs) {
   const s = xs.filter(Number.isFinite).sort((a, b) => a - b);
-  return s.length ? s[s.length >> 1] : 0;
+  return s.length ? s[(s.length - 1) >> 1] : 0;
 }
 
 /** Paragraphs from lines: a break where the gap is clearly larger, the text is indented, or the size changes. */
@@ -87,4 +93,17 @@ export function fromTextLayer(layer) {
 /** From a pdf.js page object. */
 export async function fromPdfPage(page) {
   return fromTextContent(await page.getTextContent({ disableNormalization: false }));
+}
+
+/**
+ * True when Hindi text from a PDF has clearly lost its vowel signs. Many PDFs (and Chrome's own) draw the shaped forms
+ * of ि and the nasal marks with glyphs that have no Unicode mapping, so pdf.js never sees them. In real Hindi
+ * these signs come every few letters; when a long text has almost none, the text layer is broken.
+ */
+export function devanagariLooksBroken(text) {
+  const consonants = (text.match(/[\u0915-\u0939\u0958-\u095F]/g) || []).length;
+  if (consonants < 40) return false;
+  // ि (drawn before its consonant) and ं are the signs most often lost; real Hindi has several in every sentence.
+  const signs = (text.match(/[\u093F\u0902]/g) || []).length;
+  return signs / consonants < 0.02;
 }

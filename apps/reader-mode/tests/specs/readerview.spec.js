@@ -17,10 +17,17 @@ for (const lang of ['en', 'hi']) {
     await expect(dlg).toBeVisible();
     const paras = dlg.locator('article > p:not(.rm-from), article > h3');
     const texts = (await paras.allTextContents()).map(norm);
-    expect(texts[0]).toBe(norm(story[lang].title));                       // the title is found as a heading
     const body = texts.slice(1).join(' ');
-    // Every word of the first paragraph comes through, in order (page 1 holds at least the first paragraph).
-    expect(body.startsWith(norm(story[lang].paragraphs[0]))).toBe(true);
+    const exact = texts[0] === norm(story[lang].title) && body.startsWith(norm(story[lang].paragraphs[0]));
+    if (lang === 'en') expect(exact).toBe(true);                          // title as a heading, then every word in order
+    else {
+      // Chrome's PDFs draw ि, े and the nasal marks with glyphs that have no Unicode, so pdf.js loses them. The view
+      // must say so whenever the text is not exact (and keep quiet when it is).
+      console.log(`hi text from pdf.js: ${texts.slice(0, 2).join(' | ').slice(0, 200)}`);
+      await expect(dlg.locator('.rm-badtext')).toHaveCount(exact ? 0 : 1);
+      expect(texts[0].replace(/\s/g, '')).toContain('पंच');
+      expect(body).not.toMatch(/\u094D\s/);                                // never a space inside a conjunct
+    }
     expect(await dlg.locator('article > p').first().getAttribute('lang')).toBe(lang);
     await expect(page.locator('article.rm-sheet')).toBeFocused();
     // Read aloud works inside the view too.
