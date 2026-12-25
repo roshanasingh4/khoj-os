@@ -8,7 +8,10 @@ Description=Khoj first-boot setup (labwc)
 After=systemd-user-sessions.service systemd-logind.service dbus.socket getty@tty1.service plymouth-start.service plymouth-quit.service systemd-tmpfiles-setup.service
 After=khoj-policyd.service khoj-web.service
 Wants=dbus.socket systemd-logind.service khoj-policyd.service khoj-web.service
-Conflicts=getty@tty1.service plymouth-quit.service khoj-kiosk.service khoj-desktop.service
+# Not Conflicts= with the kiosk or the desktop: graphical.target wants all three, and two conflicting jobs in one boot
+# transaction make systemd drop one of them, at random (the image boot test saw this one dropped and the kiosk skipped
+# by its check, so nothing started). The khoj-setup-pending checks keep them apart; 61-khoj-setup.conf orders them.
+Conflicts=getty@tty1.service plymouth-quit.service
 OnFailure=plymouth-quit.service
 
 [Service]
