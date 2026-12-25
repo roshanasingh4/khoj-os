@@ -29,7 +29,7 @@ expect 302 www.example.com /some/page
 echo "== phone pages"
 for p in / /books/ "/books/page?f=sci601&p=1" /ask/ /wiki/ /coding/ /coding/python.html /tutor/v1/status \
          /shared/khoj-os.css /shared/khoj-os.js /shared/icons.svg /phone/phone.css /phone/ask.js /books/books.js /books/search.js \
-         /books/books.css /books/data/index/manifest.json /books/data/index/class6.json; do
+         /books/books.css /books/getbooks.js /books/data/index/manifest.json /books/data/index/class6.json; do
   expect 200 khoj.lan "$p"
 done
 expect 200 10.42.0.1 /
@@ -43,7 +43,7 @@ body=$(curl -s --connect-to "captive.apple.com:80:$PROXY" http://captive.apple.c
 if [[ $body == *Success* ]]; then pass "Apple check says Success"; else fail "Apple check: $body"; fi
 
 echo "== never reachable from a phone (403 or 404)"
-for p in /api/policyd/v1/state /api/policyd/v1/link/status /api/system/status /api/system/wifi /api/tutor/v1/status \
+for p in /api/policyd/v1/state /api/policyd/v1/link/status /api/system/status /api/system/wifi /api/tutor/v1/status /api/books/status /api/books/pending /books/indexer.js \
          /setup/ /setup/setup.js /guardian/ /guardian/guardian.js /blocked /blocked/ /teacher/ /v1/status /v1/state \
          /index.html /shell.js /shell.css /books/data/models/bge-small/config.json /books/data/vendor/transformers.min.js \
          /shared/README.md /books/data/../../../../etc/passwd /%2e%2e/%2e%2e/etc/passwd /shared/..%2f..%2fetc%2fpasswd \

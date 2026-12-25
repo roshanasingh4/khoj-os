@@ -91,7 +91,7 @@ CHECK="phone can't reach 1.1.1.1" check test "$(code http://1.1.1.1/)" = 000
 CHECK="phone can't ping 8.8.8.8" check bash -c '! ip netns exec phone ping -c1 -W2 8.8.8.8 >/dev/null 2>&1'
 
 echo "== logs"
-tail -5 "$WORK/dnsmasq.log" "$WORK/proxy.log"
+tail -n 5 "$WORK/dnsmasq.log" "$WORK/proxy.log"
 echo
 if [ "$fails" -ne 0 ]; then echo "$fails network checks failed"; exit 1; fi
 echo "network checks passed"

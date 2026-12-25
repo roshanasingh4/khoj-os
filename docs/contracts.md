@@ -426,7 +426,7 @@ and drops all forwarding to and from it. Image packages hub mode needs: `network
 | Path | What it serves |
 |---|---|
 | `/` | The phone home (English and Hindi): Books, Ask the tutor, Wikipedia, Coding |
-| `/books/`, `/books/page` | khoj-web's books UI (`/books/books.js`, `search.js`, `books.css` from `/usr/share/khoj-os/www/books`) in a phone page |
+| `/books/`, `/books/page` | khoj-web's books UI (`/books/books.js`, `search.js`, `getbooks.js`, `books.css` from `/usr/share/khoj-os/www/books`) in a phone page. `books.js` keeps its `init({ books, reader, navigate })`, `showBooks(params)` and `showReader(params)` exports for this; its `/api/books/*` calls get 403 from phones |
 | `/books/data/index/*`, `/books/data/pdf/*`, `/books/data/vendor/pdfjs/*` | Book data, read from disk. Not the search model or transformers.js: phones search by words |
 | `/ask/` | Ask the tutor from a phone |
 | `/tutor/v1/status` (GET), `/tutor/v1/ask` (POST) | Proxied to khoj-tutor. The phone sends `{ class, question, language, passages: [ { id } ] }`; the hub fills in each passage's text, book, chapter and page from the books index on the PC, so a phone can't hand the tutor its own text. The hub sends no `Origin`. |
@@ -444,7 +444,8 @@ and drops all forwarding to and from it. Image packages hub mode needs: `network
 - **Limits per phone** (by address, in memory only): 40 requests a second (bursts of 200), 24 open connections, one
   question at a time and about 3 a minute; 8 questions at once for the whole class. Over a limit: 429 with `Retry-After`
   (`{ "error": "rate_limited", "retry_after": s }` for JSON).
-- Phone pages follow the `khoj-web` rules (shared design system, CSP with no inline scripts, COOP and COEP).
+- Phone pages follow the `khoj-web` rules (shared design system, CSP with no inline scripts), except COOP and COEP,
+  which browsers ignore on plain http from a LAN address.
 
 **Teacher view and API** (`http://127.0.0.1:8736/`; `Host` must be `127.0.0.1:8736` or `localhost:8736`, else 421; writes
 need `Content-Type: application/json` and, from a browser, the same origin):

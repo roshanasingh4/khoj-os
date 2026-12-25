@@ -67,7 +67,8 @@ var pages = map[string]string{
 }
 
 // Files of the books UI that phones may load (the rest of web/www is not served).
-var booksUIFiles = map[string]bool{"books.js": true, "search.js": true, "books.css": true}
+// getbooks.js is imported by books.js; its downloads and imports call /api/books/*, which phones never reach.
+var booksUIFiles = map[string]bool{"books.js": true, "search.js": true, "books.css": true, "getbooks.js": true}
 
 // Book data phones may load. The search model and transformers.js stay on the computer: phones search by words,
 // which needs no 30 MB download per phone.
@@ -338,8 +339,7 @@ func (s *Server) file(w http.ResponseWriter, r *http.Request, dir, rel, cache st
 	}
 	h.Set("Cache-Control", cache)
 	h.Set("Content-Security-Policy", csp)
-	h.Set("Cross-Origin-Opener-Policy", "same-origin")
-	h.Set("Cross-Origin-Embedder-Policy", "require-corp")
+	// No COOP or COEP: browsers ignore them on plain http from a LAN address (not a secure context), and say so.
 	h.Set("Cross-Origin-Resource-Policy", "same-origin")
 	h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), usb=(), serial=()")
 	http.ServeContent(w, r, "", st.ModTime(), f)
