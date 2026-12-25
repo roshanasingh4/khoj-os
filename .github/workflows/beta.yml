@@ -36,7 +36,8 @@ jobs:
       - name: Personal data is scrubbed from sample journals (device and receiver)
         working-directory: beta
         run: |
-          go test -count=1 -v -run 'TestJournalSampleHasNoPersonalData|TestText|TestUserText|TestRawJournalIsScrubbedByTheReceiver' \
+          go test -count=1 -v \
+            -run 'TestJournalSampleHasNoPersonalData|TestText|TestUserText|TestRawJournalIsScrubbedByTheReceiver' \
             ./scrub ./report ./server | tee scrub-test.txt
           grep -q '^--- PASS: TestJournalSampleHasNoPersonalData' scrub-test.txt
       - name: All tests (race detector)

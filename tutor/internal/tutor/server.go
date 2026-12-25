@@ -36,7 +36,7 @@ type Config struct {
 	StartTimeout   time.Duration
 	RuntimeDir     string
 	MaxTokens      int
-	I18nDir        string // optional catalogs that override the built-in texts
+	I18nDir        string        // optional catalogs that override the built-in texts
 	GenTimeout     time.Duration // longest time one answer may take
 	MaxQueue       int
 	PolicyInterval time.Duration

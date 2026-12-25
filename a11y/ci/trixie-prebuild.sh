@@ -10,7 +10,7 @@ OUT=/a11y/dist/debs
 LOCAL=/tmp/khoj-a11y-local
 CACHE=/tmp/khoj-a11y-cache
 mkdir -p "$OUT" "$LOCAL" "$CACHE/partial"
-rm -f "$OUT"/*
+rm -f "${OUT:?}"/*
 trap '[ -z "${OWNER:-}" ] || chown -R "$OWNER" /a11y/dist' EXIT
 
 if sh /a11y/labwc/build-deb.sh "$LOCAL"; then

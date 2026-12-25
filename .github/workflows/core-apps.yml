@@ -46,7 +46,8 @@ jobs:
           import json, re, glob
           used = set()
           for f in glob.glob("core-apps/settings/src/*.c"):
-              used |= set(re.findall(r'"((?:about|access|app|bt|common|display|error|fam|lang|nav|net|pin|prof|school|sound|time|typing|upd|who)\.[a-z0-9_.]+)"', open(f).read()))
+              used |= set(re.findall(r'"((?:about|access|app|bt|common|display|error|fam|lang|nav|net|pin|prof|school'
+                                     r'|sound|time|typing|upd|who)\.[a-z0-9_.]+)"', open(f).read()))
           for loc in ("en", "hi"):
               cat = json.load(open(f"core-apps/settings/i18n/{loc}.json"))
               missing = sorted(k for k in used if k not in cat)

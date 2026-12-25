@@ -34,7 +34,8 @@ jobs:
           root=$(mktemp -d)
           ROOTDIR=$root sh -eu apps/welcome-tour/install-into-rootfs.sh
           test -f "$root/usr/share/khoj-os/www/tour/index.html"
-          for f in hook.js tips.js tips.css empty.js signal.js today.js news.json cards.html i18n/en.json i18n/ta.json data/store.json; do
+          for f in hook.js tips.js tips.css empty.js signal.js today.js news.json cards.html \
+              i18n/en.json i18n/ta.json data/store.json; do
             test -f "$root/usr/share/khoj-os/www/tour/$f" || { echo "missing in the image: tour/$f"; exit 1; }
           done
           test -f "$root/usr/share/khoj-os/apps.d/khoj-welcome-tour.json"

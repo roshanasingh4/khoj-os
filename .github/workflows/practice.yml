@@ -75,7 +75,8 @@ jobs:
           done
           test -x "$root/usr/lib/khoj-os/practice/khoj-practice-open"
           python3 -m json.tool "$root/usr/share/khoj-os/apps.d/khoj-practice.json" >/dev/null
-          { echo "### Maths practice: size added to the image"; echo '```'; du -sh "$root/usr/share/khoj-os/www/practice"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "### Maths practice: size added to the image"; echo '```'
+            du -sh "$root/usr/share/khoj-os/www/practice"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   flow:
     runs-on: ubuntu-24.04

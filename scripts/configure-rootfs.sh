@@ -10,14 +10,15 @@ printf '127.0.0.1 localhost\n127.0.1.1 khoj-os\n::1 localhost ip6-localhost ip6-
 # Releases) and the store keep their sources. (policyd's URLBlocklist does not apply here: it covers navigations, not
 # the browser's own background fetches.) The browser has no Linux setting for this; asked of khoj-browser in
 # docs/ci-status.md.
-for w in /opt/khoj/khoj-browser; do
-  [ -f "$w" ] || continue
-  if grep -q '"$HERE/chrome" "$@"' "$w"; then
-    sed -i 's|"$HERE/chrome" "$@"|"$HERE/chrome" --host-resolver-rules="MAP release-assets.githubusercontent.com ~NOTFOUND, MAP objects.githubusercontent.com ~NOTFOUND, MAP github-releases.githubusercontent.com ~NOTFOUND" "$@"|' "$w"
-  else
-    echo "::warning::configure-rootfs: $w has no exec line to add --host-resolver-rules to; the browser's update check stays on"
-  fi
-done
+w=/opt/khoj/khoj-browser
+# shellcheck disable=SC2016 # $HERE and $@ are the wrapper's own, matched and written literally
+if [ ! -f "$w" ]; then
+  :
+elif grep -q '"$HERE/chrome" "$@"' "$w"; then
+  sed -i 's|"$HERE/chrome" "$@"|"$HERE/chrome" --host-resolver-rules="MAP release-assets.githubusercontent.com ~NOTFOUND, MAP objects.githubusercontent.com ~NOTFOUND, MAP github-releases.githubusercontent.com ~NOTFOUND" "$@"|' "$w"
+else
+  echo "::warning::configure-rootfs: $w has no exec line to add --host-resolver-rules to; the browser's update check stays on"
+fi
 # Updates must reach their sources: no update host may be pinned in /etc/hosts.
 if grep -Eiq 'github\.(io|com)|githubusercontent' /etc/hosts; then echo "configure-rootfs: /etc/hosts blocks an update host" >&2; exit 1; fi
 # The eight Khoj languages (docs/i18n.md), each as <code>_IN.UTF-8, plus en_US for tools that expect it.

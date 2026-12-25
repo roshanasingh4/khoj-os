@@ -105,7 +105,8 @@ jobs:
         run: |
           python3 tutor/ci/summary.py tutor-out/results-*.json >> "$GITHUB_STEP_SUMMARY"
           if [ -f tutor-out/oldcpu.md ]; then
-            printf '\n## Builds on emulated old CPUs\n\n| build | CPU | result | exit status | expected |\n|---|---|---|---|---|\n' >> "$GITHUB_STEP_SUMMARY"
+            printf '\n## Builds on emulated old CPUs\n\n%s\n%s\n' '| build | CPU | result | exit status | expected |' \
+              '|---|---|---|---|---|' >> "$GITHUB_STEP_SUMMARY"
             cat tutor-out/oldcpu.md >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/upload-artifact@v4

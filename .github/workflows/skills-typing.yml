@@ -1,6 +1,7 @@
 name: Typing and office skills
 # apps/skills-typing: the Go server (unit tests), the install hook (into a real Debian trixie tree, with LibreOffice),
-# InScript tables for seven languages from trixie's xkb-data, Playwright typing tests with WPM and exact-Unicode checks, the ODF checker on pass and fail files re-saved by that LibreOffice, and
+# InScript tables for seven languages from trixie's xkb-data, Playwright typing tests with WPM and exact-Unicode checks,
+# the ODF checker on pass and fail files re-saved by that LibreOffice, and
 # screenshots for review (artifact skills-typing-screenshots).
 on:
   push:
@@ -143,7 +144,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           if ! git diff --exit-code -- "$APP/www/js/inscript-xkb.js" >/dev/null; then
-            echo "::error file=$APP/www/js/inscript-xkb.js::differs from xkb-data; commit the copy in the artifact (inscript-xkb.js)"
+            echo "::error file=$APP/www/js/inscript-xkb.js::differs from xkb-data;" \
+              "commit the copy in the artifact (inscript-xkb.js)"
             exit 1
           fi
       - name: Server log

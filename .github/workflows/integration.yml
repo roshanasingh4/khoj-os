@@ -414,7 +414,7 @@ jobs:
               -q '.jobs[] | select(.name | test("^(image \\(|boot-release)")) | "\(.name)=\(.conclusion)"')
             echo "$jobs"
             for j in "image (release)" "image (test)" "boot-release"; do
-              echo "$jobs" | grep -qx "$j=success" || { echo "run $src: $j did not pass" >&2; exit 1; }
+              grep -qx "$j=success" <<< "$jobs" || { echo "run $src: $j did not pass" >&2; exit 1; }
             done
             sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$src" -q .head_sha)
           fi

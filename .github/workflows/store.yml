@@ -49,7 +49,8 @@ jobs:
           sh -n store/install-into-rootfs.sh
           bash -n store/ci-prebuild.sh store/ci/trixie-prebuild.sh store/tests/e2e.sh store/made-by-khoj/build-repo.sh
           python3 -m py_compile store/ci/flathub.py store/ci/remote-check.py store/tests/fakes.py
-          python3 -c "import ast,sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]" store/lib/khoj-store-flatpak store/tests/fake-flatpak
+          python3 -c "import ast,sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]" \
+            store/lib/khoj-store-flatpak store/tests/fake-flatpak
           for f in store/www/*.js store/tests/*.mjs; do node --input-type=module --check < "$f" || { echo "$f"; exit 1; }; done
       - name: ci-prebuild.sh (strict, with the licence check)
         env:
@@ -98,7 +99,8 @@ jobs:
             echo "new files outside /usr, /etc (package config) and dpkg:"; cat /tmp/outside
             ! grep -q "^/var/lib/flatpak/app" /tmp/outside
             command -v flatpak && test -x /usr/libexec/flatpak-system-helper
-            python3 -c "import gi; gi.require_version(\"Flatpak\", \"1.0\"); from gi.repository import Flatpak; print(Flatpak.get_default_arch())"
+            python3 -c "import gi; gi.require_version(\"Flatpak\", \"1.0\"); \
+          from gi.repository import Flatpak; print(Flatpak.get_default_arch())"
             /usr/lib/khoj-os/store/khoj-store-flatpak list | head -c 200; echo
             test -s /usr/share/khoj-os/store/filters/khoj-apps.filter
             test -s /usr/share/khoj-os/store/flathub.gpg
@@ -149,7 +151,8 @@ jobs:
         run: |
           chmod +x store/bin/khoj-store store/tests/fake-flatpak
           F=$RUNNER_TEMP/fakes
-          mkdir -p "$F" "$RUNNER_TEMP/state" "$RUNNER_TEMP/cache" "$RUNNER_TEMP/media/KHOJ-USB/.ostree/repo/refs/mirrors/org.flathub.Stable/app"
+          mkdir -p "$F" "$RUNNER_TEMP/state" "$RUNNER_TEMP/cache" \
+            "$RUNNER_TEMP/media/KHOJ-USB/.ostree/repo/refs/mirrors/org.flathub.Stable/app"
           printf '[core]\n' > "$RUNNER_TEMP/media/KHOJ-USB/.ostree/repo/config"
           for a in org.kde.gcompris org.kde.ktouch org.kde.kgeography; do
             mkdir -p "$RUNNER_TEMP/media/KHOJ-USB/.ostree/repo/refs/mirrors/org.flathub.Stable/app/$a"
@@ -221,10 +224,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if grep -q '^APPS=0' "$RUNNER_TEMP/mbk.log"; then echo "::notice::no Made by Khoj apps yet; nothing released"; exit 0; fi
+          if grep -q '^APPS=0' "$RUNNER_TEMP/mbk.log"; then
+            echo "::notice::no Made by Khoj apps yet; nothing released"; exit 0
+          fi
           tag=made-by-khoj-$(date -u +%Y%m%d-%H%M)
           tar -C "$RUNNER_TEMP/mbk" -c repo | zstd -19 -T0 -o "$RUNNER_TEMP/made-by-khoj-repo.tar.zst"
           (cd "$RUNNER_TEMP" && sha256sum made-by-khoj-repo.tar.zst > SHA256SUMS)
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "Made by Khoj $tag" --latest=false \
-            --notes "Made by Khoj, Khoj's own apps (Flatpak repository, signed with the OS key). Served at /apps/repo/ on the Pages site." \
+            --notes "Made by Khoj, Khoj's own apps (Flatpak repository, signed with the OS key). \
+          Served at /apps/repo/ on the Pages site." \
             "$RUNNER_TEMP/made-by-khoj-repo.tar.zst" "$RUNNER_TEMP/SHA256SUMS"

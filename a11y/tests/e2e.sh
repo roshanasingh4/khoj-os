@@ -23,7 +23,7 @@ fi
 OUT=$2
 export HOME=$OUT/home XDG_RUNTIME_DIR=$OUT/xdg XDG_SESSION_TYPE=wayland
 mkdir -p "$HOME"
-mkdir -m 700 -p "$XDG_RUNTIME_DIR"
+mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
 export WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1 WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1
 SPOKEN=$OUT/spoken.txt
 : > "$SPOKEN"
@@ -54,7 +54,7 @@ dump() {
     tail -n 60 "$OUT/$f" 2>/dev/null || tail -n 60 "$XDG_RUNTIME_DIR/$f"
   done
   if [ -f "$OUT/orca-debug.out" ]; then echo "----- orca-debug.out (last 80 lines)"; tail -n 80 "$OUT/orca-debug.out"; fi
-  cp -r "$HOME/.cache/speech-dispatcher/log" "$OUT/speechd-log" 2>/dev/null || true
+  cp -R "$HOME/.cache/speech-dispatcher/log" "$OUT/speechd-log" 2>/dev/null || true
 }
 fail() { echo "FAIL: $*"; dump; exit 1; }
 pass() { echo "PASS: $*"; }
@@ -68,11 +68,11 @@ wait_for() { # <seconds> <what> <command...>
   fail "timed out after ${seconds}s: $what"
 }
 spoken() { grep -qF -- "$1" "$SPOKEN"; }
-spoken_after() { tail -n +"$(($1 + 1))" "$SPOKEN" | grep -qE -- "$2"; }
+spoken_after() { grep -qE -- "$2" < <(tail -n +"$(($1 + 1))" "$SPOKEN"); }
 lines() { wc -l < "$1" | tr -d ' '; }
 has_owner() {
-  dbus-send --session --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus \
-    org.freedesktop.DBus.NameHasOwner "string:$1" 2>/dev/null | grep -q 'boolean true'
+  grep -q 'boolean true' <<<"$(dbus-send --session --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus \
+    org.freedesktop.DBus.NameHasOwner "string:$1" 2>/dev/null)"
 }
 has_keysym() { grep -q "\"keysym\": $1," "$OUT/kbmon.jsonl"; }
 wev_has() { grep -qE "sym: $1 " "$OUT/wev.log"; }

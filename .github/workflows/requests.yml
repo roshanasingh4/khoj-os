@@ -41,7 +41,9 @@ jobs:
       - name: gofmt
         run: |
           unformatted="$(gofmt -l requests dashboard/internal/requestsint)"
-          if [ -n "$unformatted" ]; then echo "::error::not gofmt-ed:"; gofmt -d requests dashboard/internal/requestsint; exit 1; fi
+          if [ -n "$unformatted" ]; then
+            echo "::error::not gofmt-ed:"; gofmt -d requests dashboard/internal/requestsint; exit 1
+          fi
       - name: go vet (requests)
         working-directory: requests
         run: go vet ./...
@@ -61,7 +63,10 @@ jobs:
         run: |
           node i18n/tools/check.mjs > "$RUNNER_TEMP/i18n.txt" || true
           tail -1 "$RUNNER_TEMP/i18n.txt"
-          if grep -E '^::error file=(\./)?(requests/|web/www/shared/i18n/|dashboard/i18n/)' "$RUNNER_TEMP/i18n.txt" | grep -E 'requests|time\.ask|nav\.requests|file=(\./)?requests/'; then exit 1; fi
+          if grep -E '^::error file=(\./)?(requests/|web/www/shared/i18n/|dashboard/i18n/)' "$RUNNER_TEMP/i18n.txt" |
+              grep -E 'requests|time\.ask|nav\.requests|file=(\./)?requests/'; then
+            exit 1
+          fi
       - name: Shell scripts
         run: shellcheck requests/ci-prebuild.sh requests/install-into-rootfs.sh
 
@@ -85,7 +90,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/bin"
           (cd policyd && go build -o "$RUNNER_TEMP/bin/khoj-policyd" ./cmd/khoj-policyd)
-          (cd requests && go build -o "$RUNNER_TEMP/bin/khoj-requests" ./cmd/khoj-requests && go build -o "$RUNNER_TEMP/bin/requests-demo" ./cmd/requests-demo)
+          (cd requests && go build -o "$RUNNER_TEMP/bin/khoj-requests" ./cmd/khoj-requests &&
+            go build -o "$RUNNER_TEMP/bin/requests-demo" ./cmd/requests-demo)
           bash requests/ci-prebuild.sh
           ROOTDIR="$RUNNER_TEMP/rootfs" KHOJ_STRICT=1 sh requests/install-into-rootfs.sh
           find "$RUNNER_TEMP/rootfs" -type f | sort
@@ -101,12 +107,12 @@ jobs:
           nohup "$T/bin/requests-demo" -listen 127.0.0.1:8090 -tokens "$T/tokens.json" -seed > "$T/logs/requests-demo.log" 2>&1 &
           nohup "$T/bin/khoj-policyd" -listen 127.0.0.1:8731 -socket "$T/policyd.sock" -state-dir "$T/pd" -root "$T/root" \
             -tz Asia/Kolkata -dry-run > "$T/logs/khoj-policyd.log" 2>&1 &
-          for i in $(seq 1 50); do curl -fsS http://127.0.0.1:8731/v1/state >/dev/null 2>&1 && break; sleep 0.2; done
+          for _ in $(seq 1 50); do curl -fsS http://127.0.0.1:8731/v1/state >/dev/null 2>&1 && break; sleep 0.2; done
           nohup "$T/bin/khoj-requests" -listen 127.0.0.1:8748 -state-dir "$T/rq" -policyd http://127.0.0.1:8731 \
             -policyd-socket "$T/policyd.sock" -policyd-state "$T/pd" -catalog store/catalog.json -notify-dir "$T/notify" \
             -server http://127.0.0.1:8090 -token-file "$T/token" -poll-wait 20 > "$T/logs/khoj-requests.log" 2>&1 &
           for u in http://127.0.0.1:8090/healthz http://127.0.0.1:8748/healthz; do
-            for i in $(seq 1 50); do curl -fsS "$u" >/dev/null 2>&1 && break; sleep 0.2; done
+            for _ in $(seq 1 50); do curl -fsS "$u" >/dev/null 2>&1 && break; sleep 0.2; done
             curl -fsS "$u"
           done
       - name: Install Playwright (Chromium headless shell)

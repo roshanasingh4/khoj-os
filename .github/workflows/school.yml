@@ -56,7 +56,7 @@ jobs:
       - name: Build for the image (ci-prebuild.sh)
         run: |
           bash -eu school/ci-prebuild.sh
-          for b in school/bin/*; do file "$b" | grep -q 'statically linked' || { file "$b"; exit 1; }; done
+          for b in school/bin/*; do grep -q 'statically linked' <<< "$(file "$b")" || { file "$b"; exit 1; }; done
       - name: shellcheck
         run: shellcheck school/ci-prebuild.sh school/install-into-rootfs.sh school/ci/run-e2e.sh
       - name: install-into-rootfs.sh into a scratch root
@@ -66,7 +66,8 @@ jobs:
           find "$root" -printf '%M %p\n' | sort
           test -x "$root/usr/lib/khoj-school/khoj-school"
           test -f "$root/usr/lib/systemd/system/khoj-school.service"
-          if find "$root" -path "$root/usr" -prune -o -type f -print | grep -q .; then echo "::error::wrote outside /usr"; exit 1; fi
+          outside=$(find "$root" -path "$root/usr" -prune -o -type f -print)
+          if [ -n "$outside" ]; then echo "::error::wrote outside /usr: $outside"; exit 1; fi
           systemd-analyze verify --root="$root" khoj-school.service || true
       - name: Systemd hardening score
         run: |
