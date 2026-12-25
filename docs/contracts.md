@@ -149,6 +149,11 @@ run as hardened systemd units (`DynamicUser`, read-only system, loopback-only IP
 - Colours, fonts and sizes are CSS variables in `css/tokens.css`, to be replaced by the shared design system in
   `web/www/shared/`.
 
+**Hooks:** `apps/ci-prebuild.sh` and `apps/install-into-rootfs.sh` run both apps' own hooks, so the image build (which
+looks one folder deep) includes them. `integration.yml` runs `apps/wiki/` and `apps/coding/` prebuilds as separate jobs.
+`/vendor/` files are sent `no-cache` with an ETag made from `vendor/VERSIONS`, so an OS update with new Pyodide or Blockly
+files is picked up.
+
 **If a download fails at build time,** `ci-prebuild.sh` warns and leaves that app out, and `install-into-rootfs.sh`
 exits 0 without installing it, so the image still builds. `KHOJ_STRICT=1` makes these failures fatal (used by `apps.yml`).
 

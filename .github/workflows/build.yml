@@ -51,6 +51,11 @@ jobs:
             web/.work/models
             web/.work/*.tgz
           key: web-models-${{ hashFiles('web/ci-prebuild.sh') }}
+      - name: Cache the offline Wikipedia downloads (ZIM files, checked by sha256 in the prebuild)
+        uses: actions/cache@v4
+        with:
+          path: apps/wiki/zim
+          key: image-zim-${{ hashFiles('apps/wiki/zims.tsv') }}
       - name: Component prebuild hooks (*/ci-prebuild.sh)
         env:
           # NCERT textbooks may not be redistributed, and this image is uploaded as an artifact: no books in it

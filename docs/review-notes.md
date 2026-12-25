@@ -7,16 +7,11 @@ Fixed items are removed.
 Fixed since the first notes: `/v1/pin/check`, `shutdown_at`, `rate_limited` with `retry_after`/`attempts_left`, the
 `/v1/extend` range (policyd and setup UI); the kiosk start page (image); exam mode keeping the student home open (policyd);
 the time-over screen waiting for `now_allowed` (setup UI); `time_left_minutes` (policyd now sends it); the tutor's
-token budget, run hours, exam-mode kill, answer deadline, Hinglish grounding and CI cache (tutor); root-owned UI files (web).
+token budget, run hours, exam-mode kill, answer deadline, Hinglish grounding and CI cache (tutor); root-owned UI files (web); apps hooks
+in the image build and Pyodide/Blockly caching across updates (review).
 
 ## Contract and integration
 
-- **Apps never reach the image built by `build.yml`.** `.github/workflows/build.yml:36` runs only `*/ci-prebuild.sh` and
-  `scripts/run-component-hooks.sh:9` only `*/install-into-rootfs.sh`. The apps hooks are two deep (`apps/wiki/`,
-  `apps/coding/`). `integration.yml` works around it with `ci/integration/nested-hooks/`, but the image from `build.yml`
-  has no offline Wikipedia or coding. Add `apps/ci-prebuild.sh` and `apps/install-into-rootfs.sh` that call both sub-apps
-  (keeps the contract as written), then drop the nested-hooks workaround. Add a boot-test check that `khoj-wiki.service`
-  and `khoj-coding.service` are active.
 - **First-boot race can skip onboarding (web).** `web/internal/server/server.go` (`needsSetup`) shows the home page when
   policyd cannot be reached, and the kiosk often opens `/` before policyd listens. `web/www/shared/khoj-os.js:268`
   (`pollState`) never sends the page to `/setup/` when `onboarded === false`. Redirect there in `pollState`, and order the
@@ -57,10 +52,6 @@ When policyd's `policy.Parse` rejects a fetched policy, the device keeps its old
   `busctl`'s command line (readable in `/proc/<pid>/cmdline`), every attempt adds a new saved profile (wrong passwords pile
   up and NetworkManager keeps retrying them), and only WPA-PSK is handled. Reuse or update the saved connection for the
   SSID, delete it when activation fails, and keep the secret off the command line.
-- `apps/coding/server/main.go:66`: everything under `/vendor/` is `max-age=31536000, immutable`, but the paths carry no
-  version (`vendor/pyodide/pyodide.asm.wasm`). After an OS update the browser keeps old cached files, possibly mixed with
-  new ones, and Python breaks. Put the version in the path or drop `immutable` (OSTree sets every mtime to 0, so
-  `Last-Modified` cannot tell versions apart; use an ETag from the content hash).
 - `scripts/install-bootloader.sh:32`: `set timeout=2` shows the GRUB menu on every boot. PLAN.md asks for a hidden menu
   (`timeout_style=hidden`, menu on Shift/Esc).
 - `scripts/install-bootloader.sh`: `grub.cfg` is written once at build time from the BLS entries. After an OSTree update

@@ -38,6 +38,9 @@ jobs:
           json=$(for s in */ci-prebuild.sh */*/ci-prebuild.sh; do
             [ -f "$s" ] || continue
             case $s in ci/*|zz-*|zy-*) continue ;; esac
+            # apps/ci-prebuild.sh only calls apps/*/ci-prebuild.sh: run the sub-folders as their own jobs instead
+            # (in parallel, each with its own download cache).
+            case $s in */*/*) ;; *) compgen -G "${s%/*}/*/ci-prebuild.sh" >/dev/null && continue ;; esac
             d=$(dirname "$s"); printf '{"dir":"%s","name":"%s"}\n' "$d" "${d//\//-}"
           done | jq -sc .)
           echo "prebuild=$json" >> "$GITHUB_OUTPUT"

@@ -3,6 +3,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"flag"
 	"log"
 	"mime"
@@ -30,11 +32,37 @@ func main() {
 	if st, err := os.Stat(*root); err != nil || !st.IsDir() {
 		log.Fatalf("root %s is not a folder", *root)
 	}
+	srv := &http.Server{
+		Addr:              *addr,
+		Handler:           newHandler(*root),
+		ReadHeaderTimeout: 5 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    16 << 10,
+	}
+	log.Printf("khoj-coding serving %s on http://%s/", *root, *addr)
+	log.Fatal(srv.ListenAndServe())
+}
+
+// vendorETag is the validator for everything under /vendor/: a hash of vendor/VERSIONS, which the prebuild writes
+// with the Pyodide and Blockly versions. The vendor paths carry no version and OSTree sets every mtime to 0 (so there is
+// no Last-Modified), so a long max-age would keep old files after an OS update. With no-cache plus this ETag the
+// browser revalidates and gets a cheap 304 until the versions change.
+func vendorETag(root string) string {
+	b, err := os.ReadFile(root + "/vendor/VERSIONS")
+	if err != nil {
+		return ""
+	}
+	sum := sha256.Sum256(b)
+	return `"v-` + hex.EncodeToString(sum[:8]) + `"`
+}
+
+// newHandler serves root: static files only, no folder listings, strict headers.
+func newHandler(root string) http.Handler {
 	_ = mime.AddExtensionType(".wasm", "application/wasm")
 	_ = mime.AddExtensionType(".mjs", "text/javascript; charset=utf-8")
 	_ = mime.AddExtensionType(".zip", "application/zip")
-
-	files := http.FileServer(http.Dir(*root))
+	files := http.FileServer(http.Dir(root))
+	etag := vendorETag(root)
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain")
@@ -48,11 +76,11 @@ func main() {
 		p := path.Clean("/" + r.URL.Path)
 		if p != "/" && !strings.HasSuffix(r.URL.Path, "/") {
 			// No folder listings: a folder is only served through its index.html.
-			if st, err := os.Stat(*root + p); err == nil && st.IsDir() {
+			if st, err := os.Stat(root + p); err == nil && st.IsDir() {
 				http.Redirect(w, r, p+"/", http.StatusMovedPermanently)
 				return
 			}
-		} else if _, err := os.Stat(*root + p + "/index.html"); err != nil {
+		} else if _, err := os.Stat(root + p + "/index.html"); err != nil {
 			http.NotFound(w, r)
 			return
 		}
@@ -62,21 +90,12 @@ func main() {
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cross-Origin-Resource-Policy", "same-origin")
 		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), usb=(), serial=()")
-		if strings.HasPrefix(p, "/vendor/") {
-			h.Set("Cache-Control", "public, max-age=31536000, immutable")
-		} else {
-			h.Set("Cache-Control", "no-cache")
+		h.Set("Cache-Control", "no-cache")
+		if etag != "" && strings.HasPrefix(p, "/vendor/") {
+			// http.FileServer answers If-None-Match with 304 when the ETag header is already set.
+			h.Set("ETag", etag)
 		}
 		files.ServeHTTP(w, r)
 	})
-
-	srv := &http.Server{
-		Addr:              *addr,
-		Handler:           mux,
-		ReadHeaderTimeout: 5 * time.Second,
-		IdleTimeout:       60 * time.Second,
-		MaxHeaderBytes:    16 << 10,
-	}
-	log.Printf("khoj-coding serving %s on http://%s/", *root, *addr)
-	log.Fatal(srv.ListenAndServe())
+	return mux
 }

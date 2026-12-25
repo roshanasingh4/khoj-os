@@ -84,6 +84,9 @@ jobs:
         with:
           go-version: "1.22"
           cache-dependency-path: apps/coding/server/go.mod
+      - name: Server tests
+        working-directory: apps/coding/server
+        run: go test -count=1 ./...
       - name: Prebuild (server, Pyodide and Blockly, checked by hash)
         run: apps/coding/ci-prebuild.sh
       - name: Install into this runner (ROOTDIR=/) and start the hardened service
