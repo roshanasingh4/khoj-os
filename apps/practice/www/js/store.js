@@ -87,7 +87,7 @@ export async function deleteProfile(pid) {
     const keys = await req(t.objectStore(name).index('pid').getAllKeys(pid));
     for (const k of keys) t.objectStore(name).delete(k);
   }
-  for (const k of ['session:', 'placement:']) t.objectStore('meta').delete(k + pid);
+  for (const k of ['session:', 'placement:', 'checkpoints:']) t.objectStore('meta').delete(k + pid);
   await done(t);
 }
 

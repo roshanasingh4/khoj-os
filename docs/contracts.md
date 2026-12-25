@@ -645,7 +645,38 @@ and `/usr/lib/khoj-os/practice/khoj-practice-open`, which opens the page as an a
   `400` for unknown fields. The app ignores errors and `404` (policyd before this endpoint). Nothing else is sent: no
   skill names, answers, scores or student names.
 
+- **School impact reports (see "Impact reports").** Only when the school opted in, which the app learns from the fleet
+  agent: `GET /api/fleet/v1/impact` returns `{ "opt_in": bool, ... }`. Any error, a 404 or `opt_in` not `true` means
+  "not opted in": the app sends nothing and offers no term check.
+  - **Hand-off.** After each session, after a level test or term check, when it opens, and when a guardian changes
+    "not counted" or deletes a profile, the app sends `POST /api/fleet/v1/impact/practice` with
+    `{ "days": [ { "date": "YYYY-MM-DD", "practice": [...], "checkpoints": [...] } ] }`: the last 7 local dates, oldest
+    first, with `practice` and `checkpoints` exactly as in the impact day record (same fields, same order, sorted by
+    `grade`, then area in the order `overall, number, fractions, measure, algebra`, then `baseline` with `null` first,
+    then `level`). A class appears in `practice` when it has a counted profile, with zeros on a day nobody practised.
+    The agent keeps, for each date it has not signed yet, the last lists it got, and adds them to that date's record
+    when it signs it (after the date has ended); a date it got nothing for gets empty lists. Reply 204; 400 for unknown
+    fields or values outside the record's ranges. The app ignores errors and sends the same days again next time.
+  - **Totals.** Per class (`grade` is the profile's class), summed over this browser profile's counted practice
+    profiles. `minutes` are whole minutes of active practice time, with each profile capped at 120 per ISO week
+    (Monday first; earlier days of the week use the cap first). `items` are questions answered and `mastered` skills
+    newly learnt by practice (not placed by a test). `active` profiles practised for a minute or answered a question that day.
+  - **Checkpoints.** The profile's first level test while the school is opted in is its baseline. After that the home
+    screen offers a "Term check" once per term (T1 to T3 as above): a fresh level test whose answers alone give the
+    levels. It does not change the student's practice. Per area, the level is the highest class `c` (up to 8) such
+    that every skill of the area's strands with class at most `c` is placed as mastered from the test; a class with
+    no skills in the area does not stop the count. The app keeps each profile's checkpoints (term, date, class,
+    levels, baseline levels) on the computer only, in its `meta` store; deleting the profile deletes them.
+  - **"Not counted".** The guardian view (behind the guardian PIN) has a per-profile switch "School learning report:
+    Counted / Not counted", on by default. A profile marked not counted, or deleted, is left out of every total and
+    checkpoint the app sends from then on, for all 7 days resent. Dates the agent has already signed are not changed.
+
 **Asks of other components (not yet done):**
+- `fleet/`: in the agent's local API, add `GET /v1/impact` (`{ "opt_in": true, "school": "<code>" }` once the school's
+  hub has `/etc/khoj/impact.json`, else `{ "opt_in": false }`) and `POST /v1/impact/practice` as above, and put the
+  practice lists into the impact day records it signs.
+- `web/`: proxy `GET /api/fleet/v1/impact` and `POST /api/fleet/v1/impact/practice` to `http://127.0.0.1:8761/v1/...`
+  (same origin; the page's CSP allows no other), passing `Host: 127.0.0.1` and `Origin: http://127.0.0.1:8730`.
 - `policyd/`: add `POST /v1/practice/daily` as above, keep the days (31 at most) in its state, and add them to the next
   usage report as each day's `practice` field (see "Dashboard device-policy endpoints"). Add `khoj-practice` to the known
   apps (path `http://127.0.0.1:8730/practice`) and to the default `allowed_apps`.
@@ -2579,15 +2610,15 @@ smaller); looser values are refused. Removing the file stops all releases.
 
 **Asked of other components:**
 
-- **`apps/practice/`:**
+- **`apps/practice/`** (done; the hand-off and its asks of `fleet/` and `web/` are under "Maths practice"):
   - write the day totals above, per class, summed over the computer's profiles, with the weekly cap applied per
     profile; leave out profiles marked "not counted";
   - offer one checkpoint test per term, computed from the test's answers alone (a fresh placement, not practice
     history), and keep each profile's baseline levels per area locally;
   - give teachers a "not counted" switch per profile, behind the teacher or guardian PIN;
   - drop a profile from totals when it is deleted or its guardian erases the child's data;
-  - hand each finished day to the fleet agent (for example `POST` to the agent's local API, or a file in a folder the
-    agent reads). The practice and fleet owners pick the hand-off and add it here.
+  - hand each finished day to the fleet agent: `POST /api/fleet/v1/impact/practice` through khoj-web to the agent's
+    local API (see "Maths practice"). The fleet owner may still change the path; practice follows.
 - **`fleet/`:**
   - the agent adds `books` (from khoj-web) and `lab` (its own day totals), signs the record with the computer's key
     under the domain above, and keeps the impact chain apart from the fleet chain;

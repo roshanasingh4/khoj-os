@@ -12,6 +12,7 @@ const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src
   "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; " +
   "media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
 const daily = [];
+const impact = [];   // what the app handed to the fake fleet agent: { agent, body }
 
 function headers(res, type) {
   res.setHeader('Content-Security-Policy', CSP);
@@ -41,6 +42,20 @@ createServer(async (req, res) => {
     return json(res, 204);
   }
   if (p === '/__test/daily') return json(res, 200, daily);
+  // A fake fleet agent (the app's agent URL is pointed here in test mode): /__agent opted in, /__agent-off not.
+  const ag = p.match(/^\/(__agent|__agent-off)(\/v1\/impact(?:\/practice)?)$/);
+  if (ag && ag[2] === '/v1/impact' && req.method === 'GET') return json(res, 200, { opt_in: ag[1] === '__agent', school: 'TEST01' });
+  if (ag && ag[2] === '/v1/impact/practice' && req.method === 'POST') {
+    const b = await body(req);
+    const keys = (o, want) => o && typeof o === 'object' && Object.keys(o).join() === want;
+    const ok = keys(b, 'days') && Array.isArray(b.days) && b.days.length <= 31 && b.days.every(d => keys(d, 'date,practice,checkpoints') &&
+      d.practice.every(x => keys(x, 'grade,profiles,active,minutes,items,mastered')) &&
+      d.checkpoints.every(x => keys(x, 'grade,area,baseline,level,count')));
+    if (!ok) return json(res, 400, { error: 'bad_request' });
+    impact.push({ agent: ag[1], body: b });
+    return json(res, 204);
+  }
+  if (p === '/__test/impact') return json(res, 200, impact);
   if (p.startsWith('/api/')) return json(res, 404, { error: 'not_found' });
   if (p === '/practice') { res.writeHead(301, { Location: '/practice/' }); return res.end(); }
   let file = normalize(join(root, decodeURIComponent(p)));

@@ -19,7 +19,12 @@ const browser = await chromium.launch();
 
 async function run({ lang, width, height, tag }) {
   const ctx = await browser.newContext({ viewport: { width, height }, locale: lang === 'hi' ? 'hi-IN' : 'en-IN', timezoneId: 'Asia/Kolkata' });
-  await ctx.addInitScript(l => { localStorage.setItem('khoj.practice.test', '1'); if (!localStorage.getItem('khoj.lang')) localStorage.setItem('khoj.lang', l); }, lang);
+  // The school opted in to impact reports for the English run (a fake fleet agent), and not for the Hindi run.
+  const agent = lang === 'en' ? '/__agent' : '/__agent-off';
+  await ctx.addInitScript(([l, a]) => {
+    localStorage.setItem('khoj.practice.test', '1'); localStorage.setItem('khoj.practice.agent', a);
+    if (!localStorage.getItem('khoj.lang')) localStorage.setItem('khoj.lang', l);
+  }, [lang, agent]);
   const page = await ctx.newPage();
   page.on('pageerror', e => fail(`${tag}: page error: ${e}`));
   page.on('console', m => {
@@ -43,7 +48,8 @@ async function run({ lang, width, height, tag }) {
   await page.getByTestId('onb-start').click();
 
   // Placement, answered as the simulated student.
-  let asked = 0, shotPl = false;
+  const placeAll = async (shoot) => {
+  let asked = 0, shotPl = !shoot;
   for (;;) {
     await page.locator('[data-testid=item], [data-testid=placement-done]').first().waitFor();
     if (await page.getByTestId('placement-done').count()) break;
@@ -58,6 +64,9 @@ async function run({ lang, width, height, tag }) {
     await page.waitForFunction(c => document.querySelector('[data-testid=placement-done]') ||
       (document.querySelector('[data-testid=pl-count]') && document.querySelector('[data-testid=pl-count]').textContent !== c), count);
   }
+  return asked;
+  };
+  const asked = await placeAll(true);
   const level = Number(await page.getByTestId('placement-done').getAttribute('data-level'));
   const theta = Number(await page.getByTestId('placement-done').getAttribute('data-theta'));
   console.log(`::notice title=flow ${tag}::placed at level ${level} (theta ${theta}) after ${asked} questions; true level ${Math.floor(THETA) + 1}`);
@@ -66,6 +75,28 @@ async function run({ lang, width, height, tag }) {
   await page.getByTestId('to-home').click();
   await page.getByTestId('home').waitFor();
   await shot('home-first');
+  const impactPosts = async () => (await (await fetch(`${base}/__test/impact`)).json()).filter(x => x.agent === agent);
+  // Wait for a hand-off whose today matches; returns today's totals (the last of the 7 days).
+  const waitToday = async (pred, why) => {
+    let last = null;
+    for (let i = 0; i < 60; i++) {
+      const p = await impactPosts();
+      last = p.at(-1)?.body.days.at(-1) ?? null;
+      if (last && pred(last, p.at(-1).body.days)) return last;
+      await page.waitForTimeout(100);
+    }
+    fail(`${tag}: no matching impact hand-off after ${why}: ${JSON.stringify(last)}`);
+    return last ?? { practice: [], checkpoints: [] };
+  };
+  if (lang === 'en') {
+    const cps = await page.evaluate(() => window.__practice.checkpoints());
+    if (!(cps?.length === 1 && cps[0].baseline === null && Number.isInteger(cps[0].levels.overall))) fail(`${tag}: first test is not the baseline checkpoint: ${JSON.stringify(cps)}`);
+    if (await page.getByTestId('term-check').count()) fail(`${tag}: term check offered right after the baseline`);
+    const today = await waitToday(d => d.checkpoints.length > 0, 'placement');
+    console.log(`::notice title=flow ${tag}::impact hand-off after placement: ${JSON.stringify(today)}`);
+    if (today.checkpoints.length !== 5 || today.checkpoints.some(c => c.grade !== 5 || c.baseline !== null || c.count !== 1)) fail(`${tag}: baseline checkpoint counts ${JSON.stringify(today.checkpoints)}`);
+    if (today.practice.length !== 1 || today.practice[0].grade !== 5 || today.practice[0].profiles !== 1) fail(`${tag}: practice totals ${JSON.stringify(today.practice)}`);
+  }
 
   // A session.
   await page.getByTestId('start').click();
@@ -147,12 +178,55 @@ async function run({ lang, width, height, tag }) {
     await page.getByTestId('guardian').waitFor();
     await shot('guardian-deva-digits');
   }
+  // The "not counted" switch (school impact reports), behind the PIN.
+  const counted = page.getByTestId('counted');
+  if (!(await counted.count())) fail(`${tag}: no "not counted" switch in the guardian view`);
+  if (lang === 'en') {
+    await page.locator('[data-counted="0"]').click();
+    await page.locator('[data-counted="0"][aria-checked="true"]').waitFor();
+    await counted.scrollIntoViewIfNeeded();
+    await shot('guardian-not-counted');
+    // Nothing of this profile, on any of the 7 days.
+    await waitToday((d, days) => days.every(x => !x.practice.length && !x.checkpoints.length), 'not counted');
+    await page.locator('[data-counted="1"]').click();
+    await page.locator('[data-counted="1"][aria-checked="true"]').waitFor();
+    const on = await waitToday(d => d.practice.length > 0, 'counted again');
+    console.log(`::notice title=flow ${tag}::impact hand-off for today: ${JSON.stringify(on)}`);
+    if (!(on.practice[0]?.active === 1 && on.practice[0].minutes >= 15 && on.practice[0].items >= 1)) fail(`${tag}: today's practice totals ${JSON.stringify(on.practice)}`);
+  }
   await page.getByTestId('to-report').click();
   await page.getByTestId('report').waitFor();
   await shot('report');
   await page.emulateMedia({ media: 'print' });
   await shot('report-print');
   await page.emulateMedia({ media: 'screen' });
+
+  // The term check: move the baseline to last term, and the home screen offers this term's check.
+  await page.goto(`${base}/practice/#/home`);
+  await page.getByTestId('home').waitFor();
+  if (lang === 'en') {
+    await page.evaluate(async () => {
+      const [c] = await window.__practice.checkpoints();
+      await window.__practice.setCheckpoints([{ ...c, term: '2000-01-T1', date: '2000-06-01' }]);
+    });
+    await page.reload();
+    await page.getByTestId('term-check').waitFor();
+    await shot('home-term-check');
+    await page.getByTestId('start-check').click();
+    const askedCheck = await placeAll(false);
+    await shot('term-check-done');
+    const cps = await page.evaluate(() => window.__practice.checkpoints());
+    if (cps.length !== 2 || !cps[1].baseline || !/^\d{4}-\d{2}-T[123]$/.test(cps[1].term) || cps[1].term === '2000-01-T1') fail(`${tag}: term check not kept with its baseline: ${JSON.stringify(cps)}`);
+    const today = await waitToday(d => d.checkpoints.some(c => c.baseline !== null), 'the term check');
+    console.log(`::notice title=flow ${tag}::term check after ${askedCheck} questions; hand-off: ${JSON.stringify(today.checkpoints)}`);
+    if (today.checkpoints.length !== 5 || today.checkpoints.some(c => !Number.isInteger(c.baseline) || c.count !== 1)) fail(`${tag}: term check counts ${JSON.stringify(today.checkpoints)}`);
+    await page.getByTestId('to-home').click();
+    await page.getByTestId('home').waitFor();
+    if (await page.getByTestId('term-check').count()) fail(`${tag}: term check offered twice in one term`);
+  } else {
+    if (await page.getByTestId('term-check').count()) fail(`${tag}: term check offered without the school's opt-in`);
+    if ((await impactPosts()).length) fail(`${tag}: impact totals handed on without the school's opt-in`);
+  }
 
   // Pictures on the board, one per kind of picture.
   await page.goto(`${base}/practice/#/home`);

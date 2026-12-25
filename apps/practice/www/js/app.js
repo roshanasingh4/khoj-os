@@ -104,6 +104,9 @@ if (localStorage.getItem('khoj.practice.test') === '1') {
     skills: () => app.graph.skills.map(s => ({ id: s.id, gen: s.gen, grade: s.grade })),
     advance(sec) { app.timer?.add(sec); app.timer?.flush(); return !!app.timer; },
     ready: () => !!app.graph,
+    /** The current profile's local checkpoints (school impact reports), to read or to move one to last term. */
+    checkpoints: () => store.getMeta('checkpoints:' + app.profile.id),
+    setCheckpoints: list => store.setMeta('checkpoints:' + app.profile.id, list),
   };
 }
 

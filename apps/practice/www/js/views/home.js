@@ -1,7 +1,9 @@
 // Home (today, streak, next goals), the student picker and the skill map.
 import { t, esc, icon, dialog } from '/shared/khoj-os.js';
 import * as store from '../store.js';
-import { app, day, h, n, skillTitle, strandName, studentName, loadProfile } from '../ctx.js';
+import { app, day, h, n, skillTitle, strandName, studentName, loadProfile, impactOn } from '../ctx.js';
+import { termOf } from '../engine/impact.js';
+import { startPlacement } from '../engine/placement.js';
 import { streak, week, masteredThisWeek, nextGoals, mapCounts, nodeState } from '../engine/progress.js';
 import { frontier } from '../engine/session.js';
 import { goalCard } from './practice.js';
@@ -39,6 +41,9 @@ export async function viewHome(nav) {
   const goals = nextGoals(app.graph, app.states, 3);
   const all = await store.profiles();
   const minutesToday = Math.floor((rec?.seconds ?? 0) / 60);
+  // The term check (school impact reports, only when the school opted in): one per term, a fresh level test.
+  const cps = (await store.getMeta('checkpoints:' + p.id)) ?? [];
+  const termCheck = p.counted !== false && !cps.some(c => c.term === termOf(today)) && await impactOn();
   app.main.innerHTML = `
     <div class="k-page home" data-testid="home">
       <header class="home-head">
@@ -48,6 +53,11 @@ export async function viewHome(nav) {
           <button class="k-btn" type="button" data-guardian data-testid="to-guardian">${icon('lock')}<span>${h('home.guardian')}</span></button>
         </div>
       </header>
+      ${termCheck ? `<section class="term-check" aria-labelledby="tc-h" data-testid="term-check">
+        <h2 class="k-h2" id="tc-h">${h('home.check')}</h2>
+        <p class="muted">${h(cps.length ? 'home.check.body' : 'home.check.first')}</p>
+        <button class="k-btn" type="button" data-check data-testid="start-check">${h('home.check.go')}</button>
+      </section>` : ''}
       <section class="today">
         <div class="today-ring">${ring(doneSec / target)}<span class="today-ring-n">${esc(n(Math.floor(doneSec / 60)))}</span></div>
         <div class="today-body">
@@ -83,6 +93,10 @@ export async function viewHome(nav) {
   const $ = s => app.main.querySelector(s);
   $('[data-start]').addEventListener('click', () => nav(finished ? '#/session/more' : '#/session'));
   $('[data-map]').addEventListener('click', () => nav('#/map'));
+  $('[data-check]')?.addEventListener('click', async () => {
+    await store.setMeta('placement:' + p.id, { state: startPlacement(p.cls), current: null, check: true });
+    nav('#/placement');
+  });
   $('[data-guardian]').addEventListener('click', () => nav('#/guardian'));
   $('[data-who]')?.addEventListener('click', () => nav('#/who'));
   $('[data-add]')?.addEventListener('click', () => nav('#/new'));

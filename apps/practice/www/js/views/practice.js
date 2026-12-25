@@ -1,7 +1,8 @@
 // Onboarding, placement, daily practice and the end-of-session summary.
 import { t, esc, icon, toast } from '/shared/khoj-os.js';
 import * as store from '../store.js';
-import { app, day, h, n, skillTitle, strandName, loadProfile, postDaily, startTimer, stopTimer } from '../ctx.js';
+import { app, day, h, n, skillTitle, strandName, loadProfile, postDaily, startTimer, stopTimer, impactOn } from '../ctx.js';
+import { checkpointLevels, addCheckpoint } from '../engine/impact.js';
 import { renderItem, answerText } from '../item.js';
 import { makeItem, guessRate } from '../engine/items.js';
 import { check } from '../engine/answer.js';
@@ -102,13 +103,26 @@ export async function viewPlacement(nav) {
   const finish = async () => {
     stopTimer();
     const result = placementResult(rec.state, app.graph);
-    const fresh = initialStates(rec.state, app.graph, day());
-    // Skills learnt by practice before stay learnt when placement is done again.
-    for (const [sid, old] of app.states) if (old.mastered && !old.placed && fresh.has(sid) && !fresh.get(sid).mastered) fresh.set(sid, old);
-    app.profile = { ...app.profile, placed: true, theta: result.theta, placedOn: day() };
-    await store.saveStates(app.profile.id, fresh, { [plKey()]: undefined, [sessKey()]: undefined });
-    await store.putProfile(app.profile);
-    app.states = fresh;
+    // School impact reports: the first test is the baseline; after that at most one checkpoint per term counts.
+    // Levels come from this test's answers alone. Kept on this computer; only class totals are handed on.
+    if (app.profile.counted !== false && await impactOn()) {
+      const cpKey = 'checkpoints:' + app.profile.id;
+      const list = addCheckpoint((await store.getMeta(cpKey)) ?? [], { date: day(), grade: app.profile.cls, levels: checkpointLevels(rec.state, app.graph, day()) });
+      if (list) await store.setMeta(cpKey, list);
+    }
+    if (rec.check) {
+      // A term check measures; it does not change what the student practises.
+      await store.setMeta(plKey(), undefined);
+    } else {
+      const fresh = initialStates(rec.state, app.graph, day());
+      // Skills learnt by practice before stay learnt when placement is done again.
+      for (const [sid, old] of app.states) if (old.mastered && !old.placed && fresh.has(sid) && !fresh.get(sid).mastered) fresh.set(sid, old);
+      app.profile = { ...app.profile, placed: true, theta: result.theta, placedOn: day() };
+      await store.saveStates(app.profile.id, fresh, { [plKey()]: undefined, [sessKey()]: undefined });
+      await store.putProfile(app.profile);
+      app.states = fresh;
+    }
+    postDaily();
     const goals = nextGoals(app.graph, app.states, 3);
     app.item = null;
     app.main.innerHTML = `

@@ -175,6 +175,9 @@
 .tally-off { fill: var(--pr-chalk-2); }
 .streak-n { font-size: var(--k-t-l); font-weight: var(--k-w-bold); }
 .next, .week { min-width: 0; }
+.term-check { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-s2) var(--k-s5); padding: var(--k-s4) var(--k-s5); background: var(--k-surface); border: 1px dashed var(--k-line-strong, var(--k-line)); border-radius: var(--k-r-l); }
+.term-check .k-h2 { margin: 0; }
+.term-check p { flex: 1 1 18rem; margin: 0; }
 .week { display: grid; gap: var(--k-s2); justify-items: start; }
 @media (max-width: 52rem) { .home { grid-template-columns: 1fr; } }
 

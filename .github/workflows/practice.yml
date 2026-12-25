@@ -9,6 +9,8 @@ on:
     paths:
       - 'apps/practice/**'
       - 'web/www/shared/**'
+      - 'impact/record/**'
+      - 'impact/go.mod'
       - '.github/workflows/practice.yml'
   workflow_dispatch:
 
@@ -21,6 +23,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  impact:
+    name: Impact day totals sign and chain with impact/record
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "22"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: impact/go.mod
+          cache: false
+      - name: The app's hand-off for 30 simulated days, signed and chained as the fleet agent will
+        shell: bash
+        run: |
+          set -o pipefail
+          node apps/practice/tests/impact-days.mjs > "$RUNNER_TEMP/days.json"
+          head -c 600 "$RUNNER_TEMP/days.json"; echo
+          cd apps/practice/tests/impact-go
+          test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
+          PRACTICE_IMPACT_DAYS="$RUNNER_TEMP/days.json" go test -count=1 -v ./... 2>&1 | tee "$RUNNER_TEMP/go.log"
+          grep -q -- '--- PASS: TestPracticeDaysSignAndChain' "$RUNNER_TEMP/go.log"
+
   unit:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -40,7 +68,7 @@ jobs:
           sh -n "$APP/ci-prebuild.sh" "$APP/install-into-rootfs.sh" "$APP/launcher/khoj-practice-open"
           sh "$APP/ci-prebuild.sh"
           ls -l "$APP/www/data/skills.json"
-      - name: Unit tests (generators, answer checking, mastery, placement, sessions, progress)
+      - name: Unit tests (generators, answer checking, mastery, placement, sessions, progress, impact totals)
         working-directory: apps/practice
         shell: bash
         run: |

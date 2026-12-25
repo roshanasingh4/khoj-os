@@ -2,6 +2,7 @@
 import { esc, t, api } from '/shared/khoj-os.js';
 import * as store from './store.js';
 import { today, dashboardDays } from './engine/progress.js';
+import { handoffDays } from './engine/impact.js';
 import { L, D } from './i18n.js';
 
 export const app = {
@@ -38,6 +39,44 @@ export async function postDaily() {
     const days = dashboardDays(await store.daily(), day(), 7);
     if (days.length) await api('/api/policyd/v1/practice/daily', { method: 'POST', body: { days } });
   } catch { /* the dashboard link is best-effort; nothing is lost */ }
+  await postImpact();
+}
+
+/**
+ * School impact reports (docs/contracts.md, "Impact reports" and "Maths practice"). The fleet agent's local API,
+ * through khoj-web's same-origin proxy, says whether the school opted in: GET /api/fleet/v1/impact →
+ * { "opt_in": true, ... }. Anything else (no proxy, no agent, an error, opt_in not true) means "not opted in":
+ * nothing is sent and no term check is offered.
+ */
+const AGENT = '/api/fleet';
+const agentBase = () => (localStorage.getItem('khoj.practice.test') === '1' && localStorage.getItem('khoj.practice.agent')) || AGENT;
+let impactCache = null;
+export async function impactOn() {
+  if (impactCache && Date.now() - impactCache.at < 10 * 60 * 1000) return impactCache.on;
+  let on = false;
+  try { on = (await api(agentBase() + '/v1/impact', { timeout: 4000 })).opt_in === true; } catch { /* not opted in */ }
+  impactCache = { at: Date.now(), on };
+  return on;
+}
+
+/** Every profile's checkpoints on this computer, kept locally (meta `checkpoints:<pid>`). */
+export async function allCheckpoints(profiles) {
+  const out = new Map();
+  for (const p of profiles) out.set(p.id, (await store.getMeta('checkpoints:' + p.id)) ?? []);
+  return out;
+}
+
+/**
+ * Hand the last 7 days' class totals to the fleet agent, which signs them into the impact day records. Each post
+ * replaces what the agent holds for those dates until it signs them. Totals per class only: no profile, name or answer.
+ */
+export async function postImpact() {
+  try {
+    if (!(await impactOn())) return;
+    const profiles = await store.profiles();
+    const days = handoffDays(day(), profiles, await store.daily(), await allCheckpoints(profiles), 7);
+    await api(agentBase() + '/v1/impact/practice', { method: 'POST', body: { days } });
+  } catch { /* best-effort: the next post sends the same days again */ }
 }
 
 /**

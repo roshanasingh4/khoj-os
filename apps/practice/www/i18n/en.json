@@ -136,5 +136,13 @@
   "r.mastered": "Learnt",
   "r.total": "Skills",
   "saved": "Saved",
-  "anon": "Student"
+  "anon": "Student",
+  "g.counted": "School learning report",
+  "g.counted.yes": "Counted",
+  "g.counted.no": "Not counted",
+  "g.counted.hint": "If the school takes part, this computer adds class totals (minutes, skills learnt, term check levels) to a report the school sees only for groups of 10 or more. No names or answers. Choose Not counted if the guardian said no.",
+  "home.check": "Term check",
+  "home.check.first": "A short level test for the school's learning report. It does not change your practice.",
+  "home.check.body": "Time for this term's level test. It shows how far you have come since the first one.",
+  "home.check.go": "Start the term check"
 }

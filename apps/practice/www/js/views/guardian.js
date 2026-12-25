@@ -1,7 +1,7 @@
 // The guardian view (behind the guardian PIN) and the printable report.
 import { t, esc, icon, api, confirm, formatDate, getLang } from '/shared/khoj-os.js';
 import * as store from '../store.js';
-import { app, day, h, n, skillTitle, strandName, studentName, DEVA_KEY, loadProfile } from '../ctx.js';
+import { app, day, h, n, skillTitle, strandName, studentName, DEVA_KEY, loadProfile, postImpact } from '../ctx.js';
 import { masteredThisWeek, levelSummary, week } from '../engine/progress.js';
 import { addDays } from '../engine/mastery.js';
 import { startPlacement } from '../engine/placement.js';
@@ -135,6 +135,11 @@ async function renderGuardian(nav) {
           <div class="k-seg" role="radiogroup" aria-labelledby="dg-l">
             <button type="button" role="radio" aria-checked="${!deva}" data-deva="0">${h('g.digits.latin')}</button>
             <button type="button" role="radio" aria-checked="${deva}" data-deva="1">${h('g.digits.deva')}</button></div></div>
+        <div class="set"><span class="k-field-label" id="ct-l">${h('g.counted')}</span>
+          <div class="k-seg" role="radiogroup" aria-labelledby="ct-l" data-testid="counted">
+            <button type="button" role="radio" aria-checked="${p.counted !== false}" data-counted="1">${h('g.counted.yes')}</button>
+            <button type="button" role="radio" aria-checked="${p.counted === false}" data-counted="0">${h('g.counted.no')}</button></div>
+          <p class="muted small">${h('g.counted.hint')}</p></div>
         <div class="row">
           <button class="k-btn" type="button" data-redo>${h('g.redo')}</button>
           <button class="k-btn k-btn--danger" type="button" data-delete>${h('g.delete')}</button>
@@ -148,6 +153,10 @@ async function renderGuardian(nav) {
   const save = async patch => { app.profile = { ...app.profile, ...patch }; await store.putProfile(app.profile); renderGuardian(nav); };
   app.main.querySelectorAll('[data-min]').forEach(b => b.addEventListener('click', () => save({ minutes: Number(b.dataset.min) })));
   app.main.querySelectorAll('[data-cls]').forEach(b => b.addEventListener('click', () => save({ cls: Number(b.dataset.cls) })));
+  app.main.querySelectorAll('[data-counted]').forEach(b => b.addEventListener('click', async () => {
+    await save({ counted: b.dataset.counted === '1' });
+    postImpact();
+  }));
   app.main.querySelectorAll('[data-deva]').forEach(b => b.addEventListener('click', () => {
     localStorage.setItem(DEVA_KEY, b.dataset.deva); setDevaDigits(b.dataset.deva === '1'); renderGuardian(nav);
   }));
@@ -164,6 +173,7 @@ async function renderGuardian(nav) {
     const rest = await store.profiles();
     app.profile = null; app.states = new Map();
     if (rest.length) await loadProfile(rest[0].id);
+    postImpact();
     nav(rest.length ? '#/home' : '#/new');
   });
 }
