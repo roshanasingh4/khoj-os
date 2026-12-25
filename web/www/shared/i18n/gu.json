@@ -57,5 +57,10 @@
   "ctx.copy": "કૉપિ કરો",
   "ctx.all": "બધું પસંદ કરો",
   "hours": "{h} કલાક {m} મિનિટ",
-  "minutes": "{m} મિનિટ"
+  "minutes": "{m} મિનિટ",
+  "time.morning": "સવારે {t}",
+  "time.afternoon": "બપોરે {t}",
+  "time.evening": "સાંજે {t}",
+  "time.night": "રાત્રે {t}",
+  "time.lateNight": "રાત્રે {t}"
 }

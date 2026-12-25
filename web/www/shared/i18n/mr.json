@@ -57,5 +57,10 @@
   "ctx.copy": "कॉपी करा",
   "ctx.all": "सर्व निवडा",
   "hours": "{h} तास {m} मिनिटे",
-  "minutes": "{m} मिनिटे"
+  "minutes": "{m} मिनिटे",
+  "time.morning": "सकाळी {t}",
+  "time.afternoon": "दुपारी {t}",
+  "time.evening": "संध्याकाळी {t}",
+  "time.night": "रात्री {t}",
+  "time.lateNight": "रात्री {t}"
 }
