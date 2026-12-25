@@ -23,16 +23,18 @@ These apply everywhere and nothing overrides them.
      or the words.
    - To show "now", use a small teal diamond or dot next to the text.
    - Neutral 1 px dividers *between* parts of a control, such as the chevron split on a quick tile, are allowed.
-2. **Use the real Khoj logo.** It is also the Khoj OS symbol (`branding/` builds every OS mark from it), so the
-   Start button is this logo, never the bare needle. The logo is the Khoj browser's mark: a Neel disc, a white compass ring with
-   four ticks, and a needle with a teal north half turned 35 degrees.
-   - Source: the Khoj browser brand, `khoj/branding/logo/khoj-logo.svg`. It is copied, unchanged, to
-     `web/www/shared/khoj-logo.svg`.
-   - `apps.svg#app-khoj` holds the same paths for inline use. Only the gradient ids are renamed, to `kl-bg`
-     and `kl-north`.
-   - `icons.svg#khoj` is the one-colour form, for tray and monochrome use. It has the same ring, ticks and
-     needle, with heavier strokes so it holds at 16 px.
-   - Never redraw, recolour, crop it into a tile, or add the folded corner to it. It is a circle and stays one.
+2. **Use the real Khoj logo, and only it.** The logo is the Khoj browser's mark: a Neel disc, a white compass ring
+   with four ticks, and a needle with a teal north half turned 35 degrees.
+   - **Two forms, two jobs.**
+     - **Start** (the launcher button) uses the one-colour compass symbol, `icons.svg#khoj`, in Neel (`--k-primary`).
+       It has the same ring, ticks and needle as the logo, with heavier strokes so it holds at 16 to 24 px.
+     - **The Browser** keeps the full-colour logo (`khoj-logo.svg`, `apps.svg#app-browser`).
+     - The full-colour logo is also the setup and boot mark.
+   - **Source:** the Khoj browser brand, `khoj/branding/logo/khoj-logo.svg`, copied unchanged to
+     `web/www/shared/khoj-logo.svg`. `apps.svg#app-browser` and `#app-khoj` hold the same paths. Only the gradient
+     ids are renamed, to `kl-bg` and `kl-north`.
+   - **It is a disc.** Never put it in a tile or fold it. Never redraw, recolour, crop or stretch it. Never show the
+     bare needle on its own.
 3. **Typography must look premium.**
    - Use Noto Sans and Noto Sans Devanagari, with real font files (`fonts-noto-core`) and no synthetic bold.
    - Use the tuned ramp and tracking below, with kerning and ligatures on, and tabular figures for numbers.
@@ -44,7 +46,7 @@ Keep these traits when you build a screen. They are what the critic checks.
 | Trait | What it looks like | Where |
 |---|---|---|
 | The folded corner (dog-ear) | The top-right corner is cut at 45 degrees and the fold shows as a small triangle, like a notebook page with its corner turned down | App tiles, the selected nav item, on quick tiles, the citation card, the launcher search field |
-| The compass logo | The real Khoj logo (rule 2) is the launcher button, the setup mark and the boot mark | Taskbar, setup, lock |
+| The compass | The one-colour compass symbol in Neel is Start. The full-colour logo disc is the Browser, setup and boot (rule 2) | Taskbar, setup, boot |
 | The needle colour | Sui teal means "time and now": time-left rings, the today dot, running markers on the hours chart | Everywhere time is shown |
 | Time left is always visible | A ring around an hourglass, next to the clock: `1:20` | Taskbar tray, Start "Today", quick settings (first card), lock screen |
 | Running indicators | A 5 px grey diamond for a running app, a 16×3 Neel pill for the focused app, 2 px above the bottom edge | Taskbar |
@@ -52,7 +54,7 @@ Keep these traits when you build a screen. They are what the critic checks.
 | Start is two panes | Left, "Today": the computer-time arc, continue reading (cover and page), homework from Notes. Right: a 4-column app grid with 40 px tiles, a plain "All apps" link, and recent files | Launcher |
 | Today panel | A single panel: the date as the title, a week strip with school days and festivals, the agenda, then notifications | Clock flyout |
 | Book-first content | A citation card with the book cover, page-accurate "From your book" labels, and the paper page on a desk | Ask, Books |
-| Wallpapers | Sahyadri (layered Western Ghats ridges with flat Deccan-trap tops, a sun, birds; at night a moon and village lamps) and Abhrak (mica sheets). Both have grain | Desktop, lock |
+| Wallpapers | Sahyadri (layered Western Ghats ridges with flat Deccan-trap tops, a sun, birds; at night a moon and village lamps) with grain. The only wallpaper | Desktop, lock, setup |
 
 Fluent traits that we do **not** copy:
 
@@ -190,7 +192,9 @@ text directly on blur: text sits on a surface or a near-opaque sheet.
   - Each tile is a folded-corner squircle with a 120 degree gradient, a top-left sheen, a white glyph and a
     contact shadow.
   - `app-<name>` is the 48 grid, for 32 px and larger. `app-<name>-s` is the 24 grid, for 16 to 24 px.
-  - The Khoj logo is the exception. It is a circle, with no fold (rule 2).
+  - The Browser is the exception. Its icon is the Khoj logo disc, with no tile and no fold (rule 2).
+  - Every glyph must be recognisable at 16 px without its colour. Python, for example, is two interlocking
+    snake curls, blue and yellow, each with a head. It is not a letter.
 - **System glyphs** (`web/www/shared/icons.svg`, linked as `/shared/icons.svg#name`).
   - One monoline set on a 24 grid with a 1.6 px stroke and round caps and joins, in `currentColor`.
   - Draw them at 16, 20 or 24 px. Tray glyphs come from the same set at 16 px.
@@ -204,12 +208,18 @@ The wallpapers are in `web/www/shared/wallpapers/`. They are SVG, under 12 KB ea
 |---|---|
 | `sahyadri-light.svg` | Dawn over six ridges with flat tops, a haldi sun with a glow, and birds. The default |
 | `sahyadri-dark.svg` | The same ridges at night, with a moon, stars, rim light and village lamps |
-| `abhrak-light.svg`, `abhrak-dark.svg` | Mica sheets with cleavage lines and a bloom. Used for setup |
+| `lock-rings.svg`, `lock-rings-dark.svg` | The lock screen's four compass rings round the sun or moon: 25% white by day, 10% at night |
 
-All four have soft-light grain. These files, `icons.svg`, `apps.svg` and `khoj-logo.svg` are the export the shell and
+The Sahyadri hills are the only wallpaper: desktop, lock and setup all open on them. Both scenes have
+soft-light grain.
+
+Two rules keep the art clean:
+- **No straight bands.** Each haze band is painted inside its own ridge path, so there is no straight edge across
+  the hills.
+- **Lamps are uneven.** Village lamps are uneven clusters of single warm dots of different sizes, with no halos.
+  Paired dots with halos read as eyes. These files, `icons.svg`, `apps.svg` and `khoj-logo.svg` are the export the shell and
 branding read (as text) through `design/desktop/2-abhrak/shared/`, a link to `web/www/shared/`. The mockups load the
-same files, so the OS and the mockups cannot drift. `os.js` has no `__assets` object any more. The lock screen alone adds 4 thin compass rings centred on the sun, at 25%
-opacity. The desktop has no rings.
+same files, so the OS and the mockups cannot drift. `os.js` has no `__assets` object any more. The lock screen alone adds the rings (`lock-rings*.svg`). The desktop has no rings.
 
 ## 9. Motion
 
@@ -233,7 +243,7 @@ quick, settled and quiet.
 ### Taskbar
 
 - 48 px tall, with the centre group centred.
-- The centre group holds the Khoj logo button (26 px) and then the pinned apps (28 px tiles in 40 px buttons,
+- The centre group holds Start (the one-colour compass in Neel, 24 px; pressed, a soft Neel plate) and then the pinned apps (28 px tiles in 40 px buttons,
   4 px apart).
 - The right side holds, in order:
   - the time-left ring with the hourglass and `1:20`
@@ -304,14 +314,15 @@ quick, settled and quiet.
 
 ### Setup
 
-- A 760 × 520 card on the Abhrak wallpaper.
+- A 760 × 520 card on the Sahyadri wallpaper.
 - On the left: a Neel side panel with the logo, the welcome, the steps (numbered, because they are a sequence)
-  and a ridge line.
+  and a ridge line. There are no progress dots, because the step count and the list already show progress.
 - On the right: the step content, with large choice cards and the footer actions.
 
 ### Settings
 
-- A 280 px nav on the left. In guardian mode, a "Guardian mode" banner replaces the profile header.
+- A 280 px nav on the left. In guardian mode, a "Guardian mode" banner replaces the profile header. It says how long
+  until it locks, in words, with no unlabelled bar.
 - The selected nav item is a filled `--k-primary-soft` container with the dog-ear. It never gets a side bar.
 
 ## 11. Copy
@@ -321,5 +332,6 @@ quick, settled and quiet.
 - **Name things the way a student or parent would**: Books, Ask, Computer time, Guardian.
 - **Say what the data is.** Time on the computer is "used the computer" / "कंप्यूटर चलाया", never "studied".
 - **Write errors that say what happened and what to do next.** The state sheets are the reference.
+- **Loading is flat.** Skeletons are flat rounded bars in `--k-surface-3`, with a soft shimmer and no blur.
 - **Hindi is written natively, not translated word for word.** Check the gender of every noun: चम्मच is
   masculine, ऊष्मा is feminine.

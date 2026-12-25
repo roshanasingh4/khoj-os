@@ -1,7 +1,7 @@
 # Option 2: Abhrak (अभ्रक), the chosen identity
 
 **Pitch:** a calm, familiar desktop (centred taskbar, launcher, quick settings, material surfaces) that is clearly
-Khoj's own: the Khoj logo as the launcher, folded-corner app tiles, Neel and Sui teal, and the Sahyadri hills as
+Khoj's own: the Khoj compass as Start, folded-corner app tiles, Neel and Sui teal, and the Sahyadri hills as
 the wallpaper.
 
 The full spec is `design/IDENTITY.md`: tokens, the owner's rules, the distinguishing traits, motion and the shell
@@ -15,7 +15,7 @@ The mockups draw nothing of their own. They load the shipped files through `shar
 |---|---|
 | `icons.svg` | The glyphs |
 | `apps.svg` | The app tiles |
-| `khoj-logo.svg` | The Khoj logo, the launcher and the Khoj OS symbol, never redrawn |
+| `khoj-logo.svg` | The Khoj logo: the Browser and the setup mark. Start uses its one-colour form, `icons.svg#khoj` |
 | `wallpapers/*.svg` | The wallpapers |
 
 The desktop shell and branding read the same files as text.
@@ -27,7 +27,7 @@ Every screen is in English and Hindi (`-hi-`), light and dark. CI renders them a
 
 | File | What it shows |
 |---|---|
-| `desktop-*` | Books open at Science, Class 7, page 45, searching "conduct"; Ask in front, citing the same page. `desktop-abhrak-*` uses the Abhrak wallpaper |
+| `desktop-*` | Books open at Science, Class 7, page 45, searching "conduct"; Ask in front, citing the same page. |
 | `start-*` | A two-pane launcher. Left, "Today": computer time, continue reading, homework. Right: apps and recent files. `start-solid-*` is solid mode (no blur) |
 | `quick-settings-*` | The computer-time card, six tiles (on tiles filled, with the dog-ear), labelled brightness and volume sliders, and Lock, Restart and Shut down |
 | `notifications-*` | The Today panel: the date, a week strip, school agenda and festivals, then notifications |

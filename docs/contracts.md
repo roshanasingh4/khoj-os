@@ -1566,6 +1566,13 @@ for the local apps).
   logo with its own `viewBox="0 0 256 256"`, so scale it by its viewBox, not as a 48 grid. The owner's rule is that the
   launcher is the Khoj logo, so the browser's tile should be `app-browser` (the folded tile with the compass), not the
   logo a second time on the same taskbar. Spec: `design/IDENTITY.md`.
+  **Round 2 (Abhrak review):**
+  - The Browser keeps the full-colour logo, and `apps.svg#app-browser` is now that disc. Start is `icons.svg#khoj` in Neel.
+  - `app-python` is redrawn as two snake curls.
+  - The haze bands in `sahyadri-*.svg` are clipped to their ridges, and the night lamps are uneven dots with no halos.
+  - `lock-rings-dark.svg` (10%) is new, for the dark lock screen.
+  - The Abhrak glass wallpapers (`abhrak-*.svg`) are gone, and Sahyadri is the only wallpaper. Branding: drop them from
+    `branding/wallpapers/` and `khoj-os.xml`.
 - **App windows.** Each app in `desktop/session/apps.json` lists its windows' Wayland app ids (`"wmclass"`, Chromium's
   `chrome-<host>__<path>-Default`); the install adds a hidden desktop entry per id (`khoj-desktop-*.desktop`,
   `StartupWMClass`) and the tiles as hicolor icons (`khoj-tile-<name>`), which give the title bar its icon. The title

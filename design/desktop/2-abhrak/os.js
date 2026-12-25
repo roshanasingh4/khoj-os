@@ -19,6 +19,8 @@
     const r = (sz - sw) / 2, c = 2 * Math.PI * r;
     return `<svg class="ring" viewBox="0 0 ${sz} ${sz}" width="${sz}" height="${sz}" aria-hidden="true"><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke="${track}" stroke-opacity=".16" stroke-width="${sw}"/><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${(c * pct).toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 ${sz / 2} ${sz / 2})"/></svg>`;
   };
+  // Start: the one-colour compass symbol in Neel (icons.svg#khoj). The full-colour disc is the Browser.
+  const mark = (px) => `<svg class="ic mark" viewBox="0 0 256 256" style="width:${px}px;height:${px}px" aria-hidden="true"><use href="#khoj"/></svg>`;
   const tring = (pct, sz, sw, col) => `<span class="tring">${ring(pct, sz, sw, 'currentColor', col)}${ic('hourglass')}</span>`;
 
   // Book covers, drawn like NCERT covers: a colour field, a motif and the title.
@@ -58,7 +60,7 @@
   const pinned = ['browser', 'books', 'ask', 'wiki', 'python', 'blocks', 'files', 'settings', 'calc', 'notes'];
   function taskbar(o = {}) {
     const running = o.running || [];
-    let c = `<button class="tb-btn launcher ${o.start ? 'pressed' : ''}">${tile('khoj', 26)}</button>`;
+    let c = `<button class="tb-btn launcher ${o.start ? 'pressed' : ''}">${mark(24)}</button>`;
     for (const k of pinned) {
       const f = o.focused === k, r = f || running.includes(k);
       c += `<button class="tb-btn ${f ? 'focused' : ''}">${tile(k, 28)}${r ? '<i class="run"></i>' : ''}</button>`;
@@ -205,7 +207,7 @@
     const wk = [1.9, 2.3, 1.2, 2.1, 2.4, 3.6, 0];
     const body = `<div class="set">
       <aside class="set-nav">
-        <div class="gmode"><div class="r1">${ic('shield')}${t('Guardian mode', 'अभिभावक मोड')}</div><p>${t('Unlocked with your PIN. Locks again by itself in 4 minutes.', 'आपके PIN से खुला है। 4 मिनट में अपने-आप फिर लॉक होगा।')}</p><div class="r2"><button class="btn sm">${ic('lock')}${t('Lock now', 'अभी लॉक करें')}</button><span class="bar teal" style="width:72px"><i style="width:80%"></i></span></div></div>
+        <div class="gmode"><div class="r1">${ic('shield')}${t('Guardian mode', 'अभिभावक मोड')}</div><p>${t('Unlocked with your PIN. Locks again by itself in 4 minutes.', 'आपके PIN से खुला है। 4 मिनट में अपने-आप फिर लॉक होगा।')}</p><div class="r2"><button class="btn sm">${ic('lock')}${t('Lock now', 'अभी लॉक करें')}</button></div></div>
         <div class="field">${ic('search')}${t('Find a setting', 'सेटिंग खोजें')}</div>
         ${nav.map(([i, l, s]) => `<div class="nav-i ${s || ''}">${ic(i)}${l}</div>`).join('')}
       </aside>
@@ -283,7 +285,7 @@
           <p>${t('Two ratios can be compared by writing them as like fractions. If the fractions are equal, the ratios are equivalent.', 'दो अनुपातों की तुलना उन्हें समान भिन्नों के रूप में लिखकर की जा सकती है। अगर भिन्न बराबर हों, तो अनुपात तुल्य होते हैं।')}</p>
           <p>${t('<span class="hl">To write a ratio in its simplest form, divide both terms by their HCF.</span> So 12 : 18 and 2 : 3 are equivalent.', '<span class="hl">किसी अनुपात को सरलतम रूप में लिखने के लिए दोनों पदों को उनके म.स.प. से भाग दीजिए।</span> इसलिए 12 : 18 और 2 : 3 तुल्य हैं।')}</p>
           <p style="color:#5F6878">${t('Example 3. Are the ratios 1 : 2 and 2 : 3 equivalent?', 'उदाहरण 3. क्या अनुपात 1 : 2 और 2 : 3 तुल्य हैं?')}</p></div>
-        <div class="meta num">${t('Page 154. Ask used the highlighted line.', 'पृष्ठ 154। पूछें ने पीली पंक्ति से जवाब दिया।')}</div>
+        <div class="meta num">${t('Page 154. Ask used the highlighted line.', 'पृष्ठ 154। जवाब पीली पंक्ति से लिया गया है।')}</div>
         <button class="btn" style="align-self:flex-start">${ic('book')}${t('Open page 154', 'पृष्ठ 154 खोलें')}</button>
         <h4 style="margin-top:8px">${t('Also in this chapter', 'इस अध्याय में और')}</h4>
         <div class="hw"><div class="hw-i">${tile('books', 16)}<span>${t('8.3 Percentage, another way of comparing', '8.3 प्रतिशत, तुलना का एक और तरीका')}</span></div><div class="hw-i">${tile('books', 16)}<span>${t('8.4 Use of percentages', '8.4 प्रतिशत का उपयोग')}</span></div></div>
@@ -329,7 +331,7 @@
         <div class="langs"><div class="lang ${hi ? '' : 'sel focusring'}"><span class="radio"></span><div class="big">English</div><span>${t('Books, Ask and menus in English', 'किताबें, पूछें और मेन्यू अंग्रेज़ी में')}</span></div>
           <div class="lang ${hi ? 'sel focusring' : ''}"><span class="radio"></span><div class="big" lang="hi">हिंदी</div><span>${t('Books, Ask and menus in Hindi', 'किताबें, पूछें और मेन्यू हिंदी में')}</span></div></div>
         <div class="kb">${ic('keyboard')}<div>${t('Keyboard: English (India) and Hindi (Inscript)', 'कीबोर्ड: अंग्रेज़ी (भारत) और हिंदी (इनस्क्रिप्ट)')}<small>${t('Switch with the EN/हि button on the taskbar', 'टास्कबार के EN/हि बटन से बदलें')}</small></div><span class="link">${t('Change', 'बदलें')}</span></div>
-        <div class="setup-foot"><span class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></span><button class="btn">${ic('access')}${t('Accessibility', 'सुगमता')}</button><button class="btn primary">${t('Next', 'आगे')}${ic('chevron-right')}</button></div>
+        <div class="setup-foot"><button class="btn" style="margin-right:auto">${ic('access')}${t('Accessibility', 'सुगमता')}</button><button class="btn primary">${t('Next', 'आगे')}${ic('chevron-right')}</button></div>
       </div></div></div>
       <div class="lock-tray"><button>${ic('wifi-0')}</button><button class="num">${ic('battery-70')}72%</button></div>`;
   }
@@ -361,24 +363,24 @@
         ${st('Running', tb(`<button class="tb-btn">${tile('books', 28)}<i class="run"></i></button>`))}
         ${st('Hover', tb(`<button class="tb-btn" style="background:var(--hover)">${tile('books', 28)}<i class="run"></i></button>`))}
         ${st('Focused app', tb(`<button class="tb-btn focused">${tile('ask', 28)}<i class="run"></i></button>`))}
-        ${st('Launcher pressed', tb(`<button class="tb-btn pressed">${tile('khoj', 26)}</button>`))}
+        ${st('Launcher', tb(`<button class="tb-btn launcher">${mark(24)}</button>`))}${st('Launcher pressed', tb(`<button class="tb-btn launcher pressed">${mark(24)}</button>`))}
         ${st('Caption buttons', `<div style="background:var(--mica);border-radius:8px;padding:4px">${caps()}</div>`)}${st('Hover', `<div style="background:var(--mica);border-radius:8px;padding:4px">${caps('max')}</div>`)}${st('Close hover (sindoor)', `<div style="background:var(--mica);border-radius:8px;padding:4px">${caps('close')}</div>`)}</div></section>
       <section><h2>Tiles and navigation</h2><div class="bgrid">
         ${st('Quick tile on (dog-ear)', `<div class="qt on" style="width:168px">${ic('wifi')}<div class="lbl"><b>Wi-Fi</b><small>Home Wi-Fi</small></div><span class="more">${ic('chevron-right')}</span></div>`)}
         ${st('Quick tile off', `<div class="qt" style="width:168px">${ic('bluetooth')}<div class="lbl"><b>Bluetooth</b><small>Off</small></div><span class="more">${ic('chevron-right')}</span></div>`)}
         ${st('Quick tile hover', `<div class="qt" style="width:168px;background:var(--surface-2)">${ic('night')}<div class="lbl"><b>Night light</b><small>Off</small></div></div>`)}
         ${st('Nav item', `<div class="nav-i" style="width:240px">${ic('grid')}Apps</div>`)}${st('Nav hover', `<div class="nav-i" style="width:240px;background:var(--hover)">${ic('user')}Accounts</div>`)}${st('Nav selected (dog-ear)', `<div class="nav-i sel" style="width:240px">${ic('shield')}Parental controls</div>`)}</div></section>
-      <section><h2>The Khoj logo, from the Khoj browser brand</h2><div class="bgrid" style="align-items:flex-end">${[16, 24, 32, 48, 96].map((s) => `<div class="cell">${tile('khoj', s)}<small>${s} px</small></div>`).join('')}<div class="cell"><div class="sizes" style="color:var(--ink)">${[16, 24, 32].map((s) => `<svg class="ic" style="width:${s}px;height:${s}px"><use href="#khoj"/></svg>`).join('')}</div><small>Mono, for the tray and the lock screen</small></div></div></section>
+      <section><h2>The Khoj logo (the Browser), and the one-colour compass symbol (Start)</h2><div class="bgrid" style="align-items:flex-end">${[16, 24, 32, 48, 96].map((s) => `<div class="cell">${tile('khoj', s)}<small>${s} px</small></div>`).join('')}<div class="cell"><div class="sizes" style="color:var(--ink)">${[16, 24, 32].map((s) => `<svg class="ic" style="width:${s}px;height:${s}px"><use href="#khoj"/></svg>`).join('')}</div><small>One colour: Start, the tray, the lock screen</small></div></div></section>
       <section><h2>App icons at 16, 24, 32 and 48 px</h2><div class="bgrid">${allApps.filter((k) => k !== 'khoj').map((k) => `<div class="cell"><div class="sizes">${tile(k, 16)}${tile(k, 24)}${tile(k, 32)}${tile(k, 48)}</div><small>${k}</small></div>`).join('')}</div></section>
       <section><h2>System glyphs, monoline 1.6 px, at 16 and 24 px</h2><div class="sizes" style="flex-wrap:wrap;gap:12px 18px;align-items:center">${glyphs.map((g) => `<span style="display:inline-flex;gap:6px;align-items:center;color:var(--ink)"><svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px"><use href="#${g}"/></svg><svg class="ic" viewBox="0 0 24 24" style="width:24px;height:24px"><use href="#${g}"/></svg></span>`).join('')}</div></section>
-      <section><h2>Wallpapers</h2><div class="bgrid">${['sahyadri', 'abhrak'].flatMap((n) => ['light', 'dark'].map((m) => `<div class="wp-thumb"><img alt="" src="shared/wallpapers/${n}-${m}.svg"><div>${n === 'sahyadri' ? 'Sahyadri' : 'Abhrak'}, ${m === 'light' ? (n === 'sahyadri' ? 'dawn' : 'day') : 'night'}</div></div>`)).join('')}</div></section>`;
+      <section><h2>Wallpapers</h2><div class="bgrid">${['light', 'dark'].map((m) => `<div class="wp-thumb"><img alt="" src="shared/wallpapers/sahyadri-${m}.svg"><div>Sahyadri, ${m === 'light' ? 'dawn' : 'night'}</div></div>`).join('')}</div></section>`;
   }
   function states() {
     const panel = (title, inner) => `<div class="cell"><div class="state sheet">${inner}</div><small>${title}</small></div>`;
     const skel = '<div style="display:flex;flex-direction:column;gap:12px;padding:8px 0">' + [80, 60, 90, 70].map((w) => `<div style="display:flex;gap:12px;align-items:center"><span class="skel" style="width:28px;height:28px;border-radius:8px"></span><div style="flex:1;display:flex;flex-direction:column;gap:6px"><span class="skel" style="width:${w}%"></span><span class="skel" style="width:${w - 30}%;height:10px"></span></div></div>`).join('') + '</div>';
     return `<h1>Abhrak flyout states, ${theme}</h1><p>Empty, loading and error for the launcher, quick settings and the Today panel. The words say what happened and what to do next.</p>
       <section><h2>Launcher search</h2><div class="bgrid">
-        ${panel('Empty: no results', `<div class="field focus">${ic('search')}photosynthsis</div><div class="empty">${ic('search')}<b>No results for “photosynthsis”</b>Did you mean <span class="link">photosynthesis</span>? It is in Science, Class 7, chapter 1.</div>`)}
+        ${panel('Empty: no results', `<div class="field focus">${ic('search')}fotosynthesis</div><div class="empty">${ic('search')}<b>No results for “fotosynthesis”</b><span class="one">Did you mean <span class="link">photosynthesis</span>?</span>It is in Science, Class 7, chapter 1.</div>`)}
         ${panel('Loading', `<div class="field focus">${ic('search')}conduction</div><div style="display:flex;align-items:center;gap:8px;margin-top:16px;font-size:var(--t-s);color:var(--ink-2)"><span class="spin"></span>Searching 10 books</div>${skel}`)}
         ${panel('Error', `<div class="field">${ic('search')}Search apps, books and answers</div><div class="err" style="margin-top:16px">${ic('alert')}<div><b>Book search is getting ready</b><span>Khoj OS is indexing the books you added. Apps still open. Search works again in about 2 minutes.</span></div></div>`)}</div></section>
       <section><h2>Quick settings, Wi-Fi</h2><div class="bgrid">
@@ -401,7 +403,7 @@
     document.body.innerHTML = out + (screen === 'components' ? components() : states());
     return;
   }
-  out += wp(screen === 'setup' ? 'abhrak' : undefined);
+  out += wp();
   if (screen === 'desktop') out += desk() + taskbar({ focused: 'ask', running: ['books', 'notes'] });
   if (screen === 'start') out += desk() + start() + taskbar({ start: true, running: ['books', 'ask', 'notes'] });
   if (screen === 'quick') out += desk() + quick() + taskbar({ focused: 'ask', running: ['books', 'notes'], qs: true });

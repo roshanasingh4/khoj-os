@@ -46,7 +46,7 @@
   --task: rgba(19, 24, 38, .90); --task-solid: #161B28;
   --hover: rgba(255, 255, 255, .065); --press: rgba(255, 255, 255, .10);
   --mark: rgba(247, 185, 58, .30); --mark-now: #F5B841;
-  --paper: #ECEFF3; --paper-line: rgba(0, 0, 0, .35); --paper-desk: #151A26;
+  --paper: #E9ECF1; --paper-line: rgba(0, 0, 0, .35); --paper-desk: #151A26;
   --danger: #FF8A9B; --ok: #6FD3A0;
   --shadow-1: 0 1px 2px rgba(0, 0, 0, .35);
   --shadow-2: 0 1px 3px rgba(0, 0, 0, .30), 0 4px 12px rgba(0, 0, 0, .22);
@@ -99,7 +99,8 @@ html[data-fx="low"] .taskbar { background: var(--task-solid); -webkit-backdrop-f
 .tb-btn.pressed { background: var(--press); }
 .tb-btn .run { position: absolute; bottom: -2px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; background: var(--ink-3); transform: rotate(45deg); border-radius: 1px; }
 .tb-btn.focused .run { width: 16px; height: 3px; margin-left: -8px; bottom: -1px; transform: none; border-radius: 2px; background: var(--accent); }
-.launcher .tile { width: 26px; height: 26px; }
+.launcher .mark { width: 24px; height: 24px; color: var(--accent); }
+.launcher.pressed { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-soft-2); }
 .tray-btn { height: 40px; padding: 0 8px; border-radius: 6px; display: flex; align-items: center; gap: 8px; font-size: var(--t-s); }
 .tray-btn.active { background: var(--hover); box-shadow: inset 0 0 0 1px var(--hairline); }
 .tray-btn .ic { width: 16px; height: 16px; }
@@ -278,7 +279,7 @@ html[lang="hi"] .app { line-height: 20px; }
 .qs-time span { display: block; color: var(--ink-2); font-size: var(--t-cap); line-height: 16px; }
 .qs-time .bat { display: flex; align-items: center; gap: 4px; font-size: var(--t-cap); color: var(--ink-2); align-self: start; }
 .qs-time .bat .ic { width: 16px; height: 16px; }
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .qt { position: relative; height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 8px 0 14px; border-radius: 10px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-1); }
 .qt > .ic { width: 20px; height: 20px; color: var(--ink-2); }
 .qt .lbl { flex: 1; min-width: 0; }
@@ -551,7 +552,8 @@ body.board { height: auto; min-height: 100vh; overflow: visible; background: var
 .state .empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 24px 8px; color: var(--ink-2); font-size: var(--t-s); line-height: 20px; }
 .state .empty .ic { width: 32px; height: 32px; color: var(--ink-3); }
 .state .empty b { color: var(--ink); font-size: var(--t-m); }
-.skel { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--surface-3), var(--surface-2), var(--surface-3)); }
+.skel { display: block; height: 12px; border-radius: 6px; background: var(--surface-3) linear-gradient(100deg, transparent 30%, var(--hover) 50%, transparent 70%) no-repeat; background-size: 200% 100%; background-position: 20% 0; }
+.state .empty .one { white-space: nowrap; }
 .err { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 8px; background: color-mix(in srgb, var(--danger) 10%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 30%, transparent); font-size: var(--t-s); line-height: 20px; }
 .err .ic { width: 20px; height: 20px; color: var(--danger); flex: none; }
 .err b { display: block; }
@@ -579,3 +581,4 @@ html[lang="hi"] body, html[lang="hi"] body * { letter-spacing: 0 !important; }
 html[lang="hi"] .al { height: 36px; }
 html[lang="hi"] .row { padding-top: 8px; padding-bottom: 8px; }
 html[lang="hi"] .day { height: 30px; }
+[data-theme="dark"] .lock-rings { opacity: .1; }

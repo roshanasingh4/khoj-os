@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1366 768" preserveAspectRatio="xMidYMid slice">
 <title>Sahyadri, dawn</title>
-<!-- Khoj OS wallpaper. Layered basalt ridges of the Western Ghats with flat Deccan-trap tops, morning haze, low sun.
+<!-- Khoj OS wallpaper. Each haze band is painted inside its own ridge, so no band has a straight edge. Layered basalt ridges of the Western Ghats with flat Deccan-trap tops, morning haze, low sun.
      Grain overlay stops gradient banding on 6-bit laptop panels. -->
 <defs>
   <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93B6E8"/><stop offset=".38" stop-color="#C3D6F2"/><stop offset=".58" stop-color="#E9E7E6"/><stop offset=".72" stop-color="#F6E3C8"/></linearGradient>
@@ -14,6 +14,11 @@
   <linearGradient id="r6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#173B80"/><stop offset=".6" stop-color="#1D3F86"/></linearGradient>
   <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF2FA" stop-opacity="0"/><stop offset="1" stop-color="#EEF2FA" stop-opacity=".62"/></linearGradient>
   <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" stitchTiles="stitch"/><feColorMatrix values=".33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1"/></filter>
+  <linearGradient id="hz1" gradientUnits="userSpaceOnUse" x1="0" y1="400" x2="0" y2="462"><stop offset="0" stop-color="#EEF2FA" stop-opacity="0"/><stop offset="1" stop-color="#EEF2FA" stop-opacity=".62"/></linearGradient>
+  <linearGradient id="hz2" gradientUnits="userSpaceOnUse" x1="0" y1="452" x2="0" y2="510"><stop offset="0" stop-color="#EEF2FA" stop-opacity="0"/><stop offset="1" stop-color="#EEF2FA" stop-opacity=".62"/></linearGradient>
+  <linearGradient id="hz3" gradientUnits="userSpaceOnUse" x1="0" y1="508" x2="0" y2="568"><stop offset="0" stop-color="#EEF2FA" stop-opacity="0"/><stop offset="1" stop-color="#EEF2FA" stop-opacity=".62"/></linearGradient>
+  <linearGradient id="hz4" gradientUnits="userSpaceOnUse" x1="0" y1="572" x2="0" y2="638"><stop offset="0" stop-color="#EEF2FA" stop-opacity="0"/><stop offset="1" stop-color="#EEF2FA" stop-opacity=".62"/></linearGradient>
+  <linearGradient id="hz5" gradientUnits="userSpaceOnUse" x1="0" y1="640" x2="0" y2="706"><stop offset="0" stop-color="#EEF2FA" stop-opacity="0"/><stop offset="1" stop-color="#EEF2FA" stop-opacity=".62"/></linearGradient>
 </defs>
 <rect width="1366" height="800" fill="url(#sky)"/>
 <circle cx="1012" cy="300" r="380" fill="url(#glow)"/>
@@ -22,15 +27,15 @@
   <path d="M880 250q5-4 10 0q5-4 10 0"/><path d="M902 236q4-3.2 8 0q4-3.2 8 0"/><path d="M925 258q4.5-3.6 9 0q4.5-3.6 9 0"/><path d="M858 268q3.5-2.8 7 0q3.5-2.8 7 0"/><path d="M946 242q3.2-2.6 6.5 0q3.2-2.6 6.5 0"/>
 </g>
 <path fill="url(#r1)" d="M0 430C90 418 150 396 230 398L330 398C380 398 410 420 470 422C540 424 580 392 650 388L780 386C840 386 870 408 930 410C1000 412 1040 380 1110 376L1240 374C1290 374 1320 392 1366 396V800H0Z"/>
-<rect y="400" width="1366" height="62" fill="url(#haze)"/>
+<path fill="url(#hz1)" d="M0 430C90 418 150 396 230 398L330 398C380 398 410 420 470 422C540 424 580 392 650 388L780 386C840 386 870 408 930 410C1000 412 1040 380 1110 376L1240 374C1290 374 1320 392 1366 396V800H0Z"/>
 <path fill="url(#r2)" d="M0 468C60 470 110 446 170 440L260 438C320 438 350 466 420 470C480 474 520 458 560 452C610 446 640 430 700 428L760 428C820 428 850 458 910 462C980 466 1020 452 1080 448L1150 446C1210 446 1250 470 1310 472C1340 473 1366 468 1366 468V800H0Z"/>
-<rect y="452" width="1366" height="58" fill="url(#haze)"/>
+<path fill="url(#hz2)" d="M0 468C60 470 110 446 170 440L260 438C320 438 350 466 420 470C480 474 520 458 560 452C610 446 640 430 700 428L760 428C820 428 850 458 910 462C980 466 1020 452 1080 448L1150 446C1210 446 1250 470 1310 472C1340 473 1366 468 1366 468V800H0Z"/>
 <path fill="url(#r3)" d="M0 520C50 508 90 492 150 490L210 490C260 490 300 520 360 526C430 532 470 506 530 500L600 498C660 498 690 528 760 534C830 540 880 516 940 512L1010 510C1070 510 1110 536 1170 538C1230 540 1270 512 1320 506L1366 504V800H0Z"/>
-<rect y="508" width="1366" height="60" fill="url(#haze)"/>
+<path fill="url(#hz3)" d="M0 520C50 508 90 492 150 490L210 490C260 490 300 520 360 526C430 532 470 506 530 500L600 498C660 498 690 528 760 534C830 540 880 516 940 512L1010 510C1070 510 1110 536 1170 538C1230 540 1270 512 1320 506L1366 504V800H0Z"/>
 <path fill="url(#r4)" d="M0 586C70 590 120 566 190 560L290 556C350 556 390 584 460 590C520 594 570 578 620 572C670 566 700 548 760 546L860 544C920 544 960 574 1030 580C1100 586 1150 566 1200 562L1280 560C1320 560 1350 572 1366 576V800H0Z"/>
-<rect y="572" width="1366" height="66" fill="url(#haze)" opacity=".8"/>
+<path fill="url(#hz4)" opacity=".8" d="M0 586C70 590 120 566 190 560L290 556C350 556 390 584 460 590C520 594 570 578 620 572C670 566 700 548 760 546L860 544C920 544 960 574 1030 580C1100 586 1150 566 1200 562L1280 560C1320 560 1350 572 1366 576V800H0Z"/>
 <path fill="url(#r5)" d="M0 640C40 632 80 620 140 618L230 616C290 616 330 646 400 652C470 658 520 640 580 636C640 632 680 646 740 650C800 654 850 626 910 620L1010 618C1070 618 1110 648 1180 654C1240 660 1300 640 1366 634V800H0Z"/>
-<rect y="640" width="1366" height="66" fill="url(#haze)" opacity=".55"/>
+<path fill="url(#hz5)" opacity=".55" d="M0 640C40 632 80 620 140 618L230 616C290 616 330 646 400 652C470 658 520 640 580 636C640 632 680 646 740 650C800 654 850 626 910 620L1010 618C1070 618 1110 648 1180 654C1240 660 1300 640 1366 634V800H0Z"/>
 <path fill="url(#r6)" d="M0 712C80 716 140 694 210 690L330 688C390 688 430 712 500 718C580 724 640 700 700 696C760 692 800 708 860 712C930 716 980 690 1050 686L1170 684C1230 684 1280 706 1366 710V800H0Z"/>
 <rect width="1366" height="768" filter="url(#grain)" opacity=".07" style="mix-blend-mode:soft-light"/>
 </svg>

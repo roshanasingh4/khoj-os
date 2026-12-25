@@ -9,7 +9,7 @@ Every Khoj OS screen uses these files, so the whole OS looks and behaves as one 
 | `icons.svg` | The icon set (24×24 symbols, `currentColor`) |
 | `apps.svg` | App tiles: folded-corner squircles, `app-<name>` (48 grid) and `app-<name>-s` (24 grid). Insert inline once per page, because the gradients are inside it |
 | `khoj-logo.svg` | The Khoj logo, copied unchanged from the Khoj browser brand. Never redraw it. `apps.svg#app-khoj` and `icons.svg#khoj` (mono) carry the same drawing |
-| `wallpapers/*.svg` | Sahyadri (dawn and night) and Abhrak (light and dark) wallpapers, with grain, under 12 KB each |
+| `wallpapers/*.svg` | The Sahyadri wallpaper (dawn and night, with grain, under 14 KB each) and the lock screen rings (`lock-rings.svg`, `lock-rings-dark.svg`) |
 
 The identity is **Abhrak** (spec: `design/IDENTITY.md`). Every colour, font, radius, shadow, material and motion
 value is a token (`--k-*`) at the top of `khoj-os.css`. Use tokens, never raw values, in your own CSS.
