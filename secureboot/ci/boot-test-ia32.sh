@@ -51,4 +51,4 @@ rm -f "$OUT/disk.img" "$OUT/vars.fd"
 tr -d '\r' < "$OUT/serial.log" | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' > "$OUT/serial.txt"
 echo "----- serial log, last 80 lines"; tail -80 "$OUT/serial.txt"
 grep -a -i -E 'mixed|ia32|efi: ' "$OUT/serial.txt" | head -20
-if has "khoj-os: kiosk starting"; then echo "IA32 UEFI TEST: passed"; else echo "IA32 UEFI TEST: failed (no kiosk)"; exit 1; fi
+if has "khoj-os: kiosk starting" || has "khoj-os: setup starting"; then echo "IA32 UEFI TEST: passed"; else echo "IA32 UEFI TEST: failed (no kiosk)"; exit 1; fi

@@ -41,8 +41,11 @@ GRUB that `grub-install` wrote, which boots only with Secure Boot off. `securebo
     kernel under `/boot/ostree` are Debian-signed, and there is no `fbx64.efi`;
   - boots it with `OVMF_CODE_4M.secboot.fd` and a fresh copy of `OVMF_VARS_4M.ms.fd` (Microsoft keys enrolled,
     Secure Boot on) on `q35,smm=on` with secure pflash;
-  - requires `khoj-os: kiosk starting` and `khoj-os: secureboot: SecureBoot enabled` on the serial console, and
-    fails if GRUB says a module load was `prohibited by secure boot policy`.
+  - requires `khoj-os: kiosk starting` (or `khoj-os: setup starting`, the first-boot setup on a fresh image) and
+    `khoj-os: secureboot: SecureBoot enabled` on the serial console, and fails if GRUB says a load was
+    `prohibited by secure boot policy`. Debian's signed GRUB refuses modules and also fonts from disk under Secure
+    Boot (it sets `lockdown=y`), so `branding/grub/grub-theme.cfg` loads the theme's fonts only when neither `lockdown`
+    nor `shim_lock` is `y`.
 
 ## What changes with OSTree
 

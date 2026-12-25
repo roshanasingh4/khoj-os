@@ -3,7 +3,8 @@
 #  1. Static checks on a read-only loop mount: the ESP holds the signed chain, and the OSTree kernel is still signed.
 #  2. Boots the image with OVMF's Secure Boot build (OVMF_CODE_4M.secboot.fd + OVMF_VARS_4M.ms.fd, Microsoft keys
 #     enrolled, Secure Boot on) on q35 with SMM, and reads the serial log.
-# Passes if the kiosk starts and mokutil in the guest reports "SecureBoot enabled". Writes test-out/secureboot/.
+# Passes if the kiosk (or the first-boot setup) starts, GRUB prints no "prohibited", and mokutil in the guest
+# reports "SecureBoot enabled". Writes test-out/secureboot/.
 set -u
 IMG=$1; OUT=test-out/secureboot; mkdir -p "$OUT"
 CODE=/usr/share/OVMF/OVMF_CODE_4M.secboot.fd; VARS=/usr/share/OVMF/OVMF_VARS_4M.ms.fd
@@ -69,11 +70,15 @@ tr -d '\r' < "$OUT/serial.log" | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' > "$OUT/seria
 echo "----- serial log, last 150 lines"; tail -150 "$OUT/serial.txt"
 echo "----- Secure Boot lines"
 grep -a -i -E 'secure ?boot|lockdown|shim|sbat|prohibited|verification|signature' "$OUT/serial.txt" | head -40
-for want in "khoj-os: kiosk starting" "khoj-os: secureboot: SecureBoot enabled"; do
-  if has "$want"; then ok "$want"; else bad "missing: $want"; fi
-done
-# GRUB under Secure Boot refuses to load modules from disk; any such message means grub.cfg needs a non-built-in module.
-if grep -qa -i 'prohibited by secure boot policy' "$OUT/serial.txt"; then bad "GRUB tried to load a module from disk"; fi
+# The session starting: the kiosk, or on a fresh image with the desktop session the first-boot setup (as in
+# scripts/boot-test.sh).
+if has "khoj-os: kiosk starting"; then ok "khoj-os: kiosk starting"
+elif has "khoj-os: setup starting"; then ok "khoj-os: setup starting (first-boot setup)"
+else bad "missing: khoj-os: kiosk starting or khoj-os: setup starting"; fi
+if has "khoj-os: secureboot: SecureBoot enabled"; then ok "khoj-os: secureboot: SecureBoot enabled"
+else bad "missing: khoj-os: secureboot: SecureBoot enabled"; fi
+# GRUB under Secure Boot refuses modules and fonts from disk; any such message means grub.cfg asks for one.
+if grep -qa -i 'prohibited by secure boot policy' "$OUT/serial.txt"; then bad "GRUB tried to load a module or font from disk"; fi
 for info in "khoj-os: secureboot: lockdown" "Secure boot enabled" "khoj-os: browser running"; do
   if has "$info"; then echo "INFO $info: seen"; else echo "INFO $info: not seen"; fi
 done

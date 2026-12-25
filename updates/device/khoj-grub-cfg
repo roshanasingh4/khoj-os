@@ -75,7 +75,7 @@ header() {
 new=$CFG.khoj-new
 {
   if [ -s "$THEME_CFG" ]; then
-    header | grep -Ev '^[[:space:]]*(loadfont |set theme=|insmod gfxterm|insmod png|terminal_output gfxterm|set gfxmode=|set menu_color_)' || true
+    header | grep -Ev '^[[:space:]]*(loadfont |if .*loadfont |set theme=|insmod gfxterm|insmod png|terminal_output gfxterm|set gfxmode=|set menu_color_)' || true
     echo '# >>> khoj-update theme (from /boot/grub/themes/khoj/grub-theme.cfg; do not edit)'
     grep -v '^[[:space:]]*#' "$THEME_CFG" | grep -v '^[[:space:]]*$' || true
     echo '# <<< khoj-update theme'

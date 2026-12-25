@@ -2612,8 +2612,14 @@ See `updates/README.md`. What other components can rely on, and what they are as
     `BOOTX64.CSV` are removed.
   - Theme: `/usr/share/grub/themes/khoj` and `/usr/share/khoj-os/branding/grub-theme.cfg` are copied (flushed, then
     renamed) to `/boot/grub/themes/khoj/` (with `grub-theme.cfg` inside). `khoj-grub-cfg` then puts that file's lines
-    in a `# >>> khoj-update theme` block after the header and drops the header's own theme lines (`loadfont`,
-    `set theme=`, `insmod gfxterm`, `insmod png`, `terminal_output gfxterm`, `set gfxmode=`, `set menu_color_*`).
+    in a `# >>> khoj-update theme` block after the header and drops the header's own theme lines (`loadfont`, an
+    `if ... loadfont ...` line, `set theme=`, `insmod gfxterm`, `insmod png`, `terminal_output gfxterm`,
+    `set gfxmode=`, `set menu_color_*`).
+  - Fonts under Secure Boot: Debian's signed GRUB refuses `.pf2` fonts from disk as it refuses modules
+    ("prohibited by secure boot policy"), and sets `lockdown=y` (and `shim_lock=y`). `grub-theme.cfg` therefore loads the theme's fonts
+    in one line, `if [ "$lockdown" != "y" -a "$shim_lock" != "y" ]; then loadfont ...; fi`; with Secure Boot on, the menu and its English
+    hints use GRUB's built-in font. `secureboot/ci/boot-test-sb.sh` fails on any "prohibited" line, and passes on
+    `khoj-os: kiosk starting` or `khoj-os: setup starting` (the first-boot setup), as `scripts/boot-test.sh` does.
   - The old files stay in `EFI/khoj-previous/` and `/boot/grub/themes/khoj.previous/` until the next boot is
     confirmed; `khoj-update boot-files --restore` puts them back.
   - `secureboot/install-into-rootfs.sh` installs `install-esp.sh` at `/usr/lib/khoj-os/secureboot/install-esp.sh`.
