@@ -25,6 +25,26 @@
     <button class="btn" type="submit">{{.T "school.adminpin.save"}}</button>
   </form>
 </section>
+{{if $d.Impact.Enabled}}<section class="panel">
+  <h2>{{.T "impact.title"}}</h2>
+  {{if $d.Impact.On}}
+  <p><span class="tag ok">{{.T "on"}}</span> {{.T "impact.since" $d.Impact.By $d.Impact.At}}</p>
+  <p>{{.T "impact.on.lead"}}</p>
+  <form method="post" action="/school/impact" class="confirm" data-confirm="{{.T "impact.off.confirm"}}">{{template "csrf" .}}<input type="hidden" name="action" value="off"><button class="btn" type="submit">{{.T "impact.turnoff"}}</button></form>
+  {{else}}
+  <p><span class="tag">{{.T "off"}}</span> {{.T "impact.off.lead"}}</p>
+  <h3>{{.T "impact.notice"}}</h3>
+  <blockquote class="notice" lang="en"><p><strong>Measuring learning at our school.</strong> Our school uses Khoj OS computers for maths practice. To see whether this helps, the computers count, for each class, how many students are at each maths level at the start of the year and each term, and how much time is spent practising and reading. Only totals for groups of 10 or more students are ever reported, and a small random amount is added to every number so that no child can be picked out. Your child's name, answers and test results never leave the computer. The totals are kept by the school and may be shared with the school's education department or funders. You can ask the teacher to leave your child out of the totals at any time; it does not affect your child's use of the computers.</p></blockquote>
+  <blockquote class="notice" lang="hi"><p><strong>हमारे स्कूल में सीखने का आकलन।</strong> हमारा स्कूल गणित के अभ्यास के लिए Khoj OS कंप्यूटरों का उपयोग करता है। यह जानने के लिए कि इससे मदद मिलती है या नहीं, कंप्यूटर हर कक्षा के लिए गिनते हैं कि साल की शुरुआत में और हर सत्र में कितने छात्र गणित के किस स्तर पर हैं, और अभ्यास और पढ़ाई में कितना समय लगा। केवल 10 या अधिक छात्रों के समूहों के योग ही बताए जाते हैं, और हर संख्या में थोड़ा-सा यादृच्छिक अंतर जोड़ा जाता है ताकि किसी बच्चे की पहचान न हो सके। आपके बच्चे का नाम, उत्तर और टेस्ट के परिणाम कंप्यूटर से बाहर नहीं जाते। ये योग स्कूल के पास रहते हैं और स्कूल के शिक्षा विभाग या सहयोग देने वाली संस्थाओं के साथ साझा किए जा सकते हैं। आप कभी भी शिक्षक से कह सकते हैं कि आपके बच्चे को इन योगों में न गिना जाए; इससे आपके बच्चे के कंप्यूटर उपयोग पर कोई असर नहीं पड़ेगा।</p></blockquote>
+  <p class="muted small">{{.T "impact.notice.how"}}</p>
+  <form method="post" action="/school/impact" class="stack narrow">
+    {{template "csrf" .}}
+    <label class="check"><input type="checkbox" name="notice" value="impact-2026-12-v1" required> {{.T "impact.notice.given"}}</label>
+    <label><span>{{.T "impact.by"}}</span><select name="by">{{range $k, $v := $d.Impact.Roles}}<option value="{{$k}}"{{if eq $k "head"}} selected{{end}}>{{$.T (print "impact.by." $k)}}</option>{{end}}</select></label>
+    <button class="btn primary" type="submit">{{.T "impact.turnon"}}</button>
+  </form>
+  {{end}}
+</section>{{end}}
 <section class="panel">
   <h2>{{.T "school.key"}}</h2>
   <p>{{.T "school.key.lead"}}</p>

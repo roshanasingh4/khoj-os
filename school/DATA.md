@@ -54,6 +54,17 @@ day (400 days), and the commands sent to it (30 days after they end). Pairing re
 day later. A parent link for a take-home computer is stored only as a hash; the parent page shows the school's rules
 for that computer and links to the parent dashboard, and nothing about other students.
 
+## Learning reports and health counts
+
+- **Learning reports** (`impact/`): off until a school admin turns them on, after the guardian notice from
+  `impact/METHOD.md`. khoj-school then writes `impact.json` with the school's code, name and district and the opt-in
+  (the deciding role, never a name; the date; the notice version). The reports are impact's noisy group totals;
+  khoj-school only shows them and keeps none of their data.
+- **Daily health counts** (beta programme): a switch per lab and per computer, off by default. It only tells the
+  computer whether to send its own counts of starts, updates and crashes; none of it comes to khoj-school.
+- Usage reports that carry `safety_events` are refused (compliance decision C13). Help-alert and clock-change counts
+  are checked and dropped.
+
 ## Logs
 
 The server logs start-up, failures and the route pattern of a failed request. It never logs a path (some paths hold a

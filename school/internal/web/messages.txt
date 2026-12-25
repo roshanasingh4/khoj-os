@@ -587,3 +587,21 @@ teach.console.lead|The console shows every screen in the lab and runs quizzes. I
 teach.lab|%v right now|%v अभी
 teach.classes|Your classes|आपकी कक्षाएँ
 teach.innow|in %v now|अभी %v में
+impact.title|Learning reports|सीखने की रिपोर्ट
+impact.lead|Group totals of maths levels and practice per class, made on the hub each term. Groups under 10 students are left out, and every number has a little noise added.|हर सत्र हब पर बनने वाले, हर कक्षा के गणित स्तर और अभ्यास के समूह-योग। 10 से कम छात्रों वाले समूह छोड़ दिए जाते हैं, और हर संख्या में थोड़ा अंतर जोड़ा जाता है।
+impact.open|Open the learning report|सीखने की रिपोर्ट खोलें
+impact.since|Turned on by: %v, %v.|किसने चालू किया: %v, %v।
+impact.on.lead|The hub makes a report after each term. Turning this off stops new reports; reports already made stay.|हर सत्र के बाद हब एक रिपोर्ट बनाता है। बंद करने से नई रिपोर्ट नहीं बनेंगी; बनी हुई रिपोर्ट रहेंगी।
+impact.off.lead|No learning reports are made until the school turns them on.|स्कूल के चालू करने तक कोई रिपोर्ट नहीं बनती।
+impact.off.confirm|Stop making learning reports?|सीखने की रिपोर्ट बनाना बंद करें?
+impact.turnoff|Turn off learning reports|सीखने की रिपोर्ट बंद करें
+impact.turnon|Turn on learning reports|सीखने की रिपोर्ट चालू करें
+impact.notice|Notice for guardians|अभिभावकों के लिए सूचना
+impact.notice.how|Give this notice to guardians on paper or through your usual channel first. A guardian who says no tells the teacher, who marks that child "not counted" in the practice app.|पहले यह सूचना अभिभावकों को कागज़ पर या अपने सामान्य तरीके से दें। जो अभिभावक मना करें, वे शिक्षक को बताएँ; शिक्षक अभ्यास ऐप में उस बच्चे को "नहीं गिना जाए" चिह्नित करें।
+impact.notice.given|We have given this notice to guardians|हमने यह सूचना अभिभावकों को दे दी है
+impact.by|Decided by|किसने तय किया
+impact.by.head|Head teacher|प्रधानाध्यापक
+impact.by.admin|School admin|स्कूल एडमिन
+impact.by.smc|School management committee|विद्यालय प्रबंधन समिति
+err.impactnotice|Tick that guardians have had the notice, and choose who decided.|टिक करें कि अभिभावकों को सूचना दे दी गई है, और चुनें कि किसने तय किया।
+err.impactoff|The learning report is not set up on this server.|इस सर्वर पर सीखने की रिपोर्ट सेट नहीं है।

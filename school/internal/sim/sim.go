@@ -241,7 +241,7 @@ func (d *Device) Report(ctx context.Context, version string) error {
 		now = d.Clock()
 	}
 	days := []map[string]any{
-		{"date": now.Format("2006-01-02"), "minutes": 42, "apps": map[string]int{"khoj-books": 20}, "safety_events": 1},
+		{"date": now.Format("2006-01-02"), "minutes": 42, "apps": map[string]int{"khoj-books": 20}, "safety_alerts": 0, "clock_changes": 0},
 		{"date": now.AddDate(0, 0, -1).Format("2006-01-02"), "minutes": 75},
 	}
 	_, _, err := d.call(ctx, http.MethodPost, "usage", map[string]any{"schema": 1, "days": days}, nil)

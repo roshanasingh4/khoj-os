@@ -45,6 +45,9 @@ type Config struct {
 	ClassroomURL string // the classroom console the teacher view opens
 	TrustProxy   bool   // take the client address from X-Forwarded-For
 	Hub          bool   // runs on a school hub (single school, LAN pairing)
+	ImpactURL    string // khoj-impact's read-only API (http://127.0.0.1:8752); "" for none
+	ImpactWWW    string // impact's page files, served at /impact/
+	ImpactConfig string // where the school's opt-in is written (/etc/khoj/impact.json on a hub); "" for none
 }
 
 // Server is the dashboard.

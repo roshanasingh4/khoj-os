@@ -53,6 +53,7 @@ func (s *Server) routesStaff(m *http.ServeMux) {
 
 	s.routesLabs(m)
 	s.routesRules(m)
+	s.routesImpact(m)
 }
 
 // ---------- Overview ----------
@@ -139,10 +140,11 @@ type schoolData struct {
 	KeyFP   string
 	Admins  int
 	Members int
+	Impact  impactData
 }
 
 func (s *Server) schoolPage(w http.ResponseWriter, r *http.Request, c *Ctx) {
-	d := schoolData{Org: c.Org, HasPIN: s.St.AdminPIN(c.Org.ID) != "", KeyFP: auth.Fingerprint(s.Key.Public)}
+	d := schoolData{Org: c.Org, HasPIN: s.St.AdminPIN(c.Org.ID) != "", KeyFP: auth.Fingerprint(s.Key.Public), Impact: s.impactState()}
 	d.Audit, _ = s.St.AuditLog(c.Org.ID, 50)
 	s.render(w, 200, "school", s.page(r, c, "nav.school", "school", d))
 }

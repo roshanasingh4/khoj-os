@@ -9,11 +9,15 @@ Type=simple
 # Options go in a drop-in (khoj-school.service.d/*.conf) as KHOJ_SCHOOL_ARGS, for example
 # -fleet-url, -exam-url, -updates-url, -smtp. KHOJ_SCHOOL_URL sets the address computers and phones use.
 Environment=KHOJ_SCHOOL_ARGS=
-ExecStart=/usr/lib/khoj-school/khoj-school -hub -listen :8753 -db /var/lib/khoj-school/school.db -mail-dir /var/lib/khoj-school/mail $KHOJ_SCHOOL_ARGS
+ExecStart=/usr/lib/khoj-school/khoj-school -hub -listen :8753 -db /var/lib/khoj-school/school.db -mail-dir /var/lib/khoj-school/mail \
+  -impact-url http://127.0.0.1:8752 -impact-www /usr/share/khoj-os/impact/www \
+  -impact-config /var/lib/khoj-school-impact/impact.json $KHOJ_SCHOOL_ARGS
 User=khoj-school
 Group=khoj-school
 StateDirectory=khoj-school
 StateDirectoryMode=0700
+# The impact opt-in (docs/contracts.md, "Impact reports"): /etc/khoj/impact.json links here (khoj-school.tmpfiles).
+ReadWritePaths=-/var/lib/khoj-school-impact
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=yes

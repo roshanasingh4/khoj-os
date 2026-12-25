@@ -64,7 +64,7 @@ type env struct {
 	mail  string
 }
 
-func newEnv(t *testing.T) *env {
+func newEnv(t *testing.T, opts ...func(*Config)) *env {
 	t.Helper()
 	st, err := store.Open(filepath.Join(t.TempDir(), "school.db"))
 	if err != nil {
@@ -72,7 +72,11 @@ func newEnv(t *testing.T) *env {
 	}
 	t.Cleanup(func() { st.Close() })
 	key := auth.KeyFromSeed(bytes.Repeat([]byte{7}, 32))
-	s, err := New(Config{Version: "test", Hub: true}, st, key)
+	cfg := Config{Version: "test", Hub: true}
+	for _, o := range opts {
+		o(&cfg)
+	}
+	s, err := New(cfg, st, key)
 	if err != nil {
 		t.Fatal(err)
 	}

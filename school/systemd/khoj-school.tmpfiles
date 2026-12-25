@@ -1,1 +1,5 @@
 d /var/lib/khoj-school 0700 khoj-school khoj-school -
+# The school's impact opt-in. khoj-school writes impact.json here when the school turns learning reports on and
+# removes it when they are turned off; /etc/khoj/impact.json points at it, so it exists only while the school opts in.
+d /var/lib/khoj-school-impact 0755 khoj-school khoj-school -
+L /etc/khoj/impact.json - - - - /var/lib/khoj-school-impact/impact.json

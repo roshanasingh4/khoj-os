@@ -36,5 +36,10 @@
   <p>{{.T "reports.verified.lead"}}</p>
   {{if $d.Fleet}}<div class="actions"><a class="btn" href="/reports/verified.pdf{{$q}}">PDF</a><a class="btn" href="/reports/verified.json{{$q}}">JSON</a></div>{{else}}<p class="muted">{{.T "fleet.off"}}</p>{{end}}
 </section>
+{{if $d.Full}}<section class="panel">
+  <h2>{{.T "impact.title"}}</h2>
+  <p>{{.T "impact.lead"}}</p>
+  {{if $d.Impact}}<div class="actions"><a class="btn" href="/impact/">{{.T "impact.open"}}</a></div>{{else}}<p class="muted">{{.T "err.impactoff"}}</p>{{end}}
+</section>{{end}}
 {{end}}
 {{end}}

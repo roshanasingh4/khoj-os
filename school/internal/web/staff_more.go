@@ -258,6 +258,7 @@ type reportsData struct {
 	Exams     []integrations.Summary
 	ExamErr   bool
 	Fleet     bool
+	Impact    bool // the learning report page (impact/) is connected
 	Full      bool
 	ExamConn  bool
 	Devices   int
@@ -280,7 +281,7 @@ func (s *Server) reportRange(r *http.Request, c *Ctx) (string, string) {
 func validDate(v string) bool { _, err := time.Parse("2006-01-02", v); return err == nil }
 
 func (s *Server) reports(r *http.Request, c *Ctx) reportsData {
-	d := reportsData{Counts: map[string]int{}, Full: Can(c.Role(), PermReports), ExamConn: s.Exam.Connected()}
+	d := reportsData{Counts: map[string]int{}, Full: Can(c.Role(), PermReports), ExamConn: s.Exam.Connected(), Impact: s.Cfg.ImpactWWW != ""}
 	d.From, d.To = s.reportRange(r, c)
 	if d.Full {
 		d.Usage, _ = s.St.LabUsage(c.Org.ID, d.From, d.To)

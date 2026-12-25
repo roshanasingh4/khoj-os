@@ -14,7 +14,7 @@ KHOJ_DEMO_PASSWORD=$(head -c 18 /dev/urandom | base64 | tr -d '/+=')
 export KHOJ_DEMO_PASSWORD
 
 ./bin/khoj-school -hub -no-mdns -fast-hash -listen 127.0.0.1:$port -base-url "$base" -db "$work/school.db" \
-  -mail-dir "$work/mail" -demo "$out/demo.json" > "$out/server.log" 2>&1 &
+  -mail-dir "$work/mail" -impact-config "$work/impact.json" -demo "$out/demo.json" > "$out/server.log" 2>&1 &
 server=$!
 trap 'kill $server 2>/dev/null || true' EXIT
 for _ in $(seq 1 50); do curl -fsS -o /dev/null "$base/login" && break; sleep 0.2; done

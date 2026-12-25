@@ -328,6 +328,14 @@ func TestConfigCascade(t *testing.T) {
 	if p, _ = pol(); p["health_reports"] != false {
 		t.Fatalf("computer health counts: %v", p)
 	}
+	// Safety warnings never leave the computer (C13): a report with them is refused.
+	today := wed0930.Format("2006-01-02")
+	if s, _, _ := e.api("POST", "usage", f.token, map[string]any{"schema": 1, "days": []map[string]any{{"date": today, "minutes": 5, "safety_events": 2}}}); s != 400 {
+		t.Fatalf("safety_events accepted: %d", s)
+	}
+	if s, _, _ := e.api("POST", "usage", f.token, map[string]any{"schema": 1, "days": []map[string]any{{"date": today, "minutes": 5, "safety_alerts": 1, "clock_changes": 1}}}); s != 200 {
+		t.Fatalf("usage with a help alert: %d", s)
+	}
 	// "dev" from an older computer is read as canary.
 	if s, _, _ := e.api("POST", "update-status", f.token, map[string]any{"schema": 1, "channel": "dev", "version": "2026.12.2", "state": "idle"}); s != 204 {
 		t.Fatalf("dev channel: %d", s)

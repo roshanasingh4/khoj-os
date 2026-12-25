@@ -601,8 +601,15 @@ func (s *Server) apiUsage(w http.ResponseWriter, r *http.Request, d store.Device
 			Date         string         `json:"date"`
 			Minutes      int            `json:"minutes"`
 			Apps         map[string]int `json:"apps"`
-			SafetyEvents int            `json:"safety_events"`
 			SafetyAlerts int            `json:"safety_alerts"`
+			ClockChanges int            `json:"clock_changes"`
+			Practice     *struct {
+				Minutes        int `json:"minutes"`
+				SkillsMastered int `json:"skills_mastered"`
+			} `json:"practice"`
+			// No safety_events: warnings and blocked sites never leave the
+			// computer (compliance decision C13), so a report with them is
+			// refused as an unknown field, as on the parent dashboard.
 		} `json:"days"`
 	}
 	if !decode(w, r, &req) {
@@ -616,11 +623,12 @@ func (s *Server) apiUsage(w http.ResponseWriter, r *http.Request, d store.Device
 	days := map[string]int{}
 	for _, x := range req.Days {
 		t, err := time.Parse("2006-01-02", x.Date)
-		if err != nil || x.Minutes < 0 || x.Minutes > 1440 || t.After(now.AddDate(0, 0, 1)) || t.Before(now.AddDate(0, 0, -62)) {
+		if err != nil || x.Minutes < 0 || x.Minutes > 1440 || t.After(now.AddDate(0, 0, 1)) || t.Before(now.AddDate(0, 0, -62)) ||
+			x.SafetyAlerts < 0 || x.SafetyAlerts > 100 || x.ClockChanges < 0 || x.ClockChanges > 20 || len(x.Apps) > 50 {
 			jsonErr(w, http.StatusBadRequest, "bad_request")
 			return
 		}
-		days[x.Date] = x.Minutes // apps and safety counts are not kept
+		days[x.Date] = x.Minutes // apps, help alerts, clock changes and practice are checked, not kept
 	}
 	if err := s.St.SetUsage(d.ID, days); err != nil {
 		jsonErr(w, http.StatusInternalServerError, "failed")

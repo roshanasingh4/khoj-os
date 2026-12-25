@@ -2213,7 +2213,8 @@ with `Retry-After`. Bodies are at most 64 KiB; unknown fields are refused.
     This sits on top of updates/' own staged rollout (`rollout.conf`), which still applies.
 - `POST /api/school/v1/devices/update-status` and `POST /api/school/v1/devices/usage` take the same bodies, limits and
   replies as the dashboard's `POST /api/devices/update-status` and `POST /api/devices/usage` (the school keeps only
-  each computer's minutes per day; `apps` and the safety counts are accepted and dropped). Every authenticated call
+  each computer's minutes per day; `apps`, `safety_alerts`, `clock_changes` and `practice` are checked and dropped, and
+  a report with `safety_events` is refused with `400`, compliance decision C13). Every authenticated call
   counts as "last seen".
 - `POST /api/school/v1/devices/unenrol` returns 204: the computer was unlinked on its own screen.
 
@@ -2592,9 +2593,14 @@ smaller); looser values are refused. Removing the file stops all releases.
 - **`school/` (the school dashboard):**
   - an "Impact reports" setting for the school admin that shows the guardian notice (`impact/METHOD.md`, section 4),
     records the opt-in as above, and writes or removes `/etc/khoj/impact.json` on the hub;
+    (done: School page > Learning reports, school admins only, off by default; the notice must be ticked as given and
+    the deciding role chosen. On a hub `khoj-school` writes `/var/lib/khoj-school-impact/impact.json` (0644) and
+    `khoj-school.tmpfiles` links `/etc/khoj/impact.json` to it, so the link resolves only while the school opts in);
   - a read-only "Learning report" page that serves `/usr/share/khoj-os/impact/www/` at `/impact/` behind the staff
     login, and proxies `GET /api/impact/v1/*` to `127.0.0.1:8752` (or reads `/var/lib/khoj-impact/reports/` itself
     with the same responses);
+    (done: for the school admin and head teacher, linked from Reports; `/shared/khoj-os.css` is answered with an empty
+    stylesheet there, so the page uses its fallbacks);
   - no per-student or per-computer view of these records.
 - **`web/` (khoj-web):** count NCERT books opened and reading minutes per day for the fleet agent, as totals only.
 - **`compliance/`:** keep the data map rows for the day record and the reports (added with this contract).
