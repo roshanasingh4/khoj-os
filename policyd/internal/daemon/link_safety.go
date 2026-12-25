@@ -22,10 +22,7 @@ func redactState(out any, admin bool) any {
 }
 
 // noteLinkLostLocked records that the dashboard revoked the link, for the
-// guardian screen. It stays on this computer (marked sent), so it never
-// goes to whatever dashboard the computer is linked to next.
+// guardian screen. Events stay on this computer.
 func (d *Daemon) noteLinkLostLocked() {
-	if d.st.AddEvent(state.EventLinkLost, d.nowLocked()) {
-		d.st.Events[len(d.st.Events)-1].Sent = true
-	}
+	d.st.AddEvent(state.EventLinkLost, d.nowLocked())
 }
