@@ -15,10 +15,13 @@ UMask=0077
 MemoryMax=96M
 TasksMax=32
 
-# Only the Documents folder of the student's home is visible, and writable.
+# Only the Documents folder of the student's home is visible, and writable: an empty read-only /var/home with that one
+# folder bound in. Not ProtectHome=yes: on Khoj OS /home is a link to /var/home, so it made /var/home inaccessible
+# over the bind, and the service could not see Documents (it restarted for ever in release dry run 51770737847).
+# /root and /run/user stay hidden as ProtectHome would hide them.
 TemporaryFileSystem=/var/home:ro
 BindPaths=/var/home/student/Documents
-ProtectHome=yes
+InaccessiblePaths=-/root -/run/user
 ProtectSystem=strict
 NoNewPrivileges=yes
 CapabilityBoundingSet=
