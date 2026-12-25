@@ -645,6 +645,7 @@
   "os.rc.title": "Sent to the computer",
   "os.rc.said": "{0}'s computer said it is done.",
   "os.rc.wait.on": "Sent. Waiting for the computer's answer",
+  "os.rc.wait.off.d": "If it has not connected by {0}, nothing changes and you can send it again.",
   "os.rc.wait.on.d": "This usually takes a few seconds. This page updates by itself.",
   "os.rc.wait.off": "It will happen when the computer next connects",
   "os.rc.failed.d": "Nothing changed on the computer. You can try again.",

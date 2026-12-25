@@ -122,6 +122,9 @@ func TestPinReset(t *testing.T) {
 	e.pollState(tok, `{"pin_reset_requested":"`+at+`"}`)
 	e.advance(25 * time.Hour)
 	e.pollState(tok, `{"pin_reset_requested":"`+at+`"}`)
+	// A day on, the parent's session has gone idle: sign in again.
+	e.login(c, "g@example.com")
+	csrf = csrfOf(t, e.do(c, http.MethodGet, "/computers/"+id, "").body)
 	if strings.Contains(page(), lead) {
 		t.Fatal("expired request still shown")
 	}

@@ -116,6 +116,10 @@ func New(opt Options) (*Web, error) {
 	return w, nil
 }
 
+// Asset is the versioned URL of a static file, for pages the dashboard
+// mounts from elsewhere (the Requests pages).
+func (w *Web) Asset(name string) string { return "/static/" + name + "?v=" + w.assetVersion[name] }
+
 func (w *Web) parseTemplates() error {
 	funcs := template.FuncMap{
 		"asset": func(name string) string {

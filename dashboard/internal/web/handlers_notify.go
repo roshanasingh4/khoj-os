@@ -83,7 +83,7 @@ func (n *Notify) icon(rw http.ResponseWriter, r *http.Request) {
 // files every page loads and the icons. Never a page with family data.
 func (n *Notify) shell() []string {
 	var out []string
-	for _, name := range []string{"style.css", "app.js", "pwa.js", "favicon.svg"} {
+	for _, name := range []string{"tokens.css", "style.css", "app.js", "pwa.js", "favicon.svg"} {
 		out = append(out, "/static/"+name+"?v="+n.assetVersion[name])
 	}
 	return append(out, "/icons/icon-192.png", "/icons/badge-96.png")

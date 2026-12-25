@@ -83,9 +83,9 @@ try {
   await Promise.all([page.waitForURL(/\/link\?c=/), page.click('button[name=decision][value=approve]')]);
   timings.push(['linked', await waitState('link', (s) => s.linked, 15000)]);
 
-  // The computer page: Home has one card; its Today link opens the computer.
+  // The computer page: on Home, the E2E PC's card (its Today link) or its row.
   await page.goto(demo.list_url);
-  await Promise.all([page.waitForURL(/\/computers\/[0-9a-f-]{36}$/), page.locator('a.child-open').first().click()]);
+  await Promise.all([page.waitForURL(/\/computers\/[0-9a-f-]{36}$/), page.locator('section.child:has(h2:text-is("E2E PC")) a.child-open, a.kid:has-text("E2E PC")').first().click()]);
   const computer = page.url();
   // Online: the computer's command poll has been seen.
   for (let i = 0; i < 50; i++) {

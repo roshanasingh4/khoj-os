@@ -79,7 +79,7 @@ func New(cfg Config, st store.Store, log *slog.Logger, version string) (*App, er
 	w.Register(mux)
 	// Khoj OS: requests from the children's computers (docs/contracts.md "Requests").
 	rq, err := requestsint.New(context.Background(), requestsint.Options{Store: st, Log: log, Session: w.SessionUser,
-		Notifier: notify.RequestsNotifier{Svc: svc}})
+		Notifier: notify.RequestsNotifier{Svc: svc}, ExtraCSS: []string{w.Asset("tokens.css"), w.Asset("requests-aangan.css")}})
 	if err != nil {
 		return nil, err
 	}

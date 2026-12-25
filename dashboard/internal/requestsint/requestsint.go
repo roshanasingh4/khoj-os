@@ -36,6 +36,9 @@ type Options struct {
 	// Notifier sends pushes with quick actions (the notifications work);
 	// nil sends none.
 	Notifier requests.Notifier
+	// ExtraCSS are the dashboard's stylesheets for the Requests pages
+	// (the shared tokens and the Aangan look), loaded before their own.
+	ExtraCSS []string
 }
 
 // Requests is the mounted system.
@@ -84,7 +87,7 @@ func New(ctx context.Context, o Options) (*Requests, error) {
 	})
 	x.api = &requests.API{S: x.S, DeviceAuth: x.deviceAuth, Session: x.session}
 	x.ui = &requests.UI{S: x.S, Session: x.session, Login: "/login", Home: "/computers", Title: "Khoj dashboard",
-		Scopes: x.scopes, DeviceName: x.deviceName}
+		Scopes: x.scopes, DeviceName: x.deviceName, ExtraCSS: o.ExtraCSS}
 	return x, nil
 }
 

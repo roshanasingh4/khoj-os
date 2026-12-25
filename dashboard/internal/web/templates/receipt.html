@@ -9,7 +9,7 @@
   <p class="when">{{.T "os.rc.said" $d.Nickname}}</p>
   {{else if eq $k "wait"}}
   <h1 id="rc-h">{{if .Data.Online}}{{.T "os.rc.wait.on"}}{{else}}{{.T "os.rc.wait.off"}}{{end}}</h1>
-  <p class="when">{{if .Data.Online}}{{.T "os.rc.wait.on.d"}}{{else}}{{.TN "os.ctl.waiting" "time" (.Clock .Data.Until)}}{{end}}</p>
+  <p class="when">{{if .Data.Online}}{{.T "os.rc.wait.on.d"}}{{else}}{{.T "os.rc.wait.off.d" (.Clock .Data.Until)}}{{end}}</p>
   {{else if eq $k "failed"}}
   <h1 id="rc-h">{{if eq $c.Error "limit"}}{{.T "os.ctl.failed.limit"}}{{else}}{{.T "os.ctl.failed"}}{{end}}</h1>
   <p class="when">{{.T "os.rc.failed.d"}}</p>
