@@ -274,8 +274,13 @@ func TestCatalogs(t *testing.T) {
 	if Refusal(LangHinglish, 6) == Refusal(LangHI, 6) || !strings.Contains(Refusal(LangHinglish, 6), "nahi mila") {
 		t.Errorf("Hinglish refusal %q", Refusal(LangHinglish, 6))
 	}
-	if Refusal("ta-Latn", 6) != Refusal(LangTA, 6) || Refusal("bn-Latn", 6) != Refusal(LangBN, 6) || !strings.Contains(Refusal("mr-Latn", 6), "sapadle nahi") {
-		t.Error("romanised fallbacks")
+	// Every language has its own text for a student typing in English letters.
+	for _, tag := range []string{LangMR, LangBN, LangTA, LangTE, LangGU, LangKN} {
+		r := Refusal(tag+"-Latn", 6)
+		if r == Refusal(tag, 6) || r == Refusal(LangHinglish, 6) || !strings.Contains(r, "NCERT") ||
+			strings.IndexFunc(r, func(c rune) bool { return c >= 0x0900 }) >= 0 {
+			t.Errorf("%s-Latn refusal %q", tag, r)
+		}
 	}
 	if !strings.Contains(languageRule("ta-Latn"), "Tamil using English letters") || languageRule(LangTE) != "Write in simple Telugu, in Telugu script." ||
 		languageRule(LangHI) != "Write in simple Hindi, in Devanagari script." {

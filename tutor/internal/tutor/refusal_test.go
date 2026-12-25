@@ -16,10 +16,13 @@ var commonPhraseAnswers = map[string][2]string{
 	LangBN:       {"সেই সময়ে এই রোগের কোনো প্রমাণ পাওয়া যায়নি", "গাছটি যথেষ্ট আলো পায়নি, তাই তার পাতা হলুদ হয়ে গেল।"},
 	LangTA:       {"விவசாயிகளுக்கு தங்கள் பயிருக்கு சரியான விலை கிடைக்கவில்லை", "அக்காலத்தில் இந்த நோய்க்கு மருந்தைக் கண்டுபிடிக்க முடியவில்லை."},
 	LangTE:       {"రైతులకు తమ పంటకు సరైన ధర దొరకలేదు", "మొక్కకు తగినంత నీరు దొరకలేదు కాబట్టి దాని ఆకులు ఎండిపోయాయి."},
+	"ta-Latn":    {"Vivasayigalukku thangal payirukku sariyana vilai kidaikkavillai", "Andha kaalathil indha noikku marundhu kandupidikka mudiyavillai."},
+	"te-Latn":    {"Raithulaku tama pantaku saraina dhara dorakaledu", "Mokkaku taginanta neeru dorakaledu kabatti daani aakulu endipoyayi."},
 	LangKN:       {"ರೈತರಿಗೆ ತಮ್ಮ ಬೆಳೆಗೆ ಸರಿಯಾದ ಬೆಲೆ ಸಿಗಲಿಲ್ಲ", "ಆ ಕಾಲದಲ್ಲಿ ಈ ರೋಗಕ್ಕೆ ಔಷಧಿಯನ್ನು ಕಂಡುಹಿಡಿಯಲಾಗಲಿಲ್ಲ."},
 }
 
-var allTags = []string{LangEN, LangHI, LangHinglish, LangMR, LangBN, LangTA, LangTE, LangGU, LangKN, "mr-Latn", "gu-Latn"}
+var allTags = []string{LangEN, LangHI, LangHinglish, LangMR, LangBN, LangTA, LangTE, LangGU, LangKN,
+	"mr-Latn", "gu-Latn", "bn-Latn", "ta-Latn", "te-Latn", "kn-Latn"}
 
 func TestCommonPhrasesKeepCorrectAnswers(t *testing.T) {
 	for tag, s := range commonPhraseAnswers {
