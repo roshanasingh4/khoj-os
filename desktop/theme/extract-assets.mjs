@@ -58,7 +58,7 @@ fs.writeFileSync(path.join(icons, 'tile-browser.svg'), read('khoj-logo.svg'));
 const need = ['wifi', 'volume', 'battery', 'battery-70', 'bell', 'search', 'power', 'gear', 'sun', 'moon', 'night', 'lock', 'unlock', 'user',
   'send', 'globe', 'access', 'textsize', 'palette', 'bluetooth', 'monitor', 'clock', 'alert', 'right', 'left', 'up',
   'down', 'tile-khoj', 'tile-books', 'tile-ask', 'tile-wiki', 'tile-python', 'tile-blocks', 'tile-files',
-  'tile-settings', 'tile-notes', 'tile-typing', 'tile-guard', 'tile-browser'];
+  'tile-settings', 'tile-notes', 'tile-typing', 'tile-guard', 'tile-browser', 'tile-store'];
 const missing = need.filter((n) => !fs.existsSync(path.join(icons, `${n}.svg`)));
 if (missing.length) throw new Error(`the design export has no ${missing.join(', ')}`);
 

@@ -1977,8 +1977,7 @@ for the local apps).
   `/var/lib/flatpak/exports/share/applications` whose id is in `/usr/share/khoj-os/store/catalog.json`, with its
   `Name` and `Name[<lang>]`, its exported icon (else `/usr/share/khoj-os/store/meta/icons/<id>.png`), started as
   `flatpak run <id>` after `GET /v1/apps/allowed?app=<id>`. The folder is watched, so an install or a removal shows at
-  once. `desktop.yml` checks both, and that an app outside the catalog stays out. A `store/` tile for Khoj Apps in
-  `apps.svg` would replace the Khoj logo it uses now.
+  once. `desktop.yml` checks both, and that an app outside the catalog stays out. Its tile is `app-store` from `apps.svg`.
 - **Start feed (asked of `web/`).** Start's Today pane and the Today panel (from the clock) show continue reading,
   homework, recent files and school events from `GET http://127.0.0.1:8730/api/start` (no `Origin`), read when either
   opens and at most every 5 minutes (`desktop/shell/feed.c`):
