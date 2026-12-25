@@ -284,7 +284,7 @@ func (a *Agent) bodyLocked(typ string, now time.Time) *record.Body {
 	b := &record.Body{
 		Type: typ, Date: s.Date, TZ: a.Loc.String(), MadeAt: now.In(a.Loc), School: a.Conf.School,
 		Seat: a.Conf.Seat, Agent: a.Version,
-		Usage: record.Usage{OnMinutes: s.OnMinutes, ActiveMinutes: s.ActiveMinutes, Sessions: s.Sessions, Apps: apps},
+		Usage:  record.Usage{OnMinutes: s.OnMinutes, ActiveMinutes: s.ActiveMinutes, Sessions: s.Sessions, Apps: apps},
 		Health: h,
 	}
 	if typ == record.TypeDay {

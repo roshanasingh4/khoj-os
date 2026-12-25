@@ -549,10 +549,10 @@ func (s *Store) Problems(ctx context.Context, school string) ([]ProblemRow, erro
 
 // ImportRow is a received report.
 type ImportRow struct {
-	ID                    int64
+	ID                     int64
 	Source, SHA256, Signer string
-	At                    time.Time
-	New, Known, Problems  int
+	At                     time.Time
+	New, Known, Problems   int
 }
 
 // Imports lists a school's received reports, newest first.

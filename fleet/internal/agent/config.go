@@ -14,17 +14,17 @@ import (
 // Config is /etc/khoj/fleet.conf (defaults in /usr/lib/khoj-os/fleet/fleet.conf):
 // shell-style KEY=value lines.
 type Config struct {
-	School       string // school code, such as the UDISE+ code
-	SchoolName   string
-	District     string
-	Block        string
-	Seat         string // this computer's name; default: the name set at onboarding
-	Collector    string // http://<collector>:8762, or "" to find one on the LAN
-	Server       string // district or NGO server for uploads (collector only)
-	TokenFile    string // the school's upload token (collector only)
-	TZ           string
-	CollectorOn  bool // this computer collects the lab's records
-	ListenUDP    bool // listen for collector announcements
+	School      string // school code, such as the UDISE+ code
+	SchoolName  string
+	District    string
+	Block       string
+	Seat        string // this computer's name; default: the name set at onboarding
+	Collector   string // http://<collector>:8762, or "" to find one on the LAN
+	Server      string // district or NGO server for uploads (collector only)
+	TokenFile   string // the school's upload token (collector only)
+	TZ          string
+	CollectorOn bool // this computer collects the lab's records
+	ListenUDP   bool // listen for collector announcements
 }
 
 // Defaults are used for keys the files do not set.

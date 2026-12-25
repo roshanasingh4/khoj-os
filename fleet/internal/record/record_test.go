@@ -26,7 +26,9 @@ func key(t *testing.T) ed25519.PrivateKey {
 	return priv
 }
 
-func day(i int) string { return time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC).AddDate(0, 0, i).Format("2006-01-02") }
+func day(i int) string {
+	return time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC).AddDate(0, 0, i).Format("2006-01-02")
+}
 
 // chain makes n chained day records, as the agent does.
 func chain(t *testing.T, priv ed25519.PrivateKey, n int) []Envelope {

@@ -52,19 +52,19 @@ type DayPoint struct {
 
 // SchoolView is everything a school page shows.
 type SchoolView struct {
-	Row       SchoolRow
-	Status    status.School
-	PCs       []PCView
-	Dates     []string // school days in the period, oldest first
-	Register  []Cell   // the school's own row: average use per reporting computer
-	Trend     []DayPoint
-	Apps      []AppShare
-	Minutes   int // active minutes in the period
-	Verified  int64
-	Missing   int64
-	Invalid   int
-	LastSeen  string
-	Period    int
+	Row      SchoolRow
+	Status   status.School
+	PCs      []PCView
+	Dates    []string // school days in the period, oldest first
+	Register []Cell   // the school's own row: average use per reporting computer
+	Trend    []DayPoint
+	Apps     []AppShare
+	Minutes  int // active minutes in the period
+	Verified int64
+	Missing  int64
+	Invalid  int
+	LastSeen string
+	Period   int
 }
 
 func shade(min int) int {
