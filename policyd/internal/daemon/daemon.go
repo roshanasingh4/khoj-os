@@ -119,6 +119,7 @@ type Daemon struct {
 
 	applyMu sync.Mutex
 	pinMu   sync.Mutex
+	eraseMu sync.Mutex // one flushErases at a time
 
 	kick    chan struct{}
 	pollNow chan struct{}
@@ -379,6 +380,7 @@ func (d *Daemon) pollLoop(ctx context.Context) {
 // Poll fetches the policy from the linked dashboard (with its ETag) and
 // sends usage totals when they are due. Without a link it does nothing.
 func (d *Daemon) Poll(ctx context.Context) error {
+	d.flushErases(ctx)
 	d.mu.Lock()
 	linked, base, token, etag := d.st.Linked, d.st.DashboardURL, d.token, d.st.PolicyETag
 	d.mu.Unlock()
@@ -481,6 +483,64 @@ func (d *Daemon) clearLinkLocked() {
 	d.st.LastReportAt = time.Time{}
 	d.linkState = LinkIdle
 	d.saveLocked()
+}
+
+// queueEraseLocked remembers that the dashboard at base must be told to
+// delete this computer's data (unlinking withdraws consent), and starts
+// telling it. The request is kept in the state file until the dashboard
+// answers, so it survives being offline and restarts.
+func (d *Daemon) queueEraseLocked(base, token string) {
+	if base == "" || token == "" {
+		return
+	}
+	d.st.PendingErase = append(d.st.PendingErase, state.PendingErase{DashboardURL: base, Token: token})
+	d.saveLocked()
+	go d.flushErases(context.Background())
+}
+
+// flushErases asks each pending dashboard to erase this computer:
+// POST /api/devices/erase, or /api/v1/unenroll on a dashboard that does not
+// have it. A 2xx, 401 (the dashboard no longer knows the token) or 404 ends
+// the request; anything else is tried again on the next poll.
+func (d *Daemon) flushErases(ctx context.Context) {
+	if !d.eraseMu.TryLock() {
+		return // another flush is running
+	}
+	defer d.eraseMu.Unlock()
+	d.mu.Lock()
+	pending := append([]state.PendingErase(nil), d.st.PendingErase...)
+	d.mu.Unlock()
+	for _, p := range pending {
+		cctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		err := d.cfg.Dashboard.EraseDevice(cctx, p.DashboardURL, p.Token)
+		if errors.Is(err, dashboard.ErrNotFound) {
+			err = d.cfg.Dashboard.Unenroll(cctx, p.DashboardURL, p.Token)
+			if errors.Is(err, dashboard.ErrNotFound) {
+				err = nil
+			}
+		}
+		cancel()
+		if errors.Is(err, dashboard.ErrUnauthorized) {
+			err = nil
+		}
+		if err != nil {
+			d.cfg.Log.Warn("dashboard erase", "err", err)
+			continue
+		}
+		d.mu.Lock()
+		kept := d.st.PendingErase[:0]
+		for _, q := range d.st.PendingErase {
+			if q != p {
+				kept = append(kept, q)
+			}
+		}
+		d.st.PendingErase = kept
+		if len(kept) == 0 {
+			d.st.PendingErase = nil
+		}
+		d.saveLocked()
+		d.mu.Unlock()
+	}
 }
 
 // completeLink stores a device token from either link flow.

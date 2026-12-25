@@ -40,7 +40,12 @@ change (docs/security-review.md, I3; details in docs/contracts.md, "Time"):
 - The claim token never leaves the device except to `claim/status`; the QR code carries the dashboard's own link code,
   and a `qr_url` on another host is refused. Logged HTTP errors leave out query strings.
 - **Pairing code:** `POST /v1/link/code` uses the browser's dashboard protocol (`POST /api/v1/enroll`, platform `linux`).
-- The device token is kept in `device-token` (0600). Unlinking calls `POST /api/v1/unenroll` without waiting for it.
+- The device token is kept in `device-token` (0600). Unlinking asks the dashboard to delete this computer's data
+  (`POST /api/devices/erase`, or `POST /api/v1/unenroll` on an older dashboard) without waiting for it; the request is
+  kept in `state.json` (`pending_erase`) and retried on each poll until the dashboard answers.
+- **Consent and erasure** (`compliance/CONSENT.md`): onboarding stores the guardian's consent (notice version, language,
+  time). `POST /v1/erase` ("Delete my child's data", PIN) deletes the daily totals, extra time and consent, resets the
+  computer's name, unlinks and asks the dashboard to erase its copy; the PIN, mode, language and rules stay.
 - When linked, the policy is fetched from `GET /api/devices/policy` every 5 minutes with `If-None-Match`. The last
   policy is kept, so the device works offline. A `401` unlinks the device (the policy stays).
 - Usage goes to `POST /api/devices/usage` at most hourly: minutes per local date and nothing else.

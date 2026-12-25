@@ -71,7 +71,33 @@ type State struct {
 	// Events are generic events for the guardian (newest last, at most
 	// MaxEvents), such as EventClockChanged.
 	Events []Event `json:"events,omitempty"`
+	// Consent is the guardian's agreement to the setup notice
+	// (compliance/CONSENT.md); nil if none was recorded or it was erased.
+	Consent *Consent `json:"consent,omitempty"`
+	// PendingErase lists dashboards that still have to be told to delete
+	// this computer's data (after an unlink or "Delete my child's data"
+	// while they could not be reached). Kept until they answer.
+	PendingErase []PendingErase `json:"pending_erase,omitempty"`
 }
+
+// Consent records which guardian notice was agreed to, in which language
+// and when.
+type Consent struct {
+	Notice   string    `json:"notice"`
+	Language string    `json:"language"`
+	At       time.Time `json:"at"`
+}
+
+// PendingErase is a dashboard to ask to erase this computer, with the
+// device token that identifies it there.
+type PendingErase struct {
+	DashboardURL string `json:"dashboard_url"`
+	Token        string `json:"token"`
+}
+
+// ErasedDeviceName is the computer's name after the guardian deletes the
+// child's data, since the name often holds the child's name.
+const ErasedDeviceName = "Khoj OS computer"
 
 // Event is something the guardian should know about. Only its kind and
 // time are kept: no detail about what the student did.

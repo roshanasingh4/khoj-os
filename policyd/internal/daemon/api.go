@@ -23,6 +23,7 @@ import (
 	"github.com/roshanasingh4/khoj-os/policyd/internal/dashboard"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/pin"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/policy"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/state"
 )
 
 // MaxBodyBytes is the largest request body accepted.
@@ -110,6 +111,7 @@ func (d *Daemon) routes(admin bool) http.Handler {
 	route("/v1/link/status", http.MethodGet, d.getLinkStatus)
 	route("/v1/link/code", http.MethodPost, d.postLinkCode)
 	route("/v1/unlink", http.MethodPost, d.postUnlink)
+	route("/v1/erase", http.MethodPost, d.postErase)
 	route("/v1/policy", http.MethodPut, d.putPolicy)
 	route("/v1/extend", http.MethodPost, d.postExtend)
 	route("/v1/pin", http.MethodPost, d.postPIN)
@@ -185,6 +187,14 @@ type StateResponse struct {
 	ShutdownAt       *string         `json:"shutdown_at"`
 	Clock            ClockResponse   `json:"clock"`
 	Events           []EventResponse `json:"events"`
+	Consent          *ConsentState   `json:"consent"`
+}
+
+// ConsentState is the guardian's consent in GET /v1/state.
+type ConsentState struct {
+	Notice   string `json:"notice"`
+	Language string `json:"language"`
+	At       string `json:"at"`
 }
 
 func strPtr(s string) *string {
@@ -224,6 +234,9 @@ func (d *Daemon) stateLocked() StateResponse {
 			Source:  d.st.Clock.Source,
 		},
 		Events: d.eventsLocked(),
+	}
+	if c := d.st.Consent; c != nil {
+		resp.Consent = &ConsentState{Notice: c.Notice, Language: c.Language, At: c.At.In(loc).Format(time.RFC3339)}
 	}
 	if d.st.Linked {
 		resp.DashboardURL = strPtr(d.st.DashboardURL)
@@ -318,15 +331,25 @@ var languages = map[string]bool{"en": true, "hi": true, "mr": true, "bn": true, 
 
 func validLanguage(l string) bool { return languages[l] }
 
+// consentRequest is the guardian's consent sent with onboarding.
+type consentRequest struct {
+	Notice   string `json:"notice"`
+	Language string `json:"language"`
+}
+
 func (d *Daemon) postOnboarding(_ http.ResponseWriter, r *http.Request, _ bool) (any, error) {
 	var req struct {
-		Mode        string `json:"mode"`
-		Language    string `json:"language"`
-		DeviceName  string `json:"device_name"`
-		GuardianPIN string `json:"guardian_pin"`
+		Mode        string          `json:"mode"`
+		Language    string          `json:"language"`
+		DeviceName  string          `json:"device_name"`
+		GuardianPIN string          `json:"guardian_pin"`
+		Consent     *consentRequest `json:"consent"`
 	}
 	if err := decode(r, &req); err != nil {
 		return nil, err
+	}
+	if c := req.Consent; c != nil && (!validNotice(c.Notice) || !validLanguage(c.Language)) {
+		return nil, fail(http.StatusBadRequest, "bad_consent")
 	}
 	req.DeviceName = strings.TrimSpace(req.DeviceName)
 	if req.Mode != "home" && req.Mode != "school" {
@@ -361,6 +384,9 @@ func (d *Daemon) postOnboarding(_ http.ResponseWriter, r *http.Request, _ bool) 
 	d.st.Language = req.Language
 	d.st.DeviceName = req.DeviceName
 	d.st.PINHash = hash
+	if c := req.Consent; c != nil {
+		d.st.Consent = &state.Consent{Notice: c.Notice, Language: c.Language, At: d.nowLocked()}
+	}
 	d.st.PINLockout.Succeed()
 	if err := d.saveLocked(); err != nil {
 		return nil, err
@@ -548,15 +574,62 @@ func (d *Daemon) postUnlink(_ http.ResponseWriter, r *http.Request, admin bool) 
 	}
 	base, token := d.st.DashboardURL, d.token
 	d.clearLinkLocked()
-	// Tell the dashboard, but do not wait for it: unlinking works offline.
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		if err := d.cfg.Dashboard.Unenroll(ctx, base, token); err != nil {
-			d.cfg.Log.Warn("unenroll", "err", err)
-		}
-	}()
+	// Unlinking withdraws consent for the dashboard to hold this computer's
+	// data: ask it to erase it, without waiting (unlinking works offline).
+	d.queueEraseLocked(base, token)
 	return d.stateLocked(), nil
+}
+
+// postErase is "Delete my child's data" (docs/contracts.md, "Guardian
+// consent and erasure"): it deletes the daily totals, extra time and
+// consent record, resets the computer's name, unlinks, and asks the
+// dashboard to erase its copy. The PIN, mode, language and rules stay, so
+// the computer stays set up and protected.
+func (d *Daemon) postErase(_ http.ResponseWriter, r *http.Request, admin bool) (any, error) {
+	var req pinRequest
+	if err := decode(r, &req); err != nil {
+		return nil, err
+	}
+	if err := d.checkPIN(admin, req.GuardianPIN); err != nil {
+		return nil, err
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.cancelClaimLocked()
+	if d.st.Linked {
+		base, token := d.st.DashboardURL, d.token
+		d.clearLinkLocked()
+		d.queueEraseLocked(base, token)
+	}
+	d.linkState = LinkIdle
+	d.st.UsageSeconds = map[string]int64{}
+	d.savedMinute = 0
+	d.st.ExtraUntil = time.Time{}
+	d.st.ExtraDate = ""
+	d.st.ExtraMinutes = 0
+	// Clock-change events say when the computer was in use.
+	d.st.Events = nil
+	d.st.Consent = nil
+	if d.st.Onboarded {
+		d.st.DeviceName = state.ErasedDeviceName
+	}
+	d.saveLocked()
+	d.cfg.Log.Info("guardian deleted the child's data")
+	signal(d.kick)
+	return d.stateLocked(), nil
+}
+
+// validNotice accepts a notice version such as "2026-12-v1".
+func validNotice(s string) bool {
+	if len(s) == 0 || len(s) > 32 {
+		return false
+	}
+	for _, c := range s {
+		if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-' || c == '.') {
+			return false
+		}
+	}
+	return true
 }
 
 func (d *Daemon) putPolicy(_ http.ResponseWriter, r *http.Request, admin bool) (any, error) {

@@ -1244,7 +1244,7 @@ notice" part, and a required tick "I am this child's parent or legal guardian, o
 and I agree". Setup cannot continue without the tick.
 
 **khoj-policyd.**
-- `POST /v1/onboarding` takes `"consent": { "notice": "2026-12-v1", "language": "en"|"hi" }` (optional, so older setup
+- `POST /v1/onboarding` takes `"consent": { "notice": "2026-12-v1", "language": <an onboarding language> }` (optional, so older setup
   screens still work; `400 bad_consent` if present but malformed). policyd stores it with the time.
 - `GET /v1/state` returns `"consent": { "notice", "language", "at": RFC3339 } | null`.
 - `POST /v1/erase` with `{ "guardian_pin" }` is "Delete my child's data". On this computer it deletes the daily usage

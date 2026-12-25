@@ -220,6 +220,14 @@ func (c *Client) Unenroll(ctx context.Context, base, token string) error {
 	return err
 }
 
+// EraseDevice asks the dashboard to delete this computer and everything it
+// holds about it (docs/contracts.md, "Guardian consent and erasure").
+// ErrNotFound means the dashboard predates the endpoint.
+func (c *Client) EraseDevice(ctx context.Context, base, token string) error {
+	_, err := c.do(ctx, http.MethodPost, base+"/api/devices/erase", token, "", nil, nil)
+	return err
+}
+
 // PolicyReply is the answer to GET /api/devices/policy.
 type PolicyReply struct {
 	NotModified bool

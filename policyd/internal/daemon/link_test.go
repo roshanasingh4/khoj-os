@@ -36,12 +36,19 @@ type fakeDashboard struct {
 	usage       []string
 	events      []string
 	unenrolled  chan string
+
+	// POST /api/devices/erase: off (404, an older dashboard) unless
+	// eraseOn; eraseDown answers 503 (unreachable for a while).
+	eraseOn       bool
+	eraseDown     bool
+	eraseAttempts int
+	erased        chan string
 }
 
 const deviceToken = "dev-token-0123456789abcdefghijklmnopqrstuvw"
 
 func newFakeDashboard(t *testing.T) *fakeDashboard {
-	f := &fakeDashboard{t: t, claimState: "waiting", unenrolled: make(chan string, 1),
+	f := &fakeDashboard{t: t, claimState: "waiting", unenrolled: make(chan string, 1), erased: make(chan string, 1),
 		policy: `{"version":1,"exam_mode":true,"exam_sites":["*.forms.example.com"]}`, etag: `"p1"`}
 	f.srv = httptest.NewServer(http.HandlerFunc(f.serve))
 	t.Cleanup(f.srv.Close)
@@ -115,6 +122,23 @@ func (f *fakeDashboard) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		b, _ := io.ReadAll(r.Body)
 		f.events = append(f.events, string(b))
+		w.WriteHeader(http.StatusNoContent)
+	case "POST /api/devices/erase":
+		if !f.eraseOn {
+			reply(404, map[string]string{"error": "not_found"})
+			return
+		}
+		f.eraseAttempts++
+		if f.eraseDown {
+			reply(503, map[string]string{"error": "unavailable"})
+			return
+		}
+		if !authed {
+			reply(401, map[string]string{"error": "unauthorized"})
+			return
+		}
+		f.revoked = true // the dashboard no longer knows this computer
+		f.erased <- r.Header.Get("Authorization")
 		w.WriteHeader(http.StatusNoContent)
 	case "POST /api/v1/unenroll":
 		f.unenrolled <- r.Header.Get("Authorization")
@@ -268,6 +292,7 @@ func TestUnlink(t *testing.T) {
 	if e.do("GET", "/v1/link/status", nil).body["state"] != "idle" {
 		t.Error("link status not idle")
 	}
+	waitNoPendingErase(t, e)
 	// Local policy works again.
 	e.want(e.putPolicy(map[string]any{}), 200, "")
 }
