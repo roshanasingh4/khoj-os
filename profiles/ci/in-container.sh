@@ -70,7 +70,7 @@ expect 200 -X POST "$PD/v1/onboarding" -d "{\"mode\":\"home\",\"language\":\"en\
 systemctl restart khoj-profiles.service
 wait_url "$API/v1/profiles"
 grep -q '^User=khoj-greeter$' /run/systemd/system/khoj-kiosk.service.d/60-khoj-profile.conf || fail "runtime drop-in"
-[ -e /run/khoj/session/khoj-kiosk.service ] && [ ! -e /run/khoj/session/khoj-desktop.service ] || fail "session flags"
+if [ ! -e /run/khoj/session/khoj-kiosk.service ] || [ -e /run/khoj/session/khoj-desktop.service ]; then fail "session flags"; fi
 wait_session khoj-greeter http://127.0.0.1:8740/
 grep -q '^ConditionPathExists=/run/khoj/session/khoj-desktop.service$' /run/systemd/system/khoj-desktop.service.d/60-khoj-profile.conf \
   || fail "desktop drop-in: $(cat /run/systemd/system/khoj-desktop.service.d/60-khoj-profile.conf)"
@@ -105,7 +105,7 @@ grep -q " unix:path=/run/user/$(id -u kp-asha)/bus$" <<< "$(tail -1 "$LOG")" || 
 ok "children get the desktop by default, as their own user, with their own session bus"
 systemctl try-restart khoj-kiosk.service # what khoj-policyd does when the computer becomes blocked
 sleep 2
-systemctl is-active -q khoj-desktop.service && ! systemctl is-active -q khoj-kiosk.service || fail "try-restart of the kiosk"
+if ! systemctl is-active -q khoj-desktop.service || systemctl is-active -q khoj-kiosk.service; then fail "try-restart of the kiosk"; fi
 ok "khoj-policyd's kiosk try-restart leaves the desktop alone"
 jq -e '.profile == "asha" and .user == "kp-asha"' /run/khoj/profile.json >/dev/null || fail "profile.json $(cat /run/khoj/profile.json)"
 ok "/run/khoj/profile.json names the active profile"

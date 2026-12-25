@@ -44,7 +44,8 @@ jobs:
       - name: shellcheck
         run: |
           shellcheck profiles/ci-prebuild.sh profiles/install-into-rootfs.sh profiles/ci/*.sh \
-            profiles/ci/container/usr/local/bin/khoj-session profiles/ci/container/usr/bin/cage
+            profiles/ci/container/usr/local/bin/khoj-session profiles/ci/container/usr/bin/cage \
+            profiles/ci/container/usr/lib/khoj-os/desktop/khoj-desktop-session
       - name: Schemes link only to official portals
         run: sh profiles/ci/check-links.sh
       - name: install-into-rootfs.sh into a scratch root
