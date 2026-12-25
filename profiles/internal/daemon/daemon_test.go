@@ -240,6 +240,7 @@ func TestPolicydProfileBlock(t *testing.T) {
 		t.Fatalf("a guardian's lock ended the session: active %q", e.d.active)
 	}
 	setBlock("")
+	e.advance(15 * time.Second) // the next tick reads policyd's state again
 	if code, _ := e.call("POST", "/v1/session/end", map[string]any{}); code != 202 {
 		t.Fatal("end")
 	}
