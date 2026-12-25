@@ -1,4 +1,4 @@
-// khoj-beta is the Khoj OS beta programme's service on the computer, on 127.0.0.1:8742 (app id khoj-feedback).
+// khoj-beta is the Khoj OS beta programme's service on the computer, on 127.0.0.1:8756 (app id khoj-feedback).
 //
 // It serves:
 //   - /feedback/: the Send feedback app. A student or guardian picks what went wrong, writes a few words, may add a
@@ -27,7 +27,7 @@ import (
 
 func main() {
 	cfg := Config{}
-	flag.StringVar(&cfg.Addr, "addr", "127.0.0.1:8742", "listen address (loopback only)")
+	flag.StringVar(&cfg.Addr, "addr", "127.0.0.1:8756", "listen address (loopback only)")
 	flag.StringVar(&cfg.Root, "root", "/usr/share/khoj-os/apps/beta", "app files")
 	flag.StringVar(&cfg.Shared, "shared", "/usr/share/khoj-os/www/shared", "the OS design system (served at /shared/)")
 	flag.StringVar(&cfg.Policyd, "policyd", "http://127.0.0.1:8731", "khoj-policyd")

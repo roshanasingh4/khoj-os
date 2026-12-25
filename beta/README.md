@@ -8,7 +8,7 @@ For testers and the programme itself, see [`docs/beta/`](../docs/beta/README.md)
 beta/
   scrub/      the personal-data scrubber (shared by the computer and the receiver), with sample journals in testdata/
   report/     the report formats: feedback, the saved-file wrapper, daily health counts
-  device/     khoj-beta, 127.0.0.1:8742 (Go, stdlib only)
+  device/     khoj-beta, 127.0.0.1:8756 (Go, stdlib only)
   server/     khoj-feedback-receiver: reports to private GitHub issues, the USB upload page, health totals
   www/        the pages: /feedback/ (Send feedback) and /updates/ (Settings > Software updates)
   systemd/    khoj-beta.service (DynamicUser, hardened) and the polkit rule

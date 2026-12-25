@@ -1,6 +1,6 @@
 #!/bin/sh
 # Beta programme prebuild. Runs from the repo root on the Ubuntu runner (GitHub Actions only), with Go installed.
-#   beta/bin/khoj-beta   the service on 127.0.0.1:8742 (Send feedback, Software updates, health counts), linux/amd64
+#   beta/bin/khoj-beta   the service on 127.0.0.1:8756 (Send feedback, Software updates, health counts), linux/amd64
 # The feedback receiver (beta/server/) runs on a server, not in the image; beta.yml builds and tests it.
 set -eu
 # Never break the image build: if the build fails, leave the app out and exit 0 with a warning.

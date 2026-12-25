@@ -1,5 +1,5 @@
 # The Khoj OS beta programme on the computer: Send feedback, Settings > Software updates, and the opt-in daily
-# health counts. 127.0.0.1:8742 only. See beta/README.md and docs/contracts.md ("Beta programme").
+# health counts. 127.0.0.1:8756 only. See beta/README.md and docs/contracts.md ("Beta programme").
 [Unit]
 Description=Khoj OS feedback and software updates page
 After=network.target khoj-policyd.service
@@ -12,7 +12,7 @@ User=khoj-beta
 SupplementaryGroups=systemd-journal
 StateDirectory=khoj-beta
 StateDirectoryMode=0700
-ExecStart=/usr/lib/khoj-os/beta/khoj-beta -addr 127.0.0.1:8742 -root /usr/share/khoj-os/apps/beta -shared /usr/share/khoj-os/www/shared -state /var/lib/khoj-beta
+ExecStart=/usr/lib/khoj-os/beta/khoj-beta -addr 127.0.0.1:8756 -root /usr/share/khoj-os/apps/beta -shared /usr/share/khoj-os/www/shared -state /var/lib/khoj-beta
 Restart=on-failure
 RestartSec=3
 UMask=0077

@@ -66,6 +66,16 @@ goes only to the dashboard that the guardian linked, over HTTPS, and only throug
 | On the hub: the computers' day records | Input to the term reports | `/var/lib/khoj-impact/inbox/` (user `khoj-impact`) | 400 days after their date, then removed (an anchor per computer is kept) | `khoj-impact` only; never shown | No |
 | On the hub: released term reports | Learning levels, gains and use per class, k ≥ 10, differential privacy noise, signed | `/var/lib/khoj-impact/reports/` | Until the school deletes them | School staff on the school dashboard; whoever the school sends the PDF or CSV to | Only as the school chooses (PDF, CSV) |
 
+### 1.5 Beta programme (`beta/`, only when a person sends feedback or a guardian turns the counts on)
+
+| Field | Purpose | Stored in | Retention | Who can see it | Leaves the device? |
+|---|---|---|---|---|---|
+| Feedback report: category, how often, who is writing (student, guardian or teacher, optional), the words typed, language; optional system report (version, channel, update state, home or school, linked, session, uptime, hardware model and sizes, failed units, up to 40 error lines from 48 hours); optional picture of the screen | Fixing problems testers find (`docs/beta/what-we-collect.md`). Every text is scrubbed on the computer (names known to the computer, Wi-Fi names, email, phone, Aadhaar and PAN numbers, addresses, account and file names, secrets); browser, typing, shell and office log lines are dropped | `khoj-beta`'s memory only, at most 45 minutes after it was prepared (4 reports); a saved file only where the person saves it | Until sent or 45 minutes | The person at the computer, who sees the whole report before Send | **Yes, only when the person presses Send**, to `FEEDBACK_URL` (the project's receiver). A picture only with its own consent tick, re-encoded without metadata. Off in exam mode |
+| Health-count choice (`health_opt_in`, `changed_at`, `last_day`) | Whether to send the daily counts | `/var/lib/khoj-beta/state.json` (0600, dynamic user) | Until changed | `khoj-beta` | No |
+| Daily health counts: day, channel, version, boots, good boots, first boots and rollbacks by version, crashes per Khoj service | Release decisions (`docs/beta/health-signals.md`). No device id, time of day or user | Made from the boot log and the journal when sent | Not kept on the computer | Shown on Settings > Software updates exactly as sent | **Yes, once a day, only after a guardian, a school admin or the dashboard (`health_reports`) turned it on**, to `HEALTH_URL` |
+| On the receiver: feedback issues and pictures | Read by the maintainers | A private GitHub repository (issues; pictures on a branch) | At most 18 months, sooner on request (report number) | The project's maintainers | Comes from the computers above; the receiver scrubs again |
+| On the receiver: health totals per day, channel and version | Release gate | `health-totals.json` on the receiver | 120 days | The release team; versions with under 5 reports show no numbers | No. Addresses are used for rate limits in memory only |
+
 ## 2. On the dashboard (run by the family, school or NGO)
 
 SQLite database (`0001_init.sql`, `0004_os_devices.sql`). Secrets are stored only as SHA-256 hashes.
@@ -116,6 +126,8 @@ monitoring. These are the places where the code on `main` goes beyond daily tota
 
 Nothing found sends data to Khoj, to an analytics service or to an ad network. No browsing history, screen, keystrokes,
 questions or location are collected by the OS or the dashboard.
+The beta programme (1.5) is the one flow to the project: a feedback report a person reviews and sends (a picture of the
+screen only with its own consent), and opt-in daily counts with no device id.
 
 ## 4. Data flows
 

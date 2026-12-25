@@ -117,7 +117,7 @@ jobs:
           sudo -E ROOTDIR=/ beta/install-into-rootfs.sh
           sudo systemctl daemon-reload
           sudo systemctl start khoj-beta.service
-          for _ in $(seq 1 30); do curl -fs http://127.0.0.1:8742/healthz && break; sleep 1; done
+          for _ in $(seq 1 30); do curl -fs http://127.0.0.1:8756/healthz && break; sleep 1; done
           systemctl status --no-pager khoj-beta.service ||
             { sudo journalctl -u khoj-beta.service --no-pager | tail -40; exit 1; }
           python3 -m json.tool /usr/share/khoj-os/apps.d/khoj-feedback.json >/dev/null
@@ -125,19 +125,19 @@ jobs:
       - name: Smoke tests (headers, host and origin checks, journal access, no feedback URL)
         run: |
           set -eu
-          curl -fsSI http://127.0.0.1:8742/feedback/ | tee headers.txt
+          curl -fsSI http://127.0.0.1:8756/feedback/ | tee headers.txt
           grep -qi "^content-security-policy:.*script-src 'self'" headers.txt
           grep -qi '^cross-origin-embedder-policy: require-corp' headers.txt
-          curl -fsS http://127.0.0.1:8742/shared/khoj-os.css | head -c 100 >/dev/null
-          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: evil.example' http://127.0.0.1:8742/)" = 421
+          curl -fsS http://127.0.0.1:8756/shared/khoj-os.css | head -c 100 >/dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: evil.example' http://127.0.0.1:8756/)" = 421
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: http://evil.example' \
-            -H 'Content-Type: application/json' --data '{}' http://127.0.0.1:8742/api/feedback/v1/prepare)" = 403
-          curl -fsS http://127.0.0.1:8742/api/feedback/v1/config | tee config.json
+            -H 'Content-Type: application/json' --data '{}' http://127.0.0.1:8756/api/feedback/v1/prepare)" = 403
+          curl -fsS http://127.0.0.1:8756/api/feedback/v1/config | tee config.json
           grep -q '"sending":false' config.json
           # A real system report, made by the hardened service from this runner's journal.
-          curl -fsS -X POST -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8742' \
+          curl -fsS -X POST -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:8756' \
             --data '{"category":"other","description":"CI check","include_system":true}' \
-            http://127.0.0.1:8742/api/feedback/v1/prepare > prepared.json
+            http://127.0.0.1:8756/api/feedback/v1/prepare > prepared.json
           python3 - <<'PY'
           import json, socket
           p = json.load(open("prepared.json"))["payload"]
@@ -149,8 +149,8 @@ jobs:
           print("hidden:", p.get("hidden"))
           PY
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
-            -H 'Origin: http://127.0.0.1:8742' --data '{"id":"x","sha256":"y"}' \
-            http://127.0.0.1:8742/api/feedback/v1/send)" != 200
+            -H 'Origin: http://127.0.0.1:8756' --data '{"id":"x","sha256":"y"}' \
+            http://127.0.0.1:8756/api/feedback/v1/send)" != 200
           systemd-analyze security --no-pager khoj-beta.service | tail -3
           sudo journalctl -u khoj-beta.service --no-pager | tail -20
 

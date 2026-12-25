@@ -109,12 +109,12 @@ async function main() {
   fs.writeFileSync(path.join(tmp, 'machine-id'), '4f1c2d3e4a5b6c7d8e9f0a1b2c3d4e5f\n');
   fs.writeFileSync(path.join(tmp, 'beta.conf'), 'FEEDBACK_URL=http://127.0.0.1:18080\n');
   const started = path.join(tmp, 'started');
-  start(BETA, ['-addr', '127.0.0.1:8742', '-root', WWW, '-shared', SHARED, '-policyd', 'http://127.0.0.1:18731',
+  start(BETA, ['-addr', '127.0.0.1:8756', '-root', WWW, '-shared', SHARED, '-policyd', 'http://127.0.0.1:18731',
     '-web', 'http://127.0.0.1:1', '-profiles', 'http://127.0.0.1:1', '-update-status', path.join(tmp, 'status.json'),
     '-boot-log', path.join(tmp, 'boot-log'), '-hwreport', path.join(tmp, 'none.json'), '-state', path.join(tmp, 'state'),
     '-machine-id', path.join(tmp, 'machine-id'), '-conf', path.join(tmp, 'beta.conf'), '-no-health-loop'],
     { PATH: path.join(HERE, 'fixtures/bin') + ':' + process.env.PATH, KHOJ_TEST_STARTED: started });
-  await waitFor('http://127.0.0.1:8742/healthz');
+  await waitFor('http://127.0.0.1:8756/healthz');
 
   const browser = await chromium.launch();
   const consoleErrors = [];
@@ -144,7 +144,7 @@ async function main() {
   for (const [lang, theme] of [['en', 'light'], ['hi', 'dark']]) {
     const tag = `${lang}-${theme}`;
     const page = await newPage({ lang, theme });
-    await page.goto('http://127.0.0.1:8742/feedback/');
+    await page.goto('http://127.0.0.1:8756/feedback/');
     await page.waitForSelector('.b-tile');
     await shot(page, `feedback-1-what-${tag}`);
     await page.click('[data-role="student"]');
@@ -199,7 +199,7 @@ async function main() {
   // ---------- 2. Offline: save to a USB stick, a volunteer uploads it, then the app sends it again ----------
   {
     const page = await newPage({ noPicker: true });
-    await page.goto('http://127.0.0.1:8742/feedback/');
+    await page.goto('http://127.0.0.1:8756/feedback/');
     await page.click('[data-role="teacher"]');
     await page.click('[data-cat="wifi"]');
     await page.fill('#words', 'Wi-Fi Sharma Family 5G drops every 10 minutes in the lab.');
@@ -243,7 +243,7 @@ async function main() {
     const tag = `${lang}-${theme}`;
     policyd.state.policy.update_channel = 'stable';
     const page = await newPage({ lang, theme });
-    await page.goto('http://127.0.0.1:8742/updates/');
+    await page.goto('http://127.0.0.1:8756/updates/');
     await page.waitForSelector('.u-version');
     await shot(page, `updates-1-${tag}`);
     ok((await page.locator('.u-version').innerText()).includes('2026.12.24.3'), `${tag}: version shown`);
@@ -290,14 +290,14 @@ async function main() {
   {
     policyd.state.mode = 'school';
     let page = await newPage();
-    await page.goto('http://127.0.0.1:8742/updates/');
+    await page.goto('http://127.0.0.1:8756/updates/');
     await page.click('.u-stop[data-ch="beta"]');
     ok((await page.locator('#switch').innerText()).includes('School admin PIN'), 'school: asks for the school admin PIN');
     await shot(page, 'updates-5-school-en-light');
     await page.context().close();
     policyd.state.linked = true; policyd.state.server_name = 'Green Valley School';
     page = await newPage();
-    await page.goto('http://127.0.0.1:8742/updates/');
+    await page.goto('http://127.0.0.1:8756/updates/');
     await page.waitForSelector('.u-version');
     ok(await page.isDisabled('.u-stop[data-ch="beta"]'), 'linked: the channel is changed on the dashboard');
     await shot(page, 'updates-6-linked-en-light');
@@ -307,14 +307,14 @@ async function main() {
   // Phone-sized window and exam mode.
   {
     const page = await newPage({ width: 390, height: 844 });
-    await page.goto('http://127.0.0.1:8742/feedback/');
+    await page.goto('http://127.0.0.1:8756/feedback/');
     await page.waitForSelector('.b-tile');
     await shot(page, 'feedback-narrow-en-light');
-    await page.goto('http://127.0.0.1:8742/updates/');
+    await page.goto('http://127.0.0.1:8756/updates/');
     await page.waitForSelector('.u-version');
     await shot(page, 'updates-narrow-en-light');
     policyd.state.policy.exam_mode = true;
-    await page.goto('http://127.0.0.1:8742/feedback/');
+    await page.goto('http://127.0.0.1:8756/feedback/');
     await page.waitForSelector('.b-banner');
     await shot(page, 'feedback-exam-mode-en-light');
     policyd.state.policy.exam_mode = false;
@@ -323,7 +323,7 @@ async function main() {
   // Desktop session: no system bar of its own.
   {
     const page = await newPage();
-    await page.goto('http://127.0.0.1:8742/feedback/?khoj-session=desktop');
+    await page.goto('http://127.0.0.1:8756/feedback/?khoj-session=desktop');
     await page.waitForSelector('.b-tile');
     ok((await page.locator('.k-bar').count()) === 0, 'desktop session: no page system bar');
     await page.context().close();

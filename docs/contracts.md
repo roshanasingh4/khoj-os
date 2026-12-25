@@ -74,6 +74,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `store/`, `.github/workflows/store.yml` | Khoj Apps, the curated app store: a filtered Flathub subset and Made by Khoj (Khoj's own apps) as Flatpaks, installs behind the policy and the guardian, USB and hub sideloading (`khoj-store`, Go) |
 | `impact/`, `.github/workflows/impact.yml` | Learning reports without tracking children: the impact day record, the hub aggregator (k-anonymity, differential privacy, signed term reports), the read-only report page, the method (`impact/METHOD.md`) |
 | `exam/`, `.github/workflows/exam.yml` | School lab exam mode: the exam server and console (teacher PC or hub), the exam agent and exam page on lab PCs (Go) |
+| `beta/`, `docs/beta/`, `.github/workflows/beta.yml`, `.github/ISSUE_TEMPLATE/beta-test-report.yml` | The beta programme: Send feedback, Settings > Software updates (channel switching), opt-in health counts (`khoj-beta`, Go), the feedback receiver, the release gate, the tester docs |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
@@ -121,6 +122,7 @@ only in GitHub Actions.
 | Screen reader switch (`khoj-a11y-ctl.socket`, a user unit, one per session) | `http://127.0.0.1:8751/` | `a11y/` |
 | Exam page and agent (`khoj-exam-agent.service`, lab PCs) | `http://127.0.0.1:8760/` | `exam/` |
 | Exam server and console (`khoj-exam-server.service`, off by default; LAN, see "School lab exam mode") | `:8761` | `exam/` |
+| Send feedback and Software updates (`khoj-beta.service`, app id `khoj-feedback`) | `http://127.0.0.1:8756/` | `beta/` |
 
 The exceptions to loopback-only are hub mode's proxy (`khoj-hub.service`), which listens on the classroom network's
 own address (`10.42.0.1:80`) while the hub is on (see "Classroom hub mode" below), and the classroom tools' two LAN
@@ -2250,6 +2252,75 @@ key is `/var/lib/khoj-fleet/device.key`. Not done yet: impact day records (a sec
 `khoj-impact/day/v1`, with `books` from khoj-web) and the collector's impact inbox. Until fleet adds them here, the
 agent signs only fleet records.
 
+## Beta programme (`beta/`)
+
+See `beta/README.md` and `docs/beta/`. Three update channels, **canary**, **beta** and **stable** (see "OS updates";
+the release channel `dev` is canary, and `dev` in a policy or status is read as `canary`). Testers are families and
+pilot schools who choose Beta; Canary is for spare test machines only.
+
+**`khoj-beta.service`** (`http://127.0.0.1:8756/`, DynamicUser `khoj-beta`, group `systemd-journal`) serves:
+
+- `/feedback/`: **Send feedback** (launcher `khoj-feedback`, `/usr/share/khoj-os/apps.d/khoj-feedback.json`,
+  `khoj-feedback.desktop`, `/usr/lib/khoj-os/beta/khoj-beta-open [feedback|updates]`). A category, the person's words,
+  an optional picture (a PNG or JPEG the person picks, shown first, with a cover tool and an explicit consent tick; it
+  is re-encoded without metadata), and a scrubbed system report: version, channel, update state, mode, linked,
+  session, uptime, hardware in general terms (no serial numbers or addresses), failed units and up to 40 error lines
+  from the last 48 hours. The whole report is shown before Send; *Save to a USB stick* writes it unchanged as
+  `khoj-feedback-<date>-<id8>.json`. Refused in exam mode. Nothing is sent without a press of Send.
+- `/updates/`: **Settings > Software updates**: version (khoj-update's `booted_version`, else os-release
+  `IMAGE_VERSION`), channel, state, last check, *Check for updates*, *Restart now* (guardian PIN, when staged), the
+  channel switch (guardian PIN at home, the school admin PIN when `mode` is school, the dashboard when linked; Canary
+  only after a warning is ticked), and the health-count switch.
+- API under `/api/feedback/v1/`, `/api/updates/v1/` and `/api/health/v1/` (`beta/README.md`). Writes need
+  `Content-Type: application/json` and an Origin of `http://127.0.0.1:8756` or khoj-web (`8730`).
+- Settings: `/usr/lib/khoj-os/beta/beta.conf`, overridden by `/etc/khoj/beta.conf`: `FEEDBACK_URL` (https; empty
+  means save to USB only) and `HEALTH_URL` (default `FEEDBACK_URL`).
+- Polkit (`/usr/share/polkit-1/rules.d/50-khoj-beta.rules`): user `khoj-beta` may `start` `khoj-update.service` and
+  `khoj-update-approve.service`, nothing else.
+
+**The feedback receiver** (`beta/server/`, run by the project, not on a Khoj OS computer): `POST /v1/feedback`
+(a report or a saved file), `GET|POST /upload` (volunteers upload saved files), `POST /v1/health`,
+`GET /v1/health/summary`. It re-scrubs every report and files it as an issue in a **private** GitHub repository
+(GitHub App or fine-grained token; `beta/README.md`). Formats: `beta/report/report.go` (`schema` 1, kinds
+`khoj-feedback`, `khoj-feedback-file`, `khoj-health`; unknown fields are refused).
+
+**Health counts** (`docs/beta/health-signals.md`): off unless a guardian, school admin or the dashboard turns them
+on. One report per whole day: `{ schema, kind, day, channel, version, boots, boots_good, trials, rollbacks, crashes }`,
+no id, no time of day. The receiver keeps totals per day, channel and version only and shows nothing for a version
+with fewer than 5 reports. `beta/release-gate.py` turns them into a promote / do not promote / wait answer.
+
+**Asked of other components:**
+
+- `updates/`:
+  - in `status.json`, add `checked_at` (RFC3339 of the last finished check, or null) and `check_result`
+    (`up_to_date`|`staged`|`no_source`|`metered`|`paused`|`error`), so Settings can say "Last checked 20 minutes ago:
+    up to date";
+  - ship `khoj-update-approve.service` (oneshot, `khoj-update approve-reboot`), started only by khoj-beta after it
+    checked the guardian PIN;
+  - write `/var/lib/khoj-update/boot-log` (0644, at most 400 lines): `<RFC3339> <boot|good|trial|rollback> <version>
+    <channel>`;
+  - use the same version string as os-release `IMAGE_VERSION` (already asked by `release/`).
+- `policyd/`: implement `GET` and `PUT /v1/update` as above (with `{ "guardian_pin" }`; khoj-beta falls back to
+  `PUT /v1/policy` until then, and says so if the channel is not kept); accept `"dev"` as `"canary"`; keep a
+  `health_reports` bool in the policy (default false) and return it in `/v1/state`; add `khoj-feedback`
+  (`http://127.0.0.1:8756`) to the known apps, always allowed, like the guardian screen.
+- `dashboard/` and `school/`: the `health_reports` switch ("Help test Khoj OS: send daily health counts") per device
+  for a guardian and per lab for a school admin, next to the update channel.
+- `web/www/guardian/` (Settings): a **Software updates** row linking to `http://127.0.0.1:8756/updates/` that shows
+  the channel, and a **Send feedback** link; in `/help/`, a "Send feedback" link.
+- `desktop/`: list `khoj-feedback` in `desktop/session/apps.json` (`"exec": ["@browser",
+  "--app=http://127.0.0.1:8756/feedback/"]`, icon `http://127.0.0.1:8756/img/app.svg`) and Software updates under
+  Settings; make **Print Screen** save a PNG to `~/Pictures/Screenshots/` (Send feedback tells people to do that).
+- `hardware/`: `khoj-hwreport summary --json` that runs without root and prints only `cpu`, `cores`, `ram_gb`,
+  `disk_gb`, `firmware`, `secure_boot`, `product` (vendor and model), `wifi`, `sound`, `graphics`, `battery`; no
+  serials, MAC addresses or UUIDs. Until then khoj-beta reads `/proc` and `/sys` itself (much the same fields, without root).
+- `release/` (with `updates/`): before `promote` to `stable` (and, if wanted, `beta`), run
+  `beta/release-gate.py --channel <from> --version <V>` when the repository variable `KHOJ_HEALTH_URL` is set; stop on
+  exit 1, and on exit 2 unless the run has `force`.
+- `compliance/`: add `beta/www/*` to `WEB_GLOBS`, and the rows for feedback reports and health counts to
+  `DATA-MAP.md` (proposed in the beta commit; see below).
+- `docs/guides/`: a short guide "Send feedback" (English and Hindi), linking `docs/beta/what-we-collect.md`.
+
 ## Privacy rules (all components)
 
 - There is no Khoj cloud and no telemetry. Nothing leaves the device except to the dashboard the family or school links,
@@ -2261,4 +2332,9 @@ agent signs only fleet records.
   `SERVER`, or on a USB stick, QR codes or PDF that a teacher makes.
 - Logs stay on the device. A guardian can erase them.
 - Learning apps keep item-level answers on the device. Only daily totals (minutes, skills learnt) may be reported.
+- The one exception to "no Khoj cloud": the beta programme's feedback receiver (`beta/`). A feedback report goes there
+  only when a person presses Send after seeing the whole report (a picture only with its own consent tick), and the
+  daily health counts only after a guardian, a school admin or the dashboard turned them on. Both are scrubbed on the
+  device and again on the receiver, carry no device id, and are kept in a private repository. Nothing else may use
+  that receiver.
 - Public repo: never commit personal names, emails, local paths, keys or unpublished project details.

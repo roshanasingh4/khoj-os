@@ -1,8 +1,8 @@
 #!/bin/sh
 # Opens Send feedback (default) or Software updates (khoj-beta-open updates) in the Khoj browser, as an app window.
 case "${1:-}" in
-  updates) URL=http://127.0.0.1:8742/updates/?khoj-session=desktop; shift ;;
-  *) URL=http://127.0.0.1:8742/feedback/?khoj-session=desktop; [ $# -gt 0 ] && shift ;;
+  updates) URL=http://127.0.0.1:8756/updates/?khoj-session=desktop; shift ;;
+  *) URL=http://127.0.0.1:8756/feedback/?khoj-session=desktop; [ $# -gt 0 ] && shift ;;
 esac
 for b in /opt/khoj/khoj-browser /usr/bin/khoj-browser-stable /opt/khoj/chrome; do
   [ -x "$b" ] && exec "$b" --app="$URL" "$@"

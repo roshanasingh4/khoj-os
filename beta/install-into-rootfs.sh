@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs the beta programme's service into the image root. Run by the image build with ROOTDIR set, after
 # ci-prebuild.sh.
-#   /usr/lib/khoj-os/beta/khoj-beta                 the service on 127.0.0.1:8742 (DynamicUser khoj-beta)
+#   /usr/lib/khoj-os/beta/khoj-beta                 the service on 127.0.0.1:8756 (DynamicUser khoj-beta)
 #   /usr/lib/khoj-os/beta/beta.conf                 FEEDBACK_URL and HEALTH_URL (/etc/khoj/beta.conf wins)
 #   /usr/lib/khoj-os/beta/khoj-beta-open            opens Send feedback or Software updates as an app window
 #   /usr/share/khoj-os/apps/beta/                   the pages: /feedback/, /updates/
