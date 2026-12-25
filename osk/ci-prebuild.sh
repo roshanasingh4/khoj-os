@@ -32,7 +32,7 @@ echo "== layouts"
 python3 -I layouts/gen-layouts.py dist/share/layouts || fail "layout generation failed"
 
 echo "== theme from $TOKENS"
-[ -f "$TOKENS" ] && [ -f "$CONTRAST" ] || fail "no design tokens at $TOKENS or $CONTRAST"
+if [ ! -f "$TOKENS" ] || [ ! -f "$CONTRAST" ]; then fail "no design tokens at $TOKENS or $CONTRAST"; fi
 python3 -I theme/gen-css.py "$TOKENS" "$CONTRAST" ../desktop/theme/gen-theme.py dist/share/theme ||
   fail "stylesheet generation failed"
 

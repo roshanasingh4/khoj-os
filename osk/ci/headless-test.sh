@@ -60,5 +60,5 @@ chown -R student "$OUT"
 status=0
 runuser -u student -- env XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" HOME=/home/student OUT="$OUT" SRC="$SRC" \
   dbus-run-session -- bash "$SRC/osk/ci/session-test.sh" || status=$?
-ls -l "$OUT" | head -100
-exit $status
+ls -l "$OUT"
+exit "$status"

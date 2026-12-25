@@ -32,11 +32,10 @@ gtk=$!
 # The browser is started by run-tests.py when the GTK field is done, so the two never fight over focus.
 sleep 3
 
-status=0
 python3 -I "$SRC/osk/tests/run-tests.py" "$OUT" /usr/share/khoj-os/osk/layouts 9222 2>&1 | tee "$OUT/tests.log"
 status=${PIPESTATUS[0]}
-kill $gtk 2>/dev/null; pkill -u "$(id -u)" -f khoj-test-browser 2>/dev/null
+kill "$gtk" 2>/dev/null; pkill -u "$(id -u)" -f khoj-test-browser 2>/dev/null
 grep -E 'khoj-osk|backend|command: (lang|layout|set)|CRITICAL|WARNING|error' "$OUT/session.log" | head -120
-kill $session 2>/dev/null
+kill "$session" 2>/dev/null
 sleep 1
-exit $status
+exit "$status"

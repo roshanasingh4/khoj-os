@@ -9,7 +9,7 @@ osk=${KHOJ_OSK:-/usr/bin/khoj-osk}
     start=$(date +%s)
     "$osk" || true
     if [ $(( $(date +%s) - start )) -lt 5 ]; then n=$((n + 1)); else n=0; fi
-    [ $n -ge 5 ] && sleep 10
+    [ "$n" -ge 5 ] && sleep 10
     sleep 1
   done
 ) &
