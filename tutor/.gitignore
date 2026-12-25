@@ -1,0 +1,5 @@
+# Build outputs of ci-prebuild.sh (GitHub Actions only). Model weights are never committed.
+/bin/
+/models/
+/.cache/
+*.gguf

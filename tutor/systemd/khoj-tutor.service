@@ -1,0 +1,64 @@
+# The Khoj tutor: answers NCERT questions on this computer (http://127.0.0.1:8733/).
+# The model (llama-server) is a child process in this unit's cgroup, so the memory limits cover it.
+[Unit]
+Description=Khoj tutor (local NCERT answers)
+Documentation=https://github.com/roshanasingh4/khoj-os/blob/main/docs/contracts.md
+After=network.target khoj-policyd.service
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/khoj-tutor/khoj-tutor --listen 127.0.0.1:8733 --policyd http://127.0.0.1:8731 --bin-dir /usr/lib/khoj-tutor --manifest /usr/share/khoj-tutor/models.json --model-dir /usr/share/khoj-tutor/models --runtime-dir /run/khoj-tutor
+Restart=on-failure
+RestartSec=2
+
+DynamicUser=yes
+RuntimeDirectory=khoj-tutor
+RuntimeDirectoryMode=0700
+UMask=0077
+Environment=HOME=/run/khoj-tutor
+
+# Memory: the model is loaded only on demand and unloaded when idle. Under pressure the
+# tutor is reclaimed first and killed before the browser; if the model is killed, the
+# tutor keeps running and loads it again for the next question.
+MemoryHigh=40%
+MemoryMax=50%
+OOMScoreAdjust=500
+OOMPolicy=continue
+Nice=10
+CPUWeight=50
+IOWeight=50
+TasksMax=128
+LimitNOFILE=1024
+
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateUsers=yes
+DevicePolicy=closed
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+KeyringMode=private
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

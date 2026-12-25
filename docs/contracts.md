@@ -26,6 +26,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `web/www/setup/`, `web/www/guardian/`, `web/www/blocked/` | First-boot onboarding, parent linking, guardian PIN screen, time-over screen |
 | `dashboard/` | Device-policy extension and parent dashboard UI for the self-hosted Khoj dashboard (Go) |
 | `apps/`, `.github/workflows/apps.yml` | Offline Wikipedia (`apps/wiki/`, kiwix-serve) and offline coding (`apps/coding/`, Python and blocks) |
+| `tutor/`, `.github/workflows/tutor.yml` | `khoj-tutor`, the local tutor service (Go), supervising llama.cpp `llama-server` |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
@@ -44,7 +45,7 @@ only in GitHub Actions.
 | `khoj-web` static UI and books | `http://127.0.0.1:8730/` | `web/` |
 | `khoj-policyd` HTTP API (for local UI) | `http://127.0.0.1:8731/` | `policyd/` |
 | `khoj-policyd` admin socket | `/run/khoj/policyd.sock` | `policyd/` |
-| Tutor (later) | `http://127.0.0.1:8733/` | later |
+| `khoj-tutor` HTTP API | `http://127.0.0.1:8733/` | `tutor/` |
 | Offline Wikipedia (`khoj-wiki.service`, kiwix-serve) | `http://127.0.0.1:8734/` | `apps/wiki/` |
 | Offline coding (`khoj-coding.service`, static files) | `http://127.0.0.1:8735/` | `apps/coding/` |
 
@@ -142,6 +143,45 @@ exits 0 without installing it, so the image still builds. `KHOJ_STRICT=1` makes 
 - **Browser policy:** it writes `/etc/khoj/policies/managed/khoj-os.json` (Chromium policy format) for sites, SafeSearch and
   exam mode.
 - **DNS filtering:** it applies a DNS filter and nftables rules.
+
+## khoj-tutor HTTP API (v1)
+
+The tutor answers a question only from textbook passages that the caller (the books search in `web/`) sends with it.
+The model runs only on this computer: llama.cpp `llama-server`, started on the first question and stopped after 5 minutes
+idle. It listens on a private unix socket, never on TCP. The model is picked by RAM: Qwen3-1.7B (Q4_K_M) from 5 GB of
+RAM, Qwen3-0.6B on 4 GB PCs. Both are placeholders until the fine-tuned model. The llama-server build (AVX2 or
+baseline) is picked from `/proc/cpuinfo`.
+
+Requests must have `Host` 127.0.0.1 or localhost. Browser requests are allowed only from the `khoj-web` origin
+(`http://127.0.0.1:8730`, CORS). `khoj-web` may also proxy `/api/tutor/*` to `http://127.0.0.1:8733/*`.
+
+- `GET /v1/status` returns
+  `{ "state": "idle"|"loading"|"ready", "model": string|null, "models": [string], "build": "avx2"|"baseline", "exam_mode": bool, "version": string, "llama_cpp": string }`.
+- `POST /v1/ask` with
+  `{ "class": 1-12, "question": string, "language": "en"|"hi", "passages": [ { "id": string, "text": string, "book": string, "chapter": string|number, "page": string|number } ] }`.
+  At most 8 passages and 16,000 bytes of passage text. Passages are numbered `[1]`, `[2]`... in the order sent.
+  - Before streaming, errors are `{ "error": code }`: `400 bad_request`, `403 exam_mode`, `403 not_allowed` (the policy's
+    `allowed_apps` does not list `khoj-tutor`), `429 busy`, or `503 policy_unavailable`. The tutor asks
+    `GET http://127.0.0.1:8731/v1/state` on every question and refuses if policyd cannot be reached.
+  - Otherwise the answer streams as `application/x-ndjson`, with one JSON object per line:
+    - `{ "type": "start", "language": "en"|"hi"|"hinglish", "maths": bool, "helpline"?: string }` comes first.
+      `helpline` is the Tele-MANAS (14416) text, present when the question has words of distress. Show it above the answer.
+    - `{ "type": "status", "state": "queued"|"loading" }` is sent while waiting for the model.
+    - `{ "type": "delta", "text": string }` is a piece of the answer as it is written.
+    - `{ "type": "done", "answer": string, "refused": bool, "reason"?: string, "citations": [ { "index": int, "id": string, "book": string, "chapter": string, "page": string, "inferred"?: bool } ], "helpline"?: string, "model"?: string, "timings"?: { "load_ms", "prompt_tokens", "prompt_ms", "prompt_tokens_per_second", "tokens", "generation_ms", "tokens_per_second", "total_ms" } }`
+      is the final answer and replaces the streamed text. `index` is the `[n]` in the answer text, and `id` is the passage id
+      that was sent. When `refused` is true, `answer` is a refusal in the student's language. `reason` is one of:
+      `companion`, `no_passages`, `off_topic`, `not_in_passages`, `no_citation`, `ungrounded` or `empty`.
+    - `{ "type": "error", "error": "model_unavailable"|"model_failed"|"exam_mode" }` ends a stream that failed. Exam mode
+      starting during an answer stops it.
+- Rules the tutor enforces:
+  - It answers only from the passages and cites the passage it used.
+  - If the passages do not hold the answer, it refuses in the student's language.
+  - For maths, it gives hints and steps, not just the final answer.
+  - It does not act as a companion or chat about other topics.
+  - An answer with no citation, or one that shares too few words with the passage it cites, is replaced with a refusal.
+- In exam mode, the tutor refuses every question and unloads the model within 5 seconds.
+- Questions and answers are never logged or sent anywhere. Only counts and speeds are logged.
 
 ## Dashboard device-policy endpoints (added to the self-hosted dashboard)
 
