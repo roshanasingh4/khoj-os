@@ -262,7 +262,9 @@ func (a *Agent) Foreground(app string) {
 }
 
 func (a *Agent) categoryLocked(now time.Time) string {
-	if a.fg.app != "" && now.Sub(a.fg.at) <= 2*time.Minute {
+	// The shell reports the app in front when it changes, and again every
+	// 30 minutes while it stays; a report older than an hour is stale.
+	if a.fg.app != "" && now.Sub(a.fg.at) <= time.Hour {
 		return Category(a.fg.app)
 	}
 	if a.Apps != nil {

@@ -2634,8 +2634,8 @@ a minute per address; 2 MiB per request):
 
 **Asked of other components:**
 
-- **web/:** the shell posts the app in front to `POST http://127.0.0.1:8761/v1/foreground` when it changes, at most
-  once a minute. App ids only, never titles or URLs. Until it does, apps are counted from the running Flatpak
+- **web/:** the shell posts the app in front to `POST http://127.0.0.1:8761/v1/foreground` when it changes (at most
+  once a minute), and again every 30 minutes while it stays in front. App ids only, never titles or URLs. Until it does, apps are counted from the running Flatpak
   scopes.
 - **web/:** the guardian or teacher screen links to `http://127.0.0.1:8763/` on the computer that collects.
   khoj-policyd's browser policy treats `http://127.0.0.1:8761` and `http://127.0.0.1:8763` as Khoj's own pages.
