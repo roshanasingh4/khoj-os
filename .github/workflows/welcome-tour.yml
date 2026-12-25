@@ -1,0 +1,91 @@
+name: welcome-tour
+# The welcome tour (apps/welcome-tour/): the prebuild and install hooks, then Playwright completes every stop with
+# real mouse and keyboard events, runs axe and uploads screenshots of every step.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/welcome-tour/**"
+      - "web/www/shared/**"
+      - ".github/workflows/welcome-tour.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Keyed on the commit, so pushes to main never cancel each other's runs.
+  group: welcome-tour-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  hooks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prebuild (checks the page rules)
+        run: sh -eu apps/welcome-tour/ci-prebuild.sh
+      - name: Install into a scratch root and check what landed
+        run: |
+          set -eu
+          root=$(mktemp -d)
+          ROOTDIR=$root sh -eu apps/welcome-tour/install-into-rootfs.sh
+          test -f "$root/usr/share/khoj-os/www/tour/index.html"
+          test -f "$root/usr/share/khoj-os/www/tour/hook.js"
+          test -f "$root/usr/share/khoj-os/apps.d/khoj-welcome-tour.json"
+          test -x "$root/usr/lib/khoj-os/welcome-tour/khoj-welcome-tour-open"
+          test -f "$root/usr/share/applications/khoj-welcome-tour.desktop"
+          # Only /usr may be written.
+          extra=$(find "$root" -mindepth 1 -maxdepth 1 ! -name usr)
+          test -z "$extra" || { echo "install wrote outside /usr: $extra"; exit 1; }
+          find "$root" -type f | sed "s|$root||" | sort
+
+  playwright:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/welcome-tour/tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fonts used on the device (Noto, Latin and Devanagari)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-ui-core
+      - name: Install test tools
+        run: npm install --no-audit --no-fund
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-shell
+      - name: Install Chromium (headless shell)
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Chromium system libraries (browser restored from cache)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - name: Run the tour
+        run: npx playwright test
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: welcome-tour-screenshots
+          path: apps/welcome-tour/tests/screenshots/
+          if-no-files-found: warn
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: welcome-tour-playwright-report
+          path: |
+            apps/welcome-tour/tests/playwright-report/
+            apps/welcome-tour/tests/test-results/

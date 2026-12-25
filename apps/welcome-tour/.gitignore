@@ -1,0 +1,5 @@
+tests/node_modules/
+tests/screenshots/
+tests/playwright-report/
+tests/test-results/
+tests/package-lock.json

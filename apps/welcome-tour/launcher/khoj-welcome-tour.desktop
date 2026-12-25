@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome tour
+Name[hi]=स्वागत टूर
+GenericName=Computer basics
+GenericName[hi]=कंप्यूटर की शुरुआत
+Comment=Learn the mouse, the keyboard and your computer, step by step
+Comment[hi]=माउस, कीबोर्ड और अपना कंप्यूटर, एक-एक कदम सीखें
+Exec=/usr/lib/khoj-os/welcome-tour/khoj-welcome-tour-open
+Icon=khoj-welcome-tour
+Terminal=false
+Categories=Education;
+Keywords=tour;help;mouse;keyboard;touchpad;safety;
+X-Khoj-App-Id=khoj-welcome-tour
+X-Khoj-Url=http://127.0.0.1:8730/tour/

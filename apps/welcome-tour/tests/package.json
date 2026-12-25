@@ -1,0 +1,14 @@
+{
+  "name": "khoj-os-welcome-tour-tests",
+  "private": true,
+  "description": "Playwright tests for the Khoj OS welcome tour: every stop with real mouse and keyboard events, axe checks and screenshots.",
+  "license": "MIT",
+  "scripts": {
+    "serve": "node server.js",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "^1.50.0"
+  }
+}

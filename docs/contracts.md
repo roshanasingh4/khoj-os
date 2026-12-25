@@ -37,6 +37,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `dashboard/` | Device-policy extension and parent dashboard UI for the self-hosted Khoj dashboard (Go) |
 | `apps/`, `.github/workflows/apps.yml` | Offline Wikipedia (`apps/wiki/`, kiwix-serve) and offline coding (`apps/coding/`, Python and blocks) |
 | `apps/life-skills/`, `.github/workflows/life-skills.yml` | Real-life digital skills: practice missions and the My Documents folder (Go server plus static pages) |
+| `apps/welcome-tour/`, `.github/workflows/welcome-tour.yml` | The welcome tour: a hands-on first-computer tutorial (mouse, touchpad, keyboard, the OS, safety) |
 | `tutor/`, `.github/workflows/tutor.yml` | `khoj-tutor`, the local tutor service (Go), supervising llama.cpp `llama-server` |
 | `apps/skills-typing/`, `.github/workflows/skills-typing.yml` | Typing tutor (English, Hindi InScript, Hindi phonetic) and LibreOffice practice for CBSE IT (402) |
 | `hub/`, `.github/workflows/hub.yml` | Classroom hub mode: hotspot, DHCP and DNS, the LAN proxy for phones, phone pages and the teacher view (Go) |
@@ -109,6 +110,7 @@ phone requests signed with a key from a one-time QR code.
 | `/books/data/*` | Book data: `index/` and `pdf/` from the device's own copy (`/var/lib/khoj-web/books`) first, then `/usr/share/khoj-os/books` (`models/`, `vendor/`, `books-manifest.json`) |
 | `/shared/*` | The design system: `khoj-os.css`, `khoj-os.js`, `icons.svg` (see `web/www/shared/README.md`) |
 | `/setup/` | First-boot onboarding, shown until onboarding is finished |
+| `/tour/` | The welcome tour (installed by `apps/welcome-tour/`, see "Welcome tour" below) |
 | `/guardian/` | Local guardian PIN screen, and link or unlink with a dashboard |
 | `/blocked` | The "Computer time is over" screen |
 | `/safety/warn/`, `/safety/blocked/`, `/safety/check/`, `/safety/help/`, `/safety/calm/` | Safety screens, installed into the www folder by `safety/` (see "Child online safety") |
@@ -215,6 +217,49 @@ files is picked up.
 
 **If a download fails at build time,** `ci-prebuild.sh` warns and leaves that app out, and `install-into-rootfs.sh`
 exits 0 without installing it, so the image still builds. `KHOJ_STRICT=1` makes these failures fatal (used by `apps.yml`).
+
+## Welcome tour (`apps/welcome-tour/`)
+
+A hands-on tour for children who have never used a computer: six stops on a trail (mouse, touchpad, keyboard,
+using Khoj OS, staying safe, and a badge). Every step can be done without reading: a picture of the gesture, the
+Khoj needle pointing at the target, sound cues and narration. Every step also has a keyboard way through and a
+Skip button. English and Hindi.
+
+- **Where:** static files in `/usr/share/khoj-os/www/tour/`, served by `khoj-web` at `http://127.0.0.1:8730/tour/`,
+  so it follows the khoj-web page rules (shared design system, no inline scripts, no remote resources).
+- **URL:** `/tour/` shows the trail. `?module=mouse|touchpad|keyboard|os|safety|finish` opens a stop. `?from=setup`
+  marks a run that setup started: "Skip for now" and the end go to `/`.
+- **State, on this computer only:** `localStorage['khoj.tour']` is `{ "v": 1, "done": [stop ids], "finished": bool,
+  "finishedAt": "YYYY-MM-DD"|null }`. The names the child types (for the badge) stay in `sessionStorage`, so the next
+  child on a shared lab computer doesn't see them. Nothing is sent anywhere.
+- **Narration:** `POST /api/tts/v1/speak` (`khoj-web`'s read-aloud proxy, see "Read-aloud API"), then
+  `http://127.0.0.1:8738/v1/speak`, with `{ "text", "lang": "en"|"hi", "rate": 0.92 }`. If neither answers the tour is
+  silent and still works. **Asked of `web/`:** proxy `/api/tts/*` to `http://127.0.0.1:8738/*`; khoj-web's CSP
+  (`connect-src 'self'`) blocks pages from calling port 8738 directly, so without the proxy every khoj-web page is silent.
+- **Setup hook:** at the end of first-boot setup ("Start using the computer"), setup imports `/tour/hook.js` and goes
+  where it says:
+
+  ```js
+  const { afterSetupURL } = await import('/tour/hook.js');
+  location.assign(afterSetupURL({ mode }));   // mode: "home" | "school"
+  ```
+
+  `afterSetupURL` returns `/tour/?from=setup` in home mode until the tour is finished, and `/` in school mode (the
+  teacher sets the computer up; students start the tour from Start). If the tour isn't installed the import fails and
+  setup goes to `/`. `web/www/setup/setup.js` does this.
+- **Launcher entry:** `/usr/share/khoj-os/apps.d/khoj-welcome-tour.json` (the shell's format, see "Life skills"
+  below; `shell_path` `/tour/`, `category` `help`), so the home lists it from `/api/apps`, and
+  `/usr/share/applications/khoj-welcome-tour.desktop` (`Icon=khoj-welcome-tour` in hicolor,
+  `X-Khoj-App-Id=khoj-welcome-tour`), whose `Exec` opens the tour in the Khoj browser as an app window, for `desktop/`.
+  It is one of Khoj's own pages (`khoj-web`), so it needs no `allowed_apps` entry.
+- **Typing trainer link:** the keyboard stop links to the typing trainer (`apps/skills-typing/`,
+  `http://127.0.0.1:8741/`), set in `apps/welcome-tour/www/lib/links.js`.
+- **Hooks:** `apps/welcome-tour/ci-prebuild.sh` checks the page rules (no inline scripts, no remote resources) and
+  builds nothing. `apps/welcome-tour/install-into-rootfs.sh` copies the files above. `apps/ci-prebuild.sh` and
+  `apps/install-into-rootfs.sh` call both.
+- **Tests:** `.github/workflows/welcome-tour.yml`. Playwright completes every stop with real mouse and keyboard events,
+  also keyboard only, in English and Hindi, with and without the read-aloud service, runs axe (WCAG 2.1 A and AA)
+  and uploads screenshots of every step (`welcome-tour-screenshots`).
 
 ## Indian languages (`lang/`)
 

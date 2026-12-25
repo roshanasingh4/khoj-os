@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" data-khoj-no-bar>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Welcome tour</title>
+<style>html{background:#EDF1F7}@media (prefers-color-scheme:dark){html:not([data-theme=light]){background:#131826}}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="./tour.css">
+<link rel="modulepreload" href="/shared/khoj-os.js">
+<script type="module" src="./tour.js"></script>
+</head>
+<body>
+<div id="sprite"></div>
+
+<!-- The trail: every stop of the tour on the Sahyadri ridges -->
+<main id="map" class="map" hidden aria-labelledby="map-title">
+  <div class="map-wall" id="map-wall"></div>
+  <svg class="map-trail" id="map-trail" viewBox="0 0 1366 768" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"></svg>
+  <header class="map-top">
+    <div class="brand"><span id="brand-needle"></span><span class="brand-name" data-i18n="app.title"></span></div>
+    <div class="map-tools" id="map-tools"></div>
+  </header>
+  <section class="map-hero k-sheet">
+    <h1 class="map-title" id="map-title" tabindex="-1" data-i18n="map.title"></h1>
+    <p class="map-lede" data-i18n="map.lede"></p>
+    <div class="map-actions">
+      <button class="t-btn t-btn--go" id="map-go" type="button"></button>
+      <button class="t-btn t-btn--quiet" id="map-leave" type="button"></button>
+    </div>
+    <p class="map-meta" id="map-meta"></p>
+  </section>
+  <nav class="map-stops" id="map-stops" data-i18n-attr="aria-label:map.trail"></nav>
+</main>
+
+<!-- One step at a time -->
+<main id="play" class="play" hidden aria-labelledby="step-title">
+  <header class="play-top">
+    <button class="t-icon" id="play-exit" type="button"></button>
+    <div class="play-where">
+      <span class="play-tile" id="play-tile"></span>
+      <span class="play-mod" id="play-mod"></span>
+      <ol class="play-dots" id="play-dots"></ol>
+    </div>
+    <div class="play-tools" id="play-tools"></div>
+  </header>
+  <section class="play-say">
+    <div class="play-pic" id="play-pic"></div>
+    <div class="play-words">
+      <h1 class="play-title" id="step-title" tabindex="-1"></h1>
+      <p class="play-line" id="step-line"></p>
+    </div>
+    <button class="t-icon t-icon--say" id="play-replay" type="button"></button>
+  </section>
+  <section class="stage-wrap">
+    <div class="stage" id="stage" role="group" data-i18n-attr="aria-label:ui.stage"></div>
+    <div class="guide" id="guide" aria-hidden="true"><div class="guide-ring"></div><div class="guide-needle"></div></div>
+    <div class="cheer" id="cheer" aria-hidden="true"></div>
+  </section>
+  <footer class="play-foot">
+    <button class="t-btn t-btn--quiet" id="play-back" type="button"></button>
+    <button class="t-btn t-btn--quiet" id="play-skip" type="button"></button>
+    <button class="t-btn t-btn--go" id="play-next" type="button"></button>
+  </footer>
+</main>
+
+<!-- The badge -->
+<main id="finish" class="finish" hidden aria-labelledby="finish-title">
+  <div class="map-wall" id="finish-wall"></div>
+  <section class="finish-card k-sheet">
+    <div class="finish-badge" id="finish-badge"></div>
+    <p class="finish-kicker" id="finish-kicker"></p>
+    <h1 class="finish-title" id="finish-title" tabindex="-1"></h1>
+    <p class="finish-line" id="finish-line"></p>
+    <p class="finish-meta" id="finish-meta"></p>
+    <div class="finish-actions">
+      <button class="t-btn t-btn--quiet" id="finish-again" type="button"></button>
+      <button class="t-btn t-btn--go" id="finish-home" type="button"></button>
+    </div>
+  </section>
+</main>
+
+<p class="k-visually-hidden" aria-live="polite" id="live"></p>
+<p class="k-visually-hidden" aria-live="assertive" id="live-now"></p>
+</body>
+</html>

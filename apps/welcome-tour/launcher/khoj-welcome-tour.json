@@ -1,0 +1,14 @@
+{
+  "id": "khoj-welcome-tour",
+  "url": "http://127.0.0.1:8730/tour/",
+  "shell_path": "/tour/",
+  "icon": "/shared/icons.svg#info",
+  "app_icon": "/tour/app.svg",
+  "name": { "en": "Welcome tour", "hi": "स्वागत टूर" },
+  "description": {
+    "en": "Learn the mouse, the keyboard and your computer, step by step",
+    "hi": "माउस, कीबोर्ड और अपना कंप्यूटर, एक-एक कदम सीखें"
+  },
+  "category": "help",
+  "offline": true
+}

@@ -220,7 +220,14 @@ async function renderReady() {
   $("#ready-lead").textContent = host ? t("ready.lead.linked", { name, host }) : t("ready.lead.local", { name });
   renderRules($("#ready-rules"), s.policy);
 }
-stepEl("ready").addEventListener("submit", (e) => { e.preventDefault(); location.assign("/"); });
+// Where to go after setup: the welcome tour's hook (docs/contracts.md, "Welcome tour") says, or home without it.
+async function afterSetup() {
+  try {
+    const m = await import("/tour/hook.js");
+    return m.afterSetupURL({ mode: state.mode || (state.server && state.server.mode) || "home" });
+  } catch (_) { return "/"; }
+}
+stepEl("ready").addEventListener("submit", async (e) => { e.preventDefault(); location.assign(await afterSetup()); });
 $("#open-guardian").addEventListener("click", () => location.assign("/guardian/"));
 stepEl("done").addEventListener("submit", (e) => { e.preventDefault(); location.assign("/"); });
 
