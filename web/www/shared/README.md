@@ -7,9 +7,15 @@ Every Khoj OS screen uses these files, so the whole OS looks and behaves as one 
 | `khoj-os.css` | Design tokens (colour, type, space, shape, motion), the base styles that remove browser tells, and the components |
 | `khoj-os.js` | System bar, language, dialogs, toasts, lock screen, time warnings, and suppression of browser shortcuts and menus |
 | `icons.svg` | The icon set (24×24 symbols, `currentColor`) |
+| `apps.svg` | App tiles: folded-corner squircles, `app-<name>` (48 grid) and `app-<name>-s` (24 grid). Insert inline once per page, because the gradients are inside it |
+| `khoj-logo.svg` | The Khoj logo, copied unchanged from the Khoj browser brand. Never redraw it. `apps.svg#app-khoj` and `icons.svg#khoj` (mono) carry the same drawing |
+| `wallpapers/*.svg` | Sahyadri (dawn and night) and Abhrak (light and dark) wallpapers, with grain, under 12 KB each |
 
 The identity is **Abhrak** (spec: `design/IDENTITY.md`). Every colour, font, radius, shadow, material and motion
 value is a token (`--k-*`) at the top of `khoj-os.css`. Use tokens, never raw values, in your own CSS.
+
+Two rules from the owner apply to every screen: **no coloured side stripes** on cards, toasts, rows or menu items (show
+state with a fill, an icon or words), and **the real Khoj logo only** (`khoj-logo.svg`).
 
 ## Tokens
 
@@ -27,7 +33,7 @@ value is a token (`--k-*`) at the top of `khoj-os.css`. Use tokens, never raw va
 | Lock, time over | `--k-lock-bg`, `--k-lock-ink` | #0D1838, #FFFFFF | same |
 | Materials | `--k-mica` (windows, opaque), `--k-sheet` / `--k-sheet-solid` (flyouts), `--k-blur`, `--k-noise` | | |
 | Elevation | `--k-shadow-1` control, `-2` card, `-3` flyout and dialog, `-4` window; `--k-shadow` = `-3` | | |
-| Type | `--k-t-xs` 12, `--k-t-s` 13, `--k-t-m` 14 body, `--k-t-body-l` 15, `--k-t-l` 20, `--k-t-xl` 28, `--k-t-2xl` 32, `--k-t-3xl` = `--k-t-display` 40; `--k-w-regular` 400, `--k-w-bold` 600, `--k-w-light` 300 (lock clock only). Hindi (`lang="hi"`) bumps xs/s/m to 13/14/15 and line height to 1.6 | | |
+| Type | `--k-t-xs` 12, `--k-t-s` 13, `--k-t-m` 14 body, `--k-t-body-l` 15, `--k-t-l` 20, `--k-t-xl` 28, `--k-t-2xl` 32, `--k-t-3xl` = `--k-t-display` 40; `--k-w-regular` 400, `--k-w-bold` 600, `--k-w-light` 300 (lock clock only). Hindi (`lang="hi"`) bumps xs/s/m to 13/14/15 and line height to 1.6. Tracking `--k-ls-xs` +.01em, `-m` 0, `-l` -.006em, `-xl` -.014em, `-display` -.02em, `-huge` -.03em; Devanagari is never tracked | | |
 | Shape | `--k-r-s` 4 controls, `--k-r-m` 6 buttons and fields, `--k-r-l` 8 cards, windows, dialogs, `--k-r-xl` 14 flyouts, `--k-r-pill`; `--k-target` 36 px | | |
 | Motion | `--k-ease` (0,0,0,1) in, `--k-ease-in` (.3,0,1,1) out; `--k-fast` 100, `--k-med` 167, `--k-slow` 250, `--k-flyout` 200 (slide 12 px + fade), `--k-window` 250 ms | | |
 
