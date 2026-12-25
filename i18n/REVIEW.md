@@ -32,6 +32,7 @@ agreement a reader will notice; **P3** word choice and tone.
       say sad or low, not tired or bored (F2, F3).
 - [ ] **P1** welcome tour `s.tell.ok`: "never in trouble for telling" means never blamed or scolded, not "no difficulty" or "no danger" (W1; mr, gu, bn, kn, and check ta, te).
 - [ ] **P2** typing and on-screen keyboard (41dd9a9, e015deb): InScript and phonetic layouts for mr, gu, bn, ta, te, kn need a native typist (phonetic mappings especially).
+- [ ] **P1** `compliance/PRIVACY-NOTICE.<l>.md`, `compliance/CONSENT.<l>.md` (mr, gu, bn, kn, ta, te): draft translations of the privacy notice and consent documents; need a lawyer and a native speaker; Layer 1 must match the setup `privacy.*` keys (round 12).
 
 ## Marathi (mr)
 
