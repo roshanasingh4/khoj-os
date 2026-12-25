@@ -161,9 +161,22 @@ type front struct {
 	port    string
 }
 
+// webShared reports whether p is one of the paths every Khoj page loads from khoj-web through the shared runtime
+// (khoj-os.js): the classroom hook (the teacher's lock and pushed pages on lab PCs) and the screen reader, with
+// their APIs. They are forwarded to khoj-web, which serves them or proxies them on.
+func webShared(p string) bool {
+	for _, pre := range []string{"/classroom/", "/api/classroom/", "/a11y/", "/api/a11y/"} {
+		if strings.HasPrefix(p, pre) {
+			return true
+		}
+	}
+	return false
+}
+
 func proxyTo(target, strip string, log *slog.Logger) *httputil.ReverseProxy {
 	u, _ := url.Parse(target)
 	return &httputil.ReverseProxy{
+		FlushInterval: -1, // server-sent events (the classroom's) pass through at once
 		Rewrite: func(r *httputil.ProxyRequest) {
 			r.SetURL(u)
 			r.Out.URL.Path = strings.TrimPrefix(r.In.URL.Path, strip)
@@ -243,7 +256,7 @@ func (f *front) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.api.ServeHTTP(w, r2)
 	case strings.HasPrefix(p, "/api/policyd/"):
 		f.pol.ServeHTTP(w, r)
-	case strings.HasPrefix(p, "/api/system/"):
+	case strings.HasPrefix(p, "/api/system/"), webShared(p):
 		f.web.ServeHTTP(w, r)
 	case strings.HasPrefix(p, "/api/tts/"):
 		f.tts.ServeHTTP(w, r)

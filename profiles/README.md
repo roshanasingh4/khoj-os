@@ -55,8 +55,9 @@ and khoj-web sends it to `/setup/`. The picker appears from the next boot after 
 opens it from `/manage/`.
 
 **The UI is served by khoj-profiles** on its own origin (`127.0.0.1:8740`), with the same CSP and host checks as khoj-web.
-It reads `/shared/` from khoj-web's files on disk and proxies `/api/policyd/*` and `/api/system/*`, so the system bar
-and the shared lock work. khoj-web pages cannot call it (their CSP allows only `connect-src 'self'`), so the contract asks
+It reads `/shared/` from khoj-web's files on disk and proxies `/api/policyd/*`, `/api/system/*`, `/api/tts/*` (to
+khoj-tts), and the classroom hook and screen reader paths that `khoj-os.js` loads (`/classroom/*`, `/a11y/*` and their
+`/api/` routes, to khoj-web), so the system bar, the shared lock, the teacher's lock and read-aloud work. khoj-web pages cannot call it (their CSP allows only `connect-src 'self'`), so the contract asks
 khoj-web to proxy `/api/profiles/*`.
 
 ## Security
