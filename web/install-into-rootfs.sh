@@ -24,16 +24,20 @@ echo 'enable khoj-web.service' > "$ROOTDIR/usr/lib/systemd/system-preset/80-khoj
 
 # The UI (including the setup, guardian and blocked screens, which live in web/www too).
 mkdir -p "$ROOTDIR/usr/share/khoj-os/www"
-cp -a "$WEB/www/." "$ROOTDIR/usr/share/khoj-os/www/"
+cp -R "$WEB/www/." "$ROOTDIR/usr/share/khoj-os/www/"
 find "$ROOTDIR/usr/share/khoj-os/www" -name '.*' -prune -exec rm -rf {} +
 chmod -R a+rX,go-w "$ROOTDIR/usr/share/khoj-os/www"
 
 # Books data from ci-prebuild.sh. Without it the books screen says the books aren't installed.
 mkdir -p "$ROOTDIR/usr/share/khoj-os/books"
 if [ -d "$WEB/dist/books" ]; then
-  cp -a "$WEB/dist/books/." "$ROOTDIR/usr/share/khoj-os/books/"
+  cp -R "$WEB/dist/books/." "$ROOTDIR/usr/share/khoj-os/books/"
   chmod -R a+rX,go-w "$ROOTDIR/usr/share/khoj-os/books"
 else
   echo "warning: web/dist/books is missing; installing without books" >&2
+fi
+# Root owns everything (cp -R with no ownership kept; this also drops the CI runner's uid if a copy kept it).
+if [ "$(id -u)" = 0 ]; then
+  chown -R 0:0 "$ROOTDIR/usr/share/khoj-os/www" "$ROOTDIR/usr/share/khoj-os/books"
 fi
 echo "khoj-web installed: $(du -sh "$ROOTDIR/usr/share/khoj-os/www" | cut -f1) UI, $(du -sh "$ROOTDIR/usr/share/khoj-os/books" | cut -f1) books"
