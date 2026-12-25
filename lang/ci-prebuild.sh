@@ -3,6 +3,8 @@
 # Outputs, all under lang/out/ (downloads are cached in lang/.work/):
 #   debs/     a flat apt repository: the Debian trixie packages in packages.txt with their whole dependency closure,
 #             plus cage <debian version>+khoj1 (Debian's cage with cage/ime-relay.patch); manifest.tsv lists them
+#   sources/  the corresponding source of the patched libgovarnam1 (AGPL-3.0): Debian's govarnam source package
+#             and govarnam/exact-pattern-first.patch. A release offers it next to the image.
 #   piper/    the piper-tts wheel (PyPI, pinned sha256), unpacked: the Python package khoj-tts imports
 #   voices/   the Piper voices of voices.tsv that go into the image (Hugging Face, pinned revision and sha256)
 #   voices-extra/  the on-demand voices (default=ondemand), only with KHOJ_LANG_VOICES=all or their ids: never
@@ -37,11 +39,10 @@ DAKSHINA_SIZE=2008340480
 DAKSHINA_MD5=a560868b1d6702602c4ea4e83794fa26
 DAKSHINA_SHA256=83530bec211893d9df429298f42e63c350c25ad56f9f5172f85edb0575ee5b03
 VARNAM_WORDS_LANGS="hi mr gu"
-# Hindi (the main input): each word must be among the first three suggestions (tests/varnam-top3.py; ime-test.sh
-# checks them again). Marathi and Gujarati are reported, not required: some common words are still missed.
+# Each word must be among the first three suggestions (tests/varnam-top3.py; ime-test.sh checks them again).
 VARNAM_CHECK_HI="namaste=नमस्ते bharat=भारत pani=पानी school=स्कूल kitab=किताब"
-VARNAM_REPORT_MR="namaskar=नमस्कार pani=पाणी ghar=घर mulga=मुलगा"
-VARNAM_REPORT_GU="namaste=નમસ્તે gujarat=ગુજરાત ghar=ઘર pani=પાણી"
+VARNAM_CHECK_MR="namaskar=नमस्कार pani=पाणी ghar=घर mulga=मुलगा"
+VARNAM_CHECK_GU="namaste=નમસ્તે gujarat=ગુજરાત ghar=ઘર pani=પાણી"
 # GoVarnam scheme packs (https://github.com/varnamproject/schemes/releases/tag/v1.8.0): id and zip sha256.
 VARNAM_SCHEMES_VERSION=v1.8.0
 VARNAM_SCHEMES="mr:9ba64343ab065fcb038577d2b1d174336b76821808461860ae52bd922d56fa79
@@ -63,13 +64,14 @@ fetch() { # url sha256 dest
 }
 
 mkdir -p out .work/voices .work/pypi .work/varnam
-rm -rf out/debs out/piper out/voices out/voices-extra out/varnam
+rm -rf out/debs out/sources out/piper out/voices out/voices-extra out/varnam
 
 echo "== Debian packages and cage (debian:trixie)"
 log=.work/trixie-prebuild.log
 if docker run --rm -v "$PWD:/lang" -e OWNER="$(id -u):$(id -g)" -e SKIP_CAGE="${KHOJ_LANG_SKIP_CAGE:-0}" \
     debian:trixie bash /lang/ci/trixie-prebuild.sh 2>&1 | tee "$log"; then
   grep -q '^CAGE_BUILD=ok' "$log" || warn_or_die "the cage build with the input method relay failed"
+  grep -q '^GOVARNAM_BUILD=ok' "$log" || warn_or_die "the govarnam build with exact pattern matches first failed"
 else
   rm -rf out/debs
   warn_or_die "downloading the Debian packages failed"
@@ -141,7 +143,7 @@ if python3 -I ci/build-varnam-words.py fetch .work/dakshina --url "$DAKSHINA_URL
      --md5 "$DAKSHINA_MD5" --sha256 "$DAKSHINA_SHA256" --langs "${VARNAM_WORDS_LANGS// /,}"; then
   log=.work/varnam-words.log
   if docker run --rm -v "$PWD:/lang" -e OWNER="$(id -u):$(id -g)" -e LANGS="$VARNAM_WORDS_LANGS" \
-       -e CHECK_HI="$VARNAM_CHECK_HI" -e REPORT_MR="$VARNAM_REPORT_MR" -e REPORT_GU="$VARNAM_REPORT_GU" \
+       -e CHECK_HI="$VARNAM_CHECK_HI" -e CHECK_MR="$VARNAM_CHECK_MR" -e CHECK_GU="$VARNAM_CHECK_GU" \
        debian:trixie bash /lang/ci/varnam-words.sh 2>&1 | tee "$log"; then
     du -h out/varnam-words/*.vst.learnings
   else

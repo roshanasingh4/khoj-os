@@ -147,19 +147,15 @@ if [ "$EXPECT" = ime ]; then
   # 5. The word lists: khoj-ime gave them to this student, and each word is among the first three suggestions
   #    (the same check as ci-prebuild.sh, here on the student's own copy, as Fcitx5 reads it).
   ldir=$HOME/.local/share/varnam/learnings probe=$(mktemp -d)
-  #    Hindi is required; Marathi and Gujarati are reported (as in ci-prebuild.sh).
   for spec in "hi|namaste=नमस्ते bharat=भारत pani=पानी school=स्कूल kitab=किताब" \
               "mr|namaskar=नमस्कार pani=पाणी ghar=घर mulga=मुलगा" \
               "gu|namaste=નમસ્તે gujarat=ગુજરાત ghar=ઘર pani=પાણી"; do
     l=${spec%%|*}
-    required=0; [ "$l" != hi ] || required=1
     if [ ! -s "$ldir/$l.vst.learnings" ]; then echo "FAIL seed:$l: no $ldir/$l.vst.learnings"; fail=1; continue; fi
     echo "PASS seed:$l: $(du -h "$ldir/$l.vst.learnings" | cut -f1)"
     cp "$ldir/$l.vst.learnings" "$probe/"
     # shellcheck disable=SC2086 # the words
-    if ! python3 -I "$HERE/varnam-top3.py" "/usr/share/varnam/schemes/$l.vst" "$probe/$l.vst.learnings" ${spec#*|}; then
-      if [ "$required" = 1 ]; then fail=1; else echo "note top3:$l: reported, not required"; fi
-    fi
+    python3 -I "$HERE/varnam-top3.py" "/usr/share/varnam/schemes/$l.vst" "$probe/$l.vst.learnings" ${spec#*|} || fail=1
   done
   grep 'varnam-seed' "$OUT/fcitx5.log" || true
   # A second start finds the lists in place.

@@ -1,0 +1,47 @@
+# Everyday Marathi words as students type them in Latin letters. The Marathi scheme gives ा only for "aa" or "A",
+# so "mulga" can never reach मुलगा by its rules, and the Dakshina lexicon does not have every common word. Written
+# for Khoj OS (BSD-3-Clause, like the rest of the repository). One "pattern word" per line.
+mulga मुलगा
+mulgi मुलगी
+mulgaa मुलगा
+aai आई
+baba बाबा
+aaji आजी
+ajoba आजोबा
+bhau भाऊ
+bahin बहीण
+mitra मित्र
+shala शाळा
+shaala शाळा
+varg वर्ग
+abhyas अभ्यास
+pariksha परीक्षा
+prashna प्रश्न
+uttar उत्तर
+pustak पुस्तक
+vachan वाचन
+gruhpath गृहपाठ
+ghar घर
+gav गाव
+nav नाव
+kam काम
+jevan जेवण
+sakal सकाळ
+dupar दुपार
+ratra रात्र
+divas दिवस
+vadhdivas वाढदिवस
+marathi मराठी
+bhasha भाषा
+maza माझा
+majha माझा
+mazi माझी
+tumcha तुमचा
+aamhi आम्ही
+tumhi तुम्ही
+kay काय
+ata आता
+ani आणि
+nahi नाही
+khup खूप
+chan छान

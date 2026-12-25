@@ -1,0 +1,27 @@
+From: Khoj OS <build@khoj-os.invalid>
+Subject: Rank exact pattern matches ahead of longer ones
+
+The pattern dictionary query orders its matches by pattern length, longest
+first, and keeps only PatternDictionarySuggestionsLimit of them. When the input
+is the start of more longer patterns than that limit, the pattern that equals
+the input is cut off. Then its word is never suggested, even though it was
+trained for exactly this input. For example, in Marathi with a word list,
+"pani" had 11 longer patterns ("panipurvatha", ...). Its own word पाणी was never
+offered, and fcitx5-varnam allows at most 10.
+
+Sort the exact match first, then keep the length order for the rest.
+
+Forwarded: not-yet
+Last-Update: 2026-12-25
+
+--- a/govarnam/dictionary.go
++++ b/govarnam/dictionary.go
+@@ -325,7 +325,7 @@
+ 	case <-ctx.Done():
+ 		return results
+ 	default:
+-		rows, err := varnam.dictConn.QueryContext(ctx, "SELECT LENGTH(pts.pattern), w.word, w.weight, w.learned_on FROM `patterns` pts LEFT JOIN words w ON w.id = pts.word_id WHERE ? LIKE (pts.pattern || '%') OR pattern LIKE ? ORDER BY LENGTH(pts.pattern) DESC LIMIT ?", pattern, pattern+"%", varnam.PatternDictionarySuggestionsLimit)
++		rows, err := varnam.dictConn.QueryContext(ctx, "SELECT LENGTH(pts.pattern), w.word, w.weight, w.learned_on FROM `patterns` pts LEFT JOIN words w ON w.id = pts.word_id WHERE ? LIKE (pts.pattern || '%') OR pattern LIKE ? ORDER BY (pts.pattern = ?) DESC, LENGTH(pts.pattern) DESC LIMIT ?", pattern, pattern+"%", pattern, varnam.PatternDictionarySuggestionsLimit)
+ 
+ 		if err != nil {
+ 			log.Print(err)

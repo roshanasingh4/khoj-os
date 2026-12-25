@@ -5,7 +5,8 @@
 #   2. downloads every package in packages.txt with its whole dependency closure (as if nothing were installed),
 #      so the image root can install them offline whatever it already has
 #   3. writes /lang/out/debs/{*.deb,Packages,Release,manifest.tsv}: a flat apt repository
-# Prints "CAGE_BUILD=ok|failed" so the caller can warn or fail.
+#   (also govarnam with govarnam/exact-pattern-first.patch as libgovarnam1 <version>+khoj1: build-govarnam.sh)
+# Prints "CAGE_BUILD=ok|failed" and "GOVARNAM_BUILD=ok|failed" so the caller can warn or fail.
 set -euo pipefail
 OUT=/lang/out/debs
 WORK=/lang/.work/trixie
@@ -24,6 +25,9 @@ if [ "${SKIP_CAGE:-0}" != 1 ]; then
   if bash /lang/ci/build-cage.sh "$WORK/cage" "$OUT"; then cage_status=ok; else cage_status=failed; fi
 fi
 echo "CAGE_BUILD=$cage_status"
+# govarnam with exact pattern matches first (build-govarnam.sh), as libgovarnam1 <version>+khoj1.
+if bash /lang/ci/build-govarnam.sh "$WORK/govarnam" "$OUT"; then gv_status=ok; else gv_status=failed; fi
+echo "GOVARNAM_BUILD=$gv_status"
 
 # Download the closure of packages.txt against an empty package database.
 mapfile -t pkgs < <(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' /lang/packages.txt)

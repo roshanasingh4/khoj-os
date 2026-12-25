@@ -102,6 +102,16 @@ for spec in sockets.target:pipewire.socket sockets.target:pipewire-pulse.socket 
     echo "lang: enabled the user unit $unit"
   fi
 done
+# libgovarnam1 must be the +khoj1 build (exact pattern matches first) when the prebuild made one.
+# shellcheck disable=SC2016 # ${Version} is a dpkg-query field
+gv_ver=$(inroot dpkg-query -W -f='${Version}' libgovarnam1 2>/dev/null || true)
+case $gv_ver in
+  *+khoj1) echo "lang: libgovarnam1 $gv_ver (exact pattern matches first)" ;;
+  *) if ls "$OUT"/debs/libgovarnam1_*+khoj1_*.deb >/dev/null 2>&1; then
+       echo "lang: the installed libgovarnam1 is '$gv_ver', not the +khoj1 build" >&2; exit 1
+     fi
+     skip "no patched libgovarnam1 (+khoj1): some words are not suggested (Marathi and Gujarati pani)" ;;
+esac
 rm -rf "$R$REPO"
 if [ -n "$R" ]; then
   # apt state from this install that the image does not keep (the package database itself stays).

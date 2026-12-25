@@ -442,7 +442,9 @@ leaderboards, forms or per-child records. All 8 languages (see "Indian languages
 whole dependency closure into a local apt repository (`lang/out/debs/`), and builds **cage `<debian version>+khoj1`**:
 Debian's cage with `lang/cage/ime-relay.patch`, a text-input-v3 and input-method-v2 relay. Debian's cage 0.2.0 has
 no input method support, so without the patch no input method reaches the browser. `lang/install-into-rootfs.sh`
-installs these packages with apt, offline, and replaces the image's cage with the patched one. The packages are Fcitx5
+installs these packages with apt, offline, and replaces the image's cage with the patched one. `libgovarnam1` is
+also rebuilt from Debian's source as `<version>+khoj1` with `lang/govarnam/exact-pattern-first.patch` (exact pattern
+matches are suggested before longer ones). The packages are Fcitx5
 with GoVarnam (`fcitx5`, `fcitx5-modules`, `fcitx5-varnam`, `libgovarnam1`, `varnam-schemes-hi`,
 `varnam-schemes-ta`), the read-aloud runtime (`python3`, `python3-numpy`, `python3-onnxruntime`, `speech-dispatcher`,
 `alsa-utils`, `espeak-ng`), the sound server (`pipewire`, `pipewire-pulse`, `pipewire-alsa`, `wireplumber`),
@@ -465,7 +467,8 @@ phonetic typing with GoVarnam, named by the language code: `hi` (the default: ty
 **Ctrl+Space** switches between English and the default input method (`hi`), and **Ctrl+Shift+Space** moves to the
 next input method. Hindi, Marathi and Gujarati come with **word lists** (built in CI from the Dakshina dataset,
 CC BY-SA 4.0; see `lang/LICENSES.md`), so the words students mean come first (`namaste` नमस्ते, `bharat` भारत,
-`pani` पानी, `kitab` किताब, `school` स्कूल: CI checks each is among the first three suggestions); the number keys
+`pani` पानी, `kitab` किताब, `school` स्कूल; Marathi `pani` पाणी, `mulga` मुलगा; Gujarati `pani` પાણી: CI checks
+each is among the first three suggestions); the number keys
 pick another. `khoj-ime` copies the lists from `/usr/share/khoj-os/lang/varnam/words/` into the student's
 `~/.local/share/varnam/learnings/` before Fcitx5 starts, and merges a newer image's list into an existing copy. Fcitx5 talks
 to the compositor over **input-method-v2**, and the browser talks to the compositor over **text-input-v3** (on by default in

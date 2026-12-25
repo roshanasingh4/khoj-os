@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # Runs inside a debian:trixie container, started by lang/ci-prebuild.sh with lang/ mounted at /lang: builds the
-# GoVarnam word lists (ci/build-varnam-words.py) with Debian's libgovarnam1, the library fcitx5-varnam uses, into
+# GoVarnam word lists (ci/build-varnam-words.py) with libgovarnam1 as the image has it (the +khoj1 build from
+# out/debs, with exact pattern matches first; Debian's if it is missing), the library fcitx5-varnam uses, into
 # /lang/out/varnam-words/<lang>.vst.learnings with SHA256SUMS. Each list must pass its top-3 check (CHECK_<LANG>);
 # REPORT_<LANG> words are only reported.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends python3 libgovarnam1 varnam-schemes-hi >/dev/null
+gv=libgovarnam1
+for f in /lang/out/debs/libgovarnam1_*+khoj1_amd64.deb; do [ -e "$f" ] && gv=$f; done
+apt-get install -y -qq --no-install-recommends python3 "$gv" varnam-schemes-hi >/dev/null
+dpkg-query -W libgovarnam1
 OUT=/lang/out/varnam-words
 mkdir -p "$OUT"
 rc=0
