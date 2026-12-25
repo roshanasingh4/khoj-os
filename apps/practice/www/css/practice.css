@@ -2,7 +2,7 @@
    blackboard with chalk numerals. Everything around it stays quiet. */
 
 :root {
-  --pr-board: var(--k-bar-bg, #15382E);
+  --pr-board: #17402F;
   --pr-board-2: #1B4538;
   --pr-chalk: #F4F1E6;
   --pr-chalk-2: rgb(244 241 230 / .72);

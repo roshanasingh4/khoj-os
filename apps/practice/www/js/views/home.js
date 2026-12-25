@@ -10,7 +10,7 @@ import { L } from '../i18n.js';
 function ring(frac) {
   const r = 34, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, frac));
   return `<svg class="ring" viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="${r}" class="ring-bg"/>
-    <circle cx="40" cy="40" r="${r}" class="ring-fg" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 40 40)"/></svg>`;
+    ${f > 0 ? `<circle cx="40" cy="40" r="${r}" class="ring-fg" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 40 40)"/>` : ''}</svg>`;
 }
 
 /** Tally marks: one chalk stroke per day practised in the last 7 days; a gap for days off. */

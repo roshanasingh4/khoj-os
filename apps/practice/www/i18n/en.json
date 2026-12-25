@@ -106,7 +106,7 @@
   "g.level.done": "Has learnt every skill up to Class {w}.",
   "g.level.ahead": "Working on Class {w} skills in {ws}, which is at or ahead of their class.",
   "g.level.behind": "Every day of practice closes the gap a little. Short, regular practice works better than long sessions.",
-  "g.minutes": "Minutes practised, last 14 days",
+  "g.minutes": "Minutes practised, last {n} days",
   "g.minutes.total": "{n} minutes in all",
   "g.week": "Skills learnt this week",
   "g.strands": "Skills learnt by topic",

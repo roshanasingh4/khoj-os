@@ -71,12 +71,12 @@ function minutesChart(days) {
   const lang = getLang();
   const bars = days.map((d, i) => {
     const bh = Math.round((d.minutes / max) * (H - 30)), x = i * 34 + 6;
-    const label = formatDate(new Date(d.date + 'T12:00:00'), { day: 'numeric' });
+    const label = n(formatDate(new Date(d.date + 'T12:00:00'), { day: 'numeric' }));
     return `<rect x="${x}" y="${H - 18 - bh}" width="22" height="${Math.max(bh, d.minutes ? 2 : 0)}" rx="3" class="mc-bar"/>
       ${d.minutes ? `<text x="${x + 11}" y="${H - 22 - bh}" class="mc-n" text-anchor="middle">${esc(n(d.minutes))}</text>` : ''}
       <text x="${x + 11}" y="${H - 4}" class="mc-day" text-anchor="middle">${esc(label)}</text>`;
   }).join('');
-  return `<svg class="mc" viewBox="0 0 ${W} ${H}" role="img" lang="${lang}" aria-label="${esc(t('g.minutes'))}"><line x1="0" x2="${W}" y1="${H - 18}" y2="${H - 18}" class="mc-axis"/>${bars}</svg>`;
+  return `<svg class="mc" viewBox="0 0 ${W} ${H}" role="img" lang="${lang}" aria-label="${esc(t('g.minutes', { n: n(14) }))}"><line x1="0" x2="${W}" y1="${H - 18}" y2="${H - 18}" class="mc-axis"/>${bars}</svg>`;
 }
 
 function homeIdeas(lvl) {
@@ -114,7 +114,7 @@ async function renderGuardian(nav) {
       </section>
       <div class="g-cols">
         <section class="g-sec">
-          <h2 class="k-h2">${h('g.minutes')}</h2>
+          <h2 class="k-h2">${h('g.minutes', { n: n(14) })}</h2>
           ${minutesChart(d.days14)}
           <p class="muted">${h('g.minutes.total', { n: n(total) })}</p>
         </section>
@@ -182,10 +182,10 @@ export async function viewReport(nav) {
         <header class="sheet-head">
           <h1>${h('r.title')}</h1>
           <p>${esc(studentName(p))}, ${h('g.class', { n: n(p.cls) })}</p>
-          <p class="muted">${h('r.date', { date: formatDate(new Date(), { day: 'numeric', month: 'long', year: 'numeric' }) })}</p>
+          <p class="muted">${h('r.date', { date: n(formatDate(new Date(), { day: 'numeric', month: 'long', year: 'numeric' })) })}</p>
         </header>
         <section><h2>${h('g.level', { name: studentName(p) })}</h2><p>${esc(levelText(p, d.lvl))}</p></section>
-        <section><h2>${h('g.minutes')}</h2>${minutesChart(d.days14)}<p>${h('g.minutes.total', { n: n(total) })}</p></section>
+        <section><h2>${h('g.minutes', { n: n(14) })}</h2>${minutesChart(d.days14)}<p>${h('g.minutes.total', { n: n(total) })}</p></section>
         <section><h2>${h('g.week')}</h2>${d.learnt.length ? `<ul>${d.learnt.map(s => `<li>${esc(skillTitle(s.sid))}</li>`).join('')}</ul>` : `<p>${h('home.week.0')}</p>`}</section>
         <section><h2>${h('g.strands')}</h2>${strandTable(d.strands)}</section>
         <section><h2>${h('g.home')}</h2><ul class="ideas">${homeIdeas(d.lvl)}</ul></section>
