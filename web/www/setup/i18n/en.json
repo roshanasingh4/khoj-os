@@ -60,7 +60,7 @@
   "pin.err.mismatch": "The two PINs are different. Type them again.",
   "privacy.title": "Before your child uses this computer",
   "privacy.stays": "Stored on this computer",
-  "privacy.stays1": "Computer time each day (kept 35 days), the computer's name, the rules and your PIN (kept secret).",
+  "privacy.stays1": "Computer time each day (kept 35 days), the computer's name, the rules and your PIN (stored only in scrambled form, never the PIN itself).",
   "privacy.stays2": "Websites, searches, questions to the tutor and files stay here. Khoj never sends them anywhere.",
   "privacy.sent": "Sent to your dashboard, only if you link one",
   "privacy.sent1": "Daily totals only: the minutes used each day (in all and per app), how many times your child asked for help, and how many times the clock was changed.",
@@ -423,7 +423,8 @@
     "b.extend": "Button on the time-over screen. It must read as a grown-up's button, not the child's.",
     "privacy.readFirst": "Consent for a child's data can come only from a parent or lawful guardian (DPDP, compliance/CONSENT.md), never a teacher: keep 'guardian' here even though PIN labels say 'parent or teacher'.",
     "recovery.body": "Setup, shown once after the PIN is saved on a family computer, above the 12-character code in three groups of four.",
-    "forgot.ask.button": "In the 'Forgot the PIN?' panel on a linked family computer. It sends a request; the parent sets the new PIN on the dashboard."
+    "forgot.ask.button": "In the 'Forgot the PIN?' panel on a linked family computer. It sends a request; the parent sets the new PIN on the dashboard.",
+    "privacy.stays1": "Must match compliance/CONSENT.md Layer 1 word for word (ui-setup.yml checks it). The PIN is stored only as a scrambled hash: say that, never 'secret' or 'encrypted'."
   },
   "privacy.readFirst": "A parent or guardian should read this. It takes a minute.",
   "forgot.ask.button": "Ask for a new PIN on the dashboard",

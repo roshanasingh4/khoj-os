@@ -35,7 +35,9 @@ The interfaces are in `docs/contracts.md` ("Guardian consent and erasure").
 ## 2. The notices
 
 Short and layered: the first layer fits on one screen, the second opens on request. The text below is the text in the
-code (`web/www/setup/common/i18n.js`, `dashboard/internal/web/messages_osdevices.go`); change both together. The notice
+code (`web/www/setup/i18n/en.json` and `hi.json`, keys `privacy.*`, and
+`dashboard/internal/web/messages_osdevices.go`); change both together. `ui-setup.yml` checks that every line of the en and hi
+Layer 1 is the screen's text, word for word. The notice
 version is `2026-12-v1`; bump it when the meaning changes, so the stored consent says which text was agreed to.
 
 ### Layer 1 (English)
@@ -43,28 +45,31 @@ version is `2026-12-v1`; bump it when the meaning changes, so the stored consent
 **Before your child uses this computer.** A parent or guardian should read this. It takes a minute.
 
 - **Stored on this computer.** Computer time each day (kept 35 days), the computer's name, the rules and your PIN
-  (scrambled). Websites, searches, questions to the tutor and files stay on this computer and are never sent anywhere
-  by Khoj.
-- **Sent to your dashboard, only if you link one.** Daily totals only: the computer's name, the minutes used each day
-  (in all and per app), how many times your child asked for help, and how many times the clock was changed. Never
-  which websites, and never the screen, typing or questions.
-- **Your rights.** You can see this data, correct it, delete it, and withdraw your consent at any time: in Parent and
-  teacher settings on this computer ("Delete my child's data"), or on your dashboard.
+  (stored only in scrambled form, never the PIN itself). Websites, searches, questions to the tutor and files stay
+  here. Khoj never sends them anywhere. [Only when a mobile number was given:] Your mobile number, if you gave one, is
+  kept here only to help you recover the PIN.
+- **Sent to your dashboard, only if you link one.** Daily totals only: the minutes used each day (in all and per app),
+  how many times your child asked for help, and how many times the clock was changed. The computer's name. Never which
+  websites, and never the screen, typing or questions.
+- **Your rights.** You can see this data, correct it, delete it and withdraw your consent at any time. In Parent and
+  teacher settings on this computer (Delete my child's data), or on your dashboard.
 
 Home: [ ] I am this child's parent or legal guardian, and I agree.
 School: [ ] I am setting up this computer for the school. The school collects the parents' consent itself. I agree.
 
 ### Layer 1 (हिन्दी)
 
-**आपका बच्चा इस कंप्यूटर का इस्तेमाल करे, उससे पहले।** माता-पिता या शिक्षक इसे पढ़ें। एक मिनट लगेगा।
+**आपका बच्चा इस कंप्यूटर का इस्तेमाल करे, उससे पहले।** माता-पिता या कानूनी संरक्षक इसे पढ़ें। एक मिनट लगेगा।
 
-- **इस कंप्यूटर पर रखा जाता है।** हर दिन का कंप्यूटर समय (35 दिन तक), कंप्यूटर का नाम, नियम और आपका PIN (बदले
-  हुए रूप में)। वेबसाइटें, खोज, ट्यूटर से पूछे सवाल और फ़ाइलें इसी कंप्यूटर पर रहती हैं; Khoj इन्हें कहीं नहीं भेजता।
-- **आपके डैशबोर्ड पर जाता है, सिर्फ़ तब जब आप उसे जोड़ें।** सिर्फ़ रोज़ के कुल आँकड़े: कंप्यूटर का नाम, हर दिन
-  इस्तेमाल हुए मिनट, और कितनी बार सुरक्षा चेतावनी दिखी या आपके बच्चे ने मदद माँगी। कौन-सी वेबसाइटें खुलीं, यह कभी
-  नहीं; न स्क्रीन, न टाइपिंग, न सवाल।
-- **आपके अधिकार।** आप यह डेटा देख सकते हैं, सुधार सकते हैं, मिटा सकते हैं और कभी भी अपनी सहमति वापस ले सकते हैं:
-  इस कंप्यूटर की माता-पिता वाली सेटिंग में ("मेरे बच्चे का डेटा मिटाएँ"), या अपने डैशबोर्ड पर।
+- **इस कंप्यूटर पर रखा जाता है।** हर दिन का कंप्यूटर समय (35 दिन तक), कंप्यूटर का नाम, नियम और आपका PIN (सिर्फ़ बदले
+  हुए रूप में, असली PIN कभी नहीं)। वेबसाइटें, खोज, ट्यूटर से पूछे सवाल और फ़ाइलें यहीं रहती हैं। Khoj इन्हें कभी कहीं
+  नहीं भेजता। [सिर्फ़ तब, जब मोबाइल नंबर दिया गया हो:] आपका मोबाइल नंबर, अगर दिया है, सिर्फ़ PIN वापस पाने में मदद के
+  लिए यहाँ रखा जाता है।
+- **आपके डैशबोर्ड पर जाता है, सिर्फ़ तब जब आप उसे जोड़ें।** सिर्फ़ रोज़ के कुल आँकड़े: हर दिन इस्तेमाल हुए मिनट (कुल
+  और हर ऐप के), आपके बच्चे ने कितनी बार मदद माँगी, और घड़ी कितनी बार बदली गई। कंप्यूटर का नाम। कौन-सी वेबसाइटें खुलीं,
+  स्क्रीन, टाइपिंग या सवाल, यह कभी नहीं जाता।
+- **आपके अधिकार।** आप कभी भी यह डेटा देख, सुधार और मिटा सकते हैं, और अपनी सहमति वापस ले सकते हैं। इस कंप्यूटर की
+  माता-पिता वाली सेटिंग में (मेरे बच्चे का डेटा मिटाएँ), या अपने डैशबोर्ड पर।
 
 घर: [ ] मैं इस बच्चे का/की माता-पिता या कानूनी संरक्षक हूँ, और मैं सहमत हूँ।
 स्कूल: [ ] मैं यह कंप्यूटर स्कूल के लिए सेट कर रहा/रही हूँ। माता-पिता की सहमति स्कूल खुद लेता है। मैं सहमत हूँ।
