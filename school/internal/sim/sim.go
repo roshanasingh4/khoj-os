@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -46,6 +47,8 @@ type Device struct {
 	Messages  []string
 	Handled   []string // command types acted on, in order
 	Rejected  int      // commands whose signature did not verify
+
+	Seen []ConfigSeen // every new configuration (200), in order
 }
 
 // Error is a non-2xx reply.
@@ -219,6 +222,19 @@ func (d *Device) FetchConfig(ctx context.Context) (int, error) {
 	defer d.mu.Unlock()
 	if status == http.StatusOK {
 		d.Config, d.etag = c, h.Get("ETag")
+		seen := ConfigSeen{At: time.Now().UTC().Truncate(time.Second)}
+		seen.ValidUntil, _ = c["valid_until"].(string)
+		if r, ok := c["roster"].([]any); ok {
+			seen.Roster = len(r)
+			for _, e := range r {
+				if m, ok := e.(map[string]any); ok {
+					if cl, _ := m["class"].(string); cl != "" && !slices.Contains(seen.Classes, cl) {
+						seen.Classes = append(seen.Classes, cl)
+					}
+				}
+			}
+		}
+		d.Seen = append(d.Seen, seen)
 	}
 	return status, nil
 }
@@ -313,17 +329,27 @@ func (d *Device) Poll(ctx context.Context, wait int) (int, error) {
 	return len(out.Commands), nil
 }
 
+// ConfigSeen is one new configuration the device got: when, its
+// valid_until, and the roster's size and classes.
+type ConfigSeen struct {
+	At         time.Time `json:"at"`
+	ValidUntil string    `json:"valid_until"`
+	Roster     int       `json:"roster"`
+	Classes    []string  `json:"classes"`
+}
+
 // Snapshot is a copy of the device's state for reports.
 type Snapshot struct {
-	ID       string   `json:"id"`
-	Name     string   `json:"name"`
-	School   string   `json:"school"`
-	Locked   bool     `json:"locked"`
-	Paused   bool     `json:"internet_paused"`
-	Messages []string `json:"messages"`
-	Handled  []string `json:"handled"`
-	Rejected int      `json:"rejected"`
-	Apps     any      `json:"allowed_apps"`
+	ID       string       `json:"id"`
+	Name     string       `json:"name"`
+	School   string       `json:"school"`
+	Locked   bool         `json:"locked"`
+	Paused   bool         `json:"internet_paused"`
+	Messages []string     `json:"messages"`
+	Handled  []string     `json:"handled"`
+	Rejected int          `json:"rejected"`
+	Apps     any          `json:"allowed_apps"`
+	Configs  []ConfigSeen `json:"configs"`
 }
 
 // Snapshot copies the state.
@@ -331,7 +357,7 @@ func (d *Device) Snapshot() Snapshot {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	s := Snapshot{ID: d.ID, Name: d.Name, School: d.School, Locked: d.Locked, Paused: d.Paused, Messages: append([]string(nil), d.Messages...),
-		Handled: append([]string(nil), d.Handled...), Rejected: d.Rejected}
+		Handled: append([]string(nil), d.Handled...), Rejected: d.Rejected, Configs: append([]ConfigSeen(nil), d.Seen...)}
 	if p, ok := d.Config["policy"].(map[string]any); ok {
 		s.Apps = p["allowed_apps"]
 	}

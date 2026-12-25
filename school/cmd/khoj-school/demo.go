@@ -35,9 +35,16 @@ type demoOut struct {
 	InviteURL    string `json:"invite_url"`
 	InviteCode   string `json:"invite_code"`
 	EnrolURL     string `json:"enrol_url"`
+	// With KHOJ_DEMO_LAB_SESSION=1 (the e2e run): a booking of 8 A in Computer lab 2 that started this minute,
+	// and when it ends (RFC 3339, UTC); empty when it would cross midnight.
+	SessionEnd   string `json:"session_end,omitempty"`
+	SessionClass string `json:"session_class,omitempty"`
 }
 
 // The demo school and everyone in it are made up.
+var demoPeriods = []struct{ name, start, stop string }{{"Period 1", "08:00", "08:40"}, {"Period 2", "08:40", "09:20"}, {"Period 3", "09:20", "10:00"},
+	{"Period 4", "10:20", "11:00"}, {"Period 5", "11:00", "11:40"}, {"Period 6", "11:40", "12:20"}}
+
 var demoClasses = []struct {
 	name     string
 	grade    int
@@ -126,10 +133,8 @@ func seedDemo(st *store.Store, key *auth.Key, base, out string) error {
 	st.SetClassTeachers(org, classIDs[0], []int64{users[store.RoleTeacher]})
 
 	week := []string{"mon", "tue", "wed", "thu", "fri", "sat"}
-	type per struct{ name, start, stop string }
 	var periods []int64
-	for _, p := range []per{{"Period 1", "08:00", "08:40"}, {"Period 2", "08:40", "09:20"}, {"Period 3", "09:20", "10:00"},
-		{"Period 4", "10:20", "11:00"}, {"Period 5", "11:00", "11:40"}, {"Period 6", "11:40", "12:20"}} {
+	for _, p := range demoPeriods {
 		id, err := st.CreatePeriod(store.Period{OrgID: org, Name: p.name, Start: p.start, Stop: p.stop, Days: week})
 		if err != nil {
 			return err
@@ -140,6 +145,37 @@ func seedDemo(st *store.Store, key *auth.Key, base, out string) error {
 	st.SetBooking(org, lab1, classIDs[0], periods[1], []string{"tue", "thu"})
 	st.SetBooking(org, lab2, classIDs[2], periods[3], week)
 	st.SetBooking(org, lab2, classIDs[0], periods[4], []string{"mon", "wed"})
+	if os.Getenv("KHOJ_DEMO_LAB_SESSION") == "1" {
+		// A short lab session now, so the e2e run sees a lab computer get the class's roster with valid_until at
+		// the booking's end, and then lose it (compliance K2). It ends 90 to 150 s from now, on a minute.
+		loc := store.Org{}.Location()
+		if o2, err := st.Org(org); err == nil {
+			loc = o2.Location()
+		}
+		now := time.Now().In(loc)
+		start := now.Truncate(time.Minute)
+		end := start.Add(2 * time.Minute)
+		if end.Sub(now) < 90*time.Second {
+			end = end.Add(time.Minute)
+		}
+		clash := false // another period's start or end inside the session would come first as valid_until
+		for _, p := range demoPeriods {
+			for _, t := range []string{p.start, p.stop} {
+				if t >= start.Format("15:04") && t <= end.Format("15:04") {
+					clash = true
+				}
+			}
+		}
+		if end.Day() == start.Day() && !clash {
+			id, err := st.CreatePeriod(store.Period{OrgID: org, Name: "Lab session (test)", Start: start.Format("15:04"), Stop: end.Format("15:04"),
+				Days: []string{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}})
+			if err != nil {
+				return err
+			}
+			st.SetBooking(org, lab2, classIDs[2], id, []string{"mon", "tue", "wed", "thu", "fri", "sat", "sun"})
+			o.SessionEnd, o.SessionClass = end.UTC().Format(time.RFC3339), demoClasses[2].name
+		}
+	}
 
 	st.SetRule(org, "school", 0, 0, `{"safe_search":true,"blocked_sites":["*.example-games.com"],"run_hours":[{"days":["mon","tue","wed","thu","fri","sat"],"start":"07:30","end":"17:00"}]}`, admin)
 	st.SetRule(org, "lab", lab1, 0, `{"lab_mode":true,"lab_my_work":"hub","allowed_apps":["khoj-browser","khoj-books","khoj-tutor","khoj-coding","khoj-typing"]}`, admin)
