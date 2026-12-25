@@ -37,7 +37,7 @@
   "home.goals": "Coming up next",
   "home.week": "Learnt this week",
   "home.week.n": "{n} skills",
-  "home.week.one": "1 skill",
+  "home.week.one": "{n} skill",
   "home.week.0": "None yet this week",
   "home.map": "My skill map",
   "home.guardian": "For parents",

@@ -75,7 +75,7 @@ export async function viewHome(nav) {
       </section>
       <section class="week">
         <h2 class="k-h2">${h('home.week')}</h2>
-        <p>${learnt.length === 1 ? h('home.week.one') : learnt.length ? h('home.week.n', { n: n(learnt.length) }) : h('home.week.0')}</p>
+        <p>${learnt.length === 1 ? h('home.week.one', { n: n(1) }) : learnt.length ? h('home.week.n', { n: n(learnt.length) }) : h('home.week.0')}</p>
         ${learnt.length ? `<p class="muted small">${learnt.slice(0, 4).map(s => esc(skillTitle(s.sid))).join('; ')}</p>` : ''}
         <button class="k-btn" type="button" data-map data-testid="to-map">${h('home.map')}</button>
       </section>
