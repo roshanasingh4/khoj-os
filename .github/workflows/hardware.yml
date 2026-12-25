@@ -136,6 +136,7 @@ jobs:
           # (debian images ship their own policy-rc.d; the hook must remove only its own)
           if grep -qs khoj-hardware /usr/sbin/policy-rc.d; then echo "the hook left its policy-rc.d"; exit 1; fi
           # (dpkg-query -W also knows packages that are only recorded as not installed)
+          # shellcheck disable=SC2016 # ${Status} is a dpkg-query field
           if dpkg-query -W -f '${Status}' cups-browsed 2>/dev/null | grep -q 'install ok installed'; then
             echo "cups-browsed must not be installed"; exit 1
           fi
