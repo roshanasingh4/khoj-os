@@ -59,6 +59,18 @@ const policydSrv = http.createServer(async (req, res) => {
   send(res, 404, { error: 'not_found' });
 });
 
+// ---------- stand-in khoj-web (Wi-Fi names) and khoj-profiles (profile names): what the computer knows ----------
+// The scrubber hides every name the computer knows, wherever it appears, even in what a person types. A name it does
+// not know (a classmate's) can only be left out by the person: the words step says so.
+const webSrv = http.createServer((req, res) => {
+  if (req.url === '/api/system/wifi') return send(res, 200, { enabled: true, networks: [{ ssid: 'Sharma Family 5G', signal: 70 }, { ssid: 'HomeNet-24', signal: 40 }] });
+  send(res, 404, { error: 'not_found' });
+});
+const profilesSrv = http.createServer((req, res) => {
+  if (req.url === '/v1/profiles') return send(res, 200, { profiles: [{ id: 'kp-asha', name: 'Asha' }, { id: 'kp-meera', name: 'Meera' }] });
+  send(res, 404, { error: 'not_found' });
+});
+
 // ---------- stand-in GitHub ----------
 const gh = { issues: [], files: {}, labels: new Set() };
 const ghSrv = http.createServer(async (req, res) => {
@@ -96,6 +108,8 @@ async function waitFor(url) {
 async function main() {
   await listen(policydSrv, 18731);
   await listen(ghSrv, 18900);
+  await listen(webSrv, 18730);
+  await listen(profilesSrv, 18740);
   fs.writeFileSync(path.join(tmp, 'token'), 'github_pat_test\n');
   start(RECEIVER, ['-addr', '127.0.0.1:18080', '-repo', 'khoj/feedback', '-github-api', 'http://127.0.0.1:18900',
     '-token-file', path.join(tmp, 'token'), '-state', path.join(tmp, 'receiver'), '-min-reports', '1']);
@@ -110,7 +124,7 @@ async function main() {
   fs.writeFileSync(path.join(tmp, 'beta.conf'), 'FEEDBACK_URL=http://127.0.0.1:18080\n');
   const started = path.join(tmp, 'started');
   start(BETA, ['-addr', '127.0.0.1:8756', '-root', WWW, '-shared', SHARED, '-policyd', 'http://127.0.0.1:18731',
-    '-web', 'http://127.0.0.1:1', '-profiles', 'http://127.0.0.1:1', '-update-status', path.join(tmp, 'status.json'),
+    '-web', 'http://127.0.0.1:18730', '-profiles', 'http://127.0.0.1:18740', '-update-status', path.join(tmp, 'status.json'),
     '-boot-log', path.join(tmp, 'boot-log'), '-hwreport', path.join(tmp, 'none.json'), '-state', path.join(tmp, 'state'),
     '-machine-id', path.join(tmp, 'machine-id'), '-conf', path.join(tmp, 'beta.conf'), '-no-health-loop'],
     { PATH: path.join(HERE, 'fixtures/bin') + ':' + process.env.PATH, KHOJ_TEST_STARTED: started });
@@ -151,7 +165,7 @@ async function main() {
     await page.click('[data-cat="books"]');
     await page.waitForSelector('#words');
     await page.fill('#words', lang === 'en'
-      ? 'Science class 7 book, page 45 does not open. It says loading for ever. My brother Meera can call 98765 43210, my pin is 4821.'
+      ? 'Science class 7 book, page 45 does not open. It says loading for ever. My sister Meera can call 98765 43210, my pin is 4821.'
       : 'विज्ञान कक्षा 7 की किताब का पेज 45 नहीं खुलता। Meera का फ़ोन 98765 43210 है, मेरा पिन 4821 है।');
     await page.click('[data-often="always"]');
     await shot(page, `feedback-2-words-${tag}`);
@@ -368,7 +382,7 @@ try {
   results.push('FAIL ' + (e.stack || e));
 } finally {
   for (const p of procs) p.kill();
-  policydSrv.close(); ghSrv.close();
+  policydSrv.close(); ghSrv.close(); webSrv.close(); profilesSrv.close();
   fs.writeFileSync(path.join(OUT, 'results.txt'), results.join('\n') + '\n');
   console.log(results.join('\n'));
   console.log(failures ? `\n${failures} failure(s)` : '\nall passed');

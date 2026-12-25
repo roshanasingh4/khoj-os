@@ -99,6 +99,10 @@ addStrings({
     'fb.file.choose': 'Choose a report file',
     'fb.file.bad': 'This is not a Khoj OS feedback file, or it was changed after it was saved.',
     'fb.minutes': '{n} min', 'fb.hours': '{h} h {m} min',
+    'hw.sys_vendor': 'Maker', 'hw.product_name': 'Model', 'hw.product': 'Model', 'hw.cpu': 'Processor',
+    'hw.cores': 'Processor cores', 'hw.avx2': 'AVX2 (for the tutor)', 'hw.ram_gb': 'Memory', 'hw.disk_gb': 'Disk',
+    'hw.disk_free_gb': 'Disk free', 'hw.firmware': 'Start-up mode', 'hw.secure_boot': 'Secure Boot',
+    'hw.graphics': 'Graphics', 'hw.wifi': 'Wi-Fi', 'hw.sound': 'Sound', 'hw.sound_cards': 'Sound cards', 'hw.battery': 'Battery',
   },
   hi: {
     'fb.title': 'फ़ीडबैक भेजें',
@@ -190,6 +194,10 @@ addStrings({
     'fb.file.choose': 'रिपोर्ट फ़ाइल चुनें',
     'fb.file.bad': 'यह Khoj OS फ़ीडबैक फ़ाइल नहीं है, या सेव होने के बाद इसे बदला गया है।',
     'fb.minutes': '{n} मिनट', 'fb.hours': '{h} घंटे {m} मिनट',
+    'hw.sys_vendor': 'बनाने वाली कंपनी', 'hw.product_name': 'मॉडल', 'hw.product': 'मॉडल', 'hw.cpu': 'प्रोसेसर',
+    'hw.cores': 'प्रोसेसर कोर', 'hw.avx2': 'AVX2 (ट्यूटर के लिए)', 'hw.ram_gb': 'मेमोरी', 'hw.disk_gb': 'डिस्क',
+    'hw.disk_free_gb': 'डिस्क में खाली जगह', 'hw.firmware': 'चालू होने का तरीका', 'hw.secure_boot': 'Secure Boot',
+    'hw.graphics': 'ग्राफ़िक्स', 'hw.wifi': 'वाई-फ़ाई', 'hw.sound': 'आवाज़', 'hw.sound_cards': 'साउंड कार्ड', 'hw.battery': 'बैटरी',
   },
 });
 
@@ -456,8 +464,13 @@ async function renderCheck() {
 }
 
 function hiddenWords(hidden) {
-  const parts = Object.entries(hidden || {}).filter(([, n]) => n > 0)
-    .map(([k, n]) => `${n} × ${t('hide.' + k) === 'hide.' + k ? t('hide.other') : t('hide.' + k)}`);
+  const byLabel = new Map(); // "uuid" and "id" read the same: count them together
+  for (const [k, n] of Object.entries(hidden || {})) {
+    if (!(n > 0)) continue;
+    const label = t('hide.' + k) === 'hide.' + k ? t('hide.other') : t('hide.' + k);
+    byLabel.set(label, (byLabel.get(label) || 0) + n);
+  }
+  const parts = [...byLabel].map(([label, n]) => `${n} × ${label}`);
   return parts.length ? t('fb.hidden', { list: parts.join(', ') }) : t('fb.hidden.none');
 }
 
@@ -472,11 +485,19 @@ function fmtUptime(min) {
   return t('fb.hours', { h: Math.floor(min / 60), m: min % 60 });
 }
 
+// Hardware rows in a fixed, readable order; anything else the report has is shown under its own key.
+const HW_ORDER = ['sys_vendor', 'product_name', 'product', 'cpu', 'cores', 'avx2', 'ram_gb', 'disk_gb', 'disk_free_gb',
+  'firmware', 'secure_boot', 'graphics', 'wifi', 'sound', 'sound_cards', 'battery'];
 function hardwareFacts(hw) {
   if (!hw || typeof hw !== 'object') return '';
+  const rank = k => { const i = HW_ORDER.indexOf(k); return i < 0 ? 99 : i; };
   const rows = Object.entries(hw).filter(([k, v]) => k !== 'schema' && k !== 'source' && v !== null &&
-    ['string', 'number', 'boolean'].includes(typeof v)).slice(0, 14);
-  return rows.map(([k, v]) => `<dt>${esc(k.replace(/_/g, ' '))}</dt><dd>${markHidden(typeof v === 'boolean' ? t(v ? 'yes' : 'no') : String(v))}</dd>`).join('');
+    ['string', 'number', 'boolean'].includes(typeof v)).sort((a, b) => rank(a[0]) - rank(b[0])).slice(0, 16);
+  return rows.map(([k, v]) => {
+    const label = t('hw.' + k) === 'hw.' + k ? k.replace(/_/g, ' ') : t('hw.' + k);
+    const unit = /_gb$/.test(k) && typeof v === 'number' ? ' GB' : '';
+    return `<dt>${esc(label)}</dt><dd>${markHidden(typeof v === 'boolean' ? t(v ? 'yes' : 'no') : String(v) + unit)}</dd>`;
+  }).join('');
 }
 
 function rawJSON(p) {

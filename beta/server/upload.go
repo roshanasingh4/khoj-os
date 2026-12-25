@@ -26,7 +26,7 @@ label{display:block;font-weight:600;margin-bottom:.5rem}input[type=file]{display
 button{margin-top:1rem;min-height:2.5rem;padding:0 1.25rem;border:0;border-radius:6px;background:var(--primary);color:var(--surface);font:inherit;font-weight:600;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 ul{list-style:none;padding:0;margin:1.5rem 0 0}li{background:var(--surface);border-radius:8px;padding:.75rem 1rem;margin-top:.5rem;box-shadow:inset 3px 0 0 var(--needle),inset 0 0 0 1px var(--line)}
-li.bad{box-shadow:inset 3px 0 0 var(--danger),inset 0 0 0 1px var(--line)}.name{font-weight:600;word-break:break-all}
+li.bad{box-shadow:inset 0 0 0 2px var(--danger)}li.bad .name::after{content:" · not sent · नहीं भेजी गई";color:var(--danger)}.name{font-weight:600;word-break:break-all}
 </style></head><body><main>
 <h1>Upload feedback from Khoj OS computers</h1>
 <p>Choose the report files that Send feedback saved on a USB stick. Their names start with <code>khoj-feedback-</code>.
