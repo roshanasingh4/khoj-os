@@ -43,8 +43,10 @@ class App(Gtk.Application):
         title = Gtk.Label(label="Type here", xalign=0)
         title.add_css_class("title")
         box.append(title)
-        # The field sits at the bottom of the window: covered first if the keyboard covered anything.
+        # The field sits at the bottom of a page taller than the window is with the keyboard open, as in a long
+        # form: the window shrinks above the keyboard, and the field is in view only if it scrolls there.
         spacer = Gtk.Box(vexpand=True)
+        spacer.set_size_request(-1, 420)
         box.append(spacer)
         self.entry = Gtk.Entry()
         self.entry.set_hexpand(True)
@@ -53,22 +55,49 @@ class App(Gtk.Application):
         self.button = Gtk.Button(label="Done")
         self.button.set_halign(Gtk.Align.END)
         box.append(self.button)
-        self.win.set_child(box)
-        self.win.connect("notify::default-height", lambda *_: self.report())
+        self.scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.scroll.set_child(box)  # a GtkViewport, which scrolls to the focused widget when focus moves
+        self.win.set_child(self.scroll)
+        self.view_h = 0
+        GLib.timeout_add(50, self.follow)
         self.win.maximize()
         self.win.present()
         self.entry.grab_focus()
         GLib.timeout_add(50, self.poll)
         GLib.timeout_add(250, self.report)
 
+    def focused(self):
+        return self.entry.has_focus() or (self.entry.get_first_child() is not None and
+                                          self.entry.get_first_child().has_focus())
+
+    def follow(self):
+        """The window got shorter (the keyboard opened): keep the focused field in view, as GtkViewport does
+        when focus moves. GTK does not do this on a resize by itself; apps with long pages should."""
+        h = self.scroll.get_height()
+        if h != self.view_h:
+            self.view_h = h
+            if self.focused():
+                ok, r = self.entry.compute_bounds(self.scroll.get_child())
+                adj = self.scroll.get_vadjustment()
+                if ok:
+                    top, page = adj.get_value(), adj.get_page_size()
+                    bottom = r.origin.y + r.size.height + 12
+                    if bottom > top + page:
+                        adj.set_value(bottom - page)
+                    elif r.origin.y < top:
+                        adj.set_value(max(0, r.origin.y - 12))
+            self.report()
+        return True
+
     def report(self):
         self.seq += 1
-        foc = self.entry.has_focus() or (self.entry.get_first_child() is not None and
-                                         self.entry.get_first_child().has_focus())
-        b = self.entry.compute_bounds(self.win)
+        foc = self.focused()
+        # Where the field is in the visible part of the window (after scrolling).
+        b = self.entry.compute_bounds(self.scroll)
         data = {"text": self.entry.get_text(), "focus": bool(self.win.is_active() and foc),
                 "purpose": self.entry.get_input_purpose().value_nick,
                 "width": self.win.get_width(), "height": self.win.get_height(),
+                "field_top": b[1].origin.y if b[0] else -1,
                 "field_bottom": (b[1].origin.y + b[1].size.height) if b[0] else -1, "seq": self.seq}
         tmp = os.path.join(DIR, "value.json.tmp")
         with open(tmp, "w", encoding="utf-8") as f:

@@ -494,6 +494,47 @@ def field_suite(field):
     record(f"{field.name}:enter", field.text() == "ok", f"text after Enter {field.text()!r}")
 
 
+def field_in_view(field):
+    """Is the whole field inside the visible part of its window (after any scrolling)?"""
+    i = field.info()
+    if field.name == "gtk":
+        top, bottom, view = i["field_top"], i["field_bottom"], i["height"]
+    else:
+        top, bottom, view = i["top"], i["bottom"], i["inner"]
+    return 0 <= top and 0 < bottom <= view, f"field {top:.0f} to {bottom:.0f} in a {view} px view"
+
+
+def set_screen(w, h):
+    out = subprocess.run(["wlr-randr"], capture_output=True, text=True).stdout.split()
+    if out:
+        subprocess.run(["wlr-randr", "--output", out[0], "--custom-mode", f"{w}x{h}"], capture_output=True)
+        time.sleep(1.5)
+
+
+def small_screen_suite(field):
+    """1024x600 keeps 48 px keys, so the keyboard takes more than half the screen: the window shrinks above it,
+    and the focused field must still be in view (the app scrolls to it), for the tallest layout too."""
+    set_screen(1024, 600)
+    osk("set:auto_show=touch")
+    for lid in ("hi-easy", "kn-easy"):
+        osk("hide")
+        field.unfocus()
+        time.sleep(0.6)
+        show_layout(lid)
+        osk("hide")
+        time.sleep(0.4)
+        field.focus()
+        wait_for("the keyboard to open on focus", lambda: state()["visible"], 4)
+        time.sleep(1.2)
+        ok, desc = field_in_view(field)
+        st = state()
+        record(f"{field.name}:small-field-visible:{lid}", ok and st["visible"],
+               f"1024x600, keyboard {st['height']} px; {desc}")
+        shot(f"osk-{field.name}-small-{lid}", 0.2)
+    osk("hide")
+    set_screen(1366, 768)
+
+
 def show_hide_suite(field):
     osk("set:auto_show=touch")
     osk("hide")
@@ -510,13 +551,8 @@ def show_hide_suite(field):
     # labwc gives maximized windows only the space outside exclusive zones: the window shrinks by the keyboard.
     record(f"{field.name}:exclusive-zone", h_hidden - h_shown >= kb - 4,
            f"window {h_hidden} px high without the keyboard, {h_shown} px with it (keyboard {kb} px)")
-    info = field.info()
-    if field.name == "gtk":
-        record("gtk:field-visible", 0 < info["field_bottom"] <= info["height"],
-               f"field bottom {info['field_bottom']} in a {info['height']} px window")
-    else:
-        record("browser:field-visible", 0 < info["bottom"] <= info["inner"],
-               f"field bottom {info['bottom']} in a {info['inner']} px page")
+    ok, desc = field_in_view(field)
+    record(f"{field.name}:field-visible", ok, desc)
     field.unfocus()
     hidden = wait_for("the keyboard to close after focus leaves", lambda: not state()["visible"], 3)
     record(f"{field.name}:auto-hide", bool(hidden), f"visible={state()['visible']}")
@@ -683,10 +719,9 @@ def screenshots(field, theme):
     if theme == "light":
         # The biggest keys still leave the field in view: the keyboard stays within 55% of the screen.
         time.sleep(0.4)
-        info = field.info()
         st = state()
-        record("gtk:large-field-visible", 0 < info["field_bottom"] <= info["height"] and st["height"] <= 768 * 0.56,
-               f"keyboard {st['height']} px; field bottom {info['field_bottom']} in a {info['height']} px window")
+        ok, desc = field_in_view(field)
+        record("gtk:large-field-visible", ok and st["height"] <= 768 * 0.56, f"keyboard {st['height']} px; {desc}")
     osk("set:key_size=56")
     osk("set:position=top")
     shot(f"osk-hi-easy-top-{theme}")
@@ -753,6 +788,7 @@ def main():
     osk("set:theme=auto")
 
     show_hide_suite(gtk)
+    small_screen_suite(gtk)
     osk("show")
     field_suite(gtk)
     purpose_suite(gtk)
@@ -798,6 +834,7 @@ def main():
     if web:
         wait_for("the browser field", lambda: web.info()["focus"], 20)
         show_hide_suite(web)
+        small_screen_suite(web)
         osk("show")
         field_suite(web)
         purpose_suite(web)
