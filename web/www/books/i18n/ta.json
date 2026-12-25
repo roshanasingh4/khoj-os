@@ -89,5 +89,17 @@
   "subject.home_science": "மனையியல்",
   "subject.health_and_physical_education": "உடல்நலமும் உடற்கல்வியும்",
   "subject.fine_art": "நுண்கலை",
-  "subject.informatics_practices": "தகவல் தொழில்நுட்பப் பயிற்சிகள்"
+  "subject.informatics_practices": "தகவல் தொழில்நுட்பப் பயிற்சிகள்",
+  "books.chapters.n": "{n, plural, one {# அத்தியாயம்} other {# அத்தியாயங்கள்}}",
+  "books.readnow": "உங்கள் புத்தகங்களை இப்போதே படிக்கலாம். தேடல் சிறிது நேரம் கழித்து வேலை செய்யும்.",
+  "reader.prevch": "முந்தைய அத்தியாயம்",
+  "reader.nextch": "அடுத்த அத்தியாயம்",
+  "reader.start": "அத்தியாயத்தின் தொடக்கம்",
+  "reader.end": "புத்தகத்தின் முடிவு",
+  "get.downloading.n": "உங்கள் புத்தகங்கள் பதிவிறங்குகின்றன: {b, plural, one {# அத்தியாயத்தில்} other {# அத்தியாயங்களில்}} {a}",
+  "get.now.chapter": "இப்போது: {book}, அத்தியாயம் {n}",
+  "get.now.book": "இப்போது: {book}",
+  "get.size.more": "இன்னும் சுமார் {mb} MB",
+  "get.download.size": "பதிவிறக்கவும் (சுமார் {mb} MB)",
+  "get.wifi": "Wi-Fi-உடன் இணைக்கவும்"
 }

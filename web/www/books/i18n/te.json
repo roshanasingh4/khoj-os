@@ -89,5 +89,17 @@
   "subject.home_science": "గృహ విజ్ఞానం",
   "subject.health_and_physical_education": "ఆరోగ్యం, శారీరక విద్య",
   "subject.fine_art": "లలిత కళలు",
-  "subject.informatics_practices": "ఇన్ఫర్మాటిక్స్ ప్రాక్టీసెస్"
+  "subject.informatics_practices": "ఇన్ఫర్మాటిక్స్ ప్రాక్టీసెస్",
+  "books.chapters.n": "{n, plural, one {# అధ్యాయం} other {# అధ్యాయాలు}}",
+  "books.readnow": "మీ పుస్తకాలను ఇప్పుడే చదవవచ్చు. శోధన కొంచెం తర్వాత పనిచేస్తుంది.",
+  "reader.prevch": "మునుపటి అధ్యాయం",
+  "reader.nextch": "తదుపరి అధ్యాయం",
+  "reader.start": "అధ్యాయం మొదలు",
+  "reader.end": "పుస్తకం చివర",
+  "get.downloading.n": "మీ పుస్తకాలు డౌన్‌లోడ్ అవుతున్నాయి: {b, plural, one {# అధ్యాయంలో} other {# అధ్యాయాలలో}} {a}",
+  "get.now.chapter": "ఇప్పుడు: {book}, అధ్యాయం {n}",
+  "get.now.book": "ఇప్పుడు: {book}",
+  "get.size.more": "ఇంకా సుమారు {mb} MB",
+  "get.download.size": "డౌన్‌లోడ్ చేయండి (సుమారు {mb} MB)",
+  "get.wifi": "Wi-Fiకి కనెక్ట్ చేయండి"
 }
