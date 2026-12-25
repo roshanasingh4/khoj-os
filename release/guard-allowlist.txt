@@ -1,0 +1,5 @@
+# Allowlist for release/guard.py. One entry per line:  <check> <path glob>
+# Paths are relative to the OSTree deployment (usr/..., etc/...), or to the partition for files outside it.
+# Checks that may be listed: restricted, test-only, private-path, secret, structure.
+# The NCERT checks (ncert-text, ncert-hash, ncert-file) can never be allowlisted.
+# Every entry needs a comment saying why the match is not a secret, private data or test code. Keep this short.

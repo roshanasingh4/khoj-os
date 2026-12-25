@@ -2,7 +2,18 @@ name: Integration (all components, boot, end-to-end)
 # Builds the whole OS with every component, boots it under KVM and checks it end to end. Test-only
 # hooks (remote debugging, port forwards) go into a separate test image; the released image never has them.
 # Reuses the image build's scripts and recipes unchanged; its own hooks live in ci/integration/.
+# release.yml calls it (workflow_call) with a version, so a release is exactly the image that passed these checks.
 on:
+  workflow_call:
+    inputs:
+      version:
+        description: Release version, YYYY.MM.patch (set by release.yml; stamped into /usr/lib/os-release)
+        type: string
+        default: ''
+      channel:
+        description: Release channel (dev, beta or stable)
+        type: string
+        default: dev
   workflow_dispatch:
     inputs:
       republish:
@@ -98,6 +109,10 @@ jobs:
         # The test image gets them straight from the self-hosted web-prebuild artifact, inside its own job.
         env:
           KHOJ_SKIP_BOOKS: ${{ matrix.dir == 'web' && '1' || '0' }}
+          # Set only when release.yml calls this workflow: the version for release/, and strict downloads.
+          KHOJ_VERSION: ${{ inputs.version || '' }}
+          KHOJ_CHANNEL: ${{ inputs.channel || 'dev' }}
+          KHOJ_STRICT: ${{ inputs.version && '1' || '' }}
         run: bash -eu "${{ matrix.dir }}/ci-prebuild.sh"
       - name: Pack the outputs (also after a failed prebuild, so the parts that did build still reach the image)
         if: ${{ !cancelled() }}
@@ -346,8 +361,9 @@ jobs:
   release:
     needs: [image, boot-release]
     # Not success(): that also counts a failed prebuild further up, whose component then just is not in the image.
+    # Not when release.yml calls this workflow (inputs.version set): it publishes the versioned release itself.
     if: >-
-      ${{ !cancelled() && (inputs.from_run != '' && inputs.from_run != null
+      ${{ !inputs.version && !cancelled() && (inputs.from_run != '' && inputs.from_run != null
       || needs.image.result == 'success' && needs.boot-release.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30

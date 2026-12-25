@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="color-scheme" content="light dark">
+<title>Khoj OS</title>
+<style>html{background:#EDF1F7}@media (prefers-color-scheme:dark){html:not([data-theme=light]){background:#131826}}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/about/about.css">
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/about/about.js"></script>
+</head>
+<body>
+<main class="k-screen"><div class="k-page about">
+  <h1 class="k-h1" data-i18n="about.title"></h1>
+
+  <section class="k-card about-version" aria-labelledby="v-h">
+    <h2 class="k-h2" id="v-h" data-i18n="about.version"></h2>
+    <dl class="about-facts">
+      <dt data-i18n="about.version.name"></dt><dd id="v-name" class="k-selectable"></dd>
+      <dt data-i18n="about.version.channel"></dt><dd id="v-channel"></dd>
+      <dt data-i18n="about.version.build"></dt><dd id="v-build" class="k-num k-selectable"></dd>
+      <dt data-i18n="about.version.base"></dt><dd id="v-base"></dd>
+    </dl>
+  </section>
+
+  <section class="k-card" aria-labelledby="l-h">
+    <h2 class="k-h2" id="l-h" data-i18n="about.licences"></h2>
+    <p class="k-lede" data-i18n="about.licences.intro"></p>
+    <div class="about-tabs k-seg" role="radiogroup" aria-labelledby="l-h">
+      <button type="button" role="radio" aria-checked="true" data-tab="khoj" data-i18n="about.tab.khoj"></button>
+      <button type="button" role="radio" aria-checked="false" data-tab="third" data-i18n="about.tab.third"></button>
+      <button type="button" role="radio" aria-checked="false" data-tab="debian" data-i18n="about.tab.debian"></button>
+      <button type="button" role="radio" aria-checked="false" data-tab="source" data-i18n="about.tab.source"></button>
+    </div>
+
+    <div class="about-panel" data-panel="khoj">
+      <p data-i18n="about.khoj.body"></p>
+      <button type="button" class="k-btn" data-text="khoj-os.txt" data-title="Khoj OS (BSD 3-Clause)" data-i18n="about.show"></button>
+    </div>
+
+    <div class="about-panel" data-panel="third" hidden>
+      <p data-i18n="about.third.body"></p>
+      <ul class="about-list" id="third-list"></ul>
+    </div>
+
+    <div class="about-panel" data-panel="debian" hidden>
+      <p id="debian-count"></p>
+      <div class="k-field">
+        <label class="k-field-label" for="debian-filter" data-i18n="about.debian.filter"></label>
+        <input class="k-input" id="debian-filter" type="search" autocomplete="off" spellcheck="false">
+      </div>
+      <ul class="about-list" id="debian-list"></ul>
+      <p class="about-more" id="debian-more" hidden></p>
+    </div>
+
+    <div class="about-panel" data-panel="source" hidden>
+      <p data-i18n="about.source.body"></p>
+      <button type="button" class="k-btn" data-text="README.txt" data-title="Khoj OS: source code and written offer" data-i18n="about.source.offer"></button>
+    </div>
+  </section>
+
+  <section class="k-card about-text" id="text" hidden aria-labelledby="t-h">
+    <div class="about-text-head">
+      <h2 class="k-h2" id="t-h"></h2>
+      <button type="button" class="k-btn k-btn--quiet" id="text-close" data-i18n="about.close"></button>
+    </div>
+    <pre class="about-pre k-selectable" id="text-body" tabindex="0"></pre>
+  </section>
+</div></main>
+</body>
+</html>

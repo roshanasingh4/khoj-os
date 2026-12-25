@@ -1,0 +1,26 @@
+name: Release tools (versions, changelog, licences, guards)
+# Tests release/ on pushes that touch it: release/ci/selftest.sh runs every release script on made-up trees,
+# including the release guards against planted NCERT text, secrets and test hooks. Publishes nothing.
+on:
+  push:
+    branches: [main]
+    paths:
+      - release/**
+      - .github/workflows/release.yml
+      - .github/workflows/release-tools.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-tools-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  selftest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+      - name: release/ci/selftest.sh
+        run: bash release/ci/selftest.sh

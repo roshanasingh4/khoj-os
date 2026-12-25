@@ -55,6 +55,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `i18n/`, `web/www/shared/i18n/`, `.github/workflows/i18n.yml` | Translations: the shared catalog format (`<component>/i18n/<locale>.json`, ICU MessageFormat), the JS loader, the Go package and the catalog and overflow checks (see `docs/i18n.md`). Each component still owns its own `i18n/` folder |
 | `hardware/`, `.github/workflows/hardware.yml`, `.github/ISSUE_TEMPLATE/hardware-report.yml` | Real school PCs: firmware, microcode, Wi-Fi, audio, VA-API and printing packages, `khoj-hwreport`, the QEMU device matrix |
 | `installer/`, `.github/workflows/installer.yml` | The live USB stick and the installer that puts Khoj OS onto a PC's disk (Go) |
+| `release/`, `.github/workflows/release.yml`, `release-tools.yml`, `CHANGELOG.md`, `docs/releasing.md` | Versions, the release workflow (signing, SBOM, provenance), the release guards, licence and source compliance, the About page (`/about/`) |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
@@ -1537,6 +1538,47 @@ Run by hand with `image: release`, or weekly, it boots the `v0.0.1-dev` release 
 - `policyd/` and `hub/`: `avahi-daemon` (mDNS, UDP 5353) now runs so that driverless printers can be found. The
   nftables rules should allow it on lab networks. Hub mode should keep it off the hotspot interface
   (`deny-interfaces`).
+
+## Releases and licences (`release/`)
+
+See `release/README.md` and `docs/releasing.md`. What other components can rely on, and what is asked of them:
+
+- **Version in the image.** `release/install-into-rootfs.sh` writes `/usr/lib/os-release` (`/etc/os-release` links to
+  it): `ID=khoj`, `ID_LIKE=debian`, `VERSION_ID=YYYY.MM.patch`, `IMAGE_VERSION` (`YYYY.MM.patch` on stable,
+  `YYYY.MM.patch-dev` or `-beta` otherwise, `YYYY.MM.0-unreleased.<commit>` for builds that are not releases),
+  `BUILD_ID`, `VERSION`, `PRETTY_NAME`, and `KHOJ_CHANNEL` (`dev`|`beta`|`stable`), `KHOJ_COMMIT`, `KHOJ_RELEASED`
+  (`1` for releases), `KHOJ_DEBIAN_VERSION`. Read these instead of guessing a version; never write os-release yourself.
+- **Releases** are tags `vYYYY.MM.patch` (stable), `vYYYY.MM.patch-beta` and `vYYYY.MM.patch-dev` (pre-releases), made
+  only by `release.yml`, which calls `integration.yml` (`workflow_call`, inputs `version` and `channel`). When called,
+  the integration prebuilds get `KHOJ_VERSION`, `KHOJ_CHANNEL` and `KHOJ_STRICT=1` (a failed download fails the
+  release), and its own `v0.0.1-dev` job is skipped. Assets: see `release/README.md`. **`SHA256SUMS` lists every asset**,
+  not only the image: check the image with `sha256sum -c --ignore-missing SHA256SUMS`.
+- **Update channel (`updates/`).** After the release is published, `release.yml` runs `updates.yml` by
+  `workflow_dispatch` with `publish=true`, `test=false`, `image_tag=<tag>`, and, when `updates.yml` declares them,
+  `channel=<dev|beta|stable>`, `mode=image` and `version=<IMAGE_VERSION>`. Asked of `updates/`: accept `channel` and
+  `version` inputs, and use `version` as the signed commit's `version` metadata so a computer shows the same version
+  as `/usr/lib/os-release`; use `--ignore-missing` when checking an image release's `SHA256SUMS`; publish the
+  unversioned `v0.0.1-dev` integration build to `dev` only, never to `stable`. Until `updates.yml` takes a `channel`
+  input, `release.yml` publishes only stable releases to the update channel.
+- **Release guards** (`release/guard.py`, on the mounted release image). A release fails if the image has NCERT
+  content (the page notice, reprint lines, the sha256 of a file in `books-manifest.json`, NCERT file names, a books
+  index), a non-commercial voice, a test hook (`/usr/lib/khoj-os-test`, remote debugging, socket forwards), a
+  developer's home path in a Khoj file, or a secret (private keys, tokens, credential files, SSH host keys, account
+  passwords, a non-empty machine-id). Keep test-only code in `ci/integration/` and `zz-*` hooks.
+- **Licences.** `/usr/share/doc/khoj-os/LICENSES/` holds every licence text; the image hook copies each Debian
+  package's `/usr/share/doc/<package>/copyright` and `/usr/share/common-licenses` there, so `recipes/` must never trim
+  those files. Every licence file a component keeps in its folder (`LICENSE*`, `COPYING*`, `NOTICE*`, `OFL*.txt`,
+  `LICENSES.md`, including vendored libraries' own files) is copied to `LICENSES/components/`.
+  - **Anything in the image that is not a Debian package** (a binary, a model, a JS library, data) needs a row in
+    `release/third-party.tsv`: licence, source, where its pinned version is read, and its terms. Something whose
+    licence forbids redistribution is `restricted` and must also be caught by `release/guard.py`.
+  - **Source that we must ship ourselves** (GPL code not kept by Debian): put the archive in
+    `<folder>/out/sources/` from `ci-prebuild.sh`; every release attaches it. `lang/out/piper/*.tar.gz` is collected
+    too. Asked of `lang/`: also put the source package of the rebuilt cage (`.dsc`, `.debian.tar.*`, the patch) there.
+- **About page.** `release/` installs `/usr/share/khoj-os/www/about/` (khoj-web serves it at `/about/`): the version
+  from os-release and every licence, in English and Hindi, from a copy of `LICENSES/` in `/about/licences/`. Asked of
+  `web/`: link "About this computer" (`/about/`) from Settings or the guardian screen. khoj-web may later serve
+  `/usr/share/doc/khoj-os/LICENSES/` itself at `/about/licences/`; then `release/` stops copying it.
 
 ## Privacy rules (all components)
 

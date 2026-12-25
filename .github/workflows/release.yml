@@ -1,0 +1,386 @@
+name: Release
+# Builds a versioned Khoj OS release through integration.yml (the full build, the boot test of the release image and
+# the end-to-end checks), runs the release guards on the release image, then publishes a GitHub release with the
+# image, SHA256SUMS signed with cosign (keyless, GitHub OIDC), an SPDX SBOM, build provenance, the source manifest,
+# SOURCES.md and the written offer, and asks updates.yml to publish the OSTree commit to the update channel.
+# dev and beta are pre-releases; stable is a normal release and needs confirm_stable. See docs/releasing.md.
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Channel
+        type: choice
+        options: [dev, beta, stable]
+        default: dev
+      confirm_stable:
+        description: 'For stable only: type "publish stable"'
+        type: string
+        default: ''
+      dry_run:
+        description: Build, check and assemble everything, but publish nothing (assets become a workflow artifact)
+        type: boolean
+        default: false
+      publish_update:
+        description: Publish the OSTree commit to the update channel (runs updates.yml)
+        type: boolean
+        default: true
+      attach_debian_sources:
+        description: Attach a copy of every Debian source package (large; recommended for stable)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  # One release at a time, so versions and tags never collide.
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+      image_version: ${{ steps.v.outputs.image_version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+      previous_tag: ${{ steps.v.outputs.previous_tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Releases are made from main only
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::run the release workflow on main (this is $GITHUB_REF)"; exit 1
+          fi
+      - name: A stable release must be confirmed
+        if: inputs.channel == 'stable'
+        env:
+          CONFIRM: ${{ inputs.confirm_stable }}
+        run: |
+          if [ "$CONFIRM" != "publish stable" ]; then
+            echo "::error::to publish a stable release, type \"publish stable\" in confirm_stable"; exit 1
+          fi
+      - name: Version
+        id: v
+        env:
+          CHANNEL: ${{ inputs.channel }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 release/version.py next "$CHANNEL" | tee -a "$GITHUB_OUTPUT" | tee version.txt
+          tag=$(sed -n 's/^tag=//p' version.txt)
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null || gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::$tag already exists"; exit 1
+          fi
+          { echo "### Khoj OS release plan"; echo; sed 's/^/- /' version.txt; } >> "$GITHUB_STEP_SUMMARY"
+
+  integration:
+    needs: plan
+    uses: ./.github/workflows/integration.yml
+    permissions:
+      # integration.yml's own pre-release job asks for contents: write; it is skipped when called from here.
+      contents: write
+      actions: read
+    with:
+      version: ${{ needs.plan.outputs.version }}
+      channel: ${{ inputs.channel }}
+
+  release:
+    # Runs only if every integration job passed: the image builds, the release image boots, the e2e checks pass.
+    needs: [plan, integration]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    environment: ${{ inputs.channel == 'stable' && 'release-stable' || 'release-prerelease' }}
+    permissions:
+      contents: write       # the GitHub release and the CHANGELOG.md commit
+      id-token: write       # cosign keyless signing and the attestations
+      attestations: write
+      actions: read
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      CHANNEL: ${{ inputs.channel }}
+      PREVIOUS_TAG: ${{ needs.plan.outputs.previous_tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo mkdir -p /mnt/khoj && sudo chown "$(id -u):$(id -g)" /mnt/khoj
+          df -h / /mnt
+      - name: Host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends zstd jq
+      - uses: actions/download-artifact@v4
+        with:
+          name: image-release
+          path: /mnt/khoj/rel
+      - uses: actions/download-artifact@v4
+        with:
+          name: e2e-results
+          path: /mnt/khoj/e2e
+      - uses: actions/download-artifact@v4
+        with:
+          name: boot-release
+          path: /mnt/khoj/boot
+      - name: Guard - the boot test and the end-to-end checks passed for this run
+        run: |
+          jq -e '.passed == true' /mnt/khoj/e2e/results.json >/dev/null || {
+            echo "::error::the end-to-end checks did not pass"; exit 1; }
+          log=$(find /mnt/khoj/boot -name serial.log | head -1)
+          for want in "khoj-os: kiosk starting" "khoj-os: ostree-status ok" "khoj-os: browser running"; do
+            grep -qa "$want" "$log" || { echo "::error::boot test log lacks '$want'"; exit 1; }
+          done
+          echo "boot test and e2e checks passed"
+      - name: Mount the release image (read-only)
+        id: mount
+        run: |
+          zstd -d --sparse /mnt/khoj/rel/khoj-os.img.zst -o /mnt/khoj/khoj-os.img
+          loop=$(sudo losetup -Pf --show -r /mnt/khoj/khoj-os.img)
+          sudo mkdir -p /mnt/khoj-root /mnt/khoj-efi
+          sudo mount -o ro,noload "${loop}p3" /mnt/khoj-root
+          sudo mount -o ro "${loop}p2" /mnt/khoj-efi
+          deploy=$(sudo sh -c 'ls -d /mnt/khoj-root/ostree/deploy/khoj/deploy/*.0' | head -1)
+          [ -n "$deploy" ] || { echo "::error::no OSTree deployment in the image"; exit 1; }
+          echo "loop=$loop" >> "$GITHUB_OUTPUT"
+          echo "DEPLOY=$deploy" >> "$GITHUB_ENV"
+          sudo cat "$deploy/usr/lib/os-release"
+      - name: Guard - the image carries this release's version
+        env:
+          IMAGE_VERSION: ${{ needs.plan.outputs.image_version }}
+        run: |
+          f=$DEPLOY/usr/lib/os-release
+          for want in "VERSION_ID=$VERSION" "IMAGE_VERSION=$IMAGE_VERSION" "KHOJ_CHANNEL=$CHANNEL" "KHOJ_RELEASED=1" \
+            "KHOJ_COMMIT=$GITHUB_SHA"; do
+            sudo grep -qx "$want" "$f" || { echo "::error::/usr/lib/os-release lacks $want"; exit 1; }
+          done
+      - name: Guard - no NCERT content, private paths, secrets or test hooks
+        run: |
+          mkdir -p dist
+          rc=0
+          sudo python3 release/guard.py --scan /mnt/khoj-root --scan /mnt/khoj-efi \
+            --manifest web/books-pipeline/books-manifest.json --allowlist release/guard-allowlist.txt \
+            --report dist/guard-report.md || rc=$?
+          sudo chown -R "$(id -u):$(id -g)" dist
+          cat dist/guard-report.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+      - name: Source manifest, SOURCES.md, written offer, licence flags
+        env:
+          ATTACH: ${{ inputs.attach_debian_sources }}
+        run: |
+          extra=()
+          [ "$ATTACH" = true ] && extra=(--debian-sources-attached)
+          sudo python3 release/sources.py manifest --deploy "$DEPLOY" --tag "$TAG" --version "$VERSION" \
+            --channel "$CHANNEL" --commit "$GITHUB_SHA" --out dist "${extra[@]}"
+          sudo cp "$DEPLOY/usr/share/doc/khoj-os/LICENSES/third-party.tsv" dist/third-party.tsv
+          sudo cp "$DEPLOY/usr/lib/os-release" dist/os-release
+          sudo chown -R "$(id -u):$(id -g)" dist
+          cat dist/licence-flags.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: anchore/sbom-action/download-syft@v0
+        id: syft
+      - name: SBOM (syft, SPDX 2.3) of the image's packages and our components
+        env:
+          SYFT: ${{ steps.syft.outputs.cmd }}
+        run: |
+          # syft reads the package database from var/lib/dpkg; the OSTree tree keeps it in usr/share/dpkg/database.
+          sudo mkdir -p /mnt/sbom-upper/var/lib /mnt/sbom-work /mnt/sbom
+          sudo cp -a "$DEPLOY/usr/share/dpkg/database" /mnt/sbom-upper/var/lib/dpkg
+          sudo mount -t overlay overlay -o "lowerdir=$DEPLOY,upperdir=/mnt/sbom-upper,workdir=/mnt/sbom-work" /mnt/sbom
+          sudo SYFT_FILE_METADATA_SELECTION=none SYFT_CHECK_FOR_APP_UPDATE=false "$SYFT" scan dir:/mnt/sbom \
+            --source-name khoj-os --source-version "$VERSION" -o "spdx-json=dist/syft.spdx.json"
+          sudo umount /mnt/sbom
+          sudo chown -R "$(id -u):$(id -g)" dist
+          components=$(for s in */install-into-rootfs.sh */*/install-into-rootfs.sh; do
+            [ -f "$s" ] || continue; d=$(dirname "$s"); case $d in ci/*|zz-*|zy-*) continue ;; esac; echo "$d"; done |
+            tr '/' '-' | sort -u | tr '\n' ' ')
+          python3 release/sbom.py --in dist/syft.spdx.json --third-party dist/third-party.tsv \
+            --components "$components" --version "$VERSION" --tag "$TAG" --commit "$GITHUB_SHA" \
+            --out dist/khoj-os.spdx.json
+          rm dist/syft.spdx.json
+          ls -lh dist/khoj-os.spdx.json
+      - name: Unmount the image
+        if: always() && steps.mount.outputs.loop != ''
+        run: |
+          sudo umount /mnt/khoj-root /mnt/khoj-efi || true
+          sudo losetup -d "${{ steps.mount.outputs.loop }}" || true
+          rm -f /mnt/khoj/khoj-os.img
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: prebuild-*
+          path: /mnt/khoj/prebuilt
+      - name: Corresponding source that is not kept elsewhere (GPL parts outside Debian)
+        run: |
+          mkdir -p dist/sources
+          # Components put source archives they must ship in <folder>/out/sources/ (docs/contracts.md);
+          # lang/ keeps the piper-tts sdist in lang/out/piper/.
+          for t in /mnt/khoj/prebuilt/*/*.tar; do
+            tar -tf "$t" | grep -E '^([^/]+/){1,2}out/sources/[^/]+$|^lang/out/piper/[^/]+\.tar\.gz$' > /tmp/want || true
+            if [ -s /tmp/want ]; then tar -xf "$t" -C dist/sources --transform 's|.*/||' -T /tmp/want; fi
+          done
+          rm -rf /mnt/khoj/prebuilt
+          # Upstream source tarballs of copyleft parts (third-party.tsv), checked against upstream's .sha256 if any.
+          awk -F'\t' 'NR > 1 && $8 == "copyleft" { print $6 }' dist/third-party.tsv |
+            { grep -oE 'https://[^ ]+\.tar\.(xz|gz)' || true; } | while read -r url; do
+              f=dist/sources/${url##*/}
+              curl -fsSL --retry 4 -o "$f" "$url" || { echo "::error::cannot download $url"; exit 1; }
+              if curl -fsSL --retry 2 -o "$f.sha256" "$url.sha256"; then
+                (cd dist/sources && sha256sum -c <(awk -v n="${f##*/}" '{ print $1 "  " n }' "${f##*/}.sha256"))
+                rm -f "$f.sha256"
+              fi
+            done
+          # The browser's build information (its Chromium version, for the Chromium source).
+          bv=$(awk -F'\t' '$1 == "khoj-browser" { print $3 }' dist/third-party.tsv)
+          if gh release download "v$bv" -R roshanasingh4/khoj-browser -p '*-linux-x64-build-info.json' -D /tmp/bi; then
+            mv /tmp/bi/*-linux-x64-build-info.json dist/khoj-browser-build-info.json
+          else
+            echo "::warning::no build info for khoj-browser $bv"
+          fi
+          ls -l dist/sources
+      - name: Every Debian source package (attach_debian_sources)
+        if: inputs.attach_debian_sources
+        run: |
+          python3 release/sources.py fetch --manifest dist/source-manifest.tsv --out /mnt/khoj/debian-sources
+          tar -C /mnt/khoj -cf - debian-sources | split -b 1900M -d -a 3 - dist/debian-sources.tar.part-
+          rm -rf /mnt/khoj/debian-sources
+          ls -lh dist/debian-sources.tar.part-*
+      - name: Changelog and release notes
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 release/changelog.py --from "$PREVIOUS_TAG" --to "$GITHUB_SHA" --version "$VERSION" \
+            --channel "$CHANNEL" --update CHANGELOG.md > dist/changelog-section.md
+          python3 release/notes.py --version "$VERSION" --channel "$CHANNEL" --tag "$TAG" --commit "$GITHUB_SHA" \
+            --run-url "$RUN_URL" --results /mnt/khoj/e2e/results.json --components /mnt/khoj/rel/components.txt \
+            --changelog dist/changelog-section.md --flags dist/licence-flags.md > dist/notes.md
+          cat dist/notes.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Assemble the assets and SHA256SUMS
+        run: |
+          a=/mnt/khoj/assets
+          mkdir -p "$a"
+          mv /mnt/khoj/rel/khoj-os.img.zst "$a/"
+          # GitHub release assets are limited to 2 GiB each.
+          if [ "$(stat -c %s "$a/khoj-os.img.zst")" -gt 2000000000 ]; then
+            (cd "$a" && split -b 1900M -d khoj-os.img.zst khoj-os.img.zst.part- && rm khoj-os.img.zst)
+          fi
+          cp /mnt/khoj/rel/components.txt CHANGELOG.md "$a/"
+          cp dist/khoj-os.spdx.json dist/source-manifest.tsv dist/source-manifest.json dist/SOURCES.md \
+            dist/WRITTEN-OFFER.txt dist/licence-flags.md dist/guard-report.md dist/third-party.tsv dist/os-release "$a/"
+          [ ! -f dist/khoj-browser-build-info.json ] || cp dist/khoj-browser-build-info.json "$a/"
+          cp dist/sources/* "$a/" 2>/dev/null || true
+          for p in dist/debian-sources.tar.part-*; do [ ! -f "$p" ] || mv "$p" "$a/"; done
+          (cd "$a" && find . -maxdepth 1 -type f ! -name SHA256SUMS ! -name '*.sigstore.json' -printf '%f\0' | sort -z |
+            xargs -0 sha256sum > SHA256SUMS)
+          cat "$a/SHA256SUMS"
+          echo "ASSETS=$a" >> "$GITHUB_ENV"
+      - uses: sigstore/cosign-installer@v3
+        if: ${{ !inputs.dry_run }}
+      - name: Sign SHA256SUMS (cosign keyless, GitHub OIDC; recorded in the Rekor transparency log)
+        if: ${{ !inputs.dry_run }}
+        run: |
+          cosign sign-blob --yes --bundle "$ASSETS/SHA256SUMS.sigstore.json" "$ASSETS/SHA256SUMS"
+          cosign verify-blob "$ASSETS/SHA256SUMS" --bundle "$ASSETS/SHA256SUMS.sigstore.json" \
+            --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@$GITHUB_REF" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com
+      - name: Build provenance (SLSA, GitHub attestations)
+        if: ${{ !inputs.dry_run }}
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            /mnt/khoj/assets/khoj-os.img.zst*
+            /mnt/khoj/assets/SHA256SUMS
+            /mnt/khoj/assets/khoj-os.spdx.json
+            /mnt/khoj/assets/source-manifest.tsv
+      - name: Dry run - keep the assets (without the image) as an artifact
+        if: inputs.dry_run
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-dry-run
+          path: |
+            /mnt/khoj/assets/
+            !/mnt/khoj/assets/khoj-os.img.zst*
+            !/mnt/khoj/assets/debian-sources.tar.part-*
+          retention-days: 7
+      - name: Publish the GitHub release
+        if: ${{ !inputs.dry_run }}
+        env:
+          PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+          CONTACT: ${{ vars.KHOJ_SOURCE_OFFER_CONTACT }}
+        run: |
+          if [ -n "$CONTACT" ]; then
+            printf '\n\nSource requests (written offer): %s, or an issue titled "Source request".\n' "$CONTACT" >> dist/notes.md
+          fi
+          title="Khoj OS $VERSION"
+          flags=(--latest)
+          if [ "$PRERELEASE" = true ]; then title="$title ($CHANNEL)"; flags=(--prerelease --latest=false); fi
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$title" --notes-file dist/notes.md "${flags[@]}" \
+            "$ASSETS"/*
+          echo "Published $(gh release view "$TAG" --json url -q .url)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit CHANGELOG.md to main
+        if: ${{ !inputs.dry_run }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git checkout -q -B changelog origin/main
+            python3 release/changelog.py --from "$PREVIOUS_TAG" --to "$GITHUB_SHA" --version "$VERSION" \
+              --channel "$CHANNEL" --update CHANGELOG.md > /dev/null
+            git add CHANGELOG.md
+            git diff --cached --quiet && break
+            git commit -q -m "Release $TAG: changelog"
+            if git push -q origin HEAD:main; then break; fi
+            echo "push failed (try $i); retrying"; sleep $((i * 10))
+          done
+
+  update-channel:
+    # The OSTree commit inside the released image goes to khoj-os/amd64/<channel> (updates/, docs/contracts.md).
+    needs: [plan, release]
+    if: ${{ !inputs.dry_run && inputs.publish_update }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 200
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run updates.yml (publish) for this release and wait for it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          VERSION: ${{ needs.plan.outputs.image_version }}
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          wf=.github/workflows/updates.yml
+          if [ ! -f "$wf" ]; then
+            echo "::warning::$wf is not in the repo yet; the update channel was not published"; exit 0
+          fi
+          has() { yq -e ".on.workflow_dispatch.inputs | has(\"$1\")" "$wf" >/dev/null 2>&1; }
+          args=(-f publish=true -f "image_tag=$TAG")
+          if has test; then args+=(-f test=false); fi
+          if has channel; then args+=(-f "channel=$CHANNEL")
+          elif [ "$CHANNEL" != stable ]; then
+            echo "::warning::updates.yml takes no channel input yet; not publishing a $CHANNEL build to the stable ref"
+            exit 0
+          fi
+          if has mode; then args+=(-f mode=image); fi
+          if has version; then args+=(-f "version=$VERSION")
+          else echo "::warning::updates.yml takes no version input yet; the update's version will be its own"; fi
+          start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          gh workflow run updates.yml --ref main "${args[@]}"
+          id=""
+          for _ in $(seq 1 30); do
+            sleep 10
+            id=$(gh run list --workflow updates.yml --event workflow_dispatch -L 10 --json databaseId,createdAt \
+              -q "[.[] | select(.createdAt >= \"$start\")] | sort_by(.createdAt) | .[0].databaseId // empty")
+            [ -n "$id" ] && break
+          done
+          [ -n "$id" ] || { echo "::error::the updates.yml run did not start"; exit 1; }
+          echo "updates.yml run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh run watch "$id" --interval 60 --exit-status > /dev/null
+          pages=$(gh run view "$id" --json jobs -q '.jobs[] | select(.name == "pages") | .conclusion')
+          if [ "$pages" = success ]; then echo "Update channel $CHANNEL published ($VERSION)." >> "$GITHUB_STEP_SUMMARY"
+          else echo "::warning::updates.yml finished without deploying Pages (is KHOJ_UPDATES_GPG_KEY set?)"; fi

@@ -1,0 +1,3 @@
+# Made by ci-prebuild.sh and the release workflow (GitHub Actions only). Never commit build outputs.
+/out/
+/dist/

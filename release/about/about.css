@@ -1,0 +1,20 @@
+/* About page (version and licences). Tokens only, from /shared/khoj-os.css. */
+.about { display: grid; gap: 16px; max-width: 960px; }
+.about .k-card { padding: 20px 24px; }
+.about-facts { display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; margin: 12px 0 0; }
+.about-facts dt { color: var(--k-ink-2); }
+.about-facts dd { margin: 0; color: var(--k-ink); }
+.about-tabs { margin: 12px 0 16px; flex-wrap: wrap; }
+.about-panel p { color: var(--k-ink-2); max-width: 72ch; }
+.about-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; }
+.about-list li { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: center;
+  padding: 8px 12px; border-radius: var(--k-r-m); background: var(--k-surface-2); }
+.about-list .about-name { font-weight: var(--k-w-bold); color: var(--k-ink); }
+.about-list .about-meta { grid-column: 1; color: var(--k-ink-2); font-size: var(--k-t-s); overflow-wrap: anywhere; }
+.about-list .about-flag { color: var(--k-danger); font-size: var(--k-t-s); }
+.about-list .k-btn { grid-column: 2; grid-row: 1 / span 3; }
+.about-more { font-size: var(--k-t-s); }
+.about-text-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.about-pre { max-height: 60vh; overflow: auto; margin: 12px 0 0; padding: 16px; border-radius: var(--k-r-m);
+  background: var(--k-surface-2); color: var(--k-ink); font-size: var(--k-t-s); white-space: pre-wrap;
+  overflow-wrap: anywhere; }
