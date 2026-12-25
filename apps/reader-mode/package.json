@@ -1,0 +1,6 @@
+{
+  "name": "khoj-reader-mode",
+  "private": true,
+  "description": "Marks the reading layer's JavaScript (www/) as ES modules for Node and the test runner. Nothing to install.",
+  "type": "module"
+}
