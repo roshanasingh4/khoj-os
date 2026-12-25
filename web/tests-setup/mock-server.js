@@ -153,7 +153,7 @@ async function apiRoute(req, res, p) {
     case "POST /v1/extend": {
       if (!checkPin(res, body.guardian_pin)) return;
       const m = Number(body.minutes);
-      if (!Number.isInteger(m) || m < 5 || m > 120) return send(res, 400, { error: "bad_request" });
+      if (!Number.isInteger(m) || m < 1 || m > 240) return send(res, 400, { error: "bad_request" });
       Object.assign(S, { now_allowed: true, shutdown_at: null, next_change: new Date(Date.now() + m * 60000).toISOString() });
       return send(res, 200, stateBody());
     }

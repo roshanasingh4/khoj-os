@@ -121,6 +121,8 @@ pinSync = wirePinToggle($("#pin-show"), [pin1, pin2]);
 
 export function weakPin(p) {
   if (/^(\d)\1+$/.test(p)) return true;
+  if (/^(19|20)\d\d$/.test(p)) return true; // looks like a year
+
   const up = "01234567890", down = "09876543210";
   return up.includes(p) || down.includes(p);
 }

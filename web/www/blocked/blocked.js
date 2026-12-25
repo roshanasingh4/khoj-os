@@ -60,8 +60,9 @@ async function refresh() {
   if (!r.ok || !r.data) return;
   st = r.data;
   if (st.now_allowed && !leaving) { leaving = true; sessionStorage.removeItem(SINCE_KEY); location.assign("/"); return; }
-  if (st.shutdown_at === undefined) shutdownAt = fallbackShutdown();
-  else shutdownAt = st.shutdown_at ? Date.parse(st.shutdown_at) : null;
+  const off = st.shutdown_at !== undefined ? st.shutdown_at : st.power_off_at;
+  if (off === undefined) shutdownAt = fallbackShutdown();
+  else shutdownAt = off ? Date.parse(off) : null;
   render();
 }
 
@@ -95,9 +96,13 @@ $("#pin-form").addEventListener("submit", async (e) => {
   dialog.close();
   $("#added").textContent = t("b.added");
   $("#extend").hidden = true;
-  leaving = true;
+  // Go home only once policyd reports the computer is allowed again (refresh()
+  // navigates then); the kiosk may also restart on its own.
   sessionStorage.removeItem(SINCE_KEY);
-  setTimeout(() => location.assign("/"), 1500);
+  for (let i = 0; i < 20 && !leaving; i++) {
+    await new Promise((res) => setTimeout(res, 1000));
+    await refresh();
+  }
 });
 
 (async function start() {

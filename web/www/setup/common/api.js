@@ -33,7 +33,7 @@ const PIN_CODES = new Set(["pin_wrong", "bad_pin", "wrong_pin", "invalid_pin", "
 
 export function errorKind(r) {
   if (r.error === "network") return "network";
-  if (r.status === 429 || r.error === "rate_limited") return "rate_limited";
+  if (r.status === 429 || r.error === "rate_limited" || r.error === "pin_locked") return "rate_limited";
   if (PIN_CODES.has(r.error) || r.status === 401 || r.status === 403) return "pin_wrong";
   if (r.error === "code_invalid") return "code_invalid";
   if (r.error === "dashboard_unreachable" || r.status === 502 || r.status === 504) return "dashboard_unreachable";

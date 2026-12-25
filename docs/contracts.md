@@ -140,7 +140,7 @@ exits 0 without installing it, so the image still builds. `KHOJ_STRICT=1` makes 
 - `PUT /v1/policy` with `{ "guardian_pin", "policy" }` sets the policy locally. This is only allowed when the device is not linked.
 - `POST /v1/pin/check` with `{ "guardian_pin" }` returns `204` if the PIN is right. The guardian screen uses it to unlock, and
   it counts towards the same wrong-PIN limit as every other write.
-- `POST /v1/extend` with `{ "guardian_pin", "minutes" }` (5 to 120; the time-over screen sends 30) allows the computer for that
+- `POST /v1/extend` with `{ "guardian_pin", "minutes" }` (1 to 240; the time-over screen sends 30) allows the computer for that
   many more minutes today, cancels a pending shutdown and returns the new `/v1/state` body.
 - `GET /v1/state` also returns `"shutdown_at": RFC3339|null`: when the computer will power off during the 5-minute grace
   period, otherwise `null`. The time-over screen counts down to it.
