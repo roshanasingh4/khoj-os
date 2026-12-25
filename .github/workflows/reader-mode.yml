@@ -27,7 +27,7 @@ jobs:
         with:
           path: apps/reader-mode/.work
           # The build keys its own parts by version (eSpeak NG, emsdk); the newest cache is always restored.
-          key: reader-mode-work-${{ github.run_id }}
+          key: reader-mode-work-${{ hashFiles('apps/reader-mode/ci-prebuild.sh') }}
           restore-keys: reader-mode-work-
       - name: Prebuild (eSpeak NG WebAssembly, glossary, contrast extension)
         env:

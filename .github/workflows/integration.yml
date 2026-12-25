@@ -114,8 +114,6 @@ jobs:
           cache-dependency-path: |
             **/go.mod
             **/go.sum
-      - name: Cache key (the folder's git tree)
-        run: echo "TREE=$(git rev-parse "HEAD:${{ matrix.dir }}")" >> "$GITHUB_ENV"
       - name: Download cache (books, ZIM files)
         uses: actions/cache@v4
         with:
@@ -123,7 +121,9 @@ jobs:
             ${{ matrix.dir }}/.work
             ${{ matrix.dir }}/zim
             ${{ matrix.dir }}/models
-          key: integration-prebuild-${{ matrix.name }}-${{ env.TREE }}
+          # Keyed on the prebuild script, which pins what it downloads, not on the whole folder: a key per folder change
+          # filled the 10 GB cache with near-copies and evicted the rest (run 51769263763).
+          key: integration-prebuild-${{ matrix.name }}-${{ hashFiles(format('{0}/ci-prebuild.sh', matrix.dir)) }}
           restore-keys: integration-prebuild-${{ matrix.name }}-
       - name: Cache the tutor's llama.cpp builds and models (same paths and keys as build.yml and tutor.yml)
         if: matrix.dir == 'tutor'
