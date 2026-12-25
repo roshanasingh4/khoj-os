@@ -1,0 +1,2 @@
+# Both classroom services run as this unprivileged user.
+u khoj-classroom - "Khoj classroom" /var/lib/khoj-classroom /usr/sbin/nologin

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-khoj-no-bar data-khoj-no-lock>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15382E">
+<title>Khoj Classroom</title>
+<style>html{background:#F3F5F4} @media print { .c-board, .c-tabs, .c-print-hide { display: none !important; } }</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/classroom/lib/classroom.css">
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="./remote.js"></script>
+</head>
+<body>
+<div class="c-remote" id="app" hidden>
+  <header class="c-board">
+    <div class="c-board-head">
+      <h1 class="c-board-title" id="cls"></h1>
+      <button class="k-btn c-chalk-btn" type="button" id="lang"></button>
+    </div>
+    <p class="c-board-sub" id="sub" aria-live="polite"></p>
+    <ul class="c-seats" id="seats" aria-label=""></ul>
+    <div class="c-pairing" id="pairing" hidden></div>
+  </header>
+  <main class="c-main" id="main"></main>
+  <nav class="c-tabs" id="tabs">
+    <button class="c-tab" type="button" data-tab="show"></button>
+    <button class="c-tab" type="button" data-tab="lock"></button>
+    <button class="c-tab" type="button" data-tab="quiz"></button>
+    <button class="c-tab" type="button" data-tab="register"></button>
+    <button class="c-tab" type="button" data-tab="week"></button>
+  </nav>
+</div>
+<main class="c-main c-empty" id="connect" hidden>
+  <svg class="k-icon" aria-hidden="true"><use href="/classroom/lib/icons.svg#phone"></use></svg>
+  <h1 class="k-h1" data-i18n="connect.title"></h1>
+  <p class="k-lede" id="connect-body" data-i18n="connect.body"></p>
+  <p><button class="k-btn" type="button" id="connect-lang"></button></p>
+</main>
+</body>
+</html>

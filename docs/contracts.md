@@ -30,6 +30,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `tutor/`, `.github/workflows/tutor.yml` | `khoj-tutor`, the local tutor service (Go), supervising llama.cpp `llama-server` |
 | `apps/skills-typing/`, `.github/workflows/skills-typing.yml` | Typing tutor (English, Hindi InScript, Hindi phonetic) and LibreOffice practice for CBSE IT (402) |
 | `hub/`, `.github/workflows/hub.yml` | Classroom hub mode: hotspot, DHCP and DNS, the LAN proxy for phones, phone pages and the teacher view (Go) |
+| `classroom/`, `.github/workflows/classroom.yml` | Teacher tools for school labs: the phone remote, show to class, lock screens, quick quiz, student register, weekly summary (`khoj-classroom-agent` and `khoj-classroom-teacher`, Go) |
 | `lang/`, `.github/workflows/lang.yml` | Indian languages: Hindi typing (Fcitx5, GoVarnam, InScript), read-aloud (`khoj-tts`, Piper), Noto Indic fonts, `hi_IN`/`en_IN` locales |
 | `secureboot/`, `.github/workflows/secureboot.yml` | Secure Boot: Debian's signed shim, GRUB and kernel on the ESP, and the Secure Boot boot test |
 | `safety/`, `.github/workflows/safety.yml` | Child online safety: DNS blocklists, the safety screens (`/safety/*`), and the Khoj Safety browser extension |
@@ -72,10 +73,16 @@ only in GitHub Actions.
 | Life skills and My Documents (`khoj-lifeskills.service`) | `http://127.0.0.1:8739/` | `apps/life-skills/` |
 | Typing and office skills (`khoj-skills.service`) | `http://127.0.0.1:8741/` | `apps/skills-typing/` |
 | Family profiles: API, profile picker, Parent corner (`khoj-profiles.service`) | `http://127.0.0.1:8740/` | `profiles/` |
+| Classroom agent, the kiosk's API (`khoj-classroom-agent.service`; khoj-web proxies `/api/classroom/`) | `http://127.0.0.1:8742/` | `classroom/` |
+| Classroom agent, signed commands from the class's teacher server (LAN) | `:8743` | `classroom/` |
+| Classroom teacher server, for phones and lab PCs (`khoj-classroom-teacher.service`, LAN) | `:8744` | `classroom/` |
+| Classroom teacher screen (QR code for the phone, desks, live quiz) | `http://127.0.0.1:8745/` | `classroom/` |
 | `khoj-profiles` admin socket (root only, no PIN) | `/run/khoj/profiles.sock` | `profiles/` |
 
-The one exception to loopback-only is hub mode's proxy (`khoj-hub.service`), which listens on the classroom network's
-own address (`10.42.0.1:80`) while the hub is on. See "Classroom hub mode" below.
+The exceptions to loopback-only are hub mode's proxy (`khoj-hub.service`), which listens on the classroom network's
+own address (`10.42.0.1:80`) while the hub is on (see "Classroom hub mode" below), and the classroom tools' two LAN
+ports, 8743 and 8744 (see "Classroom tools" below). Both only accept what they are built for: signed commands, or
+phone requests signed with a key from a one-time QR code.
 
 `khoj-web` URL layout:
 
@@ -825,6 +832,106 @@ need `Content-Type: application/json` and, from a browser, the same origin):
 **Asked of other components:** the guardian screen (`web/www/guardian/`) shows a "Classroom hub" item in school mode that
 opens `http://127.0.0.1:8736/`; khoj-policyd's browser policy treats `http://127.0.0.1:8736` as one of Khoj's own pages;
 khoj-policyd and the dashboard keep and validate the policy's `hub` field; the image adds the packages above.
+
+## Classroom tools (`classroom/`)
+
+Teacher tools for a school computer lab, on the school's own network, with no cloud and no app. The teacher's phone is
+the remote: the teacher PC (or the hub) shows a QR code, and scanning it opens a web page served on the LAN. From it the
+teacher shows a book page or a web page to every lab PC (or the ones chosen), locks all screens with a message, runs a
+quick quiz (answered on the lab PCs, or on phones through the hub, with a paper copy to print), keeps the class register
+and reads the weekly class summary for the head teacher.
+
+**Programs and units** (installed by `classroom/install-into-rootfs.sh`; binaries in `/usr/lib/khoj-classroom/`, pages in
+`/usr/share/khoj-os/classroom/www/`, both run as the `khoj-classroom` system user from sysusers.d):
+
+| Unit | What it does |
+|---|---|
+| `khoj-classroom-agent.service` | Enabled on every PC. The kiosk API on `127.0.0.1:8742`, signed commands on `:8743`. State in `/var/lib/khoj-classroom/agent/` (the device key, the pairing, the class list). Does nothing until the PC joins a class, and joining needs school mode. |
+| `khoj-classroom-teacher.service` | Installed, not enabled (preset `disable`). Runs on the teacher PC or the hub PC. Serves phones and lab PCs on `:8744` and the teacher screen on `127.0.0.1:8745`. State in `/var/lib/khoj-classroom/teacher/` (the class key, paired PCs and phones, quizzes, register). Options: `-class-name`, `-advertise-ip`, `-public-url` (on a hub, `http://khoj.lan`). |
+
+**Discovery and pairing.** The teacher server advertises `_khoj-class._tcp.local.` by mDNS (TXT `v=1`, `id=<class id>`,
+`name=<class name>`). The class id is the first 12 characters of base32(sha256(class public key)), lowercase. A lab PC
+joins once: the student or lab in-charge opens Classroom on the PC (`/classroom/`) and types the 6-digit code shown on the
+teacher screen. The code is only open for 10 minutes after the teacher turns on "Add computers" (and on first start), and
+it closes after 10 wrong tries. Both sides derive `K = PBKDF2-HMAC-SHA256(code, salt | class id, 100000, 32)` and prove
+they know it with an HMAC over the transcript (both public keys, both nonces, the class id). The PC proves first, and the
+teacher proves back, so a PC never pairs with a fake class. After that, the PC keeps the class's Ed25519 public key, and
+the teacher keeps the PC's key. Leaving a class needs the guardian PIN (khoj-policyd `POST /v1/pin/check`).
+
+**Signed commands only.** Every message between the teacher server and a lab PC is an Ed25519-signed envelope
+`{ "payload": base64(json), "sig": base64 }`, signed over a domain prefix (`khoj-classroom/1 sync\n`, `report\n`,
+`pair\n`) plus the payload. Each side keeps a counter that only goes up (kept on disk, so it survives a restart) and refuses
+anything not newer than the last (`409 replayed`). The teacher's only command is `sync`: the whole state the PC should
+be in (`lock`, `show`, `quiz`, and the class list when it changed). It is sent to `POST http://<pc>:8743/v1/command` when
+the teacher acts, and returned with every PC heartbeat (`POST /classroom/api/agent/report` on the teacher server, every
+4 s), so a PC that missed a push catches up. Unsigned, wrongly signed, wrong-class or wrong-device commands get
+`401 bad_signature` / `403 wrong_class` / `403 wrong_device` and change nothing. Nothing on 8743 answers without a
+signature except `GET /v1/hello` (the PC's device id and class id, for the teacher to check its own pairing).
+
+**The phone remote.** The QR code holds a one-time link `http://<teacher>:8744/classroom/remote/#c=<sid>.<secret>`. The
+part after `#` never leaves the phone. The phone makes a random key P and sends it wrapped with the secret
+(`POST /classroom/api/remote/claim`); the link is then used up (`410 code_used`). Every remote call carries `X-Khoj-Sid`,
+`X-Khoj-Ctr` (only goes up) and `X-Khoj-Mac = HMAC-SHA256(P, method \n request URI \n sid \n ctr \n hex(sha256(body)))`;
+anything else gets `401`. At most 8 phones; the teacher screen has "Disconnect all phones". While a quiz runs, the
+teacher screen shows the quiz join code and not the remote QR, so a projected screen gives students nothing to scan.
+
+**Teacher server routes on `:8744`** (all under `/classroom/`, so the hub can proxy one prefix):
+- `/classroom/*` the pages (`remote/`, `join/`, `print/`, `lib/`), `/shared/*` the design system.
+- `POST /classroom/api/pair/hello`, `/classroom/api/pair/confirm`: pairing (above).
+- `POST /classroom/api/agent/report`, `/classroom/api/agent/answer`: signed messages from paired PCs.
+- `GET /classroom/api/join/{code}`, `POST /classroom/api/join/{code}/answer`: students' phones in a quiz. The 4-digit
+  join code works only while the quiz is open; 20 wrong codes a minute from one address get `429`.
+- `/classroom/api/remote/*` (signed): `overview`, `books`, `show`, `lock`, `unlock`, `quizzes`, `quiz/save`,
+  `quiz/delete`, `quiz/start`, `quiz/end`, `quiz/live`, `quiz/print`, `runs`, `roster`, `register`, `register.csv`,
+  `summary`, `summary.csv`, `classname`, `pairing`, `seats/forget`.
+- Pushed pages must be a khoj-web book page (`/books/page?...`), another khoj-web path, or an `http(s)` URL (the
+  browser policy still applies to it). Anything else (`javascript:`, `//host`) is `400`.
+
+**Kiosk API, agent on `127.0.0.1:8742`** (khoj-web proxies `/api/classroom/*` to `http://127.0.0.1:8742/api/classroom/*`):
+- `GET /api/classroom/state` and `GET /api/classroom/events` (server-sent events, `event: state`):
+  `{ installed, paired, class_name, class_id, device_id, device_name, connected, school, exam, lock: null|{message},
+  show: null|{id, kind, url, title}, show_applied, quiz: null|{id, title, open, questions, score?, total?, answers?},
+  my_answers, students, roster }`. In exam mode `show` and `quiz` are always null; only the lock works.
+- `GET /api/classroom/discover` (classes found by mDNS), `POST /api/classroom/pair { code, class_id? }`
+  (`403 code_wrong`, `409 pairing_closed`, `409 not_school`, `404 no_class_found`, `409 several_classes`,
+  `502 teacher_unreachable`), `POST /api/classroom/unpair { guardian_pin }`.
+- `POST /api/classroom/signin { students: [id] }` (who is at this PC, up to 6), `POST /api/classroom/show/applied { id }`,
+  `POST /api/classroom/answer { quiz, question, choice }` (`409 quiz_closed`).
+- `/api/classroom/teacher/*` is passed to the teacher screen API on `127.0.0.1:8745` when this PC is the teacher PC.
+
+**Teacher screen, `http://127.0.0.1:8745/classroom/display/`** (Host must be loopback, else `421`; writes need JSON and
+the same origin): `GET /api/classroom/teacher/display`, `POST .../connect` (a new QR code for another phone),
+`POST .../phones/forget`, `POST .../pairing { open }`, `GET .../quiz/print?id=`.
+
+**Register and privacy.** The register lists students, never teachers. A student counts as present on a day if the
+student signed in at a lab PC ("Who is at this computer?"), answered a quiz, or the teacher marked them; the teacher's
+mark wins. The class list is typed by the teacher (roll number and name) and stays on the teacher server; PCs get names
+only to show the sign-in buttons. Nothing records what a teacher did or when. The weekly summary
+(`summary`, `summary.csv`) is class totals only: days the class met, average attendance, pages shown, quizzes, average
+score and chapters shown. It has no names. CSV exports start with a UTF-8 BOM, and cells that start with `= + - @` get a
+leading `'`. Nothing leaves the school network.
+
+**Asked of other components:**
+- `web/`: proxy `/api/classroom/*` to `http://127.0.0.1:8742` (pass `text/event-stream` through unbuffered); serve
+  `/classroom/*` from `/usr/share/khoj-os/classroom/www/`; and have every kiosk screen load the hook, for example in
+  `khoj-os.js`: `import('/classroom/hook.js').catch(() => {})`. The hook draws the lock screen over the page, opens a
+  pushed page once, and opens the quiz once; with no agent it does nothing. Add a "Classroom" tile in school mode that
+  opens `/classroom/`.
+- `policyd/`: in school mode, let the lab network reach TCP 8743 (agent) and 8744 (teacher server) and UDP 5353 (mDNS);
+  treat `http://127.0.0.1:8745` as one of Khoj's own pages in the browser policy; keep pushed `http(s)` pages under the
+  normal browser policy.
+- `hub/`: on a hub PC, run `khoj-classroom-teacher.service` with `-public-url http://khoj.lan` while the hub is on, and
+  proxy `/classroom/*` (GET and POST) to `http://127.0.0.1:8744` as it is, with no rewriting. It is the only classroom
+  prefix; the hub's 403 list (`/api`, `/v1`, `/teacher`, ...) stays as it is. The teacher screen (8745) is never
+  reachable from a phone.
+- `desktop/`: an app entry "Classroom teacher screen" (`http://127.0.0.1:8745/classroom/display/`) on PCs where the
+  teacher server is enabled.
+
+**Known limits (v1).** The lock screen covers Khoj's own pages; an outside site the teacher pushed does not load the
+hook, so it is locked only when the student goes back to a Khoj page (a browser-level lock would need `desktop/`). There
+is no PAKE: someone who records a pairing on the LAN can guess the 6-digit code offline in time; the 10-minute window,
+10 tries and the PBKDF2 cost keep that short of useful, and the teacher sees every paired PC on the screen and can
+remove it. Plain http on the LAN means a phone's requests can be read on the network (they can't be forged or replayed).
 
 ## Child online safety (`safety/`)
 

@@ -1,0 +1,44 @@
+[Unit]
+Description=Khoj classroom teacher server (phone remote, quizzes, register)
+Documentation=https://github.com/roshanasingh4/khoj-os/blob/main/docs/contracts.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/khoj-classroom/khoj-classroom-teacher
+User=khoj-classroom
+Group=khoj-classroom
+StateDirectory=khoj-classroom/teacher
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+
+[Install]
+# Not enabled by default. The hub's target pulls it in; a lab without a hub enables it on one PC
+# (systemctl enable --now khoj-classroom-teacher.service).
+WantedBy=multi-user.target

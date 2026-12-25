@@ -1,0 +1,101 @@
+name: Classroom
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'classroom/**'
+      - 'web/www/shared/**'
+      - '.github/workflows/classroom.yml'
+  workflow_dispatch:
+concurrency:
+  # Keyed on the commit, so pushes to main never cancel each other's runs.
+  group: classroom-${{ github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: classroom/go.mod
+          cache-dependency-path: classroom/go.mod
+      - name: gofmt
+        working-directory: classroom
+        run: |
+          out=$(gofmt -l .)
+          if [ -n "$out" ]; then echo "::warning::not gofmt-formatted: $out"; gofmt -d . | head -200; fi
+      - name: go vet
+        working-directory: classroom
+        run: go vet ./...
+      - name: go test -race
+        working-directory: classroom
+        run: go test -race -count=1 ./...
+      - name: QR codes decode with zbar
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq zbar-tools >/dev/null
+          d=$(mktemp -d)
+          (cd classroom && QR_OUT=$d go test -count=1 -run TestEncode -v ./internal/qr)
+          for p in "$d"/qr-*.png; do
+            want=$(cat "${p%.png}.txt"); got=$(zbarimg --raw -q "$p")
+            if [ "$got" != "$want" ]; then echo "::error::$p decoded to '$got', want '$want'"; exit 1; fi
+            echo "ok $(basename "$p"): ${#want} bytes"
+          done
+      - name: Install script skips cleanly without build outputs
+        run: |
+          ROOTDIR=$(mktemp -d) sh classroom/install-into-rootfs.sh
+          ! KHOJ_CLASSROOM_REQUIRED=1 ROOTDIR=$(mktemp -d) sh classroom/install-into-rootfs.sh
+      - name: Build for the image (ci-prebuild.sh)
+        run: |
+          bash -eu classroom/ci-prebuild.sh
+          for b in classroom/bin/*; do file "$b" | grep -q 'statically linked' || { file "$b"; exit 1; }; done
+      - name: shellcheck
+        run: shellcheck classroom/ci-prebuild.sh classroom/install-into-rootfs.sh classroom/ci/run-e2e.sh
+      - name: install-into-rootfs.sh into a scratch root
+        run: |
+          root=$(mktemp -d)
+          ROOTDIR="$root" sh classroom/install-into-rootfs.sh
+          find "$root" -printf '%M %p\n' | sort
+          test -x "$root/usr/lib/khoj-classroom/khoj-classroom-agent"
+          test -f "$root/usr/share/khoj-os/classroom/www/hook.js"
+          test -L "$root/usr/lib/systemd/system/multi-user.target.wants/khoj-classroom-agent.service"
+          if find "$root" -path "$root/usr" -prune -o -type f -print | grep -q .; then echo "::error::wrote outside /usr"; exit 1; fi
+          systemd-analyze verify --root="$root" khoj-classroom-agent.service khoj-classroom-teacher.service || true
+      - name: Systemd hardening score
+        run: |
+          sudo cp classroom/systemd/khoj-classroom-agent.service /etc/systemd/system/
+          sudo systemctl daemon-reload
+          systemd-analyze security khoj-classroom-agent.service --no-pager | tail -n 3 || true
+
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: classroom/go.mod
+          cache-dependency-path: classroom/go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Tools (zbar to scan the QR code from a screenshot, Noto fonts for Hindi)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zbar-tools fonts-noto-core >/dev/null
+      - name: Build
+        run: bash -eu classroom/ci-prebuild.sh
+      - name: Playwright
+        working-directory: classroom/ci/e2e
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: 1 teacher and 3 lab PCs on a docker network
+        run: classroom/ci/run-e2e.sh
+      - name: Job summary
+        if: always()
+        run: cat classroom/out/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "no summary" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: classroom-e2e
+          path: classroom/out/

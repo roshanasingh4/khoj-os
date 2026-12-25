@@ -1,0 +1,13 @@
+[
+ {"cls": 7, "v": 1, "n": 0, "books": 2, "subjects": ["Mathematics", "Science"], "examples": [], "bytes": 0, "shelf": [
+  {"key": "demo-sci7", "title": "Demo Science 7", "subject": "Science", "chapters": [
+   {"file": "demosci701", "chapter": 1, "title": "Water around us"},
+   {"file": "demosci702", "chapter": 2, "title": "Air and weather"},
+   {"file": "demosci703", "chapter": 3, "title": "Plants and food"}]},
+  {"key": "demo-math7", "title": "Demo Maths 7", "subject": "Mathematics", "chapters": [
+   {"file": "demomath701", "chapter": 1, "title": "Big numbers"},
+   {"file": "demomath702", "chapter": 2, "title": "Fractions"}]}]},
+ {"cls": 6, "v": 1, "n": 0, "books": 1, "subjects": ["Science"], "examples": [], "bytes": 0, "shelf": [
+  {"key": "demo-sci6", "title": "Demo Science 6", "subject": "Science", "chapters": [
+   {"file": "demosci601", "chapter": 1, "title": "Food and its sources"}]}]}
+]

@@ -1,0 +1,31 @@
+[
+ {"id": "bank-sci6-food", "title": "Class 6 Science: Food and its sources", "title_hi": "कक्षा 6 विज्ञान: भोजन और उसके स्रोत", "chapter": "6-science",
+  "questions": [
+   {"kind": "mcq", "text": "Which of these do we get from a plant?", "text_hi": "इनमें से कौन-सी चीज़ हमें पौधे से मिलती है?",
+    "options": [{"text": "Milk", "text_hi": "दूध"}, {"text": "Honey", "text_hi": "शहद"}, {"text": "Rice", "text_hi": "चावल"}, {"text": "Egg", "text_hi": "अंडा"}], "answer": "2"},
+   {"kind": "tf", "text": "Honey is made by bees from the nectar of flowers.", "text_hi": "मधुमक्खियाँ फूलों के रस से शहद बनाती हैं।", "answer": "0"},
+   {"kind": "mcq", "text": "An animal that eats only plants is called a…", "text_hi": "जो जानवर केवल पौधे खाता है, उसे कहते हैं…",
+    "options": [{"text": "Herbivore", "text_hi": "शाकाहारी"}, {"text": "Carnivore", "text_hi": "मांसाहारी"}, {"text": "Omnivore", "text_hi": "सर्वाहारी"}], "answer": "0"},
+   {"kind": "tf", "text": "A cow is a carnivore.", "text_hi": "गाय मांसाहारी है।", "answer": "1"},
+   {"kind": "num", "text": "How many legs does an insect have?", "text_hi": "किसी कीट के कितने पैर होते हैं?", "answer": "6"}
+  ]},
+ {"id": "bank-math6-numbers", "title": "Class 6 Maths: Knowing our numbers", "title_hi": "कक्षा 6 गणित: संख्याओं की जानकारी", "chapter": "6-maths",
+  "questions": [
+   {"kind": "num", "text": "What is 1,000 + 250?", "text_hi": "1,000 + 250 कितना होता है?", "answer": "1250"},
+   {"kind": "mcq", "text": "Which number is the greatest?", "text_hi": "सबसे बड़ी संख्या कौन-सी है?",
+    "options": [{"text": "4,089"}, {"text": "4,980"}, {"text": "4,809"}, {"text": "4,098"}], "answer": "1"},
+   {"kind": "tf", "text": "One lakh is the same as one hundred thousand.", "text_hi": "एक लाख, एक सौ हज़ार के बराबर होता है।", "answer": "0"},
+   {"kind": "num", "text": "Round 47 to the nearest ten.", "text_hi": "47 को निकटतम दहाई तक पूर्णांकित कीजिए।", "answer": "50"},
+   {"kind": "mcq", "text": "How is 25 written in Roman numerals?", "text_hi": "25 को रोमन अंकों में कैसे लिखते हैं?",
+    "options": [{"text": "XV"}, {"text": "XXV"}, {"text": "VVX"}, {"text": "XXIV"}], "answer": "1"}
+  ]},
+ {"id": "bank-sci7-water", "title": "Class 7 Science: Water and air around us", "title_hi": "कक्षा 7 विज्ञान: हमारे आसपास का जल और वायु", "chapter": "7-science",
+  "questions": [
+   {"kind": "mcq", "text": "At what temperature does pure water boil at sea level?", "text_hi": "समुद्र तल पर शुद्ध पानी किस तापमान पर उबलता है?",
+    "options": [{"text": "50 °C"}, {"text": "75 °C"}, {"text": "100 °C"}, {"text": "150 °C"}], "answer": "2"},
+   {"kind": "tf", "text": "Plants give out oxygen in sunlight.", "text_hi": "धूप में पौधे ऑक्सीजन छोड़ते हैं।", "answer": "0"},
+   {"kind": "mcq", "text": "Water turning into vapour is called…", "text_hi": "पानी का भाप में बदलना कहलाता है…",
+    "options": [{"text": "Condensation", "text_hi": "संघनन"}, {"text": "Evaporation", "text_hi": "वाष्पीकरण"}, {"text": "Freezing", "text_hi": "जमना"}], "answer": "1"},
+   {"kind": "tf", "text": "Clouds are made of tiny drops of water.", "text_hi": "बादल पानी की बहुत छोटी बूँदों से बने होते हैं।", "answer": "0"}
+  ]}
+]
