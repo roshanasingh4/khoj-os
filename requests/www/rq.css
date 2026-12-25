@@ -112,3 +112,5 @@
 .rq-confirm-q { margin: 0; font-size: var(--k-t-l, 1.25rem); font-weight: 650; }
 .rq-confirm-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--k-s2, 8px); }
 .rq-confirm-acts .k-btn { min-height: 48px; min-width: 10rem; }
+/* On the night background the second button is an outline in the text colour, never a blank white box. */
+.rq-confirm-acts .rq-back { background: transparent; color: inherit; border: 1px solid currentColor; }

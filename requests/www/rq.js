@@ -249,7 +249,7 @@ export async function mountMoreTime(host, { onApproved } = {}) {
   const confirmBox = el('div', { class: 'rq-confirm', hidden: true, 'data-testid': 'ask-more-confirm' });
   const confirmQ = el('p', { class: 'rq-confirm-q', id: 'rq-mt-q' });
   const sendBtn = el('button', { type: 'button', class: 'k-btn k-btn--primary', 'data-testid': 'ask-more-send' });
-  const backBtn = el('button', { type: 'button', class: 'k-btn', 'data-testid': 'ask-more-back' });
+  const backBtn = el('button', { type: 'button', class: 'k-btn rq-back', 'data-testid': 'ask-more-back' });
   confirmBox.append(confirmQ, el('div', { class: 'rq-confirm-acts' }, sendBtn, backBtn));
   choices.after(confirmBox);
   let picked = 0;
@@ -261,7 +261,7 @@ export async function mountMoreTime(host, { onApproved } = {}) {
   const pick = (m) => {
     picked = m;
     confirmText();
-    choices.hidden = !m;
+    choices.hidden = !!m;
     confirmBox.hidden = !m;
     (m ? sendBtn : choices.querySelector(`[value="${picked || 15}"]`))?.focus();
   };

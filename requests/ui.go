@@ -668,7 +668,9 @@ func (u *UI) auditPage(w http.ResponseWriter, r *http.Request, q *uiReq) {
 		case e.Actor == "rule":
 			actor = q.loc.T("audit.actor.rule")
 		case e.Actor == "computer":
-			actor = q.loc.T("audit.actor.computer")
+			if act != "applied" && act != "apply_failed" { // those already say "on the computer"
+				actor = q.loc.T("audit.actor.computer")
+			}
 		case e.Actor == "":
 			if act == "created" || act == "cancelled" {
 				actor = q.loc.T("audit.actor.child")

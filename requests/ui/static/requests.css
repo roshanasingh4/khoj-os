@@ -115,8 +115,8 @@ td .rq-detail { display: block; }
 .rq-date .rq-input { width: auto; min-width: 5rem; }
 
 /* Remove asks first. */
-.rq-confirm { position: relative; }
-.rq-confirm > summary { list-style: none; cursor: pointer; }
+.rq-confirm { position: relative; display: grid; justify-items: end; }
+.rq-confirm > summary { list-style: none; cursor: pointer; width: max-content; }
 .rq-confirm > summary::-webkit-details-marker { display: none; }
 .rq-confirm[open] > summary { background: var(--rq-primary-soft); }
 .rq-confirm-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
