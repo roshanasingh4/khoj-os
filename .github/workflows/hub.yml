@@ -69,7 +69,9 @@ jobs:
           if [ -n "$outside" ]; then echo "wrote outside /usr: $outside"; exit 1; fi
           test -L "$root/usr/lib/systemd/system/multi-user.target.wants/khoj-hub-ctl.service"
           # The hub itself must not be enabled: it starts only when a teacher or the policy asks.
-          if find "$root/usr/lib/systemd/system" -path '*.wants/khoj-hub.service' | grep -q .; then echo "khoj-hub.service is enabled"; exit 1; fi
+          if [ -n "$(find "$root/usr/lib/systemd/system" -path '*.wants/khoj-hub.service')" ]; then
+            echo "khoj-hub.service is enabled"; exit 1
+          fi
       - name: systemd-analyze (units and their sandboxing)
         run: |
           root=$RUNNER_TEMP/root
@@ -126,8 +128,10 @@ jobs:
           set -u
           code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
           test "$(code -H 'Host: 10.42.0.1' http://127.0.0.1:8736/v1/status)" = 421
-          test "$(code -X POST -H 'Content-Type: application/json' -H 'Origin: http://khoj.lan' -d '{"guardian_pin":"4826"}' http://127.0.0.1:8736/v1/start)" = 403
-          test "$(code -X POST -H 'Content-Type: application/json' -d '{"guardian_pin":"0000"}' http://127.0.0.1:8736/v1/start)" = 403
+          json='Content-Type: application/json'
+          test "$(code -X POST -H "$json" -H 'Origin: http://khoj.lan' -d '{"guardian_pin":"4826"}' \
+            http://127.0.0.1:8736/v1/start)" = 403
+          test "$(code -X POST -H "$json" -d '{"guardian_pin":"0000"}' http://127.0.0.1:8736/v1/start)" = 403
           test "$(cat "$FAKE_UNIT_STATE" 2>/dev/null || echo inactive)" = inactive
           echo "teacher view checks passed"
       - uses: actions/setup-node@v4
