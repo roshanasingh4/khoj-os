@@ -478,7 +478,11 @@ func (s *Server) teachPage(w http.ResponseWriter, r *http.Request, c *Ctx) {
 				continue
 			}
 			p := pm[b.PeriodID]
-			tc.Slots = append(tc.Slots, fmt.Sprintf("%s, %s %s–%s, %s", b.LabName, p.Name, p.Start, p.Stop, strings.Join(b.Days, " ")))
+			days := make([]string, len(b.Days))
+			for i, dy := range b.Days {
+				days[i] = tr(s.lang(r), "day."+dy)
+			}
+			tc.Slots = append(tc.Slots, fmt.Sprintf("%s, %s %s–%s, %s", b.LabName, p.Name, p.Start, p.Stop, strings.Join(days, " ")))
 			if slices.Contains(b.Days, today) && hm >= p.Start && hm < p.Stop {
 				for i := range labs {
 					if labs[i].ID == b.LabID {
