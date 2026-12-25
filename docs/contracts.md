@@ -162,6 +162,8 @@ sign-in, the device endpoints a device token or a one-time enrolment code.
 | `/api/a11y/*` | Proxy to `http://127.0.0.1:8751/*` (the screen reader switch) |
 | `/api/classroom/*` | Proxy to `http://127.0.0.1:8742/api/classroom/*` (classroom agent; server-sent events pass through) |
 | `/api/requests/*` | Proxy to `http://127.0.0.1:8748/api/requests/*` (children's requests, see "Requests") |
+| `/api/tts/*` | Proxy to `http://127.0.0.1:8738/*` (khoj-tts; the language pickers ask for on-demand voices here) |
+| `/api/fleet/v1/impact`, `/api/fleet/v1/impact/practice`, `/api/fleet/v1/impact/day` | Only these, to `http://127.0.0.1:8764/v1/...` (fleet agent; GET, POST, POST); any other `/api/fleet/*` is 404 |
 | `/requests/*` | `/usr/share/khoj-os/requests/www/`: My requests and `rq.js`, the Ask pieces |
 | `/a11y/*`, `/classroom/*` | `/usr/share/khoj-os/a11y/www/` and `/usr/share/khoj-os/classroom/www/`; without classroom, `/classroom/hook.js` is an empty module |
 
@@ -545,6 +547,14 @@ unused. It runs as a hardened `DynamicUser` service with loopback-only IP access
   records all three paths from a null sink. **Asked of `web/`:** the volume control runs `amixer -c 0` on the card;
   with PipeWire, set the volume in the student's session (`wpctl set-volume @DEFAULT_AUDIO_SINK@ 50%`, or the
   session's PulseAudio API), or a UCM laptop's PipeWire volume and the card mixer disagree.
+  **Answer from `web/`:** khoj-web is a system service with a dynamic user, so it cannot reach the student's
+  PipeWire. It asks policyd first and falls back to `amixer -c 0` while policyd answers 404. **Asked of `policyd/`:**
+  `GET /v1/volume` returns `{ "percent": 0-100, "muted": bool }`, and `POST /v1/volume` with `{ "percent"?, "muted"? }`
+  sets it and returns the new state (no PIN, loopback only, like `/v1/focus`). It runs, as the user of the active
+  seat0 session (logind), with that user's `XDG_RUNTIME_DIR`: `wpctl get-volume @DEFAULT_AUDIO_SINK@`, and
+  `wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ <n>%` and `wpctl set-mute @DEFAULT_AUDIO_SINK@ 0|1`. It answers
+  `503 no_session` with no session. The desktop's quick-settings slider (`desktop/`) runs `wpctl` in its own session, the
+  same sink, so the two agree.
 
 ## Life skills and My Documents (`apps/life-skills/`)
 
@@ -715,7 +725,7 @@ and `/usr/lib/khoj-os/practice/khoj-practice-open`, which opens the page as an a
 **Asks of other components (not yet done):**
 - `fleet/`: done. The agent's local API has `GET /v1/impact` and `POST /v1/impact/practice` as above (see "Lab
   reports", "Agent local API"), and the lists go into the impact day records it signs.
-- `web/`: proxy `GET /api/fleet/v1/impact` and `POST /api/fleet/v1/impact/practice` to `http://127.0.0.1:8764/v1/...`
+- `web/`: done (only these paths, plus `POST /api/fleet/v1/impact/day`, pass). Proxy `GET /api/fleet/v1/impact` and `POST /api/fleet/v1/impact/practice` to `http://127.0.0.1:8764/v1/...`
   (same origin; the page's CSP allows no other), passing `Host: 127.0.0.1` and `Origin: http://127.0.0.1:8730`.
 - ~~`policyd/`: add `POST /v1/practice/daily` as above, keep the days (31 at most) in its state, and add them to the next
   usage report as each day's `practice` field (see "Dashboard device-policy endpoints").~~ Done, with the known app and
@@ -969,6 +979,38 @@ not synchronised the clock, and uses answers that came back within 5 seconds.
 - **Browser policy:** it writes `/etc/khoj/policies/managed/khoj-os.json` (Chromium policy format) for sites, SafeSearch and
   exam mode.
 - **DNS filtering:** it applies a DNS filter and nftables rules.
+
+### Forgotten PIN (proposed by `web/`; asked of `policyd/` and `dashboard/`, school paths of `school/`)
+
+Today only root can reset the PIN (`khoj-policyd ctl POST /v1/pin`). Families and schools need a way without a
+terminal. **Rule: no reset a child at the keyboard can finish alone.** Every path needs something the child does not
+have: the parent's dashboard sign-in, the school's admin recovery code, or the paper recovery code written down at
+setup. The "Forgot the PIN?" panel (guardian lock, time-over PIN dialog, `web/www/setup/common/`) starts with "Ask your
+parent or teacher" for the child, then shows only the paths this computer has:
+
+1. **Linked to a dashboard (home or NGO).** "Ask for a new PIN on the dashboard" sends
+   `POST /v1/pin/reset-request` (no PIN, at most one every 10 minutes: `429 rate_limited` with `Retry-After`),
+   answering `202 { "requested_at" }`. policyd sends it with the next report as `pin_reset_requested`. The dashboard
+   shows "Your child's computer asks for a new PIN" and the parent, signed in, types a new PIN there. The dashboard
+   delivers it as a signed command `{ "type": "set_pin", "pin_hash": "<policyd's hash format>", "requested_at" }`
+   (the same channel, signature and expiry as the other commands; the plain PIN never leaves the dashboard page).
+   policyd checks the signature, stores the hash, ends the PIN lockout and adds `{ "kind": "pin_reset", "at" }` to
+   `/v1/state.events`. The screen then says "Your parent set a new PIN." `GET /v1/state` has
+   `"pin_reset": null | { "requested_at", "state": "waiting"|"done"|"expired" }` (waiting expires after 24 hours).
+2. **School computer** (`ownership` `school_lab` or `school_issued`). "Use the school's recovery code" opens a form:
+   `POST /v1/pin/recover` with `{ "admin_code", "new_pin" }`, checked against the `admin_pin_hash` from enrolment.
+   Wrong codes count towards the same wrong-PIN limit and lockout as the PIN. The school dashboard can also send
+   `set_pin` (signed by the pinned `school_key`).
+3. **Unlinked family computer.** At setup, right after the PIN step, the parent is shown a **recovery code once**:
+   12 characters in policyd's `NormalizeCode` alphabet, in three groups of four, with "Write this code on paper and
+   keep it away from children. It is the only way to reset the PIN on this computer." `POST /v1/onboard` returns it
+   once as `"recovery_code"`; policyd keeps only its hash. `POST /v1/pin/recovery-code` with `{ "guardian_pin" }`
+   makes a new one and voids the old one (on the guardian page). `POST /v1/pin/recover` with
+   `{ "recovery_code", "new_pin" }` resets the PIN (same wrong-PIN limit). If the code is lost too: re-install Khoj
+   OS, which keeps nothing.
+
+Every reset is logged as an `event` (`pin_reset`, no PIN or code in it) and reaches a linked dashboard. Until policyd
+has these endpoints (404), the panel shows the guidance only. The guides (`help/`) explain the three paths.
 
 ## Family profiles (`profiles/`, khoj-profiles v1)
 
@@ -1318,7 +1360,7 @@ the last 7 days, as a simple bar list.
 
 Per-app minutes and limits need to know which app is in front. khoj-policyd never looks at the screen, window titles or
 addresses; it is told only an app id:
-- **The shell** (`web/`, the kiosk's home page) posts `POST /api/policyd/v1/focus` with `{ "source": "shell", "app": id }`
+- **The shell** (`web/`, the kiosk's home page; done in `web/www/focus.js`) posts `POST /api/policyd/v1/focus` with `{ "source": "shell", "app": id }`
   for the view in front: `khoj-books` (books and the reader), `khoj-tutor` (Ask), `khoj-wiki`, `khoj-coding`, or `null` for
   home and settings. It posts on every change and every 15 seconds while the screen is in use. When the answer has
   `warning: true` it shows a quiet notice with `minutes_left` ("Wikipedia: 5 minutes left today"); when it has
@@ -1561,6 +1603,15 @@ it. The extension needs no extension pages, so policyd's `chrome-extension://*` 
 - A main-frame `ERR_NAME_NOT_RESOLVED` (and the other DNS-block errors) opens `/safety/blocked/#h=<host>`, which asks
   policyd's lookup and counts a `blocked` event only when the name is on a list.
 - Alt+Shift+H opens `/safety/help/` from any page.
+- **Back and Home on outside pages (asked of `safety/`, proposed by `web/`).** The kiosk browser runs `--kiosk --app`,
+  so on an outside page (Wikipedia, ncert.nic.in, a page the teacher pushed) a child has no Back or Home. The Khoj
+  Safety extension already runs on every page, so it adds a control on every main-frame page **not** served from
+  `127.0.0.1:8730` or another Khoj port. The control is a small bar fixed at the top-left corner, in a closed shadow root
+  so pages cannot restyle or hide it. It has two labelled buttons of at least 44 px, **Back** / **वापस**
+  (`history.back()`, disabled when there is no history) and **Home** / **होम** (opens `http://127.0.0.1:8730/`). It uses the
+  shared tokens' colours, and its strings come from `safety/www/i18n` in all eight languages. It is not shown in the
+  desktop session, where the browser window has its own title bar and Back. Exam mode and allowed-sites-only mode keep it.
+  Khoj's own pages need nothing, because they have the system bar.
 
 **Help is always reachable.** `/safety/help/` lists 1930 (cyber crime), 14416 (Tele-MANAS), 1098 (Childline) and 112,
 and has the "Something made me uncomfortable" button: it replaces the page in history with `/safety/calm/` (Back does
@@ -1740,7 +1791,8 @@ for the local apps).
   with `POST /v1/unlock`), `internet_paused` (a status pill and a notice), `lock_at` / `lock_in_seconds` (the warning
   above), `events: [ { "kind": "time_added", "at": RFC3339, "minutes" } ]` (a notice "Your parent or teacher added
   {n} minutes", each event once) and `policy.exam_until` (RFC3339, so a blocked app can say "until the exam ends at
-  11:00 am"). **Asked of `policyd/`:** keep `events` for 10 minutes and add `exam_until` while exam mode is on.
+  11:00 am"). Done in `web/` by `shared/khoj-os.js` on every page: the "Internet paused" pill in the bar with one
+  notice per tab, and each `time_added` once per tab. **Asked of `policyd/`:** keep `events` for 10 minutes and add `exam_until` while exam mode is on.
 - **Fonts.** `FONTCONFIG_FILE=/usr/share/khoj-os/desktop/fonts.conf` for the whole session: Noto Sans, then Noto Sans
   Devanagari, Bengali, Tamil, Telugu, Gujarati and Kannada for every generic family (`fonts-noto-core`), DejaVu
   rejected, greyscale antialiasing with slight hinting.
@@ -3027,7 +3079,10 @@ collector delivers them to the inbox.
 - **Inbox.** `khoj-fleet-collect.service` runs with `-impact-inbox /var/lib/khoj-impact/inbox`,
   `SupplementaryGroups=khoj-impact` and `ReadWritePaths=-/var/lib/khoj-impact/inbox`. fleet's sysusers.d also
   declares the group `khoj-impact`, so the unit starts even when impact/ is missing.
-- **Practice** hands off through `POST /v1/impact/practice` (above). **Asked of khoj-web:** post `books` to
+- **Practice** hands off through `POST /v1/impact/practice` (above). **Asked of khoj-web (done:** the books screen posts
+  `{ "date", "books": { "minutes", "opened" } }` running totals when the reader closes, every 5 minutes while
+  reading, and when the page is hidden, only while `GET /v1/impact` says `opt_in: true`; khoj-web passes only
+  `GET /v1/impact`, `POST /v1/impact/practice` and `POST /v1/impact/day`**):** post `books` to
   `POST /v1/impact/day`, and proxy `/api/fleet/v1/*` to `http://127.0.0.1:8764/v1/*` (the agent moved from 8761,
   which is the exam server's).
 
