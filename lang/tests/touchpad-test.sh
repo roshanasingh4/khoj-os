@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Touchpad test: the kiosk's Cage (<version>+khoj1, cage/touchpad-tap.patch) turns on tap to click and natural scrolling
 # for a touchpad. A virtual touchpad is made with uinput; Cage runs with the libinput backend (seatd for the session)
-# and a headless output, and must report (in its -d log) the touchpad with tapping on.
+# and a headless output, and must report (in its -D debug log) the touchpad with tapping on.
 #
 # usage: touchpad-test.sh <lang/out dir> <out dir>
 # Runs in a privileged debian:trixie container with the host's /dev and /run/udev (lang.yml's touchpad job).
@@ -39,7 +39,7 @@ SEATD_VTBOUND=0 seatd -g root >"$OUT/seatd.log" 2>&1 &
 sd=$!
 for _ in $(seq 1 50); do [ -S /run/seatd.sock ] && break; sleep 0.1; done
 LIBSEAT_BACKEND=seatd WLR_BACKENDS=headless,libinput WLR_RENDERER=pixman WLR_HEADLESS_OUTPUTS=1 \
-  WLR_LIBINPUT_NO_DEVICES=1 timeout 15 cage -d -- sleep 8 >"$OUT/cage.log" 2>&1 || true
+  WLR_LIBINPUT_NO_DEVICES=1 timeout 15 cage -D -- sleep 8 >"$OUT/cage.log" 2>&1 || true
 kill "$sd" "$tp" 2>/dev/null || true
 
 if grep -q 'Touchpad Khoj test touchpad: tap to click and natural scrolling on' "$OUT/cage.log"; then
