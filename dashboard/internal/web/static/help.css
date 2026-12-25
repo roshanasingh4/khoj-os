@@ -29,7 +29,16 @@
 .help-search { display: flex; gap: 8px; margin-top: 24px; max-width: 640px; }
 .help-field { position: relative; flex: 1; min-width: 0; }
 .help-field > .ic { position: absolute; left: 12px; top: 50%; margin-top: -8px; color: var(--ink-3); pointer-events: none; }
-.help-field input[type="search"] { padding-left: 36px; padding-right: 40px; -webkit-appearance: none; appearance: none; }
+.help-field input[type="search"] {
+  /* The base styles in style.css do not cover type="search": the same field as every other input. */
+  width: 100%; min-height: 40px; padding: 8px 40px 8px 36px;
+  border: 1px solid var(--line-2); border-radius: var(--r-control);
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; line-height: 22px;
+  -webkit-appearance: none; appearance: none; transition: border-color .15s, box-shadow .15s;
+}
+.help-field input[type="search"]:hover { border-color: var(--ink-3); }
+.help-field input[type="search"]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+.help-field input[type="search"]::placeholder { color: var(--ink-3); }
 .help-field input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 .help-kbd {
   position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
@@ -93,14 +102,14 @@
 .help-aside { position: sticky; top: 24px; display: grid; gap: 8px; }
 .help-aside-h { margin-top: 16px; color: var(--ink-2); font-size: 13px; font-weight: 600; }
 .help-aside-h:first-child { margin-top: 0; }
-.help-toc { margin: 0; padding: 0; list-style: none; border-left: 1px solid var(--line); }
+.help-toc { display: grid; gap: 2px; margin: 0 0 0 -8px; padding: 0; list-style: none; }
 .help-toc a {
-  display: block; margin-left: -1px; padding: 4px 0 4px 12px; border-left: 2px solid transparent;
+  display: block; padding: 4px 8px; border-radius: 6px;
   color: var(--ink-2); font-size: 13px; line-height: 20px; text-decoration: none;
 }
 :lang(hi) .help-toc a { font-size: 14px; line-height: 22px; }
-.help-toc a:hover { color: var(--ink); }
-.help-toc a[aria-current="page"] { border-left-color: var(--ink); color: var(--ink); font-weight: 600; }
+.help-toc a:hover { background: var(--fill); color: var(--ink); }
+.help-toc a[aria-current="page"] { background: var(--fill); color: var(--ink); font-weight: 600; }
 
 .help-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 680px; margin-top: 48px; }
 .help-pager-link {
@@ -122,6 +131,7 @@
   .help-search { margin-top: 16px; }
   .help-go-btn { display: none; }
   .help-kbd { display: none; }
+  .help-field input[type="search"] { min-height: 48px; font-size: 16px; }
   .help-link { gap: 12px; padding: 12px 16px; }
   .help-where { display: none; }
   .help-section + .help-section { margin-top: 32px; padding-top: 32px; }

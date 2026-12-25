@@ -9,7 +9,7 @@
   <p class="hp-lede" lang="{{.GuideLang}}">{{.Guide.Summary}}</p>
   <p class="help-meta">
     {{if .StatusLabel}}<span class="help-badge help-badge-{{.Guide.Status}}">{{.StatusLabel}}</span>{{end}}
-    <span>{{.Steps}}</span>
+    {{with .Steps}}<span>{{.}}</span>{{end}}
   </p>
 </header>
 <div class="hp-layout">

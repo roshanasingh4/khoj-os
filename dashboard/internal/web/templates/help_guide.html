@@ -9,7 +9,7 @@
     <p class="help-lede" lang="{{.Data.Lang}}">{{.Data.Summary}}</p>
     <p class="help-meta">
       {{if .Data.StatusLabel}}<span class="help-badge help-badge-{{.Data.Status}}">{{.Data.StatusLabel}}</span>{{end}}
-      <span>{{template "ic-list"}}{{.Data.Steps}}</span>
+      {{if .Data.Steps}}<span>{{template "ic-list"}}{{.Data.Steps}}</span>{{end}}
       {{if .Data.InOS}}<span>{{template "ic-monitor"}}{{.T "help.inos"}}</span>{{end}}
     </p>
   </div>

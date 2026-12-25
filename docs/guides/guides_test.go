@@ -143,7 +143,7 @@ func TestLocales(t *testing.T) {
 	if Label("mr", "section.parents") != Label("hi", "section.parents") || Label("ta", "status.early") != Label("en", "status.early") {
 		t.Error("labels do not fall back")
 	}
-	if StepsLabel("en", 3) != "3 steps" {
+	if StepsLabel("en", 3) != "3 steps" || StepsLabel("hi", 0) != "" {
 		t.Errorf("steps label %q", StepsLabel("en", 3))
 	}
 	for name, files := range map[string]map[string]string{

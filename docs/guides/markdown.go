@@ -524,8 +524,11 @@ func SectionTitle(lang, section string) string { return Label(lang, "section."+s
 // SectionIntro returns a section's one-line description in lang.
 func SectionIntro(lang, section string) string { return Label(lang, "section."+section+".intro") }
 
-// StepsLabel says how many steps a guide has, in lang.
+// StepsLabel says how many steps a guide has, in lang, or "" when it has none.
 func StepsLabel(lang string, n int) string {
+	if n == 0 {
+		return "" // a guide without numbered steps (helplines) shows no count
+	}
 	if n == 1 {
 		return Label(lang, "steps.1")
 	}

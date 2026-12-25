@@ -106,13 +106,13 @@ a.help-link:hover { background: var(--k-surface-2); }
 .hp-aside { position: sticky; top: 24px; display: grid; gap: 8px; }
 .hp-aside-h { margin: 16px 0 0; color: var(--k-ink-2); font-size: 13px; font-weight: var(--k-w-bold); }
 .hp-aside-h:first-child { margin-top: 0; }
-.hp-toc { margin: 0; padding: 0; list-style: none; border-left: 1px solid var(--k-line); }
+.hp-toc { display: grid; gap: 2px; margin: 0 0 0 -8px; padding: 0; list-style: none; }
 .hp-toc a {
-  display: flex; align-items: center; min-height: 32px; margin-left: -1px; padding: 4px 0 4px 12px;
-  border-left: 2px solid transparent; color: var(--k-ink-2); font-size: 13px; line-height: 20px; text-decoration: none;
+  display: flex; align-items: center; min-height: 32px; padding: 4px 8px; border-radius: var(--k-r-m);
+  color: var(--k-ink-2); font-size: 13px; line-height: 20px; text-decoration: none;
 }
-.hp-toc a:hover { color: var(--k-ink); }
-.hp-toc a[aria-current="page"] { border-left-color: var(--k-ink); color: var(--k-ink); font-weight: var(--k-w-bold); }
+.hp-toc a:hover { background: var(--k-surface-2); color: var(--k-ink); }
+.hp-toc a[aria-current="page"] { background: var(--k-primary-soft); color: var(--k-ink); font-weight: var(--k-w-bold); }
 
 @media (max-width: 900px) {
   .hp-wrap { padding: 24px 20px 48px; }
