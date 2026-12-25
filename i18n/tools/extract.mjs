@@ -25,8 +25,36 @@ export function literal(src, name = 'STRINGS') {
   return new Function(`return (${src.slice(start, i + 1)});`)();
 }
 
+/** printf to ICU: "%d%%, about %s left" -> "{0}%, about {1} left". */
+export function printfToICU(s) {
+  let n = 0;
+  return s.replace(/%%|%[-+ 0#]*\d*(?:\.\d+)?(?:l|ll|z)?[sdiuxfgc]/g, m => (m === '%%' ? '%' : `{${n++}}`)).replace(/'(?=[{}])/g, "''");
+}
+
+const cstr = s => JSON.parse(s.replace(/\\'/g, "'"));
+/** A C table: { "key", "en", "hi" }, entries and static const char *name_en[] / name_hi[] = { ... } arrays. */
+export function cTable(src) {
+  const out = { en: {}, hi: {} };
+  const S = '"(?:[^"\\\\]|\\\\.)*"';
+  const row = new RegExp(`\\{\\s*(${S})\\s*,\\s*(${S})\\s*,\\s*(${S})\\s*\\}`, 'g');
+  for (const m of src.matchAll(row)) {
+    const k = cstr(m[1]);
+    out.en[k] = printfToICU(cstr(m[2]));
+    out.hi[k] = printfToICU(cstr(m[3]));
+  }
+  const arr = new RegExp(`static\\s+const\\s+char\\s*\\*\\s*(\\w+)_(en|hi)\\s*\\[\\]\\s*=\\s*\\{([^}]*)\\}`, 'g');
+  const arrays = {};
+  for (const m of src.matchAll(arr)) (arrays[m[1]] ||= {})[m[2]] = [...m[3].matchAll(new RegExp(S, 'g'))].map(x => cstr(x[0]));
+  for (const [name, by] of Object.entries(arrays)) {
+    if (!by.en || !by.hi) continue;
+    by.en.forEach((v, i) => { out.en[`${name}.${i}`] = v; out.hi[`${name}.${i}`] = by.hi[i]; });
+  }
+  return out;
+}
+
 export function catalogs(file, name) {
-  const table = literal(readFileSync(file, 'utf8'), name);
+  const src = readFileSync(file, 'utf8');
+  const table = file.endsWith('.c') ? cTable(src) : literal(src, name);
   const out = {};
   for (const [loc, dict] of Object.entries(table)) {
     if (!CODES.includes(loc)) continue;

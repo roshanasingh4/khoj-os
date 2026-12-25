@@ -37,3 +37,19 @@ jobs:
         run: go test -count=1 ./...
       - name: JS loader tests
         run: node --test i18n/tools/*.test.mjs
+  c:
+    name: C loader (json-glib)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install json-glib
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libjson-glib-dev
+      - name: Build and test
+        working-directory: i18n/c
+        run: |
+          # shellcheck disable=SC2046
+          cc -std=c11 -Wall -Wextra -Werror -o /tmp/khoj-i18n-test test.c khoj-i18n.c $(pkg-config --cflags --libs json-glib-1.0)
+          /tmp/khoj-i18n-test testdata

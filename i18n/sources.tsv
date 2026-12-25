@@ -2,3 +2,4 @@
 # source (node i18n/tools/extract.mjs --check). When a component loads its JSON directly, delete its line here and
 # make the JSON the source. Columns: source file, catalog dir, variable name (tab-separated).
 web/www/setup/common/i18n.js	web/www/setup/i18n	STRINGS
+desktop/shell/i18n.c	desktop/shell/i18n	-
