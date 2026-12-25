@@ -13,8 +13,10 @@ on:
     - cron: '*/30 * * * *'
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: integration-${{ github.ref }}
+  # Scheduled runs queue behind each other; runs started by hand run at once.
+  group: integration-${{ github.event_name == 'schedule' && 'schedule' || github.run_id }}
   cancel-in-progress: false
 env:
   DEBOS_IMAGE: godebos/debos:latest
@@ -68,6 +70,18 @@ jobs:
             ${{ matrix.dir }}/models
           key: integration-prebuild-${{ matrix.name }}-${{ hashFiles(format('{0}/**', matrix.dir)) }}
           restore-keys: integration-prebuild-${{ matrix.name }}-
+      - name: Books from the self-hosted runner (web-prebuild artifact; ncert.nic.in refuses GitHub-hosted runners)
+        if: matrix.dir == 'web'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow web-prebuild.yml --branch main --status success -L 1 \
+            --json databaseId -q '.[0].databaseId' || true)
+          if [ -n "$id" ] && gh run download "$id" -R "$GITHUB_REPOSITORY" -n web-prebuild -D web; then
+            echo "web-prebuild artifact from run $id:"; du -sh web/bin web/dist/* 2>/dev/null || true
+          else
+            echo "::warning::no web-prebuild artifact; books are built here (may be empty)"
+          fi
       - name: ${{ matrix.dir }}/ci-prebuild.sh
         run: bash -eu "${{ matrix.dir }}/ci-prebuild.sh"
       - name: Pack the outputs (also after a failed prebuild, so the parts that did build still reach the image)
