@@ -149,6 +149,29 @@ jobs:
             st=$(systemctl is-enabled "$u" 2>/dev/null || true)
             if [ "$st" = enabled ]; then echo "$u must be disabled by default"; exit 1; fi
           done
+          # Printing, mDNS and disks start on first use: no boot links for the daemons, the sockets and the path on.
+          for u in cups.service avahi-daemon.service udisks2.service; do
+            for l in /etc/systemd/system/multi-user.target.wants/$u /etc/systemd/system/graphical.target.wants/$u \
+                     /usr/lib/systemd/system/multi-user.target.wants/$u; do
+              if [ -e "$l" ]; then echo "$u must not start at boot ($l)"; exit 1; fi
+            done
+          done
+          for u in cups.socket cups.path avahi-daemon.socket; do
+            [ -e "/usr/lib/systemd/system/$u" ] || { echo "($u is not installed here)"; continue; }
+            st=$(systemctl is-enabled "$u" 2>/dev/null || true)
+            if [ "$st" != enabled ]; then echo "$u must be enabled (is $st)"; exit 1; fi
+          done
+          test -L /usr/lib/systemd/system/printer.target.wants/cups.service
+          # D-Bus activation must still find avahi (its alias) and udisks2, when they are installed.
+          sys=/usr/share/dbus-1/system-services
+          if [ -e /usr/lib/systemd/system/avahi-daemon.service ]; then
+            test "$(readlink -f /usr/lib/systemd/system/dbus-org.freedesktop.Avahi.service)" = \
+              "$(readlink -f /usr/lib/systemd/system/avahi-daemon.service)"
+            grep -q '^SystemdService=dbus-org.freedesktop.Avahi.service' "$sys/org.freedesktop.Avahi.service"
+          fi
+          if [ -e "$sys/org.freedesktop.UDisks2.service" ]; then
+            grep -q '^SystemdService=udisks2.service' "$sys/org.freedesktop.UDisks2.service"
+          fi
           echo "iwlwifi firmware files: $(find /usr/lib/firmware -maxdepth 1 -name 'iwlwifi-*.ucode' | wc -l)"
           ls /usr/lib/x86_64-linux-gnu/dri/*_drv_video.so
           test -f /usr/lib/dracut/dracut.conf.d/90-khoj-hardware.conf

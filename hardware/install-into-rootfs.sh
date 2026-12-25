@@ -108,6 +108,31 @@ else
       echo "hardware: $u is still enabled" >&2; exit 1
     fi
   done
+  # Printing, mDNS and disks start on first use, not beside the kiosk at every boot (docs/review-notes.md,
+  # Performance: udisks2 alone took 2.1 s of a 2-core PC's boot):
+  #   cupsd        cups.socket (/run/cups/cups.sock, what the print dialogs and lpstat use), cups.path, and
+  #                printer.target, which udev pulls in when a USB printer is plugged in (ipp-usb has its own udev rule);
+  #   avahi-daemon avahi-daemon.socket (nss-mdns) and D-Bus (avahi-browse, CUPS looking for driverless printers);
+  #   udisksd      D-Bus only (org.freedesktop.UDisks2: Files and the session mount USB sticks through it).
+  # `systemctl disable` also disables the units in each [Install] Also=, so the sockets and the path are enabled
+  # again after it.
+  inroot systemctl disable cups.service avahi-daemon.service udisks2.service >/dev/null 2>&1 || true
+  for u in cups.socket cups.path avahi-daemon.socket; do
+    if [ -e "$UNITS/$u" ]; then inroot systemctl enable "$u"; fi
+  done
+  install -d -m 0755 "$UNITS/printer.target.wants"
+  ln -sf ../cups.service "$UNITS/printer.target.wants/cups.service"
+  # D-Bus starts avahi by this alias (SystemdService= in its D-Bus service file); only `enable` made it.
+  if [ -e "$UNITS/avahi-daemon.service" ]; then
+    ln -sf avahi-daemon.service "$UNITS/dbus-org.freedesktop.Avahi.service"
+  fi
+  for u in cups.service avahi-daemon.service udisks2.service; do
+    for t in multi-user graphical; do
+      for d in "$R/etc/systemd/system" "$UNITS"; do
+        if [ -e "$d/$t.target.wants/$u" ]; then echo "hardware: $u still starts at boot ($d)" >&2; exit 1; fi
+      done
+    done
+  done
   ls "$R"/usr/lib/*/dri/*_drv_video.so 2>/dev/null || echo "hardware: no VA-API drivers found" >&2
   du -sh "$R/usr/lib/firmware" 2>/dev/null || true
 fi
