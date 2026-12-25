@@ -165,7 +165,7 @@
       <div class="tiles">
         ${tl(true, 'wifi', t('Wi-Fi', 'वाई-फ़ाई'), t('Home Wi-Fi', 'घर का वाई-फ़ाई'), true)}
         ${tl(false, 'bluetooth', t('Bluetooth', 'ब्लूटूथ'), t('Off', 'बंद'), true)}
-        <div class="qt">${ic('language')}<div class="lbl"><b>${hi ? 'हिंदी' : 'English'}</b><small>${t('Language', 'भाषा')}</small></div><span class="seg2"><span class="${hi ? '' : 'sel'}">EN</span><span class="${hi ? 'sel' : ''}">हि</span></span></div>
+        <div class="qt">${ic('language')}<div class="lbl"><b>${hi ? 'हिंदी' : 'English'}</b><small>${t('Language', 'भाषा')}</small></div></div>
         ${tl(false, 'night', t('Night light', 'रात की रोशनी'), t('Off', 'बंद'), false)}
         ${tl(dark, 'moon', t('Dark theme', 'डार्क थीम'), dark ? t('On', 'चालू') : t('Off', 'बंद'), false)}
         ${tl(false, 'focus', t('Study mode', 'पढ़ाई मोड'), t('Off', 'बंद'), false)}

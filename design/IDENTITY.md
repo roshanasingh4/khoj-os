@@ -272,7 +272,7 @@ quick, settled and quiet.
 - 368 px wide, at the right, 8 px above the taskbar.
 - The order inside:
   1. The computer-time card: the ring, then "1 h 20 min left today" and "Ends at 5:55 pm, set by your guardian".
-  2. A 2 × 3 grid of tiles: Wi-Fi, Bluetooth, Language (an EN/हि switch), Night light, Dark theme and Study mode.
+  2. A 2 × 3 grid of tiles: Wi-Fi, Bluetooth, Language (pressing it switches between English and हिंदी), Night light, Dark theme and Study mode.
   3. Brightness and volume sliders, each labelled in words.
   4. Lock, Restart and Shut down as labelled buttons.
 - Sliders always carry a word label ("Brightness" / "चमक", "Volume" / "आवाज़") and their value.
@@ -280,8 +280,10 @@ quick, settled and quiet.
   off by a 1 px neutral divider.
 - Tile text never cuts off mid-word.
   - The main text may wrap to two lines (`-webkit-line-clamp: 2`). Only the small second line may end in "…".
+  - The main text wraps only between words. It is never broken inside a word.
   - The Language tile's main text is the current language in its own script ("English" / "हिंदी"). Its small line is
-    "Language" / "भाषा".
+    "Language" / "भाषा". There is no inline switch, because at 164 px it squeezed the label. The EN/हि pill on the
+    taskbar is the quick switch.
 
 ### Today panel
 

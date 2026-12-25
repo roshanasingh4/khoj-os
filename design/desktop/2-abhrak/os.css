@@ -283,7 +283,7 @@ html[lang="hi"] .app { line-height: 20px; }
 .qt { position: relative; height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 8px 0 14px; border-radius: 10px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-1); }
 .qt > .ic { width: 20px; height: 20px; color: var(--ink-2); }
 .qt .lbl { flex: 1; min-width: 0; }
-.qt b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: var(--t-s); line-height: 18px; }
+.qt b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: var(--t-s); line-height: 18px; }
 html[lang="hi"] .qt b { line-height: 20px; }
 .qt small { -webkit-line-clamp: 1; }
 .qt small { display: block; font-size: var(--t-cap); line-height: 16px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
