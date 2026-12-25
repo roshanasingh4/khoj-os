@@ -18,7 +18,7 @@ const (
 	LocalAPI    = "http://127.0.0.1:8730/api/policyd"
 	LocalPages  = "http://127.0.0.1:8730"
 	// HubPages is the classroom hub's teacher view (khoj-hub-ctl, docs/contracts.md), one of Khoj's own pages.
-	HubPages    = "http://127.0.0.1:8736"
+	HubPages = "http://127.0.0.1:8736"
 )
 
 // Internal pages stay chrome:// inside the browser; it only shows them as
