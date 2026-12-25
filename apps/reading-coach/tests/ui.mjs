@@ -43,7 +43,10 @@ async function ready(page) {
 
 async function shot(page, name) {
   // A full-page picture of a scrolled page draws the fixed shell bar where the scroll was: start from the top.
-  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await page.evaluate(() => {
+    scrollTo({ top: 0, behavior: 'instant' });
+    for (const el of document.querySelectorAll('*')) if (el.scrollTop > 0) el.scrollTop = 0; // the shell scrolls its screen
+  });
   await page.waitForTimeout(450); // the reading needle glides between words
   await page.screenshot({ path: path.join(out, name + '.png'), fullPage: true });
   console.log('screenshot', name);

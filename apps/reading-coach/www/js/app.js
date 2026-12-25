@@ -415,7 +415,9 @@ function showResult(s) {
   const box = app.querySelector('.rc-result');
   if (!box) return;
   const key = praise(s);
-  const practise = [...new Set(s.practice.map(i => R.tokens[i]?.t).filter(Boolean))].slice(0, 8);
+  // The word itself, without the quotes and stops around it ("do…." is practised as "do").
+  const bare = w => String(w || '').replace(/^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, '');
+  const practise = [...new Set(s.practice.map(i => bare(R.tokens[i]?.t)).filter(Boolean))].slice(0, 8);
   const more = R.page < R.item.pages.length - 1;
   const fluent = !GRID_LEVELS.has(R.item.level) && s.read >= 5;
   box.innerHTML = `
