@@ -418,7 +418,7 @@ export const STRINGS = {
     "rule.off": "बंद",
     "rule.hm": "{h} घंटे {m} मिनट",
     "rule.h": "{h, plural, one {# घंटा} other {# घंटे}}",
-    "rule.m": "{m} मिनट",
+    "rule.m": "{m, plural, one {# मिनट} other {# मिनट}}",
     "rule.range": "{days}, {from} से {to} तक",
 
     "days.everyday": "हर दिन",

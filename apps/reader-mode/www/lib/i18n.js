@@ -44,7 +44,7 @@ const STRINGS = {
     'rm.unit.note': 'हिन्दी में अक्षर दिखते हैं। अंग्रेज़ी में पूरा शब्द दिखता है।',
     'rm.spacing': 'अक्षरों और लाइनों के बीच दूरी', 'rm.spacing.normal': 'सामान्य', 'rm.spacing.more': 'ज़्यादा', 'rm.spacing.most': 'सबसे ज़्यादा',
     'rm.size': 'अक्षरों का आकार', 'rm.size.n': '{n}%',
-    'rm.voice': 'आवाज़', 'rm.voice.local': 'खोज की आवाज़', 'rm.voice.espeak': 'eSpeak NG (सादी आवाज़, बिना इंटरनेट)',
+    'rm.voice': 'आवाज़', 'rm.voice.local': 'Khoj की आवाज़', 'rm.voice.espeak': 'eSpeak NG (सादी आवाज़, बिना इंटरनेट)',
     'rm.voice.webspeech': 'सिस्टम की आवाज़', 'rm.voice.none': 'अभी कोई आवाज़ नहीं चुनी गई। "पढ़कर सुनाएँ" दबाने पर चुनी जाएगी।',
     'rm.keys': 'कुंजियाँ: स्पेस से पढ़ना शुरू करें या रोकें। दाएँ-बाएँ तीर से एक-एक शब्द आगे-पीछे जाएँ। एंटर से अर्थ देखें। Esc से बंद करें।',
     'rm.st.reading': 'पढ़कर सुना रहे हैं', 'rm.st.paused': 'रुका हुआ', 'rm.st.stopped': 'बंद किया', 'rm.st.done': 'पढ़ना पूरा हुआ',

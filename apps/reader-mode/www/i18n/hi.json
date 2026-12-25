@@ -23,7 +23,7 @@
   "rm.size": "अक्षरों का आकार",
   "rm.size.n": "{n}%",
   "rm.voice": "आवाज़",
-  "rm.voice.local": "खोज की आवाज़",
+  "rm.voice.local": "Khoj की आवाज़",
   "rm.voice.espeak": "eSpeak NG (सादी आवाज़, बिना इंटरनेट)",
   "rm.voice.webspeech": "सिस्टम की आवाज़",
   "rm.voice.none": "अभी कोई आवाज़ नहीं चुनी गई। \"पढ़कर सुनाएँ\" दबाने पर चुनी जाएगी।",

@@ -50,6 +50,26 @@ function usedKeys(dir) {
 }
 const shared = msgs(read('web/www/shared/i18n/en.json'));
 
+// Counts: {n} and {count} must sit in a plural, and a name English pluralises must be a plural (or select) in the
+// translation too, or 1 reads as a plural ("1 tries"). Fails when hi leaves plain what en pluralises; everything else
+// is a warning and a count in the job summary ({n} is also used for "Class {n}" and "Step {n}", which are fine).
+const COUNT = new Set(['n', 'count']);
+const counts = [];
+function kindsOf(msg) { try { return placeholders(msg); } catch { return new Map(); } }
+function countCheck(file, loc, key, msg, enMsg) {
+  const mine = kindsOf(msg), en = enMsg != null && loc !== 'en' ? kindsOf(enMsg) : new Map();
+  for (const [name, kinds] of mine) {
+    const counted = kinds.has('plural') || kinds.has('select');
+    const enPlural = en.get(name)?.has('plural');
+    if (counted || !kinds.has('arg')) continue;
+    if (enPlural && !COUNT.has(name) && [...mine.values()].some(k => k.has('plural'))) continue; // the count moved to another word
+    if (COUNT.has(name) || enPlural) {
+      const m = `${key}: {${name}} is a count outside a plural; write {${name}, plural, one {...} other {...}}${enPlural ? ' as en does' : ''}`;
+      if (REQUIRED.includes(loc) && enPlural) err(file, m); else { warn.push(`::warning file=${file}::${m}`); counts.push([file, key, name]); }
+    }
+  }
+}
+
 const coverage = [];
 for (const dir of dirs) {
   const en = read(`${dir}/en.json`);
@@ -58,7 +78,7 @@ for (const dir of dirs) {
   const enSig = {};
   for (const [k, v] of Object.entries(E)) {
     if (typeof v !== 'string') { err(`${dir}/en.json`, `${k}: value must be a string`); continue; }
-    try { parse(v); enSig[k] = sig(v); } catch (e) { err(`${dir}/en.json`, `${k}: ${e.message}`); }
+    try { parse(v); enSig[k] = sig(v); countCheck(`${dir}/en.json`, 'en', k, v, null); } catch (e) { err(`${dir}/en.json`, `${k}: ${e.message}`); }
   }
   const row = { dir, total: Object.keys(E).length };
   for (const loc of CODES.filter(c => c !== 'en')) {
@@ -71,6 +91,7 @@ for (const dir of dirs) {
       if (!(k in E)) { err(f, `${k}: not in en.json (a typo, or a removed string)`); continue; }
       if (typeof v !== 'string') { err(f, `${k}: value must be a string`); continue; }
       try { parse(v); } catch (e) { err(f, `${k}: ${e.message}`); continue; }
+      countCheck(f, loc, k, v, E[k]);
       const s = sig(v);
       if (enSig[k] != null && s !== enSig[k]) err(f, `${k}: placeholders {${s}} do not match en {${enSig[k]}}`);
       else if (v.trim()) done++;
@@ -128,6 +149,12 @@ for (const r of coverage) {
   for (const c of OPTIONAL) totals[c] += r[c] || 0;
 }
 md += `| **All** | ${all} | ${OPTIONAL.map(c => `**${pct(totals[c], all)}**`).join(' | ')} |\n`;
+if (counts.length) {
+  const by = {};
+  for (const [f] of counts) by[f] = (by[f] || 0) + 1;
+  md += `\n### Counts outside a plural (warnings)\n\n\`{n}\`/\`{count}\` as plain text, or a name en pluralises left plain. Fine for "Class {n}"; a count needs \`{n, plural, ...}\`.\n\n| File | Keys |\n|---|---|\n`;
+  for (const [f, n] of Object.entries(by).sort()) md += `| \`${f}\` | ${n} |\n`;
+}
 if (errors.length) md += `\n**${errors.length} problems** (see the log).\n`;
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
 else console.log(md);
