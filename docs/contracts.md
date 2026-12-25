@@ -130,7 +130,9 @@ exits 0 without installing it, so the image still builds. `KHOJ_STRICT=1` makes 
   (`time_left_minutes`, optional: minutes left today under `daily_limit_minutes`; null or absent when there is no limit.
   The UI shows time left and the 10, 5 and 1 minute warnings from it and from `next_change`.)
   khoj-policyd also returns `"server_name": string|null` (the linked dashboard's name),
-  `"blocked_reason": "run_hours"|"daily_limit"|null` and `"used_minutes_today": int`. Before onboarding `now_allowed` is
+  `"blocked_reason": "run_hours"|"daily_limit"|"state_error"|null` and `"used_minutes_today": int`. `state_error`: the
+  state file could not be read; the computer stays blocked (no shutdown, no onboarding, PIN writes answer
+  `503 state_error`) until root repairs or removes `/var/lib/khoj-policyd/state.json`. Before onboarding `now_allowed` is
   always true. `next_change` is the next moment `now_allowed` may change.
 - `POST /v1/onboarding` with `{ "mode", "language", "device_name", "guardian_pin" }` marks the device onboarded. The PIN is
   stored only as a salted PBKDF2-SHA256 hash.
@@ -153,8 +155,9 @@ exits 0 without installing it, so the image still builds. `KHOJ_STRICT=1` makes 
 - `POST /v1/pin` with `{ "guardian_pin", "new_pin" }` changes the PIN. On the admin socket `guardian_pin` is not needed, so
   root can reset a forgotten PIN (`khoj-policyd ctl POST /v1/pin '{"new_pin":"..."}'`). PINs are 4 to 64 characters.
 - `GET /v1/apps/allowed?app=<id>` (no PIN, for the session launcher) returns
-  `{ "app": string, "allowed": bool, "reason": "not_listed"|"exam_mode"|"time_over"|null }`. In exam mode only `khoj-browser`
-  may start; outside the allowed time nothing may.
+  `{ "app": string, "allowed": bool, "reason": "not_listed"|"exam_mode"|"time_over"|null }`. Exam mode turns `khoj-tutor`
+  off; outside the allowed time nothing may start. Apps that are not allowed are also blocked in the browser policy
+  (their local addresses), so a link cannot open them.
 - `GET /v1/state` also returns `"shutdown_at": RFC3339|null`: when the computer will power off during the 5-minute grace
   period, otherwise `null`. The time-over screen counts down to it.
 - Every write except onboarding needs `{ "guardian_pin" }`, or must come from the admin socket. That includes
@@ -166,7 +169,8 @@ exits 0 without installing it, so the image still builds. `KHOJ_STRICT=1` makes 
   - `502 dashboard_unreachable` when the dashboard cannot be reached;
   - `409 already_onboarded`, `409 linked` (for `PUT /v1/policy` on a linked device), `409 not_linked`, `400 bad_request`.
   - also `401 pin_required`, `409 not_onboarded`, `400 bad_policy`, `400 bad_dashboard_url`, `400 bad_pairing_code`,
-    `400 bad_minutes`, `400 bad_pin`, `502 dashboard_unsupported` (the dashboard has no such endpoint).
+    `400 bad_minutes`, `400 bad_pin`, `400 weak_pin` (one digit repeated, a run like `1234` or `9876`, or a year
+    `19xx`/`20xx`), `502 dashboard_unsupported` (the dashboard has no such endpoint), `503 state_error`.
 - Requests must have a loopback `Host`; a browser `Origin`, if sent, must be `http://127.0.0.1:8730` (or `localhost`), and
   writes must be `Content-Type: application/json` (`403 forbidden_host`, `403 forbidden_origin`, `415`).
 
@@ -187,8 +191,8 @@ exits 0 without installing it, so the image still builds. `KHOJ_STRICT=1` makes 
 
 Optional fields, with their defaults when missing:
 - `"allowed_sites": []`: the only sites that open when `allowed_sites_only` is true (Khoj's own pages always open).
-- `"exam_sites": []`: the sites that open in exam mode. Exam mode also keeps Khoj's own pages (home, books) open and turns off
-  developer tools, downloads, private and guest windows.
+- `"exam_sites": []`: the sites that open in exam mode. Exam mode also keeps Khoj's own pages (home, books) open, turns the
+  tutor off and turns off downloads. Developer tools, private and guest windows are off in every mode.
 - `"family_filter": true`: the family DNS filter (Cloudflare for Families, as the browser's ADR 0005).
 
 Rules: site patterns are `example.com` (that host only) or `*.example.com` (the host and its subdomains), lower-case ASCII

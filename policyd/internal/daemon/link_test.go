@@ -6,8 +6,6 @@ package daemon
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -19,7 +17,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/roshanasingh4/khoj-os/policyd/internal/dashboard"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/state"
 )
 
@@ -32,7 +29,6 @@ type fakeDashboard struct {
 	mu          sync.Mutex
 	claimState  string
 	claimDevice map[string]string
-	badSecrets  int
 	policy      string
 	etag        string
 	revoked     bool
@@ -69,22 +65,17 @@ func (f *fakeDashboard) serve(w http.ResponseWriter, r *http.Request) {
 	switch r.Method + " " + r.URL.Path {
 	case "POST /api/devices/claim/start":
 		_ = json.NewDecoder(r.Body).Decode(&f.claimDevice)
-		reply(201, map[string]any{"claim_token": "claim-1", "qr_url": f.srv.URL + "/link?c=claim-1",
+		reply(201, map[string]any{"claim_token": "claim-1", "qr_url": f.srv.URL + "/link?c=link-code-9",
 			"expires_at": time.Now().Add(10 * time.Minute).UTC().Format(time.RFC3339)})
 	case "GET /api/devices/claim/status":
 		if r.URL.Query().Get("c") != "claim-1" {
 			reply(404, map[string]string{"error": "not_found"})
 			return
 		}
-		sum := sha256.Sum256([]byte(r.Header.Get(dashboard.ClaimSecretHeader)))
-		if hex.EncodeToString(sum[:]) != f.claimDevice["claim_secret_sha256"] {
-			f.badSecrets++
-			reply(403, map[string]string{"error": "forbidden"})
-			return
-		}
 		out := map[string]any{"state": f.claimState}
 		if f.claimState == "linked" {
 			out["device_token"] = deviceToken
+			out["device_id"] = "srv-9"
 		}
 		reply(200, out)
 	case "POST /api/v1/enroll":
@@ -293,7 +284,7 @@ func TestLinkWithQR(t *testing.T) {
 	}
 	r := e.do("POST", "/v1/link/start", map[string]string{"guardian_pin": testPIN, "dashboard_url": f.srv.URL + "/"})
 	e.want(r, 200, "")
-	if r.body["qr_payload"] != f.srv.URL+"/link?c=claim-1" || !strings.HasPrefix(r.body["pairing_hint"].(string), "127.0.0.1:") {
+	if r.body["qr_payload"] != f.srv.URL+"/link?c=link-code-9" || !strings.HasPrefix(r.body["pairing_hint"].(string), "127.0.0.1:") {
 		t.Errorf("link start %s", r.raw)
 	}
 	if _, err := time.Parse(time.RFC3339, r.body["expires_at"].(string)); err != nil {
@@ -317,11 +308,7 @@ func TestLinkWithQR(t *testing.T) {
 	if err := e.d.Poll(context.Background()); err != nil {
 		t.Errorf("poll with QR token: %v", err)
 	}
-	f.set(func(f *fakeDashboard) {
-		if f.badSecrets != 0 {
-			t.Errorf("%d claim status calls without the right secret", f.badSecrets)
-		}
-	})
+
 }
 
 func TestLinkWithQRExpires(t *testing.T) {

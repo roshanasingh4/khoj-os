@@ -527,7 +527,7 @@ func (d *Daemon) watchClaim(ctx context.Context, gen int, base string, claim *da
 			if !current {
 				return
 			}
-			if err := d.completeLink(base, cs.DeviceToken, "", ""); err != nil {
+			if err := d.completeLink(base, cs.DeviceToken, cs.DeviceID, ""); err != nil {
 				d.cfg.Log.Error("saving link", "err", err)
 				finish(LinkError)
 			}

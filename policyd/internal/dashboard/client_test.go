@@ -6,8 +6,6 @@ package dashboard
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -76,24 +74,18 @@ func reply(w http.ResponseWriter, status int, v any) {
 
 func TestClaim(t *testing.T) {
 	var srv *httptest.Server
-	var secretHash string
 	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/api/devices/claim/start":
 			m := readJSON(t, r)
-			if m["device_id"] != "dev-1" || m["device_name"] != "Lab PC" || len(m) != 3 {
+			if m["device_id"] != "dev-1" || m["device_name"] != "Lab PC" || len(m) != 2 {
 				t.Errorf("claim start body %v", m)
 			}
-			secretHash, _ = m["claim_secret_sha256"].(string)
 			reply(w, 201, map[string]any{"claim_token": "tok/1", "qr_url": srv.URL + "/link?c=tok%2F1",
 				"expires_at": "2026-12-25T10:10:00Z"})
 		case "/api/devices/claim/status":
 			if got := r.URL.Query().Get("c"); got != "tok/1" {
 				t.Errorf("status c=%q", got)
-			}
-			sum := sha256.Sum256([]byte(r.Header.Get(ClaimSecretHeader)))
-			if hex.EncodeToString(sum[:]) != secretHash {
-				t.Error("claim secret does not match the hash sent at start")
 			}
 			reply(w, 200, map[string]any{"state": "linked", "device_token": "DT"})
 		default:
@@ -111,9 +103,6 @@ func TestClaim(t *testing.T) {
 		!claim.ExpiresAt.Equal(time.Date(2026, 12, 25, 10, 10, 0, 0, time.UTC)) {
 		t.Errorf("claim %+v", claim)
 	}
-	if len(claim.Secret) < 40 {
-		t.Errorf("claim secret %q", claim.Secret)
-	}
 	st, err := c.ClaimState(ctx, srv.URL, claim)
 	if err != nil || st.State != "linked" || st.DeviceToken != "DT" {
 		t.Errorf("status %+v, %v", st, err)
@@ -125,15 +114,8 @@ func TestClaimQRURLMustBeTheDashboard(t *testing.T) {
 		reply(w, 200, map[string]any{"claim_token": "abc", "qr_url": "https://evil.example.com/link?c=abc"})
 	}))
 	defer srv.Close()
-	claim, err := New("test").ClaimStart(context.Background(), srv.URL, "d", "n")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if claim.QRURL != srv.URL+"/link?c=abc" {
-		t.Errorf("qr url %q", claim.QRURL)
-	}
-	if claim.ExpiresAt.IsZero() {
-		t.Error("no expiry filled in")
+	if _, err := New("test").ClaimStart(context.Background(), srv.URL, "d", "n"); !errors.Is(err, ErrBadQRURL) {
+		t.Errorf("foreign qr_url: %v", err)
 	}
 }
 

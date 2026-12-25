@@ -380,7 +380,7 @@ func dashboardError(err error) error {
 		return fail(http.StatusNotFound, "code_invalid")
 	case errors.Is(err, dashboard.ErrRateLimited):
 		return fail(http.StatusTooManyRequests, "rate_limited")
-	case errors.Is(err, dashboard.ErrNotFound):
+	case errors.Is(err, dashboard.ErrNotFound), errors.Is(err, dashboard.ErrBadQRURL):
 		return fail(http.StatusBadGateway, "dashboard_unsupported")
 	}
 	var he *dashboard.HTTPError
