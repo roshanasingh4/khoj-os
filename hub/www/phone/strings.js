@@ -16,7 +16,7 @@ addStrings({
     'app.ask.exam': 'Off during the exam',
     'app.wiki': 'Wikipedia', 'app.wiki.desc': 'Read articles, in Hindi and English',
     'app.coding': 'Coding', 'app.coding.desc': 'Make programs with Python or blocks',
-    'nav.home': 'Home', 'books.sub': BOOKS_SUB_EN,
+    'nav.home': 'Home', 'bar.lang': 'हिंदी', 'bar.lang.label': 'हिंदी में देखें', 'books.sub': BOOKS_SUB_EN,
   },
   hi: {
     'home.apps': 'ऐप', 'home.room': 'कक्षा का कंप्यूटर',
@@ -28,7 +28,7 @@ addStrings({
     'app.ask.exam': 'परीक्षा के दौरान बंद है',
     'app.wiki': 'विकिपीडिया', 'app.wiki.desc': 'हिंदी और अंग्रेज़ी में लेख पढ़ें',
     'app.coding': 'कोडिंग', 'app.coding.desc': 'Python या ब्लॉक से प्रोग्राम बनाएँ',
-    'nav.home': 'होम', 'books.sub': BOOKS_SUB_HI,
+    'nav.home': 'होम', 'bar.lang': 'English', 'bar.lang.label': 'Switch to English', 'books.sub': BOOKS_SUB_HI,
   },
 });
 

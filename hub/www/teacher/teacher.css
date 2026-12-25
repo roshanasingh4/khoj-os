@@ -38,10 +38,10 @@
 .th-steps li::marker { font-weight: var(--k-w-bold); color: var(--k-primary); }
 .th-creds { display: grid; grid-template-columns: auto 1fr; gap: var(--k-s1) var(--k-s4); margin: var(--k-s3) 0 0; }
 .th-creds dt { color: var(--k-ink-2); font-size: var(--k-t-s); align-self: center; }
-.th-creds dd { margin: 0; font-weight: var(--k-w-bold); font-size: var(--k-t-xl); font-variant-numeric: tabular-nums; -webkit-user-select: text; user-select: text; }
+.th-creds dd { margin: 0; font-weight: var(--k-w-bold); font-size: var(--k-t-xl); font-variant-numeric: tabular-nums; white-space: nowrap; -webkit-user-select: text; user-select: text; }
 .th-pass { letter-spacing: .06em; }
 /* The password is grouped in fours to read aloud; the hint says the spaces are not part of it. */
-.th-pass-hint { grid-column: 2; margin: 0; color: var(--k-ink-2); font-size: var(--k-t-m); }
+.th-creds .th-pass-hint { grid-column: 2; margin: 0; color: var(--k-ink-2); font-size: var(--k-t-m); font-weight: var(--k-w-regular, 400); white-space: normal; }
 .th-qr-col { display: grid; gap: var(--k-s3); justify-items: center; }
 .th-big-open { min-height: 2.75rem; gap: var(--k-s2); }
 
@@ -60,7 +60,7 @@
 .th-big-title { font-size: var(--k-t-xl); line-height: var(--k-lh-tight); font-weight: var(--k-w-bold); }
 .th-big-creds { display: grid; grid-template-columns: auto 1fr; gap: var(--k-s2) var(--k-s5); align-items: baseline; margin: 0; }
 .th-big-creds dt { color: var(--k-ink-2); font-size: var(--k-t-l); }
-.th-big-creds dd { margin: 0; font-weight: var(--k-w-bold); font-size: 3.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.th-big-creds dd { margin: 0; font-weight: var(--k-w-bold); font-size: 3.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .th-big-hint { font-size: var(--k-t-l); color: var(--k-ink-2); }
 .th-big-addr { font-size: var(--k-t-l); }
 .th-big-addr b { display: block; font-size: var(--k-t-2xl); }
