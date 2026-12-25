@@ -34,7 +34,12 @@ rm -f "$OUT/disk.img" "$OUT/vars.fd"
 echo "----- serial log ($MODE), last 150 lines"
 tail -150 "$OUT/serial.log" | tr -d '\r' | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g'
 fail=0
-for want in "khoj-os: kiosk starting" "khoj-os: ostree-status ok" "khoj-os: lockdown ok" "khoj-os: browser running"; do
+# A fresh image starts the first-boot setup (desktop/'s khoj-desktop-setup.service on labwc) when the desktop session is
+# in the image, and the kiosk otherwise; either is the session starting.
+if has "khoj-os: kiosk starting"; then echo "OK   khoj-os: kiosk starting"
+elif has "khoj-os: setup starting"; then echo "OK   khoj-os: setup starting (first-boot setup)"
+else echo "MISS khoj-os: kiosk starting or khoj-os: setup starting"; fail=1; fi
+for want in "khoj-os: ostree-status ok" "khoj-os: lockdown ok" "khoj-os: browser running"; do
   if has "$want"; then echo "OK   $want"; else echo "MISS $want"; fail=1; fi
 done
 if [ $fail = 0 ]; then echo "BOOT TEST $MODE: passed"; else echo "BOOT TEST $MODE: failed"; exit 1; fi
