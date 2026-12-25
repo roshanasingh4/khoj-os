@@ -11,8 +11,9 @@ on:
       - '.github/workflows/policyd.yml'
   workflow_dispatch:
 concurrency:
-  group: policyd-${{ github.ref }}
-  cancel-in-progress: true
+  # Keyed on the commit, so pushes to main never cancel each other's runs.
+  group: policyd-${{ github.sha }}
+  cancel-in-progress: false
 jobs:
   test:
     runs-on: ubuntu-24.04
@@ -22,7 +23,10 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: policyd/go.mod
-          cache: false
+          # Caches the module and build caches (test -race builds are the slow part).
+          # go.mod is the key while the module has no dependencies (no go.sum yet).
+          cache: true
+          cache-dependency-path: policyd/go.mod
       - name: gofmt
         working-directory: policyd
         run: |
