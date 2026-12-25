@@ -280,7 +280,7 @@ func (s *System) filesystems() []record.FS {
 			continue
 		}
 		seen[dev] = true
-		out = append(out, record.FS{Mount: m, TotalMB: total >> 20, FreeMB: free >> 20})
+		out = append(out, record.FS{Mount: m, TotalMB: int64(total >> 20), FreeMB: int64(free >> 20)})
 	}
 	return out
 }
