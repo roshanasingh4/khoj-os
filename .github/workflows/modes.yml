@@ -41,7 +41,10 @@ jobs:
       - name: Signed enrolment files, QR codes, cards, hubs
         run: go test -race -count=1 -v ./internal/school/
       - name: Modes, enrolment methods and tamper rules
-        run: go test -race -count=1 -v -run 'Enrol|Student|ModeChange|SchoolRelease|SignedUSB|ImagingToken|Pairing|LabSignIn|SetsLabMode|RosterFollows|TakeHome|FamilySafeguards|DashboardResets' ./internal/daemon/
+        run: |
+          tests='Enrol|Student|ModeChange|SchoolRelease|SignedUSB|ImagingToken|Pairing|LabSignIn'
+          tests="$tests|SetsLabMode|RosterFollows|TakeHome|FamilySafeguards|DashboardResets"
+          go test -race -count=1 -v -run "$tests" ./internal/daemon/
       - name: Lab mode file for lab/
         run: go test -race -count=1 -v -run 'LabConf' ./internal/enforce/
 
