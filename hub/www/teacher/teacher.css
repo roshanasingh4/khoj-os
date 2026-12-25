@@ -8,22 +8,24 @@
 
 /* What is happening now: the number of phones is the one big thing on this screen. */
 .th-now {
-  background: var(--k-bar-bg); color: var(--k-bar-ink); border-radius: var(--k-r-l);
+  background: var(--k-surface-2); color: var(--k-ink); border-radius: var(--k-r-l); box-shadow: inset 0 0 0 1px var(--k-hairline);
   padding: var(--k-s5) var(--k-s6) var(--k-s6); display: grid; align-content: start; gap: var(--k-s3);
 }
 .th-state { display: flex; align-items: center; gap: var(--k-s2); font-weight: var(--k-w-bold); font-size: var(--k-t-m); }
-.th-dot { width: .75rem; height: .75rem; border-radius: 50%; background: rgb(255 255 255 / .35); }
-.th-now[data-state="on"] .th-dot { background: var(--k-accent); box-shadow: 0 0 0 4px rgb(242 176 30 / .25); }
+.th-dot { width: .75rem; height: .75rem; border-radius: 50%; background: var(--k-ink-3); }
+/* On: the panel turns Neel, so the state reads from across the room. */
+.th-now[data-state="on"] { background: var(--k-primary); color: var(--k-on-primary); box-shadow: var(--k-shadow-2); }
+.th-now[data-state="on"] .th-dot { background: var(--k-accent); box-shadow: 0 0 0 4px rgb(233 162 31 / .3); }
 .th-now[data-state="starting"] .th-dot, .th-now[data-state="stopping"] .th-dot { background: var(--k-accent); animation: th-blink 1s steps(2) infinite; }
-.th-now[data-state="failed"] .th-dot { background: #FF8A80; }
+.th-now[data-state="failed"] .th-dot { background: var(--k-danger); }
 @keyframes th-blink { 50% { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) { .th-dot { animation: none !important; } }
 .th-count { display: flex; align-items: baseline; gap: var(--k-s3); flex-wrap: wrap; margin-top: var(--k-s2); }
 .th-n { font-size: 6rem; line-height: 1; font-weight: var(--k-w-bold); font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
 .th-n-label { font-size: var(--k-t-l); opacity: .9; }
 .th-now[data-state="off"] .th-n, .th-now[data-state="failed"] .th-n { opacity: .35; }
-.th-reason { background: rgb(255 255 255 / .1); border-radius: var(--k-r-m); padding: var(--k-s3) var(--k-s4); font-size: var(--k-t-m); }
-.th-meta { font-size: var(--k-t-s); opacity: .85; }
+.th-reason { background: var(--k-surface); color: var(--k-ink); border-left: 4px solid var(--k-accent); border-radius: var(--k-r-s); padding: var(--k-s3) var(--k-s4); font-size: var(--k-t-m); }
+.th-meta { font-size: var(--k-t-s); opacity: .9; max-width: 34em; }
 
 /* How phones join. */
 .th-join { background: var(--k-surface); border: 2px solid var(--k-line); border-radius: var(--k-r-l); padding: var(--k-s5); display: grid; gap: var(--k-s4); }
@@ -37,6 +39,6 @@
 .th-creds dt { color: var(--k-ink-2); font-size: var(--k-t-s); align-self: center; }
 .th-creds dd { margin: 0; font-weight: var(--k-w-bold); font-size: var(--k-t-xl); font-variant-numeric: tabular-nums; -webkit-user-select: text; user-select: text; }
 .th-pass { letter-spacing: .06em; }
-.th-addr { font-size: var(--k-t-xl); }
+.th-addr { display: block; font-size: var(--k-t-xl); margin-top: var(--k-s1); }
 
 .th-privacy { display: flex; gap: var(--k-s2); align-items: start; color: var(--k-ink-2); font-size: var(--k-t-s); max-width: 48em; }
