@@ -1877,6 +1877,11 @@ online accounts, no stores or streaming plugins, no xdg-desktop-portal).
   works" devices pair), logind `SetBrightness`, `fcitx5-remote` and GSettings. The guardian PIN is kept in memory for 5
   minutes, never on disk. The family page is Parental controls in home mode (behind the PIN; read-only while `linked`)
   and School in school mode (read-only). Catalogs: `core-apps/settings/i18n/<locale>.json` (every key in en and hi).
+- **Beta programme.** With `beta/` installed (`/usr/lib/khoj-os/beta/khoj-beta-open`), Software updates has two more
+  rows: *Update details* (`http://127.0.0.1:8756/updates/`, the hidden app `beta-updates`) and *Send feedback*
+  (`/feedback/`, the app `feedback` in Start, from `50-core-apps.json`, only when beta/ is installed). Print Screen
+  (`desktop/labwc/rc.xml`) runs `khoj-screenshot --full`, which saves a PNG to `~/Pictures/Screenshots/` (Super+Shift+S:
+  an area), as Send feedback asks.
 - **Update now.** Settings calls `POST /v1/update/check` on policyd; until policyd has it, it starts
   `khoj-update.service` over systemd's D-Bus API, which `/usr/share/polkit-1/rules.d/50-khoj-core-apps.rules` allows
   the user of the active local session (that unit only).

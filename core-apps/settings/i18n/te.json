@@ -305,5 +305,11 @@
   "about.storage_v": "{total} GBలో {free} GB ఖాళీగా ఉంది",
   "about.licences": "లైసెన్స్‌లు",
   "about.licences_sub": "Khoj OS ఉచిత, ఓపెన్ సోర్స్ సాఫ్ట్‌వేర్‌తో తయారైంది",
-  "about.licences_btn": "చూపించండి"
+  "about.licences_btn": "చూపించండి",
+  "upd.more": "మరిన్ని",
+  "upd.open": "తెరవండి",
+  "upd.details": "అప్‌డేట్ పూర్తి వివరాలు",
+  "upd.details_sub": "ఛానెల్, చరిత్ర, పరీక్ష నివేదికలు",
+  "upd.feedback": "అభిప్రాయం పంపండి",
+  "upd.feedback_sub": "ఏమి తప్పు జరిగిందో లేదా ఏమి నచ్చిందో ఖోజ్ బృందానికి చెప్పండి"
 }

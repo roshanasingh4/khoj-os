@@ -48,6 +48,7 @@ apps() { # <suffix>
   cmd "open:videos|$HOME/Videos/Class 7 - Light and shadow.webm"; shot "app-videos-$x" 5; stop_apps
   alive
 }
+export KHOJ_SETTINGS_BETA=1   # the beta rows on Software updates, as with beta/ installed
 PAGES="network display sound language access updates family profiles about"
 settings_pages() { # <lang> <suffix>
   local l=$1 x=$2

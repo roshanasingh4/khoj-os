@@ -305,5 +305,11 @@
  "about.storage_v": "{total} GB में से {free} GB खाली",
  "about.licences": "लाइसेंस",
  "about.licences_sub": "खोज OS मुफ़्त और ओपन सोर्स सॉफ़्टवेयर से बना है",
- "about.licences_btn": "दिखाएँ"
+ "about.licences_btn": "दिखाएँ",
+ "upd.more": "और",
+ "upd.open": "खोलें",
+ "upd.details": "अपडेट की पूरी जानकारी",
+ "upd.details_sub": "चैनल, इतिहास और टेस्ट रिपोर्ट",
+ "upd.feedback": "सुझाव भेजें",
+ "upd.feedback_sub": "खोज टीम को बताएँ कि क्या गड़बड़ हुआ या क्या अच्छा लगा"
 }

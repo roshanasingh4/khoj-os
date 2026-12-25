@@ -313,5 +313,11 @@
  "about.storage_v": "{free} GB free of {total} GB",
  "about.licences": "Licences",
  "about.licences_sub": "Khoj OS is built from free and open source software",
- "about.licences_btn": "Show"
+ "about.licences_btn": "Show",
+ "upd.more": "More",
+ "upd.open": "Open",
+ "upd.details": "Update details",
+ "upd.details_sub": "Channel, history and test reports",
+ "upd.feedback": "Send feedback",
+ "upd.feedback_sub": "Tell the Khoj team what went wrong or what you like"
 }

@@ -209,6 +209,26 @@ static void on_hero(GtkButton *b, gpointer d) {
   ks_http("POST", PORT_POLICYD, "/v1/update/check", "{}", asked, NULL);
 }
 
+/* beta/'s pages on 127.0.0.1:8756 (docs/contracts.md, "Beta programme"): the full update page (channel, health
+ * counts) and Send feedback. They open as app windows through the shell (core-apps.json: beta-updates, feedback). */
+#define BETA_OPEN "/usr/lib/khoj-os/beta/khoj-beta-open"
+static void open_beta(GtkButton *b, gpointer d) {
+  (void)b;
+  const char *what = d;   /* "updates" or "feedback" */
+  g_autofree char *cmd = g_strdup_printf("launch:%s", !strcmp(what, "updates") ? "beta-updates" : "feedback");
+  if (ks_shell(cmd)) return;
+  const char *argv[] = { BETA_OPEN, what, NULL };
+  ks_spawn(argv);
+}
+static void beta_row(GtkWidget *g, const char *icon, const char *title, const char *sub, const char *what) {
+  GtkWidget *r = ks_row(g, icon, T(title), T(sub));
+  GtkWidget *b = ks_button(T("upd.open"), FALSE);
+  gtk_widget_set_valign(b, GTK_ALIGN_CENTER);
+  g_signal_connect(b, "clicked", G_CALLBACK(open_beta), (gpointer)what);
+  adw_action_row_add_suffix(ADW_ACTION_ROW(r), b);
+  adw_action_row_set_activatable_widget(ADW_ACTION_ROW(r), b);
+}
+
 GtkWidget *updates_build(void) {
   pg = ks_page_new("nav.updates", "update");
   g_signal_connect(pg->hero_btn, "clicked", G_CALLBACK(on_hero), NULL);
@@ -231,6 +251,11 @@ GtkWidget *updates_build(void) {
   g_signal_connect(r_pause, "notify::active", G_CALLBACK(on_bool), (gpointer)"paused");
   r_night = ks_switch_row(g_rules, "night", T("upd.night"), T("upd.night_sub"));
   g_signal_connect(r_night, "notify::active", G_CALLBACK(on_bool), (gpointer)"night_only");
+  if (g_file_test(BETA_OPEN, G_FILE_TEST_IS_EXECUTABLE) || g_getenv("KHOJ_SETTINGS_BETA")) {
+    GtkWidget *gb = ks_group(pg->box, "upd.more", NULL);
+    beta_row(gb, "update", "upd.details", "upd.details_sub", "updates");
+    beta_row(gb, "chat", "upd.feedback", "upd.feedback_sub", "feedback");
+  }
   return pg->root;
 }
 

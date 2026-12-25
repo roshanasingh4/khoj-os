@@ -71,6 +71,10 @@ TILES = {
                    f'<path d="M12.5 19.5v-4a2 2 0 0 1 2-2h4M28.5 13.5h4a2 2 0 0 1 2 2v4M34.5 30.5v4a2 2 0 0 1-2 '
                    f'2h-4M18.5 36.5h-4a2 2 0 0 1-2-2v-4" {W}/><rect x="18" y="19" width="11" height="11" rx="2" '
                    f'fill="#FFC23D"/>'),
+    "feedback": ("#FFB547", "#E0702A",
+                 '<path d="M14.5 13h18a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-9.2l-6.3 5v-5h-2.5a3 3 0 0 1-3-3V16a3 3 0 0 1 '
+                 '3-3z" fill="#fff"/><path d="M18 20.5h11M18 25h7" stroke="#E0702A" stroke-width="2.2" '
+                 'stroke-linecap="round"/>'),
 }
 
 # The GTK apps' own icon names (their application ids), and the tile each one gets.

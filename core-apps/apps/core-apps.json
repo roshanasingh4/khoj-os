@@ -298,6 +298,55 @@
     "gu": "પ્રોફાઇલ",
     "kn": "ಪ್ರೊಫೈಲ್‌ಗಳು"
    }
+  },
+  {
+   "id": "feedback",
+   "policy_id": "khoj-browser",
+   "icon": "core-feedback",
+   "name": {
+    "en": "Send feedback",
+    "hi": "सुझाव भेजें",
+    "mr": "अभिप्राय पाठवा",
+    "gu": "પ્રતિભાવ મોકલો",
+    "bn": "মতামত পাঠান",
+    "kn": "ಅಭಿಪ್ರಾಯ ಕಳುಹಿಸಿ",
+    "ta": "கருத்து அனுப்புங்கள்",
+    "te": "అభిప్రాయం పంపండి"
+   },
+   "exec": [
+    "@browser",
+    "--window-size=720,640",
+    "--app=http://127.0.0.1:8756/feedback/"
+   ],
+   "match": [
+    "127.0.0.1:8756__feedback",
+    "127.0.0.1__feedback"
+   ],
+   "when": [
+    "/usr/lib/khoj-os/beta/khoj-beta-open"
+   ]
+  },
+  {
+   "id": "beta-updates",
+   "policy_id": "khoj-browser",
+   "icon": "core-settings",
+   "hidden": true,
+   "name": {
+    "en": "Software updates",
+    "hi": "सॉफ़्टवेयर अपडेट"
+   },
+   "exec": [
+    "@browser",
+    "--window-size=720,640",
+    "--app=http://127.0.0.1:8756/updates/"
+   ],
+   "match": [
+    "127.0.0.1:8756__updates",
+    "127.0.0.1__updates"
+   ],
+   "when": [
+    "/usr/lib/khoj-os/beta/khoj-beta-open"
+   ]
   }
  ]
 }

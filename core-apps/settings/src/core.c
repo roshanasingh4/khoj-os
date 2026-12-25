@@ -326,6 +326,7 @@ static const struct { const char *name, *body; } ICONS[] = {
   { "pin", "<rect x='3.5' y='7' width='17' height='10' rx='2.5'/><circle cx='8' cy='12' r='1.1' class='fill'/><circle cx='12' cy='12' r='1.1' class='fill'/><circle cx='16' cy='12' r='1.1' class='fill'/>" },
   { "switch", "<path d='M4 8.5h13'/><path d='M14 5l3.5 3.5L14 12'/><path d='M20 15.5H7'/><path d='M10 12l-3.5 3.5L10 19'/>" },
   { "palette", "<path d='M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 1.8-1 1.3-2-.6-1.2.1-2.5 1.5-2.5H17a3.5 3.5 0 0 0 3.5-3.5c0-5-3.8-9-8.5-9z'/><circle cx='7.8' cy='11' r='1.2' class='fill'/><circle cx='10.5' cy='7.2' r='1.2' class='fill'/><circle cx='15' cy='7.6' r='1.2' class='fill'/>" },
+  { "chat", "<path d='M4.5 6.5a2.5 2.5 0 0 1 2.5-2.5h10a2.5 2.5 0 0 1 2.5 2.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0a2 2 0 0 1-2-2z'/><path d='M8.5 9h7M8.5 12h4.5'/>" },
   { NULL, NULL }
 };
 

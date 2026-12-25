@@ -305,5 +305,11 @@
   "about.storage_v": "{total} GB-இல் {free} GB காலியாக உள்ளது",
   "about.licences": "உரிமங்கள்",
   "about.licences_sub": "Khoj OS இலவச, திறந்த மூல மென்பொருளால் உருவாக்கப்பட்டது",
-  "about.licences_btn": "காட்டவும்"
+  "about.licences_btn": "காட்டவும்",
+  "upd.more": "மேலும்",
+  "upd.open": "திறக்கவும்",
+  "upd.details": "புதுப்பிப்பு விவரங்கள்",
+  "upd.details_sub": "சேனல், வரலாறு, சோதனை அறிக்கைகள்",
+  "upd.feedback": "கருத்து அனுப்புங்கள்",
+  "upd.feedback_sub": "என்ன தவறானது அல்லது எது பிடித்தது என்று கோஜ் குழுவிடம் சொல்லுங்கள்"
 }

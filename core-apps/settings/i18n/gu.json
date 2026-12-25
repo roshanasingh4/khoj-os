@@ -305,5 +305,11 @@
   "about.storage_v": "{total} GB માંથી {free} GB ખાલી",
   "about.licences": "લાઇસન્સ",
   "about.licences_sub": "Khoj OS મફત અને ઓપન સોર્સ સૉફ્ટવેરથી બનેલું છે",
-  "about.licences_btn": "બતાવો"
+  "about.licences_btn": "બતાવો",
+  "upd.more": "વધુ",
+  "upd.open": "ખોલો",
+  "upd.details": "અપડેટની પૂરી માહિતી",
+  "upd.details_sub": "ચેનલ, ઇતિહાસ અને ટેસ્ટ રિપોર્ટ",
+  "upd.feedback": "પ્રતિભાવ મોકલો",
+  "upd.feedback_sub": "શું ખોટું થયું કે શું ગમ્યું તે ખોજ ટીમને જણાવો"
 }

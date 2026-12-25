@@ -305,5 +305,11 @@
   "about.storage_v": "{total} GB पैकी {free} GB रिकामे",
   "about.licences": "परवाने",
   "about.licences_sub": "Khoj OS मोफत आणि मुक्त स्रोत सॉफ्टवेअरपासून बनलेले आहे",
-  "about.licences_btn": "दाखवा"
+  "about.licences_btn": "दाखवा",
+  "upd.more": "आणखी",
+  "upd.open": "उघडा",
+  "upd.details": "अपडेटची पूर्ण माहिती",
+  "upd.details_sub": "चॅनल, इतिहास आणि चाचणी अहवाल",
+  "upd.feedback": "अभिप्राय पाठवा",
+  "upd.feedback_sub": "काय चुकले किंवा काय आवडले ते खोज टीमला सांगा"
 }

@@ -27,5 +27,11 @@
  "typing.native_phonetic_sub": "namaste ಎಂದು ಟೈಪ್ ಮಾಡಿ, {word} ಪಡೆಯಿರಿ",
  "typing.native_inscript": "{lang} InScript",
  "typing.native_keys": "Ctrl + Space ಇಂಗ್ಲಿಷ್ ಮತ್ತು {lang} ಬದಲಿಸುತ್ತದೆ",
- "typing.native_missing": "ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ {lang} ಟೈಪಿಂಗ್ ಇನ್‌ಸ್ಟಾಲ್ ಆಗಿಲ್ಲ."
+ "typing.native_missing": "ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ {lang} ಟೈಪಿಂಗ್ ಇನ್‌ಸ್ಟಾಲ್ ಆಗಿಲ್ಲ.",
+ "upd.more": "ಇನ್ನಷ್ಟು",
+ "upd.open": "ತೆರೆಯಿರಿ",
+ "upd.details": "ಅಪ್‌ಡೇಟ್‌ನ ಪೂರ್ಣ ಮಾಹಿತಿ",
+ "upd.details_sub": "ಚಾನೆಲ್, ಇತಿಹಾಸ ಮತ್ತು ಪರೀಕ್ಷಾ ವರದಿಗಳು",
+ "upd.feedback": "ಅಭಿಪ್ರಾಯ ಕಳುಹಿಸಿ",
+ "upd.feedback_sub": "ಏನು ತಪ್ಪಾಯಿತು ಅಥವಾ ಏನು ಇಷ್ಟವಾಯಿತು ಎಂದು ಖೋಜ್ ತಂಡಕ್ಕೆ ತಿಳಿಸಿ"
 }
