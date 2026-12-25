@@ -1,5 +1,5 @@
 // Teacher view of the classroom hub (http://127.0.0.1:8736/): how many phones are connected, how they join,
-// and starting or stopping the hub with the guardian PIN. It never shows which phones they are.
+// and starting or stopping the hub with the parent or teacher PIN. It never shows which phones they are.
 import { t, addStrings, onLang, api, setRouter, esc, icon } from '/shared/khoj-os.js';
 import { qrSvg } from './qr.js';
 
@@ -28,8 +28,9 @@ addStrings({
     'th.qr': 'Wi-Fi code for {ssid}',
     'th.privacy': 'Khoj only counts phones. It doesn\'t see whose they are, and it keeps no record of what anyone reads or asks.',
     'th.pin.start': 'Start the classroom hub?', 'th.pin.stop': 'Stop the classroom hub?',
-    'th.pin.body': 'Enter the guardian PIN.', 'th.pin.stop.body': 'Phones will lose the books and the tutor. Enter the guardian PIN.',
-    'th.pin': 'Guardian PIN', 'th.pin.wrong': 'Wrong PIN.', 'th.pin.left': 'Wrong PIN. {n} tries left.',
+    'th.pin.body': 'Enter the parent or teacher PIN (set when this computer was first started).',
+    'th.pin.stop.body': 'Phones will lose the books and the tutor. Enter the parent or teacher PIN.',
+    'th.pin': 'Parent or teacher PIN', 'th.pin.show': 'Show PIN', 'th.pin.wrong': 'Wrong PIN.', 'th.pin.left': 'Wrong PIN. {n} tries left.',
     'th.pin.wait': 'Too many wrong PINs. Try again in {n} minutes.', 'th.err': 'That didn\'t work. Try again.',
   },
   hi: {
@@ -56,9 +57,10 @@ addStrings({
     'th.qr': '{ssid} का वाई-फ़ाई कोड',
     'th.privacy': 'Khoj सिर्फ़ फ़ोन गिनता है। उसे नहीं पता कि फ़ोन किसके हैं, और वह कोई रिकॉर्ड नहीं रखता कि किसने क्या पढ़ा या पूछा।',
     'th.pin.start': 'कक्षा हब चालू करें?', 'th.pin.stop': 'कक्षा हब बंद करें?',
-    'th.pin.body': 'अभिभावक PIN डालें।', 'th.pin.stop.body': 'फ़ोन पर किताबें और ट्यूटर बंद हो जाएँगे। अभिभावक PIN डालें।',
-    'th.pin': 'अभिभावक PIN', 'th.pin.wrong': 'पिन गलत है।', 'th.pin.left': 'पिन गलत है। {n} बार और कोशिश कर सकते हैं।',
-    'th.pin.wait': 'बहुत बार गलत PIN। {n} मिनट बाद कोशिश करें।', 'th.err': 'यह नहीं हो पाया। फिर कोशिश करें।',
+    'th.pin.body': 'माता-पिता या टीचर का पिन डालें (जो कंप्यूटर पहली बार चालू करते समय बना था)।',
+    'th.pin.stop.body': 'फ़ोन पर किताबें और ट्यूटर बंद हो जाएँगे। माता-पिता या टीचर का पिन डालें।',
+    'th.pin': 'माता-पिता या टीचर का पिन', 'th.pin.show': 'पिन दिखाएँ', 'th.pin.wrong': 'पिन गलत है।', 'th.pin.left': 'पिन गलत है। {n} बार और कोशिश कर सकते हैं।',
+    'th.pin.wait': 'बहुत बार गलत पिन डाला गया। {n} मिनट बाद फिर कोशिश करें।', 'th.err': 'यह नहीं हो पाया। फिर कोशिश करें।',
   },
 });
 
@@ -141,10 +143,10 @@ function toggle() {
     <form class="th-pin-form" novalidate>
       <div class="k-dialog-fields">
         <label class="k-field"><span class="k-field-label">${esc(t('th.pin'))}</span>
-          <input class="k-input th-pin-input" name="pin" type="password" autocomplete="off" spellcheck="false"
+          <input class="k-input th-pin-input" name="pin" type="password" inputmode="numeric" autocomplete="off" spellcheck="false"
             aria-describedby="pin-err" required></label>
         <p class="k-field-error th-pin-err" id="pin-err" role="alert" hidden></p>
-        <label class="k-check"><input type="checkbox" name="show"> ${esc(t('net.show'))}</label>
+        <label class="k-check"><input type="checkbox" name="show"> ${esc(t('th.pin.show'))}</label>
       </div>
       <div class="k-dialog-actions">
         <button class="k-btn" type="button" value="cancel">${esc(t('cancel'))}</button>
