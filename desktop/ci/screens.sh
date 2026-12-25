@@ -169,7 +169,11 @@ grep -q "profile: meera" "$OUT/session.log" || { echo "profiles: the shell did n
 rm -f /tmp/khoj-profile.json
 sleep 2
 # The browser's screen sharing (beta/'s "Take a picture of the screen"): getDisplayMedia in Chromium on Wayland, through
-# xdg-desktop-portal and xdg-desktop-portal-wlr over PipeWire, as on the computer.
+# xdg-desktop-portal and xdg-desktop-portal-wlr over PipeWire, as on the computer. xdpw is started by hand first (it
+# replaces the D-Bus-started one, -r) only to keep its log.
+/usr/libexec/xdg-desktop-portal-wlr -r -l DEBUG > "$OUT/xdpw.log" 2>&1 &
+xdpw=$!
+sleep 1
 /usr/bin/chromium --no-sandbox --disable-gpu --disable-dev-shm-usage --ozone-platform=wayland \
   --user-data-dir=/tmp/khoj-capture --remote-debugging-port=9333 --no-first-run \
   --enable-features=WebRTCPipeWireCapturer --use-fake-ui-for-media-stream \
@@ -180,9 +184,9 @@ if timeout 60 python3 -I "$SRC/desktop/ci/capture-test.py" 9333 http://127.0.0.1
 else
   echo "screen sharing: getDisplayMedia did not give a picture of the screen"; fails=$((fails + 1))
   busctl --user list 2>/dev/null | grep -i portal || true
-  tail -20 "$OUT/capture-browser.log" "$OUT/pipewire.log"
+  for f in xdpw capture-browser pipewire wireplumber; do echo "--- $f"; tail -n 40 "$OUT/$f.log"; done
 fi
-kill $cap 2>/dev/null || true
+kill $cap $xdpw 2>/dev/null || true
 sleep 1
 round dark
 cmd theme:light
