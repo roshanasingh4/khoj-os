@@ -14,6 +14,7 @@ static GtkWidget *pic, *time_l, *date_l, *name_l, *cls_l, *msg_t, *msg_b, *unloc
 static GtkWidget *avatar_l, *open_l, *power_l;
 static GtkWidget *err_l, *pill, *pill_ring, *pill_l, *guard_btn, *guard_l, *lang_l, *bat_box, *bat_l, *net_icon;
 static gboolean active, time_over, guardian_mode;
+static gboolean remote;   /* locked from the dashboard (policyd "locked"): the PIN unlocks with POST /v1/unlock */
 static char *teacher_msg;        /* the class teacher's lock (classroom.c), NULL when none */
 static gboolean teacher_raised;  /* the teacher's lock put the lock screen up (it was not already locked) */
 static guint tick_id;
@@ -30,11 +31,11 @@ static void set_mode(void) {
     gtk_widget_set_visible(err_l, FALSE);
     return;
   }
-  gboolean pinmode = time_over || guardian_mode;
+  gboolean pinmode = time_over || remote || guardian_mode;
   gtk_widget_set_visible(unlock_btn, !pinmode);
   gtk_widget_set_visible(pin_box, pinmode);
-  gtk_widget_set_visible(msg_t, time_over);
-  gtk_widget_set_visible(msg_b, time_over);
+  gtk_widget_set_visible(msg_t, time_over || remote);
+  gtk_widget_set_visible(msg_b, time_over || remote);
   gtk_widget_set_visible(guard_btn, !pinmode);
   gtk_widget_set_visible(err_l, FALSE);
   if (pinmode) gtk_widget_grab_focus(pin);
@@ -73,13 +74,16 @@ void lock_update(void) {
     g_date_time_unref(at);
     g_date_time_unref(now2);
   }
-  gtk_widget_set_visible(open_l, again != NULL && !teacher_msg);
+  gtk_widget_set_visible(open_l, again != NULL && !teacher_msg && !remote);
   if (again) gtk_label_set_text(GTK_LABEL(open_l), again);
   gtk_label_set_text(GTK_LABEL(power_l), tr("poweroff"));
   gtk_label_set_text(GTK_LABEL(msg_t), tr("time_over_title"));
   if (teacher_msg) {
     gtk_label_set_text(GTK_LABEL(msg_t), tr("teacher_lock"));
     gtk_label_set_text(GTK_LABEL(msg_b), *teacher_msg ? teacher_msg : tr("teacher_lock_body"));
+  } else if (remote) {
+    gtk_label_set_text(GTK_LABEL(msg_t), tr("remote_lock_title"));
+    gtk_label_set_text(GTK_LABEL(msg_b), tr("remote_lock_body"));
   } else if (ps->shutdown_at) {
     GDateTime *local = g_date_time_to_local(ps->shutdown_at);
     g_autofree char *at = fmt_clock(local);
@@ -93,7 +97,7 @@ void lock_update(void) {
   gtk_label_set_text(GTK_LABEL(unlock_l), tr("unlock"));
   g_object_set(pin, "placeholder-text", tr("guardian_pin"), NULL);
   gtk_label_set_text(GTK_LABEL(guard_l), tr("guardian"));
-  gboolean limit = ps->known && ps->time_left >= 0 && !time_over;
+  gboolean limit = ps->known && ps->time_left >= 0 && !time_over && !remote;
   gtk_widget_set_visible(pill, limit);
   if (limit) {
     g_autofree char *m = fmt_minutes(ps->time_left);
@@ -140,15 +144,38 @@ void lock_show(gboolean over) {
 
 static void really_unlock(void) {
   active = FALSE;
-  time_over = guardian_mode = FALSE;
+  time_over = guardian_mode = remote = FALSE;
   gtk_editable_set_text(GTK_EDITABLE(pin), "");
   gtk_widget_set_visible(GTK_WIDGET(win), FALSE);
   if (tick_id) { g_source_remove(tick_id); tick_id = 0; }
   g_message("lock: unlocked");
 }
 
+/* Locked by the guardian or the school from the dashboard (policyd "locked"): over every window until the dashboard
+ * unlocks or a guardian types the PIN here (POST /v1/unlock). */
+void lock_remote(gboolean on) {
+  if (!win || on == remote) return;
+  remote = on;
+  g_message("lock: %s", on ? "locked by the guardian" : "the guardian's lock lifted");
+  if (on) {
+    if (!active) {
+      shell_close_panels();
+      active = TRUE;
+      guardian_mode = FALSE;
+      gtk_editable_set_text(GTK_EDITABLE(pin), "");
+      gtk_window_present(win);
+      if (!tick_id) tick_id = g_timeout_add_seconds(10, tick, NULL);
+    }
+  } else if (active && !time_over && !teacher_msg) {
+    really_unlock();
+    return;
+  }
+  set_mode();
+  lock_update();
+}
+
 void lock_unlock(void) {
-  if (active && !time_over && !teacher_msg) really_unlock();
+  if (active && !time_over && !remote && !teacher_msg) really_unlock();
 }
 
 void lock_hide(void) {
@@ -184,7 +211,7 @@ void lock_teacher(const char *message) {
 
 static void on_unlock(GtkButton *b, gpointer d) {
   (void)b; (void)d;
-  if (!time_over && !teacher_msg) really_unlock();
+  if (!time_over && !remote && !teacher_msg) really_unlock();
 }
 
 static void on_guardian(GtkButton *b, gpointer d) {
@@ -225,7 +252,7 @@ static void on_pin(void) {
   json_builder_begin_object(b);
   json_builder_set_member_name(b, "guardian_pin");
   json_builder_add_string_value(b, v);
-  if (time_over) {
+  if (time_over && !remote) {
     json_builder_set_member_name(b, "minutes");
     json_builder_add_int_value(b, 30);
   }
@@ -234,7 +261,7 @@ static void on_pin(void) {
   JsonNode *root = json_builder_get_root(b);
   json_generator_set_root(g, root);
   char *body = json_generator_to_data(g, NULL);
-  http_request("POST", POLICYD_PORT, time_over ? "/v1/extend" : "/v1/pin/check", body, pin_answer, NULL);
+  http_request("POST", POLICYD_PORT, remote ? "/v1/unlock" : time_over ? "/v1/extend" : "/v1/pin/check", body, pin_answer, NULL);
   memset(body, 0, strlen(body));
   g_free(body);
   json_node_unref(root);
@@ -259,7 +286,7 @@ static void on_lang(GtkButton *b, gpointer d) {
 
 static gboolean key(GtkEventControllerKey *k, guint keyval, guint code, GdkModifierType st, gpointer d) {
   (void)k; (void)code; (void)st; (void)d;
-  if (keyval == GDK_KEY_Escape && guardian_mode && !time_over) { guardian_mode = FALSE; set_mode(); return TRUE; }
+  if (keyval == GDK_KEY_Escape && guardian_mode && !time_over && !remote) { guardian_mode = FALSE; set_mode(); return TRUE; }
   return FALSE;
 }
 

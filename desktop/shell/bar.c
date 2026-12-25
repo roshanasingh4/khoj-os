@@ -9,6 +9,7 @@ static GtkWindow *win;
 static GtkWidget *apps_box, *launcher_btn, *launcher_icon, *timeleft, *tl_ring, *tl1, *tl2;
 static GtkWidget *lang_btn, *lang1, *lang2, *tray_btn, *net_icon, *vol_icon, *bat_icon;
 static GtkWidget *clock_btn, *clock_time, *clock_date, *bell_btn, *badge, *osk_btn;
+static GtkWidget *paused_btn, *paused_l;   /* "Internet paused" while the guardian or school paused it */
 static char *signature;
 
 static void on_launcher(GtkButton *b, gpointer d) { (void)b; (void)d; launcher_toggle(); }
@@ -188,6 +189,9 @@ void bar_update(void) {
   k_icon_set_name(K_ICON(launcher_icon), shell_dark() ? "khoj-os-symbol-white" : "khoj-os-symbol-black");
 
   const PolicyState *p = policy();
+  gtk_widget_set_visible(paused_btn, p->internet_paused);
+  gtk_label_set_text(GTK_LABEL(paused_l), tr("internet_paused_pill"));
+  gtk_widget_set_tooltip_text(paused_btn, tr("internet_paused_body"));
   gboolean limit = p->known && p->time_left >= 0;
   gtk_widget_set_visible(timeleft, limit);
   if (limit) {
@@ -297,6 +301,14 @@ void bar_init(void) {
   gtk_box_append(GTK_BOX(tray), net_icon);
   gtk_box_append(GTK_BOX(tray), vol_icon);
   gtk_box_append(GTK_BOX(tray), bat_icon);
+  /* The internet paused from the dashboard: a pill before the tray; it opens quick settings like the tray. */
+  GtkWidget *pb = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+  gtk_box_append(GTK_BOX(pb), k_icon_new("wifi-off", ti - 2));
+  paused_l = gtk_label_new(NULL);
+  gtk_box_append(GTK_BOX(pb), paused_l);
+  paused_btn = flat_button("status-pill", pb, G_CALLBACK(on_tray));
+  gtk_widget_set_visible(paused_btn, FALSE);
+  gtk_box_append(GTK_BOX(end), paused_btn);
   tray_btn = flat_button("tray-pill", tray, G_CALLBACK(on_tray));
   gtk_box_append(GTK_BOX(end), tray_btn);
 

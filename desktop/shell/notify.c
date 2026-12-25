@@ -17,6 +17,7 @@ static GtkWidget *list, *empty, *head_l, *clear_btn, *cal_title, *cal_grid;
 static int cal_y, cal_m;      /* month shown */
 static GtkWindow *pop;
 static GtkWidget *pop_box;
+static int next_secs;   /* toast_for: how long the next popup stays */
 static guint pop_timer;
 
 static void note_free(gpointer p) {
@@ -180,9 +181,16 @@ void notify_full(const char *icon, const char *from, const char *title, const ch
     gtk_box_append(GTK_BOX(pop_box), note_card(n));
     gtk_window_present(pop);
     if (pop_timer) g_source_remove(pop_timer);
-    pop_timer = g_timeout_add_seconds(6, pop_hide, GINT_TO_POINTER(1));
+    pop_timer = g_timeout_add_seconds(next_secs > 0 ? next_secs : 6, pop_hide, GINT_TO_POINTER(1));
   }
+  next_secs = 0;
   bar_update();
+}
+
+void toast_for(const char *icon, const char *title, const char *body, int seconds) {
+  next_secs = seconds;
+  toast(icon, title, body);
+  next_secs = 0;
 }
 
 /* The shell's own messages, by icon: "lock" (an app is not allowed) and "clock" come from the guardian's rules. */

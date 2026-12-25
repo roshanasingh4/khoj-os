@@ -88,6 +88,9 @@ typedef struct {
   char *device_name;
   GDateTime *shutdown_at;
   GDateTime *next_change;  /* when the computer may next be used (or stops being allowed) */
+  gboolean locked;         /* locked by the guardian or the school (dashboard command): the PIN unlocks (/v1/unlock) */
+  gboolean internet_paused;
+  GDateTime *lock_at;      /* a lock is coming (the dashboard's lock with a delay): when it starts */
 } PolicyState;
 void policy_init(void);
 const PolicyState *policy(void);
@@ -201,6 +204,7 @@ void power_init(void);
 void power_show(gboolean show);
 void lock_init(void);
 void lock_show(gboolean time_over);        /* time_over: the guardian PIN unlocks (POST /v1/extend) */
+void lock_remote(gboolean on);             /* locked by the guardian or school: the PIN unlocks (POST /v1/unlock) */
 void lock_hide(void);
 void lock_teacher(const char *message);  /* NULL lifts the teacher's lock */
 void classroom_init(void);
@@ -219,6 +223,7 @@ void osd_volume(void);
 
 /* notifications: a popup above the tray, kept in the notification centre */
 void toast(const char *icon, const char *title, const char *body);
+void toast_for(const char *icon, const char *title, const char *body, int seconds);   /* shown for longer */
 void notify_full(const char *from_icon, const char *from, const char *title, const char *body, gboolean urgent);
 
 /* close every flyout (Start, quick settings, notifications, power menu) */

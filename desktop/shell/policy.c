@@ -9,6 +9,52 @@ static PolicyState st = { .time_left = -1, .now_allowed = TRUE, .lang = "" };
 static char last_lang[3];
 static int last_warn = 100000;
 static guint timer;
+static GHashTable *seen_events;   /* "kind at" of the events already shown */
+static gboolean events_primed;    /* the first answer's old events are not shown again */
+
+static GDateTime *time_member(JsonObject *o, const char *name) {
+  if (!json_object_has_member(o, name) || json_object_get_null_member(o, name)) return NULL;
+  return g_date_time_new_from_iso8601(json_object_get_string_member(o, name), NULL);
+}
+
+/* What the guardian or the school did from the dashboard, said to the student (docs/contracts.md, "Desktop session",
+ * remote commands): a lock coming in a minute, the internet paused, time added. */
+static void remote_notices(JsonObject *o, gboolean was_paused, GDateTime *old_lock_at) {
+  if (st.lock_at && !st.locked && (!old_lock_at || !g_date_time_equal(old_lock_at, st.lock_at))) {
+    GDateTime *now = g_date_time_new_now_utc();
+    GTimeSpan left = g_date_time_difference(st.lock_at, now);
+    g_date_time_unref(now);
+    if (left > 0) toast_for("lock", tr("lock_soon_title"), tr("lock_soon_body"), 60);
+  }
+  if (st.internet_paused && !was_paused && st.known) toast("lock", tr("internet_paused_title"), tr("internet_paused_body"));
+  /* events: { "kind": "time_added", "at", "minutes" } */
+  JsonArray *ev = json_object_has_member(o, "events") ? json_object_get_array_member(o, "events") : NULL;
+  if (!seen_events) seen_events = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+  GDateTime *now = g_date_time_new_now_utc();
+  for (guint i = 0; ev && i < json_array_get_length(ev); i++) {
+    JsonObject *e = json_array_get_object_element(ev, i);
+    const char *kind = e ? json_object_get_string_member_with_default(e, "kind", "") : "";
+    const char *at = e ? json_object_get_string_member_with_default(e, "at", "") : "";
+    if (strcmp(kind, "time_added")) continue;
+    g_autofree char *key = g_strdup_printf("%s %s", kind, at);
+    if (g_hash_table_contains(seen_events, key)) continue;
+    g_hash_table_add(seen_events, g_strdup(key));
+    /* At start, only what happened in the last two minutes. */
+    GDateTime *t = g_date_time_new_from_iso8601(at, NULL);
+    gboolean fresh = t && g_date_time_difference(now, t) < 2 * G_TIME_SPAN_MINUTE;
+    if (t) g_date_time_unref(t);
+    if (events_primed || fresh) {
+      int n = (int)json_object_get_int_member_with_default(e, "minutes", 0);
+      if (n > 0) {
+        g_autofree char *m = g_strdup_printf("%d", n);
+        g_autofree char *b = trf("time_added_body", m, NULL);
+        toast("clock", tr("time_added_title"), b);
+      }
+    }
+  }
+  g_date_time_unref(now);
+  events_primed = TRUE;
+}
 
 const PolicyState *policy(void) { return &st; }
 
@@ -43,6 +89,15 @@ static void got_state(int status, const char *body, gpointer d) {
   g_clear_pointer(&st.shutdown_at, g_date_time_unref);
   if (json_object_has_member(o, "shutdown_at") && !json_object_get_null_member(o, "shutdown_at"))
     st.shutdown_at = g_date_time_new_from_iso8601(json_object_get_string_member(o, "shutdown_at"), NULL);
+  gboolean was_paused = st.internet_paused;
+  GDateTime *old_lock_at = g_steal_pointer(&st.lock_at);
+  st.locked = json_object_get_boolean_member_with_default(o, "locked", FALSE);
+  if (!st.locked && json_object_has_member(o, "blocked_reason") && !json_object_get_null_member(o, "blocked_reason"))
+    st.locked = !g_strcmp0(json_object_get_string_member(o, "blocked_reason"), "locked");
+  st.internet_paused = json_object_get_boolean_member_with_default(o, "internet_paused", FALSE);
+  st.lock_at = time_member(o, "lock_at");
+  remote_notices(o, was_paused, old_lock_at);
+  if (old_lock_at) g_date_time_unref(old_lock_at);
   st.exam_mode = FALSE;
   JsonObject *pol = json_object_has_member(o, "policy") ? json_object_get_object_member(o, "policy") : NULL;
   if (pol) st.exam_mode = json_object_get_boolean_member_with_default(pol, "exam_mode", FALSE);
@@ -72,10 +127,14 @@ static void got_state(int status, const char *body, gpointer d) {
   }
   /* Time is over: the lock screen covers everything until a guardian adds time (khoj-policyd also blocks every
    * page in the browser and powers the computer off after the grace period). */
-  if (!st.now_allowed) {
+  if (st.locked) {
+    lock_remote(TRUE);        /* locked from the dashboard: the guardian's PIN unlocks */
+  } else if (!st.now_allowed) {
+    lock_remote(FALSE);
     if (was_allowed) shell_close_panels();
     lock_show(TRUE);          /* does nothing if the time-over lock is already up */
   } else {
+    lock_remote(FALSE);
     lock_hide();              /* only takes down the time-over lock */
   }
   shell_changed();
@@ -92,6 +151,13 @@ static gboolean tick(gpointer d) {
 static void schedule(void) {
   if (timer) g_source_remove(timer);
   int secs = (st.time_left >= 0 && st.time_left <= 11) ? 10 : 30;
+  if (st.lock_at) {   /* look again when the lock is due */
+    GDateTime *now = g_date_time_new_now_utc();
+    GTimeSpan left = g_date_time_difference(st.lock_at, now) / G_TIME_SPAN_SECOND + 1;
+    g_date_time_unref(now);
+    if (left > 0 && left < secs) secs = (int)left;
+    if (left <= 0) secs = 5;
+  }
   timer = g_timeout_add_seconds(secs, tick, NULL);
 }
 

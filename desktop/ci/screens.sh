@@ -19,7 +19,7 @@ for s in hi:Devanagari:0915 bn:Bengali:0995 ta:Tamil:0b95 te:Telugu:0c15 gu:Guja
   got=$(fc "sans-serif:lang=$l:charset=$cp"); echo "font $l (U+$cp) -> $got"
   case $got in "Noto Sans $name"*) ;; *) echo "no Noto Sans $name for $l"; exit 1 ;; esac
 done
-if FONTCONFIG_FILE=/usr/share/khoj-os/desktop/fonts.conf fc-list | grep -qi dejavu; then echo "DejaVu is visible to the session"; exit 1; fi
+if grep -qi dejavu <<< "$(FONTCONFIG_FILE=/usr/share/khoj-os/desktop/fonts.conf fc-list)"; then echo "DejaVu is visible to the session"; exit 1; fi
 python3 -I "$SRC/desktop/ci/mock-agents.py" > "$OUT/mock-agents.log" 2>&1 &
 export KHOJ_FOCUS_HEARTBEAT=2   # the foreground app reports every 2 s instead of 15 for the focus test
 /usr/lib/khoj-os/desktop/khoj-desktop-session > "$OUT/session.log" 2>&1 &
@@ -114,6 +114,24 @@ echo "Put your pens down and look at the board." > /tmp/teacher-lock
 shot teacher-lock-light 5
 rm -f /tmp/teacher-lock
 sleep 5
+# Dashboard commands (docs/contracts.md, "Desktop session", remote commands): the internet paused, time added, a lock
+# coming in a minute, then the lock itself and the dashboard's unlock.
+state 's["internet_paused"]=True'
+shot internet-paused-light 2
+state 's["internet_paused"]=False'
+sleep 7
+state 'import datetime as D; s["events"]=[{"kind": "time_added", "at": D.datetime.now(D.timezone.utc).isoformat(), "minutes": 30}]'
+shot time-added-light 2
+sleep 7
+state 'import datetime as D; s["lock_at"]=(D.datetime.now(D.timezone.utc) + D.timedelta(seconds=60)).isoformat()'
+shot lock-soon-light 2
+state 's["lock_at"]=None; s["locked"]=True; s["blocked_reason"]="locked"'
+shot remote-lock-light 2.5
+state 's["locked"]=False; s["blocked_reason"]=None'
+sleep 2
+for want in "lock: locked by the guardian" "lock: the guardian's lock lifted"; do
+  grep -q "$want" "$OUT/session.log" || { echo "remote commands: no \"$want\" in the log"; fails=$((fails + 1)); }
+done
 round dark
 cmd theme:light
 cmd lang:hi
@@ -122,7 +140,7 @@ cmd start; shot start-hi-light; cmd close
 cmd quick; shot quick-settings-hi-light; cmd close
 cmd lang:en
 alive
-grep -E 'window: |policyd: |focus: |khoj-url: |portal: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
+grep -E 'window: |policyd: |focus: |khoj-url: |lock: |portal: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
 ls /usr/share/applications/khoj-desktop-*.desktop
 kill $session 2>/dev/null
 sleep 1

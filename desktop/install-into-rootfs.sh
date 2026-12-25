@@ -65,8 +65,8 @@ pkgs=$(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$HERE/packages.txt" | tr '\n' ' 
 # leave labwc out here when that build is already in, and check afterwards that it is still the one installed.
 # shellcheck disable=SC2016 # dpkg-query's own format, not a shell expansion
 labwc_was=$(inroot dpkg-query -W -f '${Version}' labwc 2>/dev/null || true)
+# shellcheck disable=SC2086 # $pkgs is split into one package per line on purpose
 case $labwc_was in
-  # shellcheck disable=SC2086
   *+khoj*) pkgs=$(printf '%s\n' $pkgs | grep -vx labwc | tr '\n' ' '); echo "desktop: keeping labwc $labwc_was" ;;
 esac
 # shellcheck disable=SC2086 # word splitting of the option and package lists is intended
