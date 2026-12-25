@@ -1046,8 +1046,9 @@ void kbd_input_method(const char *im) {
   if (!im || (lay && lay->im && !strcmp(lay->im, im))) return;
   const char *id = layout_for_im(im);
   /* In an email or web address box the keyboard stays English: the method's layout is the one to go back to. */
-  if (restore_layout && (fflags & (F_EMAIL | F_URL))) {
+  if ((fflags & F_FOCUSED) && (fflags & (F_EMAIL | F_URL))) {
     if (id && strcmp(id, "en")) { g_free(restore_layout); restore_layout = g_strdup(id); }
+    if (lay && strcmp(lay->lang, "en")) kbd_set_layout("en", FALSE);
     return;
   }
   if (id && (!lay || strcmp(lay->id, id))) {
