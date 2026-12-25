@@ -24,6 +24,32 @@ the time-over screen waiting for `now_allowed` (setup UI); `time_left_minutes` (
   screenshots against `web/tests/fake_policyd.py`. Both mocks drifted from the daemon once already. Run at least one
   Playwright pass against the real `khoj-policyd` behind khoj-web (both are static Go binaries, fast to start in CI).
 
+### Dashboard vs policyd (policies the dashboard accepts but the device rejects)
+
+When policyd's `policy.Parse` rejects a fetched policy, the device keeps its old one and the parent is never told.
+
+- App ids: `dashboard/internal/policy/policy.go:223` allows upper case and up to `MaxAppIDLen`; policyd allows only
+  `^[a-z0-9][a-z0-9._-]{0,63}$` (`policyd/internal/policy/policy.go:98`). A Flatpak id like `org.gnome.Calculator` breaks
+  the whole policy on the device. Use one rule (Flatpak ids are case-sensitive, so policyd probably needs to widen).
+- Size: dashboard `MaxPolicyBytes` is 96 KiB (`dashboard/internal/policy/policy.go:37`), policyd 64 KiB
+  (`policyd/internal/policy/policy.go:27`). Enforce the smaller limit in the dashboard's `Validate`.
+- Run-hour ranges with start equal to end: rejected by policyd, accepted by the dashboard's `Validate` (only the web form
+  blocks them, `dashboard/internal/web/handlers_osdevices.go:677`; `PUT /api/devices/{id}/policy` does not). Say in
+  `docs/contracts.md` which meaning is right.
+- Device names: the dashboard requires `unicode.IsPrint` (`dashboard/internal/api/devicepolicy.go:176-186`), policyd only
+  rejects control characters (`policyd/internal/daemon/api.go`, `validName`), so some names fail at claim start.
+- Pairing-code devices: `authOSDevice` (`dashboard/internal/api/devicepolicy.go:293-300`) accepts only `khoj-os` platform
+  devices with an `os_devices` row, but the contract says the token from `POST /api/v1/enroll` works for the policy
+  endpoints. policyd forgets the link on 401 (`policyd/internal/daemon/daemon.go`, `forgetLink`), so code-linked devices
+  unlink on their first poll. Create the `os_devices` row at enroll time, or change the contract.
+- Lost reply on collect: `CollectDeviceClaim` marks the claim used before the device has the token
+  (`dashboard/internal/store/sqlite/devicepolicy.go:71`). If that response is lost, the device sees `expired` while the
+  parent sees it linked. Allow collecting again within the window.
+- The dashboard cannot tell that a device rejected a policy: record the ETag the device last sent in `If-None-Match` and
+  show "not applied" when it lags.
+- Missing test: shared JSON fixtures (dashboard `Default()`, upper-case app, start == end, 64 KiB) that the dashboard's
+  `Validate` and policyd's `Parse` both run, so the two validators cannot drift again.
+
 ## Correctness
 
 - `web/install-into-rootfs.sh:26,33`: `cp -a` keeps the CI runner's uid (1001) on everything under `/usr/share/khoj-os`.
@@ -95,5 +121,10 @@ the time-over screen waiting for `now_allowed` (setup UI); `time_left_minutes` (
 - `.github/workflows/integration.yml` re-runs `tutor/ci-prebuild.sh` in its prebuild matrix with only `.work`/`zim`
   cached: two llama.cpp builds and a 1.5 GB download per run. `build.yml` now restores `tutor.yml`'s cache (same paths,
   `restore-keys: tutor-<hash>`); do the same in the integration prebuild job for `matrix.dir == 'tutor'`.
+- `.github/workflows/build.yml` uploads its image as an artifact; it now builds without NCERT books
+  (`KHOJ_SKIP_BOOKS=1`), like the release image in `integration.yml`.
+- `.github/workflows/dashboard.yml:6`: the paths filter leaves out `policyd/internal/policy/**`,
+  `policyd/internal/dashboard/**` and `docs/contracts.md`, so a contract change does not run the dashboard tests.
+  `playwright@1` is unpinned and there is no lockfile.
 - `.github/workflows/integration.yml`: runs on a 30-minute cron even when `main` has not changed. Skip when the last
   successful run was for the same commit.

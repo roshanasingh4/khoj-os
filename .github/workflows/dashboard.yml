@@ -77,11 +77,26 @@ jobs:
           for _ in $(seq 1 50); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 0.2; done
           cat "$RUNNER_TEMP/demo.json" | grep -v claim_token
       - name: Install Playwright
+        id: pw
         working-directory: ${{ runner.temp }}
         run: |
           npm init -y > /dev/null
           npm install --no-audit --no-fund playwright@1
-          npx playwright install --with-deps chromium
+          echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-shell
+      # Headless screenshots only need the headless shell; on a cache hit only the system libraries are installed.
+      - name: Chromium (headless shell)
+        working-directory: ${{ runner.temp }}
+        env:
+          PW_CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
+        run: |
+          if [ "$PW_CACHE_HIT" = true ]; then npx playwright install-deps chromium
+          else npx playwright install --with-deps --only-shell chromium; fi
       - name: Take screenshots
         env:
           NODE_PATH: ${{ runner.temp }}/node_modules
