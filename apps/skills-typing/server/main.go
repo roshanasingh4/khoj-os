@@ -80,6 +80,12 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case p == "/healthz":
 		h.Set("Content-Type", "text/plain")
 		_, _ = io.WriteString(w, "ok\n")
+	case p == "/classroom/hook.js":
+		// Every OS page imports the classroom hook (teacher's lock, pushed pages); khoj-web serves it on port 8730.
+		// On this origin it is an empty module, so the import does not fail.
+		h.Set("Content-Type", "text/javascript; charset=utf-8")
+		h.Set("Cache-Control", "no-cache")
+		_, _ = io.WriteString(w, "// The classroom hook is served by khoj-web, not by the typing app.\nexport {};\n")
 	case p == "/api/whoami":
 		s.whoami(w, r)
 	case proxied[p]:

@@ -62,6 +62,7 @@ func TestRoutes(t *testing.T) {
 		{"GET", "/api/system/wifi", "127.0.0.1:8741", 404}, // only the allowlisted GETs are proxied
 		{"GET", "/api/policyd/v1/state", "127.0.0.1:8741", 200},
 		{"GET", "/api/system/status", "127.0.0.1:8741", 200},
+		{"GET", "/classroom/hook.js", "127.0.0.1:8741", 200}, // empty module: every OS page imports it
 	}
 	for _, c := range cases {
 		w := get(t, s, c.method, c.url, c.host)
@@ -71,6 +72,9 @@ func TestRoutes(t *testing.T) {
 		if w.Header().Get("Content-Security-Policy") == "" {
 			t.Errorf("%s %s: no CSP", c.method, c.url)
 		}
+	}
+	if w := get(t, s, "GET", "/classroom/hook.js", "127.0.0.1:8741"); w.Header().Get("Content-Type") != "text/javascript; charset=utf-8" {
+		t.Errorf("classroom hook content type %q", w.Header().Get("Content-Type"))
 	}
 	w := get(t, s, "GET", "/api/policyd/v1/state", "127.0.0.1:8741")
 	if w.Body.String() != `{"path":"/api/policyd/v1/state"}` {
