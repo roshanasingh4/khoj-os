@@ -27,6 +27,8 @@ UtmpIdentifier=tty1
 UtmpMode=user
 Environment=XDG_SESSION_TYPE=wayland
 Environment=WLR_RENDERER_ALLOW_SOFTWARE=1
+Environment=XCURSOR_THEME=Adwaita
+Environment=XCURSOR_SIZE=24
 Environment=KHOJ_DESKTOP_MODE=setup
 Environment=KHOJ_START_URL=http://127.0.0.1:8730/setup/
 ExecStartPre=+/usr/bin/sh -c 'echo "khoj-os: setup starting" > /dev/ttyS0 || true'

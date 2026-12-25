@@ -12,6 +12,7 @@ on:
       - ".github/workflows/desktop.yml"
       - "web/www/shared/khoj-os.css"
       - "design/desktop/2-abhrak/**"
+      - "branding/logo/**"
   workflow_dispatch:
 concurrency:
   # One run per workflow per branch: a running job finishes; only the newest push waits, older waiting runs are dropped.

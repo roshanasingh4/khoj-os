@@ -28,6 +28,9 @@ Environment=XDG_SESSION_TYPE=wayland
 Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
 # Software rendering is allowed so the desktop also runs on PCs (and VMs) without a usable GPU driver.
 Environment=WLR_RENDERER_ALLOW_SOFTWARE=1
+# The pointer: system units do not read environment.d, so the cursor theme is set here.
+Environment=XCURSOR_THEME=Adwaita
+Environment=XCURSOR_SIZE=24
 # khoj-policyd writes this while the computer may not be used (KHOJ_START_URL, the time-over page). The shell also
 # follows khoj-policyd's /v1/state itself and shows the lock screen.
 EnvironmentFile=-/run/khoj/kiosk.env
