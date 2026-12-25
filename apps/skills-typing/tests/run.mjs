@@ -183,6 +183,8 @@ async function typing() {
 
   // Home with progress and weak keys.
   await page.goto(base + '/?layout=en&lang=en');
+  // The home page fills in progress after it loads: wait for the weak keys before reading them.
+  await page.locator('.sk-weak .sk-kbd').first().waitFor({ timeout: 10000 }).catch(() => {});
   const weak = await page.locator('.sk-weak .sk-kbd').allTextContents();
   ok(weak.includes('d'), `weak keys show d (got ${weak.join(' ')})`);
   await shot(page, 'typing-home-en-progress', { fullPage: true });
