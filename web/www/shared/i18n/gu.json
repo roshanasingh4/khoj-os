@@ -53,6 +53,8 @@
   "dismiss": "કાઢો",
   "time.warn": "કમ્પ્યુટરનો સમય હજી {n, plural, other {# મિનિટ}} બાકી",
   "time.warn.body": "જે કરો છો તે સાચવી લો.",
+  "lockwarn.title": "તમારું કામ સાચવી લો",
+  "lockwarn.body": "આ કમ્પ્યુટર {n, plural, other {# સેકન્ડમાં}} લૉક થશે.",
   "time.ask": "વધુ સમય માગો",
   "lock.title": "કમ્પ્યુટરનો સમય પૂરો થયો",
   "lock.body": "તમે કમ્પ્યુટર ફરી {time} વાગ્યે વાપરી શકશો.",
