@@ -47,3 +47,13 @@
 .th-pin .k-btn, .th-pin .k-check { min-height: 2.75rem; }
 .th-pin-input { font-size: var(--k-t-l); letter-spacing: .12em; }
 .th-pin-err { margin: calc(-1 * var(--k-s2)) 0 0; font-size: var(--k-t-m); }
+
+/* Off: the code and password can't be used yet. They fade back, and the card says what to do first. */
+.th-join-off {
+  display: flex; gap: var(--k-s2); align-items: start; font-weight: var(--k-w-bold); font-size: var(--k-t-m);
+  background: var(--k-surface-2); border: 1px solid var(--k-line); border-radius: var(--k-r-m); padding: var(--k-s3) var(--k-s4);
+}
+.th-join-off .k-icon { flex: none; color: var(--k-primary); }
+.th-join-body { transition: opacity var(--k-med) var(--k-ease); }
+.th-join[data-off="true"] .th-join-body { opacity: .4; filter: grayscale(1); }
+@media (prefers-reduced-motion: reduce) { .th-join-body { transition: none; } }
