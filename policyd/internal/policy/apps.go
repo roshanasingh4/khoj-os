@@ -13,9 +13,10 @@ import (
 // the new apps that version in appSince, when Khoj apps are added.
 //
 //	1: khoj-browser, khoj-books, khoj-tutor, khoj-coding, khoj-wiki
-//	2: khoj-lifeskills, khoj-skills, khoj-practice, khoj-welcome-tour,
-//	   khoj-reading
-const AppsVersion = 2
+//	2: khoj-lifeskills, khoj-skills, khoj-practice, khoj-welcome-tour
+//	3: khoj-reading (the dashboard's version-2 policies never listed it,
+//	   so they keep it allowed)
+const AppsVersion = 3
 
 // appSince is the AppsVersion each Khoj app came in, for apps after 1.
 var appSince = map[string]int{
@@ -23,7 +24,7 @@ var appSince = map[string]int{
 	"khoj-skills":       2,
 	"khoj-practice":     2,
 	"khoj-welcome-tour": 2,
-	"khoj-reading":      2,
+	"khoj-reading":      3,
 }
 
 // Apps the image installs (launcher entries) that appSince does not list

@@ -125,3 +125,25 @@ func TestEveryNewAppHasAVersion(t *testing.T) {
 		}
 	}
 }
+
+// khoj-reading came in version 3: the dashboard's version-2 policies
+// never listed it, so they keep it allowed unless blocked by name.
+func TestReadingIsVersion3(t *testing.T) {
+	for _, c := range []struct {
+		in   string
+		want bool
+	}{
+		{`{"version":1,"allowed_apps_version":2,"allowed_apps":["khoj-browser","khoj-books"]}`, true},
+		{`{"version":1,"allowed_apps_version":2,"allowed_apps":["khoj-browser"],"blocked_apps":["khoj-reading"]}`, false},
+		{`{"version":1,"allowed_apps_version":3,"allowed_apps":["khoj-browser","khoj-books"]}`, false},
+		{`{"version":1,"allowed_apps_version":3,"allowed_apps":["khoj-browser","khoj-reading"]}`, true},
+	} {
+		p, err := Parse([]byte(c.in))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if ok, _ := p.AppAllowed("khoj-reading"); ok != c.want {
+			t.Errorf("%s: reading allowed = %v", c.in, ok)
+		}
+	}
+}

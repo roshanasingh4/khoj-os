@@ -922,7 +922,7 @@ Optional fields, with their defaults when missing:
   the dashboard accepts it and offers it for school devices. Other values count as `"teacher"`.
 - `"allowed_apps_version": 1`: the version of Khoj's known-apps list the `allowed_apps` were chosen from. Version 1 is
   `khoj-browser`, `khoj-books`, `khoj-tutor`, `khoj-coding`, `khoj-wiki`; version 2 adds `khoj-lifeskills`, `khoj-skills`,
-  `khoj-practice`, `khoj-welcome-tour` and `khoj-reading`. A Khoj app that came after this version is **allowed** even though
+  `khoj-practice` and `khoj-welcome-tour`; version 3 adds `khoj-reading`. A Khoj app that came after this version is **allowed** even though
   `allowed_apps` leaves it out, unless `blocked_apps` names it, so a policy saved before an app shipped does not start
   blocking it. Apps that the image installs (`apps.d`) but the list does not have yet count as newer than any version.
   Flatpaks and anything else not in the list follow `allowed_apps` only. 0 to 1000; missing means 1.
