@@ -239,6 +239,17 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.file(w, r, s.cfg.WWW, "index.html")
 	case strings.HasPrefix(p, "/shared/"):
 		s.file(w, r, s.cfg.Shared, strings.TrimPrefix(p, "/shared/"))
+	case p == "/classroom/hook.js":
+		// The shared runtime imports khoj-web's classroom hook on every page; classroom is not on this origin.
+		emptyModule(w, "classroom is not on this origin")
+	case strings.HasPrefix(p, "/reader-mode/"):
+		// The reading layer (contrast and text size for every page), next to the design system as in khoj-web.
+		dir, rel := filepath.Join(filepath.Dir(s.cfg.Shared), "reader-mode"), strings.TrimPrefix(p, "/reader-mode/")
+		if _, err := os.Stat(filepath.Join(dir, filepath.FromSlash(rel))); err != nil && rel == "theme.js" {
+			emptyModule(w, "the reading layer is not installed")
+			return
+		}
+		s.file(w, r, dir, rel)
 	case strings.HasPrefix(p, "/meta/"):
 		s.file(w, r, s.cfg.Meta, strings.TrimPrefix(p, "/meta/"))
 	case len(p) > 1 && !strings.Contains(p[1:], "/"):
@@ -252,6 +263,16 @@ var fileTypes = map[string]string{
 	".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
 	".svg": "image/svg+xml", ".woff2": "font/woff2", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
 	".webp": "image/webp", ".json": "application/json; charset=utf-8",
+}
+
+// emptyModule answers a JS module the shared runtime imports when its component is not here.
+func emptyModule(w http.ResponseWriter, why string) {
+	h := w.Header()
+	h.Set("Content-Type", "text/javascript; charset=utf-8")
+	h.Set("Cache-Control", "no-cache")
+	h.Set("Content-Security-Policy", csp)
+	h.Set("Cross-Origin-Resource-Policy", "same-origin")
+	_, _ = io.WriteString(w, "// "+why+"\nexport {};\n")
 }
 
 func (s *Server) file(w http.ResponseWriter, r *http.Request, dir, rel string) {

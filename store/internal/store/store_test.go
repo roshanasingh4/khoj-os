@@ -504,3 +504,35 @@ func TestSetup(t *testing.T) {
 		t.Fatalf("setup calls:\n%s", all)
 	}
 }
+
+func TestOptionalModules(t *testing.T) {
+	e := newEnv(t)
+	shared := filepath.Join(e.dir, "www", "shared")
+	if err := os.MkdirAll(shared, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	e.srv.cfg.Shared = shared
+	get := func(p string) (int, string, string) {
+		w := httptest.NewRecorder()
+		e.srv.ServeHTTP(w, httptest.NewRequest("GET", "http://127.0.0.1:8747"+p, nil))
+		return w.Code, w.Header().Get("Content-Type"), w.Body.String()
+	}
+	for _, p := range []string{"/classroom/hook.js", "/reader-mode/theme.js"} {
+		if code, ct, body := get(p); code != 200 || !strings.HasPrefix(ct, "text/javascript") || !strings.Contains(body, "export {}") {
+			t.Fatalf("%s: %d %q %q", p, code, ct, body)
+		}
+	}
+	rm := filepath.Join(e.dir, "www", "reader-mode")
+	if err := os.MkdirAll(rm, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(rm, "theme.js"), []byte("export const on = 1;\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, body := get("/reader-mode/theme.js"); code != 200 || !strings.Contains(body, "on = 1") {
+		t.Fatalf("installed reading layer: %d %q", code, body)
+	}
+	if code, _, _ := get("/reader-mode/../shared/x.js"); code == 200 {
+		t.Fatal("left the reading layer's folder")
+	}
+}
