@@ -90,6 +90,20 @@ func TestClockChanges(t *testing.T) {
 		bearer(tok)...), http.StatusNotFound, "events endpoint")
 }
 
+// TestTimeOverFlag: the usage report may carry "time_over" (a boolean,
+// the date only); anything else in its place is refused.
+func TestTimeOverFlag(t *testing.T) {
+	e := newEnv(t)
+	_, _, _, tok := e.guardianComputer("g@example.com", "machine-0001")
+	post := func(body string) resp { return e.do(nil, http.MethodPost, "/api/devices/usage", body, bearer(tok)...) }
+	today := e.clock().Format(time.DateOnly)
+	e.want(post(`{"days":[{"date":"`+today+`","minutes":120,"time_over":true}]}`), 200, "time over")
+	e.want(post(`{"days":[{"date":"`+today+`","minutes":120,"time_over":false}]}`), 200, "time not over")
+	if r := post(`{"days":[{"date":"` + today + `","minutes":1,"time_over":"21:04"}]}`); r.code != http.StatusBadRequest {
+		t.Errorf("time_over with a time: %d %s", r.code, r.body)
+	}
+}
+
 // TestLastSeenHourOnly: the database keeps the hour of the last check-in,
 // one value with no history; "online" uses the exact time held in memory.
 func TestLastSeenHourOnly(t *testing.T) {

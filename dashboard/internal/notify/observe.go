@@ -58,7 +58,9 @@ func (o *observedStore) EraseOSDevice(ctx context.Context, id string) error {
 // ReplaceUsage is the computer's usage report. A day whose help count
 // (safety_alerts) or clock-change count went up since the last report is
 // pushed as a safety alert or a clock change: counts only, never a time
-// or what happened (docs/contracts.md, "Guardian notifications").
+// or what happened. The first report with time_over for a date (today or
+// yesterday in India) is pushed as "time is over", once per computer per
+// date (docs/contracts.md, "Guardian notifications").
 func (o *observedStore) ReplaceUsage(ctx context.Context, deviceID string, days []store.UsageDay, now time.Time) error {
 	before := map[string]store.UsageDay{}
 	if len(days) > 0 {
@@ -87,6 +89,20 @@ func (o *observedStore) ReplaceUsage(ctx context.Context, deviceID string, days 
 	}
 	if clock {
 		o.svc.Notify(Event{Kind: KindClock, DeviceID: deviceID})
+	}
+	loc := o.svc.Location
+	if loc == nil {
+		loc = time.UTC
+	}
+	today := now.In(loc).Format(time.DateOnly)
+	yesterday := now.In(loc).AddDate(0, 0, -1).Format(time.DateOnly)
+	for _, d := range days {
+		if !d.TimeOver || (d.Date != today && d.Date != yesterday) {
+			continue
+		}
+		if fresh, err := o.Store.ClaimNotifyOnce(ctx, deviceID, "time_over:"+d.Date, now); err == nil && fresh {
+			o.svc.Notify(Event{Kind: KindTimeOver, DeviceID: deviceID})
+		}
 	}
 	return nil
 }

@@ -19,7 +19,8 @@
 //      posts the button's one-time token to Requests' quick action
 //      endpoint, and the computer's request poll sees it approved for 30
 //      minutes (khoj-requests then gives the time on the computer).
-//   5. A usage report with a help press is pushed as a safety alert; the
+//   5. A usage report with a help press and time_over is pushed as a
+//      safety alert and "time is over"; the
 //      offline page works; the
 //      manifest and icons load. Screenshots of the page in English and
 //      Hindi, phone and desktop, light and dark, with the same checks as
@@ -289,14 +290,18 @@ try {
     }, p.tag);
     if (!/already answered|has expired/.test(late[0] || '')) fail('late answer: ' + JSON.stringify(late));
 
-    // A help press on the computer: the usage report's daily count goes up.
+    // A help press, and the day's limit reached: the usage report's daily
+    // count goes up and time_over is set (the date only).
     const today = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
     const rep = await page.request.post(base + '/api/devices/usage', { headers: dev,
-      data: { schema: 1, days: [{ date: today, minutes: 5, safety_alerts: 1 }] } });
+      data: { schema: 1, days: [{ date: today, minutes: 5, safety_alerts: 1, time_over: true }] } });
     if (rep.status() !== 200 && rep.status() !== 204) fail('usage ' + rep.status() + ' ' + await rep.text());
     const alert = await nextPush((q) => q.kind === 'safety_alert', 'safety alert');
     if (/\d{1,2}:\d{2}/.test(alert.text)) fail('safety alert carries a time: ' + alert.text);
     await deliver(alert.text);
+    const over = await nextPush((q) => q.kind === 'time_over', 'time over');
+    if (/\d{1,2}:\d{2}/.test(over.text)) fail('time over carries a time: ' + over.text);
+    await deliver(over.text);
 
     // Installable: the manifest and its icons.
     const man = await (await page.request.get(base + '/manifest.webmanifest')).json();

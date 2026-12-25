@@ -358,6 +358,7 @@ type usageDay struct {
 	Apps         map[string]int `json:"apps"`
 	SafetyAlerts *int           `json:"safety_alerts"`
 	ClockChanges *int           `json:"clock_changes"`
+	TimeOver     *bool          `json:"time_over"`
 }
 
 type usageRequest struct {
@@ -424,6 +425,7 @@ func ValidateUsage(req usageRequest, now time.Time) ([]store.UsageDay, map[strin
 			}
 			day.ClockChanges = *c
 		}
+		day.TimeOver = d.TimeOver != nil && *d.TimeOver
 		out = append(out, day)
 		if d.Apps == nil {
 			continue

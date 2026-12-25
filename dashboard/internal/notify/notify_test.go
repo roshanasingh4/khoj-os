@@ -412,3 +412,43 @@ func TestSafetyFromUsageReport(t *testing.T) {
 		}
 	}
 }
+
+// time_over on the usage report is pushed once per computer per date, and
+// not for an old date sent late.
+func TestTimeOverFromUsageReport(t *testing.T) {
+	f := setup(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	b := f.push.newBrowser("asha")
+	f.subscribe(t, f.asha, b, "en")
+	f.svc.Start(ctx)
+	today := f.now.In(f.svc.Location).Format(time.DateOnly)
+	old := f.now.In(f.svc.Location).AddDate(0, 0, -3).Format(time.DateOnly)
+	for range 2 {
+		days := []store.UsageDay{{Date: today, Minutes: 120, TimeOver: true}, {Date: old, Minutes: 90, TimeOver: true}}
+		if err := f.obs.ReplaceUsage(ctx, f.device.ID, days, f.now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	count := func() (n int) {
+		for _, p := range f.push.received(b) {
+			if p.Kind == notify.KindTimeOver {
+				n++
+			}
+		}
+		return n
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for count() == 0 && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+	}
+	time.Sleep(200 * time.Millisecond)
+	if n := count(); n != 1 {
+		t.Fatalf("%d time-over pushes, want 1", n)
+	}
+	for _, p := range f.push.received(b) {
+		if p.Kind == notify.KindTimeOver && p.Body != "Computer time for today has ended." {
+			t.Fatalf("time-over text %q", p.Body)
+		}
+	}
+}
