@@ -7,9 +7,11 @@
 section.parents	తల్లిదండ్రుల కోసం
 section.parents.intro	మీ పిల్లల కంప్యూటర్‌ను లింక్ చేయండి, దాని నియమాలు సెట్ చేయండి, దాని సమయం చూడండి.
 section.teachers	ఉపాధ్యాయుల కోసం
-section.teachers.intro	తరగతి గదిలో Khoj OS వాడండి: ఫోన్‌ల కోసం hub, పరీక్ష మోడ్.
-section.admins	ల్యాబ్ అడ్మిన్‌ల కోసం
-section.admins.intro	ల్యాబ్ కంప్యూటర్‌లలో Khoj OS ఇన్‌స్టాల్ చేయండి, అప్‌డేట్‌గా ఉంచండి, మళ్ళీ సెటప్ చేయండి.
+section.teachers.intro	తరగతి గదిలో Khoj OS వాడండి: ఫోన్‌ల కోసం హబ్, పరీక్ష మోడ్.
+section.admins	పాఠశాలలు, అనుభవం ఉన్న వినియోగదారుల కోసం
+section.admins.intro	ల్యాబ్ కంప్యూటర్‌లలో Khoj OS ఇన్‌స్టాల్ చేయండి, వాటిని అప్‌డేట్ చేసి సురక్షితంగా ఉంచండి, మళ్ళీ సెటప్ చేయండి.
+section.later	తర్వాత వస్తుంది
+section.later.intro	ఇవి ఇంకా Khoj OSలో లేవు. ఈరోజు మీరు ఏమి చేయవచ్చో ప్రతి గైడ్ చెబుతుంది.
 section.troubleshooting	సమస్యను సరిచేయండి
 section.troubleshooting.intro	సాధారణ సమస్యలకు చిన్న తనిఖీలు. ఇంటర్నెట్ లేనప్పుడు పనికొచ్చేలా ఈ గైడ్‌లు ప్రతి Khoj OS కంప్యూటర్‌లోనూ ఉన్నాయి.
 section.students	విద్యార్థుల కోసం
