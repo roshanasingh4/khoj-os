@@ -15,6 +15,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -35,6 +36,7 @@ const (
 	MinDailyLimit    = 1
 	MaxDailyLimit    = 1440
 	MaxPolicyBytes   = 96 << 10
+	MaxAppRules      = 100
 	BrowserApp       = "khoj-browser"
 	minutesInDay     = 24 * 60
 	maxRangesPerDays = 4
@@ -71,7 +73,21 @@ type Policy struct {
 	AllowedSites []string `json:"allowed_sites"` // the only sites that open when AllowedSitesOnly is set
 	ExamSites    []string `json:"exam_sites"`    // the sites that open in exam mode
 	FamilyFilter bool     `json:"family_filter"` // the family DNS filter
+	// AppRules are per-app limits and hours, keyed by app id. Left out of
+	// the JSON when empty, so policies without them keep their ETag.
+	AppRules map[string]AppRule `json:"app_rules,omitempty"`
 }
+
+// AppRule narrows when one app may be in front: a daily limit in minutes
+// and allowed hours in the same form as the computer's own run_hours. An
+// empty RunHours means any time the computer itself is allowed.
+type AppRule struct {
+	DailyLimitMinutes *int    `json:"daily_limit_minutes"`
+	RunHours          []Range `json:"run_hours"`
+}
+
+// Empty reports whether the rule sets nothing.
+func (r AppRule) Empty() bool { return r.DailyLimitMinutes == nil && len(r.RunHours) == 0 }
 
 // Default is the policy a computer gets when it is linked: Khoj's own apps,
 // every day from 06:00 to 21:00, no daily limit, no installs, SafeSearch on.
@@ -107,18 +123,19 @@ func errf(field, format string, args ...any) error {
 // so that a client that forgets one never turns a protection off by
 // accident; the optional ones take the contract's defaults.
 type wire struct {
-	Version           *int            `json:"version"`
-	InstallAllowed    *bool           `json:"install_allowed"`
-	RunHours          *[]Range        `json:"run_hours"`
-	DailyLimitMinutes json.RawMessage `json:"daily_limit_minutes"`
-	AllowedApps       *[]string       `json:"allowed_apps"`
-	BlockedSites      *[]string       `json:"blocked_sites"`
-	AllowedSitesOnly  *bool           `json:"allowed_sites_only"`
-	SafeSearch        *bool           `json:"safe_search"`
-	ExamMode          *bool           `json:"exam_mode"`
-	AllowedSites      *[]string       `json:"allowed_sites"`
-	ExamSites         *[]string       `json:"exam_sites"`
-	FamilyFilter      *bool           `json:"family_filter"`
+	Version           *int                `json:"version"`
+	InstallAllowed    *bool               `json:"install_allowed"`
+	RunHours          *[]Range            `json:"run_hours"`
+	DailyLimitMinutes json.RawMessage     `json:"daily_limit_minutes"`
+	AllowedApps       *[]string           `json:"allowed_apps"`
+	BlockedSites      *[]string           `json:"blocked_sites"`
+	AllowedSitesOnly  *bool               `json:"allowed_sites_only"`
+	SafeSearch        *bool               `json:"safe_search"`
+	ExamMode          *bool               `json:"exam_mode"`
+	AllowedSites      *[]string           `json:"allowed_sites"`
+	ExamSites         *[]string           `json:"exam_sites"`
+	FamilyFilter      *bool               `json:"family_filter"`
+	AppRules          *map[string]AppRule `json:"app_rules"`
 }
 
 // Parse decodes and validates a policy. Unknown fields, missing required
@@ -179,6 +196,9 @@ func Parse(b []byte) (Policy, error) {
 	if w.FamilyFilter != nil {
 		p.FamilyFilter = *w.FamilyFilter
 	}
+	if w.AppRules != nil && len(*w.AppRules) > 0 {
+		p.AppRules = *w.AppRules
+	}
 	if raw := bytes.TrimSpace(w.DailyLimitMinutes); !bytes.Equal(raw, []byte("null")) {
 		n, err := strconv.Atoi(string(raw))
 		if err != nil {
@@ -231,8 +251,66 @@ func (p Policy) Validate() error {
 	if p.Version != Version {
 		return errf("version", "must be %d", Version)
 	}
-	if len(p.RunHours) > MaxRanges {
-		return errf("run_hours", "has more than %d ranges", MaxRanges)
+	if err := validRunHours("run_hours", p.RunHours); err != nil {
+		return err
+	}
+	if m := p.DailyLimitMinutes; m != nil && (*m < MinDailyLimit || *m > MaxDailyLimit) {
+		return errf("daily_limit_minutes", "must be null or %d to %d", MinDailyLimit, MaxDailyLimit)
+	}
+	if len(p.AllowedApps) > MaxApps {
+		return errf("allowed_apps", "has more than %d apps", MaxApps)
+	}
+	apps := map[string]bool{}
+	for i, a := range p.AllowedApps {
+		if !ValidAppID(a) {
+			return errf(fmt.Sprintf("allowed_apps[%d]", i), "is not an app id")
+		}
+		if apps[a] {
+			return errf(fmt.Sprintf("allowed_apps[%d]", i), "%q is listed twice", a)
+		}
+		apps[a] = true
+	}
+	if !apps[BrowserApp] {
+		// The kiosk session is the browser: without it the computer shows
+		// nothing at all.
+		return errf("allowed_apps", "must include %q", BrowserApp)
+	}
+	if len(p.AppRules) > MaxAppRules {
+		return errf("app_rules", "has more than %d rules", MaxAppRules)
+	}
+	for _, id := range slices.Sorted(maps.Keys(p.AppRules)) {
+		r := p.AppRules[id]
+		f := "app_rules." + id
+		switch {
+		case !ValidAppID(id):
+			return errf(f, "is not an app id")
+		case id == BrowserApp:
+			return errf(f, "%q cannot have a rule: it is the session itself", BrowserApp)
+		}
+		if m := r.DailyLimitMinutes; m != nil && (*m < MinDailyLimit || *m > MaxDailyLimit) {
+			return errf(f+".daily_limit_minutes", "must be null or %d to %d", MinDailyLimit, MaxDailyLimit)
+		}
+		if err := validRunHours(f+".run_hours", r.RunHours); err != nil {
+			return err
+		}
+	}
+	for _, l := range []struct {
+		name  string
+		sites []string
+	}{{"blocked_sites", p.BlockedSites}, {"allowed_sites", p.AllowedSites}, {"exam_sites", p.ExamSites}} {
+		if err := validSites(l.name, l.sites); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validRunHours checks a list of weekly ranges named name: days, times,
+// at most four ranges starting on a day, and no overlaps (a range past
+// midnight counts on the next day).
+func validRunHours(name string, ranges []Range) error {
+	if len(ranges) > MaxRanges {
+		return errf(name, "has more than %d ranges", MaxRanges)
 	}
 	// Each range is split into the part on its own day and, if it runs
 	// past midnight, the part on the next day; no two parts may overlap.
@@ -242,14 +320,14 @@ func (p Policy) Validate() error {
 	add := func(f, d string, sp span) error {
 		for _, o := range perDay[d] {
 			if sp.start < o.end && o.start < sp.end {
-				return errf(f, "overlaps run_hours[%d] on %s", o.idx, d)
+				return errf(f, "overlaps %s[%d] on %s", name, o.idx, d)
 			}
 		}
 		perDay[d] = append(perDay[d], sp)
 		return nil
 	}
-	for i, r := range p.RunHours {
-		f := fmt.Sprintf("run_hours[%d]", i)
+	for i, r := range ranges {
+		f := fmt.Sprintf("%s[%d]", name, i)
 		if len(r.Days) == 0 {
 			return errf(f+".days", "must name at least one day")
 		}
@@ -291,35 +369,6 @@ func (p Policy) Validate() error {
 			}
 		}
 	}
-	if m := p.DailyLimitMinutes; m != nil && (*m < MinDailyLimit || *m > MaxDailyLimit) {
-		return errf("daily_limit_minutes", "must be null or %d to %d", MinDailyLimit, MaxDailyLimit)
-	}
-	if len(p.AllowedApps) > MaxApps {
-		return errf("allowed_apps", "has more than %d apps", MaxApps)
-	}
-	apps := map[string]bool{}
-	for i, a := range p.AllowedApps {
-		if !ValidAppID(a) {
-			return errf(fmt.Sprintf("allowed_apps[%d]", i), "is not an app id")
-		}
-		if apps[a] {
-			return errf(fmt.Sprintf("allowed_apps[%d]", i), "%q is listed twice", a)
-		}
-		apps[a] = true
-	}
-	if !apps[BrowserApp] {
-		// The kiosk session is the browser: without it the computer shows
-		// nothing at all.
-		return errf("allowed_apps", "must include %q", BrowserApp)
-	}
-	for _, l := range []struct {
-		name  string
-		sites []string
-	}{{"blocked_sites", p.BlockedSites}, {"allowed_sites", p.AllowedSites}, {"exam_sites", p.ExamSites}} {
-		if err := validSites(l.name, l.sites); err != nil {
-			return err
-		}
-	}
 	return nil
 }
 
@@ -350,16 +399,7 @@ func NextDay(d string) string {
 // JSON (and so an equal ETag).
 func (p Policy) Normalize() Policy {
 	out := p
-	out.RunHours = make([]Range, len(p.RunHours))
-	for i, r := range p.RunHours {
-		days := make([]string, 0, len(r.Days))
-		for _, d := range Days {
-			if slices.Contains(r.Days, d) {
-				days = append(days, d)
-			}
-		}
-		out.RunHours[i] = Range{Days: days, Start: r.Start, End: r.End}
-	}
+	out.RunHours = normalizeRanges(p.RunHours)
 	out.AllowedApps = slices.Clone(p.AllowedApps)
 	out.BlockedSites = cloneList(p.BlockedSites)
 	out.AllowedSites = cloneList(p.AllowedSites)
@@ -367,6 +407,36 @@ func (p Policy) Normalize() Policy {
 	if p.DailyLimitMinutes != nil {
 		v := *p.DailyLimitMinutes
 		out.DailyLimitMinutes = &v
+	}
+	out.AppRules = nil
+	for id, r := range p.AppRules {
+		if r.Empty() {
+			continue // a rule that sets nothing is left out
+		}
+		if out.AppRules == nil {
+			out.AppRules = map[string]AppRule{}
+		}
+		n := AppRule{RunHours: normalizeRanges(r.RunHours)}
+		if r.DailyLimitMinutes != nil {
+			v := *r.DailyLimitMinutes
+			n.DailyLimitMinutes = &v
+		}
+		out.AppRules[id] = n
+	}
+	return out
+}
+
+// normalizeRanges returns ranges with days in week order, never nil.
+func normalizeRanges(rs []Range) []Range {
+	out := make([]Range, len(rs))
+	for i, r := range rs {
+		days := make([]string, 0, len(r.Days))
+		for _, d := range Days {
+			if slices.Contains(r.Days, d) {
+				days = append(days, d)
+			}
+		}
+		out[i] = Range{Days: days, Start: r.Start, End: r.End}
 	}
 	return out
 }

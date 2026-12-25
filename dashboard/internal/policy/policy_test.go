@@ -7,6 +7,7 @@ package policy
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -268,5 +269,65 @@ func TestRanges(t *testing.T) {
 	}
 	if NextDay("sun") != "mon" || NextDay("mon") != "tue" {
 		t.Fatal("NextDay")
+	}
+}
+
+func TestAppRules(t *testing.T) {
+	// No rules: the field is left out, so existing policies keep their JSON.
+	p, err := Parse([]byte(contractExample))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(p.JSON()), "app_rules") {
+		t.Fatalf("empty app_rules written: %s", p.JSON())
+	}
+	if q, err := Parse(edit(t, "app_rules", `{}`)); err != nil || string(q.JSON()) != string(p.JSON()) {
+		t.Fatalf("empty app_rules changed the policy: %v %s", err, q.JSON())
+	}
+
+	rules := `{"khoj-wiki":{"daily_limit_minutes":30,"run_hours":[{"days":["sun","sat"],"start":"10:00","end":"12:00"}]},` +
+		`"org.gnome.Calculator":{"daily_limit_minutes":null},"khoj-books":{}}`
+	p, err = Parse(edit(t, "app_rules", rules))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := p.AppRules["khoj-wiki"]
+	if w.DailyLimitMinutes == nil || *w.DailyLimitMinutes != 30 || len(w.RunHours) != 1 || strings.Join(w.RunHours[0].Days, ",") != "sat,sun" {
+		t.Fatalf("khoj-wiki rule %+v", w)
+	}
+	if len(p.AppRules) != 1 {
+		t.Fatalf("rules that set nothing should be dropped: %+v", p.AppRules)
+	}
+	q, err := Parse(p.JSON())
+	if err != nil || string(q.JSON()) != string(p.JSON()) {
+		t.Fatalf("round trip: %v\n%s\n%s", err, p.JSON(), q.JSON())
+	}
+	if !strings.Contains(string(p.JSON()), `"app_rules":{"khoj-wiki":{"daily_limit_minutes":30,"run_hours":[{"days":["sat","sun"],"start":"10:00","end":"12:00"}]}}`) {
+		t.Fatalf("canonical form: %s", p.JSON())
+	}
+
+	many := make([]string, MaxAppRules+1)
+	for i := range many {
+		many[i] = fmt.Sprintf(`"app.n%d":{"daily_limit_minutes":10}`, i)
+	}
+	for _, tc := range []struct{ name, value, field string }{
+		{"browser", `{"khoj-browser":{"daily_limit_minutes":10}}`, "app_rules.khoj-browser"},
+		{"bad id", `{"no spaces":{"daily_limit_minutes":10}}`, "app_rules.no spaces"},
+		{"limit 0", `{"khoj-wiki":{"daily_limit_minutes":0}}`, "app_rules.khoj-wiki.daily_limit_minutes"},
+		{"limit 1441", `{"khoj-wiki":{"daily_limit_minutes":1441}}`, "app_rules.khoj-wiki.daily_limit_minutes"},
+		{"bad end", `{"khoj-wiki":{"run_hours":[{"days":["mon"],"start":"10:00","end":"25:00"}]}}`, "app_rules.khoj-wiki.run_hours[0].end"},
+		{"no days", `{"khoj-wiki":{"run_hours":[{"days":[],"start":"10:00","end":"11:00"}]}}`, "app_rules.khoj-wiki.run_hours[0].days"},
+		{"overlap", `{"khoj-wiki":{"run_hours":[{"days":["mon"],"start":"10:00","end":"12:00"},{"days":["mon"],"start":"11:00","end":"13:00"}]}}`, "app_rules.khoj-wiki.run_hours[1]"},
+		{"too many", "{" + strings.Join(many, ",") + "}", "app_rules"},
+	} {
+		_, err := Parse(edit(t, "app_rules", tc.value))
+		var pe *Error
+		if !errors.As(err, &pe) || pe.Field != tc.field {
+			t.Errorf("%s: got %v, want field %s", tc.name, err, tc.field)
+		}
+	}
+	// Unknown fields in a rule are refused like anywhere else.
+	if _, err := Parse(edit(t, "app_rules", `{"khoj-wiki":{"limit":5}}`)); err == nil {
+		t.Error("unknown field in a rule accepted")
 	}
 }
