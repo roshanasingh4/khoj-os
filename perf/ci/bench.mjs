@@ -71,10 +71,18 @@ let page = null;
 const crashes = [];
 // Never close the CDP connection to the kiosk (that could close the kiosk browser); a reboot drops it anyway.
 async function kiosk() {
+  page = null;
   browser = await retry(() => chromium.connectOverCDP(CDP, { timeout: 15000 }), 30, 3000);
-  const pages = browser.contexts().flatMap((c) => c.pages());
-  page = pages.find((p) => p.url().startsWith('http')) || pages[0];
-  if (!page) throw new Error('no kiosk page');
+  // The kiosk window's page target can appear a little after DevTools starts listening.
+  for (let i = 0; i < 60 && !page; i++) {
+    const pages = browser.contexts().flatMap((c) => c.pages());
+    page = pages.find((p) => p.url().startsWith('http')) || pages[0] || null;
+    if (!page) await sleep(1000);
+  }
+  if (!page) {
+    raw.cdp_targets = await getJSON(`${CDP}/json/list`).then((r) => r.body).catch((e) => String(e));
+    throw new Error(`no kiosk page (targets: ${JSON.stringify(raw.cdp_targets).slice(0, 300)})`);
+  }
   page.on('crash', () => crashes.push({ at: new Date().toISOString(), url: page.url() }));
   return page;
 }
@@ -221,6 +229,7 @@ try {
   } catch (e) { err('onboarding', e); }
 
   // 2. Reboot: the second boot is the everyday boot (onboarded, caches made on the first boot) and is the one budgeted.
+  raw.steps.reboot_host_s = (Date.now() - QEMU_START_MS) / 1000;
   await probe('reboot').catch((e) => err('reboot', e));
   browser = null; page = null;
   await sleep(10000);

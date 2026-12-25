@@ -176,9 +176,10 @@ def parse_analyze(text):
     if g:
         out["graphical_target_s"] = dur(g.group(1))
     out["blame"] = []
-    for b in s.get("blame", [])[:15]:
-        bm = re.match(r"\s*(.+?)\s+(\S+\.(?:service|mount|device|socket|target|swap|timer|scope))$", b)
-        if bm:
+    for b in s.get("blame", []):
+        bm = re.match(r"\s*(.+?)\s+(\S+\.(?:service|mount|socket|target|swap|timer|scope))$", b)
+        # The boot report waits for the browser on purpose; device units only mirror udev.
+        if bm and bm.group(2) != "khoj-boot-report.service" and len(out["blame"]) < 15:
             out["blame"].append({"unit": bm.group(2), "s": dur(bm.group(1))})
     out["critical_chain"] = [x for x in s.get("chain", []) if x.strip()][:25]
     sysl = s.get("system", [])
@@ -188,7 +189,7 @@ def parse_analyze(text):
     return out
 
 
-def boot_report(step):
+def boot_report(step, since_host_s=0.0):
     if not step:
         return None
     a = parse_analyze(step.get("analyze", ""))
@@ -201,7 +202,8 @@ def boot_report(step):
         "browser_start_s": snap.get("browser_start_s"),
         "kiosk_page_start_s": rnd(k.get("page_start_s")), "kiosk_fcp_s": rnd(k.get("fcp_s")),
         "kiosk_ready_s": rnd(k.get("load_s")), "kiosk_url_path": url_path(k.get("url")),
-        "host_marker_s": (step.get("marker") or {}).get("host_s"),
+        "host_marker_s": rnd(((step.get("marker") or {}).get("host_s") or 0) - since_host_s)
+        if (step.get("marker") or {}).get("host_s") is not None else None,
         "marker_ok": (step.get("marker") or {}).get("ok"),
         "blame": a.get("blame"), "critical_chain": a.get("critical_chain"),
         "kernel": a.get("kernel"), "cpu_model": a.get("cpu_model"), "systemd_analyze": a.get("raw"),
@@ -272,7 +274,8 @@ def build(raw, vm):
     rep = {"schema": 1, "commit": os.environ.get("GITHUB_SHA", "")[:12] or None,
            "run_url": os.environ.get("RUN_URL"), "date": raw.get("started"), "vm": vm,
            "errors": raw.get("errors", [])}
-    rep["boot"] = {"first": boot_report(st.get("boot1")), "second": boot_report(st.get("boot2"))}
+    rep["boot"] = {"first": boot_report(st.get("boot1")),
+                   "second": boot_report(st.get("boot2"), st.get("reboot_host_s") or 0.0)}
     rep["onboarding"] = st.get("onboarding")
     idle = parse_snap((st.get("idle") or {}).get("snap"))
     books_snap = parse_snap((st.get("books_search") or {}).get("snap"))
@@ -382,7 +385,7 @@ def summary(rep, base):
     w("")
     w("### Boot (seconds from the kernel's start; firmware and GRUB not included)")
     w("")
-    w("| | kernel | initrd | userspace | graphical.target | browser process | kiosk page loaded | host to marker |")
+    w("| | kernel | initrd | userspace | graphical.target | browser process | kiosk page loaded | host: start or reboot to marker |")
     w("|---|---|---|---|---|---|---|---|")
     for k, label in (("first", "first boot"), ("second", "second boot (budgeted)")):
         b = rep["boot"].get(k) or {}

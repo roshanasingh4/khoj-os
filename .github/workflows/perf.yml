@@ -189,11 +189,11 @@ jobs:
             --json databaseId -q '.[0].databaseId' || true)
           rm -rf wp && mkdir wp
           if [ -n "$id" ] && gh run download "$id" -R "$GITHUB_REPOSITORY" -n web-prebuild -D wp \
-            && [ -d wp/dist/books/index ]; then
+            && jq -e 'length > 0' wp/dist/books/index/manifest.json >/dev/null 2>&1; then
             rm -rf web/dist/books && mkdir -p web/dist && mv wp/dist/books web/dist/books
             echo "NCERT books from web-prebuild run $id"
           else
-            echo "::warning::no web-prebuild books; the perf image uses the demo book"
+            echo "::warning::no web-prebuild books (or an empty index); the perf image uses the demo book"
           fi
           rm -rf wp
       - name: Get the Khoj browser package

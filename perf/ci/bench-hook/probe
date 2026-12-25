@@ -60,7 +60,7 @@ snap)
   ;;
 analyze)
   sec analyze; systemd-analyze time --no-pager 2>&1
-  sec blame; systemd-analyze blame --no-pager 2>&1 | head -40
+  sec blame; systemd-analyze blame --no-pager 2>&1 | grep -v '\.device$' | head -40
   sec chain; systemd-analyze critical-chain khoj-kiosk.service --no-pager 2>&1 | head -40
   sec system; uname -r; nproc; cat /proc/cmdline; grep -m1 'model name' /proc/cpuinfo
   sec time; date +%s.%N; cat /proc/uptime
