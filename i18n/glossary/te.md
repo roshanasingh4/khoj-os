@@ -11,7 +11,8 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
   `ఇంటర్నెట్`, `సెట్టింగ్‌లు`, `డాష్‌బోర్డ్`, `యాప్`. Use the Telugu word where it is just as common (`పుస్తకం`,
   `భాష`, `నియమాలు`, `సమయం`). Product names, `PIN`, `QR`, `Wi-Fi`, `OTP` and `https://` stay in Latin script.
 - Address the reader politely with `మీరు` and the `-ండి` imperative, in buttons and sentences alike
-  (`కొనసాగించండి`, `మళ్ళీ ప్రయత్నించండి`).
+  (`కొనసాగించండి`, `మళ్ళీ ప్రయత్నించండి`), on every screen, children's screens included: short and warm,
+  never commanding.
 - Screens a child sees (time over, blocked, Books) use short, friendly sentences. Guardian and dashboard screens may
   be a little more formal, but never legal-sounding.
 - Numbers stay in Western digits (0-9). Telugu numerals are not used.
@@ -42,9 +43,10 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | guardian | సంరక్షకులు | "Guardian PIN" = `సంరక్షకుల PIN`. |
 | parent | తల్లిదండ్రులు | |
 | parent or guardian | తల్లిదండ్రులు లేదా సంరక్షకులు | |
+| legal guardian (consent text) | చట్టపరమైన సంరక్షకుడు | The setup consent line (`privacy.consent`) **needs native review**. |
 | teacher | ఉపాధ్యాయులు | `టీచర్` is fine in very short labels. |
 | student | విద్యార్థి | Plural `విద్యార్థులు`. |
-| child, children | పిల్లలు | Singular `బిడ్డ` / `పిల్లవాడు` is gendered; prefer `మీ పిల్లలు` or `పిల్ల`. |
+| child, children | పిల్లలు | Always `మీ పిల్లలు` / `ఈ పిల్లలు` (respectful plural) for a child of unknown gender. Never `పిల్ల`, `బిడ్డ`, `పిల్లవాడు` (gendered). |
 | your child | మీ పిల్లలు | |
 | family | కుటుంబం | |
 | school | పాఠశాల | `స్కూల్` in very short labels. |
@@ -82,7 +84,7 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | lock / unlock | లాక్ / అన్‌లాక్ | |
 | turn on / turn off | ఆన్ చేయండి / ఆఫ్ చేయండి | |
 | on / off (state) | ఆన్ / ఆఫ్ | |
-| shut down | ఆఫ్ అవుతుంది | "Turning off now…" = `ఇప్పుడు ఆఫ్ అవుతోంది…`. |
+| shut down | ఆఫ్ చేయండి (button) / ఆఫ్ అవుతుంది (status) | "Turning off now…" = `ఇప్పుడు ఆఫ్ అవుతోంది…`. Not `షట్ డౌన్`. |
 | restart | రీస్టార్ట్ | |
 | battery | బ్యాటరీ | |
 | volume | వాల్యూమ్ | |
@@ -120,7 +122,7 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | break | విరామం | |
 | minute(s), hour(s) | నిమిషం, గంట | `{m} నిమిషాలు`, `{h} గంటలు`, `1 గంట`. |
 | today, tomorrow | ఈరోజు, రేపు | |
-| AM / PM | ఉదయం / సాయంత్రం | `{t} AM` = `ఉదయం {t}`; `{t} PM` = `సాయంత్రం {t}`. |
+| AM / PM | ఉదయం {t} / {t} PM | With one AM key and one PM key: `ఉదయం {t}` and `{t} PM`, as Hindi does. Never `సాయంత్రం` for every PM time. Where code picks a day part by the hour: `ఉదయం` (morning), `మధ్యాహ్నం` (midday), `సాయంత్రం` (evening), `రాత్రి` (night). |
 | Mon ... Sun | సోమవారం, మంగళవారం, బుధవారం, గురువారం, శుక్రవారం, శనివారం, ఆదివారం | Short forms: `సోమ`, `మంగళ`, `బుధ`, `గురు`, `శుక్ర`, `శని`, `ఆది`. |
 | exam mode | పరీక్ష మోడ్ | |
 | exam, test | పరీక్ష | |
@@ -153,7 +155,7 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 |---|---|
 | Continue | కొనసాగించండి |
 | Back | వెనుకకు |
-| Next | తర్వాత |
+| Next | తదుపరి |
 | Cancel | రద్దు చేయండి |
 | OK | సరే |
 | Yes / No | అవును / కాదు |
@@ -196,3 +198,13 @@ These are recommendations for `lang/`, which owns the input methods and voices. 
   (GPL-3.0-or-later).
 - **Fonts:** Noto Sans Telugu and Noto Serif Telugu are in `fonts-noto-core`, already installed.
 - **Locale:** `te_IN.UTF-8`.
+
+## Countdowns and word order
+
+Telugu is verb-final, so a countdown shown after a label must come before the verb. Until a component has one
+message with a `{time}` placeholder, write the label so the number can follow it naturally:
+"This computer will turn off in" = `ఇంత సమయంలో కంప్యూటర్ ఆఫ్ అవుతుంది`.
+
+## Waiting for native review
+
+- The setup consent line (`privacy.consent`), for the child and guardian wording.

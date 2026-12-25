@@ -10,9 +10,11 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 - Where an English loanword is what people actually say (`டாஷ்போர்டு`, `பேட்டரி`, `கோடிங்`), use it. Where both
   are common and the Tamil word is taught in school (`கணினி`, not `கம்ப்யூட்டர்`), use the Tamil word. Product names, `PIN`, `QR`, `Wi-Fi`, `OTP`
   and `https://` stay in Latin script.
-- Address the reader politely, with the plural/respect form: `நீங்கள்`, and polite imperatives in `-ங்கள்` in
-  sentences (`சரிபார்த்து மீண்டும் முயலுங்கள்`). Buttons use the short `-வும்` form or a noun
-  (`தொடரவும்`, `ரத்துசெய்`, `சேமி`), as Tamil phone interfaces do.
+- Address the reader politely, with the plural/respect form `நீங்கள்`, on every screen, children's screens
+  included: short and warm, never commanding. Sentences use `-ங்கள்` (`சரிபார்த்து மீண்டும் முயலுங்கள்`).
+- Buttons: a bare verb is fine when the button is one word (`சேமி`, `மூடு`, `திற`, `ரத்துசெய்`). Anything that
+  reads as a phrase or sentence uses `-வும்` (`முகப்புக்குச் செல்லவும்`, `இந்தக் கணினியை இணைக்கவும்`,
+  `விதிகளைச் சேமிக்கவும்`).
 - Screens a child sees (time over, blocked, Books) use short, friendly sentences. Guardian and dashboard screens may
   be a little more formal, but never legal-sounding.
 - Numbers stay in Western digits (0-9). Tamil numerals are not used.
@@ -26,8 +28,8 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 |---|---|---|
 | Khoj OS, Khoj | Khoj OS, Khoj | Never translated or transliterated. |
 | Books (app) | புத்தகங்கள் | |
-| Ask (tutor) | கேளுங்கள் (ஆசிரியர் உதவி) | The app name in a menu: `கேளுங்கள்`. |
-| tutor | பயிற்றுநர் | In running text: `Ask பயிற்றுநர்` or `கேள்வி உதவி`. |
+| Ask (tutor) | கேளுங்கள் (பயிற்றுநர்) | The app name in a menu: `கேளுங்கள்`. **Never call the AI tutor `ஆசிரியர்`** (that is a human teacher): children must not mistake the tutor for a teacher. |
+| tutor | பயிற்றுநர் | In running text: `Ask பயிற்றுநர்`. Never `ஆசிரியர்`. |
 | Coding (app) | கோடிங் | Loanword; TN ICT books use it. |
 | Khoj browser | Khoj உலாவி | |
 | Life skills | வாழ்க்கைத் திறன்கள் | |
@@ -40,6 +42,7 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | English | Tamil | Notes |
 |---|---|---|
 | guardian | பாதுகாவலர் | "Guardian PIN" = `பாதுகாவலர் PIN`. |
+| legal guardian (consent text) | சட்டப்படியான பாதுகாவலர் | **Needs native review** (legal wording). |
 | parent | பெற்றோர் | |
 | parent or guardian | பெற்றோர் அல்லது பாதுகாவலர் | |
 | teacher | ஆசிரியர் | |
@@ -68,7 +71,7 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | settings | அமைப்புகள் | |
 | setup (first run) | அமைப்பு | "Setup takes 3 minutes" = `அமைக்க சுமார் 3 நிமிடங்கள் ஆகும்`. |
 | screen | திரை | |
-| home (start page) | முகப்பு | "Go to home" = `முகப்புக்குச் செல்`. |
+| home (start page) | முகப்பு | "Go to home" = `முகப்புக்குச் செல்லவும்`. |
 | file | கோப்பு | |
 | folder | கோப்புறை | |
 | password | கடவுச்சொல் | |
@@ -122,9 +125,9 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | break | இடைவேளை | |
 | minute(s), hour(s) | நிமிடம், மணி நேரம் | `{m} நிமிடங்கள்`, `{h} மணி நேரம்`. |
 | today, tomorrow | இன்று, நாளை | |
-| AM / PM | காலை / மாலை | `{t} AM` = `காலை {t}`; `{t} PM` = `மாலை {t}` (night hours: `இரவு {t}` is natural, but the catalog has one PM key, so use `மாலை`). |
+| AM / PM | முற்பகல் / பிற்பகல் | With one AM key and one PM key: `முற்பகல் {t}`, `பிற்பகல் {t}`. Never `மாலை` for every PM time. Where code picks a day part by the hour: `காலை` (morning), `மதியம்` (midday), `மாலை` (evening), `இரவு` (night). |
 | Mon ... Sun | திங்கள், செவ்வாய், புதன், வியாழன், வெள்ளி, சனி, ஞாயிறு | Short forms: `திங்.`, `செவ்.`, `புத.`, `வியா.`, `வெள்.`, `சனி`, `ஞாயி.` |
-| exam mode | தேர்வு முறை | |
+| exam mode | தேர்வு பயன்முறை | **Needs native review.** |
 | exam, test | தேர்வு | |
 
 ## School and Books
@@ -162,7 +165,7 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | Try again | மீண்டும் முயலவும் |
 | Done | முடிந்தது |
 | Close | மூடு |
-| Skip for now | இப்போதைக்குத் தவிர் |
+| Skip for now | இப்போதைக்குத் தவிர்க்கவும் |
 | Show / Hide | காட்டு / மறை |
 | Open | திற |
 | Help | உதவி |
@@ -194,3 +197,14 @@ These are recommendations for `lang/`, which owns the input methods and voices. 
   (GPL-3.0-or-later). Robotic but always available.
 - **Fonts:** Noto Sans Tamil and Noto Serif Tamil are in `fonts-noto-core`, already installed.
 - **Locale:** `ta_IN.UTF-8`.
+
+## Countdowns and word order
+
+Tamil is verb-final, so a countdown shown after a label must come before the verb. Until a component has one
+message with a `{time}` placeholder, write the label so the number can follow it naturally:
+"This computer will turn off in" = `இவ்வளவு நேரத்தில் கணினி அணையும்`.
+
+## Waiting for native review
+
+- `தேர்வு பயன்முறை` (exam mode).
+- `சட்டப்படியான பாதுகாவலர்` in the setup consent line (`privacy.consent`).
