@@ -78,6 +78,7 @@ jobs:
           id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow web-prebuild.yml --branch main --status success -L 1 \
             --json databaseId -q '.[0].databaseId' || true)
           if [ -n "$id" ] && gh run download "$id" -R "$GITHUB_REPOSITORY" -n web-prebuild -D web; then
+            chmod +x web/bin/* 2>/dev/null || true   # artifacts do not keep the executable bit
             echo "web-prebuild artifact from run $id:"; du -sh web/bin web/dist/* 2>/dev/null || true
           else
             echo "::warning::no web-prebuild artifact; books are built here (may be empty)"
