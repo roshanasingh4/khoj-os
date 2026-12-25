@@ -39,4 +39,4 @@ The computer gets the new rules within 5 minutes, if it is on and online.
 > A **To** time earlier than **From** runs past midnight. For example 20:00 to 01:00 allows the evening and the first hour of the next day.
 
 > [!note]
-> Time counts only while the computer is in use, and starts again at midnight. When your child is out of time, you can give 30 more minutes on the computer itself: choose [[Guardian: add 30 minutes]] and type the PIN.
+> Time counts only while the computer is in use, and starts again at midnight. When your child is out of time, you can give 30 more minutes on the computer itself: choose [[For parents and teachers: add 30 minutes]] and type the PIN.

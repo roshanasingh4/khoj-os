@@ -23,7 +23,7 @@ where: both
 
    ![A picture with a private part covered](shot:feedback-picture)
 
-4. Read **Check what will be sent**. It shows everything in the report, and what the computer took out to keep it private. Untick [[Attach a system report]] if you do not want to add it.
+4. Read **Check what will be sent**. It shows everything in the report, and what the computer took out to keep it private. Untick [[Attach a system report]] if you do not want to add it. If the report has your own words or a picture, **A parent or teacher needs to say yes** shows here: they read the page and type their PIN under **Parent or teacher PIN**. Or choose [[Send only what it is about and the system report]].
 
    ![Checking the report before it is sent](shot:feedback-check)
 
