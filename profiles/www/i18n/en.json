@@ -158,6 +158,7 @@
   "m.f.hours.remove": "Remove these hours",
   "m.f.apps": "Apps they can use",
   "m.f.apps.device": "Same apps as the computer",
+  "m.f.apps.own": "Only the apps ticked below",
   "m.save": "Save profile",
   "m.saved": "Saved.",
   "m.cancel": "Cancel",

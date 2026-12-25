@@ -172,3 +172,5 @@ listen: a word eSpeak NG says badly may be worth swapping for one it says well.
       every second), `kp.err.state2`, `kp.err.unavailable2`, `kp.retry`, `kp.empty`, `kp.empty.add`, `kp.why.*` (why a
       child cannot start, and who to ask: a child reads them), `kp.switch.body2`, `pc.search.safe` (plain words, no
       "SafeSearch"), `m.done`. Hindi `m.rota.to` is now "तक".
+- [ ] **P3** profiles, all six: new `m.f.apps.own` ("Only the apps ticked below"; the manager showed "Their own hours"
+      there by mistake).
