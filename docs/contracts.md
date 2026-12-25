@@ -2106,7 +2106,7 @@ and committed; it only copies files into `/usr`.
 | `/usr/lib/dracut/dracut.conf.d/50-khoj-plymouth.conf` | Puts Plymouth and both splash variants into the initramfs | `scripts/build-initramfs.sh` |
 | `/usr/share/grub/themes/khoj/`, `/usr/share/khoj-os/branding/grub-theme.cfg` | GRUB theme and the lines that load it, with the hidden menu | the bootloader step |
 | `/usr/share/khoj-os/branding/cmdline.txt` | The splash's kernel arguments | the image recipe |
-| `/usr/share/khoj-os/branding/logo/*.svg`, `favicon.*`, `apple-touch-icon.png` | Symbol, wordmarks and lockups (English, Hindi, both; colour and one colour) | setup, web, desktop, installer |
+| `/usr/share/khoj-os/branding/logo/*.svg`, `favicon.*`, `apple-touch-icon.png` | The Khoj logo (unchanged), wordmarks and lockups (English, Hindi, both; colour and one colour) | setup, web, desktop, installer |
 | `/usr/share/icons/hicolor/*/apps/khoj-os.png`, `scalable/apps/khoj-os.svg`, `symbolic/apps/khoj-os-symbolic.svg` | The OS app icon (`Icon=khoj-os`, `LOGO=khoj-os` in os-release) | desktop, settings |
 | `/usr/share/sounds/khoj/` | Sound theme `khoj`: `desktop-login`, `message-new-instant`, `dialog-error`, `device-added`, `device-removed`, `screen-capture` | desktop |
 | `/usr/share/backgrounds/khoj-os/sahyadri-{light,dark}.svg`, `-1920x1080.jpg`, `-2560x1440.jpg` | The Abhrak wallpapers, from `design/desktop/2-abhrak/shared/wallpapers/` (= `web/www/shared/wallpapers/`) | desktop, lock screen, greeter |
@@ -2127,7 +2127,7 @@ and committed; it only copies files into `/usr`.
 **For the desktop and settings:** the light splash is chosen with the kernel argument `plymouth.splash=khoj-light`
 (`ostree admin kargs edit-in-place --append-if-missing=plymouth.splash=khoj-light`, and `--delete-if-present` to go
 back), for example when the student picks the light theme. The sound theme name is `khoj`. The wallpaper files above are
-the same artwork `desktop/` extracts for itself; either may be used.
+the same files as `web/www/shared/wallpapers/`; either may be used.
 
 ## User guides (`docs/guides/`, `help/`)
 

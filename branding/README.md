@@ -1,20 +1,20 @@
 # Khoj OS brand and boot (`branding/`)
 
 The Khoj OS logo, app icon, boot splash, GRUB theme, sounds, wallpapers and pointer. Everything follows the Abhrak
-identity (`design/desktop/2-abhrak/index.md`) and sits next to the Khoj browser's round compass mark.
+identity (`design/IDENTITY.md`, mockups in `design/desktop/2-abhrak/`) and uses the Khoj browser's logo unchanged.
 
 ![Logo sheet](sheet/logo-sheet.png)
 
-## The symbol
+## The logo
 
-The Khoj OS symbol is the Abhrak app tile, a rounded square with its top-right corner folded like a page in a notebook,
-carrying the Khoj browser's compass needle: teal north, paper south, turned 35 degrees so it points into the fold.
+Khoj OS uses **the Khoj logo**, the Khoj browser's compass, unchanged: a Neel disc, a white ring with four ticks, and a
+needle with a teal north half turned 35 degrees. This is the owner's rule 2 in `design/IDENTITY.md`: the logo is never
+redrawn, recoloured, cropped into a tile or given the folded corner. `logo/khoj-logo.svg` is the browser brand's
+`khoj-logo.svg` byte for byte (as is `web/www/shared/khoj-logo.svg`); the one-colour versions use the drawing in
+`web/www/shared/icons.svg#khoj` (same ring, ticks and needle, with heavier strokes so it holds at 16 px).
 
-- The tile is the same path every Abhrak app icon uses, so the OS mark reads as the first of its own apps.
-- The needle is the browser mark's needle, so the OS and the browser read as one family. The browser keeps its round
-  compass; the OS is the square page that the needle sits on.
-- Drawn on a 48 unit grid: the tile spans 3 to 45, the needle is 29.2 units long and 9.8 wide, the hub has a radius of 2.3.
-  `logo/khoj-os-symbol-small.svg` is the drawing for 24 px and below: no sheen, a wider needle, a larger hub.
+What makes it Khoj OS rather than the browser is the name next to it: the wordmark "Khoj OS" and "खोज ओएस", in the
+lockups below. The folded corner stays on the app tiles, where the identity puts it.
 
 ## Files
 
@@ -22,34 +22,32 @@ All SVGs have their text as outlines, so they need no fonts. Pick by the backgro
 
 | File | Use |
 | --- | --- |
-| `logo/khoj-os-symbol.svg` | The symbol, in colour |
-| `logo/khoj-os-symbol-small.svg` | The symbol at 24 px and below |
-| `logo/khoj-os-symbol-black.svg`, `-white.svg` | One colour: print, stamps, engraving, single-colour screens |
-| `logo/khoj-os-lockup-<bg>.svg` | Symbol and "Khoj OS". The default logo |
-| `logo/khoj-os-lockup-hi-<bg>.svg` | Symbol and "खोज ओएस", for Hindi pages |
-| `logo/khoj-os-lockup-bilingual-<bg>.svg` | Symbol with both names, English above Hindi: covers, posters, the website header |
-| `logo/khoj-os-wordmark-<bg>.svg`, `logo/khoj-os-wordmark-hi-<bg>.svg` | The name alone, where the symbol is already on screen |
-| `icons/hicolor/<size>/apps/khoj-os.png`, `scalable/apps/khoj-os.svg` | The app icon (with its soft shadow), 16 to 512 px |
+| `logo/khoj-logo.svg` | The logo, in colour |
+| `logo/khoj-logo-black.svg`, `-white.svg` | One colour: print, stamps, engraving, single-colour screens, photos |
+| `logo/khoj-os-lockup-<bg>.svg` | Logo and "Khoj OS". The default |
+| `logo/khoj-os-lockup-hi-<bg>.svg` | Logo and "खोज ओएस", for Hindi pages |
+| `logo/khoj-os-lockup-bilingual-<bg>.svg` | Logo with both names, English above Hindi: covers, posters, the website header |
+| `logo/khoj-os-wordmark-<bg>.svg`, `logo/khoj-os-wordmark-hi-<bg>.svg` | The name alone, where the logo is already on screen |
+| `icons/hicolor/<size>/apps/khoj-os.png`, `scalable/apps/khoj-os.svg` | The OS icon (`Icon=khoj-os`), 16 to 512 px |
 | `icons/hicolor/symbolic/apps/khoj-os-symbolic.svg` | One-colour icon for panels and menus (GTK recolours it) |
 | `icons/favicon.svg`, `favicon.ico` (16, 32, 48), `apple-touch-icon.png` (180) | Web pages |
 
-`<bg>` is `on-light` (ink text, colour symbol), `on-dark` (white text, colour symbol), `black` or `white` (one colour).
+`<bg>` is `on-light` (ink text, colour logo), `on-dark` (white text, colour logo), `black` or `white` (one colour).
 
 ### Rules
 
-- **Clear space:** a quarter of the symbol's height on every side, more is better.
-- **Smallest size:** the symbol 16 px; the lockup 20 px tall on screen, 8 mm in print. Below that, use the symbol alone.
-- **The name** is "Khoj OS" in English and "खोज ओएस" in Hindi. In the logo "Khoj" is Noto Sans Semibold and "OS" Regular,
-  tracked in by 1.2%; the Hindi is Noto Sans Devanagari at the same weights, sized so its headline sits level with the
-  Latin capitals. Never retype the logo in a font; use the files.
-- **Colours:** Khoj Neel `#1446A0` to deep Neel `#0B2A66` on the tile, Sui teal `#5EEAD4` to `#0D9488` on the north
-  needle, paper `#E6EEF9` on the south. Ink `#141820` for the name on light backgrounds, white on dark.
-- **Backgrounds:** the colour symbol works on white, mica (`#EDF1F7`), night (`#0D1838`) and the wallpapers. On a
-  photo or a busy or blue background, use the white one-colour version.
-- **Don't** recolour the tile, rotate or flip the symbol, point the needle anywhere else, add the browser's round ring,
-  put the symbol in another container, stretch it, add effects, or set "Khoj OS" in another typeface.
-- **Next to the browser:** the browser's round compass is the browser. Use the Khoj OS symbol for the operating system,
-  its updates and its settings, never for the browser.
+- **Clear space:** a quarter of the logo's diameter on every side, more is better.
+- **Smallest size:** the logo 16 px; the lockup 20 px tall on screen, 8 mm in print. Below that, use the logo alone.
+- **The name** is "Khoj OS" in English and "खोज ओएस" in Hindi. In the wordmark "Khoj" is Noto Sans Semibold and "OS"
+  Regular, tracked in by 1.2%. The Hindi is Noto Sans Devanagari (a little lighter than Semibold for खोज, Regular for
+  ओएस, because Devanagari strokes read heavier), sized so its headline sits level with the Latin capitals. The gap
+  between logo and name is half a capital height. Never retype the wordmark in a font; use the files.
+- **Colours:** the logo's own, from the browser brand: Khoj Neel `#1446A0` to `#0B2A66`, teal `#2DD4BF` to `#0D9488`,
+  paper `#E6EEF9`. The name is ink `#141820` on light backgrounds and white on dark.
+- **Backgrounds:** the colour logo works on white, mica (`#EDF1F7`), night (`#0D1838`) and the wallpapers. On a photo or
+  a busy or Neel background, use the white one-colour version.
+- **Don't** recolour, rotate, flip or redraw the logo, move the needle, put it in a tile or another container, add the
+  fold, stretch it, add effects, or set "Khoj OS" in another typeface.
 
 ## Boot
 
@@ -57,9 +55,10 @@ All SVGs have their text as outlines, so they need no fonts. Pick by the backgro
 
 `plymouth/khoj` (dark, the default) and `plymouth/khoj-light`, one script made from `plymouth/src/khoj.script.in`.
 
-- **Start-up:** the symbol a little above the centre, a hairline under it with the needle's tip (a small teal diamond)
-  showing progress, and the name at the bottom. The symbol fades in over a third of a second. The line appears only after
-  0.8 s, so a quick start never flashes it.
+- **Start-up:** the logo a little above the centre, a hairline under it with the needle's tip (a small teal diamond)
+  showing progress, and the name at the bottom. The logo fades in over a third of a second. The line appears only after
+  0.8 s, so a quick start never flashes it. Plymouth's progress estimate comes from earlier start-ups, so the line also
+  creeps on with time (never past 90%), whichever is further.
 - **Shutdown and restart:** the same screen; the tip sweeps the line, with "Shutting down / बंद हो रहा है" or
   "Restarting / फिर से शुरू हो रहा है" under it.
 - **Updates** (`plymouth change-mode --updates`, `system-update --progress`): the line fills, with "Installing an update.
@@ -91,7 +90,7 @@ The same line is in `boot/cmdline.txt` and installed as `/usr/share/khoj-os/bran
 
 ### GRUB
 
-`grub/khoj/theme.txt`: the night background, the symbol and name, a 520 px menu with a Khoj Neel selection, and one hint
+`grub/khoj/theme.txt`: the night background, the logo and name, a 520 px menu with a Khoj Neel selection, and one hint
 line. English only, because GRUB cannot shape Devanagari. The menu stays hidden: `grub/grub-theme.cfg` (installed as
 `/usr/share/khoj-os/branding/grub-theme.cfg`) sets `timeout_style=hidden` and `timeout=0`; Esc at start-up (or Shift
 on BIOS PCs) shows it. GRUB reads its theme from `/boot`, so the bootloader step copies
@@ -118,12 +117,12 @@ peak under -1.5 dBFS. `sounds/levels.txt` has the measured levels. The desktop p
 
 ## Wallpapers
 
-The Abhrak design's "Sahyadri" pair: basalt ridges with flat Deccan-trap tops, a dawn sun ringed like a compass dial in
-light, and a moon with village lights in dark. They are not redrawn here: `tools/extract-wallpapers.mjs` takes them
-from the designers' export, `design/desktop/2-abhrak/shared/wallpapers/` (the same files as `web/www/shared/wallpapers/`),
-so a change to the design changes the OS. Installed in
-`/usr/share/backgrounds/khoj-os/` as SVG and as 1920 x 1080 and 2560 x 1440 JPEG, with
-`/usr/share/gnome-background-properties/khoj-os.xml` pairing light and dark.
+The identity's own wallpapers, packaged, not redrawn: `tools/build_assets.py` copies `web/www/shared/wallpapers/*.svg`
+(design/IDENTITY.md section 8) as they are. Sahyadri (dawn and night ridges with flat Deccan-trap tops; the default) and
+Abhrak (mica sheets, used for setup), each a light and dark pair, plus `lock-rings.svg`, the compass rings the lock screen
+draws over Sahyadri. Installed in `/usr/share/backgrounds/khoj-os/` as SVG and as 1920 x 1080 and 2560 x 1440 JPEG, with
+`/usr/share/gnome-background-properties/khoj-os.xml` pairing light and dark. A change to the shared files reaches the
+OS at the next asset build.
 
 ## Cursor
 
@@ -150,6 +149,6 @@ Nothing is built on developer machines. `.github/workflows/branding.yml` does it
 
 ## Licence
 
-The symbol, wordmarks, splash, sounds and wallpapers are part of Khoj OS (see `LICENSE`). The wordmarks are outlines of
+The Khoj logo is the Khoj browser brand's. The wordmarks, splash, sounds and wallpapers are part of Khoj OS (see `LICENSE`). The wordmarks are outlines of
 Noto Sans and Noto Sans Devanagari (SIL Open Font License 1.1, `design/desktop/fonts/`); the GRUB fonts are made from the
 same files. The Adwaita pointer theme is the GNOME Project's, under its own licence.

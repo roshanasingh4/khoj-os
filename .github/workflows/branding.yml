@@ -6,8 +6,10 @@ on:
     branches: [main]
     paths:
       - branding/**
-      - design/desktop/2-abhrak/**
       - design/desktop/fonts/**
+      - web/www/shared/khoj-logo.svg
+      - web/www/shared/icons.svg
+      - web/www/shared/wallpapers/**
       - .github/workflows/branding.yml
   workflow_dispatch:
 permissions:

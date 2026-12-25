@@ -4,11 +4,11 @@
 Run in CI only (branding/tools/build-all.sh, inside Debian trixie). Needs python3-fonttools, python3-uharfbuzz,
 python3-pil, librsvg2-bin (rsvg-convert) and grub-common (grub-mkfont). Writes into branding/ itself:
 
-  logo/        symbol, wordmarks and lockups (SVG, text as outlines, no fonts needed)
+  logo/        the Khoj logo (unchanged), wordmarks and lockups (SVG, text as outlines, no fonts needed)
   icons/       app icon (hicolor PNG sizes, scalable and symbolic SVG), favicon.svg, favicon.ico, apple-touch-icon.png
   plymouth/    the boot splash (khoj = dark, khoj-light), its images at seven scales, and the script
   grub/khoj/   the GRUB menu theme
-  wallpapers/  JPEG copies of the Sahyadri wallpapers (the SVGs come from extract-wallpapers.mjs)
+  wallpapers/  the identity's wallpapers (copied from web/www/shared/wallpapers) and JPEG copies
   sheet/       logo-sheet.png, the one-page overview
 
 The outputs are committed, so the image build only copies files (see install-into-rootfs.sh).
@@ -16,6 +16,7 @@ The outputs are committed, so the image build only copies files (see install-int
 import base64
 import glob
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -88,59 +89,39 @@ def rasterize(svg_text, out, w=None, h=None):
     return out
 
 
-# ---------------------------------------------------------------- the symbol
-# The Abhrak app tile (48 grid): a rounded square whose top-right corner is folded like a page in a notebook, the same
-# path every app icon in the identity uses (design/desktop/2-abhrak/os.js). Inside it, the Khoj browser's compass needle,
-# teal north and paper south, turned 35 degrees as on the browser mark and the launcher, so it points into the fold.
-TILE = 'M13 3H32a3 3 0 0 1 2.1.9l10 10A3 3 0 0 1 45 16V35a10 10 0 0 1-10 10H13A10 10 0 0 1 3 35V13A10 10 0 0 1 13 3z'
-FOLD = 'M33.2 3.3V11.2a3.6 3.6 0 0 0 3.6 3.6h7.9z'
-CREASE = 'M33.2 3.3V11.2a3.6 3.6 0 0 0 3.6 3.6h7.9'
-NEEDLE = {  # (north, south, hub radius, hub stroke)
-    'full': ('M24 9.4L28.1 24H19.9z', 'M24 38.6L28.1 24H19.9z', 1.9, 0.9),
-    'small': ('M24 8.4L29.4 24H18.6z', 'M24 39.6L29.4 24H18.6z', 2.3, 1.2),
-}
+# ---------------------------------------------------------------- the symbol: the real Khoj logo, unchanged
+# design/IDENTITY.md, rule 2 from the owner: Khoj OS uses the Khoj browser's own mark, never redrawn, recoloured,
+# cropped into a tile or given the folded corner. The colour drawing is web/www/shared/khoj-logo.svg (a byte-for-byte
+# copy of the browser brand's khoj-logo.svg) and the one-colour drawing is icons.svg#khoj, both read here as text.
+SHARED = os.path.join(REPO, 'web', 'www', 'shared')
+SYM_GRID, SYM_INSET = 256, 8          # the disc is 240 of 256, centred
 
 
-def symbol_body(uid, variant='full', shadow=False):
-    """The colour symbol as SVG elements on the 48 grid. uid keeps gradient ids unique when it is inlined."""
-    north, south, hub_r, hub_w = NEEDLE[variant]
-    d = (f'<defs><linearGradient id="{uid}t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2464CC"/>'
-         f'<stop offset="1" stop-color="{NEEL_DEEP}"/></linearGradient>'
-         f'<linearGradient id="{uid}n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7AF0DD"/>'
-         f'<stop offset="1" stop-color="#14A897"/></linearGradient>'
-         f'<linearGradient id="{uid}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/>'
-         f'<stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".1"/>'
-         f'</linearGradient><linearGradient id="{uid}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E4ECFC"/>'
-         f'<stop offset="1" stop-color="#A3C0F6"/></linearGradient></defs>')
-    if shadow:
-        d += f'<path d="{TILE}" transform="translate(0 1)" fill="#0A1430" fill-opacity=".18"/>'
-    d += f'<path d="{TILE}" fill="url(#{uid}t)"/>'
-    if variant == 'full':
-        d += f'<path d="{TILE}" fill="url(#{uid}s)"/>'
-    d += (f'<g transform="rotate(35 24 24)"><path d="{north}" fill="url(#{uid}n)"/><path d="{south}" fill="{PAPER}" fill-opacity=".8"/></g>'
-          f'<circle cx="24" cy="24" r="{hub_r}" fill="{NEEL_DEEP}" stroke="#fff" stroke-width="{hub_w}"/>'
-          f'<path d="{FOLD}" transform="translate(-.6 .8)" fill="#0A1430" fill-opacity=".22"/>'
-          f'<path d="{FOLD}" fill="url(#{uid}f)"/>')
-    return d
+def _read(path):
+    with open(path) as f:
+        return f.read()
 
 
-def symbol_mono(uid, colour, crease=1.5, outline=1.6, variant='full'):
-    """One-colour symbol: the tile in `colour`, with the crease, the north needle and the hub cut out, and the
-    south needle cut out as an outline (the way a compass is drawn in one ink)."""
-    north, south, hub_r, _ = NEEDLE[variant]
-    return (f'<defs><mask id="{uid}m" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48">'
-            f'<path d="{TILE}" fill="#fff"/>'
-            f'<path d="{CREASE}" fill="none" stroke="#000" stroke-width="{crease}" stroke-linejoin="round"/>'
-            f'<g transform="rotate(35 24 24)"><path d="{north}" fill="#000"/>'
-            f'<path d="{south}" fill="none" stroke="#000" stroke-width="{outline}" stroke-linejoin="round"/></g>'
-            f'<circle cx="24" cy="24" r="{hub_r}" fill="#000"/></mask></defs>'
-            f'<rect width="48" height="48" fill="{colour}" mask="url(#{uid}m)"/>')
+LOGO_SRC = _read(os.path.join(SHARED, 'khoj-logo.svg'))
+LOGO_BODY = re.sub(r'<title>.*?</title>', '', LOGO_SRC.split('>', 1)[1].rsplit('</svg>', 1)[0], flags=re.S).strip()
+MONO_BODY = re.search(r'<symbol id="khoj" viewBox="0 0 256 256">(.*?)</symbol>', _read(os.path.join(SHARED, 'icons.svg')), re.S).group(1)
 
 
-def symbol_svg(px=48, **kw):
+def symbol_body(uid, **_):
+    """The colour logo as SVG elements on its 256 grid. uid keeps its gradient ids unique when it is inlined."""
+    return LOGO_BODY.replace('id="bg"', f'id="{uid}bg"').replace('url(#bg)', f'url(#{uid}bg)') \
+        .replace('id="north"', f'id="{uid}north"').replace('url(#north)', f'url(#{uid}north)')
+
+
+def symbol_mono(uid, colour, **_):
+    """The one-colour logo (icons.svg#khoj: same ring, ticks and needle, heavier strokes) in `colour`."""
+    return f'<g color="{colour}">{MONO_BODY}</g>'
+
+
+def symbol_svg(px=256, **kw):
     mono = kw.pop('mono', None)
-    body = symbol_mono('k', mono, **kw) if mono else symbol_body('k', **kw)
-    return svg(px, px, body, '0 0 48 48')
+    body = symbol_mono('k', mono) if mono else symbol_body('k')
+    return svg(px, px, body, f'0 0 {SYM_GRID} {SYM_GRID}')
 
 
 # ---------------------------------------------------------------- type (Noto Sans and Noto Sans Devanagari, as outlines)
@@ -239,7 +220,7 @@ SCHEMES = {  # name: (symbol, text colour)
 def place_symbol(scheme, uid, x, y, size):
     kind = SCHEMES[scheme][0]
     body = symbol_body(uid) if kind == 'colour' else symbol_mono(uid, kind)
-    return f'<g transform="translate({num(x)} {num(y)}) scale({num(size / 48)})">{body}</g>'
+    return f'<g transform="translate({num(x)} {num(y)}) scale({num(size / SYM_GRID)})">{body}</g>'
 
 
 def lockup(kind, scheme, F=100.0):
@@ -254,8 +235,8 @@ def lockup(kind, scheme, F=100.0):
         body_h = block
     else:
         body_h = 1.95 * cap
-    S = body_h * 48 / 42                  # symbol box, so the tile body (42 of 48) is body_h tall
-    pad = S * 3 / 48                      # the box's inner margin around the tile
+    S = body_h * SYM_GRID / (SYM_GRID - 2 * SYM_INSET)   # symbol box, so the disc is body_h tall
+    pad = S * SYM_INSET / SYM_GRID                        # the box's inner margin around the disc
     cy = S / 2
     tx = S - pad + 0.52 * cap
     parts = [place_symbol(scheme, 'k', 0, 0, S)]
@@ -290,10 +271,9 @@ def wordmark_svg(lang, scheme, F=100.0):
 
 def build_logo():
     out = {}
-    write('logo/khoj-os-symbol.svg', symbol_svg(256))
-    write('logo/khoj-os-symbol-small.svg', symbol_svg(24, variant='small'))
-    write('logo/khoj-os-symbol-black.svg', symbol_svg(256, mono='#000000'))
-    write('logo/khoj-os-symbol-white.svg', symbol_svg(256, mono='#FFFFFF'))
+    write('logo/khoj-logo.svg', LOGO_SRC)   # the browser brand's file, byte for byte
+    write('logo/khoj-logo-black.svg', symbol_svg(256, mono='#000000'))
+    write('logo/khoj-logo-white.svg', symbol_svg(256, mono='#FFFFFF'))
     for scheme in SCHEMES:
         for kind, name in (('en', 'lockup'), ('hi', 'lockup-hi'), ('bi', 'lockup-bilingual')):
             out[(kind, scheme)] = write(f'logo/khoj-os-{name}-{scheme}.svg', lockup(kind, scheme))
@@ -307,15 +287,14 @@ HICOLOR = [16, 22, 24, 32, 48, 64, 96, 128, 256, 512]
 
 
 def build_icons():
-    app = symbol_svg(48, shadow=True)
-    small = symbol_svg(48, variant='small')
+    app = LOGO_SRC
     write('icons/hicolor/scalable/apps/khoj-os.svg', app)
-    # Symbolic: GTK recolours #2e3436 to the text colour. Thicker cuts so they survive at 16 px.
+    # Symbolic: the one-colour logo in GNOME's symbolic grey, which GTK recolours to the text colour.
     write('icons/hicolor/symbolic/apps/khoj-os-symbolic.svg',
-          svg(16, 16, symbol_mono('k', '#2e3436', crease=3, outline=3, variant='small'), '0 0 48 48'))
+          svg(16, 16, f'<g color="#2e3436">{MONO_BODY}</g>', '0 0 256 256'))
     for px in HICOLOR:
-        rasterize(small if px <= 24 else app, os.path.join(BR, f'icons/hicolor/{px}x{px}/apps/khoj-os.png'), px, px)
-    write('icons/favicon.svg', small)
+        rasterize(app, os.path.join(BR, f'icons/hicolor/{px}x{px}/apps/khoj-os.png'), px, px)
+    write('icons/favicon.svg', app)
     rasterize(app, os.path.join(BR, 'icons/apple-touch-icon.png'), 180, 180)
     frames = [Image.open(os.path.join(BR, f'icons/hicolor/{px}x{px}/apps/khoj-os.png')) for px in (16, 32, 48)]
     frames[2].save(os.path.join(BR, 'icons/favicon.ico'), sizes=[(16, 16), (32, 32), (48, 48)],
@@ -368,7 +347,7 @@ def build_plymouth():
     for f in glob.glob(os.path.join(d, '*.png')):
         os.remove(f)
     for ks, s in SCALES.items():
-        rasterize(symbol_svg(48, shadow=True), os.path.join(d, f'symbol-{ks}.png'), round(SYMBOL_PX * s), round(SYMBOL_PX * s))
+        rasterize(LOGO_SRC, os.path.join(d, f'symbol-{ks}.png'), round(SYMBOL_PX * s), round(SYMBOL_PX * s))
         for theme, T in PLY_THEMES.items():
             wm = wordmark('en', 18 * s)
             b = wm.bounds
@@ -426,12 +405,15 @@ def pf2_name(path):
     raise ValueError(f'{path}: no NAME')
 
 
-def nine_slice(dirpath, prefix, fill, r=6, edge=None):
-    """GRUB pixmap style: <prefix>_{nw,n,ne,w,c,e,sw,s,se}.png from a rounded rectangle (drawn at 4x, then reduced)."""
-    k, size = 4, 3 * r
+def nine_slice(dirpath, prefix, fill, r=6, edge=None, border=None):
+    """GRUB pixmap style: <prefix>_{nw,n,ne,w,c,e,sw,s,se}.png from a rounded rectangle (drawn at 4x, then reduced).
+    GRUB draws the border slices outside the item, so `border` (at least r) is also the padding around the text."""
+    k = 4
+    r_draw, r = r, border or r
+    size = 3 * r
     im = Image.new('RGBA', (size * k, size * k), (0, 0, 0, 0))
     dr = ImageDraw.Draw(im)
-    dr.rounded_rectangle([0, 0, size * k - 1, size * k - 1], radius=r * k, fill=fill, outline=edge, width=k if edge else 0)
+    dr.rounded_rectangle([0, 0, size * k - 1, size * k - 1], radius=r_draw * k, fill=fill, outline=edge, width=k if edge else 0)
     im = im.resize((size, size), Image.LANCZOS)
     boxes = {'nw': (0, 0, r, r), 'n': (r, 0, 2 * r, r), 'ne': (2 * r, 0, 3 * r, r), 'w': (0, r, r, 2 * r), 'c': (r, r, 2 * r, 2 * r),
              'e': (2 * r, r, 3 * r, 2 * r), 'sw': (0, 2 * r, r, 3 * r), 's': (r, 2 * r, 2 * r, 3 * r), 'se': (2 * r, 2 * r, 3 * r, 3 * r)}
@@ -443,7 +425,7 @@ def build_grub():
     d = os.path.join(BR, 'grub', 'khoj')
     shutil.rmtree(d, ignore_errors=True)
     os.makedirs(d)
-    rasterize(symbol_svg(48, shadow=True), os.path.join(d, 'logo.png'), 80, 80)
+    rasterize(LOGO_SRC, os.path.join(d, 'logo.png'), 80, 80)
     wm = wordmark('en', 26)
     b = wm.bounds
     wpx, hpx = round(b[2] - b[0] + 4), round(b[3] - b[1] + 4)
@@ -454,7 +436,7 @@ def build_grub():
         out = os.path.join(d, f'khoj-{key}-{size}.pf2')
         subprocess.run(['grub-mkfont', '-s', str(size), '-n', 'Khoj Sans', *chars, '-o', out, font.path], check=True)
         names[key] = pf2_name(out)
-    nine_slice(d, 'select', (20, 70, 160, 255))
+    nine_slice(d, 'select', (20, 70, 160, 255), r=6, border=10)
     nine_slice(d, 'menu', (255, 255, 255, 10), edge=(255, 255, 255, 30))
     write('grub/khoj/theme.txt', f'''# Khoj OS GRUB theme. The menu stays hidden; it shows only when someone presses Esc while the computer starts,
 # or after a start-up that did not finish. Generated by branding/tools/build_assets.py.
@@ -488,9 +470,9 @@ terminal-height: "80%"
   item_color = "{DINK2}"
   selected_item_color = "#FFFFFF"
   selected_item_pixmap_style = "select_*.png"
-  item_height = 40
-  item_padding = 14
-  item_spacing = 6
+  item_height = 30
+  item_padding = 20
+  item_spacing = 22
   icon_width = 0
   icon_height = 0
   item_icon_space = 0
@@ -520,31 +502,43 @@ terminal-height: "80%"
 
 
 # ---------------------------------------------------------------- wallpapers
+WALLPAPERS = {  # name: (title, light primary, dark secondary colour for pickers)
+    'sahyadri': ('Sahyadri', '#9DBEEB', '#163A80'),
+    'abhrak': ('Abhrak', '#EEF3FA', '#1B2132'),
+}
+
+
 def build_wallpapers():
-    for theme in ('light', 'dark'):
-        src = os.path.join(BR, 'wallpapers', f'sahyadri-{theme}.svg')
-        with open(src) as f:
-            text = f.read()
-        for w, h in ((1920, 1080), (2560, 1440)):
-            png = os.path.join(WORK, f'wp-{theme}-{w}.png')
-            rasterize(text, png, w, h)
-            Image.open(png).convert('RGB').save(os.path.join(BR, 'wallpapers', f'sahyadri-{theme}-{w}x{h}.jpg'),
-                                                quality=90, optimize=True, progressive=True, subsampling=0)
-    write('wallpapers/khoj-os.xml', '''<?xml version="1.0"?>
-<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
-<!-- Khoj OS wallpapers, for GNOME-style background pickers. Light and dark are one pair. -->
-<wallpapers>
-  <wallpaper deleted="false">
-    <name>Sahyadri</name>
-    <filename>/usr/share/backgrounds/khoj-os/sahyadri-light.svg</filename>
-    <filename-dark>/usr/share/backgrounds/khoj-os/sahyadri-dark.svg</filename-dark>
+    """The identity's wallpapers (web/www/shared/wallpapers, design/IDENTITY.md section 8), copied as they are, plus
+    JPEG copies for programs that cannot draw SVG. Nothing here is redrawn."""
+    d = os.path.join(BR, 'wallpapers')
+    for f in glob.glob(os.path.join(d, '*')):
+        os.remove(f)
+    src = os.path.join(SHARED, 'wallpapers')
+    for f in sorted(os.listdir(src)):
+        if f.endswith('.svg'):
+            shutil.copyfile(os.path.join(src, f), os.path.join(d, f))
+    for name in WALLPAPERS:
+        for theme in ('light', 'dark'):
+            text = _read(os.path.join(d, f'{name}-{theme}.svg'))
+            for w, h in ((1920, 1080), (2560, 1440)):
+                png = os.path.join(WORK, f'wp-{name}-{theme}-{w}.png')
+                rasterize(text, png, w, h)
+                Image.open(png).convert('RGB').save(os.path.join(d, f'{name}-{theme}-{w}x{h}.jpg'),
+                                                    quality=90, optimize=True, progressive=True, subsampling=0)
+    items = ''.join(f'''  <wallpaper deleted="false">
+    <name>{title}</name>
+    <filename>/usr/share/backgrounds/khoj-os/{name}-light.svg</filename>
+    <filename-dark>/usr/share/backgrounds/khoj-os/{name}-dark.svg</filename-dark>
     <options>zoom</options>
     <shade_type>solid</shade_type>
-    <pcolor>#9DBEEB</pcolor>
-    <scolor>#163A80</scolor>
+    <pcolor>{a}</pcolor>
+    <scolor>{b}</scolor>
   </wallpaper>
-</wallpapers>
-''')
+''' for name, (title, a, b) in WALLPAPERS.items())
+    write('wallpapers/khoj-os.xml', '<?xml version="1.0"?>\n<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">\n'
+          '<!-- Khoj OS wallpapers, for GNOME-style background pickers. Each is a light and dark pair. -->\n'
+          f'<wallpapers>\n{items}</wallpapers>\n')
 
 
 # ---------------------------------------------------------------- logo sheet
@@ -587,23 +581,23 @@ def build_sheet():
     p.append(f'<rect width="{W}" height="900" fill="url(#night)"/>')
     _, w, h = nest(lockup('bi', 'on-dark'), 0, 0, h=300)
     p.append(nest(lockup('bi', 'on-dark'), (W - w) / 2, 450 - h / 2, h=300)[0])
-    p.append(label(120, 840, 'Khoj OS identity, Abhrak family', 22, DINK3))
+    p.append(label(120, 840, 'Khoj OS, Abhrak identity', 22, DINK3))
     p.append(label(W - 120, 840, 'Noto Sans Semibold and Regular, Noto Sans Devanagari, set as outlines', 22, DINK3, anchor='end'))
 
-    # Construction: the symbol on its 48 grid, with the clear space.
+    # The logo itself, on its grid.
     y0 = 1000
-    p.append(label(120, y0 + 30, 'Symbol', 34, INK, 600))
-    p.append(label(120, y0 + 76, 'The Abhrak app tile, folded like a page, carrying the Khoj compass needle.', 24, INK2))
-    p.append(label(120, y0 + 110, 'North is teal, south is paper, turned 35 degrees so it points into the fold.', 24, INK2))
-    p.append(label(120, y0 + 144, 'Keep clear space of a quarter of the symbol on every side.', 24, INK2))
+    p.append(label(120, y0 + 30, 'The Khoj logo', 34, INK, 600))
+    p.append(label(120, y0 + 76, 'The Khoj browser\'s compass, used unchanged: a Neel disc, a ring with four ticks, and a needle', 24, INK2))
+    p.append(label(120, y0 + 110, 'with a teal north turned 35 degrees. Never redrawn, recoloured, put in a tile or given a fold.', 24, INK2))
+    p.append(label(120, y0 + 144, 'Keep clear space of a quarter of its diameter on every side.', 24, INK2))
     gx, gy, gs = 120, y0 + 200, 480
     p.append(f'<rect x="{gx}" y="{gy}" width="{gs}" height="{gs}" fill="url(#grid)"/>')
-    p.append(nest(symbol_svg(48), gx, gy, gs, gs)[0])
+    p.append(nest(symbol_svg(256), gx, gy, gs, gs)[0])
     # Variants
     vx = 720
-    for i, (name, sv, bg) in enumerate((('Colour', symbol_svg(48), '#FFFFFF'), ('Colour on night', symbol_svg(48), NIGHT),
-                                        ('One colour', symbol_svg(48, mono='#000000'), '#FFFFFF'),
-                                        ('Reversed', symbol_svg(48, mono='#FFFFFF'), NEEL))):
+    for i, (name, sv, bg) in enumerate((('Colour', symbol_svg(256), '#FFFFFF'), ('Colour on night', symbol_svg(256), NIGHT),
+                                        ('One colour', symbol_svg(256, mono='#000000'), '#FFFFFF'),
+                                        ('Reversed', symbol_svg(256, mono='#FFFFFF'), NEEL))):
         x = vx + i * 410
         p.append(f'<rect x="{x}" y="{gy}" width="370" height="370" rx="16" fill="{bg}"/>')
         p.append(nest(sv, x + 85, gy + 70, 200, 200)[0])
@@ -627,7 +621,7 @@ def build_sheet():
     # App icon at its real pixel sizes, and colours.
     y2 = 2580
     p.append(label(120, y2, 'App icon', 34, INK, 600))
-    p.append(label(120, y2 + 46, 'Rendered sizes from icons/hicolor. 24 px and below use the small drawing, with a wider needle.', 24, INK2))
+    p.append(label(120, y2 + 46, 'Rendered sizes from icons/hicolor, the same drawing at every size, as in the browser.', 24, INK2))
     x = 120
     for px in (256, 128, 64, 48, 32, 24, 16):
         path = os.path.join(BR, f'icons/hicolor/{px}x{px}/apps/khoj-os.png')
@@ -652,8 +646,7 @@ def main():
     build_plymouth()
     names = build_grub()
     print('GRUB fonts:', names)
-    if os.path.exists(os.path.join(BR, 'wallpapers', 'sahyadri-light.svg')):
-        build_wallpapers()
+    build_wallpapers()
     build_sheet()
     shutil.rmtree(WORK, ignore_errors=True)
     print('brand assets built')

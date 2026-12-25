@@ -176,7 +176,12 @@ fun refresh_cb() {
     set_fill(0, 0);
     set_head(p * bar.w, la);
   } else {
-    global.shown = shown + (target - shown) * 0.06;
+    # Plymouth's estimate comes from earlier start-ups, so the first one barely moves. The line also creeps on with
+    # time (never past 90%), whichever is further. Updates show only the real figure.
+    goal = target;
+    creep = 0.9 * t / (t + 9);
+    if (mode != "updates" && creep > goal) goal = creep;
+    global.shown = shown + (goal - shown) * 0.06;
     if (shown > 1) global.shown = 1;
     set_fill(shown * bar.w, la);
     set_head(shown * bar.w, la);
