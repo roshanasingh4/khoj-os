@@ -12,7 +12,12 @@ import (
 
 // Meta names the exam on every export.
 type Meta struct {
-	School, Title, Class, Subject, Date, Exam string
+	School  string `json:"school"`
+	Title   string `json:"title"`
+	Class   string `json:"class"`
+	Subject string `json:"subject"`
+	Date    string `json:"date"`
+	Exam    string `json:"exam"`
 }
 
 func csvBytes(rows [][]string) []byte {
