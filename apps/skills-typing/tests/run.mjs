@@ -51,6 +51,7 @@ const shot = async (page, name, opts = {}) => { await page.waitForTimeout(150); 
 /** Type the current lesson. wrongAt: positions where a wrong key is pressed first. step: fake ms between keys. */
 async function typeLesson(page, { limit = Infinity, wrongAt = [], step = 150, real = 0 } = {}) {
   await page.locator('.sk-key').first().waitFor({ state: 'attached' }); // the lesson is built after /api/whoami answers
+  await page.waitForFunction(() => window.__skills?.session, null, { timeout: 15000 });
   const keys = await page.evaluate(() => window.__skills.keysFor());
   let wrong = 0, n = 0;
   for (const k of keys) {
