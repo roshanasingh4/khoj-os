@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"cmp"
 	"encoding/json"
 	"net/http"
 	"path/filepath"
@@ -37,6 +38,8 @@ func (a *Agent) Handler() http.Handler {
 		writeJSON(w, 200, map[string]any{"onboarded": true, "now_allowed": true, "exam": true})
 	})
 	m.Handle("GET /shared/", http.StripPrefix("/shared/", static(a.opt.Shared)))
+	// The shared runtime loads the classroom tools' hook on every page; classroom tools stay out of exams.
+	m.HandleFunc("GET /classroom/hook.js", emptyScript)
 	m.Handle("GET /student/", http.StripPrefix("/student/", static(filepath.Join(a.opt.WWW, "student"))))
 	m.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFile(w, r, filepath.Join(a.opt.WWW, "student", "index.html"))
@@ -128,7 +131,7 @@ func (a *Agent) view(have string) View {
 	a.pageSeen = time.Now()
 	l := &a.l
 	v := View{Phase: l.Phase, Reason: l.Reason, Online: a.online, Exam: l.Exam, Title: l.Title, Seat: l.Seat, Roll: l.Roll,
-		LoginRoll: l.LoginRoll, Host: a.opt.Host, RemainingMs: a.remaining(), LimitMs: l.LimitMs, Running: l.Running,
+		LoginRoll: cmp.Or(l.LoginRoll, l.AskedRoll), Host: a.opt.Host, RemainingMs: a.remaining(), LimitMs: l.LimitMs, Running: l.Running,
 		BreakUntil: l.BreakUntil, LockedUpTo: l.LockedUpTo, Submitted: l.Submit, Unsent: a.l.Dirty || l.AckSeq < l.Seq,
 		Results: l.Results, SavedAt: l.SyncedAt, Lockdown: a.lockState, Profile: l.Profile}
 	if l.Unlocked == l.Exam && l.Exam != "" {
@@ -303,3 +306,8 @@ func (a *Agent) postSubmit(w http.ResponseWriter, r *http.Request) {
 
 // ExamPort is re-exported for main.
 const ExamPort = lockdown.ExamPort
+
+func emptyScript(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+	_, _ = w.Write([]byte("// No classroom tools during exams.\n"))
+}

@@ -49,7 +49,8 @@ type Local struct {
 	Reason      string                  `json:"reason,omitempty"`
 	Seat        string                  `json:"seat"`
 	Roll        string                  `json:"roll"`
-	LoginRoll   string                  `json:"login_roll,omitempty"` // typed, not yet admitted
+	LoginRoll   string                  `json:"login_roll,omitempty"` // typed, not yet sent
+	AskedRoll   string                  `json:"asked_roll,omitempty"` // sent, waiting for the invigilator
 	Seq         int64                   `json:"seq"`
 	AckSeq      int64                   `json:"ack_seq"`
 	Answers     map[string]model.Answer `json:"answers"`
@@ -309,6 +310,14 @@ func (a *Agent) apply(sent server.SyncMsg, r server.SyncReply) {
 			a.l.Roll = r.Roll
 		}
 		a.l.LoginRoll = ""
+	}
+	if r.Phase == "pending" && a.l.LoginRoll != "" {
+		// Asked once: the invigilator's answer comes back on the next syncs. Sending the roll number again
+		// after a refusal would only ask again.
+		a.l.AskedRoll, a.l.LoginRoll = a.l.LoginRoll, ""
+	}
+	if r.Phase != "pending" {
+		a.l.AskedRoll = ""
 	}
 	if r.Phase == "login" || r.Phase == "refused" {
 		a.l.LoginRoll = ""

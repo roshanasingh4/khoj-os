@@ -401,6 +401,10 @@ func (s *Server) Handler() http.Handler {
 	admin.HandleFunc("GET /api/policyd/v1/state", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"onboarded": true, "now_allowed": true})
 	})
+	admin.HandleFunc("GET /classroom/hook.js", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		_, _ = w.Write([]byte("// The exam console has no classroom tools.\n"))
+	})
 	s.routes(admin)
 	admin.Handle("GET /shared/", http.StripPrefix("/shared/", static(s.opt.Shared)))
 	admin.Handle("GET /admin/", http.StripPrefix("/admin/", static(filepath.Join(s.opt.WWW, "admin"))))
