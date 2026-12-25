@@ -76,8 +76,9 @@ jobs:
                       item = json.load(open(f"{app}/content/{lang}/{i}.json")); n += 1
                       assert item["pages"] and all(p["text"].strip() for p in item["pages"]), i
                       srcs = item["attribution"].get("sources") or [item["attribution"]]
-                      assert all(s.get("licence") == "CC BY 4.0" and s.get("url") for s in srcs), i
-          print(f"catalogs ok, {n} content items with CC BY 4.0 attribution")
+                      # StoryWeaver items: CC BY 4.0 with their source; letter sets made for Khoj OS: CC0.
+            assert all((s.get("licence") == "CC BY 4.0" and s.get("url")) or s.get("licence") == "CC0 1.0" for s in srcs), i
+          print(f"catalogs ok, {n} content items, each with its licence")
           sys.exit(bad)
           PY
 
