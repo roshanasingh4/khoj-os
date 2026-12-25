@@ -90,23 +90,23 @@ class App(Gtk.Application):
         return True
 
     def bring(self):
+        """Scroll the least distance that shows the field whole in what is on screen (the window's own area)."""
         adj = self.scroll.get_vadjustment()
-        ok, r = self.entry.compute_bounds(self.content)  # in page coordinates (the viewport's are on screen)
+        ok, r = self.entry.compute_bounds(self.win)
         if ok:
-            top, page = adj.get_value(), adj.get_page_size()
-            bottom = r.origin.y + r.size.height + 12
-            if bottom > top + page:
-                adj.set_value(bottom - page)
-            elif r.origin.y < top:
-                adj.set_value(max(0, r.origin.y - 12))
+            top, bottom, view = r.origin.y, r.origin.y + r.size.height, self.win.get_height()
+            if bottom + 12 > view:
+                adj.set_value(adj.get_value() + bottom + 12 - view)
+            elif top < 12:
+                adj.set_value(max(0, adj.get_value() - (12 - top)))
         self.report()
         return False
 
     def report(self):
         self.seq += 1
         foc = self.focused()
-        # Where the field is in the visible part of the window (after scrolling).
-        b = self.entry.compute_bounds(self.scroll)
+        # Where the field is in the window as it is on screen (after scrolling).
+        b = self.entry.compute_bounds(self.win)
         data = {"text": self.entry.get_text(), "focus": bool(self.win.is_active() and foc),
                 "purpose": self.entry.get_input_purpose().value_nick,
                 "width": self.win.get_width(), "height": self.win.get_height(),
