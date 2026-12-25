@@ -56,7 +56,8 @@ jobs:
         run: |
           tar -cf reader-prebuild.tar apps/reader-mode/www/espeak apps/reader-mode/www/glossary apps/reader-mode/www/ext \
             apps/reader-mode/dist apps/reader-mode/.work/ext-stage
-          if tar -tf reader-prebuild.tar | grep -q 'ext-key'; then echo "signing key in the archive"; exit 1; fi
+          tar -tf reader-prebuild.tar > files.txt
+          if grep -q 'ext-key' files.txt; then echo "signing key in the archive"; exit 1; fi
           ls -lh reader-prebuild.tar
       - uses: actions/upload-artifact@v4
         with:

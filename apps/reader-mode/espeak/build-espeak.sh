@@ -39,6 +39,11 @@ if [ ! -f "$CACHE/espeak.wasm" ]; then
   du -sh "$stage" >&2
 
   # 2. The library and the glue, compiled to WebAssembly with a pinned emsdk image.
+  # musl's <wchar.h> (emscripten) declares iswalpha() and friends, which eSpeak NG's compat <wctype.h> has already
+  # renamed to its ucd_ functions by macro. Including <wchar.h> before those macros keeps the system declarations.
+  compat=$src/src/include/compat/wctype.h
+  grep -q '#include_next <wctype.h>' "$compat"
+  sed -i 's|^#include_next <wctype.h>|#include_next <wctype.h>\n#include <wchar.h>|' "$compat"
   log "WebAssembly build with $EMSDK_IMAGE"
   mkdir -p "$WORK/emcache" "$CACHE"
   cp "$HERE/espeak/glue.c" "$WORK/glue.c"
@@ -65,6 +70,7 @@ cat > "$OUT/SOURCE.txt" <<EOF
 eSpeak NG $ESPEAK_VERSION, compiled to WebAssembly for the Khoj OS reader (offline read-aloud voice).
 Licence: GNU General Public License, version 3 or later (LICENSE.espeak-ng.txt).
 Source: https://github.com/espeak-ng/espeak-ng/archive/refs/tags/$ESPEAK_VERSION.tar.gz (sha256 $ESPEAK_SHA256)
+Changed for WebAssembly: src/include/compat/wctype.h includes <wchar.h> before its macros (build-espeak.sh).
 Glue code and build script: apps/reader-mode/espeak/ in https://github.com/roshanasingh4/khoj-os
 Voices included: Hindi (hi) and English (en). Built with $EMSDK_IMAGE.
 EOF
