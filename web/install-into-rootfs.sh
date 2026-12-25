@@ -1,7 +1,7 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # Install khoj-web, the shell UI and the books data into the image root ($ROOTDIR).
-# Runs during the image build, after web/ci-prebuild.sh. Writes only under $ROOTDIR/usr.
-set -euo pipefail
+# Runs during the image build, after web/ci-prebuild.sh. Writes only under $ROOTDIR/usr. POSIX sh.
+set -eu
 : "${ROOTDIR:?ROOTDIR must be set to the image root}"
 WEB=$(cd "$(dirname "$0")" && pwd)
 
@@ -19,7 +19,8 @@ install -Dm644 "$WEB/systemd/50-khoj-web.rules" "$ROOTDIR/usr/share/polkit-1/rul
 # Enable without touching /etc: a wants link in /usr, plus a preset for preset-all.
 mkdir -p "$ROOTDIR/usr/lib/systemd/system/multi-user.target.wants"
 ln -sf ../khoj-web.service "$ROOTDIR/usr/lib/systemd/system/multi-user.target.wants/khoj-web.service"
-install -Dm644 /dev/stdin "$ROOTDIR/usr/lib/systemd/system-preset/80-khoj-web.preset" <<<'enable khoj-web.service'
+mkdir -p "$ROOTDIR/usr/lib/systemd/system-preset"
+echo 'enable khoj-web.service' > "$ROOTDIR/usr/lib/systemd/system-preset/80-khoj-web.preset"
 
 # The UI (including the setup, guardian and blocked screens, which live in web/www too).
 mkdir -p "$ROOTDIR/usr/share/khoj-os/www"
