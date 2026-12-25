@@ -85,6 +85,23 @@ for (const size of Object.keys(sizes)) {
     await p.context().close();
   }
 }
+// Desktop session: an app window of the desktop shell, in the dark theme: no in-page bar, the app's own title.
+{
+  const ctx = await browser.newContext({ viewport: sizes.desktop, deviceScaleFactor: 1, colorScheme: 'dark' });
+  const p = await ctx.newPage();
+  p.on('pageerror', e => problems.push(`[desktop session] page error: ${e.message}`));
+  await p.route('**/api/system/status', r => r.fulfill({ json: status }));
+  await p.goto(base + '/books/?khoj-session=desktop');
+  await p.waitForSelector('.bk-spine, .gb, .bk-empty', { timeout: 20000 });
+  await shot(p, 'desktop-session-books-dark');
+  if (await p.$('.k-bar')) problems.push('[desktop session] the page drew its own system bar');
+  if ((await p.title()) !== 'Books') problems.push(`[desktop session] title is ${JSON.stringify(await p.title())}`);
+  await p.evaluate(() => window.KhojOS.go('/'));
+  await p.waitForTimeout(300);
+  if (await p.$('.k-bar')) problems.push('[desktop session] the bar came back after navigating');
+  await ctx.close();
+}
+
 // A fresh release image: no books. The Books screen offers to get them; job states are mocked for the pictures, then
 // the demo book's PDFs are imported for real and indexed in the browser, and searched.
 if (fresh) {
@@ -111,6 +128,9 @@ if (fresh) {
   }
   // Import the demo PDFs as a user would (file picker), then wait for the background indexer.
   const p = await page('desktop', 'en');
+  const freshLog = [];
+  p.on('console', m => freshLog.push(`${m.type()}: ${m.text()}`));
+  p.on('worker', w => freshLog.push(`worker started: ${w.url()}`));
   await p.goto(fresh + '/books/');
   await p.waitForSelector('.gb [data-import]');
   const files = readdirSync(demoPdf).filter(f => f.startsWith('demo1')).map(f => `${demoPdf}/${f}`);
@@ -128,6 +148,7 @@ if (fresh) {
     await shot(p, 'getbooks-failed-en');
     problems.push(`[fresh] indexing in the browser did not finish: ${e.message.split('\n')[0]}`);
   }
+  writeFileSync(`${out}/fresh-console.txt`, freshLog.join('\n') + '\n');
   await p.context().close();
 }
 await browser.close();

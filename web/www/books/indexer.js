@@ -7,13 +7,16 @@ let pdfjs = null, embed = null, stopped = false;
 
 const NOISE = /^(Reprint\s*20\d\d[-–]\d\d|Rationalised.*|\d{4}-\d{2})$/i;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const log = stage => postMessage({ type: 'log', stage });
 
 async function tools() {
   if (!pdfjs) {
+    log('loading pdf.js');
     pdfjs = await import(DATA + 'vendor/pdfjs/pdf.min.mjs');
     pdfjs.GlobalWorkerOptions.workerSrc = DATA + 'vendor/pdfjs/pdf.worker.min.mjs';
   }
   if (!embed) {
+    log('loading the search model');
     const { pipeline, env } = await import(DATA + 'vendor/transformers.min.js');
     env.allowRemoteModels = false;
     env.allowLocalModels = true;
@@ -105,6 +108,7 @@ async function indexOne(f) {
   if (!res.ok) throw new Error(`read ${f.name}: ${res.status}`);
   const doc = await pdfjs.getDocument({ data: new Uint8Array(await res.arrayBuffer()), isEvalSupported: false,
     cMapUrl: DATA + 'vendor/pdfjs/cmaps/', cMapPacked: true, standardFontDataUrl: DATA + 'vendor/pdfjs/standard_fonts/' }).promise;
+  log(`reading ${f.name} (${doc.numPages} pages)`);
   const pages = []; let title = null;
   try {
     for (let i = 1; i <= doc.numPages; i++) {
@@ -118,6 +122,7 @@ async function indexOne(f) {
     }
   } finally { doc.destroy(); }
   const chunks = chunk(pages, title);
+  log(`embedding ${chunks.length} passages of ${f.name}`);
   const emb = new Int8Array(chunks.length * 384);
   for (let i = 0; i < chunks.length; i++) {
     if (stopped) throw new Error('stopped');

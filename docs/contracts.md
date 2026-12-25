@@ -103,6 +103,8 @@ phone requests signed with a key from a one-time QR code.
 | `/api/policyd/*` | Proxy to `http://127.0.0.1:8731/*` |
 | `/api/system/*` | System state and actions for the system bar (below) |
 | `/api/books/*` | Getting NCERT books onto the device, and storing the search index built on it (below) |
+| `/api/apps` | The launcher entries in `/usr/share/khoj-os/apps.d/*.json` (local URLs only); the home shows them as tiles |
+| `/life-skills/*` | Proxy to `http://127.0.0.1:8739/*` (life skills and My Documents), on the shell's origin |
 
 The kiosk opens `http://127.0.0.1:8730/`. Before onboarding is finished, `khoj-web` redirects `/` to `/setup/`. It checks with
 `GET http://127.0.0.1:8731/v1/state`; if policyd can't be reached, or `/setup/index.html` isn't installed, it shows the home.
@@ -115,6 +117,11 @@ Rules for every screen served by `khoj-web`:
 - Requests must use the host `127.0.0.1` or `localhost` (others get 421). Writes (`POST`/`PUT`/`DELETE`, including to
   `/api/policyd/*`) are refused with 403 unless they come from the same origin.
 - Every user-facing string has English and Hindi text. The chosen language is `localStorage['khoj.lang']` (`en`|`hi`).
+- Help: the power menu has a Help item, and Alt+Shift+H on any page with `khoj-os.js` opens `/safety/help/`.
+- Desktop session: a page opened with `?khoj-session=desktop` (optionally `&khoj-theme=light|dark`) keeps that for the
+  window (sessionStorage), draws no system bar, follows the OS theme (or `khoj-theme`) instead of the kiosk's stored one,
+  and sets its window title to the app's name (`KhojOS.setTitle`): the shell views use "Khoj", "Books", "Ask a question",
+  "Wikipedia", "Coding". `KhojOS.session()` returns `'desktop'` or `'kiosk'`.
 
 ### khoj-web system API (`/api/system/*`, JSON)
 
@@ -290,7 +297,8 @@ Pages are in `/usr/share/khoj-os/apps/life-skills/`. It works with no network.
 **Asks of other components (not yet done):**
 - `web/`: optionally proxy `/life-skills/*` to `http://127.0.0.1:8739/*` (like `/api/policyd/*`), so the app runs on
   the shell's origin with the full system bar and the shared language setting. Every path in the app is relative
-  except `/shared/`, so it works under that prefix unchanged.
+  except `/shared/`, so it works under that prefix unchanged. *(Done: khoj-web proxies it, and the home lists
+  `apps.d` entries, linking to `shell_path` when given.)*
 - Launcher entries: each app may install `/usr/share/khoj-os/apps.d/<app id>.json`:
   `{ "id", "url", "shell_path"?, "icon", "app_icon"?, "name": { "en", "hi" }, "description": { "en", "hi" },
   "category", "offline": bool }`. `apps/life-skills/` installs `khoj-lifeskills.json`. The shell can list these as tiles.

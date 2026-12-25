@@ -34,6 +34,8 @@ type Config struct {
 	BooksState string       // books got on the device (pdf/, index/), e.g. /var/lib/khoj-web/books; served first
 	BookStore  *books.Store // /api/books/*; nil answers 503
 	Policyd    *url.URL     // e.g. http://127.0.0.1:8731
+	LifeSkills *url.URL     // /life-skills/* is proxied here, e.g. http://127.0.0.1:8739; nil: off
+	AppsDir    string       // launcher entries (<id>.json), e.g. /usr/share/khoj-os/apps.d
 	System     System       // system state and actions; nil answers 503 on /api/system/*
 	Logger     *log.Logger
 }
@@ -45,6 +47,7 @@ type Server struct {
 	books  *os.Root // nil when the books folder is missing
 	state  *os.Root // nil when there is no books state folder
 	proxy  *httputil.ReverseProxy
+	life   *httputil.ReverseProxy // nil when LifeSkills is not set
 	client *http.Client
 	etags  sync.Map // etagKey -> string
 	log    *log.Logger
@@ -107,7 +110,34 @@ func New(cfg Config) (*Server, error) {
 			writeJSON(w, http.StatusBadGateway, map[string]string{"error": "policyd_unavailable"})
 		},
 	}
+	if cfg.LifeSkills != nil {
+		s.life = s.prefixProxy(cfg.LifeSkills, "/life-skills", "life_skills_unavailable")
+	}
 	return s, nil
+}
+
+// prefixProxy forwards <prefix>/* to target/*, without cookies and without caching.
+func (s *Server) prefixProxy(target *url.URL, prefix, unavailable string) *httputil.ReverseProxy {
+	return &httputil.ReverseProxy{
+		Rewrite: func(r *httputil.ProxyRequest) {
+			r.SetURL(target)
+			r.Out.URL.Path = singleJoin(target.Path, strings.TrimPrefix(r.In.URL.Path, prefix))
+			r.Out.URL.RawPath = ""
+			r.Out.Host = target.Host
+			r.Out.Header.Del("Cookie")
+		},
+		ModifyResponse: func(res *http.Response) error {
+			res.Header.Del("Set-Cookie")
+			if res.Header.Get("Cache-Control") == "" {
+				res.Header.Set("Cache-Control", "no-cache")
+			}
+			return nil
+		},
+		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			s.log.Printf("%s proxy: %v", prefix, err)
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": unavailable})
+		},
+	}
 }
 
 func singleJoin(a, b string) string {
@@ -185,6 +215,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case strings.HasPrefix(p, "/api/policyd/"):
 		s.proxy.ServeHTTP(w, r)
+	case p == "/life-skills" && s.life != nil:
+		http.Redirect(w, r, "/life-skills/", http.StatusMovedPermanently)
+	case strings.HasPrefix(p, "/life-skills/") && s.life != nil:
+		s.life.ServeHTTP(w, r)
+	case p == "/api/apps" && r.Method == http.MethodGet:
+		writeJSON(w, http.StatusOK, s.apps())
 	case strings.HasPrefix(p, "/api/books/"):
 		s.serveBooks(w, r)
 	case strings.HasPrefix(p, "/api/system/"):

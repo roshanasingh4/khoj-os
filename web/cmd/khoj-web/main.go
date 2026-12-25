@@ -27,6 +27,8 @@ func main() {
 	booksState := flag.String("books-state", "/var/lib/khoj-web/books", "where books got on the device are kept (empty: none)")
 	booksManifest := flag.String("books-manifest", "", "NCERT books manifest (default: <books>/books-manifest.json)")
 	policyd := flag.String("policyd", "http://127.0.0.1:8731", "khoj-policyd HTTP API")
+	lifeSkills := flag.String("life-skills", "http://127.0.0.1:8739", "life skills app, proxied at /life-skills/ (empty: off)")
+	appsDir := flag.String("apps-dir", "/usr/share/khoj-os/apps.d", "launcher entries for the home")
 	noSystem := flag.Bool("no-system", false, "answer /api/system/* with 503 (for tests)")
 	alsaCard := flag.String("alsa-card", "0", "ALSA card for the volume control")
 	flag.Parse()
@@ -43,7 +45,14 @@ func main() {
 	if err != nil || pu.Scheme != "http" || pu.Host == "" {
 		logger.Fatalf("bad -policyd URL %q", *policyd)
 	}
-	cfg := server.Config{WWW: *www, Books: *books, Policyd: pu, Logger: logger}
+	cfg := server.Config{WWW: *www, Books: *books, Policyd: pu, AppsDir: *appsDir, Logger: logger}
+	if *lifeSkills != "" {
+		lu, err := url.Parse(*lifeSkills)
+		if err != nil || lu.Scheme != "http" || lu.Host == "" {
+			logger.Fatalf("bad -life-skills URL %q", *lifeSkills)
+		}
+		cfg.LifeSkills = lu
+	}
 	if *booksState != "" {
 		mpath := *booksManifest
 		if mpath == "" {

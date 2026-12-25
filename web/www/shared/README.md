@@ -130,3 +130,11 @@ No text selection on chrome (fields and `.k-selectable` stay selectable), no ima
 no overscroll bounce, styled scrollbars, OS-style focus rings, no browser context menu (fields get Cut, Copy, Select
 all), and the shortcuts that expose the browser (Ctrl+P, S, U, L, O, F, R, J, H, D, F5, F12, Ctrl+Shift+I and so on)
 do nothing. Links never open new windows.
+
+## Help, desktop session and titles
+
+- `openHelp()` opens `/safety/help/`; the power menu has a Help item and Alt+Shift+H works on every page.
+- `session()` is `'desktop'` in an app window of the desktop shell (opened with `?khoj-session=desktop`, kept for the
+  window), else `'kiosk'`. In the desktop session the system bar is left out and the theme follows the OS (or
+  `?khoj-theme=light|dark`), not `localStorage['khoj.theme']`. `<html data-session="desktop">` is set for CSS.
+- `setTitle(name)` sets the window title to the app's name ("Books"); the desktop's taskbar shows it.

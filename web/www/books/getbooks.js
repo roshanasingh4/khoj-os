@@ -58,8 +58,10 @@ export async function startIndexer() {
   worker = new Worker('/books/indexer.js', { type: 'module', name: 'khoj-books-indexer' });
   indexState = { running: true, done: 0, left: pending.length };
   emit({ type: 'progress', ...indexState });
+  worker.onerror = e => console.error('indexer worker failed:', e.message || e);
   worker.onmessage = e => {
     const m = e.data;
+    if (m.type === 'log') { console.info('indexer:', m.stage); return; }
     if (m.type === 'progress') { indexState = { running: true, done: m.done, left: m.left }; emit({ type: 'progress', ...indexState }); }
     if (m.type === 'chapter') emit({ type: 'chapter', cls: m.cls });
     if (m.type === 'idle' || m.type === 'error') {

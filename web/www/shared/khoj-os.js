@@ -18,7 +18,7 @@ const STRINGS = {
     'net.secure': 'Needs a password', 'net.open': 'Open network',
     'vol.mute': 'Mute', 'vol.unmute': 'Turn sound on', 'vol.none': 'Volume control not available',
     'bat.charging': '{n}%, charging', 'bat.left': '{n}%, about {h} left', 'bat.pct': '{n}%',
-    'power.title': 'Power', 'power.off': 'Shut down', 'power.restart': 'Restart',
+    'power.title': 'Power', 'power.off': 'Shut down', 'power.restart': 'Restart', 'help': 'Help',
     'power.off.q': 'Shut down the computer?', 'power.restart.q': 'Restart the computer?',
     'power.body': 'Anything open will close.', 'power.failed': 'Couldn\'t do that. Hold the computer\'s power button instead.',
     'cancel': 'Cancel', 'ok': 'OK', 'close': 'Close', 'dismiss': 'Dismiss',
@@ -41,7 +41,7 @@ const STRINGS = {
     'net.secure': 'पासवर्ड चाहिए', 'net.open': 'खुला नेटवर्क',
     'vol.mute': 'आवाज़ बंद करें', 'vol.unmute': 'आवाज़ चालू करें', 'vol.none': 'आवाज़ बदलने की सुविधा नहीं है',
     'bat.charging': '{n}%, चार्ज हो रही है', 'bat.left': '{n}%, लगभग {h} बाकी', 'bat.pct': '{n}%',
-    'power.title': 'पावर', 'power.off': 'बंद करें', 'power.restart': 'फिर से चालू करें',
+    'power.title': 'पावर', 'power.off': 'बंद करें', 'power.restart': 'फिर से चालू करें', 'help': 'मदद',
     'power.off.q': 'कंप्यूटर बंद करें?', 'power.restart.q': 'कंप्यूटर फिर से चालू करें?',
     'power.body': 'जो कुछ खुला है, वह बंद हो जाएगा।', 'power.failed': 'यह नहीं हो पाया। कंप्यूटर का पावर बटन दबाकर रखें।',
     'cancel': 'रहने दें', 'ok': 'ठीक है', 'close': 'बंद करें', 'dismiss': 'हटाएँ',
@@ -132,6 +132,9 @@ export function go(path) {
   if (router && router(path)) return;
   location.assign(path);
 }
+
+/** Help (safety helplines and "Something made me uncomfortable"), reachable from every screen: Alt+Shift+H. */
+export function openHelp() { location.assign('/safety/help/'); }
 
 /* ---------- Dialogs ---------- */
 /**
@@ -442,7 +445,9 @@ function powerPanel(el) {
   const p = sys?.power || {};
   el.innerHTML = `<p class="k-pop-title">${esc(t('power.title'))}</p><ul class="k-menu">
     <li><button class="k-menu-item" data-act="reboot" ${p.can_reboot === false ? 'disabled' : ''}>${icon('restart')}<span>${esc(t('power.restart'))}</span></button></li>
-    <li><button class="k-menu-item" data-act="poweroff" ${p.can_poweroff === false ? 'disabled' : ''}>${icon('power')}<span>${esc(t('power.off'))}</span></button></li></ul>`;
+    <li><button class="k-menu-item" data-act="poweroff" ${p.can_poweroff === false ? 'disabled' : ''}>${icon('power')}<span>${esc(t('power.off'))}</span></button></li>
+    <li><button class="k-menu-item" data-help>${icon('info')}<span>${esc(t('help'))}</span><kbd class="k-kbd">Alt+Shift+H</kbd></button></li></ul>`;
+  el.querySelector('[data-help]').addEventListener('click', () => { closePop(); openHelp(); });
   el.querySelectorAll('[data-act]').forEach(btn => btn.addEventListener('click', async () => {
     const act = btn.dataset.act;
     closePop(false);
@@ -493,6 +498,7 @@ function suppressBrowser() {
       e.preventDefault();
     }
     if (e.key === 'Escape' && openPop) { e.preventDefault(); closePop(); }
+    if (e.altKey && e.shiftKey && !mod && e.code === 'KeyH') { e.preventDefault(); openHelp(); }
   }, true);
   addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
   ['gesturestart', 'gesturechange'].forEach(ev => addEventListener(ev, e => e.preventDefault()));
@@ -533,9 +539,36 @@ function suppressBrowser() {
 // localStorage['khoj.effects'] is 'solid'. 'full' forces blur on.
 const THEME_KEY = 'khoj.theme';
 const FX_KEY = 'khoj.effects';
+
+// Desktop session: app windows of the desktop shell open pages with ?khoj-session=desktop (and may add
+// &khoj-theme=light|dark). The window keeps that for later navigation (sessionStorage is per window). In that mode the
+// page has no system bar (the taskbar is the shell's) and follows the OS theme, not the kiosk's stored one.
+const SESSION_KEY = 'khoj.session', SESSION_THEME_KEY = 'khoj.session.theme';
+(() => {
+  const q = new URLSearchParams(location.search);
+  try {
+    if (q.get('khoj-session') === 'desktop') sessionStorage.setItem(SESSION_KEY, 'desktop');
+    if (q.get('khoj-session') === 'kiosk') sessionStorage.removeItem(SESSION_KEY);
+    const th = q.get('khoj-theme');
+    if (th === 'light' || th === 'dark') sessionStorage.setItem(SESSION_THEME_KEY, th);
+  } catch {}
+})();
+/** 'desktop' inside a desktop-shell app window, else 'kiosk'. */
+export function session() {
+  try { return sessionStorage.getItem(SESSION_KEY) === 'desktop' ? 'desktop' : 'kiosk'; } catch { return 'kiosk'; }
+}
+if (session() === 'desktop') {
+  document.documentElement.dataset.session = 'desktop';
+  document.documentElement.setAttribute('data-khoj-no-bar', '');
+}
+
+/** The window title: the app's name ("Books"), as the desktop's taskbar shows it. */
+export function setTitle(name) { document.title = name || 'Khoj'; }
+
 function applyTheme() {
   const root = document.documentElement;
-  const theme = localStorage.getItem(THEME_KEY);
+  let theme = localStorage.getItem(THEME_KEY);
+  if (session() === 'desktop') { try { theme = sessionStorage.getItem(SESSION_THEME_KEY); } catch { theme = null; } }
   if (theme === 'light' || theme === 'dark') root.dataset.theme = theme; else delete root.dataset.theme;
   const fx = localStorage.getItem(FX_KEY);
   const mem = navigator.deviceMemory;
@@ -565,6 +598,6 @@ function start() {
 }
 
 export const KhojOS = { t, getLang, setLang, onLang, addStrings, applyI18n, icon, esc, api, dialog, confirm, toast, lock, unlock,
-  onState, getState, minutesLeft, formatTime, formatDate, formatDuration, go, setRouter, motionOK, setTheme, setEffects };
+  onState, getState, minutesLeft, formatTime, formatDate, formatDuration, go, setRouter, motionOK, setTheme, setEffects, openHelp, session, setTitle };
 window.KhojOS = KhojOS;
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

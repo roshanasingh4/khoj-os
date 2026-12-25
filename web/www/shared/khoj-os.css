@@ -281,6 +281,7 @@ h1, h2, h3, p { margin: 0; }
 }
 .k-menu-item:hover, .k-menu-item:focus-visible { background: var(--k-bar-hover); }
 .k-menu-item:active { background: var(--k-bar-press); }
+.k-kbd { margin-inline-start: auto; font: inherit; font-size: var(--k-t-xs); color: var(--k-ink-2); }
 .k-menu-item .k-menu-end { margin-left: auto; color: var(--k-ink-2); display: inline-flex; gap: var(--k-s1); align-items: center; }
 .k-menu-item[aria-current="true"] { font-weight: var(--k-w-bold); background: var(--k-bar-hover); box-shadow: inset 3px 0 0 var(--k-primary); }
 .k-menu-sep { height: 1px; background: var(--k-line); margin: var(--k-s2) 0; }

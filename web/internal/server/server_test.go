@@ -94,8 +94,14 @@ func newEnv(t *testing.T, withSetup bool) *env {
 	books := filepath.Join(dir, "books")
 	write(t, filepath.Join(books, "index", "manifest.json"), `[{"cls":6}]`)
 	write(t, filepath.Join(books, "pdf", "fecu101.pdf"), "%PDF-1.4 fake")
+	apps := filepath.Join(dir, "apps.d")
+	write(t, filepath.Join(apps, "khoj-lifeskills.json"), `{"id":"khoj-lifeskills","url":"http://127.0.0.1:8739/",
+		"shell_path":"/life-skills/","name":{"en":"Life skills","hi":"जीवन कौशल"},"category":"skills","offline":true}`)
+	write(t, filepath.Join(apps, "evil.json"), `{"id":"evil","url":"https://example.com/","name":{"en":"Evil"}}`)
+	write(t, filepath.Join(apps, "broken.json"), `{`)
 	pu, _ := url.Parse(e.policyd.URL)
-	s, err := New(Config{WWW: e.www, Books: books, Policyd: pu, System: e.sys})
+	// The fake policyd also stands in for the life skills app (its /v1/echo shows what arrived).
+	s, err := New(Config{WWW: e.www, Books: books, Policyd: pu, LifeSkills: pu, AppsDir: apps, System: e.sys})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -395,5 +401,25 @@ func TestStaticWritesRefused(t *testing.T) {
 	e := newEnv(t, true)
 	if res, _ := e.post(t, "/index.html", `{}`); res.StatusCode != http.StatusMethodNotAllowed {
 		t.Fatalf("got %d", res.StatusCode)
+	}
+}
+
+func TestLifeSkillsProxy(t *testing.T) {
+	e := newEnv(t, false)
+	res, body := e.get(t, "/life-skills/v1/echo?x=1", "Cookie", "a=b")
+	if res.StatusCode != 200 || !strings.Contains(body, `"path":"/v1/echo"`) || !strings.Contains(body, `"cookie":""`) {
+		t.Fatalf("%d %s", res.StatusCode, body)
+	}
+	if res, _ := e.get(t, "/life-skills"); res.StatusCode != http.StatusMovedPermanently || res.Header.Get("Location") != "/life-skills/" {
+		t.Fatalf("no-slash: %d %s", res.StatusCode, res.Header.Get("Location"))
+	}
+}
+
+func TestAppsList(t *testing.T) {
+	e := newEnv(t, false)
+	res, body := e.get(t, "/api/apps")
+	var apps []App
+	if res.StatusCode != 200 || json.Unmarshal([]byte(body), &apps) != nil || len(apps) != 1 || apps[0].ShellPath != "/life-skills/" || apps[0].Name["hi"] == "" {
+		t.Fatalf("%d %s", res.StatusCode, body)
 	}
 }

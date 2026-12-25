@@ -67,6 +67,7 @@ async function render(url, focus) {
     if (v.view === 'books') books.showBooks(u.searchParams);
     if (v.view === 'reader') books.showReader(u.searchParams);
     current = v;
+    KhojOS.setTitle(v.view === 'home' ? 'Khoj' : t(v.view === 'soon' ? `app.${v.soon}` : 'app.books'));
     scrollTo(0, 0);
   };
   if (document.startViewTransition && motionOK() && current) await document.startViewTransition(swap).updateCallbackDone;
@@ -109,6 +110,34 @@ function renderHome() {
 
 onState(st => { state = st; renderHome(); });
 onLang(() => { renderHome(); if (current) render(location.href, false); });
+/* Apps installed with a launcher entry (/usr/share/khoj-os/apps.d/*.json, served as /api/apps) get a tile.
+   An app that is the real version of a "coming soon" tile replaces it. */
+const SOON_FOR = { 'khoj-wiki': '/wiki/', 'khoj-coding': '/coding/', 'khoj-tutor': '/ask/' };
+let apps = [];
+function renderApps() {
+  const nav = document.querySelector('.tiles');
+  nav.querySelectorAll('[data-app]').forEach(a => a.remove());
+  nav.querySelectorAll('.tile--soon').forEach(a => { a.hidden = false; });
+  const lang = KhojOS.getLang();
+  for (const a of apps) {
+    const href = a.shell_path || a.url;
+    const el = document.createElement('a');
+    el.className = 'tile';
+    el.dataset.app = a.id;
+    el.href = href;
+    const icon = (a.app_icon || a.icon || '').startsWith('/') && !(a.app_icon || a.icon).startsWith('//') ? (a.app_icon || a.icon) : '';
+    el.innerHTML = `${icon ? '<img class="tile-icon" alt="" draggable="false">' : KhojOS.icon('khoj', 'tile-icon')}
+      <span class="tile-name"></span><span class="tile-desc"></span>`;
+    if (icon) el.querySelector('img').src = icon;
+    el.querySelector('.tile-name').textContent = a.name[lang] || a.name.en;
+    el.querySelector('.tile-desc').textContent = (a.description && (a.description[lang] || a.description.en)) || '';
+    const soon = SOON_FOR[a.id] && nav.querySelector(`.tile--soon[href="${SOON_FOR[a.id]}"]`);
+    if (soon) { soon.hidden = true; soon.before(el); } else nav.querySelector('.tile--settings').before(el);
+  }
+}
+fetch('/api/apps', { cache: 'no-store' }).then(r => r.ok ? r.json() : []).then(list => { apps = Array.isArray(list) ? list : []; renderApps(); }).catch(() => {});
+onLang(renderApps);
+
 renderHome();
 render(location.href, false);
 // Prepare downloaded books for search in the background, a little after start-up.
