@@ -203,5 +203,18 @@
   "audit.apply_failed": "కంప్యూటర్‌లో చేయలేకపోయింది",
   "audit.decided_on_computer": "కంప్యూటర్‌లో జవాబు ఇచ్చారు",
   "audit.refused": "పంపలేదు (చాలా ఎక్కువ, లేదా పరీక్షలు)",
-  "audit.rules_changed": "ఆటోమేటిక్ జవాబులు మారాయి"
+  "audit.rules_changed": "ఆటోమేటిక్ జవాబులు మారాయి",
+  "inbox.date": "{day} {month}",
+  "month.1": "జన",
+  "month.2": "ఫిబ్ర",
+  "month.3": "మార్చి",
+  "month.4": "ఏప్రి",
+  "month.5": "మే",
+  "month.6": "జూన్",
+  "month.7": "జులై",
+  "month.8": "ఆగ",
+  "month.9": "సెప్టెం",
+  "month.10": "అక్టో",
+  "month.11": "నవం",
+  "month.12": "డిసెం"
 }

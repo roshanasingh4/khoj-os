@@ -42,9 +42,9 @@
   "home.weak": "பயிற்சி செய்ய வேண்டிய விசைகள்",
   "home.weak.none": "சில பாடங்களை முடியுங்கள், நீங்கள் அதிகம் தவறவிடும் விசைகள் இங்கே தெரியும்.",
   "home.weak.go": "இந்த விசைகளைப் பயிற்சி செய்யவும்",
-  "unit.wpm": "சொ/நிமி",
+  "unit.wpm": "சொற்கள்/நிமி",
   "unit.pct": "%",
-  "home.cert.ready": "சான்றிதழ் தயார்: {wpm} சொ/நிமி",
+  "home.cert.ready": "சான்றிதழ் தயார்: நிமிடத்துக்கு {wpm} சொற்கள்",
   "home.cert.howto": "சான்றிதழ் பெற, 1 நிமிடம் அல்லது அதற்கு மேலான நேரத் தேர்வில் 90% துல்லியத்துடன் தேர்ச்சி பெறுங்கள்.",
   "lesson.stars": "{n, plural, one {3-இல் # நட்சத்திரம்} other {3-இல் # நட்சத்திரங்கள்}}",
   "lesson.timed": "{m} நிமி",
@@ -345,5 +345,9 @@
   "task.p1-slides.check.like": "\"What I like most\" என்ற தலைப்புள்ள ஸ்லைடு உள்ளது",
   "task.p1-slides.check.like.hint": "ஸ்லைடு 3-இன் தலைப்புப் பெட்டியில் தலைப்பைத் தட்டச்சு செய்யுங்கள்.",
   "task.p1-slides.check.transition": "ஒவ்வொரு ஸ்லைடுக்கும் மாற்ற விளைவு உள்ளது",
-  "task.p1-slides.check.transition.hint": "Slide Transition பலகத்தில் \"Apply Transition to All Slides\" என்பதைக் கிளிக் செய்யுங்கள்."
+  "task.p1-slides.check.transition.hint": "Slide Transition பலகத்தில் \"Apply Transition to All Slides\" என்பதைக் கிளிக் செய்யுங்கள்.",
+  "task.saved.downloads": "Downloads-இல் {name} என்ற பெயரில் சேமிக்கப்பட்டது",
+  "task.saved.as": "{name} என்ற பெயரில் சேமிக்கப்பட்டது",
+  "task.saved.next": "கோப்பை LibreOffice {app}-இல் திறக்க, அதன் மேல் இரு முறை கிளிக் செய்யுங்கள்.",
+  "task.open.downloads": "Downloads-ஐத் திறக்கவும்"
 }

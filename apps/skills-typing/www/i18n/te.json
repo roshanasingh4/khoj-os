@@ -42,9 +42,9 @@
   "home.weak": "ప్రాక్టీస్ చేయాల్సిన కీలు",
   "home.weak.none": "కొన్ని పాఠాలు పూర్తి చేయండి, మీరు ఎక్కువగా తప్పు చేసే కీలు ఇక్కడ కనిపిస్తాయి.",
   "home.weak.go": "ఈ కీలను ప్రాక్టీస్ చేయండి",
-  "unit.wpm": "ప/ని",
+  "unit.wpm": "పదాలు/నిమి",
   "unit.pct": "%",
-  "home.cert.ready": "సర్టిఫికెట్ సిద్ధం: {wpm} ప/ని",
+  "home.cert.ready": "సర్టిఫికెట్ సిద్ధం: నిమిషానికి {wpm} పదాలు",
   "home.cert.howto": "సర్టిఫికెట్ పొందడానికి, 1 నిమిషం లేదా అంతకంటే ఎక్కువ సమయ పరీక్షలో 90% ఖచ్చితత్వంతో పాస్ అవ్వండి.",
   "lesson.stars": "{n, plural, one {3లో # నక్షత్రం} other {3లో # నక్షత్రాలు}}",
   "lesson.timed": "{m} నిమి",
@@ -345,5 +345,9 @@
   "task.p1-slides.check.like": "\"What I like most\" శీర్షిక ఉన్న స్లైడ్ ఉంది",
   "task.p1-slides.check.like.hint": "స్లైడ్ 3 శీర్షిక బాక్స్‌లో శీర్షిక టైప్ చేయండి.",
   "task.p1-slides.check.transition": "ప్రతి స్లైడ్‌కు ట్రాన్సిషన్ ఉంది",
-  "task.p1-slides.check.transition.hint": "Slide Transition ప్యానెల్‌లో \"Apply Transition to All Slides\" క్లిక్ చేయండి."
+  "task.p1-slides.check.transition.hint": "Slide Transition ప్యానెల్‌లో \"Apply Transition to All Slides\" క్లిక్ చేయండి.",
+  "task.saved.downloads": "Downloadsలో {name} పేరుతో సేవ్ అయింది",
+  "task.saved.as": "{name} పేరుతో సేవ్ అయింది",
+  "task.saved.next": "ఫైల్‌ను LibreOffice {app}లో తెరవడానికి దానిపై రెండుసార్లు క్లిక్ చేయండి.",
+  "task.open.downloads": "Downloads తెరవండి"
 }

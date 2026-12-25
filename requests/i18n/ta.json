@@ -203,5 +203,18 @@
   "audit.apply_failed": "கணினியில் செய்ய முடியவில்லை",
   "audit.decided_on_computer": "கணினியில் பதில் சொல்லப்பட்டது",
   "audit.refused": "அனுப்பப்படவில்லை (அதிக முறை, அல்லது தேர்வு)",
-  "audit.rules_changed": "தானியங்கி பதில்கள் மாற்றப்பட்டன"
+  "audit.rules_changed": "தானியங்கி பதில்கள் மாற்றப்பட்டன",
+  "inbox.date": "{day} {month}",
+  "month.1": "ஜன",
+  "month.2": "பிப்",
+  "month.3": "மார்",
+  "month.4": "ஏப்",
+  "month.5": "மே",
+  "month.6": "ஜூன்",
+  "month.7": "ஜூலை",
+  "month.8": "ஆக",
+  "month.9": "செப்",
+  "month.10": "அக்",
+  "month.11": "நவ",
+  "month.12": "டிச"
 }
