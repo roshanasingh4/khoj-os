@@ -8,12 +8,14 @@ section.parents	पालकांसाठी
 section.parents.intro	तुमच्या मुलाचा कॉम्प्युटर जोडा, त्याचे नियम ठरवा आणि त्याचा वेळ पाहा.
 section.teachers	शिक्षकांसाठी
 section.teachers.intro	वर्गात Khoj OS वापरा: फोनसाठी हब आणि परीक्षा मोड.
-section.admins	लॅब ॲडमिनसाठी
-section.admins.intro	लॅबच्या कॉम्प्युटरवर Khoj OS इन्स्टॉल करा, ते अपडेट ठेवा आणि पुन्हा सेट करा.
+section.admins	शाळा आणि जाणकार वापरकर्त्यांसाठी
+section.admins.intro	लॅबच्या कॉम्प्युटरवर Khoj OS इन्स्टॉल करा, ते अपडेट आणि सुरक्षित ठेवा, आणि पुन्हा सेट करा.
 section.troubleshooting	अडचण सोडवा
 section.troubleshooting.intro	नेहमीच्या अडचणींसाठी छोट्या तपासण्या. इंटरनेट नसतानाही वापरता यावेत म्हणून हे मार्गदर्शक प्रत्येक Khoj OS कॉम्प्युटरवरही आहेत.
 section.students	विद्यार्थ्यांसाठी
 section.students.intro	तुमचा Khoj OS कॉम्प्युटर कसा वापरायचा.
+section.later	नंतर येईल
+section.later.intro	या गोष्टी अजून Khoj OS मध्ये नाहीत. आज तुम्ही काय करू शकता ते प्रत्येक मार्गदर्शक सांगतो.
 # status.ready	
 status.early	सुरुवातीची आवृत्ती
 status.planned	लवकरच येत आहे
