@@ -30,12 +30,13 @@ Last-Update: 2026-12-25
    install: true,
 --- a/seat.c
 +++ b/seat.c
-@@ -11,11 +11,13 @@
+@@ -11,11 +11,14 @@
  #include "config.h"
  
  #include <assert.h>
 +#include <libinput.h>
  #include <linux/input-event-codes.h>
++#include <stdio.h>
  #include <stdlib.h>
  #include <string.h>
  #include <wayland-server-core.h>
@@ -44,7 +45,7 @@ Last-Update: 2026-12-25
  #include <wlr/backend/multi.h>
  #include <wlr/backend/session.h>
  #include <wlr/types/wlr_cursor.h>
-@@ -215,6 +217,21 @@
+@@ -215,6 +218,22 @@
  
  	pointer->seat = seat;
  	pointer->pointer = wlr_pointer;
@@ -59,7 +60,8 @@ Last-Update: 2026-12-25
 +			if (libinput_device_config_scroll_has_natural_scroll(dev)) {
 +				libinput_device_config_scroll_set_natural_scroll_enabled(dev, 1);
 +			}
-+			wlr_log(WLR_INFO, "Touchpad %s: tap to click and natural scrolling on", wlr_pointer->base.name);
++			/* Straight to stderr (the journal): release builds of Cage log errors only. */
++			fprintf(stderr, "cage: touchpad %s: tap to click and natural scrolling on\n", wlr_pointer->base.name);
 +		}
 +	}
 +
