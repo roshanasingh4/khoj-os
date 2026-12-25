@@ -27,6 +27,15 @@ The research behind this plan (student needs, school labs, child-safety law, pri
   - The parent dashboard is a later web app built on the same server.
 - **Privacy:** no Khoj cloud and no telemetry. The school or family runs the dashboard and is the data fiduciary under DPDP. The children's provisions of DPDP apply from 13 May 2027.
 
+## Identity: an OS, not a web page
+
+Khoj OS has its own look from power-on to shutdown, and must never feel like a website running in a browser.
+
+- **Boot:** a Plymouth splash, a hidden GRUB menu, and no console text on screen.
+- **Shell:** a single shell with a persistent system bar (clock, Wi-Fi, battery, volume, language, power) that reads real system state.
+- **Look and motion:** instant transitions, and one design system (`web/www/shared/`) used by every screen.
+- **No browser tells:** no URLs, no browser menus, no web-style scrollbars, no selection on chrome, no white flashes, and browser shortcuts are suppressed.
+
 ## Build and test
 
 - **Nothing is built or tested on the development Mac.** GitHub Actions builds the image with debos on an Ubuntu runner, then boot-tests it with QEMU and KVM in the same job.
