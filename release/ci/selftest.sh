@@ -89,11 +89,11 @@ echo "== guard.py: each planted problem is caught"
 plant() { # CHECK PATH CONTENT
   local f=$D/$2
   mkdir -p "$(dirname "$f")"; printf '%b' "$3" > "$f"
-  if sudo python3 release/guard.py --scan "$T/part" --allowlist release/guard-allowlist.txt --report "$T/g.md" \
-      > "$T/g.out" 2>&1; then
-    cat "$T/g.out"; fail "$1 in $2 was not caught"
+  local out
+  if out=$(sudo python3 release/guard.py --scan "$T/part" --allowlist release/guard-allowlist.txt 2>&1); then
+    echo "$out"; fail "$1 in $2 was not caught"
   fi
-  grep -q "($1)" "$T/g.out" || { cat "$T/g.out"; fail "$1 in $2 was reported as something else"; }
+  grep -q "($1)" <<< "$out" || { echo "$out"; fail "$1 in $2 was reported as something else"; }
   rm -f "$f"
   echo "caught $1 in $2"
 }

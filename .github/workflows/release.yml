@@ -273,8 +273,8 @@ jobs:
           [ ! -f dist/khoj-browser-build-info.json ] || cp dist/khoj-browser-build-info.json "$a/"
           cp dist/sources/* "$a/" 2>/dev/null || true
           for p in dist/debian-sources.tar.part-*; do [ ! -f "$p" ] || mv "$p" "$a/"; done
-          (cd "$a" && find . -maxdepth 1 -type f ! -name SHA256SUMS ! -name '*.sigstore.json' -printf '%f\0' | sort -z |
-            xargs -0 sha256sum > SHA256SUMS)
+          (cd "$a" && find . -maxdepth 1 -type f -printf '%f\0' | sort -z | xargs -0 sha256sum) > /mnt/khoj/sums
+          mv /mnt/khoj/sums "$a/SHA256SUMS"
           cat "$a/SHA256SUMS"
           echo "ASSETS=$a" >> "$GITHUB_ENV"
       - uses: sigstore/cosign-installer@v3
