@@ -1,7 +1,14 @@
 [Desktop Entry]
 Type=Application
 Name=Read aloud
+Name[en]=Read aloud
 Name[hi]=पढ़कर सुनाओ
+Name[mr]=मोठ्याने वाचा
+Name[bn]=জোরে পড়ো
+Name[ta]=சத்தமாகப் படியுங்கள்
+Name[te]=గట్టిగా చదవండి
+Name[gu]=મોટેથી વાંચો
+Name[kn]=ಜೋರಾಗಿ ಓದು
 GenericName=Reading coach
 GenericName[hi]=पढ़ने का कोच
 Comment=Read stories out loud; the coach follows each word and helps with hard ones
