@@ -29,10 +29,10 @@ means it is written but its workflow does not pass yet, **planned** means it is 
 | `khoj-tutor` | `tutor/` | Local tutor service supervising llama.cpp, grounded in textbook passages | In progress |
 | Offline Wikipedia | `apps/wiki/` | kiwix-serve with Hindi Wikipedia mini by default | Working |
 | Offline coding | `apps/coding/` | Python playground (Pyodide) and block coding (Blockly) | Working |
+| Classroom hub mode | `hub/` | One PC runs a classroom hotspot and serves books, Wikipedia, coding and the tutor to phones, with a teacher view | In progress |
 | Dashboard device policies | `dashboard/` | Device-policy extension and parent pages for the self-hosted Khoj dashboard | Working |
 | Lint and privacy guard | `ci/` | Privacy scan, file checks, shellcheck, yamllint, actionlint, gofmt and go vet | Working |
 | Desktop shell | `design/desktop/` | A full desktop with a taskbar, launcher, quick settings and notifications | Planned (design mockups only) |
-| Hub mode | | One PC serves books and the tutor to phones over its own Wi-Fi | Planned |
 | Offline updates | | OSTree deltas and Flatpak bundles from a USB stick or a LAN mirror | Planned |
 
 ## Screenshots
@@ -58,8 +58,7 @@ boots on both UEFI and BIOS PCs.
 (`khoj-kiosk.service`), opened at `http://127.0.0.1:8730/`. Every screen (home, books, setup, guardian, time-over) is a
 local page that uses one design system, [`web/www/shared/`](web/www/shared/README.md), so the OS looks like one system
 rather than a web page: a system bar with real Wi-Fi, battery, volume and power state, no URLs, no browser menus and
-no browser shortcuts. A full desktop session has been designed (see [Screenshots](#screenshots)) but is not built yet. Separate systemd
-targets for student, exam and hub modes are planned.
+no browser shortcuts. A full desktop session has been designed (see [Screenshots](#screenshots)) but is not built yet.
 
 **Local services.** Every service listens on `127.0.0.1` only and runs as a hardened systemd unit. The full API
 contracts are in [`docs/contracts.md`](docs/contracts.md).
@@ -71,6 +70,13 @@ contracts are in [`docs/contracts.md`](docs/contracts.md).
 | `khoj-tutor` | `http://127.0.0.1:8733/` | Answers questions from textbook passages; the model runs in llama.cpp on a private unix socket |
 | `khoj-wiki` | `http://127.0.0.1:8734/` | Offline Wikipedia (kiwix-serve) |
 | `khoj-coding` | `http://127.0.0.1:8735/` | Offline Python and block coding |
+| `khoj-hub-ctl` | `http://127.0.0.1:8736/` | Hub mode switch and teacher view |
+| `khoj-hub-wiki` | `http://127.0.0.1:8737/wiki/` | Wikipedia for phones in hub mode |
+
+The one exception to loopback-only is hub mode. While it is on (started by a teacher, or set in the policy), `khoj-hub`
+listens on the classroom network's own address (`10.42.0.1:80`) and serves phones a read-only set of pages through an
+allowlist proxy. Phones cannot reach the policy daemon, setup, guardian or teacher screens, and nothing is forwarded to
+the internet. Hub mode is off in exam mode.
 
 **Policy enforcement.** `khoj-policyd` enforces the guardian's policy below the browser. Outside the allowed hours or
 after the daily limit it shows the time-over screen and powers the computer off after 5 minutes, unless the guardian
@@ -159,8 +165,8 @@ These are development builds for testing in a virtual machine or on a spare PC. 
   If a push breaks `main`, fix it in the next push. Reviews happen on the commits after they land.
 - **One folder per component.** Each component owns its folder and talks to the others only through the contracts in
   [`docs/contracts.md`](docs/contracts.md). To change a contract, change that file in the same commit.
-- **One workflow per component.** `policyd.yml`, `web.yml`, `ui-setup.yml`, `tutor.yml`, `apps.yml`, `dashboard.yml` and
-  `design-options.yml` run on pushes that touch their folder. A component reaches the image through
+- **One workflow per component.** `policyd.yml`, `web.yml`, `ui-setup.yml`, `tutor.yml`, `apps.yml`, `hub.yml`,
+  `dashboard.yml` and `design-options.yml` run on pushes that touch their folder. A component reaches the image through
   `<folder>/ci-prebuild.sh` and `<folder>/install-into-rootfs.sh`.
 - **Lint and privacy guard.** [`lint.yml`](.github/workflows/lint.yml) runs on every push. It fails on local paths,
   email addresses, phone numbers, secrets, commits whose author is not a GitHub `noreply` address, large files, PDFs and
