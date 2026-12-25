@@ -70,7 +70,8 @@ jobs:
           for s in */ci-prebuild.sh; do
             [ -f "$s" ] || continue
             log="$RUNNER_TEMP/prebuild/${s%%/*}.log"
-            ( start=$(date +%s); rc=0; bash -eu "$s" || rc=$?; echo "== $s: exit $rc after $(( $(date +%s) - start )) s"; exit $rc ) \
+            ( start=$(date +%s); rc=0; bash -eu "$s" || rc=$?
+              echo "== $s: exit $rc after $(( $(date +%s) - start )) s"; exit $rc ) \
               > "$log" 2>&1 &
             pids+=("$!")
             hooks+=("$s")
