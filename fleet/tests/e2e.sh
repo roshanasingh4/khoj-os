@@ -175,7 +175,7 @@ csrf=$(sed -n 's/.*name="csrf" value="\([^"]*\)".*/\1/p' <<<"$page" | sed -n 1p)
 # Shuffled order and a duplicate, as a phone would scan them.
 shuf "$WORK/frames.txt" > "$WORK/frames-shuf.txt"; head -1 "$WORK/frames.txt" >> "$WORK/frames-shuf.txt"
 out=$(curl -fsS -c "$jar" -b "$jar" -F "csrf=$csrf" -F "frames=<$WORK/frames-shuf.txt" "$SERVER/import")
-grep -Eq 'Report checked (and added|: nothing new)' <<<"$out" || { grep -i -A3 'notice' <<<"$out" || true; fail "QR import"; }
+grep -Eq 'Report checked (and added|: nothing new)' <<<"$out" || { grep -iE -A2 '<title|<h1|notice|lead' <<<"$out" || head -c 600 <<<"$out"; fail "QR import"; }
 ok "QR import accepted"
 usbpdf=$(find /media/khoj-e2e -maxdepth 1 -name '*.pdf' -print -quit)
 out=$(curl -fsS -c "$jar" -b "$jar" -F "csrf=$csrf" -F "file=@$usbpdf" "$SERVER/import")
