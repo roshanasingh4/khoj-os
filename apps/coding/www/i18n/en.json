@@ -1,11 +1,12 @@
 {
   "coding": "Coding",
+  "home": "Home",
   "homeTitle": "What do you want to make today?",
   "pythonTitle": "Python",
   "pythonBlurb": "Type real code and run it.",
   "blocksTitle": "Blocks",
   "blocksBlurb": "Snap blocks together to build a program.",
-  "otherLang": "हिन्दी",
+  "otherLang": "हिंदी",
   "lesson": "Lesson",
   "run": "Run",
   "stop": "Stop",
