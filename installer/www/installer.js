@@ -51,6 +51,7 @@ const bcp47 = () => (LANGUAGES.find(l => l.code === getLang()) || LANGUAGES[0]).
 const num = (v, d) => v.toLocaleString(bcp47(), { maximumFractionDigits: d, numberingSystem: 'latn' });
 function size(bytes) {
   const g = bytes / 1e9;
+  if (g < 1) return `${num(Math.max(1, Math.round(bytes / 1e6)), 0)} MB`;
   if (g >= 1000) return `${num(g / 1000, g >= 10000 ? 0 : 1)} TB`;
   return `${num(g, g >= 100 ? 0 : 1)} GB`;
 }

@@ -11,6 +11,7 @@ mkdirSync(out, { recursive: true });
 const problems = [];
 const browser = await chromium.launch();
 let port = 8800;
+const contexts = [];   // closed before their installer stops, so no page polls a server that is gone
 
 async function installer(extra = []) {
   const p = port++;
@@ -23,11 +24,12 @@ async function installer(extra = []) {
     try { if ((await fetch(`${base}/api/state`)).ok) break; } catch {}
     await new Promise(r => setTimeout(r, 100));
   }
-  return { base, stop: () => proc.kill() };
+  return { base, stop: async () => { for (const c of contexts.splice(0)) await c.close(); proc.kill(); } };
 }
 
 async function page(base, lang, viewport = { width: 1366, height: 768 }, theme = null) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, locale: `${lang}-IN` });
+  contexts.push(ctx);
   await ctx.addInitScript(([l, th]) => {
     localStorage.setItem('khoj.lang', l);
     if (th) localStorage.setItem('khoj.theme', th);
@@ -62,6 +64,7 @@ async function walk(lang, { viewport, theme, suffix = '', disk = '/dev/nvme0n1',
     // Refused disks: the stick, the mounted stick, the small card. Clicking one chooses nothing.
     for (const path of ['/dev/sda', '/dev/sdc', '/dev/mmcblk0']) {
       check(await p.getAttribute(`.ins-disk[data-path="${path}"]`, 'aria-disabled') === 'true', `[${lang}] ${path} is not refused`);
+      await p.locator(`.ins-disk[data-path="${path}"]`).evaluate(el => el.scrollIntoView({ block: 'center' }));
       await p.click(`.ins-disk[data-path="${path}"]`);
     }
     check(await p.isDisabled('#to-erase'), `[${lang}] Continue enabled after clicking refused disks`);
@@ -91,7 +94,7 @@ async function walk(lang, { viewport, theme, suffix = '', disk = '/dev/nvme0n1',
     const j2 = await (await fetch(`${ins.base}/api/job`)).json();
     check(j2.state === 'done' && j2.disk.path === disk, `[${lang}] job ${j2.state} on ${j2.disk?.path}`);
     check(!j2.log.some(l => /\/dev\/(sd[abcd]|mmcblk0)\b/.test(l) && !l.includes(disk)), `[${lang}] the log mentions another disk`);
-  } finally { ins.stop(); }
+  } finally { await ins.stop(); }
 }
 
 for (const lang of ['en', 'hi']) await run(`walk ${lang}`, () => walk(lang));
@@ -117,6 +120,17 @@ async function layoutProblems(p) {
       const r = el.getBoundingClientRect();
       if (own && (r.right > innerWidth + 1 || r.left < -1)) bad.push(`off screen: "${own.slice(0, 40)}"`);
     }
+    // The title and (on the erase screen) the hold button: scrolled into view, nothing else may be drawn over them.
+    for (const sel of ['.ins-screen:not([hidden]) .ins-h1', '.ins-screen:not([hidden]) #hold']) {
+      const el = document.querySelector(sel);
+      if (!el) continue;
+      el.scrollIntoView({ block: 'nearest' });
+      const r = el.getBoundingClientRect();
+      for (const [x, y] of [[r.left + 8, r.top + r.height / 2], [r.left + r.width / 2, r.top + r.height / 2], [r.right - 8, r.top + r.height / 2]]) {
+        const hit = document.elementFromPoint(x, y);
+        if (hit && !el.contains(hit)) { bad.push(`${sel} is covered by .${hit.className || hit.tagName}`); break; }
+      }
+    }
     return bad;
   });
 }
@@ -138,7 +152,7 @@ await run('every language', async () => {
       check(await p.locator('.ins-khoj').count() === 1, `[${lang}] no "this disk has Khoj OS" warning`);
       for (const b of await layoutProblems(p)) problems.push(`[${lang} erase] ${b}`);
       await shot(p, `L-erase-${lang}`);
-    } finally { ins.stop(); }
+    } finally { await ins.stop(); }
   }
 });
 
@@ -156,7 +170,7 @@ await run('error', async () => {
       await p.waitForSelector('[data-screen=error]:not([hidden])', { timeout: 30000 });
       await p.click('.ins-details summary');
       await shot(p, `9-error-${lang}`);
-    } finally { ins.stop(); }
+    } finally { await ins.stop(); }
   }
 });
 await run('power off', async () => {
@@ -166,7 +180,7 @@ await run('power off', async () => {
     await p.click('[data-testid=poweroff]');
     await p.waitForSelector('dialog[open], .k-dialog, [role=dialog]', { timeout: 3000 });
     await shot(p, '0-poweroff-hi');
-  } finally { ins.stop(); }
+  } finally { await ins.stop(); }
 });
 
 await browser.close();
