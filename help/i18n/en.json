@@ -1,0 +1,15 @@
+{
+  "title": "Help",
+  "intro": "Short guides for using this computer, and fixes for common problems. They work without internet.",
+  "search": "Search help",
+  "placeholder": "Search, for example books or Wi-Fi",
+  "none": "No guides match “{q}”.",
+  "hint": "Try one word, like books, sound or PIN.",
+  "count": "{n} guides found",
+  "count1": "1 guide found",
+  "results": "Search results",
+  "all": "All help",
+  "onpage": "On this page",
+  "more": "More guides",
+  "online": "Parents and teachers can find more guides on their dashboard, under Help."
+}

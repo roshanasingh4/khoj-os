@@ -27,7 +27,10 @@ export function literal(src, name = 'STRINGS') {
     else if (c === '}' && --depth === 0) break;
   }
   // eslint-disable-next-line no-new-func
-  return new Function(`return (${src.slice(start, i + 1)});`)();
+  // Plain string constants the table uses (const OFFICE = 'office@school.example';) are declared first.
+  const consts = [...src.matchAll(/^(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=\s*('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")\s*;?\s*$/gm)]
+    .map(m => `const ${m[1]} = ${m[2]};`).join('\n');
+  return new Function(`${consts}\nreturn (${src.slice(start, i + 1)});`)();
 }
 
 /** printf to ICU: "%d%%, about %s left" -> "{0}%, about {1} left". */
@@ -92,6 +95,7 @@ export function catalogs(specs) {
       for (const k of Object.keys(dict)) {
         if (typeof dict[k] !== 'string') continue;
         try { parse(dict[k]); } catch (e) { throw new Error(`${file}: ${loc} ${k}: ${e.message}`); }
+        if (d[k] != null && d[k] !== dict[k]) console.error(`warning: ${file}: ${loc} ${k} differs from an earlier source; the later one is kept`);
         d[k] = dict[k];
       }
     }
