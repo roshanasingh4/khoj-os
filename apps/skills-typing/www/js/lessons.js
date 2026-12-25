@@ -1,7 +1,10 @@
-// Typing lessons: English QWERTY, Hindi InScript and Hindi phonetic. All text here is written for Khoj OS.
-// Drill text is made from the keys learned so far, the same every time for a lesson (seeded), so a student can
-// compare tries. Pure module, no DOM: the tests import it to check that every drill only uses keys already taught.
-import { QWERTY, INSCRIPT, transliterate } from './layouts.js';
+// Typing lessons: English QWERTY, and InScript and phonetic for Hindi, Marathi, Gujarati, Bengali, Tamil, Telugu and
+// Kannada. All text here is written for Khoj OS (the other languages' text is in indic.js). Drill text is made from
+// the keys learned so far, the same every time for a lesson (seeded), so a student can compare tries. Pure module, no
+// DOM: the tests import it to check that every drill only uses keys already taught.
+// Titles are { key, vars } (a catalog message, i18n/<locale>.json) or { text } (letters, the same in every language).
+import { QWERTY, INSCRIPT, INDIC, SCRIPT, inscriptTable, layoutId, layoutInfo, transliterate } from './layouts.js';
+import { INDIC_TEXT } from './indic.js';
 
 function rng(seed) {
   let a = 0;
@@ -98,16 +101,20 @@ const PH = {
 export const PHONETIC_PAIRS = PH;
 
 // ---------- Lesson lists ----------
-const T = (en, hi) => ({ en, hi });
+const K = (key, vars = {}) => ({ key, vars });
+const X = (text) => ({ text });
 
 // English drills: each step adds keys (as characters).
 const EN_STEPS = [
-  ['home', 'fj', T('F and J', 'F और J')], ['home', 'dk', T('D and K', 'D और K')], ['home', 'sl', T('S and L', 'S और L')],
-  ['home', 'a;', T('A and ;', 'A और ;')], ['home', 'gh', T('G and H', 'G और H')], ['home', '', T('Home row words', 'होम रो के शब्द')],
-  ['top', 'ei', T('E and I', 'E और I')], ['top', 'ru', T('R and U', 'R और U')], ['top', 'ty', T('T and Y', 'T और Y')],
-  ['top', 'wo', T('W and O', 'W और O')], ['top', 'qp', T('Q and P', 'Q और P')], ['top', '', T('Top row words', 'ऊपर की पंक्ति के शब्द')],
-  ['bottom', 'vm', T('V and M', 'V और M')], ['bottom', 'c,', T('C and comma', 'C और कॉमा')], ['bottom', 'x.', T('X and full stop', 'X और फ़ुल स्टॉप')],
-  ['bottom', 'z/', T('Z and /', 'Z और /')], ['bottom', 'bn', T('B and N', 'B और N')], ['bottom', '', T('All letters', 'सभी अक्षर')],
+  ['home', 'fj', K('lesson.and2', { a: 'F', b: 'J' })], ['home', 'dk', K('lesson.and2', { a: 'D', b: 'K' })],
+  ['home', 'sl', K('lesson.and2', { a: 'S', b: 'L' })], ['home', 'a;', K('lesson.and2', { a: 'A', b: ';' })],
+  ['home', 'gh', K('lesson.and2', { a: 'G', b: 'H' })], ['home', '', K('lesson.homewords')],
+  ['top', 'ei', K('lesson.and2', { a: 'E', b: 'I' })], ['top', 'ru', K('lesson.and2', { a: 'R', b: 'U' })],
+  ['top', 'ty', K('lesson.and2', { a: 'T', b: 'Y' })], ['top', 'wo', K('lesson.and2', { a: 'W', b: 'O' })],
+  ['top', 'qp', K('lesson.and2', { a: 'Q', b: 'P' })], ['top', '', K('lesson.topwords')],
+  ['bottom', 'vm', K('lesson.and2', { a: 'V', b: 'M' })], ['bottom', 'c,', K('lesson.comma', { a: 'C' })],
+  ['bottom', 'x.', K('lesson.stop', { a: 'X' })], ['bottom', 'z/', K('lesson.and2', { a: 'Z', b: '/' })],
+  ['bottom', 'bn', K('lesson.and2', { a: 'B', b: 'N' })], ['bottom', '', K('lesson.allletters')],
 ];
 
 function enDrill(id, allowed, fresh) {
@@ -138,25 +145,25 @@ function buildEnglish() {
   const r = rng('en-caps');
   const names = ['India', 'Delhi', 'Asha', 'Kiran', 'Mumbai', 'Ganga', 'Hindi', 'Monday', 'Patna', 'Ravi', 'Lucknow',
     'Kerala', 'Sunday', 'Omar', 'Bihar', 'Jaipur', 'Zoya', 'Varanasi', 'Quila', 'Yamuna'];
-  list.push({ id: 'en-19', layout: 'en', stage: 'shift', kind: 'drill', title: T('Capital letters', 'बड़े अक्षर (कैपिटल)'),
+  list.push({ id: 'en-19', layout: 'en', stage: 'shift', kind: 'drill', title: K('lesson.caps'),
     keys: ['Shift'], text: Array.from({ length: 22 }, () => pick(r, names)).join(' ') });
   const r2 = rng('en-num');
-  list.push({ id: 'en-20', layout: 'en', stage: 'shift', kind: 'drill', title: T('Numbers 1 to 5', 'अंक 1 से 5'), keys: [...'12345'],
+  list.push({ id: 'en-20', layout: 'en', stage: 'shift', kind: 'drill', title: K('lesson.numbers', { from: 1, to: 5 }), keys: [...'12345'],
     text: ['111 222 333 444 555', ...Array.from({ length: 18 }, () => Array.from({ length: 1 + Math.floor(r2() * 3) }, () => pick(r2, [...'12345'])).join(''))].join(' ') });
-  list.push({ id: 'en-21', layout: 'en', stage: 'shift', kind: 'drill', title: T('Numbers 6 to 0', 'अंक 6 से 0'), keys: [...'67890'],
+  list.push({ id: 'en-21', layout: 'en', stage: 'shift', kind: 'drill', title: K('lesson.numbers', { from: 6, to: 0 }), keys: [...'67890'],
     text: ['666 777 888 999 000', ...Array.from({ length: 18 }, () => Array.from({ length: 1 + Math.floor(r2() * 3) }, () => pick(r2, [...'1234567890'])).join(''))].join(' ') });
-  list.push({ id: 'en-22', layout: 'en', stage: 'shift', kind: 'drill', title: T('Punctuation', 'विराम चिह्न'), keys: [...'\'"?!-:'],
+  list.push({ id: 'en-22', layout: 'en', stage: 'shift', kind: 'drill', title: K('lesson.punct'), keys: [...'\'"?!-:'],
     text: 'yes? no! well-known don\'t it\'s "hello" time: 10:30 why? stop! twenty-one "quick" can\'t "done" ready? go! up-to-date note: we\'re here.' });
   const rw = rng('en-words');
-  list.push({ id: 'en-23', layout: 'en', stage: 'words', kind: 'words', title: T('Common words 1', 'आम शब्द 1'),
+  list.push({ id: 'en-23', layout: 'en', stage: 'words', kind: 'words', title: K('lesson.common', { no: 1 }),
     text: Array.from({ length: 30 }, (_, i) => EN_WORDS[40 + ((i * 7) % 120)]).join(' ') });
-  list.push({ id: 'en-24', layout: 'en', stage: 'words', kind: 'words', title: T('Common words 2', 'आम शब्द 2'),
+  list.push({ id: 'en-24', layout: 'en', stage: 'words', kind: 'words', title: K('lesson.common', { no: 2 }),
     text: Array.from({ length: 30 }, () => pick(rw, EN_WORDS.slice(160))).join(' ') });
   EN_SENTENCES.forEach((s, i) => list.push({ id: `en-${25 + i}`, layout: 'en', stage: 'sentences', kind: 'sentences',
-    title: T(`Sentences ${i + 1}`, `वाक्य ${i + 1}`), text: s }));
+    title: K('lesson.sentences', { no: i + 1 }), text: s }));
   for (const [i, m] of [[1, 1], [2, 3], [3, 5]]) {
     list.push({ id: `en-t${i}`, layout: 'en', stage: 'timed', kind: 'timed', minutes: m,
-      title: T(`${m}-minute test`, `${m} मिनट की परीक्षा`), text: timedText(EN_PARAGRAPHS, i, m) });
+      title: K('lesson.test', { m }), text: timedText(EN_PARAGRAPHS, i, m) });
   }
   return list;
 }
@@ -169,122 +176,212 @@ function timedText(paras, seed, minutes) {
   return out.join(' ');
 }
 
-// InScript: steps add (code, shifted) pairs.
+// InScript: steps add keys (code, or +code for Shift). The key positions are the same in every InScript layout, so
+// the other languages use the same steps with their own letters (titles then list the letters).
 const IS_STEPS = [
-  ['home', 'KeyK KeyJ', T('क and र', 'क और र')], ['home', 'KeyL KeyH', T('त and प', 'त और प')],
-  ['home', 'Semicolon Quote', T('च and ट', 'च और ट')], ['home', 'KeyF KeyD', T('ि and ्', 'ि और ्')],
-  ['home', 'KeyA KeyS KeyG', T('ो, े and ु', 'ो, े और ु')], ['home', '', T('Home row words', 'होम रो के शब्द')],
-  ['top', 'KeyE KeyR KeyT', T('ा, ी and ू', 'ा, ी और ू')], ['top', 'KeyY KeyU', T('ब and ह', 'ब और ह')],
-  ['top', 'KeyI KeyO', T('ग and द', 'ग और द')], ['top', 'KeyP BracketLeft BracketRight', T('ज, ड and ़', 'ज, ड और ़')],
-  ['top', 'KeyQ KeyW', T('ौ and ै', 'ौ और ै')], ['top', '', T('Top row words', 'ऊपर की पंक्ति के शब्द')],
-  ['bottom', 'KeyC KeyV', T('म and न', 'म और न')], ['bottom', 'KeyB KeyN', T('व and ल', 'व और ल')],
-  ['bottom', 'KeyM Slash', T('स and य', 'स और य')], ['bottom', 'KeyX', T('Anusvara ं', 'अनुस्वार ं')],
-  ['shift', '+KeyD +KeyE +KeyF +KeyR +KeyG +KeyT +KeyS +KeyW +KeyA +KeyQ +KeyX', T('Vowels (Shift)', 'स्वर (Shift)')],
-  ['shift', '+KeyK +KeyL +KeyH +KeyY +Period', T('ख थ फ भ and ।', 'ख थ फ भ और ।')],
-  ['shift', '+KeyI +KeyO +KeyP +Semicolon +Quote +BracketLeft', T('घ ध झ छ ठ ढ', 'घ ध झ छ ठ ढ')],
-  ['shift', '+KeyM +Comma +KeyC +Digit3 +Digit5 +Digit6 +Digit7 +Digit8', T('श ष ण and joined letters', 'श ष ण और संयुक्त अक्षर')],
+  ['home', 'KeyK KeyJ', K('lesson.and2', { a: 'क', b: 'र' })], ['home', 'KeyL KeyH', K('lesson.and2', { a: 'त', b: 'प' })],
+  ['home', 'Semicolon Quote', K('lesson.and2', { a: 'च', b: 'ट' })], ['home', 'KeyF KeyD', K('lesson.and2', { a: 'ि', b: '्' })],
+  ['home', 'KeyA KeyS KeyG', K('lesson.andN', { list: 'ो, े', last: 'ु' })], ['home', '', K('lesson.homewords')],
+  ['top', 'KeyE KeyR KeyT', K('lesson.andN', { list: 'ा, ी', last: 'ू' })], ['top', 'KeyY KeyU', K('lesson.and2', { a: 'ब', b: 'ह' })],
+  ['top', 'KeyI KeyO', K('lesson.and2', { a: 'ग', b: 'द' })], ['top', 'KeyP BracketLeft BracketRight', K('lesson.andN', { list: 'ज, ड', last: '़' })],
+  ['top', 'KeyQ KeyW', K('lesson.and2', { a: 'ौ', b: 'ै' })], ['top', '', K('lesson.topwords')],
+  ['bottom', 'KeyC KeyV', K('lesson.and2', { a: 'म', b: 'न' })], ['bottom', 'KeyB KeyN', K('lesson.and2', { a: 'व', b: 'ल' })],
+  ['bottom', 'KeyM Slash', K('lesson.and2', { a: 'स', b: 'य' })], ['bottom', 'KeyX', K('lesson.anusvara', { a: 'ं' })],
+  ['shift', '+KeyD +KeyE +KeyF +KeyR +KeyG +KeyT +KeyS +KeyW +KeyA +KeyQ +KeyX', K('lesson.vowels.shift')],
+  ['shift', '+KeyK +KeyL +KeyH +KeyY +Period', K('lesson.andN', { list: 'ख थ फ भ', last: '।' })],
+  ['shift', '+KeyI +KeyO +KeyP +Semicolon +Quote +BracketLeft', X('घ ध झ छ ठ ढ')],
+  ['shift', '+KeyM +Comma +KeyC +Digit3 +Digit5 +Digit6 +Digit7 +Digit8', K('lesson.joined.with', { list: 'श ष ण' })],
 ];
+// Steps whose title names Hindi letters; for other languages the title is made from their letters.
+const GENERIC_TITLE = new Set(['lesson.homewords', 'lesson.topwords', 'lesson.vowels.shift']);
 
-function hiDrill(id, allowed, freshChars) {
+// Letters of a script by their offset in its Unicode block (the same offsets in every Indian script).
+const isCons = (base, c) => { const o = c.codePointAt(0) - base; return (o >= 0x15 && o <= 0x39) || (o >= 0x58 && o <= 0x5F); };
+const isMatra = (base, c) => { const o = c.codePointAt(0) - base; return o >= 0x3E && o <= 0x4C; };
+const isMark = (base, c) => { const o = c.codePointAt(0) - base; return (o >= 0x3E && o <= 0x4D) || (o >= 0x01 && o <= 0x03) || o === 0x3C || o === 0x55 || o === 0x56; };
+
+function indicDrill(id, lang, allowed, freshChars, wordList) {
+  const base = SCRIPT[lang].base;
   const r = rng(id), out = [];
-  const cons = [...allowed].filter(c => /[\u0915-\u0939]/.test(c));
-  const matras = [...allowed].filter(c => /[\u093E-\u094C]/.test(c));
+  const cons = [...allowed].filter(c => isCons(base, c));
+  const matras = [...allowed].filter(c => isMatra(base, c));
   const fresh = freshChars.filter(c => c !== ' ');
   const syl = (c) => c + (matras.length && r() < 0.6 ? pick(r, matras) : '');
   if (fresh.length) {
     for (const c of fresh) {
-      const isCons = /[\u0915-\u0939]/.test(c), isMark = /[\u093E-\u094D\u0901-\u0903\u093C]/.test(c);
-      if (isCons) out.push(c + c, c + pick(r, cons));
-      else if (isMark && cons.length) out.push(pick(r, cons) + c, pick(r, cons) + c + pick(r, cons));
+      const first = [...c][0];
+      if (isCons(base, first)) out.push(c + c, c + (cons.length ? pick(r, cons) : ''));
+      else if (isMark(base, first) && cons.length) out.push(pick(r, cons) + c, pick(r, cons) + c + pick(r, cons));
       else out.push(c, c);
     }
     for (let i = 0; i < 6 && cons.length; i++) out.push(syl(pick(r, cons)) + syl(pick(r, cons)));
   }
-  const words = HI_WORDS.filter(w => [...w].every(c => allowed.has(c)));
-  const fav = words.filter(w => fresh.some(c => w.includes(c)));
+  const words = wordList.filter(w => [...w].every(c => allowed.has(c)));
+  const fav = words.filter(w => fresh.some(c => w.includes(c.normalize('NFD'))));
   for (let i = 0; i < 14 && words.length; i++) out.push(pick(r, fav.length && i % 3 !== 2 ? fav : words));
   while (out.length < 22 && cons.length) out.push(syl(pick(r, cons)) + syl(pick(r, cons)));
-  return out.join(' ');
+  return out.join(' ').normalize('NFD');
 }
 
-function buildInscript() {
+/** The words, sentences and timed-test paragraphs of a language, in its script (NFD). */
+function textOf(lang) {
+  const nfd = (a) => a.map(x => x.normalize('NFD'));
+  if (lang === 'hi') return { words: nfd(HI_WORDS), sentences: nfd(HI_SENTENCES), paragraphs: nfd(HI_PARAGRAPHS) };
+  const t = INDIC_TEXT[lang];
+  const sent = t.sentences.map(([, n]) => n.normalize('NFD'));
+  return {
+    words: t.words.map(([, n]) => n.normalize('NFD')),
+    sentences: [sent.slice(0, 3).join(' '), sent.slice(3).join(' ')],
+    paragraphs: [sent.join(' '), [...sent.slice(2), ...sent.slice(0, 2)].join(' ')],
+  };
+}
+
+function lettersTitle(chars) {
+  const c = chars.filter(x => x !== ' ');
+  if (c.length === 1) return X(c[0]);
+  if (c.length === 2) return K('lesson.and2', { a: c[0], b: c[1] });
+  if (c.length <= 4) return K('lesson.andN', { list: c.slice(0, -1).join(', '), last: c[c.length - 1] });
+  return X(c.join(' '));
+}
+
+function buildInscript(lang) {
   const list = [];
+  const layout = layoutId('inscript', lang);
+  const pre = lang === 'hi' ? 'is' : `${lang}-is`;
+  const table = inscriptTable(lang);
+  const base = SCRIPT[lang].base;
+  const { words, sentences, paragraphs } = textOf(lang);
+  const usable = (s) => s && [...s].some(c => { const o = c.codePointAt(0) - base; return (o >= 0 && o < 0x80) || c === '।'; });
   const allowed = new Set([' ']);
-  IS_STEPS.forEach(([stage, keys, title], i) => {
+  let n = 0;
+  IS_STEPS.forEach(([stage, keys, title]) => {
     const fresh = [];
     for (const k of keys.split(' ').filter(Boolean)) {
       const shift = k.startsWith('+'), code = k.replace('+', '');
-      const s = INSCRIPT[code][shift ? 1 : 0];
-      for (const c of s) { allowed.add(c); fresh.push(c); }
+      const s = table[code]?.[shift ? 1 : 0];
+      if (!usable(s)) continue;
+      fresh.push(s);
+      for (const c of s.normalize('NFD')) allowed.add(c);
     }
-    const id = `is-${String(i + 1).padStart(2, '0')}`;
-    list.push({ id, layout: 'inscript', stage, title, kind: 'drill', keys: fresh, allowed: new Set(allowed),
-      text: hiDrill(id, allowed, fresh) });
+    if (keys && !fresh.length) return; // this layout has nothing on these keys
+    const id = `${pre}-${String(++n).padStart(2, '0')}`;
+    const t = lang === 'hi' || GENERIC_TITLE.has(title.key) ? title : (fresh.length ? lettersTitle(fresh) : title);
+    list.push({ id, layout, stage, title: t, kind: 'drill', keys: fresh, allowed: new Set(allowed),
+      text: indicDrill(id, lang, allowed, fresh, words) });
   });
-  const rw = rng('is-words');
-  list.push({ id: 'is-21', layout: 'inscript', stage: 'words', kind: 'words', title: T('Common words', 'आम शब्द'),
-    text: Array.from({ length: 26 }, () => pick(rw, HI_WORDS)).join(' ') });
-  HI_SENTENCES.forEach((s, i) => list.push({ id: `is-${22 + i}`, layout: 'inscript', stage: 'sentences', kind: 'sentences',
-    title: T(`Sentences ${i + 1}`, `वाक्य ${i + 1}`), text: s }));
+  const rw = rng(`${pre}-words`);
+  list.push({ id: `${pre}-${String(++n).padStart(2, '0')}`, layout, stage: 'words', kind: 'words', title: K('lesson.commonwords'),
+    text: Array.from({ length: 26 }, () => pick(rw, words)).join(' ') });
+  sentences.forEach((s, i) => list.push({ id: `${pre}-${String(++n).padStart(2, '0')}`, layout, stage: 'sentences', kind: 'sentences',
+    title: K('lesson.sentences', { no: i + 1 }), text: s }));
   for (const [i, m] of [[1, 1], [2, 3]]) {
-    list.push({ id: `is-t${i}`, layout: 'inscript', stage: 'timed', kind: 'timed', minutes: m,
-      title: T(`${m}-minute test`, `${m} मिनट की परीक्षा`), text: timedText(HI_PARAGRAPHS, i, m) });
+    list.push({ id: `${pre}-t${i}`, layout, stage: 'timed', kind: 'timed', minutes: m,
+      title: K('lesson.test', { m }), text: timedText(paragraphs, i, m) });
   }
   return list;
 }
 
-function buildPhonetic() {
+const word = (lang) => ([ro, na]) => ({ roman: ro, deva: na.normalize('NFD'), lang });
+
+function buildPhoneticHindi() {
   const titles = {
-    p1: T('Letters with a', '"अ" वाले अक्षर'), p2: T('Long vowels aa, ee, oo', 'लंबे स्वर aa, ee, oo'),
-    p3: T('e, ai, o, au', 'e, ai, o, au'), p4: T('kh, gh, chh, bh…', 'kh, gh, chh, bh…'),
-    p5: T('Joined letters', 'संयुक्त अक्षर'), p6: T('Bindu, chandrabindu, T and D', 'बिंदु, चंद्रबिंदु, ट और ड'),
-    p7: T('Sentences', 'वाक्य'),
+    p1: K('lesson.ph.a'), p2: K('lesson.ph.long', { list: 'aa, ee, oo' }), p3: X('e, ai, o, au'), p4: X('kh, gh, chh, bh…'),
+    p5: K('lesson.ph.joined'), p6: K('lesson.ph.bindu'), p7: K('lesson.ph.sentences'),
   };
   const stage = { p1: 'basics', p2: 'basics', p3: 'basics', p4: 'letters', p5: 'letters', p6: 'letters', p7: 'sentences' };
+  const w = word('hi');
   const list = Object.entries(PH).map(([k, pairs]) => {
     const r = rng('ph-' + k);
     const seq = k === 'p7' ? pairs : Array.from({ length: 18 }, (_, i) => (i < pairs.length ? pairs[i] : pick(r, pairs)));
     return { id: 'ph-0' + k.slice(1), layout: 'phonetic', stage: stage[k], kind: k === 'p7' ? 'sentences' : 'words',
-      title: titles[k], words: seq.map(([ro, de]) => ({ roman: ro, deva: de.normalize('NFD') })) };
+      title: titles[k], words: seq.map(w) };
   });
   const all = Object.values(PH).flat();
   const r = rng('ph-t1');
   const words = [...PH.p7, ...Array.from({ length: 160 }, () => pick(r, all))];
-  list.push({ id: 'ph-t1', layout: 'phonetic', stage: 'timed', kind: 'timed', minutes: 1, title: T('1-minute test', '1 मिनट की परीक्षा'),
-    words: words.map(([ro, de]) => ({ roman: ro, deva: de.normalize('NFD') })) });
-  for (const l of list) l.text = l.words.map(w => w.roman).join(' ');
+  list.push({ id: 'ph-t1', layout: 'phonetic', stage: 'timed', kind: 'timed', minutes: 1, title: K('lesson.test', { m: 1 }),
+    words: words.map(w) });
   return list;
 }
 
-export const LESSONS = [...buildEnglish(), ...buildInscript(), ...buildPhonetic()];
+/** Phonetic word pairs of a language: { simple, joined, sentences: [[pairs]] }. */
+export function phoneticPairs(lang) {
+  if (lang === 'hi') return { all: Object.values(PH).flat(), sentences: [PH.p7] };
+  const t = INDIC_TEXT[lang];
+  const split = ([ro, na]) => { const a = ro.split(' '), b = na.split(' '); return a.map((x, i) => [x, b[i] ?? '']); };
+  const sentences = t.sentences.map(split);
+  return { all: t.words, sentences: [sentences.slice(0, 3).flat(), sentences.slice(3).flat()] };
+}
+
+function buildPhoneticOther(lang) {
+  const layout = layoutId('phonetic', lang), pre = `${lang}-ph`, w = word(lang);
+  const { all, sentences } = phoneticPairs(lang);
+  const virama = String.fromCodePoint(SCRIPT[lang].base + 0x4D);
+  const simple = all.filter(([, n]) => !n.includes(virama)), joined = all.filter(([, n]) => n.includes(virama));
+  const list = [];
+  let n = 0;
+  const words18 = (seed, pool) => { const r = rng(seed); return Array.from({ length: 18 }, (_, i) => (i < pool.length ? pool[i] : pick(r, pool))); };
+  const id = () => `${pre}-${String(++n).padStart(2, '0')}`;
+  const half = Math.ceil(simple.length / 2);
+  list.push({ id: id(), layout, stage: 'words', kind: 'words', title: K('lesson.words', { no: 1 }), words: words18(pre + 1, simple.slice(0, half)).map(w) });
+  list.push({ id: id(), layout, stage: 'words', kind: 'words', title: K('lesson.words', { no: 2 }), words: words18(pre + 2, simple.slice(half)).map(w) });
+  list.push({ id: id(), layout, stage: 'letters', kind: 'words', title: K('lesson.ph.joined'), words: words18(pre + 3, joined).map(w) });
+  sentences.forEach((s, i) => list.push({ id: id(), layout, stage: 'sentences', kind: 'sentences', title: K('lesson.sentences', { no: i + 1 }), words: s.map(w) }));
+  const r = rng(pre + '-t1');
+  list.push({ id: `${pre}-t1`, layout, stage: 'timed', kind: 'timed', minutes: 1, title: K('lesson.test', { m: 1 }),
+    words: [...sentences.flat(), ...Array.from({ length: 160 }, () => pick(r, all))].map(w) });
+  return list;
+}
+
+function buildPhonetic(lang) {
+  const list = lang === 'hi' ? buildPhoneticHindi() : buildPhoneticOther(lang);
+  for (const l of list) l.text = l.words.map(x => x.roman).join(' ');
+  return list;
+}
+
+export const LESSONS = [...buildEnglish(), ...INDIC.flatMap(l => [...buildInscript(l), ...buildPhonetic(l)])];
 export const byId = (id) => LESSONS.find(l => l.id === id);
 export const lessonsFor = (layout) => LESSONS.filter(l => l.layout === layout);
 
 export const STAGES = {
   en: ['home', 'top', 'bottom', 'shift', 'words', 'sentences', 'timed'],
   inscript: ['home', 'top', 'bottom', 'shift', 'words', 'sentences', 'timed'],
-  phonetic: ['basics', 'letters', 'sentences', 'timed'],
+  phonetic: ['basics', 'words', 'letters', 'sentences', 'timed'],
 };
+export const stagesFor = (layout) => STAGES[layoutInfo(layout).method];
+
+/** The first timed test of a layout (for the certificate page). */
+export const firstTest = (layout) => lessonsFor(layout).find(l => l.kind === 'timed');
+
+/** Letters to start a weak-key drill with when the learner has no weak keys yet. */
+export function starterKeys(layout) {
+  const { method, lang } = layoutInfo(layout);
+  if (method !== 'inscript') return ['f', 'j'];
+  const t = inscriptTable(lang);
+  return [t.KeyK?.[0], t.KeyJ?.[0]].filter(Boolean);
+}
 
 /** A drill made from the keys a student misses or is slow on. `weak` is a list of characters. */
 export function weakDrill(layout, weak) {
-  const r = rng('weak-' + weak.join(''));
+  const { method, lang } = layoutInfo(layout);
+  const r = rng('weak-' + layout + weak.join(''));
   const out = [];
-  if (layout === 'en') {
+  if (method === 'en') {
     const pool = EN_WORDS.filter(w => weak.some(c => w.includes(c.toLowerCase())));
     for (const c of weak) out.push(c.repeat(3), c + ' ' + c);
     for (let i = 0; i < 24 && pool.length; i++) out.push(pick(r, pool));
     return out.join(' ');
   }
-  if (layout === 'inscript') {
-    const pool = HI_WORDS.filter(w => weak.some(c => w.includes(c)));
-    for (const c of weak) out.push(/[\u0915-\u0939]/.test(c) ? c + c : 'क' + c);
+  if (method === 'inscript') {
+    const base = SCRIPT[lang].base, ka = inscriptTable(lang).KeyK?.[0] || '';
+    const pool = textOf(lang).words.filter(w => weak.some(c => w.includes(c)));
+    for (const c of weak) out.push(isCons(base, c) ? c + c : ka + c);
     for (let i = 0; i < 22 && pool.length; i++) out.push(pick(r, pool));
-    return out.join(' ');
+    return out.join(' ').normalize('NFD');
   }
-  const all = Object.values(PH).flat();
+  const { all } = phoneticPairs(lang);
   const pool = all.filter(([ro]) => weak.some(c => ro.includes(c)));
-  return { words: Array.from({ length: 20 }, () => pick(r, pool.length ? pool : all)).map(([ro, de]) => ({ roman: ro, deva: de.normalize('NFD') })) };
+  return { words: Array.from({ length: 20 }, () => pick(r, pool.length ? pool : all)).map(word(lang)) };
 }
 
-export { transliterate, QWERTY };
+export { transliterate, QWERTY, INSCRIPT };

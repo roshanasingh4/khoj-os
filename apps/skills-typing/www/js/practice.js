@@ -1,10 +1,9 @@
 // The practice screen: a moving tape of text, live speed and accuracy, and the on-screen keyboard.
-import { boot, store, t, esc, icon, fmtTime } from './app.js';
-import { getLang, onLang } from '/shared/khoj-os.js';
-import { byId, lessonsFor, weakDrill } from './lessons.js';
+import { boot, store, t, esc, icon, fmtTime, onLang, titleOf } from './app.js';
+import { byId, lessonsFor, weakDrill, starterKeys } from './lessons.js';
 import { Session, stars, weakKeys, mergeKeys } from './engine.js';
 import { Keyboard } from './keyboard.js';
-import { produced, keyFor, FINGER, leftHand, PH_CONS, PH_VOW, PH_MARK, transliterate } from './layouts.js';
+import { produced, FINGER, leftHand, layoutInfo, planKeys, scheme, transliterate } from './layouts.js';
 
 const $ = (id) => document.getElementById(id);
 const q = new URLSearchParams(location.search);
@@ -18,26 +17,31 @@ function pickLesson(learner) {
   if (q.get('weak')) {
     const layout = q.get('weak');
     const weak = weakKeys(learner.keys[layout]).map(w => w.c);
-    const d = weakDrill(layout, weak.length ? weak : layout === 'inscript' ? ['क', 'र'] : ['f', 'j']);
-    const base = { id: 'weak-' + layout, layout, kind: 'drill', stage: 'weak', title: { en: t('weak.title'), hi: t('weak.title') } };
+    const d = weakDrill(layout, weak.length ? weak : starterKeys(layout));
+    const base = { id: 'weak-' + layout, layout, kind: 'drill', stage: 'weak', title: { key: 'weak.title' } };
     if (typeof d === 'string') return { ...base, text: d };
     return { ...base, words: d.words, text: d.words.map(w => w.roman).join(' ') };
   }
   return byId(q.get('lesson')) || lessonsFor('en')[0];
 }
 
-function title(l) { return l.title[getLang()] || l.title.en; }
+function title(l) { return titleOf(l.title); }
+const info = () => layoutInfo(lesson.layout);
+/** The layout keys are read in: the lesson's own for InScript, English letters for English and phonetic. */
+const keyLayout = () => (info().method === 'inscript' ? lesson.layout : 'en');
 
 function build() {
   session = new Session({ layout: lesson.layout, text: lesson.text, minutes: lesson.minutes || 0 });
-  window.__skills = { session, lesson, keysFor: () => keySequence() };
+  // For the tests: the session, the lesson, the keys still to press, and the text the key presses made.
+  window.__skills = { session, lesson, keysFor: () => keySequence(), typed: '' };
   lastCur = -1;
   $('tape').innerHTML = '';
   $('tape').className = 'sk-tape';
   $('result').hidden = true;
   $('stage').hidden = false;
   if (lesson.words) buildPhonetic(); else buildPlain();
-  kb = new Keyboard($('kb'), lesson.layout === 'inscript' ? 'inscript' : 'en');
+  kb = new Keyboard($('kb'), keyLayout());
+  $('kb').lang = info().method === 'inscript' ? info().lang : 'en';
   update();
   clearInterval(timer);
   timer = setInterval(() => { session.tick(); if (session.done) finish(); else updateStats(); }, 250);
@@ -60,7 +64,8 @@ function buildPlain() {
     frag.append(span);
   }
   $('tape').append(frag);
-  $('tape').classList.toggle('is-deva', lesson.layout === 'inscript');
+  $('tape').classList.toggle('is-deva', info().method === 'inscript');
+  $('tape').lang = info().method === 'inscript' ? info().lang : 'en';
 }
 
 // Phonetic: each word shows its Devanagari above the roman letters to type.
@@ -77,7 +82,7 @@ function buildPhonetic() {
     }
     const box = document.createElement('span');
     box.className = 'sk-ph-word';
-    box.innerHTML = `<span class="sk-ph-deva" lang="hi">${esc(w.deva)}</span><span class="sk-ph-roman"></span>`;
+    box.innerHTML = `<span class="sk-ph-deva" lang="${w.lang || 'hi'}">${esc(w.deva)}</span><span class="sk-ph-roman"></span>`;
     const rom = box.lastChild;
     for (const ch of w.roman) {
       const c = document.createElement('span');
@@ -96,7 +101,10 @@ function buildPhonetic() {
 }
 
 function keySequence() {
-  return session.units.slice(session.pos).map(ch => keyFor(session.layout, ch));
+  // One entry per key press from here on; a key may type several code points (len).
+  const plan = planKeys(session.layout, session.units), out = [];
+  for (let i = session.pos; i < plan.length; i += plan[i]?.len || 1) out.push(plan[i]);
+  return out;
 }
 
 function update() {
@@ -115,7 +123,8 @@ function update() {
     if (w) w.classList.add('is-cur');
     for (let i = 0; i < session.pos; i++) phon.words[i]?.classList.add('is-done');
     const typed = currentWordTyped();
-    $('preview').textContent = typed ? transliterate(typed) : '';
+    $('preview').textContent = typed ? transliterate(typed, info().lang) : '';
+    $('preview').lang = info().lang;
     $('preview').hidden = !typed;
   }
   // Keep the current letter at the caret: the tape slides left as you type.
@@ -159,7 +168,7 @@ function updateStats() {
 }
 
 function hintText() {
-  return bksp === 'show' ? t('practice.nobksp') : t('practice.ready') + (lesson.layout === 'inscript' ? ' ' + t('practice.ime') : '');
+  return bksp === 'show' ? t('practice.nobksp') : t('practice.ready') + (info().method === 'inscript' ? ' ' + t('practice.ime.x', { language: t('lang.' + info().lang) }) : '');
 }
 
 function onKey(e) {
@@ -170,12 +179,12 @@ function onKey(e) {
     if (bksp === 'no') { bksp = 'show'; $('hint').textContent = hintText(); $('hint').hidden = false; }
     return;
   }
-  const layout = lesson.layout === 'inscript' ? 'inscript' : 'en';
-  const text = produced(layout, e);
+  const text = produced(keyLayout(), e);
   if (text == null) return;
   e.preventDefault();
   if (bksp === 'show') { bksp = 'done'; $('hint').textContent = hintText(); }
   const r = session.input(text);
+  if (r === 'ok') window.__skills.typed += text;
   if (r === 'ignored') { if (session.done) finish(); return; }
   kb.flash(e.code, r === 'ok');
   if (r === 'wrong') {
@@ -212,7 +221,7 @@ function finish() {
       <p class="sk-stars" aria-label="${esc(t('lesson.stars', { n: s }))}">${[1, 2, 3].map(i => `<span class="${i <= s ? 'on' : ''}">★</span>`).join('')}</p>
       <p class="sk-result-meta">${esc(t('result.errors', { n: st.wrong }))}, ${esc(t('result.time', { t: fmtTime(st.seconds) }))}</p>
       ${st.accuracy < 90 ? `<p class="sk-result-note">${esc(t('result.low'))}</p>` : ''}
-      ${missed.length ? `<div class="sk-missed"><span>${esc(t('result.missed'))}</span>${missed.map(([c]) => `<kbd class="sk-kbd" lang="${lesson.layout === 'inscript' ? 'hi' : 'en'}">${esc(c)}</kbd>`).join('')}</div>` : ''}
+      ${missed.length ? `<div class="sk-missed"><span>${esc(t('result.missed'))}</span>${missed.map(([c]) => `<kbd class="sk-kbd" lang="${info().method === 'inscript' ? info().lang : 'en'}">${esc(c)}</kbd>`).join('')}</div>` : ''}
       ${cert ? `<p class="sk-result-cert">${icon('check')} ${esc(t('result.cert'))} · <a href="certificate.html?layout=${lesson.layout}">${esc(t('result.cert.view'))}</a></p>` : ''}
       <div class="sk-result-actions">
         <a class="k-btn" href="./?layout=${lesson.layout}">${esc(t('result.home'))}</a>
@@ -226,8 +235,12 @@ function finish() {
 }
 
 function chart() {
-  const row = (o) => Object.entries(o).map(([r, d]) => `<span class="sk-chart-cell"><b lang="hi">${esc(Array.isArray(d) ? d[0] : d)}</b>${esc(r)}</span>`).join('');
-  return `<div class="sk-chart">${row(PH_VOW)}${row(PH_CONS)}${row(PH_MARK)}</div>`;
+  const { lang } = info();
+  const s = scheme(lang);
+  // Tamil n is ந or ன by place in the word: the chart shows both.
+  const shown = (r, d) => (s.tamil && r === 'n' ? 'ந ன' : Array.isArray(d) ? d[0] : d);
+  const row = (o) => Object.entries(o).map(([r, d]) => `<span class="sk-chart-cell"><b lang="${lang}">${esc(shown(r, d))}</b>${esc(r)}</span>`).join('');
+  return `<div class="sk-chart">${row(s.vow)}${row(s.cons)}${row(s.mark)}</div>`;
 }
 
 function draw() {
@@ -239,7 +252,7 @@ function draw() {
   $('lbl-acc').textContent = t('practice.acc');
   $('restart').textContent = t('practice.restart');
   const ch = $('chart');
-  ch.hidden = lesson.layout !== 'phonetic';
+  ch.hidden = info().method !== 'phonetic';
   if (!ch.hidden) ch.innerHTML = `<summary>${esc(t('practice.phonetic.chart'))}</summary>${chart()}`;
   if (session) update();
 }

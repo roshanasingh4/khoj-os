@@ -7,6 +7,7 @@ import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync } from 
 import { join } from 'node:path';
 
 const [mode, base = 'http://127.0.0.1:8741', out = 'out'] = process.argv.slice(2);
+// The keys the xkb tables were made from are checked in the workflow (tests/xkb-tables.mjs); this file checks typing.
 mkdirSync(join(out, 'shots'), { recursive: true });
 const failures = [];
 const fail = (m) => { failures.push(m); console.log('FAIL', m); };
@@ -98,21 +99,30 @@ async function typing() {
     await page.goto(base + '/?lang=en');
     const bad = await page.evaluate(async () => {
       const { LESSONS, PHONETIC_PAIRS, transliterate } = await import('/js/lessons.js');
-      const { keyFor } = await import('/js/layouts.js');
+      const { planKeys, LAYOUTS } = await import('/js/layouts.js');
+      const { INDIC_TEXT } = await import('/js/indic.js');
       const out = [];
       for (const l of LESSONS) {
-        const layout = l.layout === 'inscript' ? 'inscript' : 'en';
         const units = Array.from(l.text.normalize('NFD'));
         if (units.length < 20) out.push(`${l.id}: only ${units.length} characters`);
-        for (const c of new Set(units)) if (!keyFor(layout, c)) out.push(`${l.id}: no key for ${JSON.stringify(c)} U+${c.codePointAt(0).toString(16)}`);
+        // Every character can be typed: a key plan covers the whole text.
+        const plan = planKeys(l.layout, units);
+        for (let i = 0; i < units.length; i += plan[i]?.len || 1) {
+          if (!plan[i]) { out.push(`${l.id}: no key for ${JSON.stringify(units[i])} U+${units[i].codePointAt(0).toString(16)} at ${i}`); break; }
+        }
         if (l.allowed) for (const c of new Set(units)) if (!l.allowed.has(c)) out.push(`${l.id}: ${JSON.stringify(c)} is not taught yet`);
       }
+      const nfc = (s) => s.normalize('NFC');
       for (const pairs of Object.values(PHONETIC_PAIRS)) for (const [ro, de] of pairs) {
-        if (transliterate(ro).normalize('NFD') !== de.normalize('NFD')) out.push(`phonetic ${ro} -> ${transliterate(ro)}, want ${de}`);
+        if (nfc(transliterate(ro)) !== nfc(de)) out.push(`phonetic hi ${ro} -> ${transliterate(ro)}, want ${de}`);
       }
-      return { out, count: LESSONS.length, per: ['en', 'inscript', 'phonetic'].map(x => LESSONS.filter(l => l.layout === x).length) };
+      for (const [lang, t] of Object.entries(INDIC_TEXT)) for (const [ro, na] of [...t.words, ...t.sentences]) {
+        const got = transliterate(ro, lang);
+        if (nfc(got) !== nfc(na)) out.push(`phonetic ${lang} ${ro} -> ${got} [${[...got].map(c => c.codePointAt(0).toString(16)).join(' ')}], want ${na} [${[...na].map(c => c.codePointAt(0).toString(16)).join(' ')}]`);
+      }
+      return { out, count: LESSONS.length, per: LAYOUTS.map(x => `${x}:${LESSONS.filter(l => l.layout === x).length}`) };
     });
-    console.log('lessons', bad.count, bad.per);
+    console.log('lessons', bad.count, bad.per.join(' '));
     for (const b of bad.out) fail('lesson data: ' + b);
     ok(!bad.out.length, 'lesson data is consistent');
     const who = await page.evaluate(() => fetch('/api/whoami').then(r => r.json()));
@@ -260,6 +270,60 @@ async function typing() {
   await page.keyboard.press('Backspace');
   ok(await page.locator('#hint').isVisible() && /No need to delete/.test(await page.locator('#hint').textContent()), 'first Backspace shows the no-delete hint');
   ok(await page.evaluate(() => window.__skills.session.pos === 1), 'Backspace does not move back');
+
+  // The six other languages: fixed InScript key presses must give exactly these characters (xkb-data's layouts,
+  // tests/xkb-tables.mjs), then the first sentence lesson of each layout is typed with its keys through the UI.
+  const EXACT = {
+    mr: [['+KeyE +KeyR', '\u0906\u0908'], ['KeyC KeyJ KeyE +Quote KeyR', '\u092E\u0930\u093E\u0920\u0940']],
+    gu: [['+KeyI KeyJ', '\u0A98\u0AB0'], ['KeyK KeyC KeyN', '\u0A95\u0AAE\u0AB2']],
+    bn: [['+KeyE KeyC KeyF', '\u0986\u09AE\u09BF'], ['KeyK KeyC KeyN', '\u0995\u09AE\u09B2']],
+    ta: [['+KeyD KeyC KeyD KeyC KeyE', '\u0B85\u0BAE\u0BCD\u0BAE\u0BBE'], ['KeyK KeyL KeyD', '\u0B95\u0BA4\u0BCD']],
+    te: [['+KeyD KeyC KeyD KeyC', '\u0C05\u0C2E\u0C4D\u0C2E'], ['KeyV KeyR KeyJ KeyG', '\u0C28\u0C40\u0C30\u0C41']],
+    kn: [['+KeyD KeyC KeyD KeyC', '\u0C85\u0CAE\u0CCD\u0CAE'], ['KeyV KeyR KeyJ KeyG', '\u0CA8\u0CC0\u0CB0\u0CC1']],
+  };
+  const hex = (s) => [...s].map(c => 'U+' + c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')).join(' ');
+  for (const [lang, cases] of Object.entries(EXACT)) {
+    const layout = 'inscript-' + lang;
+    await page.goto(`${base}/practice.html?lesson=${lang}-is-01&lang=en`);
+    for (const [keys, want] of cases) {
+      const got = await page.evaluate(async ({ layout, keys }) => {
+        const { produced } = await import('/js/layouts.js');
+        return keys.split(' ').map(k => produced(layout, { code: k.replace('+', ''), shiftKey: k.startsWith('+'), key: '' }) ?? '\u2400').join('');
+      }, { layout, keys });
+      ok(got === want, `${layout}: ${keys} types ${hex(want)} (got ${hex(got)})`);
+    }
+    // Through the UI: real key presses on the first sentence lesson, and the text they made is the lesson's.
+    const sid = await page.evaluate(async (layout) => (await import('/js/lessons.js')).lessonsFor(layout).find(l => l.kind === 'sentences').id, layout);
+    await page.goto(`${base}/practice.html?lesson=${sid}&lang=${lang}`);
+    await page.locator('.sk-key').first().waitFor();
+    await typeLesson(page, { limit: 24 });
+    await shot(page, `practice-${layout}-typing`);
+    await typeLesson(page, {});
+    const r = await page.evaluate(() => ({ typed: window.__skills.typed, text: window.__skills.lesson.text, done: window.__skills.session.done }));
+    ok(r.done && r.typed.normalize('NFD') === r.text.normalize('NFD'), `${sid}: the keys typed the lesson text exactly (${r.typed.slice(0, 24)}…)`);
+    checkStats(sid, await result(page), { wrong: 0, step: 150 });
+
+    // Phonetic: English letters give the script; the preview shows the word being typed.
+    const pid = `${lang}-ph-01`;
+    await page.goto(`${base}/practice.html?lesson=${pid}&lang=en`);
+    await typeLesson(page, { limit: 9 });
+    const prev = await page.evaluate(async (lang) => {
+      const { transliterate } = await import('/js/layouts.js');
+      const w = window.__skills.lesson.words[0];
+      return { want: w.deva, got: transliterate(w.roman, lang), preview: document.getElementById('preview').textContent };
+    }, lang);
+    ok(prev.got.normalize('NFC') === prev.want.normalize('NFC'), `${pid}: ${hex(prev.want.normalize('NFC'))} from its roman spelling`);
+    await page.locator('#chart summary').click();
+    await shot(page, `practice-phonetic-${lang}`, { fullPage: true });
+    await typeLesson(page, {});
+    checkStats(pid, await result(page), { wrong: 0, step: 150 });
+    await page.goto(`${base}/?layout=${layout}&lang=${lang}`);
+    await shot(page, `typing-home-${layout}-${lang}`);
+  }
+  await page.goto(`${base}/?layout=phonetic-ta&lang=en`);
+  await shot(page, 'typing-home-phonetic-ta-en');
+  await page.goto(`${base}/certificate.html?layout=inscript-kn&lang=kn`);
+  await shot(page, 'certificate-none-inscript-kn');
   await ctx.close();
 
   // Real time (no fake clock): WPM against the wall clock.

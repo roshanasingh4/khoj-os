@@ -60,6 +60,11 @@
 /* ---------- Typing home ---------- */
 .sk-home { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: var(--k-s6); align-items: start; }
 .sk-layouts { margin-bottom: var(--k-s2); }
+/* Keyboard picker: the language (each named in its own script), then InScript or phonetic for an Indian language. */
+.sk-picker { display: grid; gap: var(--k-s2); justify-items: start; margin-bottom: var(--k-s3); }
+.sk-picker .k-seg { flex-wrap: wrap; max-width: 100%; }
+.sk-langs button { min-width: 5.5rem; }
+.sk-methods { font-size: var(--k-t-s); }
 .sk-layout-about { color: var(--k-ink-2); margin-bottom: var(--k-s5); }
 .sk-continue {
   display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: var(--k-s5);
@@ -171,8 +176,8 @@
 }
 .sk-cap-top { align-self: start; font-size: .78em; color: var(--k-ink-2); }
 .sk-cap-main { align-self: end; font-weight: var(--k-w-bold); }
-.sk-kb[data-layout="inscript"] .sk-key { font-family: var(--k-font); }
-.sk-kb[data-layout="inscript"] .sk-cap-main { font-size: 1.12em; justify-self: end; }
+.sk-kb[data-layout^="inscript"] .sk-key { font-family: var(--k-font); }
+.sk-kb[data-layout^="inscript"] .sk-cap-main { font-size: 1.12em; justify-self: end; }
 .sk-cap-name { grid-row: 1 / 3; align-self: center; font-size: .72em; color: var(--k-ink-2); }
 .sk-key.f-lp, .sk-key.f-rp { background: var(--sk-f-p); }
 .sk-key.f-lr, .sk-key.f-rr { background: var(--sk-f-r); }
@@ -262,7 +267,7 @@
 .sk-error { display: flex; gap: var(--k-s2); align-items: flex-start; color: var(--k-danger); font-weight: var(--k-w-bold); }
 
 /* ---------- Certificates ---------- */
-#cert > .k-seg { margin: var(--k-s5) 0; }
+#cert .sk-picker { margin: var(--k-s5) 0; }
 .sk-empty { display: grid; justify-items: center; gap: var(--k-s3); padding: var(--k-s7) var(--k-s5); text-align: center; background: var(--k-surface); border: 1px dashed var(--k-line); border-radius: var(--k-r-l); }
 .sk-empty > .k-icon { width: 3rem; height: 3rem; color: var(--k-primary); }
 .sk-cert {
@@ -320,3 +325,11 @@
   .sk-tape { transition: none; }
   .sk-c.is-miss { animation: none; background: color-mix(in srgb, var(--k-danger) 40%, transparent); }
 }
+
+/* Indian-script text inside an English page (lesson text, keys, previews): the script's own Noto family. */
+[lang="hi"]:not(html), [lang="mr"]:not(html) { font-family: "Noto Sans Devanagari", "Noto Sans", "Nirmala UI", system-ui, sans-serif; }
+[lang="bn"]:not(html) { font-family: "Noto Sans Bengali", "Noto Sans", "Nirmala UI", system-ui, sans-serif; }
+[lang="gu"]:not(html) { font-family: "Noto Sans Gujarati", "Noto Sans", "Nirmala UI", system-ui, sans-serif; }
+[lang="ta"]:not(html) { font-family: "Noto Sans Tamil", "Noto Sans", "Nirmala UI", system-ui, sans-serif; }
+[lang="te"]:not(html) { font-family: "Noto Sans Telugu", "Noto Sans", "Nirmala UI", system-ui, sans-serif; }
+[lang="kn"]:not(html) { font-family: "Noto Sans Kannada", "Noto Sans", "Nirmala UI", system-ui, sans-serif; }

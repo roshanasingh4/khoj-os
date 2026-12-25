@@ -1,6 +1,6 @@
 name: Typing and office skills
 # apps/skills-typing: the Go server (unit tests), the install hook (into a real Debian trixie tree, with LibreOffice),
-# Playwright typing tests with WPM checks, the ODF checker on pass and fail files re-saved by that LibreOffice, and
+# InScript tables for seven languages from trixie's xkb-data, Playwright typing tests with WPM and exact-Unicode checks, the ODF checker on pass and fail files re-saved by that LibreOffice, and
 # screenshots for review (artifact skills-typing-screenshots).
 on:
   push:
@@ -42,6 +42,18 @@ jobs:
           if [ -n "$unformatted" ]; then echo "::error::not gofmt-ed:"; gofmt -d .; exit 1; fi
           go vet ./...
           go test -v ./...
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "22"
+      - name: InScript tables from Debian trixie's xkb-data (the layouts Fcitx5 types in the OS)
+        run: |
+          docker run --rm debian:trixie sh -c \
+            'apt-get update -qq >/dev/null && apt-get install -y -qq --no-install-recommends xkb-data >/dev/null &&
+             dpkg-query -W xkb-data >&2 && cat /usr/share/X11/xkb/symbols/in' > "$RUNNER_TEMP/xkb-in"
+          node "$APP/tests/xkb-tables.mjs" "$RUNNER_TEMP/xkb-in" "$APP/www/js/inscript-xkb.js"
+          mkdir -p "$APP/tests/out"
+          cp "$APP/www/js/inscript-xkb.js" "$APP/tests/out/"
+          git diff --stat -- "$APP/www/js/inscript-xkb.js"
       - name: Prebuild
         env:
           KHOJ_STRICT: "1"
@@ -93,9 +105,6 @@ jobs:
           systemd-analyze security --no-pager khoj-skills.service | tail -3
           desktop-file-validate "$APP/launcher/khoj-skills.desktop" 2>/dev/null || true
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
-        with:
-          node-version: "22"
       - name: Cache Playwright browsers
         id: pw-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
@@ -130,6 +139,13 @@ jobs:
         run: |
           node run.mjs check http://127.0.0.1:8741 out
           { echo '```'; cat out/checker-report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: The committed InScript tables are the generated ones
+        if: ${{ !cancelled() }}
+        run: |
+          if ! git diff --exit-code -- "$APP/www/js/inscript-xkb.js" >/dev/null; then
+            echo "::error file=$APP/www/js/inscript-xkb.js::differs from xkb-data; commit the copy in the artifact (inscript-xkb.js)"
+            exit 1
+          fi
       - name: Server log
         if: always()
         run: sudo journalctl -u khoj-skills.service --no-pager | tail -30

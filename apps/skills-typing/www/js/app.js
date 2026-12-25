@@ -1,11 +1,10 @@
 // Shared start-up for every screen of the app: strings, language, the app header with its tabs, and the learner.
-import { addStrings, setLang, t, esc, icon, dialog, confirm, setRouter, onLang } from '/shared/khoj-os.js';
-import { STRINGS } from './strings.js';
+import { esc, icon, dialog, confirm, setRouter } from '/shared/khoj-os.js';
+import { initLang, t, onLang, getLang, LANGUAGES, titleOf, bcp47 } from './lang.js';
 import * as store from './store.js';
+import { INDIC, layoutId, layoutInfo } from './layouts.js';
 
-addStrings(STRINGS);
-const q = new URLSearchParams(location.search);
-if (q.get('lang') === 'en' || q.get('lang') === 'hi') setLang(q.get('lang'));
+await initLang();
 
 // The system bar's Home goes to the OS home (khoj-web), not to this app's first screen.
 setRouter((path) => {
@@ -145,9 +144,42 @@ export function appIcon(app) {
   return `<svg class="sk-appicon" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 3h13l6 6v20H7z" fill="${c}"/><path d="M20 3v6h6" fill="rgb(255 255 255 / .35)"/>${inner}</svg>`;
 }
 
+/** A layout's name in the UI language: "English", "Tamil InScript", "Tamil phonetic". */
+export function layoutName(id) {
+  const { method, lang } = layoutInfo(id);
+  if (method === 'en') return t('layout.en');
+  return t(`layout.${method}.x`, { language: t('lang.' + lang) });
+}
+
+/**
+ * The keyboard picker: the language (each named in its own script) and, for an Indian language, InScript or
+ * phonetic. bindLayoutPicker(root, fn) calls fn(newLayoutId).
+ */
+export function layoutPicker(id, label) {
+  const { method, lang } = layoutInfo(id);
+  const names = Object.fromEntries(LANGUAGES.map(x => [x.code, x.name]));
+  const langs = ['en', ...INDIC];
+  return `<div class="sk-picker">
+    <div class="k-seg sk-langs" role="radiogroup" aria-label="${esc(label)}">${langs.map(l =>
+      `<button role="radio" aria-checked="${l === lang}" data-pick-lang="${l}" lang="${l}">${esc(names[l])}</button>`).join('')}</div>
+    ${method === 'en' ? '' : `<div class="k-seg sk-methods" role="radiogroup" aria-label="${esc(t('home.method'))}">${['inscript', 'phonetic'].map(m =>
+      `<button role="radio" aria-checked="${m === method}" data-pick-method="${m}">${esc(t('method.' + m))}</button>`).join('')}</div>`}
+  </div>`;
+}
+export function bindLayoutPicker(root, id, fn) {
+  const { method } = layoutInfo(id);
+  root.querySelectorAll('[data-pick-lang]').forEach(b => b.addEventListener('click', () => {
+    const l = b.dataset.pickLang;
+    fn(l === 'en' ? 'en' : layoutId(method === 'en' ? 'inscript' : method, l), `[data-pick-lang="${l}"]`);
+  }));
+  root.querySelectorAll('[data-pick-method]').forEach(b => b.addEventListener('click', () => {
+    fn(layoutId(b.dataset.pickMethod, layoutInfo(id).lang), `[data-pick-method="${b.dataset.pickMethod}"]`);
+  }));
+}
+
 export function fmtTime(sec) {
   const s = Math.max(0, Math.round(sec));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-export { store, t, esc, icon };
+export { store, t, esc, icon, getLang, onLang, titleOf, bcp47 };

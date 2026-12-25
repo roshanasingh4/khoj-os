@@ -1,7 +1,7 @@
 // Certificates of typing speed: a printable page from the learner's best qualifying timed test.
-import { boot, store, t, esc, icon, appMark } from './app.js';
-import { getLang, onLang, formatDate } from '/shared/khoj-os.js';
+import { boot, store, t, esc, icon, appMark, getLang, onLang, bcp47, layoutName, layoutPicker, bindLayoutPicker } from './app.js';
 import { LAYOUTS } from './layouts.js';
+import { firstTest } from './lessons.js';
 import { TASKS } from './tasks.js';
 
 const q = new URLSearchParams(location.search);
@@ -18,16 +18,15 @@ function render() {
   const l = store.learner();
   const b = store.bestTest(l, layout);
   const tasksDone = TASKS.filter(x => l.tasks[x.id]?.done).length;
-  const seg = `<div class="k-seg sk-noprint" role="radiogroup">${LAYOUTS.map(x =>
-    `<button role="radio" aria-checked="${x === layout}" data-layout="${x}">${esc(t('layout.' + x))}</button>`).join('')}</div>`;
+  const seg = `<div class="sk-noprint">${layoutPicker(layout, t('cert.title'))}</div>`;
   let body;
   if (!b) {
-    const test = { en: 'en-t1', inscript: 'is-t1', phonetic: 'ph-t1' }[layout];
-    body = `<div class="sk-empty">${icon('clock')}<p>${esc(t('cert.none', { layout: t('layout.' + layout) }))}</p>
+    const test = firstTest(layout).id;
+    body = `<div class="sk-empty">${icon('clock')}<p>${esc(t('cert.none', { layout: layoutName(layout) }))}</p>
       <p class="sk-muted">${esc(t('home.cert.howto'))}</p>
       <a class="k-btn k-btn--primary" href="practice.html?lesson=${test}">${esc(t('cert.none.go'))}</a></div>`;
   } else {
-    const date = formatDate(new Date(b.date), { day: 'numeric', month: 'long', year: 'numeric' });
+    const date = new Date(b.date).toLocaleDateString(bcp47(), { day: 'numeric', month: 'long', year: 'numeric' });
     body = `<article class="sk-cert" lang="${getLang()}" data-wpm="${b.wpm}">
         <div class="sk-cert-edge" aria-hidden="true"></div>
         <header class="sk-cert-head">${appMark('sk-cert-mark')}<p>${esc(t('cert.issuer'))}</p></header>
@@ -39,7 +38,7 @@ function render() {
         <p class="sk-cert-line">${esc(t('cert.with', { acc: Math.round(b.accuracy), m: b.minutes || 1 }))}</p>
         <p class="sk-cert-level">${esc(t('cert.level.' + level(b.wpm)))}</p>
         <dl class="sk-cert-facts">
-          <div><dt>${esc(t('cert.layout', { layout: t('layout.' + b.layout) }))}</dt></div>
+          <div><dt>${esc(t('cert.layout', { layout: layoutName(b.layout) }))}</dt></div>
           <div><dt>${esc(t('cert.date', { date }))}</dt></div>
           <div><dt>${esc(t('cert.office', { n: tasksDone, total: TASKS.length }))}</dt></div>
         </dl>
@@ -49,11 +48,12 @@ function render() {
   }
   document.getElementById('cert').innerHTML = `<div class="sk-noprint"><h1 class="k-h1">${esc(t('cert.title'))}</h1>
     <p class="k-lede">${esc(t('cert.lede'))}</p></div>${seg}${body}`;
-  document.querySelectorAll('[data-layout]').forEach(x => x.addEventListener('click', () => {
-    layout = x.dataset.layout;
+  bindLayoutPicker(document.getElementById('cert'), layout, (id, focus) => {
+    layout = id;
     history.replaceState(null, '', `?layout=${layout}`);
     render();
-  }));
+    document.querySelector(focus)?.focus();
+  });
   document.getElementById('print')?.addEventListener('click', () => window.print());
 }
 

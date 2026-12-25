@@ -1,11 +1,9 @@
 // Office practice: the tasks, grouped by LibreOffice app.
-import { boot, store, t, esc, icon, serverInfo, appIcon } from './app.js';
-import { getLang, onLang } from '/shared/khoj-os.js';
+import { boot, store, t, esc, icon, serverInfo, appIcon, onLang } from './app.js';
 import { TASKS } from './tasks.js';
 
 async function render() {
   const l = store.learner();
-  const lang = getLang();
   const info = await serverInfo();
   const groups = ['writer', 'calc', 'impress'].map(app => `
     <section class="sk-group">
@@ -15,8 +13,8 @@ async function render() {
         const status = r?.done ? `<span class="sk-done">${icon('check')}${esc(t('office.done'))}</span>`
           : r ? esc(t('office.progress', { a: r.score, b: r.total })) : esc(t('office.steps', { n: x.steps.length }));
         return `<li><a class="sk-task${r?.done ? ' is-done' : ''}" href="task.html?id=${x.id}" data-task="${x.id}">
-          <span class="sk-task-t">${esc(x.title[lang])}</span>
-          <span class="sk-task-i">${esc(x.intro[lang])}</span>
+          <span class="sk-task-t">${esc(t(x.title))}</span>
+          <span class="sk-task-i">${esc(t(x.intro))}</span>
           <span class="sk-task-s">${status}</span></a></li>`;
       }).join('')}</ol>
     </section>`).join('');

@@ -1,5 +1,6 @@
-// Keyboard geometry, fingers and the three layouts: English QWERTY, Hindi InScript and Hindi phonetic.
-// Pure data and functions, no DOM: the tests import this file too.
+// Keyboard geometry, fingers and the layouts: English QWERTY, and InScript and phonetic for seven Indian languages
+// (Hindi, Marathi, Gujarati, Bengali, Tamil, Telugu, Kannada). Pure data and functions, no DOM: the tests import it.
+import { XKB } from './inscript-xkb.js';
 
 // Physical keys by row, as KeyboardEvent.code values. Each: [code, width in key units].
 export const ROWS = [
@@ -62,27 +63,86 @@ export const INSCRIPT = {
   Space: [' ', ' '],
 };
 
-// Reverse maps: character -> { code, shift }. Single code points only (keys like क्ष also work as क ् ष).
+// ---------- Languages and layout ids ----------
+// Layout ids: 'en'; Hindi keeps its first ids, 'inscript' and 'phonetic'; the others are 'inscript-mr', 'phonetic-mr' ...
+export const INDIC = ['hi', 'mr', 'gu', 'bn', 'ta', 'te', 'kn'];
+/** Unicode block start of each script; south: words may end in a consonant with a virama, short and long e and o. */
+export const SCRIPT = {
+  hi: { base: 0x0900, tag: 'Deva' }, mr: { base: 0x0900, tag: 'Deva' }, gu: { base: 0x0A80, tag: 'Gujr' },
+  bn: { base: 0x0980, tag: 'Beng' }, ta: { base: 0x0B80, tag: 'Taml', south: true }, te: { base: 0x0C00, tag: 'Telu', south: true },
+  kn: { base: 0x0C80, tag: 'Knda', south: true },
+};
+export const layoutId = (method, lang) => (method === 'en' ? 'en' : lang === 'hi' ? method : `${method}-${lang}`);
+export const LAYOUTS = ['en', ...INDIC.flatMap(l => [layoutId('inscript', l), layoutId('phonetic', l)])];
+/** 'inscript-ta' -> { method: 'inscript', lang: 'ta' }; 'phonetic' -> { method: 'phonetic', lang: 'hi' }. */
+export function layoutInfo(id) {
+  if (id === 'en' || !id) return { method: 'en', lang: 'en' };
+  const [method, lang = 'hi'] = id.split('-');
+  return { method, lang };
+}
+/** The script of a layout's text, as a lang attribute (fonts): 'en' for English and the roman letters of phonetic. */
+export const scriptLang = (id) => layoutInfo(id).lang;
+const inBlock = (lang, s) => { const b = SCRIPT[lang]?.base; return b != null && [...s].some(c => { const p = c.codePointAt(0); return p >= b && p < b + 0x80; }); };
+
+/** The InScript table of a language: Hindi's own (above), the others from xkb-data (inscript-xkb.js). */
+export function inscriptTable(lang) {
+  if (lang === 'hi') return INSCRIPT;
+  const t = XKB[lang] || {};
+  return t.Space ? t : { ...t, Space: [' ', ' '] };
+}
+
+// Reverse maps: key output (NFD) -> { code, shift }. Keys without Shift first, so they win over a Shift key.
 function reverse(map) {
   const r = new Map();
-  for (const [code, [n, s]] of Object.entries(map)) {
-    if ([...n].length === 1 && !r.has(n)) r.set(n, { code, shift: false });
-    if ([...s].length === 1 && !r.has(s) && s !== n) r.set(s, { code, shift: true });
+  for (const shift of [false, true]) {
+    for (const [code, pair] of Object.entries(map)) {
+      const out = pair[shift ? 1 : 0];
+      if (!out) continue;
+      const k = out.normalize('NFD');
+      if (!r.has(k)) r.set(k, { code, shift, len: [...k].length });
+    }
   }
   return r;
 }
-const REV = { en: reverse(QWERTY), inscript: reverse(INSCRIPT) };
-REV.phonetic = REV.en;
+const REV = new Map();
+function rev(layout) {
+  const { method, lang } = layoutInfo(layout);
+  const id = method === 'inscript' ? lang : 'en';
+  if (!REV.has(id)) REV.set(id, reverse(method === 'inscript' ? inscriptTable(lang) : QWERTY));
+  return REV.get(id);
+}
 
-/** Which key (and Shift) types this character in a layout. null if none. */
-export function keyFor(layout, ch) { return REV[layout].get(ch) ?? null; }
+/** Which key (and Shift) types this one character in a layout. null if none. */
+export function keyFor(layout, ch) { const k = rev(layout).get(ch); return k && k.len === 1 ? k : null; }
 
-/** The text a key press makes in a layout. An OS input method that already gives Devanagari wins. */
+/**
+ * The keys that type `units` (code points, NFD): for each position where a key press starts, { code, shift, len }.
+ * One code point per key where possible; a key that types several (Kannada ೀ is ಿ + ೕ in NFD) only where needed.
+ * Positions inside a several-code-point key are null, and so is a character no key types.
+ */
+export function planKeys(layout, units) {
+  const r = rev(layout), n = units.length;
+  const ok = new Array(n + 1).fill(false);
+  const pick = new Array(n).fill(null);
+  ok[n] = true;
+  for (let i = n - 1; i >= 0; i--) {
+    for (let len = 1; len <= 4 && i + len <= n; len++) {
+      const k = r.get(units.slice(i, i + len).join(''));
+      if (k && ok[i + len]) { pick[i] = k; ok[i] = true; break; }
+    }
+  }
+  // A position nothing can finish from still gets its single key, so the hint shows something.
+  for (let i = 0; i < n; i++) if (!pick[i]) pick[i] = r.get(units[i]) ?? null;
+  return pick;
+}
+
+/** The text a key press makes in a layout. An OS input method that already gives the script's letters wins. */
 export function produced(layout, e) {
-  if (layout === 'inscript') {
-    if (e.key && e.key.length >= 1 && /[\u0900-\u097F]/.test(e.key)) return e.key;
-    const k = INSCRIPT[e.code];
-    if (k) return e.shiftKey ? k[1] : k[0];
+  const { method, lang } = layoutInfo(layout);
+  if (method === 'inscript') {
+    if (e.key && inBlock(lang, e.key)) return e.key;
+    const k = inscriptTable(lang)[e.code];
+    if (k) return (e.shiftKey ? k[1] : k[0]) || null;
     return null;
   }
   if (e.key === ' ' || e.code === 'Space') return ' ';
@@ -91,7 +151,8 @@ export function produced(layout, e) {
 
 /** Label printed on a key cap: [normal, shifted]. */
 export function capLabels(layout, code) {
-  if (layout === 'inscript') return INSCRIPT[code] ?? null;
+  const { method, lang } = layoutInfo(layout);
+  if (method === 'inscript') return inscriptTable(lang)[code] ?? null;
   const q = QWERTY[code];
   if (!q) return null;
   if (/^Key/.test(code)) return [q[1], '']; // letters: one capital, as on a real keyboard
@@ -112,34 +173,111 @@ export const PH_VOW = {
   a: ['अ', ''], i: ['इ', 'ि'], u: ['उ', 'ु'], e: ['ए', 'े'], o: ['ओ', 'ो'],
 };
 export const PH_MARK = { M: 'ं', H: 'ः', '~': 'ँ' };
-const PH_PUNCT = { '.': '।' };
-const TOKENS = [...Object.keys(PH_CONS).map(k => [k, 'c']), ...Object.keys(PH_VOW).map(k => [k, 'v']),
-  ...Object.keys(PH_MARK).map(k => [k, 'm'])].sort((a, b) => b[0].length - a[0].length);
-const VIRAMA = '्';
+const VIRAMA_OFF = 0x4D;
+
+// ---------- Phonetic for the other languages: the same letters, in each script ----------
+// North (mr, gu, bn) work like Hindi: a consonant at the end of a word is whole. South (te, kn) write every vowel,
+// and a consonant at the end of a word gets a virama; e and o are short, E and O long. Tamil has its own letters.
+const shift = (s, base) => [...s].map(c => { const p = c.codePointAt(0); return p >= 0x0900 && p < 0x0980 ? String.fromCodePoint(p - 0x0900 + base) : c; }).join('');
+const U = (...cps) => String.fromCodePoint(...cps);
+
+function northScheme(lang) {
+  const base = SCRIPT[lang].base;
+  const cons = {}, vow = {}, mark = {};
+  for (const [k, v] of Object.entries(PH_CONS)) cons[k] = shift(v, base);
+  for (const [k, [a, b]] of Object.entries(PH_VOW)) vow[k] = [shift(a, base), shift(b, base)];
+  for (const [k, v] of Object.entries(PH_MARK)) mark[k] = shift(v, base);
+  const punct = {};
+  if (lang === 'mr') cons.L = 'ळ';
+  if (lang === 'gu') { cons.L = U(0x0AB3); cons.f = U(0x0AAB); cons.z = U(0x0A9C); }
+  if (lang === 'bn') {
+    // Bengali has no separate va: v and w are ব. rr is ড়, Y is য়.
+    cons.v = cons.w = U(0x09AC); cons.f = U(0x09AB); cons.z = U(0x099C);
+    cons.rr = U(0x09DC); cons.Y = U(0x09DF);
+    punct['.'] = '।';
+  }
+  return { lang, cons, vow, mark, punct, south: false };
+}
+
+function southScheme(lang) {
+  const s = northScheme('hi');
+  const base = SCRIPT[lang].base;
+  const cons = {}, vow = {}, mark = {};
+  for (const [k, v] of Object.entries(s.cons)) cons[k] = shift(v, base);
+  for (const [k, v] of Object.entries(s.vow)) vow[k] = [shift(v[0], base), shift(v[1], base)];
+  // Short e and o (ऎ ॆ ऒ ॊ in Devanagari terms), long E and O.
+  vow.e = [U(base + 0x0E), U(base + 0x46)]; vow.E = [U(base + 0x0F), U(base + 0x47)];
+  vow.o = [U(base + 0x12), U(base + 0x4A)]; vow.O = [U(base + 0x13), U(base + 0x4B)];
+  cons.L = U(base + 0x33); cons.f = U(base + 0x2B); cons.z = U(base + 0x1C);
+  mark.M = U(base + 0x02); mark.H = U(base + 0x03);
+  delete mark['~']; // chandrabindu: not used in Telugu or Kannada words here
+  return { lang, cons, vow, mark, punct: {}, south: true };
+}
+
+function tamilScheme() {
+  const t = (cp) => U(cp);
+  const cons = {
+    k: t(0x0B95), ng: t(0x0B99), ch: t(0x0B9A), nj: t(0x0B9E), T: t(0x0B9F), N: t(0x0BA3), th: t(0x0BA4),
+    n: 'n', // ந at the start of a word and before th, ன elsewhere (see tamilN)
+    p: t(0x0BAA), m: t(0x0BAE), y: t(0x0BAF), r: t(0x0BB0), l: t(0x0BB2), v: t(0x0BB5), w: t(0x0BB5),
+    zh: t(0x0BB4), L: t(0x0BB3), R: t(0x0BB1), j: t(0x0B9C), sh: t(0x0BB7), s: t(0x0BB8), h: t(0x0BB9),
+    ksh: t(0x0B95) + t(0x0BCD) + t(0x0BB7),
+  };
+  const vow = {
+    a: [t(0x0B85), ''], aa: [t(0x0B86), t(0x0BBE)], i: [t(0x0B87), t(0x0BBF)], ee: [t(0x0B88), t(0x0BC0)],
+    ii: [t(0x0B88), t(0x0BC0)], u: [t(0x0B89), t(0x0BC1)], oo: [t(0x0B8A), t(0x0BC2)], uu: [t(0x0B8A), t(0x0BC2)],
+    e: [t(0x0B8E), t(0x0BC6)], E: [t(0x0B8F), t(0x0BC7)], ai: [t(0x0B90), t(0x0BC8)],
+    o: [t(0x0B92), t(0x0BCA)], O: [t(0x0B93), t(0x0BCB)], au: [t(0x0B94), t(0x0BCC)],
+  };
+  return { lang: 'ta', cons, vow, mark: {}, punct: {}, south: true, tamil: true };
+}
+
+const SCHEMES = {};
+/** The phonetic scheme of a language: { cons, vow, mark, punct, south }. */
+export function scheme(lang = 'hi') {
+  if (SCHEMES[lang]) return SCHEMES[lang];
+  let s;
+  if (lang === 'hi') s = { lang, cons: PH_CONS, vow: PH_VOW, mark: PH_MARK, punct: { '.': '।' }, south: false };
+  else if (lang === 'ta') s = tamilScheme();
+  else if (SCRIPT[lang]?.south) s = southScheme(lang);
+  else s = northScheme(lang);
+  s.virama = U(SCRIPT[lang].base + VIRAMA_OFF);
+  s.tokens = [...Object.keys(s.cons).map(k => [k, 'c']), ...Object.keys(s.vow).map(k => [k, 'v']),
+    ...Object.keys(s.mark).map(k => [k, 'm'])].sort((a, b) => b[0].length - a[0].length);
+  return (SCHEMES[lang] = s);
+}
+
+const isLetter = (c) => c != null && /[A-Za-z~]/.test(c);
 
 /**
- * Roman (Khoj phonetic) -> Devanagari. Rules: a consonant followed by a consonant gets a virama (half letter);
- * a consonant before a vowel takes its matra ("a" adds nothing); a consonant at the end of a word stays whole
- * (Hindi drops the final "a": kamal -> कमल). A vowel at the start or after a vowel is written in full.
+ * Roman (Khoj phonetic) -> the script. Rules: a consonant followed by a consonant gets a virama (half letter);
+ * a consonant before a vowel takes its vowel sign ("a" adds nothing). At the end of a word a consonant stays whole
+ * in Hindi, Marathi, Gujarati and Bengali (kamal -> कमल), and gets a virama in Tamil, Telugu and Kannada
+ * (maram -> மரம்). A vowel at the start or after a vowel is written in full.
  */
-export function transliterate(roman) {
+export function transliterate(roman, lang = 'hi') {
+  const s = scheme(lang);
   let out = '', i = 0, afterCons = false;
+  const endWord = () => { if (afterCons && s.south) out += s.virama; afterCons = false; };
   while (i < roman.length) {
     let tok = null;
-    for (const [t, kind] of TOKENS) if (roman.startsWith(t, i)) { tok = [t, kind]; break; }
+    for (const [t, kind] of s.tokens) if (roman.startsWith(t, i)) { tok = [t, kind]; break; }
     if (!tok) {
+      endWord();
       const ch = roman[i];
-      out += PH_PUNCT[ch] ?? ch;
-      afterCons = false; i++;
+      out += s.punct[ch] ?? ch;
+      i++;
       continue;
     }
     const [t, kind] = tok;
-    if (kind === 'c') { out += (afterCons ? VIRAMA : '') + PH_CONS[t]; afterCons = true; }
-    else if (kind === 'v') { out += afterCons ? PH_VOW[t][1] : PH_VOW[t][0]; afterCons = false; }
-    else { out += PH_MARK[t]; afterCons = false; }
+    if (kind === 'c') {
+      let c = s.cons[t];
+      if (s.tamil && t === 'n') c = (!isLetter(roman[i - 1]) || roman.startsWith('th', i + 1)) ? U(0x0BA8) : U(0x0BA9);
+      out += (afterCons ? s.virama : '') + c; afterCons = true;
+    } else if (kind === 'v') { out += afterCons ? s.vow[t][1] : s.vow[t][0]; afterCons = false; }
+    else { out += s.mark[t]; afterCons = false; }
     i += t.length;
   }
+  endWord();
   return out;
 }
-
-export const LAYOUTS = ['en', 'inscript', 'phonetic'];

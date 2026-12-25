@@ -1,6 +1,6 @@
 // A typing session: the target text as units (characters to produce), the student's progress, speed and accuracy.
 // The student must press the right key to move on; wrong keys count as errors. Pure logic, no DOM.
-import { keyFor } from './layouts.js';
+import { planKeys } from './layouts.js';
 
 /**
  * WPM is the standard measure: correct keystrokes (characters) divided by 5, per minute. Accuracy is the share of
@@ -10,10 +10,10 @@ export function wpm(correct, ms) { return ms > 0 ? (correct / 5) / (ms / 60000) 
 export function accuracy(correct, wrong) { return correct + wrong ? (100 * correct) / (correct + wrong) : 100; }
 
 export class Session {
-  /** layout: en|inscript|phonetic; text: the string to type (roman for phonetic); minutes: a timed test, or 0. */
+  /** layout: a layout id (layouts.js); text: the string to type (roman for phonetic); minutes: a timed test, or 0. */
   constructor({ layout, text, minutes = 0, now = () => performance.now() }) {
     this.layout = layout;
-    this.units = Array.from(text);
+    this.units = Array.from(text.normalize('NFD'));
     this.minutes = minutes;
     this.now = now;
     this.pos = 0;
@@ -27,8 +27,12 @@ export class Session {
 
   get done() { return this.ended !== null; }
   get expected() { return this.units[this.pos] ?? null; }
-  /** Key (code and Shift) for the next character, for the on-screen keyboard. */
-  get nextKey() { return this.expected == null ? null : keyFor(this.layout, this.expected); }
+  /** Key (code, Shift, how many code points it types) for the next character, for the on-screen keyboard. */
+  get nextKey() {
+    if (this.expected == null) return null;
+    this.plan ||= planKeys(this.layout, this.units);
+    return this.plan[this.pos];
+  }
   elapsed() {
     if (this.started === null) return 0;
     const end = this.ended ?? this.now();

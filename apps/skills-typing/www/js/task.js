@@ -1,8 +1,8 @@
 // One office task: the steps on the left, the student's file and the checklist on the right.
 // With the File System Access API, the starter file is saved where the student chooses and that same file is
 // checked again every time LibreOffice saves it. Without it, the file is downloaded and checked when chosen.
-import { boot, store, t, esc, icon, appIcon } from './app.js';
-import { getLang, onLang, toast, formatTime } from '/shared/khoj-os.js';
+import { boot, store, t, esc, icon, appIcon, onLang, bcp47 } from './app.js';
+import { toast } from '/shared/khoj-os.js';
 import { taskById, runChecks } from './tasks.js';
 import { openODF } from './odf.js';
 
@@ -11,7 +11,7 @@ const task = taskById(q.get('id'));
 const canSave = 'showSaveFilePicker' in window;
 let handle = null, permission = 'none', lastMod = 0, result = null, checkedAt = null, poll = null;
 const $ = (id) => document.getElementById(id);
-const L = (o) => o[getLang()] || o.en;
+const formatTime = (d) => d.toLocaleTimeString(bcp47(), { hour: 'numeric', minute: '2-digit' });
 const MIME = { odt: 'application/vnd.oasis.opendocument.text', ods: 'application/vnd.oasis.opendocument.spreadsheet', odp: 'application/vnd.oasis.opendocument.presentation' };
 
 function render() {
@@ -19,14 +19,14 @@ function render() {
   const app = t('app.' + task.app);
   const steps = task.steps.map((s, i) => `<li class="sk-step">
       <span class="sk-step-n">${i + 1}</span>
-      <div><p>${esc(L(s))}</p>${s.hint ? `<details class="sk-step-hint"><summary>${esc(t('task.hint'))}</summary><p>${esc(L(s.hint))}</p></details>` : ''}</div>
+      <div><p>${esc(t(s.key))}</p>${s.hint ? `<details class="sk-step-hint"><summary>${esc(t('task.hint'))}</summary><p>${esc(t(s.hint))}</p></details>` : ''}</div>
     </li>`).join('');
   const checks = task.checks.map(c => {
     const r = result?.results.find(x => x.id === c.id);
     const st = !r ? 'wait' : r.ok ? 'ok' : 'no';
     return `<li class="sk-check is-${st}" data-check="${c.id}" data-ok="${r ? r.ok : ''}">
       <span class="sk-check-mark">${st === 'ok' ? icon('check') : st === 'no' ? icon('close') : ''}</span>
-      <div><p>${esc(L(c))}</p>${st === 'no' ? `<p class="sk-check-hint">${esc(L(c.hint))}</p>` : ''}</div></li>`;
+      <div><p>${esc(t(c.key))}</p>${st === 'no' ? `<p class="sk-check-hint">${esc(t(c.hint))}</p>` : ''}</div></li>`;
   }).join('');
   const err = result?.error ? `<p class="sk-error" role="alert">${icon('alert')}${esc(t('task.err.' + result.error, { kind: t('kind.' + (result.kind || 'odt')), want: app }))}</p>` : '';
   let file;
@@ -48,7 +48,7 @@ function render() {
   }
   $('task').innerHTML = `
     <a class="k-btn k-btn--quiet sk-back" href="office.html">${icon('chevron-left')}${esc(t('task.back'))}</a>
-    <div class="sk-task-head">${appIcon(task.app)}<div><h1 class="k-h1">${esc(L(task.title))}</h1><p class="k-lede">${esc(L(task.intro))}</p></div></div>
+    <div class="sk-task-head">${appIcon(task.app)}<div><h1 class="k-h1">${esc(t(task.title))}</h1><p class="k-lede">${esc(t(task.intro))}</p></div></div>
     <div class="sk-task-grid">
       <section><h2 class="k-h2">${esc(t('task.steps'))}</h2><ol class="sk-steps">${steps}</ol></section>
       <section class="sk-side">
@@ -133,7 +133,7 @@ async function check(buf) {
   if (!result.error) {
     const before = store.learner().tasks[task.id]?.done;
     store.recordTask(task.id, result);
-    if (result.passed && !before) toast({ title: t('task.pass.title'), body: L(task.title), iconName: 'check' });
+    if (result.passed && !before) toast({ title: t('task.pass.title'), body: t(task.title), iconName: 'check' });
   }
   render();
 }
@@ -145,7 +145,7 @@ async function resume() {
 
 (async () => {
   await boot('office');
-  document.title = task ? L(task.title) : '';
+  document.title = task ? t(task.title) : '';
   $('pick').addEventListener('change', async (e) => {
     const f = e.target.files[0];
     e.target.value = '';

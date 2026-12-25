@@ -48,7 +48,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `apps/reading-coach/`, `.github/workflows/reading-coach.yml` | Reading coach: the child reads a story aloud, on-device speech recognition follows along, gentle feedback and fluency over time (Go server, Vosk) |
 | `apps/welcome-tour/`, `.github/workflows/welcome-tour.yml` | The welcome tour: day-1 first steps, a lesson a day, tips, the Explore Khoj help hub, lab mode and teacher cards |
 | `tutor/`, `.github/workflows/tutor.yml` | `khoj-tutor`, the local tutor service (Go), supervising llama.cpp `llama-server` |
-| `apps/skills-typing/`, `.github/workflows/skills-typing.yml` | Typing tutor (English, Hindi InScript, Hindi phonetic) and LibreOffice practice for CBSE IT (402) |
+| `apps/skills-typing/`, `.github/workflows/skills-typing.yml` | Typing tutor (English, and InScript and phonetic for Hindi, Marathi, Gujarati, Bengali, Tamil, Telugu and Kannada) and LibreOffice practice for CBSE IT (402) |
 | `hub/`, `.github/workflows/hub.yml` | Classroom hub mode: hotspot, DHCP and DNS, the LAN proxy for phones, phone pages and the teacher view (Go) |
 | `classroom/`, `.github/workflows/classroom.yml` | Teacher tools for school labs: the phone remote, show to class, lock screens, quick quiz, student register, weekly summary (`khoj-classroom-agent` and `khoj-classroom-teacher`, Go) |
 | `lang/`, `.github/workflows/lang.yml` | Indian languages (hi en mr gu bn kn ta te): typing (Fcitx5, GoVarnam, InScript), read-aloud (`khoj-tts`, Piper, eSpeak NG), Noto Indic fonts, `*_IN` locales |
@@ -576,12 +576,14 @@ Pages are in `/usr/share/khoj-os/apps/life-skills/`. It works with no network.
 
 **`http://127.0.0.1:8741/`** (app id `khoj-skills`), served by `/usr/lib/khoj-os/skills/khoj-skills` (Go) from
 `/usr/share/khoj-os/apps/skills/`, as a hardened unit (`DynamicUser`, loopback-only IP access, no capabilities). It
-follows the khoj-web screen rules (shared design system, English and Hindi, CSP `script-src 'self'`, framed only by
-`http://127.0.0.1:8730`). The bar's Home button goes to `http://127.0.0.1:8730/`. `?lang=en|hi` sets the language.
+follows the khoj-web screen rules (shared design system, CSP `script-src 'self'`, framed only by
+`http://127.0.0.1:8730`). The bar's Home button goes to `http://127.0.0.1:8730/`. The UI is in the OS language, from
+`www/i18n/<code>.json` through the shared runtime (`addCatalog`, docs/i18n.md); `?lang=<code>` sets it (any of the eight).
+Office task texts are catalog keys too (`task.<id>.title`, `.intro`, `.step.<n>[.hint]`, `.check.<id>[.hint]`).
 
 | Path | What it serves |
 |---|---|
-| `/` | Typing home: keyboard choice (`?layout=` `en`, `inscript` or `phonetic`), lesson path, weak keys, certificate status |
+| `/` | Typing home: keyboard choice (`?layout=<layout>`), lesson path, weak keys, certificate status |
 | `/practice.html?lesson=<id>`, `/practice.html?weak=<layout>` | A lesson or timed test, or a drill of the learner's weak keys |
 | `/office.html`, `/task.html?id=<task>` | LibreOffice practice tasks: steps, starter file, checklist |
 | `/certificate.html?layout=<layout>` | Printable certificate of typing speed (A4 landscape) |
@@ -592,8 +594,15 @@ follows the khoj-web screen rules (shared design system, English and Hindi, CSP 
 - **Progress** stays in the browser: `localStorage['khoj.skills.v1:<OS user>']` holds one or more learners (school labs
   share accounts), each with lesson results, per-key statistics, timed tests and task results. Office files are read
   and checked in the page, never uploaded. File handles of saved task files are kept in IndexedDB (`khoj-skills`).
+- **Layouts:** `en`; `inscript` and `phonetic` (Hindi); `inscript-<code>` and `phonetic-<code>` for `mr gu bn ta te kn`.
+  Lesson ids: `en-NN`, `is-NN`, `ph-NN` (Hindi, unchanged), `<code>-is-NN`, `<code>-ph-NN`, timed tests `…-tN`.
 - **Typing** works with the app's own key maps (US keys to InScript or to the phonetic scheme), and also accepts
-  Devanagari sent by Fcitx5 (`lang/`), so either way of typing Hindi counts.
+  the script's letters sent by Fcitx5 (`lang/`), so either way of typing counts. The InScript maps of the six other
+  languages are generated in CI from Debian trixie's `xkb-data` (`in(marathi)`, `in(guj)`, `in(ben_inscript)`,
+  `in(tam)`, `in(tel)`, `in(kan)`, the variants Fcitx5 uses) into `www/js/inscript-xkb.js`, and CI fails if the
+  committed copy differs. Lesson text is matched in NFD, so a key that types a precomposed vowel sign (Kannada ೀ) counts.
+  Phonetic: Khoj's own simple scheme per script (a chart on the practice screen); south Indian scripts write short
+  `e`/`o` and long `E`/`O`, and a final consonant takes a virama.
 - **Office tasks** give a starter `.odt`, `.ods` or `.odp` file (written by the app), saved where the student chooses
   (File System Access API) or downloaded. The page reads the saved file's ODF XML again each time LibreOffice saves it.
 - **Launcher:** `/usr/share/khoj-os/apps.d/khoj-skills.json` (the shell's format, see life skills above) and
@@ -605,14 +614,9 @@ follows the khoj-web screen rules (shared design system, English and Hindi, CSP 
   for `/usr/lib/libreoffice/program/soffice`: if it is missing the image still builds and the office screens say LibreOffice
   is missing; `KHOJ_STRICT=1` makes that fatal, `KHOJ_SKIP_LIBREOFFICE=1` skips the check.
 
-**Asks of other components (not yet done):**
-- `apps/`: `apps/ci-prebuild.sh` and `apps/install-into-rootfs.sh` loop over `wiki coding` only, so the image build
-  does not run `apps/skills-typing/` (nor `apps/life-skills/`). Please run every `apps/*/` folder that has the hook.
-- `policyd/` and `dashboard/`: add `khoj-skills` to the known apps (`http://127.0.0.1:8741`), named "Typing and office
-  skills" / "टाइपिंग और ऑफ़िस कौशल".
-- `desktop/`: list the app in `desktop/session/apps.json` (`"exec": ["@browser", "--app=http://127.0.0.1:8741/"]`,
-  match `127.0.0.1_8741__`, icon `http://127.0.0.1:8741/img/app.svg`), or read `/usr/share/khoj-os/apps.d/*.json`.
-  With `?khoj-session=desktop` (remembered for the tab) or inside a frame, the pages leave out their own system bar.
+**Asks of other components:** none open. (`apps/` runs every app's hook, `policyd/` knows `khoj-skills` on 8741 and
+`desktop/session/apps.json` lists it.) With `?khoj-session=desktop` (remembered for the tab) or inside a frame, the
+pages leave out their own system bar.
 
 ## Maths practice (`apps/practice/`)
 
