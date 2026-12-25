@@ -62,21 +62,20 @@
 [ ] నేను ఈ పిల్లల తల్లి/తండ్రి లేదా చట్టపరమైన సంరక్షకుడిని/సంరక్షకురాలిని, లేదా పాఠశాల కోసం ఈ కంప్యూటర్‌ను సెటప్
 చేస్తున్నాను, నేను అంగీకరిస్తున్నాను.
 
-### Layer 1 (हिन्दी)
+### Layer 1 (English, పోల్చి చూడటానికి మూల పాఠం)
 
-(హిందీ సెటప్ స్క్రీన్‌పై కనిపించే పాఠం, మార్చకుండా ఉంచబడింది.)
+**Before your child uses this computer.** A parent or guardian should read this. It takes a minute.
 
-**आपका बच्चा इस कंप्यूटर का इस्तेमाल करे, उससे पहले।** माता-पिता या अभिभावक इसे पढ़ें। एक मिनट लगेगा।
+- **Stored on this computer.** Computer time each day (kept 35 days), the computer's name, the rules and your PIN
+  (scrambled). Websites, searches, questions to the tutor and files stay on this computer and are never sent anywhere
+  by Khoj.
+- **Sent to your dashboard, only if you link one.** Daily totals only: the computer's name, the minutes used each day
+  (in all and per app), how many times your child asked for help, and how many times the clock was changed. Never
+  which websites, and never the screen, typing or questions.
+- **Your rights.** You can see this data, correct it, delete it, and withdraw your consent at any time: in Guardian
+  settings on this computer ("Delete my child's data"), or on your dashboard.
 
-- **इस कंप्यूटर पर रखा जाता है।** हर दिन का कंप्यूटर समय (35 दिन तक), कंप्यूटर का नाम, नियम और आपका PIN (बदले
-  हुए रूप में)। वेबसाइटें, खोज, ट्यूटर से पूछे सवाल और फ़ाइलें इसी कंप्यूटर पर रहती हैं; Khoj इन्हें कहीं नहीं भेजता।
-- **आपके डैशबोर्ड पर जाता है, सिर्फ़ तब जब आप उसे जोड़ें।** सिर्फ़ रोज़ के कुल आँकड़े: कंप्यूटर का नाम, हर दिन
-  इस्तेमाल हुए मिनट, और कितनी बार सुरक्षा चेतावनी दिखी या आपके बच्चे ने मदद माँगी। कौन-सी वेबसाइटें खुलीं, यह कभी
-  नहीं; न स्क्रीन, न टाइपिंग, न सवाल।
-- **आपके अधिकार।** आप यह डेटा देख सकते हैं, सुधार सकते हैं, मिटा सकते हैं और कभी भी अपनी सहमति वापस ले सकते हैं:
-  इस कंप्यूटर की अभिभावक सेटिंग में ("मेरे बच्चे का डेटा मिटाएँ"), या अपने डैशबोर्ड पर।
-
-[ ] मैं इस बच्चे का/की माता-पिता या कानूनी अभिभावक हूँ, या स्कूल के लिए यह कंप्यूटर सेट कर रहा/रही हूँ, और मैं सहमत हूँ।
+[ ] I am this child's parent or legal guardian, or I set this computer up for the school, and I agree.
 
 ### Layer 2 ("పూర్తి నోటీసు చదవండి")
 
