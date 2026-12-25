@@ -201,8 +201,9 @@ static void face(KeyW *kw) {
   if (kw->glyph) {
     gtk_label_set_text(GTK_LABEL(kw->glyph), label);
     glong n = g_utf8_strlen(label, -1);
-    set_class(kw->glyph, "long", n >= 4 && n < 6);
-    set_class(kw->glyph, "longer", n >= 6 || (a && !strcmp(a, "join")));
+    gboolean join = a && !strcmp(a, "join");
+    set_class(kw->glyph, "long", (n >= 4 && n < 6) || join);
+    set_class(kw->glyph, "longer", n >= 6 && !join);
   }
   if (kw->corner) {
     /* InScript: the other half of the key, small in the corner. */
@@ -379,7 +380,7 @@ static GtkWidget *make_key(Key *k, const char *page, double unit) {
     gtk_widget_set_valign(box, GTK_ALIGN_CENTER);
     kw->glyph = gtk_label_new(k->label ? k->label : k->text);
     gtk_widget_add_css_class(kw->glyph, "glyph");
-    gtk_widget_add_css_class(kw->glyph, "longer");   /* smaller, to leave room for the word */
+    gtk_widget_add_css_class(kw->glyph, "long");   /* a little smaller, to leave room for the word */
     gtk_box_append(GTK_BOX(box), kw->glyph);
     GtkWidget *w = gtk_label_new(tr("key.join_word"));
     gtk_widget_add_css_class(w, "word");
