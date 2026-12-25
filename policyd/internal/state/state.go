@@ -108,6 +108,7 @@ func (s Store) Load() (*State, error) {
 		return nil, err
 	}
 	st := New()
+	st.Schema = 0 // a file without a schema is not ours
 	if err := json.Unmarshal(data, st); err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrUnreadable, err)
 	}
