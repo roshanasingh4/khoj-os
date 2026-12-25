@@ -1018,7 +1018,7 @@ parent or teacher" for the child, then shows only the paths this computer has:
    `set_pin` (signed by the pinned `school_key`).
 3. **Unlinked family computer.** At setup, right after the PIN step, the parent is shown a **recovery code once**:
    12 characters in policyd's `NormalizeCode` alphabet, in three groups of four, with "Write this code on paper and
-   keep it away from children. It is the only way to reset the PIN on this computer." `POST /v1/onboard` returns it
+   keep it away from children. It is the only way to reset the PIN on this computer." `POST /v1/onboarding` returns it
    once as `"recovery_code"`; policyd keeps only its hash. `POST /v1/pin/recovery-code` with `{ "guardian_pin" }`
    makes a new one and voids the old one (on the guardian page). `POST /v1/pin/recover` with
    `{ "recovery_code", "new_pin" }` resets the PIN (same wrong-PIN limit). If the code is lost too: re-install Khoj
