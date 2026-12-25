@@ -7,6 +7,7 @@ package enforce
 import (
 	"context"
 	"fmt"
+	"os"
 	"os/user"
 	"strings"
 
@@ -61,8 +62,10 @@ func (s *System) applyPause(ctx context.Context, on bool) error {
 			return err
 		}
 		s.Log.Info("internet paused")
-	} else {
-		// Deleting a table that is not there fails; that is fine.
+	} else if _, err := os.Stat(s.path(PauseNftPath)); err == nil || s.pauseOn {
+		// Paused before (the rules file in /run is left from before a
+		// restart of khoj-policyd; the kernel keeps the table). Deleting a
+		// table that is not there fails; that is fine.
 		_ = s.Run(ctx, "nft", "delete", "table", "inet", PauseTable)
 		if _, err := atomicfile.Remove(s.path(PauseNftPath)); err != nil {
 			return err
