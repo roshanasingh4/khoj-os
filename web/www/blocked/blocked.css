@@ -19,3 +19,4 @@ html, body { height: 100%; overflow: hidden; background: var(--k-lock-bg); }
 .b-foot .btn { color: var(--k-ink); border-color: var(--ks-line-strong); }
 .b-shell .msg-ok { background: transparent; color: var(--k-accent); }
 .b-dialog-actions { justify-content: flex-end; margin-top: var(--ks-gap); }
+.b-ask { margin-top: var(--k-s6, 32px); width: min(100%, 34rem); }

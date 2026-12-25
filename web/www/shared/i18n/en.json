@@ -56,6 +56,7 @@
   "dismiss": "Dismiss",
   "time.warn": "{n, plural, one {# minute} other {# minutes}} of computer time left",
   "time.warn.body": "Save what you're doing.",
+  "time.ask": "Ask for more time",
   "lock.title": "Computer time is over",
   "lock.body": "You can use the computer again at {time}.",
   "lock.body2": "Ask a parent or teacher for more time.",

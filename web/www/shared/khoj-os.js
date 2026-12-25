@@ -191,7 +191,7 @@ export async function confirm({ title, body = '', ok = t('ok'), cancel = t('canc
 /* ---------- Toasts ---------- */
 let toastBox;
 /** Show a notification. kind: info | warn | error. timeout in ms (0 = stays until dismissed). */
-export function toast({ title, body = '', kind = 'info', timeout = 6000, iconName } = {}) {
+export function toast({ title, body = '', kind = 'info', timeout = 6000, iconName, action } = {}) {
   if (!toastBox) {
     toastBox = document.createElement('div');
     toastBox.className = 'k-toasts';
@@ -202,7 +202,8 @@ export function toast({ title, body = '', kind = 'info', timeout = 6000, iconNam
   const el = document.createElement('div');
   el.className = `k-toast k-toast--${kind}`;
   el.innerHTML = `${icon(iconName || { info: 'info', warn: 'clock', error: 'alert' }[kind] || 'info')}
-    <div><p class="k-toast-title">${esc(title)}</p>${body ? `<p class="k-toast-body">${esc(body)}</p>` : ''}</div>
+    <div><p class="k-toast-title">${esc(title)}</p>${body ? `<p class="k-toast-body">${esc(body)}</p>` : ''}${
+      action?.href?.startsWith('/') ? `<a class="k-btn k-toast-action" href="${esc(action.href)}">${esc(action.label)}</a>` : ''}</div>
     <button class="k-btn k-btn--quiet k-btn--icon" aria-label="${esc(t('dismiss'))}">${icon('close')}</button>`;
   const remove = () => {
     if (!el.isConnected) return;
@@ -289,7 +290,9 @@ async function pollState() {
     for (const n of [10, 5, 1]) {
       if (left <= n && left > n - 1.5 && !warned.has(n)) {
         warned.add(n);
-        toast({ kind: 'warn', title: t('time.warn', { n }), body: t('time.warn.body'), timeout: 15000 });
+        // From 5 minutes: "Ask for more time" opens My requests (requests/, docs/contracts.md "Requests").
+        toast({ kind: 'warn', title: t('time.warn', { n }), body: t('time.warn.body'), timeout: 15000,
+          action: n <= 5 && !location.pathname.startsWith('/requests/') ? { label: t('time.ask'), href: '/requests/#more' } : undefined });
       }
     }
     if (left > 11) warned.clear();

@@ -194,3 +194,4 @@ html:has(.s-stop) { background: var(--k-lock-bg); }
   .s-main { padding-inline: var(--k-s4); }
 }
 .s-foot:not(:has(> :not([hidden]))) { display: none; }
+.s-ask { margin-top: var(--k-s4); }

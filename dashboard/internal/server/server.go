@@ -22,6 +22,7 @@ import (
 
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/api"
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/clientip"
+	"github.com/roshanasingh4/khoj-os/dashboard/internal/requestsint"
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/store"
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/web"
 )
@@ -34,6 +35,8 @@ type App struct {
 	Store   store.Store
 	Log     *slog.Logger
 	IP      *clientip.Resolver
+	// Khoj OS: the children's requests (requests/).
+	Requests *requestsint.Requests
 }
 
 // New builds the HTTP handler for cfg on st.
@@ -62,7 +65,15 @@ func New(cfg Config, st store.Store, log *slog.Logger, version string) (*App, er
 	mux := http.NewServeMux()
 	a.Register(mux)
 	w.Register(mux)
-	app := &App{API: a, Web: w, Store: st, Log: log, IP: ip}
+	// Khoj OS: requests from the children's computers (docs/contracts.md "Requests").
+	rq, err := requestsint.New(context.Background(), requestsint.Options{Store: st, Log: log, Session: w.SessionUser})
+	if err != nil {
+		return nil, err
+	}
+	if err := rq.Register(mux); err != nil {
+		return nil, err
+	}
+	app := &App{API: a, Web: w, Store: st, Log: log, IP: ip, Requests: rq}
 	app.Handler = app.middleware(mux)
 	return app, nil
 }
@@ -180,6 +191,20 @@ func (app *App) retentionLoop(ctx context.Context) {
 	}
 }
 
+// requestsLoop expires the children's requests nobody answered in time.
+func (app *App) requestsLoop(ctx context.Context) {
+	t := time.NewTicker(time.Minute)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			app.Requests.Sweep(ctx)
+		}
+	}
+}
+
 // localURL is where an operator on the server machine can reach it.
 func localURL(cfg Config) string {
 	if cfg.BaseURL != "" {
@@ -225,6 +250,7 @@ func Run(ctx context.Context, cfg Config, st store.Store, log *slog.Logger, vers
 	jobCtx, stopJobs := context.WithCancel(context.Background())
 	defer stopJobs()
 	go app.retentionLoop(jobCtx)
+	go app.requestsLoop(jobCtx)
 
 	errc := make(chan error, 1)
 	go func() {

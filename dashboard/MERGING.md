@@ -139,6 +139,15 @@ borders, Noto Sans and Noto Sans Devanagari, and light and dark themes. `layout.
 | Command acknowledgements | 600 per hour | device |
 | Commands sent | 60 per hour | account |
 
+## Children's requests
+
+`internal/requestsint` mounts the shared Requests package (`../requests`, docs/contracts.md "Requests"): the device
+routes under `/api/devices/requests`, the guardians' API under `/api/requests/v1` and the pages under `/requests`. Its
+tables (`khoj_request*`) live in the same SQLite file (`internal/store/sqlite/requests.go` hands it the `*sql.DB`). When
+merging, keep the lines marked "Khoj OS: requests" in `internal/server/server.go`, the `requests` and `i18n` replace
+lines in `go.mod`, and the Requests link in `layout.html`. Rate limits and expiry are the package's own (3 to 5 requests
+an hour per computer and kind).
+
 ## Testing
 
 `go vet ./...` and `go test -race ./...` cover the claim flow, single use and expiry, relinking, policy validation, ETag and

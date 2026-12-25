@@ -116,6 +116,16 @@ $("#pin-form").addEventListener("submit", async (e) => {
   }
 });
 
+// The child's "Ask for more time" (requests/, docs/contracts.md "Requests"); the screen works without it.
+function mountAsk() {
+  const box = $("#rq-more");
+  if (box.dataset.mounted || (st && st.blocked_reason === "locked")) return;
+  box.dataset.mounted = "1";
+  import("/requests/rq.js")
+    .then((m) => { box.hidden = false; return m.mountMoreTime(box, { onApproved: () => refresh() }); })
+    .catch(() => { box.hidden = true; });
+}
+
 (async function start() {
   const r = await getState();
   if (r.ok && r.data) st = r.data;
@@ -123,6 +133,7 @@ $("#pin-form").addEventListener("submit", async (e) => {
   document.title = t("b.title");
   await refresh();
   render();
+  mountAsk();
   setInterval(tick, 1000);
   setInterval(refresh, 10000);
   $("h1").focus();

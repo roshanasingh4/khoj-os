@@ -1,0 +1,56 @@
+{{template "top" .}}
+<h1 class="rq-h1">{{.T "rules.title"}}</h1>
+<p class="rq-lede">{{.T "rules.lede"}}</p>
+{{if not .Scopes}}<p class="rq-empty">{{.T "rules.none"}}</p>{{else}}
+{{if gt (len .Scopes) 1}}
+<nav class="rq-scopes" aria-label="{{.T "rules.scopes"}}">
+  {{range .Scopes}}<a href="{{$.Prefix}}/rules?scope={{.ID}}" {{if eq .ID $.Scope.ID}}aria-current="page"{{end}}>{{.Label}}</a>{{end}}
+</nav>
+{{end}}
+<section class="rq-section" aria-labelledby="have-h">
+  <h2 class="rq-h2" id="have-h">{{.T "rules.have" "scope" .Scope.Label}}</h2>
+  {{if not .Rules}}<p class="rq-empty">{{.T "rules.empty"}}</p>{{end}}
+  <ul class="rq-list">
+  {{range .Rules}}
+    <li class="rq-slip{{if .Deny}} is-denied{{else}} is-approved{{end}}">
+      <p class="rq-what rq-slip-text">{{.Summary}}</p>
+      <form method="post" action="{{$.Prefix}}/rules">
+        <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="scope" value="{{$.Scope.ID}}">
+        <button class="rq-btn" name="delete" value="{{.ID}}">{{$.T "rules.delete"}}</button>
+      </form>
+    </li>
+  {{end}}
+  </ul>
+</section>
+<section class="rq-section" aria-labelledby="add-h">
+  <h2 class="rq-h2" id="add-h">{{.T "rules.add"}}</h2>
+  <form method="post" action="{{.Prefix}}/rules" class="rq-rule-form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="scope" value="{{.Scope.ID}}">
+    <fieldset class="rq-presets"><legend>{{.T "rules.preset"}}</legend>
+      <label class="rq-preset"><input type="radio" name="preset" value="time" checked>
+        <span><b>{{.T "rules.preset.time"}}</b> {{.T "rules.preset.time.hint"}}</span></label>
+      <label class="rq-preset"><input type="radio" name="preset" value="apps">
+        <span><b>{{.T "rules.preset.apps"}}</b> {{.T "rules.preset.apps.hint"}}</span></label>
+      <label class="rq-preset"><input type="radio" name="preset" value="sites">
+        <span><b>{{.T "rules.preset.sites"}}</b> {{.T "rules.preset.sites.hint"}}</span></label>
+      <label class="rq-preset"><input type="radio" name="preset" value="never">
+        <span><b>{{.T "rules.preset.never"}}</b> {{.T "rules.preset.never.hint"}}</span></label>
+    </fieldset>
+    <div class="rq-grid">
+      <label class="rq-field"><span>{{.T "rules.minutes"}}</span>
+        <select class="rq-input" name="minutes"><option value="15">15</option><option value="30" selected>30</option><option value="60">60</option></select></label>
+      <label class="rq-field"><span>{{.T "rules.domains"}}</span>
+        <input class="rq-input" name="domains" placeholder="example.org, *.example.org" autocomplete="off"></label>
+      <label class="rq-field"><span>{{.T "rules.from"}}</span><input class="rq-input" type="date" name="from"></label>
+      <label class="rq-field"><span>{{.T "rules.to"}}</span><input class="rq-input" type="date" name="to"></label>
+    </div>
+    <fieldset class="rq-days"><legend>{{.T "rules.days"}}</legend>
+      {{range .Days}}<label class="rq-day"><input type="checkbox" name="days" value="{{.}}"><span>{{$.T (printf "day.%s" .)}}</span></label>{{end}}
+    </fieldset>
+    <label class="rq-field"><span>{{.T "rules.label"}}</span>
+      <input class="rq-input" name="label" maxlength="60" placeholder="{{.T "rules.label.placeholder"}}" autocomplete="off"></label>
+    <button class="rq-btn rq-btn-yes">{{.T "rules.save"}}</button>
+  </form>
+</section>
+{{end}}
+{{template "bottom" .}}

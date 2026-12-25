@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/setup/common/tokens.css">
 <link rel="stylesheet" href="/setup/common/base.css">
 <link rel="stylesheet" href="/blocked/blocked.css">
+<link rel="stylesheet" href="/requests/rq.css">
 <script type="module" src="/shared/khoj-os.js"></script>
 <script type="module" src="/blocked/blocked.js"></script>
 </head>
@@ -31,6 +32,8 @@
       <p class="b-grace-note" id="grace-note" data-i18n="b.graceNote"></p>
     </div>
     <p class="msg msg-ok" role="status" id="added" data-testid="added"></p>
+    <!-- "Ask for more time" (requests/): filled by /requests/rq.js, hidden if it can't load. -->
+    <section class="b-ask" id="rq-more" data-testid="ask-more" hidden></section>
   </main>
   <footer class="b-foot">
     <button type="button" class="btn" id="extend" data-testid="extend" data-i18n="b.extend"></button>

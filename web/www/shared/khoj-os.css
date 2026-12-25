@@ -407,6 +407,7 @@ h1, h2, h3, p { margin: 0; }
 .k-toast--error { background: color-mix(in srgb, var(--k-danger) 10%, var(--k-surface)); }
 .k-toast-title { font-weight: var(--k-w-bold); }
 .k-toast-body { font-size: var(--k-t-s); color: var(--k-ink-2); }
+.k-toast-action { margin-top: var(--k-s2); min-height: 32px; }
 .k-toast .k-btn--icon { width: 2.25rem; min-height: 2.25rem; margin: -.25rem -.25rem 0 0; }
 .k-toast.is-leaving { opacity: 0; transform: translateX(1rem); transition: opacity var(--k-med) var(--k-ease), transform var(--k-med) var(--k-ease); }
 @keyframes k-toast-in { from { opacity: 0; transform: translateX(12px); } }

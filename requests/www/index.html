@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-khoj-no-lock>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khoj OS</title>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/requests/rq.css">
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/requests/mine.js"></script>
+</head>
+<body>
+<main class="rq-page" id="main" data-testid="my-requests">
+  <header class="rq-head">
+    <h1 class="rq-h1" id="title" tabindex="-1" data-i18n="mine.title"></h1>
+    <p class="rq-lede" data-i18n="mine.lede"></p>
+  </header>
+
+  <p class="rq-banner" id="banner" role="status" hidden></p>
+
+  <section class="rq-section rq-more" id="more" data-testid="ask-more-now"></section>
+
+  <section class="rq-section" aria-labelledby="list-h">
+    <h2 class="rq-h2" id="list-h" data-i18n="mine.list"></h2>
+    <ol class="rq-list" id="list" data-testid="request-list"></ol>
+    <p class="rq-empty" id="empty" hidden data-i18n="mine.empty"></p>
+  </section>
+
+  <section class="rq-section rq-day" id="day" aria-labelledby="day-h" data-testid="ask-day">
+    <h2 class="rq-h2" id="day-h" data-i18n="day.title"></h2>
+    <p class="rq-hint" id="day-sub"></p>
+    <form id="day-form" novalidate>
+      <fieldset class="rq-fieldset">
+        <legend class="rq-legend" data-i18n="day.when"></legend>
+        <div class="rq-days" id="days" role="radiogroup"></div>
+      </fieldset>
+      <fieldset class="rq-fieldset">
+        <legend class="rq-legend" data-i18n="day.much"></legend>
+        <div class="rq-days" id="mins" role="radiogroup"></div>
+      </fieldset>
+      <label class="rq-field">
+        <span class="rq-legend" data-i18n="day.reason"></span>
+        <input class="k-input rq-reason" id="reason" name="reason" maxlength="80" autocomplete="off" data-testid="ask-day-reason">
+        <span class="rq-hint" id="reason-hint" data-i18n="day.reason.hint"></span>
+      </label>
+      <div class="rq-row">
+        <button type="submit" class="k-btn k-btn--primary" id="day-send" data-testid="ask-day-send" data-i18n="day.send"></button>
+      </div>
+      <p class="rq-status" id="day-status" role="status"></p>
+    </form>
+  </section>
+</main>
+
+<dialog class="rq-dialog" id="here" aria-labelledby="here-h">
+  <form id="here-form" novalidate>
+    <h2 class="rq-h2" id="here-h" data-i18n="here.title"></h2>
+    <p class="rq-hint" id="here-what"></p>
+    <p class="rq-hint" data-i18n="here.body"></p>
+    <label class="rq-field">
+      <span class="rq-legend" data-i18n="here.pin"></span>
+      <input class="k-input" id="here-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="64" data-testid="here-pin">
+    </label>
+    <p class="rq-status" id="here-err" role="alert" data-state="error"></p>
+    <div class="rq-row">
+      <button type="button" class="k-btn k-btn--quiet" id="here-cancel" data-i18n="here.cancel"></button>
+      <button type="submit" class="k-btn" value="deny" id="here-deny" data-i18n="here.deny"></button>
+      <button type="submit" class="k-btn k-btn--primary" value="approve" id="here-approve" data-testid="here-approve" data-i18n="here.approve"></button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

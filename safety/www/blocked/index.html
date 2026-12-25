@@ -8,6 +8,7 @@
 <style>html{background:#0D1838}</style>
 <link rel="stylesheet" href="/shared/khoj-os.css">
 <link rel="stylesheet" href="/safety/safety.css">
+<link rel="stylesheet" href="/requests/rq.css">
 <script defer src="/safety/official-check.js"></script>
 <script type="module" src="/shared/khoj-os.js"></script>
 <script type="module" src="/safety/blocked/blocked.js"></script>
@@ -27,6 +28,8 @@
     <a class="k-btn" href="/" data-i18n="s.home"></a>
     <a class="k-btn" href="/safety/help/" data-i18n="s.help"></a>
   </div>
+  <!-- "Ask to open this site" (requests/), only for sites the policy blocks, never for a safety category. -->
+  <section class="s-ask" id="rq-site" data-testid="ask-site-box" hidden></section>
   <div class="s-foot">
     <button type="button" class="s-quiet" id="uncomfortable" data-testid="uncomfortable" data-i18n="s.uncomfortable"></button>
   </div>

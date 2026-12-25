@@ -1,0 +1,13 @@
+{{template "top" .}}
+<h1 class="rq-h1">{{.T "audit.title"}}</h1>
+<p class="rq-lede">{{.T "audit.lede"}}</p>
+{{if not .Audit}}<p class="rq-empty">{{.T "audit.empty"}}</p>{{else}}
+<table class="rq-table">
+  <thead><tr><th scope="col">{{.T "audit.when"}}</th><th scope="col">{{.T "audit.computer"}}</th><th scope="col">{{.T "audit.what"}}</th><th scope="col">{{.T "audit.who"}}</th></tr></thead>
+  <tbody>
+  {{range .Audit}}<tr><td>{{.At}}</td><td>{{.Device}}</td><td>{{.What}}{{if .Detail}}<span class="rq-detail">{{.Detail}}</span>{{end}}</td><td>{{.Actor}}</td></tr>
+  {{end}}
+  </tbody>
+</table>
+{{end}}
+{{template "bottom" .}}

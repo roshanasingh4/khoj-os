@@ -1,0 +1,28 @@
+{{define "top"}}<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{.T (printf "nav.%s" .Page)}}{{if .Title}} | {{.Title}}{{end}}</title>
+{{range .ExtraCSS}}<link rel="stylesheet" href="{{.}}">
+{{end}}<link rel="stylesheet" href="{{.Prefix}}/static/requests.css">
+{{if eq .Page "inbox"}}<meta http-equiv="refresh" content="30">{{end}}
+</head>
+<body class="rq">
+<header class="rq-top">
+  {{if .Home}}<a class="rq-home" href="{{.Home}}">{{if .Title}}{{.Title}}{{else}}{{.T "nav.home"}}{{end}}</a>{{end}}
+  <nav class="rq-nav" aria-label="{{.T "nav.label"}}">
+    <a href="{{.Prefix}}" {{if eq .Page "inbox"}}aria-current="page"{{end}}>{{.T "nav.inbox"}}</a>
+    <a href="{{.Prefix}}/rules" {{if eq .Page "rules"}}aria-current="page"{{end}}>{{.T "nav.rules"}}</a>
+    <a href="{{.Prefix}}/audit" {{if eq .Page "audit"}}aria-current="page"{{end}}>{{.T "nav.audit"}}</a>
+  </nav>
+</header>
+<main class="rq-main" id="main">
+{{if .Flash}}<p class="rq-flash{{if .FlashBad}} is-bad{{end}}" role="status">{{.Flash}}</p>{{end}}
+{{end}}
+
+{{define "bottom"}}</main>
+</body>
+</html>
+{{end}}

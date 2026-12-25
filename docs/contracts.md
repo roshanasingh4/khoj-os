@@ -75,6 +75,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `impact/`, `.github/workflows/impact.yml` | Learning reports without tracking children: the impact day record, the hub aggregator (k-anonymity, differential privacy, signed term reports), the read-only report page, the method (`impact/METHOD.md`) |
 | `exam/`, `.github/workflows/exam.yml` | School lab exam mode: the exam server and console (teacher PC or hub), the exam agent and exam page on lab PCs (Go) |
 | `beta/`, `docs/beta/`, `.github/workflows/beta.yml`, `.github/ISSUE_TEMPLATE/beta-test-report.yml` | The beta programme: Send feedback, Settings > Software updates (channel switching), opt-in health counts (`khoj-beta`, Go), the feedback receiver, the release gate, the tester docs |
+| `requests/`, `.github/workflows/requests.yml` | Children's requests: more time, apps, blocked sites and extra hours, routed by device mode to a parent, teacher or school admin (`khoj-requests` on the computer, a shared Go package for `dashboard/` and `school/`) |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
@@ -118,7 +119,7 @@ only in GitHub Actions.
 | `khoj-profiles` admin socket (root only, no PIN) | `/run/khoj/profiles.sock` | `profiles/` |
 | Installer screens and API (`khoj-installer.service`, live USB session only) | `http://127.0.0.1:8746/` | `installer/` |
 | Khoj Apps, the app store: pages and API (`khoj-store.service`, user `khoj-store`) | `http://127.0.0.1:8747/` | `store/` |
-| Requests service, "Ask guardian" and other child requests (proposed address; `requests/` decides) | `http://127.0.0.1:8748/` | `requests/` |
+| Children's requests: more time, apps, sites, extra hours (`khoj-requests.service`; khoj-web proxies `/api/requests/`) | `http://127.0.0.1:8748/` | `requests/` |
 | Reading coach: pages, on-device speech recognition and fluency records (`khoj-reading.service`) | `http://127.0.0.1:8749/` | `apps/reading-coach/` |
 | Screen reader switch (`khoj-a11y-ctl.socket`, a user unit, one per session) | `http://127.0.0.1:8751/` | `a11y/` |
 | Exam page and agent (`khoj-exam-agent.service`, lab PCs) | `http://127.0.0.1:8760/` | `exam/` |
@@ -158,6 +159,8 @@ sign-in, the device endpoints a device token or a one-time enrolment code.
 | `/life-skills/*` | Proxy to `http://127.0.0.1:8739/*` (life skills and My Documents), on the shell's origin |
 | `/api/a11y/*` | Proxy to `http://127.0.0.1:8751/*` (the screen reader switch) |
 | `/api/classroom/*` | Proxy to `http://127.0.0.1:8742/api/classroom/*` (classroom agent; server-sent events pass through) |
+| `/api/requests/*` | Proxy to `http://127.0.0.1:8748/api/requests/*` (children's requests, see "Requests") |
+| `/requests/*` | `/usr/share/khoj-os/requests/www/`: My requests and `rq.js`, the Ask pieces |
 | `/a11y/*`, `/classroom/*` | `/usr/share/khoj-os/a11y/www/` and `/usr/share/khoj-os/classroom/www/`; without classroom, `/classroom/hook.js` is an empty module |
 
 The kiosk opens `http://127.0.0.1:8730/`. Before onboarding is finished, `khoj-web` redirects `/` to `/setup/`. It checks with
@@ -1454,7 +1457,7 @@ read-only) from two remotes, and only apps in `/usr/share/khoj-os/store/catalog.
 **Ask guardian goes through `requests/`.** The store does not decide who approves, and has no approve endpoint. When a
 student asks, the store calls the requests service and keeps only the request id; it installs only after the request
 is `approved`, and runs the checks above again (catalog, time, exam mode) before it does. What the store sends and reads
-(asked of `requests/`; the address `127.0.0.1:8748` is a proposal, the store takes it as `-requests`):
+(`requests/` serves this at `127.0.0.1:8748`, the store's `-requests` default; see "Requests"):
 - `POST /v1/requests` `{ "kind": "app_install", "app": "<flatpak id>", "name": "<app name>", "from": "khoj-store" }` →
   `201 { "id", "state": "pending" }` (or `429` when the student has too many open requests).
 - `GET /v1/requests/{id}` → `{ "id", "state": "pending"|"approved"|"denied"|"cancelled"|"expired" }`; 404 counts as expired.
@@ -1481,6 +1484,107 @@ the store copies it with `ostree pull --mirror` into `/var/cache/khoj-store/hub`
 - **dashboard/ and requests/:** show `app_install` requests with the app's name and icon
   (`/usr/share/khoj-os/store/meta/icons/<id>.png` on the device; the catalog is public in `store/catalog.json`).
 - **hub/:** serve a teacher's `export-usb` folder at `/apps/` on `http://khoj.lan`.
+
+## Requests (`requests/`)
+
+One system for what a child asks for: **more time now** (15, 30 or 60 minutes), **an app** from Khoj Apps, **a blocked
+website** (only the domain, and only after the child chooses to share it) and **extra time on a day** (15 to 240 minutes,
+today to 14 days ahead, with an optional reason of up to 80 characters the child types). It replaces the separate
+"Ask for more time", "Ask guardian" and "ask to unblock" pieces: the store, the time-over screen, the 5-minute warning and
+the blocked-site screen all ask through it. `requests/README.md` has the overview.
+
+**Parts.** On the computer, `khoj-requests.service` (root, sandboxed, `127.0.0.1:8748`, state in `/var/lib/khoj-requests`)
+takes the asks, sends them to the right dashboard, long-polls for the answer and carries it out. On the servers, the Go
+package `github.com/roshanasingh4/khoj-os/requests` holds the model, routing, limits, expiry, automatic answers, the audit
+log, both APIs and the approver pages; `dashboard/` mounts it (`dashboard/internal/requestsint`), and `school/` mounts the
+same package. The pages on the computer are `/requests/` (My requests) and `/requests/rq.js` (the Ask pieces).
+
+**Model.** `Request`: `{ "id", "kind": "more_time"|"app_install"|"site"|"extra_hours", "minutes"?, "app"?, "app_name"?,
+"app_tags"?, "domain"?, "date"?, "reason"?, "profile"?, "context": { "ownership", "school_hours", "exam" }, "state":
+"pending"|"approved"|"denied"|"expired"|"cancelled", "approver": "parent"|"teacher"|"school_admin", "created_at",
+"expires_at", "decided_at"?, "decided_by"?: { "role", "name"?, "via": "dashboard"|"school"|"push"|"rule"|"computer",
+"rule"? }, "applied"?: "done"|"failed"|"waiting"|"store"|"policy"|"unused", "apply_error"? }`. `id` is the computer's
+(8 to 64 of `A-Za-z0-9_-`); the server also has `key`, `device_id` and `version`. `app_name` and `app_tags` come from the
+store catalog in the image (`store/catalog.json`; `learning` when a category is khoj, maths, science, languages or
+coding), never from the screen. `domain` is a host name only (lower-case, without `www.`; no IP addresses, paths or
+queries).
+
+**Routing** (the server's knowledge of the computer wins over what the computer says):
+
+| Ownership | More time, extra hours | App install | Site |
+|---|---|---|---|
+| `family` | parent | parent | parent |
+| `school_lab` | teacher (lab in-charge) | school_admin | teacher |
+| `school_issued`, school hours | teacher | school_admin | teacher |
+| `school_issued`, otherwise | parent | school_admin | teacher |
+
+Exam mode on either side (the policy's `exam_mode`, `school.exam`, `policy_context: "exam"`) refuses every request with
+`409 exam_mode`. A school admin may answer a teacher's request (the child then sees "your school"); a teacher never
+answers an install; nobody answers across family and school.
+
+**Safeguards.** Per computer and kind: more time 3 an hour (expires after 15 minutes), sites 5 (1 hour), apps 5 (24 hours),
+extra hours 3 (24 hours, and at the end of its day at the latest); `429 rate_limited` with `retry_after` (and
+`Retry-After`). The same open request asked again is the same request. Automatic answers (rules) per family group
+(`group:<id>`) or school: `approve` rules must be narrow (time up to `max_minutes`, apps with `app_tags`, sites with
+`domains`), optionally on `days` and between `from` and `to`; `deny` rules may be broad ("never during exam week"). A
+deny rule always wins; at most 20 rules a scope; parents and school admins edit them, teachers don't. Every request,
+answer, refusal, expiry, carry-out and rule change goes to the audit log approvers see.
+
+**Device API** (`127.0.0.1:8748`; also under khoj-web's `/api/requests/`, both prefixes work; loopback `Host` only
+(`421`), a browser `Origin` must be khoj-web's (`403`), writes must be JSON (`415`), unknown fields are refused):
+- `GET /v1/requests[?kind=]` → `{ "requests": [Request], "can_ask": { kind: { "allowed", "approver"? , "reason"? } },
+  "policy_available", "context"?, "linked"?: { "dashboard", "school" } }`; on a lab computer only the signed-in student's.
+- `POST /v1/requests` `{ "kind", "minutes"?, "app"?, "domain"?, "date"?, "reason"? }` → `201 Request` (`200` for the open
+  one). The store's body (`"name"`, `"from"`) is accepted; the name is taken from the catalog. `400 bad_app` for an app
+  not in the catalog.
+- `GET /v1/requests/{id}` → `Request` (flat: `id`, `state`, ...; what the store polls). `404` for an unknown id.
+- `POST /v1/requests/{id}/cancel` `{}`; `POST /v1/requests/{id}/decide` `{ "decision": "approve"|"deny", "pin" }` (a
+  grown-up at the computer: the PIN goes to khoj-policyd's `POST /v1/pin/check`; its errors, `pin_wrong` with
+  `attempts_left` or `rate_limited`, pass through; `403 not_your_decision` when that PIN's role may not answer, for
+  example the lab in-charge's PIN for an install); `POST /v1/requests/{id}/applied` `{ "result": "done"|"failed",
+  "error"? }` (the store, after an approved install).
+
+**Carrying out.** Approved more time: `POST /v1/extend` on khoj-policyd's admin socket (no PIN: the approver decided;
+the 240-minute daily cap still holds and is reported as `apply_error: "extend_limit"`). Extra hours: kept for their day
+and given with `/v1/extend` once that day's time runs out (`blocked_reason` `daily_limit` or `run_hours`), `unused` if
+the day ends first. An app: the store installs it (`applied: "store"`); on a linked computer the dashboard adds it to
+`allowed_apps`, on an unlinked one khoj-requests does through the admin socket. A site: on a linked computer the
+dashboard takes it out of `blocked_sites` (and its `www.` host; adds both to `allowed_sites` when `allowed_sites_only`),
+on an unlinked one khoj-requests does the same locally. The safety blocklists (adult, malware, phishing, gambling) are
+never changed, and the blocked-site screen offers Ask only for sites the policy blocks. Each outcome is also written as
+a system notice (`/run/khoj-notify/request-<id>.json`, English and Hindi); My requests shows it in every language.
+
+**Server API** (mounted by each dashboard; JSON, `16 KiB` bodies, unknown fields refused):
+- Device (`Authorization: Bearer <device_token>`; parent dashboard `/api/devices/requests`, school
+  `/api/school/v1/devices/requests`): `POST {prefix}` `Ask` → `201 { "request", "server_time" }`; `POST {prefix}/poll`
+  `{ "wait": 0..25, "ids"?, "versions"?: { id: version } }` → `{ "requests": [Request] }` as soon as one differs;
+  `POST {prefix}/{id}/cancel`, `/{id}/applied` `{ "result", "error"? }`, `/{id}/decided` `{ "state", "role", "at" }`
+  (decided on the computer while offline). Another computer's id is `404`.
+- Approvers (session cookie plus `X-CSRF-Token` for writes, under `/api/requests/v1`): `GET /inbox[?state=]`,
+  `POST /{key}/decide` `{ "decision" }` (`404` for a computer the account may not see, `403 not_your_decision`,
+  `409 expired|already_decided`), `GET|PUT /rules?scope=`, `GET /audit[?device=]`, `PUT /name` `{ "name" }` (what the
+  children see, "Approved by Mummy"; up to 24 characters), and `POST /actions` `{ "token" }` without a session for push
+  quick actions (one-time, HMAC-signed, per approver and request, until the request expires).
+- Pages: `/requests` (inbox, approve and "not now", recent answers, the name), `/requests/rules` (automatic answers),
+  `/requests/audit` (history). Plain forms, no inline script or style, the dashboard's CSP; token-driven CSS until the
+  dashboard's redesign picks a direction.
+
+**Asked of other components:**
+- **policyd:** `GET /v1/link/credentials` on the admin socket (`{ "dashboard"?: { "url", "token" }, "school"?: { ... } }`);
+  until then khoj-requests reads `state.json` and `device-token` (read-only) for the parent dashboard. `POST /v1/pin/check`
+  answering `200 { "role": "parent"|"lab_incharge"|"school_admin" }` once roles exist (204 counts as the guardian PIN).
+- **web/:** khoj-web proxies `/api/requests/*` to `127.0.0.1:8748` and serves `/usr/share/khoj-os/requests/www/` at
+  `/requests/` (done). The 5-minute warning toast has "Ask for more time" (`/requests/#more`) and the time-over screen
+  the 15/30/60 choices (done).
+- **store/:** asks through `POST /v1/requests` and polls `GET /v1/requests/{id}` (as its section says; the default
+  `-requests` address is right); reporting `POST /v1/requests/{id}/applied` after an install is welcome.
+- **school/:** mount the package with `DevicePrefix: "/api/school/v1/devices/requests"`, `Via: ViaSchool`, `Ownership`
+  and `SchoolHours` from enrolment and the timetable, `Exam` from the exam switch, `RuleScopes` `school:<id>`, actors
+  with `teacher` or `school_admin` roles.
+- **notifications:** implement `requests.Notifier` (`RequestCreated` carries per-approver Approve and Deny tokens for
+  `POST /api/requests/v1/actions`); the computer's "Ask for more time" is a `more_time` request.
+- **remote commands:** the dashboard's `add_time` command stays the guardian's own action; an approved request is carried
+  out on the computer and is never sent as a command too, so time is never given twice.
 
 ## Screen reader (`a11y/`)
 

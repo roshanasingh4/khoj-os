@@ -30,6 +30,8 @@ func main() {
 	lifeSkills := flag.String("life-skills", "http://127.0.0.1:8739", "life skills app, proxied at /life-skills/ (empty: off)")
 	a11y := flag.String("a11y", "http://127.0.0.1:8751", "screen reader switch, proxied at /api/a11y/ (empty: off)")
 	classroom := flag.String("classroom", "http://127.0.0.1:8742", "classroom agent, proxied at /api/classroom/ (empty: off)")
+	requestsAPI := flag.String("requests", "http://127.0.0.1:8748", "children's requests (khoj-requests), proxied at /api/requests/ (empty: off)")
+	requestsWWW := flag.String("requests-www", "/usr/share/khoj-os/requests/www", "served at /requests/")
 	a11yWWW := flag.String("a11y-www", "/usr/share/khoj-os/a11y/www", "served at /a11y/")
 	classroomWWW := flag.String("classroom-www", "/usr/share/khoj-os/classroom/www", "served at /classroom/")
 	appsDir := flag.String("apps-dir", "/usr/share/khoj-os/apps.d", "launcher entries for the home")
@@ -53,7 +55,7 @@ func main() {
 	for _, p := range []struct {
 		prefix, target string
 		strip          bool
-	}{{"/api/a11y", *a11y, true}, {"/api/classroom", *classroom, false}} {
+	}{{"/api/a11y", *a11y, true}, {"/api/classroom", *classroom, false}, {"/api/requests", *requestsAPI, false}} {
 		if p.target == "" {
 			continue
 		}
@@ -63,7 +65,8 @@ func main() {
 		}
 		cfg.Proxies = append(cfg.Proxies, server.Proxy{Prefix: p.prefix, Target: u, Strip: p.strip})
 	}
-	cfg.Mounts = []server.Mount{{Prefix: "/a11y", Dir: *a11yWWW}, {Prefix: "/classroom", Dir: *classroomWWW}}
+	cfg.Mounts = []server.Mount{{Prefix: "/a11y", Dir: *a11yWWW}, {Prefix: "/classroom", Dir: *classroomWWW},
+		{Prefix: "/requests", Dir: *requestsWWW}}
 	if *lifeSkills != "" {
 		lu, err := url.Parse(*lifeSkills)
 		if err != nil || lu.Scheme != "http" || lu.Host == "" {

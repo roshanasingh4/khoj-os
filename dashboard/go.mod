@@ -7,6 +7,7 @@ toolchain go1.27.5
 require (
 	github.com/roshanasingh4/khoj-os/docs/guides v0.0.0
 	github.com/roshanasingh4/khoj-os/i18n v0.0.0
+	github.com/roshanasingh4/khoj-os/requests v0.0.0
 	golang.org/x/crypto v0.62.0
 	modernc.org/sqlite v1.64.0
 )
@@ -28,3 +29,6 @@ replace github.com/roshanasingh4/khoj-os/docs/guides => ../docs/guides
 
 // The message catalogs' loader and ICU formatter (docs/i18n.md), shared with the OS.
 replace github.com/roshanasingh4/khoj-os/i18n => ../i18n
+
+// The children's requests (requests/): one package for this dashboard and the school's.
+replace github.com/roshanasingh4/khoj-os/requests => ../requests

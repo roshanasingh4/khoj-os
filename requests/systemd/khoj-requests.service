@@ -1,0 +1,49 @@
+# Children's requests on this computer (requests/README.md): more time, an app, a website, extra time on a day.
+# Sends them to the parent dashboard or the school and carries out the answers through khoj-policyd's admin socket
+# (root only, so this runs as root, in a tight sandbox). API on 127.0.0.1:8748, proxied by khoj-web at /api/requests/.
+[Unit]
+Description=Khoj requests (more time, apps, sites)
+After=network.target khoj-policyd.service
+Wants=khoj-policyd.service
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/khoj-os/requests/khoj-requests
+Restart=on-failure
+RestartSec=2
+StateDirectory=khoj-requests
+StateDirectoryMode=0700
+RuntimeDirectory=khoj-notify
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+ReadOnlyPaths=-/var/lib/khoj-policyd
+ReadWritePaths=-/run/khoj
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+PrivateIPC=yes
+RemoveIPC=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

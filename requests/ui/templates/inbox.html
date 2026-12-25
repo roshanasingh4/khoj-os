@@ -1,0 +1,50 @@
+{{template "top" .}}
+<h1 class="rq-h1">{{.T "inbox.title"}}</h1>
+<section class="rq-section" aria-labelledby="pending-h">
+  <h2 class="rq-h2" id="pending-h">{{.T "inbox.pending" "n" (len .Pending)}}</h2>
+  {{if not .Pending}}<p class="rq-empty">{{.T "inbox.empty"}}</p>{{end}}
+  <ul class="rq-list">
+  {{range .Pending}}
+    <li class="rq-slip rq-kind-{{.Kind}}" data-testid="pending-{{.Key}}">
+      <div class="rq-slip-text">
+        <p class="rq-what">{{.What}}</p>
+        {{if .Detail}}<p class="rq-detail">{{.Detail}}</p>{{end}}
+        <p class="rq-meta">{{.Device}}, {{.Asked}}. {{.Expires}}</p>
+      </div>
+      {{if .MayDecide}}
+      <form class="rq-decide" method="post" action="{{$.Prefix}}/{{.Key}}/decide">
+        <input type="hidden" name="csrf" value="{{$.CSRF}}">
+        <button class="rq-btn rq-btn-yes" name="decision" value="approve" data-testid="approve">{{$.T "inbox.approve"}}</button>
+        <button class="rq-btn" name="decision" value="deny" data-testid="deny">{{$.T "inbox.deny"}}</button>
+      </form>
+      {{else}}<p class="rq-who">{{.WhoCan}}</p>{{end}}
+    </li>
+  {{end}}
+  </ul>
+</section>
+<section class="rq-section" aria-labelledby="recent-h">
+  <h2 class="rq-h2" id="recent-h">{{.T "inbox.recent"}}</h2>
+  {{if not .Recent}}<p class="rq-empty">{{.T "inbox.recent.empty"}}</p>{{end}}
+  <ul class="rq-list rq-list-done">
+  {{range .Recent}}
+    <li class="rq-slip is-{{.State}}">
+      <div class="rq-slip-text">
+        <p class="rq-what">{{.What}}</p>
+        <p class="rq-meta">{{.Device}}, {{.Asked}}</p>
+      </div>
+      <p class="rq-outcome">{{.Outcome}}</p>
+    </li>
+  {{end}}
+  </ul>
+</section>
+<section class="rq-section rq-name" aria-labelledby="name-h">
+  <h2 class="rq-h2" id="name-h">{{.T "inbox.name.title"}}</h2>
+  <form method="post" action="{{.Prefix}}/name" class="rq-row">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label class="rq-field"><span>{{.T "inbox.name.label"}}</span>
+      <input class="rq-input" name="name" maxlength="24" value="{{.Name}}" placeholder="{{.T "inbox.name.placeholder"}}" autocomplete="off"></label>
+    <button class="rq-btn">{{.T "inbox.name.save"}}</button>
+  </form>
+  <p class="rq-hint">{{.T "inbox.name.hint"}}</p>
+</section>
+{{template "bottom" .}}

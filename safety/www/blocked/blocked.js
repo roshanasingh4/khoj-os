@@ -33,5 +33,11 @@ if (host) {
     }
   } catch { /* policyd unreachable or older: the neutral text stays */ }
 }
+// Asking is offered only for a site this computer's rules block (not a safety category: adult, malware, phishing,
+// gambling never get an Ask). Only the domain is sent, and only after the child chooses to share it.
+if (host && cat === 'unknown') {
+  const box = document.getElementById('rq-site');
+  import('/requests/rq.js').then(m => { box.hidden = false; return m.mountSite(box, host); }).catch(() => { box.hidden = true; });
+}
 document.body.dataset.ready = cat;
 document.getElementById('title').focus();

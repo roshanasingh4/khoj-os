@@ -1,0 +1,130 @@
+name: Requests (more time, apps, sites, extra hours)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'requests/**'
+      - 'dashboard/internal/requestsint/**'
+      - 'dashboard/internal/server/**'
+      - 'dashboard/internal/store/sqlite/**'
+      - 'policyd/**'
+      - 'i18n/*.go'
+      - 'web/www/blocked/**'
+      - 'web/www/shared/**'
+      - 'safety/www/blocked/**'
+      - 'store/catalog.json'
+      - '.github/workflows/requests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Keyed on the commit, so pushes to main never cancel each other's runs.
+  group: requests-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  go:
+    name: Go tests (routing, limits, expiry, rules, exam mode, authorization, IDOR)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: dashboard/go.mod
+          cache-dependency-path: dashboard/go.sum
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l requests dashboard/internal/requestsint)"
+          if [ -n "$unformatted" ]; then echo "::error::not gofmt-ed:"; gofmt -d requests dashboard/internal/requestsint; exit 1; fi
+      - name: go vet (requests)
+        working-directory: requests
+        run: go vet ./...
+      - name: go test (requests and the device service)
+        working-directory: requests
+        run: go test -race -count=1 ./...
+      - name: go vet and test (the parent dashboard with requests)
+        working-directory: dashboard
+        run: |
+          go vet ./...
+          go test -race -count=1 ./internal/requestsint/ ./internal/server/
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 22
+      - name: Catalogs (keys, placeholders, en and hi complete)
+        run: node i18n/tools/check.mjs
+      - name: Shell scripts
+        run: shellcheck requests/ci-prebuild.sh requests/install-into-rootfs.sh
+
+  e2e:
+    name: End to end with screenshots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    needs: go
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: dashboard/go.mod
+          cache-dependency-path: dashboard/go.sum
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 22
+      - name: Build khoj-policyd, khoj-requests and the demo dashboard
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          (cd policyd && go build -o "$RUNNER_TEMP/bin/khoj-policyd" ./cmd/khoj-policyd)
+          (cd requests && go build -o "$RUNNER_TEMP/bin/khoj-requests" ./cmd/khoj-requests && go build -o "$RUNNER_TEMP/bin/requests-demo" ./cmd/requests-demo)
+          bash requests/ci-prebuild.sh
+          ROOTDIR="$RUNNER_TEMP/rootfs" KHOJ_STRICT=1 sh requests/install-into-rootfs.sh
+          find "$RUNNER_TEMP/rootfs" -type f | sort
+      - name: Start the services
+        run: |
+          T="$RUNNER_TEMP"
+          mkdir -p "$T/logs" "$T/pd" "$T/root" "$T/rq" "$T/notify"
+          cat > "$T/tokens.json" <<'JSON'
+          {"tok-home-pc-demo-0001": {"id": "home-pc", "name": "Asha's computer", "ownership": "family"},
+           "tok-lab-pc-demo-0001": {"id": "lab-pc", "name": "Lab 1, PC 4", "ownership": "school_lab"}}
+          JSON
+          echo tok-home-pc-demo-0001 > "$T/token"
+          nohup "$T/bin/requests-demo" -listen 127.0.0.1:8090 -tokens "$T/tokens.json" -seed > "$T/logs/requests-demo.log" 2>&1 &
+          nohup "$T/bin/khoj-policyd" -listen 127.0.0.1:8731 -socket "$T/policyd.sock" -state-dir "$T/pd" -root "$T/root" \
+            -tz Asia/Kolkata -dry-run > "$T/logs/khoj-policyd.log" 2>&1 &
+          for i in $(seq 1 50); do curl -fsS http://127.0.0.1:8731/v1/state >/dev/null 2>&1 && break; sleep 0.2; done
+          nohup "$T/bin/khoj-requests" -listen 127.0.0.1:8748 -state-dir "$T/rq" -policyd http://127.0.0.1:8731 \
+            -policyd-socket "$T/policyd.sock" -policyd-state "$T/pd" -catalog store/catalog.json -notify-dir "$T/notify" \
+            -server http://127.0.0.1:8090 -token-file "$T/token" -poll-wait 20 > "$T/logs/khoj-requests.log" 2>&1 &
+          for u in http://127.0.0.1:8090/healthz http://127.0.0.1:8748/healthz; do
+            for i in $(seq 1 50); do curl -fsS "$u" >/dev/null 2>&1 && break; sleep 0.2; done
+            curl -fsS "$u"
+          done
+      - name: Install Playwright (Chromium headless shell)
+        working-directory: requests/ci
+        run: |
+          npm install --no-audit --no-fund
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-ui-core
+          npx playwright install --with-deps --only-shell chromium
+      - name: Child asks, parent approves, time extended; lab install needs the admin; sites, extra hours, languages
+        working-directory: requests/ci
+        env:
+          POLICYD_SOCKET: ${{ runner.temp }}/policyd.sock
+        run: node e2e.mjs
+      - name: Notices for the shell
+        if: always()
+        run: ls -l "$RUNNER_TEMP/notify" && cat "$RUNNER_TEMP"/notify/*.json || true
+      - name: Collect logs
+        if: always()
+        run: mkdir -p requests/ci/out/logs && cp "$RUNNER_TEMP"/logs/*.log requests/ci/out/logs/ || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: requests-screenshots
+          path: requests/ci/out/
+          retention-days: 14
