@@ -144,6 +144,12 @@ cores; an old Celeron is slower (`cpu_quota` input to try).
   from its process start to a loaded page in 3.9 s instead of 11.7 s (kiosk loaded at 29.2 s). `profiles/`: 4 s before
   the kiosk may start is the largest single wait on the path; decide the session from the state file before anything
   else (or write the runtime drop-in from a small oneshot) and do the rest after `READY=1`.
+  **Done (boot-trim):** the 4 s were not khoj-profiles' own work (its `daemon-reload` takes 0.25 s) but its start-up
+  beside a dozen Go services that all started at about 11 s and paged their binaries in from the throttled disk; none
+  of them logged before 13.6 to 14.7 s. khoj-profiles now starts beside khoj-policyd (no `After=khoj-policyd.service`)
+  and asks it every 100 ms until it answers, and most of the other services start on first use (below). Run
+  51790692390 against 51788543186 (main, same day): kiosk loaded at 21.3 s instead of 27.0 s on the second boot,
+  browser process at 17.1 s instead of 23.1 s, and khoj-profiles is off the critical chain.
 - **`khoj-lab-grub.service` runs on every boot** (`lab/`): 6 s on one second boot and 94 s on another, beside the kiosk,
   on a 2-core PC with a slow disk. Run it only when the OSTree deployments changed (its `.path` unit already watches
   them), not at every boot.
@@ -153,9 +159,35 @@ cores; an old Celeron is slower (`cpu_quota` input to try).
   `khoj-beta`, `khoj-classroom-agent`, `khoj-tutor`, `khoj-wiki`, ...). Anything that is not needed on every boot should
   be socket-activated and exit when idle (as `khoj-tts` does), or be folded into an existing daemon. Owners: `store/`,
   `requests/`, `fleet/`, `exam/`, `hub/`, `beta/`, `classroom/`.
+  **Done (boot-trim), run 51790692390 against 51788543186:** idle 712.8 MiB instead of 792.7 MiB, the khoj units'
+  memory at idle 118 MiB instead of 280 MiB, peak 1.48 GiB instead of 1.54 GiB, no OOM. A `.socket` unit holds each
+  port and the service exits after 10 minutes without a request (the same `activation.go` in each main package):
+  `khoj-store` (not while an install or a guardian request is open; its Flatpak remote setup is
+  `khoj-store-setup.service`, once per boot before the first start), `khoj-requests` (not while an ask has work left),
+  `khoj-beta` (`khoj-beta-health.timer` starts it hourly for the opt-in counts), `khoj-tutor`, `khoj-coding`,
+  `khoj-skills`, `khoj-lifeskills`, `khoj-reading`, `khoj-wiki` (kiwix-serve behind `systemd-socket-proxyd`, stopped
+  when unneeded) and `khoj-classroom-agent` (in no class only; at boot only while in a class, by a `.path` unit).
+  `khoj-exam-agent` runs only once the PC is set up for exams (`/etc/khoj/exam.conf`, or a past server attempt).
+  Cost: the first Wikipedia page after boot (or after 10 idle minutes) waits about 4.6 s for kiwix-serve to open its
+  ZIM files (0.1 s before); the tutor's first answer +0.5 s. Still always on, on purpose: `khoj-fleet-agent` (counting
+  lab use from boot is the product; it has no "configured" state to wait for), `khoj-profiles`, `khoj-web`,
+  `khoj-policyd`. The classroom agent was still up in the idle sample because the kiosk page asks it once at start;
+  it leaves 10 minutes later.
+- **Requests for components boot-trim may not change** (measured idle memory from run 51790692390):
+  - `policyd/` (for `hub/`): `khoj-hub-ctl` (12 MiB) applies a dashboard policy of hub `"on"` only while it runs, and
+    it checks policyd every 10 s, so it cannot exit when idle yet. When the hub setting in force is `"on"`,
+    `applyHub` (`internal/enforce/hub.go`) should start it (`systemctl start --no-block khoj-hub-ctl.service`, or one
+    request to `127.0.0.1:8736`); then hub-ctl can take the same socket and idle exit as the others, with its idle
+    exit held while the hub runs or the teacher's switch is on (a version of this was written and set aside for this).
+  - `updates/`: `khoj-update-idle.service` (6.8 MiB, `khoj-update idle-watch`, `Restart=always`) and
+    `khoj-update-boot.service` (4.6 MiB) are resident at idle. The idle watch could be a timer (or a logind idle hint
+    check from the existing `khoj-update.timer`), and the boot unit could exit once its check is done.
+  - `policyd/` itself (30 MiB) stays always on; nothing to change there for boot time (3.1 s, not on the kiosk's
+    critical chain any more).
 - **`khoj-lifeskills.service` crash-looped** (`apps/life-skills/`; gone in run 51776571609, keep the restart limit): 57 to 240 restarts per boot (`documents folder: mkdir
   /var/home/student: permission denied`), each one a process start on a 2-core PC. Create the folder with tmpfiles.d or
-  `StateDirectory=`, and add `StartLimitBurst=`/`RestartSec=` so a broken unit stops trying.
+  `StateDirectory=`, and add `StartLimitBurst=`/`RestartSec=` so a broken unit stops trying. **Done (boot-trim):**
+  `StartLimitIntervalSec=60`, `StartLimitBurst=5`, `RestartSec=5`; it also starts on first use now.
 - **The boot report holds `graphical.target` for up to 180 s** (`overlay/rootfs/usr/lib/khoj-os/boot-report`,
   `khoj-boot-report.service`): it is `WantedBy=graphical.target`, so the target waits for it (targets order after what
   they want), and it only looks for the student's browser. Since `profiles/` runs the kiosk as `khoj-greeter` (the
@@ -175,6 +207,10 @@ cores; an old Celeron is slower (`cpu_quota` input to try).
   `avahi-daemon.service` and `udisks2.service` start beside the kiosk (2.1 s for udisks2 on the second boot). All three
   can start on first use: keep `cups.socket`/`cups.path` and disable `cups.service`; `avahi-daemon.socket`; udisks2 is
   D-Bus activated. (`khoj-hwcheck.service`, 3 s, only runs in QEMU, so it slows the CI numbers but not real PCs.)
+  **Done (boot-trim):** `cups.service`, `avahi-daemon.service` and `udisks2.service` are no longer enabled; cupsd
+  starts from `cups.socket`, `cups.path` or `printer.target` (a USB printer plugged in), avahi from its socket or
+  D-Bus (the `dbus-org.freedesktop.Avahi.service` alias is kept), udisks2 from D-Bus. None of them is in the second
+  boot's slowest units in run 51790692390; `hardware.yml`'s install test checks the links.
 - **Kiosk browser flags: turn off the back-forward cache and the spare renderer** (image,
   `overlay/rootfs/usr/local/bin/khoj-session:12`). Measured with `perf.yml`'s `chromium_flags` input
   (`--disable-features=BackForwardCache,SpareRendererForSitePerProcess`, added to the existing list, since Chromium keeps
@@ -205,7 +241,8 @@ cores; an old Celeron is slower (`cpu_quota` input to try).
 - **Always-on app servers.** `apps/wiki/systemd/khoj-wiki.service:50` and `apps/coding/systemd/khoj-coding.service:46` start
   at boot, so every boot pays for kiwix-serve opening its ZIM files (up to `MemoryHigh=384M`) even if Wikipedia is never
   opened. Start on demand: a `.socket` unit plus `systemd-socket-proxyd --exit-idle-time=10min`, `StopWhenUnneeded=yes`.
-  The coding server only serves static files; khoj-web could serve that folder and save a process.
+  The coding server only serves static files; khoj-web could serve that folder and save a process. **Done
+  (boot-trim):** both start on first use (see "Idle RAM" above); serving coding from khoj-web is still open (`web/`).
 - **Books search model loads without a search** (`web/www/books/books.js`, about line 250): 500 ms after a class is
   picked it loads the embedding model (100 to 300 MB of RAM and a CPU spike), `fetchBytes` holds the file twice, and the
   BM25 index is built on the main thread. Load on first focus of the search box, preallocate from `Content-Length`, build
