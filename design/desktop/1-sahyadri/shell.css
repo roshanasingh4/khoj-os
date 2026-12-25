@@ -71,12 +71,12 @@ html[lang="hi"] body { font-size: 15px; line-height: 22px; }
   width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
 }
 .shelf .launch.on { background: color-mix(in srgb, var(--accent) 22%, transparent); }
-.shelf .apps { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; height: 100%; align-items: center; }
+.shelf .apps { flex: 1; display: flex; justify-content: center; gap: 4px; height: 100%; align-items: center; min-width: 0; }
 .shelf .app { position: relative; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; }
 .shelf .app.active { background: color-mix(in srgb, var(--text) 9%, transparent); }
 .shelf .app .dot { position: absolute; bottom: 2px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 3px; background: var(--text-2); }
 .shelf .app.active .dot { width: 14px; margin-left: -7px; background: var(--accent); }
-.tray { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.tray { flex: none; display: flex; align-items: center; gap: 6px; }
 .tray .pill {
   height: 36px; border-radius: 18px; display: flex; align-items: center; gap: 10px; padding: 0 14px;
   color: var(--text); font-size: 13px; font-weight: 500; white-space: nowrap;
@@ -126,7 +126,7 @@ html[lang="hi"] body { font-size: 15px; line-height: 22px; }
 html[lang="hi"] .small { font-size: 13px; line-height: 18px; }
 
 /* ---------- Books window ---------- */
-.books { left: 3.6vw; top: 4.5vh; width: 57vw; height: calc(100vh - var(--shelf-h) - 9.5vh); }
+.books { left: 3vw; top: 5vh; width: 52vw; height: calc(100vh - var(--shelf-h) - 14vh); }
 .books .bar { height: 52px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: var(--c-low); border-bottom: 1px solid var(--outline-v); }
 .books .crumb { display: flex; flex-direction: column; line-height: 16px; min-width: 0; }
 .books .crumb b { font-size: 13px; white-space: nowrap; }
@@ -158,7 +158,7 @@ html[lang="hi"] .small { font-size: 13px; line-height: 18px; }
 .books .zoom { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); background: var(--c-highest); color: var(--text); border-radius: 18px; height: 36px; display: flex; align-items: center; gap: 14px; padding: 0 14px; font-size: 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, .18); white-space: nowrap; }
 
 /* ---------- Ask window ---------- */
-.ask { left: 46.5vw; top: 12vh; width: 49.5vw; height: calc(100vh - var(--shelf-h) - 15vh); }
+.ask { left: 41vw; top: 13vh; width: 45vw; height: calc(100vh - var(--shelf-h) - 17vh); }
 .ask .bar { height: 48px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px; }
 .ask .bar .btn { margin-left: auto; }
 .ask .thread { flex: 1; min-height: 0; overflow: hidden; padding: 4px 20px 0; display: flex; flex-direction: column; gap: 14px; }
@@ -218,6 +218,7 @@ html[lang="hi"] .small { font-size: 13px; line-height: 18px; }
 .qs .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tile { height: 60px; border-radius: var(--r-tile); background: var(--c-highest); display: flex; align-items: center; gap: 10px; padding: 0 12px; min-width: 0; }
 .tile.on { background: var(--accent); color: var(--on-accent); }
+.tile.wide { grid-column: span 2; }
 .tile .tt { min-width: 0; line-height: 17px; }
 .tile .tt b { display: block; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile .tt span { display: block; font-size: 12px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -231,7 +232,8 @@ html[lang="hi"] .small { font-size: 13px; line-height: 18px; }
 .slider .val { position: absolute; right: 16px; font-size: 12px; font-weight: 600; color: var(--text-2); }
 .qs .bottom { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); padding: 0 4px; }
 .qs .bottom .ic { color: var(--text-2); }
-.powermenu { position: fixed; right: 20px; width: 220px; padding: 6px; border-radius: 16px; background: var(--c-high); box-shadow: var(--bubble-shadow); z-index: 70; }
+.qs { position: fixed; }
+.powermenu { position: absolute; top: 56px; right: 54px; width: 220px; padding: 6px; border-radius: 16px; background: var(--c-high); box-shadow: var(--bubble-shadow); z-index: 70; }
 .powermenu div { height: 40px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 10px; font-size: 14px; }
 .powermenu div.focus { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 
@@ -292,7 +294,9 @@ html[lang="hi"] .card .sub { font-size: 13px; line-height: 18px; }
 .settings .link { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
 .settings .link .round { background: var(--teal-c); color: var(--on-teal-c); }
 .settings .link .btn { margin-left: auto; }
-.settings .cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; min-height: 0; flex: 1; }
+.settings .cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; min-height: 0; flex: 1; padding-bottom: 16px; }
+.settings .coll { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.hours .row { height: 40px; }
 .settings .colr { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 .hours { padding: 12px 16px; }
 .hours .hd { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
@@ -312,7 +316,7 @@ html[lang="hi"] .card .sub { font-size: 13px; line-height: 18px; }
 .apps-card { padding: 10px 16px 6px; flex: 1; min-height: 0; overflow: hidden; }
 .apps-card .ag { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; margin-top: 4px; }
 .apps-card .ai { display: flex; align-items: center; gap: 10px; height: 40px; border-top: 1px solid var(--outline-v); font-size: 13px; min-width: 0; }
-.apps-card .ai span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.apps-card .ai .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .apps-card .ai .toggle { transform: scale(.86); transform-origin: right center; }
 
 /* 1024x600 and other short screens */
@@ -328,6 +332,8 @@ html[lang="hi"] .card .sub { font-size: 13px; line-height: 18px; }
   .tray .time-left .lbl { display: none; }
 }
 @media (max-width: 1100px) {
-  .tray .pill .date { display: none; }
+  .tray .pill .date, .tray .pill .sep, .tray .time-left .lbl { display: none; }
+  .shelf .app { width: 40px; }
+  .shelf .app.opt { display: none; }
   .books .crumb span { display: none; }
 }

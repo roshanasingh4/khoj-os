@@ -105,7 +105,7 @@
     const hills = L
       ? ['#AFC7F0', '#8EAEE6', '#6C92DA', '#4B76C9', '#2B57AE', '#163F8E', '#0D2E6E']
       : ['#22396F', '#1C3163', '#172955', '#122248', '#0E1B3C', '#0A1531', '#071027'];
-    const ys = [520, 575, 625, 670, 720, 775, 835];
+    const ys = [455, 520, 580, 638, 700, 765, 835];
     let s = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>
       <linearGradient id="w-sky" x1="0" y1="0" x2="0" y2="1">${sky.map((c, i) => `<stop offset="${[0, .38, .66, .82][i]}" stop-color="${c}"/>`).join('')}</linearGradient>
       <radialGradient id="w-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${L ? '#FFF7E0' : '#DCE6FF'}" stop-opacity="${L ? .95 : .45}"/><stop offset=".35" stop-color="${L ? '#FFF1C9' : '#9DB4F2'}" stop-opacity="${L ? .45 : .14}"/><stop offset="1" stop-color="${L ? '#FFF1C9' : '#9DB4F2'}" stop-opacity="0"/></radialGradient>
@@ -118,9 +118,9 @@
         const x = rnd() * W, y = rnd() * 470, r = rnd() < 0.1 ? 1.6 : 0.5 + rnd() * 0.8;
         s += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(2)}" fill="#fff" opacity="${(0.35 + rnd() * 0.6).toFixed(2)}"/>`;
       }
-      s += `<circle cx="1130" cy="230" r="190" fill="url(#w-glow)"/><circle cx="1130" cy="230" r="46" fill="#EEF3FF"/><circle cx="1149" cy="218" r="42" fill="#0E1C45"/>`;
+      s += `<circle cx="1360" cy="200" r="190" fill="url(#w-glow)"/><circle cx="1360" cy="200" r="44" fill="#EEF3FF"/><circle cx="1379" cy="188" r="40" fill="#0E1C45"/>`;
     } else {
-      s += `<circle cx="1130" cy="420" r="300" fill="url(#w-glow)"/><circle cx="1130" cy="420" r="62" fill="#FFF8E6" opacity=".95"/>`;
+      s += `<circle cx="1330" cy="360" r="300" fill="url(#w-glow)"/><circle cx="1330" cy="360" r="58" fill="#FFF8E6" opacity=".95"/>`;
       // a few soft clouds
       [[260, 170, 1], [520, 120, .7], [1380, 160, .9]].forEach(([x, y, k]) => {
         s += `<g opacity=".55" fill="#fff"><ellipse cx="${x}" cy="${y}" rx="${120 * k}" ry="${18 * k}"/><ellipse cx="${x + 40 * k}" cy="${y - 10 * k}" rx="${70 * k}" ry="${16 * k}"/></g>`;
@@ -131,7 +131,7 @@
       if (i < 5) s += `<rect x="0" y="${ys[i] - 30}" width="${W}" height="90" fill="url(#w-mist)"/>`;
       if (i === 4) s += `<path d="M-20 ${ys[i] + 54} C 300 ${ys[i] + 30}, 520 ${ys[i] + 84}, 820 ${ys[i] + 60} S 1300 ${ys[i] + 40}, 1640 ${ys[i] + 70}" fill="none" stroke="url(#w-river)" stroke-width="5"/>`;
     });
-    if (!DARK) [[700, 250], [728, 238], [752, 256]].forEach(([x, y]) => { s += `<path d="M${x} ${y}q6 -6 12 0q6 -6 12 0" fill="none" stroke="#3C5C9A" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>`; });
+    if (!DARK && SCREEN !== 'lock') [[1380, 300], [1406, 288], [1430, 304]].forEach(([x, y]) => { s += `<path d="M${x} ${y}q6 -6 12 0q6 -6 12 0" fill="none" stroke="#3C5C9A" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>`; });
     return s + '</svg>';
   }
 
@@ -148,9 +148,9 @@
     if (running.includes('settings') && !pinned.includes('settings')) pinned.push('settings');
     return `<div class="shelf">
       <div class="launch ${opts.launcher ? 'on' : ''}">${app('browser', 30).replace('url(#g-browser)', 'url(#g-khoj)')}</div>
-      <div class="apps">${pinned.map((k) => `<div class="app ${k === active ? 'active' : ''}">${app(k, 30)}${running.includes(k) ? '<i class="dot"></i>' : ''}</div>`).join('')}</div>
+      <div class="apps">${pinned.map((k) => `<div class="app ${k === active ? 'active' : ''} ${['notes', 'blocks'].includes(k) && !running.includes(k) ? 'opt' : ''}">${app(k, 30)}${running.includes(k) ? '<i class="dot"></i>' : ''}</div>`).join('')}</div>
       <div class="tray">
-        <div class="pill fill time-left">${ic('hour', 's18')}<span>${t('1 h 20 min', '1 घं 20 मि')}</span><span class="lbl small" style="color:inherit;opacity:.75">${t('left', 'बाकी')}</span></div>
+        <div class="pill fill time-left">${ic('hour', 's18')}<span>${t('1 h 20 min', '1:20 घंटे')}</span><span class="lbl small" style="color:inherit;opacity:.75">${t('left', 'बाकी')}</span></div>
         <div class="pill fill lang"><b>${HI ? 'हि' : 'EN'}</b></div>
         <div class="pill ${opts.nc ? 'on' : 'fill'}"><span class="badge-wrap">${ic('bell', 's18')}<span class="badge">3</span></span></div>
         <div class="pill ${opts.qs ? 'on' : 'fill'}">${ic('wifi', 's18')}${ic('vol', 's18')}${ic('bat', 's18')}<span>72%</span><span class="sep"></span><span class="date">${t('Mon 13 Jul', 'सोम 13 जुल')}</span><span><b style="font-weight:600">4:35</b></span></div>
@@ -236,22 +236,20 @@
     return `<div class="bubble qs">
       <div class="top"><span style="width:36px;height:36px;border-radius:18px;overflow:hidden;display:block">${avatar(36)}</span><span class="who"><b>Aarav</b><span>${t('Class 7, linked to family', 'कक्षा 7, परिवार से जुड़ा')}</span></span>
         <span class="acts"><span class="round">${ic('lock', 's18')}</span><span class="round on">${ic('power', 's18')}</span><span class="round">${ic('gear', 's18')}</span></span></div>
-      <div class="tl">${ic('hour')}<b>${t('Computer time left today', 'आज कंप्यूटर का बाकी समय')}</b><span class="v">${t('1 h 20 min', '1 घं 20 मि')}</span><span class="bar"><i></i></span></div>
+      <div class="tl">${ic('hour')}<b>${t('Computer time left today', 'आज कंप्यूटर का बाकी समय')}</b><span class="v">${t('1 h 20 min', '1 घंटा 20 मिनट')}</span><span class="bar"><i></i></span></div>
       <div class="tiles">
         <div class="tile on">${ic('wifi')}<span class="tt"><b>Wi-Fi</b><span>JioFiber-2.4G</span></span><span class="chev">${ic('chev', 's16')}</span></div>
         <div class="tile">${ic('bt')}<span class="tt"><b>Bluetooth</b><span>${t('Off', 'बंद')}</span></span><span class="chev">${ic('chev', 's16')}</span></div>
-        <div class="tile on">${ic('lang')}<span class="tt"><b>${t('Language', 'भाषा')}</b><span>${t('English', 'हिंदी')}</span></span><span class="seg"><i class="${HI ? '' : 'sel'}">EN</i><i class="${HI ? 'sel' : ''}">हि</i></span></div>
         <div class="tile ${DARK ? '' : 'on'}">${ic('nl')}<span class="tt"><b>${t('Night light', 'नाइट लाइट')}</b><span>${DARK ? t('Off', 'बंद') : t('On until 7:00 am', 'सुबह 7:00 तक चालू')}</span></span></div>
         <div class="tile ${DARK ? 'on' : ''}">${ic(DARK ? 'moon' : 'sun')}<span class="tt"><b>${t('Dark theme', 'डार्क थीम')}</b><span>${DARK ? t('On', 'चालू') : t('Off', 'बंद')}</span></span></div>
-        <div class="tile">${ic('dnd')}<span class="tt"><b>${t('Do not disturb', 'परेशान न करें')}</b><span>${t('Off', 'बंद')}</span></span></div>
+        <div class="tile wide on">${ic('lang')}<span class="tt"><b>${t('Language', 'भाषा')}</b><span>${t('English', 'हिंदी')}</span></span><span class="seg"><i class="${HI ? '' : 'sel'}">EN</i><i class="${HI ? 'sel' : ''}">हि</i></span></div>
       </div>
       <div class="slider"><span class="fill" style="width:60%"></span>${ic('vol')}<span class="val">60%</span></div>
       <div class="slider"><span class="fill" style="width:80%"></span>${ic('sun')}<span class="val">80%</span></div>
       <div class="bottom">${ic('bat', 's18')}<span>${t('72%, about 3 h left', '72%, लगभग 3 घंटे बाकी')}</span><span style="margin-left:auto">${t('Monday, 13 July', 'सोमवार, 13 जुलाई')}</span></div>
-    </div>
-    <div class="powermenu" style="right:396px;bottom:calc(var(--shelf-h) + 250px)">
+      <div class="powermenu">
       <div class="focus">${ic('power', 's18')}${t('Shut down', 'बंद करें')}</div><div>${ic('restart', 's18')}${t('Restart', 'रीस्टार्ट करें')}</div><div>${ic('lock', 's18')}${t('Lock', 'लॉक करें')}</div><div>${ic('signout', 's18')}${t('Sign out', 'साइन आउट')}</div>
-    </div>`;
+    </div></div>`;
   }
 
   function notifications() {
@@ -294,14 +292,16 @@
           <div class="unl"><span class="chip">${ic('shield', 's16')}${t('Unlocked with guardian PIN, 9 min left', 'अभिभावक पिन से खुला, 9 मिनट बाकी')}</span><span class="btn outline">${ic('lock', 's16')}${t('Lock now', 'अभी लॉक करें')}</span></div></div>
         <div class="card link"><span class="round">${ic('phone', 's18')}</span><div><h3>${t('Linked to the Khoj Family app on a parent\'s phone', 'माता-पिता के फ़ोन पर Khoj Family ऐप से जुड़ा')}</h3><div class="sub">${t('Last synced at 4:12 pm. Rules changed on the phone show here too.', 'आख़िरी बार शाम 4:12 पर सिंक हुआ। फ़ोन पर बदले नियम यहाँ भी दिखते हैं।')}</div></div><span class="btn text">${t('Unlink', 'अलग करें')}</span></div>
         <div class="cols">
-          <div class="card hours"><div class="hd"><h3>${t('Run hours', 'चलने का समय')}</h3><span class="sub">${t('Outside these hours, the lock screen shows.', 'इसके बाहर लॉक स्क्रीन दिखेगी।')}</span></div>
+          <div class="coll"><div class="card hours"><div class="hd"><h3>${t('Run hours', 'चलने का समय')}</h3><span class="sub">${t('Outside these hours, the lock screen shows.', 'इसके बाहर लॉक स्क्रीन दिखेगी।')}</span></div>
             ${days.map((d, i) => `<div class="row"><span class="d">${d}</span><span class="rng">${fmt(rng[i][0])} ${t('to', 'से')} ${fmt(rng[i][1])}${HI ? ' तक' : ''}</span><span class="tlz"><i style="left:${(rng[i][0] - 6) / 16 * 100}%;width:${(rng[i][1] - rng[i][0]) / 16 * 100}%"></i></span></div>`).join('')}
             <div class="axis"><div></div><div></div><div><span>6</span><span>10</span><span>14</span><span>18</span><span>22</span></div></div></div>
+            <div class="card"><div class="setrow"><span class="tx"><h3>${t('SafeSearch', 'सेफ़सर्च')}</h3><div class="sub">${t('Hides adult results in the browser and Wikipedia', 'ब्राउज़र और विकिपीडिया में वयस्क नतीजे छिपाता है')}</div></span><span class="toggle on"></span></div>
+              <div class="setrow" style="border-top:1px solid var(--outline-v)"><span class="tx"><h3>${t('Exam mode', 'परीक्षा मोड')}</h3><div class="sub">${t('Turns off the tutor during exams', 'परीक्षा के दिनों में ट्यूटर बंद रहता है')}</div></span><span class="toggle"></span></div></div></div>
           <div class="colr">
             <div class="card"><div class="setrow"><span class="tx"><h3>${t('Daily limit', 'रोज़ की सीमा')}</h3><div class="sub">${t('Used today: 40 min', 'आज इस्तेमाल: 40 मिनट')}</div></span><span class="stepper"><span>${ic('minus', 's16')}</span><b>${t('2 h', '2 घंटे')}</b><span>${ic('plus', 's16')}</span></span></div>
               <div class="setrow" style="border-top:1px solid var(--outline-v)"><span class="tx"><h3>${t('Install lock', 'इंस्टॉल लॉक')}</h3><div class="sub">${t('New apps need the guardian PIN', 'नए ऐप के लिए अभिभावक पिन ज़रूरी')}</div></span><span class="toggle on"></span></div></div>
             <div class="card apps-card"><h3>${t('Allowed apps', 'चलने वाले ऐप')}</h3><div class="ag">
-              ${order.map((k) => `<div class="ai">${app(k, 24)}<span>${names[k]}</span><span class="toggle ${allowed[k] ? 'on' : ''}"></span></div>`).join('')}</div></div>
+              ${order.map((k) => `<div class="ai">${app(k, 24)}<span class="nm">${names[k]}</span><span class="toggle ${allowed[k] ? 'on' : ''}"></span></div>`).join('')}</div></div>
           </div></div>
       </main></div></div>`;
   }
