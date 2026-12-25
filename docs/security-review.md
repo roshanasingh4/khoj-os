@@ -42,6 +42,9 @@ still covers), **Low** (defence in depth).
 | S1 | Medium | image, browser | School labs share one browser profile: one child's sign-ins, history and saved passwords are left for the next | Partly fixed in `a9d991e` (password manager, autofill and sign-in off); per-session profile in school mode still open |
 | S2 | Low | policyd, docs | The family DNS filter sends every site name the child visits to Cloudflare; the README and setup don't say so | Open |
 | P9 | Medium | policyd, apps | The app block list is hard-coded, so new apps (Life skills on 8739) are never blocked | Open |
+| L1 | High | lab | Recovery console falls back to a public key combination whenever policyd does not answer, then offers factory reset | Open |
+| L2 | High | lab | Recovery's network install skips the OSTree signature, downgrade and bad-commit checks | Open |
+| L3 | Medium | lab | Recovery's USB re-image writes any GPT disk image; its checksum is optional and comes from the same stick | Open |
 | W1 | Medium | web | `khoj-web` must check `Host` and pass `Origin` through on `/api/policyd/*` | Fixed in `34a8905` (khoj-web landed with both) |
 | W2 | Low | web | Wi-Fi password is passed to `busctl` on the command line | Open |
 | W3 | Low | web | Book downloads: no size cap, any `source` URL (also `http://` and LAN), and the network now reaches the process that holds power and Wi-Fi rights | Open |
@@ -528,6 +531,50 @@ Fix:
 - Have the device report the revision it applied (for example in the usage report or a header on the policy fetch), and
   show "not applied yet" on the computer page when it lags.
 
+## Lab recovery (`lab/`), reviewed at `778db8b`
+
+What is right: every recovery action needs the guardian PIN, checked by policyd with its lockout, plus a typed YES;
+the re-image only offers internal, non-USB disks and asks for the disk by name; the recovery GRUB entries already carry
+`--unrestricted` so they work with the I1 lock.
+
+### L1. High: recovery authorization fails open
+
+`lab/files/usr/lib/khoj-lab/recovery` (`authorize`) asks for the PIN only when policyd answers `/v1/state` within about
+10 seconds, says `onboarded: true` and reports no `state_error`. Otherwise it accepts a key combination that is printed on
+the screen and in the source. The "Khoj recovery" GRUB entry is `--unrestricted`, so a student can start the console by
+holding Shift. Anything that stops policyd answering in time (a crash at start, a slow low-end PC, a damaged state file,
+which P3 rightly turns into `state_error`) turns into "no PIN needed", and the menu then offers factory reset, which
+deletes the PIN and the dashboard link and starts first-time setup: an unmanaged computer with the student's own PIN.
+
+Fix:
+- Decide "never set up" from the disk, not from HTTP: the key combination only when `/var/lib/khoj-policyd` holds no
+  state at all. If a state file exists, always ask for the PIN.
+- If policyd does not answer or the state is damaged, check the PIN offline: a root-only `khoj-policyd pin-check`
+  that reads the hash from the state file, with the same lockout kept on disk. If the hash can't be read either, the only
+  way on is a signed re-image (L3) or a school admin recovery code made at setup, never the key combination.
+- Factory reset: tell the linked dashboard first (R1), and have the dashboard show it.
+- Test in `lab.yml`: with an onboarded state and policyd stopped, the console must not accept the key combination.
+
+### L2. High: network install skips the update checks
+
+`khoj-lab lan-update` (`lab/files/usr/sbin/khoj-lab:356-372`) adds a remote with `--no-gpg-verify` at a typed URL and
+deploys whatever commit matches a typed 16-character checksum prefix. That skips everything `khoj-update` enforces (the
+signing keys, the collection and ref binding, never older, never a known-bad commit). Anyone who gets through the console
+(L1) can install their own OS build with no policyd, and a guardian can be talked into installing an old, vulnerable one.
+
+Fix: pull through the same checks as `khoj-update` (a remote with `gpg-verify=true` and the keyring in
+`/usr/share/khoj-os/updates/keys/`, the collection ID, refuse older or bad commits), or call `khoj-update` with the
+mirror URL. Keep the typed checksum as an extra check.
+
+### L3. Medium: USB re-image accepts any disk image
+
+`lab/files/usr/lib/khoj-lab/reimage:70-100` writes any image with a GPT header to the internal disk. The SHA-256 check
+runs only when a checksum file sits next to the image on the same stick, so it detects damage but proves nothing about
+where the image came from. After L1, that is "install any OS".
+
+Fix: require the release's detached GPG signature (the image signing key from `release/`, the same key as the updates)
+and refuse unsigned images. Keep the checksum for damage.
+
 ## Wiping or replacing the OS (R1), reviewed at `27cd1ae`
 
 The threat: a student who wants the computer without rules can try to replace Khoj OS, or wipe it so it comes back
@@ -537,15 +584,15 @@ a guardian credential, and that the guardian finds out when it happens.
 | Path | Today | What to do |
 |---|---|---|
 | GRUB editor and shell | Fixed (I1): hidden menu, Shift shows it, entries boot, `e` and `c` need a superuser that has no password | Keep `--unrestricted` on normal entries only |
-| Recovery entries in GRUB | None today; entry 2 is the previous signed deployment (fine, boot counting uses it) | Any future recovery, reinstall or "safe mode" entry must be restricted (`--users khoj`, no `--unrestricted`) and need a password: a school admin hash made with `grub-mkpasswd-pbkdf2` in a separate file sourced by the header (for example `/boot/grub/khoj-admin.cfg`, written by a root-only tool). Never derive it from the guardian PIN: a 4 to 6 digit PIN hash on an unencrypted disk falls to an offline search in seconds |
+| Recovery entries in GRUB | `778db8b` adds "Khoj recovery" entries, `--unrestricted` (anyone holding Shift can start them); the console asks for the guardian PIN, but see L1 | Any future recovery, reinstall or "safe mode" entry must be restricted (`--users khoj`, no `--unrestricted`) and need a password: a school admin hash made with `grub-mkpasswd-pbkdf2` in a separate file sourced by the header (for example `/boot/grub/khoj-admin.cfg`, written by a root-only tool). Never derive it from the guardian PIN: a 4 to 6 digit PIN hash on an unencrypted disk falls to an offline search in seconds |
 | Emergency shells | Root is locked, so systemd's emergency and rescue targets ask for a password that does not exist. `rd.emergency=reboot` and `panic=30` were only added by the first update | Fixed: both are now in the image's own kernel command line (`recipes/khoj-os.yaml`) |
 | Booting a USB stick | Open (I4). Secure Boot (`11832b8`) uses the Microsoft-signed shim, so any mainstream Linux live USB still boots, and the root and `/var` partitions are not encrypted or verified | Setup docs and the setup screen: set a firmware (BIOS/UEFI) setup password, turn USB and network boot off or put the internal disk first, then turn Secure Boot on. Longer term: TPM-bound encryption of `/var` (I4). Pin the ESP stub's `search --label khoj-root` to the root partition's UUID at install time, so a USB stick with a partition called `khoj-root` can't be picked instead |
 | Update sticks | Good: `khoj-update` mounts any USB file system read-only, `nosuid,nodev,noexec`, and takes only commits signed by the image's keys, bound to the collection and ref, never older than the running one, never a known-bad one | Keep the "no trusted key, no update" rule; never add an option that turns checking off |
 | `ostree admin` | Needs root. The student has no shell, no `sudo`, no root password and no polkit rule for OSTree; only `khoj-update` (root, signed commits) deploys | Keep it that way: no polkit action, socket or web API that runs `ostree admin` with input from the kiosk |
 | Installer | Not in the repo yet | It must never run from a booted Khoj OS (only from its own USB), must show the target disk and ask for a typed confirmation, and when the disk already holds Khoj OS (`khoj-root` label, or an OSTree sysroot) must say so and ask for the guardian PIN or school admin credential, checked against that disk's policyd state. It must never copy an old PIN hash or device token onto a "fresh" install by default |
-| Recovery USB (`lab/`) | Not in the repo yet | Same rules as the installer. Restoring or resetting must need the guardian PIN (checked against the disk's own state) or a school admin credential, and must not offer a shell, a "skip" or a way to clear the PIN alone. Use the update keys to sign what it writes. Anyone who can boot it can wipe the disk, so the firmware lock above is what really stops a student |
+| Recovery console and USB re-image (`lab/`, `778db8b`) | PIN and a typed YES, but see L1 to L3 | Same rules as the installer. Restoring or resetting must need the guardian PIN (checked against the disk's own state) or a school admin credential, and must not offer a shell, a "skip" or a way to clear the PIN alone. Use the update keys to sign what it writes. Anyone who can boot it can wipe the disk, so the firmware lock above is what really stops a student |
 | Guardian "Delete my child's data" (`/v1/erase`, `7203a29`) | Needs the PIN; keeps the PIN, the rules and home or school, so it is not a back door to an unlocked computer. It unlinks from the dashboard, and the dashboard then deletes the computer | The dashboard should keep a short notice ("This computer erased its data and unlinked on <date>") instead of the computer silently vanishing from the list |
-| Factory reset | None today | If one is added: guardian PIN, typed confirmation, it resets to the setup screen (which needs a new PIN) and tells the linked dashboard before it unlinks |
+| Factory reset (`khoj-lab factory-reset`, from the recovery console) | Needs the console's authorization (L1); wipes `/var`, so the PIN and the dashboard link go, and the dashboard is not told | If one is added: guardian PIN, typed confirmation, it resets to the setup screen (which needs a new PIN) and tells the linked dashboard before it unlinks |
 
 **Fleet reports.** The dashboard shows "seen N ago" and nothing more (`dashboard/internal/web/handlers_osdevices.go:394-399`).
 A wiped or replaced computer just stops checking in, or comes back as a new link (with D1, it can even take over the old
