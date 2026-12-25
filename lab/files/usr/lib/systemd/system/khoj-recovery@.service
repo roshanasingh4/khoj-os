@@ -1,0 +1,18 @@
+[Unit]
+Description=Khoj recovery console on %I
+After=khoj-policyd.service systemd-user-sessions.service plymouth-quit-wait.service khoj-lab-grub.service
+Conflicts=getty@%i.service
+ConditionPathExists=/dev/%I
+
+[Service]
+Type=simple
+ExecStartPre=-/usr/bin/plymouth quit
+ExecStart=/usr/lib/khoj-lab/recovery %I
+StandardInput=tty
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/%I
+TTYReset=yes
+TTYVHangup=yes
+Restart=always
+RestartSec=1

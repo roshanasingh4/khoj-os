@@ -1,0 +1,9 @@
+# Khoj recovery: chosen from GRUB ("Khoj recovery", systemd.unit=khoj-recovery.target) or with
+# `khoj-lab boot-once recovery`. No kiosk: a bilingual text console on tty1 (and the serial port, if any).
+[Unit]
+Description=Khoj recovery
+Requires=basic.target
+After=basic.target
+Wants=khoj-recovery@tty1.service khoj-recovery@ttyS0.service khoj-policyd.service systemd-logind.service
+Conflicts=khoj-kiosk.service rescue.service rescue.target
+AllowIsolate=yes

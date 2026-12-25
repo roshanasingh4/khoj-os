@@ -1,0 +1,6 @@
+#!/bin/bash
+# TEST IMAGES ONLY: run the script sent on the test channel (until EOF) as root; the output ends with EXIT=<status>.
+script=$(cat)
+[ -n "$script" ] || exit 0
+bash -c "$script" 2>&1 </dev/null
+echo "EXIT=$?"

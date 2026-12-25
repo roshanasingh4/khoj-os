@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# lab.yml (CI only, as root on the runner): give the built image a second OSTree deployment, so that it has a
+# "previous version" to roll back to. The new deployment B is the built tree plus one marker file
+# (/usr/share/khoj-lab-ci/deployment = B); the built one, A, becomes the rollback. /etc is merged by OSTree as in
+# a real update. The boot menu is then rewritten with the image's own scripts/install-bootloader.sh.
+set -euxo pipefail
+IMG=$(realpath "$1")
+REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+LOOP=$(losetup -fP --show "$IMG")
+M=$(mktemp -d); T=$(mktemp -d)
+cleanup() {
+  umount "$M/boot/efi" 2>/dev/null || true
+  umount "$M" 2>/dev/null || true
+  losetup -d "$LOOP" || true
+  rm -rf "$T"
+}
+trap cleanup EXIT
+udevadm settle || true
+ROOTP=$(lsblk -rnpo NAME,LABEL "$LOOP" | awk '$2=="khoj-root" {print $1}')
+ESP=$(lsblk -rnpo NAME,PARTLABEL "$LOOP" | awk '$2=="EFI" {print $1}')
+[ -n "$ROOTP" ] || ROOTP=${LOOP}p3
+[ -n "$ESP" ] || ESP=${LOOP}p2
+mount "$ROOTP" "$M"
+mkdir -p "$M/boot/efi" && mount "$ESP" "$M/boot/efi"
+REPO=$M/ostree/repo
+A=""
+for d in "$M"/ostree/deploy/khoj/deploy/*.0; do [ -d "$d" ] && A=$(basename "$d" .0) && break; done
+[ -n "$A" ] || { echo "no deployment in the image" >&2; exit 1; }
+echo "deployment A: $A"
+install -d -m 0755 "$T/usr" "$T/usr/share" "$T/usr/share/khoj-lab-ci"
+echo B > "$T/usr/share/khoj-lab-ci/deployment"; chmod 0644 "$T/usr/share/khoj-lab-ci/deployment"
+ostree --repo="$REPO" commit --branch=khoj-lab-ci/b --tree=ref="$A" --tree=dir="$T" \
+  --owner-uid=0 --owner-gid=0 --subject="lab CI: second deployment (B)"
+ostree admin deploy --sysroot="$M" --os=khoj khoj-lab-ci/b
+ostree admin status --sysroot="$M"
+ls -la "$M/boot/loader/entries"
+# Reuse the image build's bootloader step unchanged (it writes grub.cfg from the OSTree boot entries).
+IMAGEMNTDIR=$M IMAGE=$LOOP sh "$REPO_ROOT/scripts/install-bootloader.sh"
+grep -c '^menuentry' "$M/boot/grub/grub.cfg"

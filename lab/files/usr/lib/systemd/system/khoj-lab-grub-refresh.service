@@ -1,0 +1,7 @@
+[Unit]
+Description=Khoj lab: add the GRUB recovery entries again after a deployment change
+After=khoj-update-grub.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/khoj-lab grub-update

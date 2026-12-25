@@ -1,0 +1,23 @@
+# Network UPS Tools for a USB UPS: driver, upsd (127.0.0.1 only) and upsmon. On low battery upsmon shows
+# "Saving your work…" (a notice for the shell) and shuts the computer down cleanly (ups-shutdown).
+# With no UPS plugged in it starts nothing; plugging one in starts it (70-khoj-lab.rules).
+[Unit]
+Description=Khoj lab: UPS monitor (Network UPS Tools)
+After=local-fs.target
+ConditionPathExists=/usr/lib/khoj-lab/nut/paths
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/khoj-lab/ups-start
+ExecStop=/usr/lib/khoj-lab/ups-stop
+KillMode=control-group
+TimeoutStartSec=90
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=full
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

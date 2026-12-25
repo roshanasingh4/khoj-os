@@ -1,0 +1,116 @@
+# shellcheck shell=bash
+# Constants and helpers are used by the scripts that source this file; single-quoted $ in `bash -c` is on purpose.
+# shellcheck disable=SC2034,SC2016,SC2329
+# Shared helpers for khoj-lab (lab mode, power-cut resilience, recovery). Sourced, never run.
+# Everything here runs as root on the device.
+
+KL_LIB=/usr/lib/khoj-lab
+KL_VAR=/var/lib/khoj-lab
+KL_CONF=$KL_VAR/lab.conf              # written by khoj-policyd (docs/contracts.md) or by `khoj-lab mode`
+KL_RUN=/run/khoj-lab
+NOTIFY_DIR=/run/khoj-notify           # system notices shown by the shell (docs/contracts.md)
+STUDENT=student
+STUDENT_HOME=/var/home/student
+MYWORK_NAME="My work"
+MYWORK_STORE=$KL_VAR/my-work
+POLICYD=127.0.0.1:8731
+
+# A line for the journal (stdout of the unit) and, when there is one, the serial console (the CI tests read it).
+say() {
+  local m="khoj-lab: $*"
+  echo "$m"
+  if [ -c /dev/ttyS0 ]; then timeout 2 sh -c 'printf "%s\r\n" "$1" > /dev/ttyS0' sh "$m" 2>/dev/null || true; fi
+}
+die() { say "error: $*" >&2; exit 1; }
+
+# ---- lab.conf: KEY=value lines; unknown keys are ignored, bad values fall back to the default ----
+conf_get() { # key default
+  local v=""
+  if [ -f "$KL_CONF" ]; then v=$(sed -n "s/^$1=//p" "$KL_CONF" | tail -1 | tr -d '\r"'"'"' '); fi
+  echo "${v:-$2}"
+}
+lab_mode_on() { case $(conf_get LAB_MODE off) in on|1|true|yes) return 0 ;; esac; return 1; }
+my_work_mode() {
+  local v; v=$(conf_get MY_WORK usb)
+  case $v in off|usb|hub) echo "$v" ;; *) echo usb ;; esac
+}
+conf_set() { # key value: rewrites lab.conf atomically
+  install -d -m 0755 "$KL_VAR"
+  local t="$KL_CONF.tmp.$$"
+  { [ -f "$KL_CONF" ] && grep -v "^$1=" "$KL_CONF"; echo "$1=$2"; } > "$t" || true
+  chmod 0644 "$t" && sync "$t" && mv -f "$t" "$KL_CONF" && sync "$KL_VAR"
+}
+
+# ---- notices for the shell: one JSON file per notice in /run/khoj-notify (docs/contracts.md) ----
+jesc() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; printf '%s' "$s"; }
+notify() { # id kind title_en title_hi body_en body_hi [timeout_ms]
+  install -d -m 0755 "$NOTIFY_DIR"
+  local t="$NOTIFY_DIR/.$1.tmp"
+  printf '{"id":"%s","kind":"%s","title":{"en":"%s","hi":"%s"},"body":{"en":"%s","hi":"%s"},"created":"%s","timeout_ms":%s}\n' \
+    "$(jesc "$1")" "$(jesc "$2")" "$(jesc "$3")" "$(jesc "$4")" "$(jesc "$5")" "$(jesc "$6")" \
+    "$(date -Iseconds)" "${7:-0}" > "$t" && chmod 0644 "$t" && mv -f "$t" "$NOTIFY_DIR/$1.json"
+  say "notice $1: $3"
+  # During shutdown or boot the splash may be up instead of the shell.
+  if command -v plymouth >/dev/null && plymouth --ping 2>/dev/null; then
+    plymouth display-message --text="$3 / $4" 2>/dev/null || true
+  fi
+}
+unnotify() { rm -f "$NOTIFY_DIR/$1.json"; }
+
+# ---- the root filesystem and /boot ----
+root_dev() { # the block device holding the OSTree sysroot
+  local s
+  s=$(findmnt -no SOURCE /sysroot 2>/dev/null || findmnt -no SOURCE /)
+  echo "${s%%\[*}"
+}
+root_disk() { # the whole disk holding the sysroot, e.g. /dev/sda
+  local p; p=$(lsblk -no PKNAME "$(root_dev)" 2>/dev/null | head -1)
+  [ -n "$p" ] && echo "/dev/$p"
+}
+boot_dir() {
+  local d
+  for d in /boot /sysroot/boot; do
+    if [ -d "$d/loader/entries" ] || [ -f "$d/grub/grub.cfg" ]; then echo "$d"; return 0; fi
+  done
+  return 1
+}
+# Run a command with /boot (and /sysroot) writable, in a private mount namespace, as ostree itself does.
+with_rw_boot() {
+  unshare -m -- bash -c '
+    for m in /sysroot /boot; do
+      mountpoint -q "$m" && mount -o remount,bind,rw "$m" 2>/dev/null
+    done
+    exec "$@"' bash "$@"
+}
+# Make metadata written to /boot reach its final place on disk: GRUB reads ext4 without replaying the journal.
+settle_boot() {
+  local b m; b=$(boot_dir) || return 0
+  sync
+  m=$(stat -c %m "$b" 2>/dev/null) || return 0
+  if [ -n "$m" ] && fsfreeze --freeze "$m" 2>/dev/null; then fsfreeze --unfreeze "$m" || fsfreeze --unfreeze "$m"; fi
+  return 0
+}
+
+# ---- OSTree boot entries, newest (the default deployment) first ----
+bls_entries() {
+  local b e v; b=$(boot_dir) || return 0
+  for e in "$b"/loader/entries/*.conf; do
+    [ -f "$e" ] || continue
+    v=$(sed -n 's/^version //p' "$e" | head -1)
+    printf '%s\t%s\n' "${v:-0}" "$e"
+  done | sort -t "$(printf '\t')" -k1,1nr | cut -f2
+}
+bls_get() { sed -n "s/^$2 //p" "$1" | head -1; } # file key
+
+# ---- the guardian PIN, checked by khoj-policyd (POST /v1/pin/check) over loopback HTTP ----
+# Prints the HTTP status code (000 when policyd cannot be reached) and, on a second line, the body.
+policyd_http() { # method path [json]
+  local body=${3:-} resp code
+  resp=$(timeout 10 bash -c '
+    exec 3<>/dev/tcp/${0%:*}/${0#*:} || exit 1
+    printf "%s %s HTTP/1.0\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: %s\r\nConnection: close\r\n\r\n%s" \
+      "$1" "$2" "${#3}" "$3" >&3
+    cat <&3' "$POLICYD" "$1" "$2" "$body" 2>/dev/null) || { printf '000\n\n'; return 0; }
+  code=$(printf '%s' "$resp" | head -1 | awk '{print $2}')
+  printf '%s\n%s\n' "${code:-000}" "$(printf '%s' "$resp" | sed '1,/^\r\{0,1\}$/d')"
+}

@@ -1,0 +1,422 @@
+#!/bin/bash
+# khoj-lab: school-lab resilience for Khoj OS (lab/README.md in the Khoj OS repo).
+#   lab mode ("deep freeze"): the student home and /etc go back to a clean state on every start
+#   power-cut resilience: safe disk settings, automatic disk repair, UPS shutdown (see ups-*)
+#   recovery: GRUB "Khoj recovery" entries, roll back, factory reset (see recovery)
+# Run `khoj-lab help`. Root only.
+# GRUB script text is single-quoted on purpose (it expands in GRUB).
+# shellcheck disable=SC2016
+set -u
+# shellcheck source=lab/files/usr/lib/khoj-lab/common.sh
+. /usr/lib/khoj-lab/common.sh
+
+usage() {
+  cat <<'EOF'
+khoj-lab status                      what is on, deployments, disk state
+khoj-lab mode on|off                 lab mode (reset home and /etc on every start); applies from the next start
+khoj-lab my-work off|usb|hub         where "My work" is copied in lab mode
+khoj-lab boot-once rollback|recovery|repair
+                                     choose what the next start boots (once): the previous version,
+                                     Khoj recovery, or a full disk check with repair
+khoj-lab etc-diff                    /etc changes that a lab-mode start would undo
+khoj-lab factory-reset --yes         erase /var (settings, files, Wi-Fi, parent link; keeps the books) at the next start
+khoj-lab lan-update URL CHECKSUM     install the Khoj OS version a teacher's computer serves (khoj-lab-imaging serve)
+khoj-lab grub-update                 add the Khoj recovery entries to grub.cfg (after the khoj-update entries)
+khoj-lab fs-health                   check the disk; schedule a repair start if it has errors
+Used by units: boot, etc-reset --boot, factory-reset-run, usb-sync <dev>, hub-sync
+EOF
+}
+
+[ "$(id -u)" = 0 ] || die "run as root"
+
+# ------------------------------------------------------------------ lab mode: the student home
+reset_home() {
+  local h=$STUDENT_HOME old
+  install -d -m 0755 "$KL_VAR"
+  # Anything left from an interrupted reset (a power cut) goes first.
+  rm -rf "$KL_VAR"/old-home.* 2>/dev/null
+  if [ -e "$h" ] || [ -L "$h" ]; then
+    umount -R "$h/$MYWORK_NAME" 2>/dev/null
+    old=$KL_VAR/old-home.$$
+    mv "$h" "$old" && rm -rf "$old"
+  fi
+  install -d -m 0700 -o "$STUDENT" -g "$STUDENT" "$h"
+  local t
+  for t in "$KL_LIB/home-template" "$KL_VAR/home-template"; do
+    [ -d "$t" ] && cp -a "$t/." "$h/"
+  done
+  chown -R "$STUDENT:$STUDENT" "$h"
+  chmod 0700 "$h"
+}
+# Files the student account left anywhere else in /var (temp files, a crontab, lingering user services).
+clean_student_files() {
+  rm -f "/var/lib/systemd/linger/$STUDENT"
+  find /var -xdev \( -path "$STUDENT_HOME" -o -path "$MYWORK_STORE" \) -prune -o -user "$STUDENT" -print0 2>/dev/null |
+    xargs -0r rm -rf --
+}
+mount_my_work() {
+  [ "$(my_work_mode)" = off ] && { say "lab mode: My work is off"; return 0; }
+  install -d -m 0700 -o "$STUDENT" -g "$STUDENT" "$MYWORK_STORE"
+  install -d -m 0700 -o "$STUDENT" -g "$STUDENT" "$STUDENT_HOME/$MYWORK_NAME"
+  mount --bind "$MYWORK_STORE" "$STUDENT_HOME/$MYWORK_NAME" &&
+    mount -o remount,bind,nosuid,nodev "$STUDENT_HOME/$MYWORK_NAME"
+}
+cmd_boot() {
+  if ! lab_mode_on; then say "lab mode off"; return 0; fi
+  say "lab mode: resetting the student home"
+  reset_home
+  clean_student_files
+  mount_my_work || say "lab mode: could not mount My work"
+  say "lab mode: home reset done"
+}
+
+# ------------------------------------------------------------------ lab mode: /etc
+# OSTree keeps the pristine /etc of every deployment in /usr/etc and merges local changes into /etc on each
+# update; `ostree admin config-diff` lists exactly those local changes (M modified, A added, D deleted).
+# The reset undoes them, except for the paths in the keep lists (machine identity, accounts, Wi-Fi, policyd).
+keep_patterns() { # factory|lab
+  local f files=("$KL_LIB/etc-keep-base.conf")
+  [ "$1" = lab ] && files+=("$KL_LIB/etc-keep-lab.conf" "$KL_VAR/etc-keep.conf")
+  for f in "${files[@]}"; do [ -f "$f" ] && sed 's/#.*//; s/[[:space:]]*$//' "$f"; done | grep -v '^$'
+}
+is_kept() { # rel patterns...
+  local rel=$1 p; shift
+  for p in "$@"; do
+    # shellcheck disable=SC2254 # the keep lists hold shell globs
+    case $rel in $p|$p/*) return 0 ;; esac
+  done
+  return 1
+}
+etc_changes() { ostree admin config-diff 2>/dev/null | sed 's/\r$//'; }
+etc_reset() { # factory|lab [--dry-run]
+  local kind=$1 dry=${2:-} st rel n=0 reload=0
+  local -a keep
+  mapfile -t keep < <(keep_patterns "$kind")
+  [ -d /usr/etc ] || { say "etc reset: no /usr/etc (not an OSTree system?)"; return 0; }
+  local changes; changes=$(etc_changes) || true
+  [ -n "$changes" ] || { say "etc reset: no changes"; return 0; }
+  # Restore modified and deleted paths first (parents come before children), then remove added ones.
+  while read -r st rel; do
+    [ -n "$rel" ] || continue
+    case $rel in ../*|*/../*|..) continue ;; esac
+    is_kept "$rel" "${keep[@]}" && continue
+    case $st in
+      M|D)
+        [ -n "$dry" ] && { echo "restore $rel"; continue; }
+        if [ -d "/usr/etc/$rel" ] && [ ! -L "/usr/etc/$rel" ] && [ -d "/etc/$rel" ] && [ ! -L "/etc/$rel" ]; then
+          chown --reference="/usr/etc/$rel" "/etc/$rel"; chmod --reference="/usr/etc/$rel" "/etc/$rel"
+        else
+          rm -rf "/etc/${rel:?}"; mkdir -p "$(dirname "/etc/$rel")"
+          cp -a "/usr/etc/$rel" "/etc/$rel"
+        fi ;;
+      *) continue ;;
+    esac
+    n=$((n+1)); case $rel in systemd/*|udev/*|tmpfiles.d/*|sysusers.d/*) reload=1 ;; esac
+    say "etc reset: restored $rel"
+  done <<< "$changes"
+  while read -r st rel; do
+    if [ "$st" != A ] || [ -z "$rel" ]; then continue; fi
+    case $rel in ../*|*/../*|..) continue ;; esac
+    is_kept "$rel" "${keep[@]}" && continue
+    [ -e "/etc/$rel" ] || [ -L "/etc/$rel" ] || continue
+    [ -n "$dry" ] && { echo "remove $rel"; continue; }
+    rm -rf "/etc/${rel:?}"
+    n=$((n+1)); case $rel in systemd/*|udev/*|tmpfiles.d/*|sysusers.d/*) reload=1 ;; esac
+    say "etc reset: removed $rel"
+  done <<< "$changes"
+  [ -n "$dry" ] && return 0
+  sync /etc 2>/dev/null
+  say "etc reset ($kind): $n paths reset"
+  if [ $reload = 1 ] && [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || true
+    udevadm control --reload 2>/dev/null || true
+  fi
+}
+cmd_etc_reset() {
+  case ${1:-} in
+    --boot) lab_mode_on || { say "lab mode off: /etc kept"; return 0; }; etc_reset lab ;;
+    --dry-run) etc_reset lab --dry-run ;;
+    *) etc_reset lab ;;
+  esac
+}
+
+# ------------------------------------------------------------------ factory reset of /var
+FR_MARK=$KL_VAR/factory-reset
+FR_MAGIC=khoj-factory-reset-v1
+cmd_factory_reset() {
+  [ "${1:-}" = --yes ] || die "this erases all files and settings at the next start; run with --yes to confirm"
+  install -d -m 0755 "$KL_VAR"
+  echo "$FR_MAGIC" > "$FR_MARK.tmp" && sync "$FR_MARK.tmp" && mv -f "$FR_MARK.tmp" "$FR_MARK" && sync "$KL_VAR"
+  # Like new: the next start also makes a new machine id (and copies of this disk each make their own).
+  : > /etc/machine-id; sync /etc
+  say "factory reset: scheduled for the next start"
+}
+var_keep_patterns() {
+  local f
+  for f in "$KL_LIB/var-keep.conf" ; do [ -f "$f" ] && sed 's/#.*//; s/[[:space:]]*$//' "$f"; done | grep -v '^$'
+  echo "lib/khoj-lab/factory-reset"
+}
+wipe_except() { # dir (absolute, under /var); keeps paths matching the patterns and their parents
+  local dir=$1 c rel p sub; shift
+  for c in "$dir"/* "$dir"/.[!.]* "$dir"/..?*; do
+    [ -e "$c" ] || [ -L "$c" ] || continue
+    rel=${c#/var/}
+    is_kept "$rel" "$@" && continue
+    sub=0
+    for p in "$@"; do case $p in "$rel"/*) sub=1 ;; esac; done
+    if [ $sub = 1 ] && [ -d "$c" ] && [ ! -L "$c" ]; then wipe_except "$c" "$@"; else rm -rf "${c:?}"; fi
+  done
+}
+cmd_factory_reset_run() {
+  [ -f "$FR_MARK" ] || return 0
+  if ! grep -qx "$FR_MAGIC" "$FR_MARK"; then rm -f "$FR_MARK"; return 0; fi
+  say "factory reset: erasing /var (books are kept)"
+  local -a keep; mapfile -t keep < <(var_keep_patterns)
+  umount -R "$STUDENT_HOME/$MYWORK_NAME" 2>/dev/null
+  wipe_except /var "${keep[@]}"
+  etc_reset factory
+  rm -f "$FR_MARK"; sync
+  say "factory reset: done"
+}
+
+# ------------------------------------------------------------------ GRUB entries
+# grub.cfg belongs to updates/ (khoj-grub-cfg: header, boot counting, one entry per deployment, rewritten after every
+# deploy and at every boot). khoj-lab appends its own block after those entries: Khoj recovery, a disk check, and a
+# one-time choice (khoj_next in grubenv) that can also pick entry 1, the previous version. Automatic disk repair is a
+# kernel argument of every deployment (fsck.repair=yes, set with ostree admin kargs), so it is in the normal entries.
+GRUB_BEGIN='### BEGIN khoj-lab ###'
+GRUB_END='### END khoj-lab ###'
+KGC=/usr/lib/khoj-os/updates/khoj-grub-cfg
+grub_entry() { # title bls-file extra-options
+  local linux initrd opts
+  linux=$(bls_get "$2" linux); initrd=$(bls_get "$2" initrd); opts=$(bls_get "$2" options)
+  # --unrestricted: the menu is locked against editing (superusers), but every entry must still boot.
+  printf "menuentry '%s' --unrestricted {\n  linux /boot%s %s%s\n  initrd /boot%s\n}\n" "$1" "$linux" "$opts" "$3" "$initrd"
+}
+grub_block() { # bls files, newest first
+  local cur=$1 prev=${2:-}
+  echo "$GRUB_BEGIN"
+  cat <<'GRUB'
+# Written by khoj-lab (lab/ in the Khoj OS repo) from the OSTree boot entries. khoj-lab boot-once sets khoj_next in
+# grubenv to pick an entry for one start; it is cleared once the system is up.
+if [ -f /boot/grub/grubenv ]; then load_env --file /boot/grub/grubenv khoj_next; fi
+if [ "${khoj_next}" = "recovery" ]; then set default="Khoj recovery"; fi
+if [ "${khoj_next}" = "repair" ]; then set default="Khoj OS: check and repair the disk"; fi
+GRUB
+  [ -n "$prev" ] && echo 'if [ "${khoj_next}" = "rollback" ]; then set default=1; fi'
+  grub_entry "Khoj recovery" "$cur" " systemd.unit=khoj-recovery.target"
+  [ -n "$prev" ] && grub_entry "Khoj recovery: previous version" "$prev" " systemd.unit=khoj-recovery.target"
+  grub_entry "Khoj OS: check and repair the disk" "$cur" " fsck.mode=force fsck.repair=yes"
+  echo "$GRUB_END"
+}
+# At start, khoj-update rewrites grub.cfg first (khoj-update-boot.service); wait for that, so the block is added after.
+wait_for_updates() {
+  local i
+  systemctl -q is-active khoj-update-boot.service 2>/dev/null || return 0
+  for i in $(seq 90); do [ -f /run/khoj-update/status.json ] && return 0; sleep 1; done
+}
+kargs_repair() { # every deployment boots with fsck.repair=yes (repair after a power cut, never an emergency shell)
+  local e
+  e=$(bls_entries | head -1); [ -n "$e" ] || return 0
+  case " $(bls_get "$e" options) " in *" fsck.repair="*) return 0 ;; esac
+  if ostree admin kargs edit-in-place --append-if-missing=fsck.repair=yes >/dev/null 2>&1; then
+    say "disk: automatic repair (fsck.repair=yes) added to the kernel arguments"
+    if [ -x /usr/bin/khoj-update ]; then /usr/bin/khoj-update grub >/dev/null 2>&1 || true
+    elif [ -x "$KGC" ]; then with_rw_boot "$KGC" --boot /boot >/dev/null 2>&1 || true; fi
+  else
+    say "disk: could not add fsck.repair=yes to the kernel arguments"
+  fi
+}
+grub_write() {
+  local b cfg new
+  b=$(boot_dir) || { say "grub: no /boot found"; return 0; }
+  cfg=$b/grub/grub.cfg
+  [ -f "$cfg" ] || { say "grub: no $cfg; nothing to do"; return 0; }
+  local -a e; mapfile -t e < <(bls_entries)
+  [ ${#e[@]} -gt 0 ] || { say "grub: no OSTree boot entries"; return 0; }
+  install -d -m 0700 "$KL_RUN"
+  new=$KL_RUN/grub.cfg.new
+  { sed "/^$GRUB_BEGIN\$/,/^$GRUB_END\$/d" "$cfg"; grub_block "${e[0]}" "${e[1]:-}"; } > "$new"
+  grep -q '^menuentry ' "$new" || { say "grub: generated config has no entries; not written"; return 1; }
+  if cmp -s "$new" "$cfg"; then return 0; fi
+  with_rw_boot /usr/sbin/khoj-lab _boot-install "$new" grub/grub.cfg || { say "grub: could not write $cfg"; return 1; }
+  say "grub: Khoj recovery entries written (${#e[@]} deployments)"
+}
+cmd_grub_update() {
+  local i b
+  if [ "${1:-}" = --boot ]; then wait_for_updates; kargs_repair; fi
+  # If khoj-update rewrites grub.cfg at the same moment, write the block again.
+  for i in 1 2 3; do
+    grub_write || return 1
+    sleep 3
+    b=$(boot_dir) || return 0
+    if grep -q "^$GRUB_BEGIN\$" "$b/grub/grub.cfg"; then return 0; fi
+  done
+  say "grub: the Khoj recovery entries keep being replaced"; return 1
+}
+grubenv() { # grub-editenv arguments
+  local b; b=$(boot_dir) || return 1
+  with_rw_boot /usr/sbin/khoj-lab _grubenv "$b/grub/grubenv" "$@"
+}
+cmd_boot_once() {
+  case ${1:-} in
+    rollback) [ "$(bls_entries | wc -l)" -ge 2 ] || die "there is no previous version to roll back to" ;;
+    recovery|repair) ;;
+    *) die "boot-once rollback|recovery|repair" ;;
+  esac
+  grub_write || die "could not update grub.cfg"
+  grubenv set "khoj_next=$1" || die "could not write grubenv"
+  say "next start: $1 (once)"
+}
+grub_after_boot() { # clear a one-shot choice once the system is up
+  local b; b=$(boot_dir) || return 0
+  if [ -f "$b/grub/grubenv" ] && grep -q '^khoj_next=.' "$b/grub/grubenv"; then
+    grubenv unset khoj_next && say "grub: one-shot choice cleared"
+  fi
+}
+
+# ------------------------------------------------------------------ disk health and automatic repair
+cmd_fs_health() {
+  local dev type info feat behav state errs last lastsec need=""
+  dev=$(root_dev); type=$(findmnt -no FSTYPE /sysroot 2>/dev/null || findmnt -no FSTYPE /)
+  [ "$type" = ext4 ] || { say "disk: $dev is $type; no ext4 checks"; return 0; }
+  info=$(tune2fs -l "$dev" 2>/dev/null) || { say "disk: cannot read $dev"; return 0; }
+  feat=$(sed -n 's/^Filesystem features: *//p' <<< "$info")
+  case " $feat " in *" has_journal "*) ;; *) say "disk: warning: $dev has no journal" ;; esac
+  behav=$(sed -n 's/^Errors behavior: *//p' <<< "$info")
+  # On an error, stop writing (remount read-only) instead of spreading the damage; the next start repairs it.
+  if [ "$behav" != "Remount read-only" ] && tune2fs -e remount-ro "$dev" >/dev/null 2>&1; then
+    say "disk: on errors $dev now remounts read-only"
+  fi
+  case ",$(findmnt -no OPTIONS /sysroot 2>/dev/null)," in
+    *,data=writeback,*|*,nobarrier,*|*,barrier=0,*) say "disk: warning: unsafe mount options on /sysroot" ;;
+  esac
+  state=$(sed -n 's/^Filesystem state: *//p' <<< "$info")
+  errs=$(sed -n 's/^FS Error count: *//p' <<< "$info")
+  last=$(sed -n 's/^Last checked: *//p' <<< "$info")
+  lastsec=$(date -d "$last" +%s 2>/dev/null || echo 0)
+  if [ "${errs:-0}" -gt 0 ] || [[ $state == *error* ]]; then need=errors
+  elif [ $(( $(date +%s) - lastsec )) -gt $((30*86400)) ] && [ "$lastsec" -gt 0 ]; then need=monthly
+  fi
+  if grep -qw 'fsck.mode=force' /proc/cmdline && [ "$need" = monthly ]; then need=""; fi
+  if [ -n "$need" ]; then
+    if cmd_boot_once repair >/dev/null; then
+      say "disk: full check and repair scheduled for the next start ($need)"
+      [ "$need" = errors ] && notify disk-check warn "The disk will be checked" "डिस्क की जाँच होगी" \
+        "The computer will check and repair its disk the next time it starts." \
+        "अगली बार चालू होने पर कंप्यूटर अपनी डिस्क की जाँच और मरम्मत करेगा।" 15000
+    fi
+  fi
+  say "disk: ok ($dev, state ${state:-unknown}, errors ${errs:-0})"
+}
+
+# ------------------------------------------------------------------ My work: USB stick and hub
+cmd_usb_sync() {
+  local k=${1#/dev/} dev mnt fstype dest name
+  dev=/dev/$k
+  if ! [[ $k =~ ^[a-z0-9]+$ ]] || [ ! -b "$dev" ]; then return 0; fi
+  if ! lab_mode_on || [ "$(my_work_mode)" != usb ]; then say "usb: My work copying is off"; return 0; fi
+  [ "/dev/$(lsblk -no PKNAME "$dev" 2>/dev/null)" != "$(root_disk)" ] || return 0
+  fstype=$(lsblk -no FSTYPE "$dev" 2>/dev/null)
+  case $fstype in vfat|exfat|ext4|ext3|ext2) ;; *) return 0 ;; esac
+  mnt=$KL_RUN/usb/$k
+  install -d -m 0700 "$mnt"
+  mount -t "$fstype" -o nosuid,nodev,noexec,noatime "$dev" "$mnt" || { rmdir "$mnt"; return 0; }
+  # Only sticks that have a "Khoj My work" folder at the top are written to.
+  if [ ! -d "$mnt/Khoj My work" ]; then
+    umount "$mnt"; rmdir "$mnt"; say "usb: $k has no 'Khoj My work' folder; left alone"; return 0
+  fi
+  name=$(hostname | tr -c 'A-Za-z0-9._\n-' '_')
+  dest="$mnt/Khoj My work/$name"
+  notify usb-sync info "Copying My work to the USB stick…" "My work यूएसबी स्टिक पर कॉपी हो रहा है…" \
+    "Do not remove the stick yet." "अभी स्टिक न निकालें।"
+  mkdir -p "$dest" && cp -r --update --preserve=timestamps "$MYWORK_STORE/." "$dest/" 2>/dev/null
+  sync; umount "$mnt" && rmdir "$mnt"
+  notify usb-sync info "My work is copied" "My work कॉपी हो गया" "You can remove the USB stick now." \
+    "अब आप यूएसबी स्टिक निकाल सकते हैं।" 8000
+}
+cmd_hub_sync() {
+  if ! lab_mode_on || [ "$(my_work_mode)" != hub ]; then return 0; fi
+  local hub; hub=$(conf_get HUB_URL "")
+  [ -n "$hub" ] || { say "hub: no HUB_URL in $KL_CONF"; return 0; }
+  command -v curl >/dev/null || { say "hub: copying My work to the hub needs the hub (M6); skipped"; return 0; }
+  local id f rel n=0; id=$(cat /etc/machine-id)
+  while IFS= read -r -d '' f; do
+    rel=${f#"$MYWORK_STORE"/}
+    curl -fsS --max-time 60 -T "$f" "$hub/api/hub/v1/my-work/$id/$(printf '%s' "$rel" | sed 's/ /%20/g')" && n=$((n+1))
+  done < <(find "$MYWORK_STORE" -type f -newer "$KL_VAR/hub-sync.stamp" -print0 2>/dev/null ||
+           find "$MYWORK_STORE" -type f -print0)
+  touch "$KL_VAR/hub-sync.stamp"
+  say "hub: $n files copied"
+}
+
+# ------------------------------------------------------------------ OS from the teacher's computer (LAN)
+# lab/imaging/khoj-lab-imaging serve prints an address and a commit checksum; the checksum is what makes the
+# download trustworthy (OSTree checks every object against it), so at least its first 16 characters are needed.
+cmd_lan_update() { # url checksum-prefix
+  local url=${1:-} want=${2:-} branch got
+  [[ $url =~ ^http://[A-Za-z0-9.:-]+(/[A-Za-z0-9._/-]*)?$ ]] || die "lan-update http://<teacher-pc>:8737 <checksum>"
+  [[ $want =~ ^[0-9a-f]{16,64}$ ]] || die "the checksum must be 16 to 64 hex characters"
+  branch=$(ostree admin status 2>/dev/null | sed -n 's/^ *origin refspec: *//p' | head -1)
+  branch=${branch#*:}; branch=${branch:-khoj-os/amd64/dev}
+  systemctl start NetworkManager.service 2>/dev/null
+  nm-online -q -t 60 2>/dev/null || true
+  ostree remote delete --if-exists khoj-lan >/dev/null 2>&1
+  ostree remote add --no-gpg-verify khoj-lan "$url" "$branch" || die "could not add the teacher's computer"
+  say "lan: pulling $branch from $url"
+  ostree pull khoj-lan "$branch" || die "download failed"
+  got=$(ostree rev-parse "khoj-lan:$branch") || die "download failed"
+  case $got in "$want"*) ;; *) die "checksum does not match (got ${got:0:16}); nothing was changed" ;; esac
+  ostree admin deploy --os=khoj "khoj-lan:$branch" || die "could not install the new version"
+  if [ -x /usr/bin/khoj-update ]; then /usr/bin/khoj-update grub >/dev/null 2>&1; fi
+  cmd_grub_update
+  say "lan: Khoj OS ${got:0:16} installed; it starts at the next restart"
+}
+
+# ------------------------------------------------------------------ status
+cmd_status() {
+  local m=off; if lab_mode_on; then m=on; fi
+  echo "lab mode:   $m (from $KL_CONF; applies at start)"
+  echo "My work:    $(my_work_mode)"
+  echo "deployments:"; ostree admin status 2>/dev/null | sed 's/^/  /'
+  local b; b=$(boot_dir) || b=""
+  if [ -n "$b" ] && grep -q "^$GRUB_BEGIN" "$b/grub/grub.cfg" 2>/dev/null; then
+    echo "grub:       Khoj recovery entries present"
+  else
+    echo "grub:       Khoj recovery entries missing (run khoj-lab grub-update)"
+  fi
+  if [ -n "$b" ] && [ -f "$b/grub/grubenv" ]; then grep '^khoj_next=' "$b/grub/grubenv" | sed 's/^/next start: /'; fi
+  echo "disk:       $(tune2fs -l "$(root_dev)" 2>/dev/null | sed -n 's/^Filesystem state: *//p')"
+  if [ -f "$KL_RUN/nut/driver" ]; then echo "UPS:        $(cat "$KL_RUN/nut/driver")"; else echo "UPS:        none found"; fi
+}
+
+case ${1:-help} in
+  status) cmd_status ;;
+  mode)
+    case ${2:-} in on|off) conf_set LAB_MODE "$2"; say "lab mode $2 from the next start" ;; *) die "mode on|off" ;; esac ;;
+  my-work)
+    case ${2:-} in off|usb|hub) conf_set MY_WORK "$2"; say "My work: $2" ;; *) die "my-work off|usb|hub" ;; esac ;;
+  boot) cmd_boot ;;
+  etc-reset) cmd_etc_reset "${2:-}" ;;
+  etc-diff) etc_reset lab --dry-run ;;
+  factory-reset) cmd_factory_reset "${2:-}" ;;
+  factory-reset-run) cmd_factory_reset_run ;;
+  grub-update)
+    cmd_grub_update "${2:-}"; rc=$?
+    [ "${2:-}" = --boot ] && grub_after_boot
+    exit $rc ;;
+  boot-once) cmd_boot_once "${2:-}" ;;
+  fs-health) cmd_fs_health ;;
+  usb-sync) cmd_usb_sync "${2:-}" ;;
+  hub-sync) cmd_hub_sync ;;
+  lan-update) cmd_lan_update "${2:-}" "${3:-}" ;;
+  _boot-install) # src dest-relative-to-boot (inside with_rw_boot)
+    b=$(boot_dir) || exit 1
+    install -m 0644 "$2" "$b/$3.khoj-new" && sync "$b/$3.khoj-new" && mv -f "$b/$3.khoj-new" "$b/$3" && settle_boot ;;
+  _grubenv) # file args... (inside with_rw_boot)
+    f=$2; shift 2
+    [ -f "$f" ] || grub-editenv "$f" create
+    grub-editenv "$f" "$@" && settle_boot ;;
+  help|-h|--help) usage ;;
+  *) usage >&2; exit 2 ;;
+esac

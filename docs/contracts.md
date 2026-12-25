@@ -38,6 +38,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `perf/`, `.github/workflows/perf.yml` | Performance budgets for 4 GB, 2-core PCs: the QEMU benchmark, `perf/budgets.json`, `perf/baseline.json`, and tuning installed by `perf/install-into-rootfs.sh` (sysctl, unit drop-ins) |
 | `profiles/`, `.github/workflows/profiles.yml` | Family profiles: one Linux user per family member, the profile picker, the Parent corner and fair turns (`khoj-profiles`, Go) |
 | `desktop/`, `.github/workflows/desktop.yml` | The desktop session (Abhrak): labwc with the Khoj window theme, `khoj-shell` (taskbar, Start, quick settings, notifications, lock screen), apps as windows |
+| `lab/`, `.github/workflows/lab.yml` | School-lab resilience: lab mode, power cuts and UPS, GRUB recovery entries, mass imaging (`lab/README.md`) |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
@@ -429,6 +430,10 @@ Optional fields, with their defaults when missing:
   computer itself is allowed). A rule only narrows: an app must still be in `allowed_apps`, and nothing runs outside the
   computer's own hours. `khoj-browser` cannot have a rule (it is the session itself). At most 100 rules. The dashboard
   leaves the field out when it is empty, so existing policies keep their JSON and ETag.
+- `"lab_mode": false`: lab mode ("deep freeze", `lab/`): on every start the student home is replaced by a clean copy
+  and local changes to `/etc` are undone. Meant for school mode; it applies from the next start.
+- `"lab_my_work": "usb"`: in lab mode, the `~/My work` folder that survives restarts, and where it is copied:
+  `"off"` (no such folder), `"usb"` (to USB sticks that have a `Khoj My work` folder) or `"hub"` (to the hub).
 
 Rules: site patterns are `example.com` (that host only) or `*.example.com` (the host and its subdomains), lower-case ASCII
 (punycode). `run_hours` times are wall-clock times in the device's zone (Asia/Kolkata); `end` may be `24:00`, and an `end`
@@ -1052,6 +1057,51 @@ for a guardian or an admin.
 **Publishing:** GitHub release `updates-<version>-<channel>` holds the full repo with every channel
 (`khoj-os-repo.tar.part-*`, `SHA256SUMS`, the public key); Pages holds `repo/` (deltas, commits, signatures, the rollout,
 the summary), `latest.txt` (`tag=<release>`, `<channel>=<version> <commit>`), `rollout.conf` (a readable copy) and `keys/`.
+## Lab mode, notices and recovery (`lab/`)
+
+**Lab mode setting.** khoj-policyd writes `/var/lib/khoj-lab/lab.conf` (mode 0644, written atomically: temp file and
+rename) whenever the policy it applies has `lab_mode` or `lab_my_work`, with the lines `LAB_MODE=on|off` and
+`MY_WORK=off|usb|hub` (and `HUB_URL=http://...` once the hub exists). Without those fields it leaves the file alone, so
+root can also set it with `khoj-lab mode on|off` and `khoj-lab my-work ...`. `lab/` reads it early in every start.
+The guardian screen shows a "Lab mode (reset on restart)" switch in school mode, saved with `PUT /v1/policy`.
+`/v1/state` may report `"lab_mode": bool`.
+
+**System notices for the shell.** Root services (first `lab/`: UPS, USB copies, disk checks) put one JSON file per notice
+in `/run/khoj-notify/` (directory 0755 root, files 0644, written atomically), and remove the file when the notice is over:
+
+```json
+{ "id": "saving-work", "kind": "info"|"warn"|"error", "title": { "en": "...", "hi": "..." },
+  "body": { "en": "...", "hi": "..." }, "created": RFC3339, "timeout_ms": 0 }
+```
+
+`timeout_ms` 0 means "until the file is removed". `khoj-web` serves them as `GET /api/system/notifications` returning
+`{ "notifications": [ ... ] }` (oldest first; unreadable or malformed files are skipped). The shell polls it every 2
+seconds and shows each notice once per `id` and `created`, with `toast()` in the chosen language, and hides it when it
+disappears. **Asked of `web/`** (the endpoint and the kiosk shell) **and `desktop/`** (khoj-shell's notifications, which
+can read the directory directly). On `saving-work` (a UPS with an empty battery; the computer shuts down a few seconds later) the shell also
+asks open apps to save (`postMessage({ "type": "khoj:save" })` to its frames). Ids used now: `ups-power`, `ups-low`,
+`saving-work`, `usb-sync`, `disk-check`.
+
+**Boot menu and recovery.** `lab/` appends a block between `### BEGIN khoj-lab ###` and `### END khoj-lab ###` after the
+entries in `/boot/grub/grub.cfg`: "Khoj recovery" (`systemd.unit=khoj-recovery.target`), "Khoj recovery: previous version"
+and "Khoj OS: check and repair the disk" (`fsck.mode=force fsck.repair=yes`), all `--unrestricted`, and a one-time choice:
+`khoj_next` in `/boot/grub/grubenv` (`rollback` picks entry 1, the previous deployment; `recovery`; `repair`), which
+`lab/` clears once the system is up. It writes the block after khoj-update's own rewrite at boot and after deploys.
+`lab/` also adds `fsck.repair=yes` to every deployment's kernel arguments (`ostree admin kargs edit-in-place`), so a
+check after a power cut repairs instead of stopping at an emergency shell. Khoj recovery checks the guardian PIN with
+`POST /v1/pin/check` on `127.0.0.1:8731` (so the wrong-PIN limit applies).
+**Asked of `updates/`:** in `khoj-grub-cfg`, keep the `khoj-lab` block (from its BEGIN to its END line) at the end of the
+file when rewriting it, so grub.cfg is not written twice at every boot; and leave `khoj_next` in grubenv alone.
+
+**Factory reset** erases `/var` early in the next start, except `var-keep.conf`: books and Wikipedia files added after the
+image belong in `/var/lib/khoj-os/books/` and `/var/lib/khoj-os/wiki/`, which are kept. Components must recreate their
+state directories (`StateDirectory=` or tmpfiles.d) and treat a missing state file as "not set up".
+
+**Asked of `apps/life-skills/`:** in lab mode (`LAB_MODE=on` in `/var/lib/khoj-lab/lab.conf`) the home is temporary;
+keep My Documents under `/var/home/student/My work/` instead, which survives restarts.
+
+**My work on the hub** (provisional, for the hub of M6): `PUT <HUB_URL>/api/hub/v1/my-work/<machine-id>/<path>` with the
+file as the body; the hub keeps one folder per computer.
 
 ## Privacy rules (all components)
 

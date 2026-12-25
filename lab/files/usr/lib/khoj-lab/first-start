@@ -1,0 +1,25 @@
+#!/bin/bash
+# Prepare a disk just written with Khoj OS (reimage, lab/imaging/khoj-lab-imaging): an empty machine id, so the
+# computer makes its own on first start, and a factory reset of /var (books kept). Copies of a Khoj OS stick that
+# was already used then share neither identity nor files. Only partitions of the given disk are touched.
+set -u
+target=${1:?disk}
+[ -b "$target" ] || { echo "first-start: $target is not a disk" >&2; exit 1; }
+blockdev --rereadpt "$target" 2>/dev/null
+udevadm settle 2>/dev/null; sleep 1
+part=""
+while read -r p type; do
+  [ "$type" = part ] || continue
+  if [ "$(blkid -o value -s LABEL "$p" 2>/dev/null)" = khoj-root ]; then part=$p; break; fi
+done < <(lsblk -rnpo NAME,TYPE "$target")
+[ -n "$part" ] || { echo "first-start: no khoj-root partition on $target" >&2; exit 1; }
+m=$(mktemp -d)
+mount "$part" "$m" || { rmdir "$m"; exit 1; }
+for e in "$m"/ostree/deploy/*/deploy/*/etc/machine-id; do [ -f "$e" ] && : > "$e"; done
+for v in "$m"/ostree/deploy/*/var; do
+  [ -d "$v" ] || continue
+  install -d -m 0755 "$v/lib/khoj-lab"
+  echo khoj-factory-reset-v1 > "$v/lib/khoj-lab/factory-reset"
+done
+sync; umount "$m"; rmdir "$m"
+echo "first-start: $part prepared"

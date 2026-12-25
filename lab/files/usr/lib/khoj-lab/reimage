@@ -1,0 +1,185 @@
+#!/bin/bash
+# Put Khoj OS on this computer's disk again from a USB stick (Khoj recovery, option 3). The source is either an
+# image file on the stick (khoj-os*.img, .img.zst or .img.gz, at the top or in a khoj-os/ folder) or a stick
+# that is itself a Khoj OS disk (written with lab/imaging/khoj-lab-imaging write). The disk to erase is never
+# guessed: it must be typed by name, it must be an internal disk (not USB, not removable, not the source, not the
+# disk the computer is running from), and the YES/HAAN confirmation names it.
+set -u
+# shellcheck source=lab/files/usr/lib/khoj-lab/common.sh
+. /usr/lib/khoj-lab/common.sh
+# shellcheck source=lab/files/usr/lib/khoj-lab/ui.sh
+. /usr/lib/khoj-lab/ui.sh
+[ "$(id -u)" = 0 ] || die "run as root"
+SRC_MNT=$KL_RUN/src
+
+cleanup() { local m; for m in "$SRC_MNT"/*; do mountpoint -q "$m" && umount "$m"; rmdir "$m" 2>/dev/null; done; }
+trap cleanup EXIT
+nothing() { t "Nothing was changed." "कुछ नहीं बदला गया।" "Kuch nahi badla gaya."; pause; exit 0; }
+
+gpt_at() { # reader-command...: is there a GPT header at byte 512?
+  [ "$("$@" 2>/dev/null | head -c 1024 | tail -c 512 | head -c 8)" = "EFI PART" ]
+}
+
+# ---- find sources on USB disks
+sources=() labels=()
+rootdisk=$(root_disk)
+install -d -m 0700 "$SRC_MNT"
+while read -r disk tran type; do
+  if [ "$type" != disk ] || [ "$tran" != usb ]; then continue; fi
+  if lsblk -rno LABEL "$disk" 2>/dev/null | grep -qx khoj-root; then
+    sources+=("disk:$disk"); labels+=("Khoj OS USB stick $disk ($(lsblk -dno SIZE "$disk" | tr -d ' '))")
+    [ "$disk" = "$rootdisk" ] && labels[-1]+=" - this running system"
+  fi
+  while read -r part ptype fstype; do
+    case $ptype in part|disk) ;; *) continue ;; esac
+    case $fstype in vfat|exfat|ext4|ext3|ext2) ;; *) continue ;; esac
+    lsblk -rno MOUNTPOINTS "$part" 2>/dev/null | grep -q . && continue
+    m=$SRC_MNT/${part##*/}; install -d -m 0700 "$m"
+    mount -t "$fstype" -o ro,nosuid,nodev,noexec "$part" "$m" 2>/dev/null || { rmdir "$m"; continue; }
+    while IFS= read -r -d '' f; do
+      sources+=("file:$f"); labels+=("${f#"$m"/} on $part ($(du -h "$f" | cut -f1))")
+    done < <(find "$m" "$m/khoj-os" -maxdepth 1 -type f \( -name 'khoj-os*.img' -o -name 'khoj-os*.img.zst' \
+               -o -name 'khoj-os*.img.gz' \) -print0 2>/dev/null)
+  done < <(lsblk -rnpo NAME,TYPE,FSTYPE "$disk")
+done < <(lsblk -dnrpo NAME,TRAN,TYPE)
+
+if [ ${#sources[@]} = 0 ]; then
+  t "No Khoj OS image found on a USB stick. Plug in a stick with khoj-os.img.zst and try again." \
+    "किसी यूएसबी स्टिक पर खोज ओएस इमेज नहीं मिली। khoj-os.img.zst वाली स्टिक लगाकर फिर कोशिश करें।" \
+    "Kisi USB stick par Khoj OS image nahi mili. khoj-os.img.zst wali stick lagakar phir koshish kariye."
+  pause; exit 0
+fi
+t "Choose the Khoj OS to copy:" "कॉपी करने के लिए खोज ओएस चुनें:" "Copy karne ke liye Khoj OS chuniye:"
+for i in "${!sources[@]}"; do printf '  %d  %s\n' "$((i+1))" "${labels[$i]}"; done
+read -r -p "> " n || exit 0
+if ! [[ $n =~ ^[0-9]+$ ]] || [ "$n" -lt 1 ] || [ "$n" -gt ${#sources[@]} ]; then nothing; fi
+src=${sources[$((n-1))]}
+kind=${src%%:*} path=${src#*:}
+
+# ---- check the source: a GPT disk image, its size, and its checksum when one is next to it
+need=0 reader=()
+case $kind in
+  disk)
+    reader=(cat "$path")
+    srcdisk=$path
+    for p in /sys/class/block/"${path##*/}"/*/start; do
+      [ -f "$p" ] || continue
+      end=$(( ($(cat "$p") + $(cat "${p%/start}/size")) * 512 ))
+      [ $end -gt $need ] && need=$end
+    done
+    need=$(( need + 1048576 )) ;;
+  file)
+    srcdisk=/dev/$(lsblk -no PKNAME "$(findmnt -no SOURCE --target "$path")" 2>/dev/null)
+    case $path in
+      *.zst) command -v zstd >/dev/null || { t "zstd is missing; use a .img file." "zstd नहीं है; .img फ़ाइल लें।" "zstd nahi hai; .img file lijiye."; nothing; }
+             reader=(zstd -dc "$path")
+             need=$(zstd -lv "$path" 2>/dev/null | sed -n 's/.*Decompressed Size:.*(\([0-9]*\) B).*/\1/p' | head -1) ;;
+      *.gz)  reader=(gzip -dc "$path") ;;
+      *)     reader=(cat "$path"); need=$(stat -c %s "$path") ;;
+    esac ;;
+esac
+if ! gpt_at "${reader[@]}"; then
+  t "This is not a Khoj OS disk image." "यह खोज ओएस डिस्क इमेज नहीं है।" "Yeh Khoj OS disk image nahi hai."; nothing
+fi
+sumfile=""
+if [ "$kind" = file ]; then
+  for s in "$path.sha256" "$(dirname "$path")/SHA256SUMS"; do
+    if [ -f "$s" ]; then sumfile=$s; break; fi
+  done
+fi
+if [ -n "$sumfile" ]; then
+  t "Checking the image (a few minutes)…" "इमेज की जाँच हो रही है (कुछ मिनट)…" "Image ki jaanch ho rahi hai (kuch minute)…"
+  want=$(grep -E "[ *]$(basename "$path")\$" "$sumfile" | awk '{print $1}' | head -1)
+  [ -z "$want" ] && want=$(awk 'NF==1 || NR==1 {print $1; exit}' "$sumfile")
+  got=$(sha256sum "$path" | awk '{print $1}')
+  if [ "$want" != "$got" ]; then
+    t "The image is damaged (checksum does not match)." "इमेज खराब है (चेकसम मेल नहीं खाता)।" "Image kharaab hai (checksum match nahi karta)."
+    nothing
+  fi
+fi
+
+# ---- choose the disk to erase: typed by name, from the internal disks only
+targets=()
+while read -r name tran type rm ro; do
+  if [ "$type" != disk ] || [ "$rm" != 0 ] || [ "$ro" != 0 ]; then continue; fi
+  [ "$tran" = usb ] && continue
+  case ${name##*/} in loop*|zram*|sr*|ram*|fd*) continue ;; esac
+  [ "$name" = "$srcdisk" ] && continue
+  targets+=("$name")
+done < <(lsblk -dnrpo NAME,TRAN,TYPE,RM,RO)
+if [ ${#targets[@]} = 0 ]; then
+  t "No internal disk found to put Khoj OS on." "खोज ओएस डालने के लिए कोई अंदरूनी डिस्क नहीं मिली।" "Khoj OS daalne ke liye koi andaroonee disk nahi mili."
+  nothing
+fi
+t "Disks in this computer:" "इस कंप्यूटर की डिस्क:" "Is computer ki disk:"
+for d in "${targets[@]}"; do
+  printf '  %-10s %8s  %s%s\n' "${d##*/}" "$(lsblk -dno SIZE "$d" | tr -d ' ')" "$(lsblk -dno MODEL "$d" | sed 's/ *$//')" \
+    "$([ "$d" = "$rootdisk" ] && echo '  (Khoj OS now)')"
+done
+t "Type the name of the disk to ERASE (for example ${targets[0]##*/}):" \
+  "जिस डिस्क को मिटाना है उसका नाम लिखें (जैसे ${targets[0]##*/}):" \
+  "Jis disk ko mitaana hai uska naam likhiye (jaise ${targets[0]##*/}):"
+read -r -p "> " typed || exit 0
+target=""
+for d in "${targets[@]}"; do [ "$typed" = "${d##*/}" ] && target=$d; done
+[ -n "$target" ] || nothing
+if [ "$target" = "$rootdisk" ]; then
+  t "This is the disk Khoj OS is running from. Start the computer from a Khoj USB stick, choose Khoj recovery, then 3." \
+    "खोज ओएस इसी डिस्क से चल रहा है। कंप्यूटर को खोज यूएसबी स्टिक से चालू करें, खोज रिकवरी चुनें, फिर 3।" \
+    "Khoj OS isi disk se chal raha hai. Computer ko Khoj USB stick se chalu kariye, Khoj recovery chuniye, phir 3."
+  nothing
+fi
+size=$(blockdev --getsize64 "$target")
+if [ "${need:-0}" -gt 0 ] && [ "$size" -lt "$need" ]; then
+  t "That disk is too small for this image." "यह डिस्क इस इमेज के लिए छोटी है।" "Yeh disk is image ke liye chhoti hai."; nothing
+fi
+if lsblk -nro MOUNTPOINTS "$target" | grep -q .; then
+  t "That disk is in use." "वह डिस्क इस्तेमाल में है।" "Woh disk istemaal mein hai."; nothing
+fi
+desc="${target##*/} ($(lsblk -dno SIZE "$target" | tr -d ' ') $(lsblk -dno MODEL "$target" | sed 's/ *$//'))"
+rule
+t "EVERYTHING on disk $desc will be erased and replaced by Khoj OS." \
+  "डिस्क $desc पर सब कुछ मिट जाएगा और उसकी जगह खोज ओएस आएगा।" \
+  "Disk $desc par sab kuch mit jaayega aur uski jagah Khoj OS aayega."
+t "Do not turn off the computer until it restarts by itself." \
+  "कंप्यूटर अपने आप फिर से चालू होने तक उसे बंद न करें।" "Computer apne aap phir se chalu hone tak use band na kariye."
+confirm || nothing
+
+# ---- write. The disk the computer is running from is never overwritten: for that, start the computer from a
+# Khoj USB stick. When the source is the running USB stick itself, its filesystem is made read-only first, so
+# the copy is consistent; if that is not possible nothing is written.
+if [ "$srcdisk" = "$rootdisk" ]; then
+  journalctl --relinquish-var 2>/dev/null
+  systemctl stop khoj-policyd.service NetworkManager.service khoj-ups.service 2>/dev/null
+  sync
+  if ! mount -o remount,ro /sysroot 2>/dev/null; then
+    t "This USB stick is still in use, so nothing was written. Restart and try again." \
+      "यह यूएसबी स्टिक अभी इस्तेमाल में है, इसलिए कुछ नहीं लिखा गया। फिर से चालू करके कोशिश करें।" \
+      "Yeh USB stick abhi istemaal mein hai, isliye kuch nahi likha gaya. Phir se chalu karke koshish kariye."
+    pause; exit 0
+  fi
+fi
+say "reimage: writing $src to $target"
+t "Copying… (this takes several minutes)" "कॉपी हो रहा है… (इसमें कई मिनट लगेंगे)" "Copy ho raha hai… (ismein kai minute lagenge)"
+dd_out=(dd of="$target" bs=4M iflag=fullblock oflag=direct conv=fsync status=progress)
+rc=0
+case $kind in
+  disk) dd if="$path" of="$target" bs=4M count="$need" iflag=count_bytes,fullblock oflag=direct conv=fsync status=progress || rc=1 ;;
+  *)    "${reader[@]}" | "${dd_out[@]}" || rc=1 ;;
+esac
+sync
+[ "$srcdisk" = "$rootdisk" ] && mount -o remount,rw /sysroot 2>/dev/null
+if [ $rc = 0 ]; then
+  /usr/lib/khoj-lab/first-start "$target" || rc=1
+fi
+if [ $rc = 0 ]; then
+  say "reimage: done"
+  t "Done. Remove the USB stick; the computer restarts now." "हो गया। यूएसबी स्टिक निकालें; कंप्यूटर अब फिर से चालू होगा।" \
+    "Ho gaya. USB stick nikaaliye; computer ab phir se chalu hoga."
+  sleep 10
+  systemctl reboot
+else
+  say "reimage: FAILED"
+  t "Copying failed. Try again." "कॉपी नहीं हो सका। फिर से कोशिश करें।" "Copy nahi ho saka. Phir se koshish kariye."
+  pause
+fi

@@ -1,0 +1,10 @@
+# OSTree swaps the /boot/loader link whenever deployments change (an update, a rollback).
+[Unit]
+Description=Khoj lab: watch the OSTree boot entries
+
+[Path]
+PathChanged=/boot/loader
+Unit=khoj-lab-grub-refresh.service
+
+[Install]
+WantedBy=multi-user.target

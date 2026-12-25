@@ -1,0 +1,123 @@
+name: Lab (lab mode, power cuts, rollback)
+# Builds the image the way build.yml does (same recipes and scripts, unchanged), adds lab/ci/test-hook as a
+# test-only component and a second OSTree deployment, then boots it under KVM and checks lab mode, a hard
+# power-off mid-write and the rollback entry (lab/ci/lab-test.sh). The test image never leaves this job.
+on:
+  push:
+    branches: [main]
+    paths:
+      - lab/**
+      - .github/workflows/lab.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lab-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  DEBOS_IMAGE: godebos/debos:latest
+jobs:
+  lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h /
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache-dependency-path: |
+            **/go.mod
+            **/go.sum
+      # The same caches as build.yml (same paths and keys), so this starts from what the image build saved.
+      - name: Cache the tutor's llama.cpp builds and models
+        uses: actions/cache@v4
+        with:
+          path: |
+            tutor/bin/llama-server-*
+            tutor/bin/llama.stamp
+            tutor/models
+          key: image-tutor-${{ hashFiles('tutor/models.json', 'tutor/ci/build-llama.sh') }}
+          restore-keys: tutor-${{ hashFiles('tutor/models.json', 'tutor/ci/build-llama.sh') }}
+      - name: Cache the books search model and JS packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            web/.work/models
+            web/.work/*.tgz
+          key: web-models-${{ hashFiles('web/ci-prebuild.sh') }}
+      - name: Component prebuild hooks (*/ci-prebuild.sh)
+        env:
+          KHOJ_SKIP_BOOKS: "1"
+        run: |
+          for s in */ci-prebuild.sh; do
+            [ -f "$s" ] || continue
+            echo "::group::$s"
+            # lab's own prebuild must work here (Network UPS Tools is tested); the others as in build.yml.
+            if [ "$s" = lab/ci-prebuild.sh ]; then KHOJ_STRICT=1 bash -eu "$s"; else bash -eu "$s"; fi
+            echo "::endgroup::"
+          done
+      - name: Get the Khoj browser package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p debs out
+          gh release download -R roshanasingh4/khoj-browser --pattern 'khoj-linux-x64.deb' -O debs/khoj.deb
+          dpkg-deb -f debs/khoj.deb Package Version
+          echo "ROOTFS_KEY=rootfs-v1-$(cat recipes/rootfs.yaml debs/khoj.deb | sha256sum | cut -c1-24)" >> "$GITHUB_ENV"
+      - name: Restore the cached rootfs
+        id: rootfs
+        uses: actions/cache/restore@v4
+        with:
+          path: out/rootfs.tar.gz
+          key: ${{ env.ROOTFS_KEY }}
+      - name: Host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ostree qemu-system-x86 ovmf imagemagick socat zstd
+          docker pull -q "$DEBOS_IMAGE"
+      - name: Build the rootfs (debootstrap + packages)
+        if: steps.rootfs.outputs.cache-hit != 'true'
+        run: ./scripts/debos.sh recipes/rootfs.yaml && ls -lh out
+      - name: Save the rootfs cache
+        if: steps.rootfs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: out/rootfs.tar.gz
+          key: ${{ env.ROOTFS_KEY }}
+      - name: Lab test hook (test image only)
+        run: cp -R lab/ci/test-hook zz-lab-test
+      - name: Build the image (recipes/khoj-os.yaml)
+        run: |
+          rm -rf out/repo && ostree init --repo=out/repo --mode=archive
+          ./scripts/debos.sh recipes/khoj-os.yaml
+          rm -rf out/repo out/rootfs.tar.gz
+          ls -lhs out
+      - name: Add a second deployment (the built one becomes the rollback)
+        run: sudo lab/ci/second-deployment.sh out/khoj-os.img
+      - name: Boot tests (lab mode, power cut, rollback)
+        run: lab/ci/lab-test.sh out/khoj-os.img test-out/lab
+      - name: Summary
+        if: always()
+        run: |
+          f=test-out/lab/results.tsv
+          [ -f "$f" ] || exit 0
+          { echo "### Lab checks"; echo; echo "| Check | Result |"; echo "|---|---|"
+            awk -F'\t' '{ printf "| %s%s | %s |\n", $1, ($2 == 1 ? "" : " (info)"), $3 }' "$f"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep only logs and screenshots
+        if: always()
+        run: rm -f out/khoj-os.img
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lab-test
+          path: test-out/lab/
+          retention-days: 7

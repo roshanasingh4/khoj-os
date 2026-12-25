@@ -1,0 +1,19 @@
+#!/bin/bash
+# Runs as the student before every kiosk start (khoj-kiosk.service.d/60-khoj-lab.conf). After a power cut the
+# browser profile can hold stale lock links, a "crashed" exit state (which brings up a restore prompt) or
+# empty settings files. Fix those so the kiosk comes up as after a clean shutdown.
+set -u
+shopt -s nullglob
+for d in "$HOME"/.config/*/; do
+  [ -f "$d/Local State" ] || [ -d "$d/Default" ] || continue
+  rm -f "$d"/SingletonLock "$d"/SingletonSocket "$d"/SingletonCookie
+  for f in "$d/Local State" "$d"/*/Preferences; do
+    [ -f "$f" ] || continue
+    if [ ! -s "$f" ]; then rm -f "$f"; echo "kiosk-recover: removed empty $f"; continue; fi
+    if grep -q '"exit_type":"Crashed"' "$f"; then
+      sed -i 's/"exit_type":"Crashed"/"exit_type":"Normal"/; s/"exited_cleanly":false/"exited_cleanly":true/' "$f"
+      echo "kiosk-recover: cleared the crashed state in $f"
+    fi
+  done
+done
+exit 0

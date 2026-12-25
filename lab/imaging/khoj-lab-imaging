@@ -1,0 +1,120 @@
+#!/bin/bash
+# Imaging a school lab from one teacher computer (see lab/imaging/README.md). Runs on the teacher's Linux PC.
+#
+#   khoj-lab-imaging write IMAGE DEVICE
+#       Write a Khoj OS image (khoj-os.img, .img.zst or .img.gz) to a whole disk, usually a USB stick. Each PC
+#       can then start from the stick: Khoj recovery, option 3, puts Khoj OS on its internal disk.
+#       DEVICE must be named explicitly (/dev/sdX); the disk the teacher PC runs from and disks with mounted
+#       partitions are refused; you type the device name again to confirm.
+#   khoj-lab-imaging serve IMAGE|REPO [PORT]
+#       Serve Khoj OS over the LAN for PCs that already run Khoj OS (Khoj recovery, option 7, or
+#       `khoj-lab lan-update`). Takes a Khoj OS image or an OSTree archive repo; prints the address and the
+#       checksum to type on each PC. Needs ostree and python3.
+set -euo pipefail
+die() { echo "khoj-lab-imaging: $*" >&2; exit 1; }
+[ "$(id -u)" = 0 ] || die "run as root (sudo)"
+
+reader() { # image -> command that prints the raw disk image
+  case $1 in
+    *.zst) command -v zstd >/dev/null || die "install zstd"; echo "zstd -dc" ;;
+    *.gz) echo "gzip -dc" ;;
+    *.img) echo "cat" ;;
+    *) die "$1: expected .img, .img.zst or .img.gz" ;;
+  esac
+}
+
+cmd_write() {
+  local img=${1:-} dev=${2:-} r size model tran rootdisk typed part m
+  if [ ! -f "$img" ] || [ -z "$dev" ]; then die "write IMAGE DEVICE (for example: write khoj-os.img.zst /dev/sdb)"; fi
+  [ -b "$dev" ] || die "$dev is not a block device"
+  [ "$(lsblk -dno TYPE "$dev")" = disk ] || die "$dev is not a whole disk (give /dev/sdb, not /dev/sdb1)"
+  rootdisk=$(lsblk -no PKNAME "$(findmnt -no SOURCE / | sed 's/\[.*//')" 2>/dev/null | head -1)
+  [ "/dev/$rootdisk" != "$dev" ] || die "$dev is the disk this computer runs from"
+  if lsblk -nro MOUNTPOINTS "$dev" | grep -q .; then die "$dev has mounted partitions; unmount them first"; fi
+  r=$(reader "$img")
+  # shellcheck disable=SC2086 # $r is a command with its options
+  [ "$($r "$img" 2>/dev/null | head -c 1024 | tail -c 512 | head -c 8)" = "EFI PART" ] || die "$img is not a disk image"
+  if [ -f "$img.sha256" ] || [ -f "$(dirname "$img")/SHA256SUMS" ]; then
+    echo "Checking $img…"
+    (cd "$(dirname "$img")" && if [ -f "$(basename "$img").sha256" ]; then sha256sum -c "$(basename "$img").sha256";
+      else grep -E " [*]?$(basename "$img")\$" SHA256SUMS | sha256sum -c -; fi) || die "checksum does not match"
+  fi
+  size=$(lsblk -dno SIZE "$dev" | tr -d ' '); model=$(lsblk -dno MODEL "$dev" | sed 's/ *$//'); tran=$(lsblk -dno TRAN "$dev")
+  echo
+  echo "  $dev  $size  $model  (${tran:-?})"
+  echo "  EVERYTHING on this disk will be erased and replaced by $(basename "$img")."
+  echo "  इस डिस्क पर सब कुछ मिट जाएगा।"
+  read -r -p "Type the device name again ($dev) to go ahead: " typed
+  [ "$typed" = "$dev" ] || die "not confirmed; nothing was written"
+  # shellcheck disable=SC2086
+  $r "$img" | dd of="$dev" bs=4M iflag=fullblock oflag=direct conv=fsync status=progress
+  sync
+  # The copy makes its own machine id on first start.
+  blockdev --rereadpt "$dev" 2>/dev/null || true
+  udevadm settle 2>/dev/null || sleep 2
+  part=""
+  while read -r p type; do
+    [ "$type" = part ] || continue
+    if [ "$(blkid -o value -s LABEL "$p" 2>/dev/null)" = khoj-root ]; then part=$p; break; fi
+  done < <(lsblk -rnpo NAME,TYPE "$dev")
+  if [ -n "$part" ]; then
+    m=$(mktemp -d)
+    if mount "$part" "$m"; then
+      for e in "$m"/ostree/deploy/*/deploy/*/etc/machine-id; do [ -f "$e" ] && : > "$e"; done
+      sync; umount "$m"
+    fi
+    rmdir "$m"
+  fi
+  echo "Done: $dev has Khoj OS. Remove it safely before unplugging."
+}
+
+cmd_serve() {
+  local src=${1:-} port=${2:-8737} work repo loop part m ref csum ip
+  [ -n "$src" ] || die "serve IMAGE|REPO [PORT]"
+  command -v ostree >/dev/null || die "install ostree"
+  command -v python3 >/dev/null || die "install python3"
+  work=$(mktemp -d /var/tmp/khoj-lab-serve.XXXXXX)
+  repo=$work/repo
+  if [ -d "$src/objects" ] && grep -q 'mode=archive' "$src/config" 2>/dev/null; then
+    repo=$(realpath "$src")
+  else
+    # Copy the OS out of an image (or a bare repo) into an archive repo that can be served over HTTP.
+    ostree init --repo="$repo" --mode=archive
+    if [ -d "$src/objects" ]; then
+      ostree pull-local --repo="$repo" "$src"
+    else
+      case $src in
+        *.img) cp --sparse=always "$src" "$work/disk.img" ;;
+        *) local r; r=$(reader "$src")
+           # shellcheck disable=SC2086
+           $r "$src" | cp --sparse=always /dev/stdin "$work/disk.img" ;;
+      esac
+      loop=$(losetup -rfP --show "$work/disk.img"); udevadm settle 2>/dev/null || sleep 2
+      part=$(lsblk -rnpo NAME,LABEL "$loop" | awk '$2=="khoj-root" {print $1}')
+      [ -n "$part" ] || { losetup -d "$loop"; die "no Khoj OS root partition in $src"; }
+      m=$work/root; mkdir -p "$m"; mount -o ro "$part" "$m"
+      ostree pull-local --repo="$repo" "$m/ostree/repo"
+      umount "$m"; losetup -d "$loop"; rm -f "$work/disk.img"
+    fi
+  fi
+  ref=$(ostree refs --repo="$repo" | sed 's/^[^:]*://' | grep -m1 'khoj-os/' || ostree refs --repo="$repo" | head -1)
+  ref=${ref#*:}
+  [ -n "$ref" ] || die "no Khoj OS branch in the repo"
+  # The PCs pull the plain branch name.
+  csum=$(ostree rev-parse --repo="$repo" "$(ostree refs --repo="$repo" | grep -m1 "$ref\$")")
+  ostree refs --repo="$repo" --create="$ref" "$csum" 2>/dev/null || true
+  ostree summary --repo="$repo" -u
+  ip=$(hostname -I 2>/dev/null | awk '{print $1}')
+  echo
+  echo "On each lab PC: Khoj recovery -> 7 (Get Khoj OS from the teacher's computer), then type"
+  echo "  address:   http://${ip:-<this-pc>}:$port"
+  echo "  checksum:  ${csum:0:16}"
+  echo "(full: $csum, branch $ref). Press Ctrl+C to stop."
+  cd "$repo" && exec python3 -m http.server "$port" --bind 0.0.0.0
+}
+
+case ${1:-} in
+  write) shift; cmd_write "$@" ;;
+  serve) shift; cmd_serve "$@" ;;
+  *) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

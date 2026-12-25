@@ -1,0 +1,161 @@
+#!/bin/bash
+# Khoj recovery console (khoj-recovery@<tty>.service, in khoj-recovery.target). Every action needs the guardian
+# PIN (checked by khoj-policyd, with its wrong-PIN limit) and a typed YES/HAAN. Only when no PIN can be checked
+# (the computer was never set up, or its settings are damaged) a key combination typed on this keyboard is
+# accepted instead: hold Ctrl, press K, then R.
+set -u
+# shellcheck source=lab/files/usr/lib/khoj-lab/common.sh
+. /usr/lib/khoj-lab/common.sh
+# shellcheck source=lab/files/usr/lib/khoj-lab/ui.sh
+. /usr/lib/khoj-lab/ui.sh
+LOCK=$KL_RUN/recovery.lock
+install -d -m 0755 "$KL_RUN"
+
+state_body=""
+policyd_state() { # sets state_body; returns 0 when policyd answered
+  local r i
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    r=$(policyd_http GET /v1/state)
+    if [ "${r%%$'\n'*}" = 200 ]; then state_body=${r#*$'\n'}; return 0; fi
+    [ "$i" = 10 ] || sleep 1
+  done
+  return 1
+}
+key_combo() {
+  t "No guardian PIN can be checked on this computer." \
+    "इस कंप्यूटर पर अभिभावक पिन की जाँच नहीं हो सकती।" "Is computer par guardian PIN ki jaanch nahi ho sakti."
+  t "To go on, hold Ctrl and press K, then R (within 30 seconds)." \
+    "आगे बढ़ने के लिए Ctrl दबाए रखें और K, फिर R दबाएँ (30 सेकंड में)।" \
+    "Aage badhne ke liye Ctrl dabaye rakhiye aur K, phir R dabaiye (30 second mein)."
+  local old a="" b=""
+  old=$(stty -g 2>/dev/null)
+  stty raw -echo 2>/dev/null
+  IFS= read -r -s -n1 -t 30 a; IFS= read -r -s -n1 -t 10 b
+  [ -n "$old" ] && stty "$old" 2>/dev/null
+  echo
+  [ "$a" = $'\x0b' ] && [ "$b" = $'\x12' ]
+}
+authorize() {
+  local pin r code i
+  if policyd_state && grep -q '"onboarded": *true' <<< "$state_body" && ! grep -q '"state_error"' <<< "$state_body"; then
+    for i in 1 2 3 4 5; do
+      t "Enter the guardian PIN, then press Enter:" "अभिभावक पिन डालें और Enter दबाएँ:" \
+        "Guardian PIN daaliye aur Enter dabaiye:"
+      read -r -s -p "PIN: " pin || return 1; echo
+      [ -n "$pin" ] || continue
+      r=$(policyd_http POST /v1/pin/check "{\"guardian_pin\":\"$(jesc "$pin")\"}"); code=${r%%$'\n'*}
+      pin=""
+      case $code in
+        204|200) return 0 ;;
+        403) t "Wrong PIN." "गलत पिन।" "Galat PIN." ;;
+        429) t "Too many wrong PINs. Wait a few minutes." "बहुत बार गलत पिन। कुछ मिनट रुकें।" \
+               "Bahut baar galat PIN. Kuch minute rukiye."; sleep 60 ;;
+        *) t "The PIN could not be checked." "पिन की जाँच नहीं हो सकी।" "PIN ki jaanch nahi ho saki."; sleep 5 ;;
+      esac
+    done
+    return 1
+  fi
+  key_combo
+}
+
+do_rollback() {
+  if [ "$(bls_entries | wc -l)" -lt 2 ]; then
+    t "There is no previous version on this computer." "इस कंप्यूटर पर कोई पिछला संस्करण नहीं है।" \
+      "Is computer par koi pichhla version nahi hai."; pause; return
+  fi
+  ostree admin status 2>/dev/null
+  t "The computer will start the previous version of Khoj OS. Your files are kept." \
+    "कंप्यूटर खोज ओएस का पिछला संस्करण चलाएगा। आपकी फ़ाइलें बनी रहेंगी।" \
+    "Computer Khoj OS ka pichhla version chalaayega. Aapki files bani rahengi."
+  confirm || return
+  if ostree admin --help 2>&1 | grep -qw set-default && ostree admin set-default 1; then
+    if [ -x /usr/bin/khoj-update ]; then /usr/bin/khoj-update grub; fi
+    /usr/sbin/khoj-lab grub-update
+  else
+    /usr/sbin/khoj-lab boot-once rollback || { pause; return; }
+  fi
+  say "recovery: rollback chosen, restarting"
+  systemctl reboot
+}
+do_factory_reset() {
+  t "Factory reset erases all files, settings, Wi-Fi networks and the parent or school link." \
+    "फ़ैक्टरी रीसेट सारी फ़ाइलें, सेटिंग, वाई-फ़ाई नेटवर्क और अभिभावक या स्कूल का लिंक मिटा देगा।" \
+    "Factory reset saari files, settings, Wi-Fi networks aur parent ya school ka link mita dega."
+  t "Khoj OS and the books stay. The computer then starts with first-time setup." \
+    "खोज ओएस और किताबें बनी रहेंगी। फिर कंप्यूटर पहली बार की सेटिंग से शुरू होगा।" \
+    "Khoj OS aur kitaaben bani rahengi. Phir computer pehli baar ki setting se shuru hoga."
+  confirm || return
+  /usr/sbin/khoj-lab factory-reset --yes || { pause; return; }
+  t "1  Restart now    2  Turn off (to copy this disk to other computers first)" \
+    "1  अभी फिर से चालू करें    2  बंद करें (पहले इस डिस्क को दूसरे कंप्यूटरों पर कॉपी करने के लिए)" \
+    "1  Abhi phir se chalu kariye    2  Band kariye (pehle is disk ko doosre computers par copy karne ke liye)"
+  local a; read -r -p "> " a || a=1
+  if [ "$a" = 2 ]; then systemctl poweroff; else systemctl reboot; fi
+}
+do_lan() {
+  local url sum
+  t "Get Khoj OS from the teacher's computer. Type the address it shows (like http://192.168.1.10:8737):" \
+    "शिक्षक के कंप्यूटर से खोज ओएस लें। वह जो पता दिखाता है वह लिखें (जैसे http://192.168.1.10:8737):" \
+    "Teacher ke computer se Khoj OS lijiye. Woh jo address dikhata hai woh likhiye (jaise http://192.168.1.10:8737):"
+  read -r -p "> " url || return
+  t "Type the first 16 characters of the checksum it shows:" "वह जो चेकसम दिखाता है उसके पहले 16 अक्षर लिखें:" \
+    "Woh jo checksum dikhata hai uske pehle 16 akshar likhiye:"
+  read -r -p "> " sum || return
+  t "Khoj OS will be downloaded and started at the next restart. Your files are kept." \
+    "खोज ओएस डाउनलोड होगा और अगली बार चालू होने पर चलेगा। आपकी फ़ाइलें बनी रहेंगी।" \
+    "Khoj OS download hoga aur agli baar chalu hone par chalega. Aapki files bani rahengi."
+  confirm || return
+  if /usr/sbin/khoj-lab lan-update "$url" "${sum,,}"; then systemctl reboot; else pause; fi
+}
+do_repair() {
+  t "The computer will restart and check its disk. This can take a few minutes." \
+    "कंप्यूटर फिर से चालू होकर अपनी डिस्क जाँचेगा। इसमें कुछ मिनट लग सकते हैं।" \
+    "Computer phir se chalu hokar apni disk jaanchega. Ismein kuch minute lag sakte hain."
+  confirm || return
+  /usr/sbin/khoj-lab boot-once repair || { pause; return; }
+  systemctl reboot
+}
+
+say "recovery: console on $(tty 2>/dev/null)"
+rule
+t "Khoj recovery" "खोज रिकवरी" "Khoj recovery"
+rule
+until authorize; do
+  t "Not allowed. Try again." "अनुमति नहीं है। फिर से कोशिश करें।" "Anumati nahi hai. Phir se koshish kariye."
+  sleep 3
+done
+say "recovery: authorized"
+while :; do
+  rule
+  t "Khoj recovery: choose a number and press Enter" "खोज रिकवरी: एक नंबर चुनें और Enter दबाएँ" \
+    "Khoj recovery: ek number chuniye aur Enter dabaiye"
+  rule
+  t "1  Go back to the previous version of Khoj OS" "1  खोज ओएस के पिछले संस्करण पर वापस जाएँ" \
+    "1  Khoj OS ke pichhle version par wapas jaaiye"
+  t "2  Factory reset (erases files and settings, keeps the books)" \
+    "2  फ़ैक्टरी रीसेट (फ़ाइलें और सेटिंग मिटेंगी, किताबें रहेंगी)" \
+    "2  Factory reset (files aur settings mitengi, kitaaben rahengi)"
+  t "3  Put Khoj OS on this computer again from a USB stick" "3  यूएसबी स्टिक से इस कंप्यूटर पर खोज ओएस फिर से डालें" \
+    "3  USB stick se is computer par Khoj OS phir se daaliye"
+  t "4  Check and repair the disk" "4  डिस्क की जाँच और मरम्मत करें" "4  Disk ki jaanch aur marammat kariye"
+  t "5  Restart normally" "5  सामान्य रूप से फिर से चालू करें" "5  Normal tarah se phir se chalu kariye"
+  t "6  Turn off" "6  बंद करें" "6  Band kariye"
+  t "7  Get Khoj OS from the teacher's computer (network)" "7  शिक्षक के कंप्यूटर से खोज ओएस लें (नेटवर्क)" \
+    "7  Teacher ke computer se Khoj OS lijiye (network)"
+  read -r -p "> " choice || { sleep 5; continue; }
+  exec 9>"$LOCK"
+  if ! flock -n 9; then
+    t "Recovery is in use on another screen." "रिकवरी दूसरी स्क्रीन पर चल रही है।" "Recovery doosri screen par chal rahi hai."
+    continue
+  fi
+  case $choice in
+    1) do_rollback ;;
+    2) do_factory_reset ;;
+    3) /usr/lib/khoj-lab/reimage ;;
+    4) do_repair ;;
+    5) systemctl reboot ;;
+    6) systemctl poweroff ;;
+    7) do_lan ;;
+  esac
+  flock -u 9
+done

@@ -1,0 +1,10 @@
+# Lab mode: copy "My work" to a USB stick that has a "Khoj My work" folder (started by 70-khoj-lab.rules).
+[Unit]
+Description=Khoj lab: copy My work to USB stick %I
+After=local-fs.target khoj-lab-boot.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/khoj-lab usb-sync %I
+TimeoutStartSec=15min
+PrivateNetwork=yes

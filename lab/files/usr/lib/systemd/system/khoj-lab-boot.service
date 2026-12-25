@@ -1,0 +1,14 @@
+# Lab mode: a clean student home from the template on every start, plus the "My work" folder.
+[Unit]
+Description=Khoj lab: reset the student home in lab mode
+After=local-fs.target systemd-tmpfiles-setup.service systemd-sysusers.service
+Before=khoj-kiosk.service khoj-desktop.service systemd-user-sessions.service user@1000.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/khoj-lab boot
+TimeoutStartSec=10min
+
+[Install]
+WantedBy=multi-user.target

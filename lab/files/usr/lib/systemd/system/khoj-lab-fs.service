@@ -1,0 +1,13 @@
+# Disk health: safe ext4 error handling, and a full check with repair at the next start when the disk has
+# recorded errors (or once a month).
+[Unit]
+Description=Khoj lab: disk health
+After=local-fs.target khoj-lab-grub.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/khoj-lab fs-health
+
+[Install]
+WantedBy=multi-user.target

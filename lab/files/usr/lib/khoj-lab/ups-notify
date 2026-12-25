@@ -1,0 +1,19 @@
+#!/bin/bash
+# upsmon NOTIFYCMD: UPS events as notices for the shell (docs/contracts.md, /run/khoj-notify).
+set -u
+# shellcheck source=lab/files/usr/lib/khoj-lab/common.sh
+. /usr/lib/khoj-lab/common.sh
+case ${NOTIFYTYPE:-} in
+  ONBATT)
+    notify ups-power warn "Running on battery" "बैटरी पर चल रहा है" \
+      "The power is off. Save your work now." "बिजली चली गई है। अपना काम अभी सहेज लें।" ;;
+  ONLINE)
+    unnotify ups-power; unnotify ups-low; say "ups: power is back" ;;
+  LOWBATT)
+    notify ups-low error "Battery low" "बैटरी कम है" \
+      "The computer will turn off soon to keep your work safe." "आपका काम सुरक्षित रखने के लिए कंप्यूटर जल्द ही बंद होगा।" ;;
+  FSD|SHUTDOWN)
+    say "ups: ${NOTIFYTYPE} ($*)" ;;
+  *) say "ups: ${NOTIFYTYPE:-event} $*" ;;
+esac
+exit 0

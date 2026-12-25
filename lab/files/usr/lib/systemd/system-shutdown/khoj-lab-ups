@@ -1,0 +1,9 @@
+#!/bin/sh
+# Last step of a UPS shutdown: ask the UPS to turn its output off (it turns back on when mains power returns,
+# so the lab starts again by itself if the PCs are set to power on after power loss).
+[ "$1" = poweroff ] || exit 0
+[ -f /run/khoj-lab/nut/killpower ] || exit 0
+[ -f /run/khoj-lab/nut/driver ] || exit 0
+drv=$(cut -d' ' -f1 /run/khoj-lab/nut/driver)
+[ -x "$drv" ] || exit 0
+NUT_CONFPATH=/run/khoj-lab/nut NUT_STATEPATH=/run/khoj-lab/nut/state "$drv" -a khoj -k -u root || true

@@ -1,0 +1,8 @@
+[Unit]
+Description=Khoj lab: copy My work to the hub
+After=network-online.target khoj-lab-boot.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/khoj-lab hub-sync

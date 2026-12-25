@@ -1,0 +1,17 @@
+# Factory reset of /var, asked for by `khoj-lab factory-reset --yes` or Khoj recovery. Runs early in the start,
+# before anything else uses /var, and only when the request file exists. Books are kept (var-keep.conf).
+[Unit]
+Description=Khoj lab: factory reset of /var
+DefaultDependencies=no
+ConditionPathExists=/var/lib/khoj-lab/factory-reset
+After=local-fs.target ostree-remount.service
+Before=khoj-lab-etc.service systemd-journal-flush.service systemd-tmpfiles-setup.service systemd-sysusers.service sysinit.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/khoj-lab factory-reset-run
+TimeoutStartSec=30min
+
+[Install]
+WantedBy=sysinit.target

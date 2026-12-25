@@ -1,0 +1,4 @@
+# khoj-lab: a USB device with a HID interface may be a UPS: look for one (khoj-ups-hotplug.service).
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ENV{ID_USB_INTERFACES}=="*:03*", TAG+="systemd", ENV{SYSTEMD_WANTS}+="khoj-ups-hotplug.service"
+# Lab mode: a USB stick with a filesystem: copy "My work" to it if it has a "Khoj My work" folder.
+ACTION=="add", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ENV{ID_FS_USAGE}=="filesystem", TAG+="systemd", ENV{SYSTEMD_WANTS}+="khoj-lab-usb-sync@%k.service"

@@ -1,0 +1,8 @@
+[Unit]
+Description=Khoj lab: look for a UPS that was plugged in
+ConditionPathExists=/usr/lib/khoj-lab/nut/paths
+ConditionPathExists=!/run/khoj-lab/nut/driver
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl --no-block restart khoj-ups.service

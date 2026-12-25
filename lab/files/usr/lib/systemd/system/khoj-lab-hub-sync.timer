@@ -1,0 +1,9 @@
+[Unit]
+Description=Khoj lab: copy My work to the hub every 10 minutes (lab mode, MY_WORK=hub)
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=10min
+
+[Install]
+WantedBy=timers.target

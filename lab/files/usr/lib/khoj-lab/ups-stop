@@ -1,0 +1,6 @@
+#!/bin/bash
+# khoj-ups.service stop: the daemons go down with the unit's cgroup; keep the power-down flag for the
+# shutdown hook (system-shutdown/khoj-lab-ups) but forget the UPS otherwise.
+C=/run/khoj-lab/nut
+[ -f "$C/killpower" ] || rm -f "$C/driver"
+exit 0

@@ -1,0 +1,15 @@
+# Adds the Khoj recovery entries (recovery, disk check, one-time choice) to grub.cfg after the entries khoj-update
+# writes: at start (also making sure every deployment has fsck.repair=yes, and clearing a one-time choice) and again
+# at shutdown, after updates.
+[Unit]
+Description=Khoj lab: GRUB recovery entries
+After=local-fs.target ostree-remount.service khoj-update-boot.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/khoj-lab grub-update --boot
+ExecStop=/usr/sbin/khoj-lab grub-update
+
+[Install]
+WantedBy=multi-user.target khoj-recovery.target

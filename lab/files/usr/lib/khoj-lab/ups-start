@@ -1,0 +1,66 @@
+#!/bin/bash
+# khoj-ups.service: find a USB UPS and start Network UPS Tools for it, with its configuration in /run.
+# Drivers are tried in order: usbhid-ups (most UPSes with a USB HID interface), then nutdrv_qx and
+# blazer_usb (the Megatec/Q1 protocol of many low-cost UPSes sold in India).
+set -u
+# shellcheck source=lab/files/usr/lib/khoj-lab/common.sh
+. /usr/lib/khoj-lab/common.sh
+P=$KL_LIB/nut/paths
+bin() { sed -n "s/^$1=//p" "$P" | head -1; }
+C=$KL_RUN/nut
+export NUT_CONFPATH=$C NUT_STATEPATH=$C/state
+rm -rf "$C"; install -d -m 0750 -g nut "$C"; install -d -m 0770 -g nut "$C/state"
+pass=$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')
+
+ups_conf() { # driver port
+  printf 'maxretry = 3\n\n[khoj]\n  driver = %s\n  port = %s\n  desc = "Khoj lab UPS"\n' "$1" "$2" > "$C/ups.conf"
+}
+echo "MODE=standalone" > "$C/nut.conf"
+cat > "$C/upsd.conf" <<CONF
+LISTEN 127.0.0.1 3493
+CONF
+cat > "$C/upsd.users" <<CONF
+[khoj-mon]
+  password = $pass
+  upsmon primary
+CONF
+cat > "$C/upsmon.conf" <<CONF
+RUN_AS_USER root
+MONITOR khoj@127.0.0.1 1 khoj-mon $pass primary
+MINSUPPLIES 1
+SHUTDOWNCMD "$KL_LIB/ups-shutdown"
+NOTIFYCMD $KL_LIB/ups-notify
+POLLFREQ 5
+POLLFREQALERT 5
+DEADTIME 25
+FINALDELAY 5
+POWERDOWNFLAG $C/killpower
+NOTIFYFLAG ONBATT SYSLOG+EXEC
+NOTIFYFLAG ONLINE SYSLOG+EXEC
+NOTIFYFLAG LOWBATT SYSLOG+EXEC
+NOTIFYFLAG FSD SYSLOG+EXEC
+NOTIFYFLAG SHUTDOWN SYSLOG+EXEC
+NOTIFYFLAG COMMBAD SYSLOG
+NOTIFYFLAG COMMOK SYSLOG
+CONF
+chgrp nut "$C"/*.conf "$C/upsd.users"; chmod 0640 "$C"/*.conf "$C/upsd.users"
+
+found=""
+if [ -n "${KHOJ_UPS_TEST_DEV:-}" ]; then
+  # Test images only (lab/ci/test-hook): a simulated UPS whose state the test writes to a file.
+  install -m 0644 "$KHOJ_UPS_TEST_DEV" "$C/test-ups.dev"
+  d=$(bin dummy-ups); ups_conf dummy-ups "$C/test-ups.dev"
+  [ -n "$d" ] && "$d" -a khoj -u root && found="$d dummy-ups"
+else
+  for drv in usbhid-ups nutdrv_qx blazer_usb; do
+    d=$(bin "$drv")
+    if [ -z "$d" ] || [ ! -x "$d" ]; then continue; fi
+    ups_conf "$drv" auto
+    if timeout 30 "$d" -a khoj -u root >/dev/null 2>&1; then found="$d $drv"; break; fi
+  done
+fi
+if [ -z "$found" ]; then say "ups: no UPS found"; rm -rf "$C"; exit 0; fi
+echo "$found" > "$C/driver"
+"$(bin upsd)" -u root || { say "ups: upsd failed"; exit 1; }
+"$(bin upsmon)" || { say "ups: upsmon failed"; exit 1; }
+say "ups: monitoring the UPS (${found#* })"
