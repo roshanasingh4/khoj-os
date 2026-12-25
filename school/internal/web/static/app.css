@@ -327,3 +327,13 @@ details.help summary, details summary { cursor: pointer; color: var(--k-primary)
   .btn { white-space: normal; max-width: 100%; text-align: center; line-height: 1.3; padding-block: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+
+/* ---------- Update status (per computer) and the advanced section ---------- */
+.upd { display: grid; gap: 4px; justify-items: start; }
+.upd-ver { white-space: nowrap; }
+.panel-pad { padding: var(--k-s5) var(--k-s6) 0; display: grid; gap: var(--k-s1); }
+.panel-pad p { margin: 0; }
+.check > span { color: var(--k-ink); font-size: inherit; font-weight: 400; }
+details.advanced > summary { display: flex; align-items: center; min-height: var(--target); font-weight: 650; }
+details.advanced[open] > summary { margin-bottom: var(--k-s2); }
+@media (max-width: 560px) { .panel-pad { padding: var(--k-s5) var(--k-s4) 0; } }

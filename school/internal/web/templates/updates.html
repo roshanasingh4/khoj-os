@@ -36,6 +36,20 @@
   </table></div>
   {{else}}<p class="muted">{{.T "labs.empty"}}</p>{{end}}
   <p class="muted small">{{.T "health.help"}}</p>
-  {{if $d.States}}<p class="muted small">{{.T "updates.states"}} {{range $k, $n := $d.States}}<span class="pill">{{$k}}: {{$n}}</span> {{end}}</p>{{end}}
+  {{if $d.States}}<p class="muted small">{{.T "updates.states"}} {{range $k, $n := $d.States}}<span class="pill">{{$.T $k}}: {{$n}}</span> {{end}}</p>{{end}}
+</section>
+<section class="panel flush">
+  <div class="panel-pad"><h2>{{.T "updates.computers"}}</h2><p class="muted">{{.T "updates.computers.lead"}}</p></div>
+  {{template "devicetable" (dict "P" $ "Rows" $d.Devices "Lab" true)}}
+</section>
+<section class="panel">
+  <details class="advanced"{{if $d.Canary}} open{{end}}>
+    <summary>{{.T "updates.advanced"}}</summary>
+    <form method="post" action="/updates/canary" class="stack narrow">
+      {{template "csrf" .}}
+      <label class="check"><input type="checkbox" name="canary" value="1"{{if $d.Canary}} checked{{end}}> <span>{{.T "updates.canary.offer"}}<br><span class="muted small">{{.T "updates.canary.help"}}</span></span></label>
+      <button class="btn" type="submit">{{.T "save"}}</button>
+    </form>
+  </details>
 </section>
 {{end}}

@@ -41,13 +41,12 @@
 {{define "devicetable"}}{{$p := .P}}
 {{if .Rows}}
 <div class="table-wrap"><table class="devices">
-  <thead><tr><th scope="col">{{$p.T "f.computer"}}</th>{{if .Lab}}<th scope="col">{{$p.T "f.lab"}}</th>{{end}}<th scope="col">{{$p.T "dev.health"}}</th><th scope="col">{{$p.T "dev.os"}}</th><th scope="col">{{$p.T "dev.channel"}}</th><th scope="col">{{$p.T "dev.seen"}}</th></tr></thead>
+  <thead><tr><th scope="col">{{$p.T "f.computer"}}</th>{{if .Lab}}<th scope="col">{{$p.T "f.lab"}}</th>{{end}}<th scope="col">{{$p.T "dev.health"}}</th><th scope="col">{{$p.T "dev.update"}}</th><th scope="col">{{$p.T "dev.seen"}}</th></tr></thead>
   <tbody>{{range .Rows}}<tr>
     <td>{{template "status" .}} <a href="/devices/{{.ID}}">{{.Name}}</a>{{if .Locked}} <span class="tag">{{$p.T "dev.locked"}}</span>{{end}}{{if .InetPaused}} <span class="tag">{{$p.T "dev.offline"}}</span>{{end}}{{if eq .Ownership "school_issued"}}<br><span class="muted small">{{$p.T "own.school_issued"}}{{if .StudentName}}: {{.StudentName}}{{end}}</span>{{end}}</td>
     {{if $.Lab}}<td>{{if .LabName}}{{.LabName}}{{else}}<span class="muted">–</span>{{end}}</td>{{end}}
     <td>{{if .Fleet}}{{template "health" .Fleet.Health}}{{else}}<span class="tag">–</span>{{end}}</td>
-    <td class="mono">{{if .OSVersion}}{{.OSVersion}}{{else}}–{{end}}</td>
-    <td>{{if .Channel}}{{.Channel}}{{else}}–{{end}}{{if .UpdateState}}<br><span class="muted small">{{.UpdateState}}</span>{{end}}</td>
+    <td>{{template "updstatus" (dict "P" $p "D" .Device)}}</td>
     <td class="nowrap">{{$p.Ago .LastSeen}}</td>
   </tr>{{end}}</tbody>
 </table></div>
@@ -74,4 +73,9 @@
   <button class="btn" type="submit">{{.P.T "save"}}</button>
 </form>
 <p class="muted small">{{.P.T "labmode.help"}}</p>
+{{end}}
+{{define "updstatus"}}{{/* . is a map: P (page), D (store.Device). Version and channel, status, last check. */}}{{$p := .P}}{{$v := .D}}
+<span class="upd"><span class="upd-ver"><span class="mono">{{if $v.OSVersion}}{{$v.OSVersion}}{{else}}–{{end}}</span>{{if $v.Channel}} <span class="muted">· {{$p.T (print "channel." $v.Channel)}}</span>{{end}}</span>
+<span class="tag {{updtone $v.UpdateState}}">{{$p.T (updkey $v.UpdateState)}}{{if and (eq $v.UpdateState "staged") $v.Staged}} <span class="mono">{{$v.Staged}}</span>{{end}}</span>
+{{if not $v.Checked.IsZero}}<span class="muted small">{{$p.T "updates.checked" ($p.Ago $v.Checked)}}</span>{{end}}</span>
 {{end}}

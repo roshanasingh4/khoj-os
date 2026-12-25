@@ -418,6 +418,8 @@ type Device struct {
 	OSVersion   string
 	Channel     string
 	UpdateState string
+	Staged      string    // the version downloaded and waiting for a restart
+	Checked     time.Time // when the computer last checked for updates
 	Locked      bool
 	InetPaused  bool
 	StateAt     time.Time
@@ -431,16 +433,16 @@ func (d Device) Online(now time.Time) bool { return now.Sub(d.LastSeen) < Online
 
 const deviceCols = `d.id, d.org_id, COALESCE(d.lab_id, 0), COALESCE(l.name, ''), d.hw_id, d.name, d.ownership, d.released,
 	COALESCE(d.student_id, 0), COALESCE(st.name, ''), COALESCE(st.class_id, 0), d.os_version, d.channel, d.update_state,
-	d.locked, d.internet_paused, d.state_at, d.enrolled_at, d.last_seen, d.health_reports`
+	d.staged_version, d.update_checked, d.locked, d.internet_paused, d.state_at, d.enrolled_at, d.last_seen, d.health_reports`
 const deviceFrom = ` FROM devices d LEFT JOIN labs l ON l.id = d.lab_id LEFT JOIN students st ON st.id = d.student_id`
 
 func scanDevice(sc interface{ Scan(...any) error }) (Device, error) {
 	var d Device
 	var rel, locked, paused int
-	var st, en, seen int64
+	var st, en, seen, checked int64
 	err := sc.Scan(&d.ID, &d.OrgID, &d.LabID, &d.LabName, &d.HWID, &d.Name, &d.Ownership, &rel, &d.StudentID, &d.StudentName, &d.ClassID,
-		&d.OSVersion, &d.Channel, &d.UpdateState, &locked, &paused, &st, &en, &seen, &d.Health)
-	d.Released, d.EnrolledAt, d.LastSeen = rel == 1, unix(en), unix(seen)
+		&d.OSVersion, &d.Channel, &d.UpdateState, &d.Staged, &checked, &locked, &paused, &st, &en, &seen, &d.Health)
+	d.Released, d.EnrolledAt, d.LastSeen, d.Checked = rel == 1, unix(en), unix(seen), unix(checked)
 	d.Locked, d.InetPaused, d.StateAt = locked == 1, paused == 1, unix(st)
 	return d, err
 }
@@ -561,9 +563,11 @@ func (s *Store) SeenDevice(id int64) {
 	s.DB.Exec(`UPDATE devices SET last_seen = ? WHERE id = ?`, s.now(), id)
 }
 
-// SetUpdateStatus stores a computer's update report.
-func (s *Store) SetUpdateStatus(id int64, version, channel, state string) {
-	s.DB.Exec(`UPDATE devices SET os_version = ?, channel = ?, update_state = ? WHERE id = ?`, version, channel, state, id)
+// SetUpdateStatus stores a computer's update report: its version,
+// channel, state, the staged version and when it last checked.
+func (s *Store) SetUpdateStatus(id int64, version, channel, state, staged string, checked time.Time) {
+	s.DB.Exec(`UPDATE devices SET os_version = ?, channel = ?, update_state = ?, staged_version = ?, update_checked = ? WHERE id = ?`,
+		version, channel, state, staged, checked.Unix(), id)
 }
 
 // SetDeviceState stores the state a computer sends with a command poll.

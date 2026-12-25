@@ -10,7 +10,8 @@ CREATE TABLE orgs (
   tz TEXT NOT NULL DEFAULT 'Asia/Kolkata',
   parent_url TEXT NOT NULL DEFAULT '',
   open_ring INTEGER NOT NULL DEFAULT 3,
-  photos INTEGER NOT NULL DEFAULT 0, -- student photos (compliance K1): off unless a school admin turns them on
+  photos INTEGER NOT NULL DEFAULT 0,
+  canary INTEGER NOT NULL DEFAULT 0, -- the canary update channel is offered for labs (an advanced setting) -- student photos (compliance K1): off unless a school admin turns them on
   admin_pin_hash TEXT NOT NULL DEFAULT '',
   created_at INTEGER NOT NULL
 ) STRICT;
@@ -121,6 +122,8 @@ CREATE TABLE devices (
   os_version TEXT NOT NULL DEFAULT '',
   channel TEXT NOT NULL DEFAULT '',
   update_state TEXT NOT NULL DEFAULT '',
+  staged_version TEXT NOT NULL DEFAULT '',
+  update_checked INTEGER NOT NULL DEFAULT 0, -- when the computer last checked for updates (its report)
   locked INTEGER NOT NULL DEFAULT 0,
   internet_paused INTEGER NOT NULL DEFAULT 0,
   state_at INTEGER NOT NULL DEFAULT 0,

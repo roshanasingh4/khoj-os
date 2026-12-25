@@ -2849,7 +2849,15 @@ with `Retry-After`. Bodies are at most 64 KiB; unknown fields are refused.
   replies as the dashboard's `POST /api/devices/update-status` and `POST /api/devices/usage` (the school keeps only
   each computer's minutes per day; `apps`, `safety_alerts`, `clock_changes` and `practice` are checked and dropped, and
   a report with `safety_events` is refused with `400`, compliance decision C13). Every authenticated call
-  counts as "last seen".
+  counts as "last seen". The school also takes an optional `"checked_at": RFC3339|null` in update-status
+  (`status.json`'s `checked_at`, so the dashboard can show when the computer last checked; without it, `updated_at`).
+  It shows each computer's version and channel, its update status ("up to date", "update ready, restarts when idle"
+  with the staged version, "paused", "rolled back", "getting an update", "restarting into the update", "update failed")
+  and the last check, on the computer list, the lab page, the computer's page and the Updates page.
+- **Lab channels on the school dashboard:** a lab is on `stable` by default and may be moved to `beta`. `canary` is
+  offered only after a school admin or lab in-charge turns on "Offer the canary channel for labs" (Updates, Advanced);
+  turning it off moves labs on `canary` to `beta`. The lab's channel reaches its computers as the policy's
+  `update_channel`.
 - `POST /api/school/v1/devices/unenrol` returns 204: the computer was unlinked on its own screen.
 
 **Signed replies.** The config reply (`200`) and `410 released` carry `X-Khoj-Signature`: base64 ed25519 by the

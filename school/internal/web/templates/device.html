@@ -12,8 +12,8 @@
 <section class="panel">
   <dl class="facts cols">
     <div><dt>{{.T "dev.health"}}</dt><dd>{{if $v.Fleet}}{{template "health" $v.Fleet.Health}}{{else}}<span class="muted">{{.T "fleet.off"}}</span>{{end}}</dd></div>
-    <div><dt>{{.T "dev.os"}}</dt><dd class="mono">{{if $v.OSVersion}}{{$v.OSVersion}}{{else}}–{{end}}</dd></div>
-    <div><dt>{{.T "dev.channel"}}</dt><dd>{{.T (print "channel." $d.Eff.Result.Policy.UpdateChannel)}}{{if $d.Eff.Result.Policy.UpdatesPaused}}, {{.T "paused"}}{{end}}{{if $v.UpdateState}} ({{$v.UpdateState}}){{end}}</dd></div>
+    <div><dt>{{.T "dev.update"}}</dt><dd>{{template "updstatus" (dict "P" $ "D" $v)}}</dd></div>
+    <div><dt>{{.T "dev.channel"}}</dt><dd>{{.T (print "channel." $d.Eff.Result.Policy.UpdateChannel)}}{{if $d.Eff.Result.Policy.UpdatesPaused}}, {{.T "paused"}}{{end}}</dd></div>
     <div><dt>{{.T "health.short"}}</dt><dd>{{if $d.Eff.Result.Policy.HealthReports}}{{.T "on"}}{{else}}{{.T "off"}}{{end}}</dd></div>
     <div><dt>{{.T "dev.seen"}}</dt><dd>{{.Ago $v.LastSeen}}</dd></div>
     <div><dt>{{.T "dev.enrolled"}}</dt><dd>{{.Date $v.EnrolledAt}}</dd></div>

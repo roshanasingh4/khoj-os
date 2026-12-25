@@ -658,3 +658,22 @@ err.photosnotice|Tick that your notice to parents names the photos.|टिक �
 audit.photos.on|Turned on student photos|छात्रों की फ़ोटो चालू कीं
 audit.photos.off|Turned off student photos and deleted them|छात्रों की फ़ोटो बंद करके हटाईं
 audit.student.photoremove|Removed the photo of the student with roll number %v|रोल नंबर %v वाले छात्र की फ़ोटो हटाई
+dev.update|Update|अपडेट
+updates.st.none|No report yet|अभी कोई रिपोर्ट नहीं
+updates.st.uptodate|Up to date|अप टू डेट
+updates.st.paused|Paused|रुका हुआ
+updates.st.downloading|Getting an update|अपडेट आ रहा है
+updates.st.ready|Update ready, restarts when idle|अपडेट तैयार, खाली होने पर रीस्टार्ट होगा
+updates.st.restarting|Restarting into the update|अपडेट के साथ रीस्टार्ट हो रहा है
+updates.st.rolledback|Rolled back|पिछले संस्करण पर लौटा
+updates.st.error|Update failed, will try again|अपडेट नहीं हुआ, फिर कोशिश करेगा
+updates.st.other|Unknown state|अज्ञात स्थिति
+updates.checked|Checked %v|%v जाँचा
+updates.computers|Computers|कंप्यूटर
+updates.computers.lead|Each computer's version and channel, its update status and when it last checked, from its last report.|हर कंप्यूटर का संस्करण और चैनल, उसकी अपडेट स्थिति और उसने आख़िरी बार कब जाँचा, उसकी पिछली रिपोर्ट से।
+updates.advanced|Advanced|उन्नत
+updates.canary.offer|Offer the canary channel for labs|लैब के लिए कैनरी चैनल दिखाएँ
+updates.canary.help|Canary gets the newest builds first and may break. Use it only for a test lab. Turning this off moves labs on canary to beta.|कैनरी पर सबसे नए संस्करण सबसे पहले आते हैं और वे ख़राब भी हो सकते हैं। इसे केवल परीक्षण वाली लैब के लिए चुनें। इसे बंद करने पर कैनरी वाली लैब बीटा पर चली जाती हैं।
+err.canaryoff|The canary channel is not offered. Turn it on under Advanced first.|कैनरी चैनल उपलब्ध नहीं है। पहले उन्नत में इसे चालू करें।
+audit.updates.canary.on|Offered the canary update channel for labs|लैब के लिए कैनरी अपडेट चैनल चालू किया
+audit.updates.canary.off|Stopped offering the canary channel; %v labs moved to beta|कैनरी चैनल बंद किया; %v लैब बीटा पर गईं

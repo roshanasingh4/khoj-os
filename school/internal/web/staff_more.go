@@ -30,6 +30,7 @@ func (s *Server) routesMore(m *http.ServeMux) {
 	m.HandleFunc("GET /updates", s.staff(PermUpdates, s.updatesPage))
 	m.HandleFunc("POST /updates/labs/{id}", s.staff(PermUpdates, s.updatesLab))
 	m.HandleFunc("POST /updates/ring", s.staff(PermUpdates, s.updatesRing))
+	m.HandleFunc("POST /updates/canary", s.staff(PermUpdates, s.updatesCanary))
 	m.HandleFunc("GET /reports", s.staff(PermHealth, s.reportsPage))
 	m.HandleFunc("GET /reports/{name}", s.staff(PermHealth, s.reportFile))
 	m.HandleFunc("GET /teach", s.staff(PermTeach, s.teachPage))
@@ -184,14 +185,64 @@ type updatesData struct {
 	OpenRing int
 	Latest   map[string]string
 	Versions map[string]map[string]int // lab name -> version -> computers
-	States   map[string]int
-	Channels []string
+	States   map[string]int // update status message key -> computers
+	Channels []string       // offered for labs: stable and beta, and canary when the advanced setting is on
+	Canary   bool
 	Connect  bool
+	Devices  []devRow
+	Fleet    bool
+}
+
+// offeredChannels are the update channels a lab may be put on: stable
+// (the default) and beta, and canary only when the school turned on the
+// advanced setting.
+func offeredChannels(o store.Org) []string {
+	if o.Canary {
+		return policy.Channels
+	}
+	return []string{"stable", "beta"}
+}
+
+// updateKey is the message for a computer's update state (status.json's
+// state, as its last report gave it).
+func updateKey(state string) string {
+	switch state {
+	case "":
+		return "updates.st.none"
+	case "idle":
+		return "updates.st.uptodate"
+	case "paused":
+		return "updates.st.paused"
+	case "checking", "downloading", "staging":
+		return "updates.st.downloading"
+	case "staged":
+		return "updates.st.ready"
+	case "rebooting", "booting":
+		return "updates.st.restarting"
+	case "rolled_back":
+		return "updates.st.rolledback"
+	case "error":
+		return "updates.st.error"
+	}
+	return "updates.st.other"
+}
+
+// updateTone is the tag colour for a computer's update state.
+func updateTone(state string) string {
+	switch state {
+	case "idle":
+		return "ok"
+	case "paused", "staged":
+		return "warn"
+	case "rolled_back", "error":
+		return "bad"
+	}
+	return ""
 }
 
 func (s *Server) updatesPage(w http.ResponseWriter, r *http.Request, c *Ctx) {
-	d := updatesData{OpenRing: c.Org.OpenRing, Versions: map[string]map[string]int{}, States: map[string]int{}, Channels: policy.Channels,
-		Connect: s.Updates.Connected()}
+	d := updatesData{OpenRing: c.Org.OpenRing, Versions: map[string]map[string]int{}, States: map[string]int{}, Channels: offeredChannels(c.Org),
+		Canary: c.Org.Canary, Connect: s.Updates.Connected()}
 	d.Labs, _ = s.St.Labs(c.Org.ID)
 	if d.Connect {
 		d.Latest, _ = s.Updates.Latest(s.ctx(r))
@@ -208,9 +259,10 @@ func (s *Server) updatesPage(w http.ResponseWriter, r *http.Request, c *Ctx) {
 		}
 		d.Versions[lab][v]++
 		if dv.UpdateState != "" {
-			d.States[dv.UpdateState]++
+			d.States[updateKey(dv.UpdateState)]++
 		}
 	}
+	d.Devices, d.Fleet = s.rows(r, c, devs)
 	s.render(w, 200, "updates", s.page(r, c, "nav.updates", "updates", d))
 }
 
@@ -221,11 +273,31 @@ func (s *Server) updatesLab(w http.ResponseWriter, r *http.Request, c *Ctx) {
 		s.fail(w, r, c, http.StatusBadRequest, "err.required")
 		return
 	}
+	if !slices.Contains(offeredChannels(c.Org), ch) {
+		s.fail(w, r, c, http.StatusBadRequest, "err.canaryoff")
+		return
+	}
 	if err := s.St.SetLabUpdates(c.Org.ID, id(r, "id"), ch, r.FormValue("paused") == "1", ring); s.notFound(w, r, c, err) {
 		return
 	}
 	s.St.SetLabHealth(c.Org.ID, id(r, "id"), r.FormValue("health") == "1")
 	s.St.Audit(c.Org.ID, c.User.ID, "updates.lab", r.PathValue("id"), "@channel."+ch, ring, map[bool]string{true: "@on", false: "@off"}[r.FormValue("health") == "1"])
+	done(w, r, "/updates", "saved")
+}
+
+// updatesCanary turns the advanced "offer the canary channel" setting on
+// or off. Off moves labs on canary to beta.
+func (s *Server) updatesCanary(w http.ResponseWriter, r *http.Request, c *Ctx) {
+	on := r.FormValue("canary") == "1"
+	moved, err := s.St.SetCanary(c.Org.ID, on)
+	if s.notFound(w, r, c, err) {
+		return
+	}
+	if on {
+		s.St.Audit(c.Org.ID, c.User.ID, "updates.canary.on")
+	} else {
+		s.St.Audit(c.Org.ID, c.User.ID, "updates.canary.off", moved)
+	}
 	done(w, r, "/updates", "saved")
 }
 

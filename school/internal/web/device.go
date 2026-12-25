@@ -599,6 +599,7 @@ func (s *Server) apiUpdateStatus(w http.ResponseWriter, r *http.Request, d store
 		State         string  `json:"state"`
 		StagedVersion *string `json:"staged_version"`
 		UpdatedAt     string  `json:"updated_at"`
+		CheckedAt     *string `json:"checked_at"` // optional: status.json's checked_at
 	}
 	if !decode(w, r, &req) {
 		return
@@ -612,7 +613,26 @@ func (s *Server) apiUpdateStatus(w http.ResponseWriter, r *http.Request, d store
 		jsonErr(w, http.StatusBadRequest, "bad_request")
 		return
 	}
-	s.St.SetUpdateStatus(d.ID, v, req.Channel, clean(req.State, 20))
+	staged := ""
+	if req.StagedVersion != nil {
+		staged = clean(*req.StagedVersion, 40)
+	}
+	// Last check: the computer's checked_at, else its updated_at, else now; never in the future.
+	now := s.Now()
+	checked := now
+	for _, t := range []*string{req.CheckedAt, &req.UpdatedAt} {
+		if t == nil {
+			continue
+		}
+		if at, err := time.Parse(time.RFC3339, *t); err == nil {
+			checked = at
+			break
+		}
+	}
+	if checked.After(now) {
+		checked = now
+	}
+	s.St.SetUpdateStatus(d.ID, v, req.Channel, clean(req.State, 20), staged, checked)
 	w.WriteHeader(http.StatusNoContent)
 }
 

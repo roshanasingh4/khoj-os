@@ -164,6 +164,7 @@ type Org struct {
 	ParentURL string // the parent dashboard families use
 	OpenRing  int    // labs in rings up to this one take updates
 	Photos    bool   // student photos are kept (compliance K1); off by default
+	Canary    bool   // the canary update channel is offered for labs; off by default
 }
 
 // Location is the school's time zone.
@@ -189,8 +190,8 @@ func (s *Store) CreateOrg(o Org) (int64, error) {
 // Org reads a school.
 func (s *Store) Org(id int64) (Org, error) {
 	var o Org
-	err := s.DB.QueryRow(`SELECT id, name, udise, district, state, tz, parent_url, open_ring, photos FROM orgs WHERE id = ?`, id).
-		Scan(&o.ID, &o.Name, &o.UDISE, &o.District, &o.State, &o.TZ, &o.ParentURL, &o.OpenRing, &o.Photos)
+	err := s.DB.QueryRow(`SELECT id, name, udise, district, state, tz, parent_url, open_ring, photos, canary FROM orgs WHERE id = ?`, id).
+		Scan(&o.ID, &o.Name, &o.UDISE, &o.District, &o.State, &o.TZ, &o.ParentURL, &o.OpenRing, &o.Photos, &o.Canary)
 	return o, one(err)
 }
 
@@ -209,6 +210,22 @@ func (s *Store) SetPhotos(orgID int64, on bool) error {
 		}
 	}
 	return affected(s.DB.Exec(`UPDATE orgs SET photos=? WHERE id=?`, b2i(on), orgID))
+}
+
+// SetCanary offers the canary update channel for labs, or stops offering
+// it. Turning it off moves labs on canary to beta; it returns how many.
+func (s *Store) SetCanary(orgID int64, on bool) (int64, error) {
+	if err := affected(s.DB.Exec(`UPDATE orgs SET canary=? WHERE id=?`, b2i(on), orgID)); err != nil {
+		return 0, err
+	}
+	if on {
+		return 0, nil
+	}
+	res, err := s.DB.Exec(`UPDATE labs SET channel='beta' WHERE org_id=? AND channel='canary'`, orgID)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
 }
 
 // SetOpenRing opens update rings 1 to ring.
