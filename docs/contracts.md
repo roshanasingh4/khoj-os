@@ -445,7 +445,9 @@ leaderboards, forms or per-child records. All 8 languages (see "Indian languages
 
 **What gets into the image.** `lang/ci-prebuild.sh` fetches the Debian trixie packages in `lang/packages.txt` with their
 whole dependency closure into a local apt repository (`lang/out/debs/`), and builds **cage `<debian version>+khoj1`**:
-Debian's cage with `lang/cage/ime-relay.patch`, a text-input-v3 and input-method-v2 relay. Debian's cage 0.2.0 has
+Debian's cage with `lang/cage/ime-relay.patch`, a text-input-v3 and input-method-v2 relay, and
+`lang/cage/touchpad-tap.patch`: touchpads tap to click, tap and drag, and scroll naturally, as in the desktop session
+(`hardware/`'s request; no flag or environment variable is needed in `khoj-kiosk.service`). Debian's cage 0.2.0 has
 no input method support, so without the patch no input method reaches the browser. `lang/install-into-rootfs.sh`
 installs these packages with apt, offline, and replaces the image's cage with the patched one. `libgovarnam1` is
 also rebuilt from Debian's source as `<version>+khoj1` with `lang/govarnam/exact-pattern-first.patch` (exact pattern

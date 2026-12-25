@@ -32,7 +32,7 @@ jobs:
       - name: Shell syntax
         run: |
           bash -n lang/ci-prebuild.sh lang/ci/trixie-prebuild.sh lang/ci/varnam-words.sh lang/tests/ime-test.sh \
-            lang/tests/tts-smoke.sh lang/tests/sound-test.sh
+            lang/tests/tts-smoke.sh lang/tests/sound-test.sh lang/tests/touchpad-test.sh
           sh -n lang/install-into-rootfs.sh lang/ime/khoj-ime
           python3 -m py_compile lang/tts/khoj-tts lang/tests/cdp.py lang/tests/wavcheck.py lang/tests/varnam-top3.py \
             lang/ci/build-varnam-words.py lang/ime/varnam-seed
@@ -126,6 +126,29 @@ jobs:
         with:
           name: tts-audio
           path: tts-out/
+
+  touchpad:
+    # The kiosk's Cage turns on tap to click for touchpads (cage/touchpad-tap.patch): a uinput touchpad, Cage with the
+    # libinput backend, in a privileged trixie container with the runner's /dev and udev.
+    needs: prebuild
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: lang-out
+      - name: Tap to click on a virtual touchpad
+        run: |
+          tar -C lang -xf lang-out.tar
+          sudo modprobe uinput
+          docker run --rm --privileged -v /dev:/dev -v /run/udev:/run/udev:ro -v "$PWD:/w" debian:trixie \
+            bash /w/lang/tests/touchpad-test.sh /w/lang/out /w/touchpad-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: touchpad
+          path: touchpad-out/
 
   sound:
     # Read-aloud through PipeWire (the session's sound server, for laptops that need ALSA UCM): aplay, speech-dispatcher
