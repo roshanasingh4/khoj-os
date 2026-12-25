@@ -61,7 +61,7 @@ f.udise.help|The 11-digit UDISE+ code, if your school has one.|11 अंको�
 f.optional|optional|वैकल्पिक
 f.district|District|ज़िला
 f.state|State|राज्य
-f.parenturl|Parent dashboard address|अभिभावक डैशबोर्ड का पता
+f.parenturl|Parent dashboard address|माता-पिता डैशबोर्ड का पता
 f.parenturl.help|Families with take-home computers see a link to it.|घर ले जाने वाले कंप्यूटर के परिवारों को इसका लिंक दिखता है।
 f.newpin|New PIN|नया PIN
 f.role|Role|भूमिका
@@ -136,9 +136,9 @@ parent.title|Your child's school computer|आपके बच्चे का �
 parent.lead|%v manages the computer %v. These are its rules today.|%v कंप्यूटर %v को संभालता है। आज के लिए इसके नियम ये हैं।
 parent.rules|School rules|स्कूल के नियम
 parent.readonly|Only the school can change these rules. Ask the class teacher if something looks wrong.|ये नियम केवल स्कूल बदल सकता है। कुछ गलत लगे तो कक्षा शिक्षक से पूछें।
-parent.dashboard|Parent dashboard|अभिभावक डैशबोर्ड
+parent.dashboard|Parent dashboard|माता-पिता डैशबोर्ड
 parent.dashboard.lead|See time used and set home rules within the school's rules.|उपयोग का समय देखें और स्कूल के नियमों के भीतर घर के नियम तय करें।
-parent.dashboard.open|Open the parent dashboard|अभिभावक डैशबोर्ड खोलें
+parent.dashboard.open|Open the parent dashboard|माता-पिता डैशबोर्ड खोलें
 switch.title|Choose a school|स्कूल चुनें
 switch.none|You are not staff at any school yet.|आप अभी किसी स्कूल के स्टाफ़ में नहीं हैं।
 err.title|Something went wrong|कुछ गड़बड़ हुई
@@ -159,16 +159,16 @@ err.emailtaken|That email already has an account. Sign in first, then use the in
 err.invite|That invite is wrong, used or has ended. Ask your admin for a new one.|यह निमंत्रण गलत है, इस्तेमाल हो चुका है या समाप्त हो गया है। एडमिन से नया माँगें।
 err.role|Choose a role.|भूमिका चुनें।
 err.lastadmin|A school needs at least one admin. Make someone else admin first.|स्कूल में कम से कम एक एडमिन चाहिए। पहले किसी और को एडमिन बनाएँ।
-err.school|Check the school name, the UDISE code and the parent dashboard address.|स्कूल का नाम, UDISE कोड और अभिभावक डैशबोर्ड का पता जाँचें।
+err.school|Check the school name, the UDISE code and the parent dashboard address.|स्कूल का नाम, UDISE कोड और माता-पिता डैशबोर्ड का पता जाँचें।
 err.adminpin|Use 4 to 8 digits that are not easy to guess (not 1234, 1111 or a year), typed twice.|4 से 8 अंक चुनें जिनका अनुमान आसान न हो (1234, 1111 या कोई साल नहीं), और दो बार लिखें।
 err.student|A student needs a name (60 characters at most) and a roll number (12 at most).|छात्र के लिए नाम (अधिकतम 60 अक्षर) और रोल नंबर (अधिकतम 12) चाहिए।
 err.rolltaken|That roll number is already in this class.|यह रोल नंबर इस कक्षा में पहले से है।
 err.confirmdelete|Tick the box to confirm.|पुष्टि के लिए बॉक्स पर निशान लगाएँ।
 err.photo|Use a JPEG photo of 48 KB or less. Most phones can make one with "Resize" or "Small".|48 KB या उससे छोटी JPEG फ़ोटो लगाएँ। ज़्यादातर फ़ोन "Resize" या "Small" से बना देते हैं।
 err.command|That action is not complete. Check the message and the numbers.|यह कार्रवाई अधूरी है। संदेश और संख्याएँ जाँचें।
-err.notissued|Parent links are only for take-home computers.|अभिभावक लिंक केवल घर ले जाने वाले कंप्यूटर के लिए हैं।
+err.notissued|Parent links are only for take-home computers.|माता-पिता लिंक केवल घर ले जाने वाले कंप्यूटर के लिए हैं।
 err.pair|This request has ended, or another school approved it.|यह अनुरोध समाप्त हो गया है, या किसी और स्कूल ने इसे मंज़ूरी दी है।
-err.parentlink|This parent link is not valid any more. Ask the school for a new one.|यह अभिभावक लिंक अब मान्य नहीं है। स्कूल से नया माँगें।
+err.parentlink|This parent link is not valid any more. Ask the school for a new one.|यह माता-पिता लिंक अब मान्य नहीं है। स्कूल से नया माँगें।
 err.period|A period needs a name, a start before its end, and at least one day.|पीरियड के लिए नाम, अंत से पहले शुरुआत, और कम से कम एक दिन चाहिए।
 err.rule|Some settings are not valid. See the message below.|कुछ सेटिंग्स सही नहीं हैं। नीचे संदेश देखें।
 err.exam|The exam service refused the change.|परीक्षा सेवा ने बदलाव स्वीकार नहीं किया।
@@ -193,7 +193,7 @@ ok.pairingopen|Pairing is open for 30 minutes. Computers on the school network c
 ok.pairingclosed|Pairing is closed.|जोड़ना बंद है।
 ok.sent|Sent. Computers that are on act within seconds; others when they next come online.|भेज दिया गया। चालू कंप्यूटर कुछ सेकंड में करेंगे; बाकी अगली बार ऑनलाइन आने पर।
 ok.released|Computer released. It is no longer managed by the school.|कंप्यूटर छोड़ दिया गया। अब स्कूल इसे नहीं संभालता।
-ok.parentlink|New parent link made. The old one stopped working.|नया अभिभावक लिंक बना। पुराना काम करना बंद कर चुका है।
+ok.parentlink|New parent link made. The old one stopped working.|नया माता-पिता लिंक बना। पुराना काम करना बंद कर चुका है।
 ok.password|Password changed. Other devices were signed out.|पासवर्ड बदल गया। दूसरे डिवाइस से साइन आउट कर दिया गया।
 ok.photo|Photo saved.|फ़ोटो सहेज ली गई।
 ok.photoremoved|Photo removed.|फ़ोटो हटा दी गई।
@@ -460,9 +460,9 @@ dev.student|Given to|किसे दिया
 dev.release|Release computer|कंप्यूटर छोड़ें
 dev.release.lead|Releasing removes the school's rules from this computer. It keeps working as a home computer.|छोड़ने से इस कंप्यूटर से स्कूल के नियम हट जाते हैं। यह घर के कंप्यूटर की तरह चलता रहता है।
 dev.release.confirm|Release this computer from the school|इस कंप्यूटर को स्कूल से छोड़ें
-parentlink.title|Parent link|अभिभावक लिंक
-parentlink.lead|Give the family a link to see this computer's school rules and open the parent dashboard.|परिवार को एक लिंक दें जिससे वे इस कंप्यूटर के स्कूल नियम देख सकें और अभिभावक डैशबोर्ड खोल सकें।
-parentlink.make|Make a new parent link|नया अभिभावक लिंक बनाएँ
+parentlink.title|Parent link|माता-पिता लिंक
+parentlink.lead|Give the family a link to see this computer's school rules and open the parent dashboard.|परिवार को एक लिंक दें जिससे वे इस कंप्यूटर के स्कूल नियम देख सकें और माता-पिता डैशबोर्ड खोल सकें।
+parentlink.make|Make a new parent link|नया माता-पिता लिंक बनाएँ
 parentlink.link|Link|लिंक
 parentlink.once|Shown only now. Making a new link stops this one.|केवल अभी दिखेगा। नया लिंक बनाने पर यह बंद हो जाएगा।
 fleet.off|Health data is not connected.|स्थिति की जानकारी जुड़ी नहीं है।
@@ -596,14 +596,14 @@ impact.off.lead|No learning reports are made until the school turns them on.|स
 impact.off.confirm|Stop making learning reports?|सीखने की रिपोर्ट बनाना बंद करें?
 impact.turnoff|Turn off learning reports|सीखने की रिपोर्ट बंद करें
 impact.turnon|Turn on learning reports|सीखने की रिपोर्ट चालू करें
-impact.notice|Notice for guardians|अभिभावकों के लिए सूचना
-impact.notice.how|Give this notice to guardians on paper or through your usual channel first. A guardian who says no tells the teacher, who marks that child "not counted" in the practice app.|पहले यह सूचना अभिभावकों को कागज़ पर या अपने सामान्य तरीके से दें। जो अभिभावक मना करें, वे शिक्षक को बताएँ; शिक्षक अभ्यास ऐप में उस बच्चे को "नहीं गिना जाए" चिह्नित करें।
-impact.notice.given|We have given this notice to guardians|हमने यह सूचना अभिभावकों को दे दी है
+impact.notice|Notice for guardians|माता-पिता के लिए सूचना
+impact.notice.how|Give this notice to guardians on paper or through your usual channel first. A guardian who says no tells the teacher, who marks that child "not counted" in the practice app.|पहले यह सूचना माता-पिता को कागज़ पर या अपने सामान्य तरीके से दें। जो माता-पिता मना करें, वे शिक्षक को बताएँ; शिक्षक अभ्यास ऐप में उस बच्चे को "नहीं गिना जाए" चिह्नित करें।
+impact.notice.given|We have given this notice to guardians|हमने यह सूचना माता-पिता को दे दी है
 impact.by|Decided by|किसने तय किया
 impact.by.head|Head teacher|प्रधानाध्यापक
 impact.by.admin|School admin|स्कूल एडमिन
 impact.by.smc|School management committee|विद्यालय प्रबंधन समिति
-err.impactnotice|Tick that guardians have had the notice, and choose who decided.|टिक करें कि अभिभावकों को सूचना दे दी गई है, और चुनें कि किसने तय किया।
+err.impactnotice|Tick that guardians have had the notice, and choose who decided.|टिक करें कि माता-पिता को सूचना दे दी गई है, और चुनें कि किसने तय किया।
 err.impactoff|The learning report is not set up on this server.|इस सर्वर पर सीखने की रिपोर्ट सेट नहीं है।
 labmode.switch|Lab mode (reset on restart)|लैब मोड (रीस्टार्ट पर रीसेट)
 labmode.help|In lab mode each restart brings back a clean computer, and each student gets a fresh session. Students' files are kept only where the second choice says.|लैब मोड में हर रीस्टार्ट पर कंप्यूटर साफ़ हो जाता है, और हर छात्र को नया सत्र मिलता है। छात्रों की फ़ाइलें केवल वहीं रखी जाती हैं जो दूसरा विकल्प बताता है।
@@ -628,7 +628,7 @@ audit.report.export|Exported the report %v|रिपोर्ट %v निर्
 audit.device.enrol|%v joined %v (%v …%v)|%v, %v में जुड़ा (%v …%v)
 audit.device.unenrol|%v left the school from its own screen|%v ने अपनी स्क्रीन से स्कूल छोड़ा
 audit.device.release|Released %v|%v को स्कूल से हटाया
-audit.device.parentlink|Made a parent link for %v|%v के लिए अभिभावक लिंक बनाया
+audit.device.parentlink|Made a parent link for %v|%v के लिए माता-पिता लिंक बनाया
 audit.device.health|Health counts for %v: %v|%v के स्वास्थ्य आँकड़े: %v
 audit.rule.save|Saved rules for %v %v (%v settings)|%v %v के नियम सहेजे (%v सेटिंग)
 audit.rule.labmode|Lab mode for %v %v: %v|लैब मोड, %v %v: %v
@@ -647,14 +647,14 @@ audit.command|Sent "%v" to %v computers|%[2]v कंप्यूटरों क
 labmode.inherit|as the level above|ऊपर के स्तर के अनुसार
 photos.title|Student photos|छात्रों की फ़ोटो
 photos.off.lead|Off. Students sign in with their PIN or card; no photo is kept.|बंद। छात्र अपने PIN या कार्ड से साइन इन करते हैं; कोई फ़ोटो नहीं रखी जाती।
-photos.on.lead|Teachers may add a small photo for each student, shown on the lab sign-in screen while the class is in the lab. A guardian can ask for it to be removed.|शिक्षक हर छात्र की छोटी फ़ोटो जोड़ सकते हैं, जो कक्षा के लैब में रहने तक लैब के साइन-इन स्क्रीन पर दिखती है। अभिभावक इसे हटाने के लिए कह सकते हैं।
-photos.notice|Our notice to parents says a small photo of each student is kept to help them sign in, and that a guardian can ask for it to be removed|अभिभावकों को दी गई हमारी सूचना में लिखा है कि साइन इन में मदद के लिए हर छात्र की छोटी फ़ोटो रखी जाती है, और अभिभावक इसे हटाने के लिए कह सकते हैं
+photos.on.lead|Teachers may add a small photo for each student, shown on the lab sign-in screen while the class is in the lab. A guardian can ask for it to be removed.|शिक्षक हर छात्र की छोटी फ़ोटो जोड़ सकते हैं, जो कक्षा के लैब में रहने तक लैब के साइन-इन स्क्रीन पर दिखती है। माता-पिता इसे हटाने के लिए कह सकते हैं।
+photos.notice|Our notice to parents says a small photo of each student is kept to help them sign in, and that a guardian can ask for it to be removed|माता-पिता को दी गई हमारी सूचना में लिखा है कि साइन इन में मदद के लिए हर छात्र की छोटी फ़ोटो रखी जाती है, और माता-पिता इसे हटाने के लिए कह सकते हैं
 photos.turnon|Turn on student photos|छात्रों की फ़ोटो चालू करें
 photos.turnoff|Turn off and delete all photos|बंद करें और सभी फ़ोटो हटाएँ
 photos.off.confirm|Delete every student photo? This cannot be undone.|सभी छात्रों की फ़ोटो हटाएँ? यह वापस नहीं होगा।
 photos.offnote|Student photos are off for this school. A school admin can turn them on in School settings.|इस स्कूल के लिए छात्रों की फ़ोटो बंद हैं। स्कूल एडमिन इन्हें स्कूल सेटिंग में चालू कर सकते हैं।
 err.photosoff|Student photos are off for this school.|इस स्कूल के लिए छात्रों की फ़ोटो बंद हैं।
-err.photosnotice|Tick that your notice to parents names the photos.|टिक करें कि अभिभावकों की सूचना में फ़ोटो का उल्लेख है।
+err.photosnotice|Tick that your notice to parents names the photos.|टिक करें कि माता-पिता की सूचना में फ़ोटो का उल्लेख है।
 audit.photos.on|Turned on student photos|छात्रों की फ़ोटो चालू कीं
 audit.photos.off|Turned off student photos and deleted them|छात्रों की फ़ोटो बंद करके हटाईं
 audit.student.photoremove|Removed the photo of the student with roll number %v|रोल नंबर %v वाले छात्र की फ़ोटो हटाई
