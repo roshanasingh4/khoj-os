@@ -30,6 +30,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `tutor/`, `.github/workflows/tutor.yml` | `khoj-tutor`, the local tutor service (Go), supervising llama.cpp `llama-server` |
 | `hub/`, `.github/workflows/hub.yml` | Classroom hub mode: hotspot, DHCP and DNS, the LAN proxy for phones, phone pages and the teacher view (Go) |
 | `lang/`, `.github/workflows/lang.yml` | Indian languages: Hindi typing (Fcitx5, GoVarnam, InScript), read-aloud (`khoj-tts`, Piper), Noto Indic fonts, `hi_IN`/`en_IN` locales |
+| `secureboot/`, `.github/workflows/secureboot.yml` | Secure Boot: Debian's signed shim, GRUB and kernel on the ESP, and the Secure Boot boot test |
 | `safety/`, `.github/workflows/safety.yml` | Child online safety: DNS blocklists, the safety screens (`/safety/*`), and the Khoj Safety browser extension |
 | `compliance/`, `.github/workflows/compliance.yml` | DPDP data map, consent and erasure design, notice and agreement templates; CI scan for telemetry, third-party hosts and CSP |
 | `perf/`, `.github/workflows/perf.yml` | Performance budgets for 4 GB, 2-core PCs: the QEMU benchmark, `perf/budgets.json`, `perf/baseline.json`, and tuning installed by `perf/install-into-rootfs.sh` (sysctl, unit drop-ins) |
@@ -726,6 +727,35 @@ consent record from `/v1/state`, and "Delete my child's data", with a confirmati
   consent artefact.** The computer's page shows it.
 - The computer page's unlink card is "Delete this child's data": it unlinks the computer and erases as above.
 - The SQLite database runs with `secure_delete` on.
+
+## Secure Boot (`secureboot/`)
+
+Details and reasons are in `secureboot/README.md`.
+
+- **The ESP layout is owned by `secureboot/install-esp.sh <deployment> <esp>`.** It writes `EFI/BOOT/BOOTX64.EFI`
+  (Microsoft-signed shim), `EFI/BOOT/grubx64.efi` (Debian-signed GRUB), `EFI/BOOT/mmx64.efi`, and `grub.cfg` stubs in
+  `EFI/debian/` and `EFI/BOOT/` that load `/boot/grub/grub.cfg` from the partition labelled `khoj-root`. It takes the
+  binaries from the deployment's `/usr/lib/khoj-os/secureboot/` (put there by `secureboot/install-into-rootfs.sh`).
+  `scripts/install-bootloader.sh` is to call it after `grub-install` (requested below); the installer and the update path (M7) must call it
+  too, instead of copying EFI binaries themselves. Without the prebuild outputs it changes nothing.
+- **Requested of the image owner (`scripts/install-bootloader.sh`), two lines:** emit
+  `if [ "$grub_platform" = efi ]; then insmod efi_gop; else insmod all_video; fi` instead of `insmod all_video`, and
+  after `cat "$CFG"` add
+  `[ ! -f "$RECIPEDIR/../secureboot/install-esp.sh" ] || sh "$RECIPEDIR/../secureboot/install-esp.sh" "$DEP" "$M/boot/efi"`.
+  Until the call is there, `secureboot.yml` skips its boot test with a notice.
+- **`/boot/grub/grub.cfg` must work in Debian's signed GRUB:** only built-in commands, no `blscfg`, and no `insmod`
+  of modules outside the signed image's list (`all_video` is not in it; `part_gpt`, `ext2`, `search`, `serial`,
+  `keystatus`, `efi_gop`, `gfxterm`, `test`, `linux` and `password_pbkdf2` are). Under Secure Boot GRUB refuses
+  modules from disk. Kernel and initramfs paths stay as OSTree writes them (`/boot/ostree/...`).
+- **The kernel is Debian's signed `linux-image-amd64`, byte for byte.** Nothing may rebuild, strip or modify
+  `vmlinuz`. Only signed kernel modules load under Secure Boot (lockdown): no DKMS or out-of-tree modules.
+- **No firmware variable writes** beyond, at most, one standard `Boot####` entry for `\EFI\BOOT\BOOTX64.EFI` from the
+  installer. No `fbx64.efi`, no key or MOK enrolment, `grub-install --no-nvram`.
+- **Packages:** like `lang/`, `secureboot/install-into-rootfs.sh` installs a Debian trixie package (`mokutil`) with
+  apt inside `$ROOTDIR`, offline, from the local repository its prebuild made. Its own files go only into `/usr`.
+- **Boot report:** `khoj-secureboot-report.service` prints `khoj-os: secureboot: <mokutil --sb-state>` and
+  `khoj-os: secureboot: lockdown <mode>` on `ttyS0`. `secureboot.yml` boots `build.yml`'s `image-for-test` artifact
+  with OVMF Secure Boot and requires `khoj-os: kiosk starting` and `khoj-os: secureboot: SecureBoot enabled`.
 
 ## Privacy rules (all components)
 

@@ -1,0 +1,144 @@
+name: Secure Boot
+# secureboot/: Debian's signed boot chain (Microsoft-signed shim, Debian-signed GRUB and kernel) on the image's ESP.
+#   chain  (push, dispatch)  fetch the signed binaries and check their signers; install them into a debian:trixie
+#                            container with the same hooks the image build runs, and check the ESP layout
+#   build  (push)            ask build.yml for a fresh image, since its own push filter does not include secureboot/
+#   boot   (after build.yml, dispatch)  boot that image with OVMF's Secure Boot firmware and Microsoft keys, and
+#                            require the kiosk marker and "SecureBoot enabled" from mokutil in the guest
+on:
+  push:
+    branches: [main]
+    paths:
+      - "secureboot/**"
+      - ".github/workflows/secureboot.yml"
+  workflow_run:
+    workflows: ["Build and boot-test image"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: build.yml run whose image-for-test artifact to boot (empty = newest one on main that has it)
+        required: false
+        default: ""
+concurrency:
+  # Never cancelled: one group per commit and event (and per image build for workflow_run).
+  group: secureboot-${{ github.event_name }}-${{ github.event.workflow_run.id || github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  chain:
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and check the signed chain (secureboot/ci-prebuild.sh)
+        env:
+          KHOJ_STRICT: "1"
+        run: bash -eu secureboot/ci-prebuild.sh
+      - name: Install into a trixie root and lay out an ESP (the image build's hooks)
+        run: |
+          docker run --rm -v "$PWD/secureboot:/sb" debian:trixie bash -euc '
+            apt-get update -qq && apt-get install -y -qq --no-install-recommends sbsigntool >/dev/null
+            ROOTDIR=/ KHOJ_STRICT=1 sh /sb/install-into-rootfs.sh
+            mokutil --sb-state || true   # no EFI variables in a container; only shows it runs
+            esp=$(mktemp -d); mkdir -p "$esp/EFI/BOOT"; echo unsigned > "$esp/EFI/BOOT/BOOTX64.EFI"
+            sh /sb/install-esp.sh / "$esp"
+            sbverify --list "$esp/EFI/BOOT/BOOTX64.EFI" | grep -q "Microsoft.*UEFI CA"
+            sbverify --list "$esp/EFI/BOOT/grubx64.efi" | grep -qi "Debian Secure Boot"
+            sbverify --list "$esp/EFI/BOOT/mmx64.efi" | grep -qi "Debian Secure Boot"
+            test ! -e "$esp/EFI/BOOT/fbx64.efi"
+            grep -qx "configfile \$prefix/grub.cfg" "$esp/EFI/debian/grub.cfg"
+            test -L /usr/lib/systemd/system/multi-user.target.wants/khoj-secureboot-report.service
+            /usr/lib/khoj-os/secureboot/sb-report
+            echo "ESP layout: ok"'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: secureboot-chain
+          path: |
+            secureboot/out/manifest.tsv
+            secureboot/out/efi/signers.txt
+            secureboot/out/efi/sbat.txt
+          retention-days: 14
+
+  build:
+    needs: chain
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask build.yml for an image with this change (its completion starts the boot job here)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! grep -q 'secureboot/install-esp.sh' scripts/install-bootloader.sh; then
+            echo "::notice::install-bootloader.sh does not call secureboot/install-esp.sh yet; no image build requested"
+            exit 0
+          fi
+          gh workflow run build.yml --ref main -R "$GITHUB_REPOSITORY"
+
+  boot:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.conclusion != 'cancelled')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The commit the image was built from, so the test matches the image.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Get the image from build.yml
+        id: image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.build_run_id }}
+        run: |
+          if ! grep -q 'secureboot/install-esp.sh' scripts/install-bootloader.sh; then
+            echo "::notice::install-bootloader.sh does not call secureboot/install-esp.sh yet (docs/contracts.md); skipped"
+            echo "found=no" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ -n "$RUN_ID" ]; then
+            ids=$RUN_ID
+          else
+            ids=$(gh run list -R "$GITHUB_REPOSITORY" -w build.yml -b main -L 15 --json databaseId,status \
+              -q '.[] | select(.status == "completed") | .databaseId')
+          fi
+          for id in $ids; do
+            if gh run download "$id" -R "$GITHUB_REPOSITORY" -n image-for-test -D img 2>/dev/null; then
+              echo "image from build.yml run $id"; echo "found=yes" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+          done
+          echo "::notice::no image-for-test artifact (build failed or expired); nothing to boot"
+          echo "found=no" >> "$GITHUB_OUTPUT"
+      - name: Enable KVM
+        if: steps.image.outputs.found == 'yes'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Host tools
+        if: steps.image.outputs.found == 'yes'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 ovmf sbsigntool imagemagick socat zstd
+          ls -l /usr/share/OVMF/OVMF_CODE_4M.secboot.fd /usr/share/OVMF/OVMF_VARS_4M.ms.fd
+      - name: Boot with Secure Boot on (OVMF secboot + Microsoft keys, q35 + SMM)
+        if: steps.image.outputs.found == 'yes'
+        run: |
+          zstd -d --sparse img/khoj-os.img.zst -o khoj-os.img && rm -rf img
+          sh secureboot/ci/boot-test-sb.sh khoj-os.img
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.image.outputs.found == 'yes'
+        with:
+          name: secureboot-boot-test
+          path: test-out/secureboot/
+          retention-days: 14

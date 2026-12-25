@@ -1,0 +1,14 @@
+# Prints the Secure Boot state (mokutil --sb-state) and kernel lockdown mode to the serial console (ttyS0).
+# The Secure Boot CI test (.github/workflows/secureboot.yml) reads it. Installed by secureboot/install-into-rootfs.sh.
+[Unit]
+Description=Khoj OS Secure Boot state on the serial console
+After=sys-firmware-efi-efivars.mount systemd-remount-fs.service
+ConditionPathExists=/dev/ttyS0
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/sh -c '/usr/lib/khoj-os/secureboot/sb-report | tee /dev/ttyS0'
+
+[Install]
+WantedBy=multi-user.target

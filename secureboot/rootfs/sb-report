@@ -1,0 +1,11 @@
+#!/bin/sh
+# Secure Boot state for the serial boot report (khoj-secureboot-report.service). Reads only; nothing leaves the PC.
+if command -v mokutil >/dev/null 2>&1; then
+  echo "khoj-os: secureboot: $(mokutil --sb-state 2>&1 | head -1)"
+else
+  v=/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c
+  if [ -r "$v" ]; then echo "khoj-os: secureboot: efivar SecureBoot=$(od -An -tu1 -j4 -N1 "$v" | tr -d ' ') (no mokutil)"
+  else echo "khoj-os: secureboot: no EFI variables (BIOS boot?)"; fi
+fi
+[ -r /sys/kernel/security/lockdown ] && echo "khoj-os: secureboot: lockdown $(cat /sys/kernel/security/lockdown)"
+exit 0
