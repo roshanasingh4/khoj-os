@@ -360,6 +360,20 @@ boot_files_restore() {
   say "boot files: restored the previous copies"
 }
 
+# The outcome of a finished check, for Settings ("Last checked 20 minutes ago: up to date"):
+# up_to_date | staged | no_source | metered | paused | error
+check_done() { echo "$(date -u +%s) $1" > "$STATE/last-check-result.new" && mv "$STATE/last-check-result.new" "$STATE/last-check-result"; }
+
+# /var/lib/khoj-update/boot-log: "<RFC3339> <boot|good|trial|rollback> <version> <channel>", the last 400 lines.
+boot_log() { # EVENT CHECKSUM
+  local f=$STATE/boot-log v
+  v=$(commit_version "$2"); [ -n "$v" ] || v=${2:0:12}
+  [ -n "$v" ] || v=unknown
+  printf '%s %s %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$v" "$CHANNEL" >> "$f"
+  if [ "$(wc -l < "$f")" -gt 400 ]; then tail -n 400 "$f" > "$f.new" && mv "$f.new" "$f"; fi
+  chmod 0644 "$f"
+}
+
 is_bad() { [ -n "${1:-}" ] && grep -qx "$1" "$STATE/bad-commits" 2>/dev/null; }
 
 keys_ok() { compgen -G "$KEYS_DIR/*.asc" >/dev/null; }

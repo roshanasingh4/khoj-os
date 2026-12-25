@@ -33,9 +33,9 @@ CONF
 cat > "$U/khoj-update.timer.d/50-ci-test.conf" <<'UNIT'
 # updates.yml test build only.
 [Timer]
+# One empty assignment resets every trigger of the timer (a second one would drop OnBootSec again).
 OnBootSec=
 OnBootSec=60s
-OnUnitActiveSec=
 OnUnitActiveSec=60s
 RandomizedDelaySec=0
 AccuracySec=1s
@@ -45,7 +45,6 @@ cat > "$U/khoj-update-apply.timer.d/50-ci-test.conf" <<'UNIT'
 [Timer]
 OnBootSec=
 OnBootSec=30s
-OnUnitActiveSec=
 OnUnitActiveSec=30s
 AccuracySec=1s
 UNIT
