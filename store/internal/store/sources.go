@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -134,12 +135,11 @@ func (s *Server) hubApps(ctx context.Context, hub string) ([]string, error) {
 
 func (s *Server) hubDir() string { return filepath.Join(s.cfg.CacheDir, "hub") }
 
-// mirrorHub copies the hub's create-usb repository into the cache with ostree (no signature check here: Flatpak
-// checks every commit against the Khoj Apps remote's key when it installs from the copy). Returns the copy.
-// Language packs (.Locale) and debug info (.Debug) are left out: create-usb copies only the languages this computer
-// uses, so the hub has them in part, and a full mirror would stop at the first missing object. Flatpak treats them as
-// optional and fetches them later when it can.
-func (s *Server) mirrorHub(ctx context.Context, hub, collectionID string) (string, error) {
+// mirrorHub copies one app and its runtime from the hub's create-usb repository into the cache with ostree (no
+// signature check here: Flatpak checks every commit against the remote's key and filter when it installs from the
+// copy). Returns the copy. Only those two refs are copied: language packs (.Locale) are partial on a create-usb
+// stick (only the languages its computer uses), and Flatpak treats them and other extensions as optional.
+func (s *Server) mirrorHub(ctx context.Context, hub, collectionID, app string) (string, error) {
 	dir := s.hubDir()
 	_ = os.RemoveAll(dir)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -159,40 +159,48 @@ func (s *Server) mirrorHub(ctx context.Context, hub, collectionID string) (strin
 	if _, err := ostree("remote", "add", "--no-gpg-verify", "--collection-id="+collectionID, "hub", hub+".ostree/repo"); err != nil {
 		return "", err
 	}
-	out, err := ostree("remote", "refs", "--collections", "hub")
+	appRef := "app/" + app + "/" + flatpakArch() + "/stable"
+	if _, err := ostree("pull", "--mirror", "hub", appRef); err != nil {
+		return "", err
+	}
+	meta, err := ostree("cat", appRef, "/metadata")
 	if err != nil {
 		return "", err
 	}
-	refs := hubRefs(out)
-	if len(refs) == 0 {
-		return "", errors.New("the hub shares no apps")
+	rt := runtimeOf(meta)
+	if rt == "" {
+		return "", errors.New("the app's metadata names no runtime")
 	}
-	if _, err := ostree(append([]string{"pull", "--mirror", "hub"}, refs...)...); err != nil {
+	if _, err := ostree("pull", "--mirror", "hub", "runtime/"+rt); err != nil {
 		return "", err
 	}
 	return repo, nil
 }
 
-// hubRefs picks the refs to copy from "ostree remote refs --collections" output (lines such as
-// "(org.flathub.Stable, app/<id>/x86_64/stable)", or "hub:app/..." without collections).
-func hubRefs(out string) []string {
-	var refs []string
-	for _, line := range strings.Split(out, "\n") {
-		f := strings.Fields(line)
-		if len(f) == 0 {
+// runtimeOf reads runtime=<id>/<arch>/<branch> from the [Application] group of a Flatpak metadata file.
+func runtimeOf(meta string) string {
+	group := ""
+	for _, line := range strings.Split(meta, "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "[") {
+			group = line
 			continue
 		}
-		ref := strings.Trim(f[len(f)-1], "(),")
-		ref = strings.TrimPrefix(ref, "hub:")
-		parts := strings.Split(ref, "/")
-		if len(parts) != 4 || (parts[0] != "app" && parts[0] != "runtime") {
-			continue
+		if k, v, ok := strings.Cut(line, "="); ok && group == "[Application]" && strings.TrimSpace(k) == "runtime" {
+			v = strings.TrimSpace(v)
+			if strings.Count(v, "/") == 2 {
+				return v
+			}
 		}
-		if strings.HasSuffix(parts[1], ".Locale") || strings.HasSuffix(parts[1], ".Debug") {
-			continue
-		}
-		refs = append(refs, ref)
 	}
-	sort.Strings(refs)
-	return refs
+	return ""
+}
+
+func flatpakArch() string {
+	switch runtime.GOARCH {
+	case "arm64":
+		return "aarch64"
+	default:
+		return "x86_64"
+	}
 }
