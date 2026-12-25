@@ -103,6 +103,7 @@ for (const lang of ['en', 'hi']) {
   await shoot(lang, vp, '11-schemes', goto('/parent/schemes.html'), { full: true });
   await shoot(lang, vp, '12-letters', async (page) => {
     await goto('/parent/letters.html')(page);
+    await page.click('[data-testid="lt-hi"]');
     await page.click('[data-set="consonants"]');
     await page.click('#grid [data-i="3"]');
   });
