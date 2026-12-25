@@ -52,6 +52,10 @@ jobs:
             web/.work/*.tgz
           key: web-models-${{ hashFiles('web/ci-prebuild.sh') }}
       - name: Component prebuild hooks (*/ci-prebuild.sh)
+        env:
+          # NCERT textbooks may not be redistributed, and this image is uploaded as an artifact: no books in it
+          # (as in integration.yml's release image). Also skips the slow and often refused ncert.nic.in download.
+          KHOJ_SKIP_BOOKS: "1"
         run: |
           found=0
           for s in */ci-prebuild.sh; do
