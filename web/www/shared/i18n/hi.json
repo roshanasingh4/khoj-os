@@ -65,5 +65,9 @@
   "time.evening": "शाम {t}",
   "time.night": "रात {t}",
   "time.lateNight": "रात {t}",
-  "bar.lang.pick": "भाषा"
+  "bar.lang.pick": "भाषा",
+  "net.paused.pill": "इंटरनेट रुका है",
+  "net.paused.title": "माता-पिता या टीचर ने इंटरनेट रोक दिया है।",
+  "net.paused.body": "किताबें और अभ्यास अब भी चलते हैं।",
+  "time.added": "{n, plural, one {माता-पिता या टीचर ने # मिनट और दिया} other {माता-पिता या टीचर ने # मिनट और दिए}}"
 }

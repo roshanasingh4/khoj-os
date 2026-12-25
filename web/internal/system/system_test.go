@@ -4,6 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -275,5 +279,50 @@ func TestRedact(t *testing.T) {
 	got := strings.Join(redact([]string{"x", "psk", "s", "hunter22", "y"}), " ")
 	if strings.Contains(got, "hunter22") {
 		t.Fatalf("password leaked: %s", got)
+	}
+}
+
+func TestSessionVolumeFirst(t *testing.T) {
+	var got []string
+	pol := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		got = append(got, r.Method+" "+r.URL.Path+" "+string(b))
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, `{"percent":40,"muted":false}`)
+	}))
+	defer pol.Close()
+	u, _ := url.Parse(pol.URL)
+	amixerRan := false
+	l := &Linux{AlsaCard: "0", Session: &PolicydVolume{Base: u}, Run: func(ctx context.Context, name string, args ...string) ([]byte, error) {
+		if name == "amixer" {
+			amixerRan = true
+		}
+		return nil, errors.New("no")
+	}}
+	p := 40
+	v, err := l.SetVolume(context.Background(), &p, nil)
+	if err != nil || v.Percent != 40 || amixerRan {
+		t.Fatalf("%+v %v amixer=%v", v, err, amixerRan)
+	}
+	if len(got) != 1 || got[0] != `POST /v1/volume {"percent":40}` {
+		t.Fatalf("%q", got)
+	}
+	if v, err := l.volume(context.Background()); err != nil || v.Percent != 40 || amixerRan {
+		t.Fatalf("get: %+v %v", v, err)
+	}
+}
+
+func TestSessionVolumeFallsBackToAmixer(t *testing.T) {
+	pol := httptest.NewServer(http.NotFoundHandler()) // an older policyd
+	defer pol.Close()
+	u, _ := url.Parse(pol.URL)
+	var calls []string
+	l := &Linux{AlsaCard: "0", Session: &PolicydVolume{Base: u}, Run: func(ctx context.Context, name string, args ...string) ([]byte, error) {
+		calls = append(calls, name+" "+strings.Join(args, " "))
+		return []byte("  Front Left: Playback 26 [50%] [on]\n"), nil
+	}}
+	v, err := l.volume(context.Background())
+	if err != nil || v.Percent != 50 || len(calls) == 0 || !strings.HasPrefix(calls[0], "amixer -c 0") {
+		t.Fatalf("%+v %v %q", v, err, calls)
 	}
 }

@@ -74,6 +74,12 @@
   "time.lateNight": "{t} AM",
   "bar.lang.pick": "Language",
   "@notes": {
-    "bar.lang.pick": "Title of the language list in the system bar. The list shows each language in its own script."
-  }
+    "bar.lang.pick": "Title of the language list in the system bar. The list shows each language in its own script.",
+    "net.paused.pill": "Short pill in the system bar while a parent or teacher has paused the internet from the dashboard.",
+    "time.added": "Notice when a parent or teacher adds time from the dashboard; n is minutes (15, 30 or 60)."
+  },
+  "net.paused.pill": "Internet paused",
+  "net.paused.title": "Your parent or teacher paused the internet.",
+  "net.paused.body": "Books and practice still work.",
+  "time.added": "{n, plural, one {Your parent or teacher added # minute} other {Your parent or teacher added # minutes}}"
 }

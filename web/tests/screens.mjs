@@ -21,6 +21,7 @@ const wifi = { available: true, networks: [
 
 const sizes = { desktop: { width: 1366, height: 768 }, phone: { width: 390, height: 844 } };
 const problems = [];
+const impactDays = [];   // what the books screen posted to the fleet agent (mocked: the school opted in)
 const browser = await chromium.launch();
 
 async function page(size, lang) {
@@ -32,6 +33,9 @@ async function page(size, lang) {
   await p.route('**/api/system/status', r => r.fulfill({ json: status }));
   await p.route('**/api/system/wifi', r => r.fulfill({ json: wifi }));
   await p.route('**/api/a11y/v1/screen-reader', r => r.fulfill({ json: { enabled: false, running: false, available: true, keyboard_monitor: false } }));
+  await p.route('**/api/tts/v1/voices/install', r => r.fulfill({ status: 202, json: { id: 'voice', state: 'queued' } }));
+  await p.route('**/api/fleet/v1/impact', r => r.fulfill({ json: { opt_in: true, school: 'TEST' } }));
+  await p.route('**/api/fleet/v1/impact/day', r => { impactDays.push(r.request().postDataJSON()); r.fulfill({ status: 204, body: '' }); });
   return p;
 }
 
@@ -72,6 +76,12 @@ for (const size of Object.keys(sizes)) {
           await shot(p, 'reader-last-page-en');
           const label = (await p.textContent('#rd-next')).trim();
           if (!label) problems.push('[reader] the last page has no "Next chapter" or "End of book" label');
+          // Closing the reader sends the day's books totals (counts only) to the fleet agent.
+          await p.evaluate(() => window.KhojOS.go('/books/'));
+          await p.waitForTimeout(1500);
+          const day = impactDays.at(-1);
+          if (!day || !(day.books?.opened >= 1) || !/^\d{4}-\d{2}-\d{2}$/.test(day.date) || Object.keys(day).sort().join() !== 'books,date' ||
+              Object.keys(day.books).sort().join() !== 'minutes,opened') problems.push(`[impact] books day totals: ${JSON.stringify(impactDays)}`);
         }
         const st = await p.textContent('#rd-status');
         if (st.trim()) problems.push(`[${size} ${lang}] reader: ${st}`);
@@ -119,6 +129,48 @@ for (const size of Object.keys(sizes)) {
   await p.waitForTimeout(300);
   if (await p.$('.k-bar')) problems.push('[desktop session] the bar came back after navigating');
   await ctx.close();
+}
+
+// The parent's remote controls and per-app limits, as the child sees them (mocked policyd answers).
+{
+  const p = await page('desktop', 'en');
+  const focus = [];
+  let limitDone = false;
+  await p.route('**/api/policyd/v1/focus', r => {
+    const b = r.request().postDataJSON();
+    focus.push(b);
+    const done = limitDone && b.app === 'khoj-books';
+    r.fulfill({ json: { app: b.app, allowed: !done, reason: done ? 'app_limit' : null, minutes_left: b.app ? (done ? 0 : 4) : null, warning: !!b.app && !done } });
+  });
+  await p.route('**/api/policyd/v1/state', async r => {
+    const j = await (await r.fetch()).json().catch(() => ({}));
+    r.fulfill({ json: { ...j, onboarded: true, now_allowed: true, internet_paused: true,
+      events: [{ kind: 'time_added', at: new Date().toISOString(), minutes: 15 }] } });
+  });
+  await p.goto(base + '/');
+  await p.waitForSelector('.k-bar [data-k-paused]:not([hidden])', { timeout: 10000 }).catch(() => problems.push('[remote] no "Internet paused" pill'));
+  const toastsText = async () => (await p.$('.k-toasts')) ? p.textContent('.k-toasts') : '';
+  await p.waitForTimeout(800);
+  let tt = await toastsText();
+  if (!tt.includes('paused the internet')) problems.push(`[remote] no internet-paused notice: ${JSON.stringify(tt)}`);
+  if (!tt.includes('added 15 minutes')) problems.push(`[remote] no time-added notice: ${JSON.stringify(tt)}`);
+  await shot(p, 'remote-paused-added-en');
+  await p.evaluate(() => window.KhojOS.go('/books/'));
+  await p.waitForTimeout(1200);
+  if (!focus.some(b => b.source === 'shell' && b.app === 'khoj-books')) problems.push(`[focus] opening books did not report khoj-books: ${JSON.stringify(focus)}`);
+  tt = await toastsText();
+  if (!tt.includes('Books: 4 minutes left today')) problems.push(`[focus] no per-app warning: ${JSON.stringify(tt)}`);
+  await shot(p, 'focus-warning-en');
+  // The limit is used up: the shell goes home and says why.
+  limitDone = true;
+  await p.evaluate(() => window.KhojOS.go('/'));
+  await p.waitForTimeout(300);
+  await p.evaluate(() => window.KhojOS.go('/books/'));
+  await p.waitForTimeout(1500);
+  if (new URL(p.url()).pathname !== '/') problems.push(`[focus] the shell stayed on ${p.url()} after allowed: false`);
+  if (!focus.some(b => b.app === null)) problems.push('[focus] home was not reported as null');
+  await shot(p, 'focus-done-en');
+  await p.context().close();
 }
 
 // A fresh release image: no books. The Books screen offers to get them; job states are mocked for the pictures, then

@@ -223,5 +223,7 @@ http.createServer((req, res) => {
   const p = decodeURIComponent(u.pathname);
   if (p.startsWith("/api/policyd/")) return apiRoute(req, res, p.slice("/api/policyd".length));
   if (p.startsWith("/__mock/")) return mockRoute(req, res, p);
+  // khoj-tts (through khoj-web): setup asks for the better voice of the language picked.
+  if (p === "/api/tts/v1/voices/install" && req.method === "POST") { res.writeHead(202, { "Content-Type": "application/json" }); return res.end('{"id":"voice","state":"queued"}'); }
   return staticRoute(req, res, p);
 }).listen(PORT, "127.0.0.1", () => console.log(`mock policyd + static on http://127.0.0.1:${PORT}`));

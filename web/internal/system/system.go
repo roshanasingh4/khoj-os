@@ -123,10 +123,13 @@ func redact(args []string) []string {
 
 // Linux is the real system.
 type Linux struct {
-	Run       Runner
-	RunIn     StdinRunner  // for nmcli with a password on stdin
-	Async     func(func()) // runs a Wi-Fi join in the background; nil: a goroutine
-	AlsaCard  string       // amixer card, default "0"
+	Run      Runner
+	RunIn    StdinRunner  // for nmcli with a password on stdin
+	Async    func(func()) // runs a Wi-Fi join in the background; nil: a goroutine
+	AlsaCard string       // amixer card, default "0"
+	// Session sets the volume in the student's PipeWire session (khoj-policyd's /v1/volume, docs/contracts.md
+	// "Sound"). nil, or ErrUnsupported from it: the card mixer with amixer.
+	Session   VolumeBackend
 	mu        sync.Mutex
 	power     Power
 	powerTime time.Time
@@ -362,7 +365,21 @@ func (l *Linux) amixer(ctx context.Context, args ...string) (string, error) {
 	return string(out), err
 }
 
+// VolumeBackend is a volume control other than the card mixer.
+type VolumeBackend interface {
+	Volume(ctx context.Context) (Volume, error)
+	SetVolume(ctx context.Context, percent *int, muted *bool) (Volume, error)
+}
+
+// ErrUnsupported means the backend is not there (an older policyd): use the card mixer.
+var ErrUnsupported = errors.New("unsupported")
+
 func (l *Linux) volume(ctx context.Context) (Volume, error) {
+	if l.Session != nil {
+		if v, err := l.Session.Volume(ctx); !errors.Is(err, ErrUnsupported) {
+			return v, err
+		}
+	}
 	for _, ctl := range []string{"Master", "PCM", "Speaker"} {
 		out, err := l.amixer(ctx, "sget", ctl)
 		if err != nil {
@@ -379,6 +396,11 @@ func (l *Linux) volume(ctx context.Context) (Volume, error) {
 func (l *Linux) SetVolume(ctx context.Context, percent *int, muted *bool) (Volume, error) {
 	if percent != nil && (*percent < 0 || *percent > 100) {
 		return Volume{}, ErrInvalid
+	}
+	if l.Session != nil {
+		if v, err := l.Session.SetVolume(ctx, percent, muted); !errors.Is(err, ErrUnsupported) {
+			return v, err
+		}
 	}
 	var ctl string
 	for _, c := range []string{"Master", "PCM", "Speaker"} {

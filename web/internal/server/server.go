@@ -47,6 +47,9 @@ type Proxy struct {
 	Prefix string // e.g. "/api/a11y"
 	Target *url.URL
 	Strip  bool
+	// Only, when set, lists the requests passed on, as "METHOD /path" under the prefix (e.g. "GET /v1/impact");
+	// anything else under the prefix is 404 not_found, or 405 for a listed path with another method.
+	Only []string
 }
 
 // Mount serves the folder Dir at Prefix/ (e.g. "/a11y" -> /usr/share/khoj-os/a11y/www).
@@ -58,6 +61,7 @@ type Mount struct {
 type proxyRoute struct {
 	prefix string
 	rp     *httputil.ReverseProxy
+	only   map[string]map[string]bool // path under the prefix -> methods; nil: everything
 }
 
 type mountRoute struct {
@@ -142,7 +146,21 @@ func New(cfg Config) (*Server, error) {
 	}
 	for _, p := range proxies {
 		pre := strings.TrimSuffix(p.Prefix, "/")
-		s.routes = append(s.routes, proxyRoute{pre, s.prefixProxy(p.Target, pre, p.Strip)})
+		rt := proxyRoute{prefix: pre, rp: s.prefixProxy(p.Target, pre, p.Strip)}
+		for _, o := range p.Only {
+			method, path, ok := strings.Cut(o, " ")
+			if !ok {
+				return nil, fmt.Errorf("proxy %s: bad Only entry %q", pre, o)
+			}
+			if rt.only == nil {
+				rt.only = map[string]map[string]bool{}
+			}
+			if rt.only[path] == nil {
+				rt.only[path] = map[string]bool{}
+			}
+			rt.only[path][method] = true
+		}
+		s.routes = append(s.routes, rt)
 	}
 	for _, m := range cfg.Mounts {
 		root, err := os.OpenRoot(m.Dir)
@@ -330,6 +348,17 @@ func (s *Server) route(w http.ResponseWriter, r *http.Request) bool {
 			return true
 		}
 		if strings.HasPrefix(p, rt.prefix+"/") {
+			if rt.only != nil {
+				methods := rt.only[strings.TrimPrefix(p, rt.prefix)]
+				if methods == nil {
+					writeJSON(w, http.StatusNotFound, map[string]string{"error": "not_found"})
+					return true
+				}
+				if !methods[r.Method] {
+					writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method_not_allowed"})
+					return true
+				}
+			}
 			rt.rp.ServeHTTP(w, r)
 			return true
 		}

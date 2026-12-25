@@ -69,7 +69,8 @@ func newEnv(t *testing.T, withSetup bool) *env {
 		case "/v1/state":
 			w.Header().Set("Content-Type", "application/json")
 			io.WriteString(w, e.state)
-		case "/v1/echo", "/api/classroom/state":
+		case "/v1/echo", "/api/classroom/state", "/v1/impact", "/v1/impact/practice", "/v1/impact/day", "/v1/impact/other",
+			"/v1/voices/install", "/v1/focus":
 			b, _ := io.ReadAll(r.Body)
 			w.Header().Set("Content-Type", "application/json")
 			json.NewEncoder(w).Encode(map[string]string{"method": r.Method, "path": r.URL.Path, "query": r.URL.RawQuery,
@@ -102,7 +103,9 @@ func newEnv(t *testing.T, withSetup bool) *env {
 	pu, _ := url.Parse(e.policyd.URL)
 	// The fake policyd also stands in for the life skills app (its /v1/echo shows what arrived).
 	write(t, filepath.Join(dir, "a11y", "keys", "index.html"), "keys")
-	proxies := []Proxy{{Prefix: "/api/a11y", Target: pu, Strip: true}, {Prefix: "/api/classroom", Target: pu}}
+	proxies := []Proxy{{Prefix: "/api/a11y", Target: pu, Strip: true}, {Prefix: "/api/classroom", Target: pu},
+		{Prefix: "/api/tts", Target: pu, Strip: true},
+		{Prefix: "/api/fleet", Target: pu, Strip: true, Only: []string{"GET /v1/impact", "POST /v1/impact/practice", "POST /v1/impact/day"}}}
 	mounts := []Mount{{Prefix: "/a11y", Dir: filepath.Join(dir, "a11y")}, {Prefix: "/classroom", Dir: filepath.Join(dir, "missing")}}
 	s, err := New(Config{WWW: e.www, Books: books, Policyd: pu, LifeSkills: pu, AppsDir: apps, System: e.sys, Proxies: proxies, Mounts: mounts})
 	if err != nil {
@@ -446,5 +449,70 @@ func TestOtherProxiesAndMounts(t *testing.T) {
 	}
 	if res, _ := e.get(t, "/classroom/other.js"); res.StatusCode != 404 {
 		t.Fatalf("missing mount: %d", res.StatusCode)
+	}
+}
+
+func TestFleetImpactProxy(t *testing.T) {
+	e := newEnv(t, false)
+	if res, body := e.get(t, "/api/fleet/v1/impact"); res.StatusCode != 200 || !strings.Contains(body, `"path":"/v1/impact"`) || !strings.Contains(body, `"method":"GET"`) {
+		t.Fatalf("impact: %d %s", res.StatusCode, body)
+	}
+	for _, p := range []string{"/api/fleet/v1/impact/practice", "/api/fleet/v1/impact/day"} {
+		if res, body := e.post(t, p, `{"days":[]}`); res.StatusCode != 200 || !strings.Contains(body, `"path":"`+strings.TrimPrefix(p, "/api/fleet")+`"`) || !strings.Contains(body, `{\"days\":[]}`) {
+			t.Fatalf("%s: %d %s", p, res.StatusCode, body)
+		}
+	}
+	// Nothing else reaches the agent.
+	if res, _ := e.get(t, "/api/fleet/v1/impact/other"); res.StatusCode != 404 {
+		t.Fatalf("other path: %d", res.StatusCode)
+	}
+	if res, _ := e.post(t, "/api/fleet/v1/impact", `{}`); res.StatusCode != http.StatusMethodNotAllowed {
+		t.Fatalf("POST impact: %d", res.StatusCode)
+	}
+	if res, _ := e.get(t, "/api/fleet/v1/impact/practice"); res.StatusCode != http.StatusMethodNotAllowed {
+		t.Fatalf("GET practice: %d", res.StatusCode)
+	}
+	if res, _ := e.get(t, "/api/fleet/v1/status"); res.StatusCode != 404 {
+		t.Fatalf("status: %d", res.StatusCode)
+	}
+}
+
+func TestTTSProxyAndFocus(t *testing.T) {
+	e := newEnv(t, false)
+	if res, body := e.post(t, "/api/tts/v1/voices/install", `{"lang":"mr"}`); res.StatusCode != 200 || !strings.Contains(body, `"path":"/v1/voices/install"`) {
+		t.Fatalf("tts: %d %s", res.StatusCode, body)
+	}
+	// The shell's foreground app report goes to policyd as it is.
+	if res, body := e.post(t, "/api/policyd/v1/focus", `{"source":"shell","app":"khoj-books"}`); res.StatusCode != 200 || !strings.Contains(body, `"path":"/v1/focus"`) || !strings.Contains(body, "khoj-books") {
+		t.Fatalf("focus: %d %s", res.StatusCode, body)
+	}
+}
+
+func TestClassroomPagesServed(t *testing.T) {
+	dir := t.TempDir()
+	www := filepath.Join(dir, "www")
+	write(t, filepath.Join(www, "index.html"), "home")
+	cls := filepath.Join(dir, "classroom")
+	write(t, filepath.Join(cls, "index.html"), "classroom home")
+	write(t, filepath.Join(cls, "join", "index.html"), "join a class")
+	write(t, filepath.Join(cls, "hook.js"), "export const real = 1;")
+	pol := httptest.NewServer(http.NotFoundHandler())
+	t.Cleanup(pol.Close)
+	pu, _ := url.Parse(pol.URL)
+	s, err := New(Config{WWW: www, Books: filepath.Join(dir, "books"), Policyd: pu, System: &fakeSystem{},
+		Mounts: []Mount{{Prefix: "/classroom", Dir: cls}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	e := &env{srv: httptest.NewServer(s)}
+	t.Cleanup(e.srv.Close)
+	for path, want := range map[string]string{"/classroom/": "classroom home", "/classroom/join/": "join a class", "/classroom/hook.js": "real = 1"} {
+		if res, body := e.get(t, path); res.StatusCode != 200 || !strings.Contains(body, want) {
+			t.Fatalf("%s: %d %q", path, res.StatusCode, body)
+		}
+	}
+	if res, _ := e.get(t, "/classroom"); res.StatusCode != http.StatusMovedPermanently {
+		t.Fatalf("no slash: %d", res.StatusCode)
 	}
 }

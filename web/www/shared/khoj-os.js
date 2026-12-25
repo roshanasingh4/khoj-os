@@ -91,7 +91,8 @@ export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-/** fetch() for the local APIs: JSON in, JSON out. Throws {status, code} on errors. */
+/** fetch() for the local APIs: JSON in, JSON out. Throws an Error with .status, .code (the "error" string) and
+ *  .body (the whole parsed JSON error, e.g. { error, attempts_left, retry_after }) on errors. */
 export async function api(path, { method = 'GET', body, timeout = 8000 } = {}) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeout);
@@ -102,7 +103,7 @@ export async function api(path, { method = 'GET', body, timeout = 8000 } = {}) {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw Object.assign(new Error(data.error || res.statusText), { status: res.status, code: data.error });
+    if (!res.ok) throw Object.assign(new Error(data.error || res.statusText), { status: res.status, code: data.error, body: data });
     return data;
   } finally { clearTimeout(timer); }
 }
@@ -305,6 +306,36 @@ function drawLockWarning() {
   lockWarnEl.querySelector('.k-toast-body').textContent = t('lockwarn.body', { n });
 }
 
+/* The parent's or teacher's remote controls, as the child sees them (docs/contracts.md "Remote commands, what the
+   shell reads"): a pill in the bar and one notice while the internet is paused, and a notice for each time_added
+   event, once per tab (events stay in /v1/state for 10 minutes, across page loads). */
+let pausedSeen = null;
+function remoteNotices(st) {
+  if (!st) return;
+  const paused = st.internet_paused === true;
+  const pill = document.querySelector('.k-bar [data-k-paused]');
+  if (pill) { pill.hidden = !paused; pill.textContent = t('net.paused.pill'); }
+  let told = false;
+  try { told = sessionStorage.getItem('khoj.pausedTold') === '1'; } catch { /* storage off */ }
+  if (paused && pausedSeen !== true && !told) {
+    toast({ kind: 'info', iconName: 'wifi-off', title: t('net.paused.title'), body: t('net.paused.body'), timeout: 12000 });
+    try { sessionStorage.setItem('khoj.pausedTold', '1'); } catch { /* storage off */ }
+  }
+  if (!paused) { try { sessionStorage.removeItem('khoj.pausedTold'); } catch { /* storage off */ } }
+  pausedSeen = paused;
+  let seen = [];
+  try { seen = JSON.parse(sessionStorage.getItem('khoj.eventsSeen') || '[]'); } catch { seen = []; }
+  let changed = false;
+  for (const ev of Array.isArray(st.events) ? st.events : []) {
+    if (ev?.kind !== 'time_added' || !Number.isFinite(ev.minutes)) continue;
+    const id = `${ev.at}|${ev.minutes}`;
+    if (seen.includes(id)) continue;
+    seen.push(id); changed = true;
+    toast({ kind: 'info', iconName: 'clock', title: t('time.added', { n: ev.minutes }), timeout: 10000 });
+  }
+  if (changed) { try { sessionStorage.setItem('khoj.eventsSeen', JSON.stringify(seen.slice(-40))); } catch { /* storage off */ } }
+}
+
 let earlyTries = 0;
 async function pollState() {
   try { lastState = await api('/api/policyd/v1/state', { timeout: 4000 }); } catch { lastState = null; }
@@ -317,6 +348,7 @@ async function pollState() {
   stateListeners.forEach(fn => fn(lastState));
   const st = lastState;
   lockWarning(st);
+  remoteNotices(st);
   const optOut = document.documentElement.hasAttribute('data-khoj-no-lock');
   if (st && st.onboarded && st.now_allowed === false && !optOut) {
     const when = st.next_change ? formatTime(new Date(st.next_change)) : '';
@@ -492,12 +524,30 @@ function volumePanel(el) {
 /** Open the language list under a button (screens without the system bar use this for their own switch). */
 export function openLanguagePicker(btn) { showPop(btn, langPanel); }
 
+/** Open the system bar's Wi-Fi panel. Returns false when the page has no bar (desktop session, setup). */
+export function openWifiPanel() {
+  const b = document.querySelector('.k-bar [data-k="wifi"]');
+  if (!b || b.hidden) return false;
+  showPop(b, wifiPanel);
+  return true;
+}
+
+// Languages whose good voice is downloaded on demand (lang/: docs/contracts.md "On-demand voices").
+const VOICE_ON_DEMAND = new Set(['mr', 'gu', 'bn', 'kn', 'ta', 'te']);
+const voiceAsked = new Set();
+/** Ask khoj-tts to fetch the better voice for a language the family picked. Once per page; errors are ignored. */
+export function installVoice(code) {
+  if (!VOICE_ON_DEMAND.has(code) || voiceAsked.has(code)) return;
+  voiceAsked.add(code);
+  api('/api/tts/v1/voices/install', { method: 'POST', body: { lang: code }, timeout: 15000 }).catch(() => voiceAsked.delete(code));
+}
+
 // The language picker: the eight languages, each named in its own script (never translated).
 function langPanel(el) {
   el.innerHTML = `<p class="k-pop-title">${esc(t('bar.lang.pick'))}</p><ul class="k-menu" role="listbox">${LANGUAGES.map(l =>
     `<li><button class="k-menu-item" role="option" lang="${l.code}" data-lang="${l.code}" aria-selected="${l.code === getLang()}">
       <span>${esc(l.name)}</span>${l.code === getLang() ? icon('check', 'k-menu-end') : ''}</button></li>`).join('')}</ul>`;
-  el.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { closePop(); setLang(b.dataset.lang); }));
+  el.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => { closePop(); setLang(b.dataset.lang); installVoice(b.dataset.lang); }));
 }
 
 function batteryPanel(el) {
@@ -511,7 +561,7 @@ function powerPanel(el) {
     <li><button class="k-menu-item" data-act="reboot" ${p.can_reboot === false ? 'disabled' : ''}>${icon('restart')}<span>${esc(t('power.restart'))}</span></button></li>
     <li><button class="k-menu-item" data-act="poweroff" ${p.can_poweroff === false ? 'disabled' : ''}>${icon('power')}<span>${esc(t('power.off'))}</span></button></li>
     <li><button class="k-menu-item" role="menuitemcheckbox" aria-checked="${screenReader?.enabled ? 'true' : 'false'}" data-sr ${screenReader && screenReader.available === false ? 'disabled' : ''}>${icon('eye')}<span>${esc(t('sr'))}</span><span class="k-kbd">${esc(screenReader?.enabled ? t('on') : t('off'))}</span></button></li>
-    <li><button class="k-menu-item" data-help>${icon('info')}<span>${esc(t('help'))}</span><kbd class="k-kbd">Alt+Shift+H</kbd></button></li></ul>`;
+    <li><button class="k-menu-item" data-help>${icon('info')}<span>${esc(t('help'))}</span></button></li></ul>`;
   el.querySelector('[data-help]').addEventListener('click', () => { closePop(); openHelp(); });
   el.querySelector('[data-sr]').addEventListener('click', async () => { await setScreenReader(!screenReader?.enabled); powerPanel(el); });
   if (!screenReader) readScreenReader().then(() => { if (el.isConnected) powerPanel(el); });
@@ -535,6 +585,7 @@ function mountBar() {
     </div>
     <div class="k-bar-end">
       <button class="k-bar-btn k-bar-lang" data-k="lang"></button>
+      <span class="k-bar-pill" data-k-paused role="status" hidden></span>
       <button class="k-bar-btn" data-k="wifi" aria-haspopup="dialog" aria-expanded="false"></button>
       <button class="k-bar-btn" data-k="volume" aria-haspopup="dialog" aria-expanded="false" hidden></button>
       <button class="k-bar-btn" data-k="battery" aria-haspopup="dialog" aria-expanded="false" hidden></button>
@@ -673,6 +724,6 @@ function start() {
 }
 
 export const KhojOS = { t, getLang, setLang, onLang, addStrings, applyI18n, icon, esc, api, dialog, confirm, toast, lock, unlock,
-  onState, getState, minutesLeft, formatTime, formatDate, formatDuration, go, setRouter, motionOK, setTheme, setEffects, openHelp, session, setTitle, setScreenReader, openLanguagePicker, LANGUAGES };
+  onState, getState, minutesLeft, formatTime, formatDate, formatDuration, go, setRouter, motionOK, setTheme, setEffects, openHelp, session, setTitle, setScreenReader, openLanguagePicker, openWifiPanel, installVoice, LANGUAGES };
 window.KhojOS = KhojOS;
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

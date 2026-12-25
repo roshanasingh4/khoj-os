@@ -1,6 +1,6 @@
 // "Get books": download NCERT books on this computer's own connection, or import them from a USB stick, the
 // Downloads folder or a school copy. Then the background indexer prepares them for search.
-import { t, addCatalog, esc, icon, api, toast, onLang } from '/shared/khoj-os.js';
+import { t, addCatalog, esc, icon, api, toast, onLang, openWifiPanel } from '/shared/khoj-os.js';
 
 await addCatalog('/books/i18n/');
 
@@ -163,8 +163,7 @@ function render() {
   }));
   root.querySelector('[data-wifi]')?.addEventListener('click', e => {
     e.stopPropagation();
-    const w = wifiButton();
-    setTimeout(() => w?.click(), 0);   // after this click, so the panel is not closed as an outside click
+    setTimeout(openWifiPanel, 0);   // after this click, so the panel is not closed as an outside click
   });
   root.querySelector('[data-download]')?.addEventListener('click', download);
   root.querySelector('[data-cancel]')?.addEventListener('click', async () => { await api('/api/books/cancel', { method: 'POST', body: {} }).catch(() => {}); refresh(); });

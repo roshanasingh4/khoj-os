@@ -2,6 +2,7 @@
 // Data is served by khoj-web under /books/data/ (built in CI by web/ci-prebuild.sh).
 import { ClassIndex, QUERY_PREFIX, tokens } from './search.js';
 import { mountGetBooks, onIndex, indexState } from './getbooks.js';
+import * as impact from './impact.js';
 import { t, addCatalog, onLang, esc, icon, getLang, applyI18n, api } from '/shared/khoj-os.js';
 
 const DATA = '/books/data/';
@@ -69,6 +70,7 @@ export function init({ books, reader, navigate }) {
   }, 5000);
   onLang(() => { renderAll(); if (!ui.readerRoot.hidden && reader.state) renderReaderChrome(); });
   initReader();
+  impact.track(() => !ui.readerRoot.hidden && !!reader.state);
   applyI18n(books);
   applyI18n(reader);
 }
@@ -106,6 +108,7 @@ function withPending(m, pending) {
 }
 
 export async function showBooks(params) {
+  impact.flush();
   const m = await loadManifest();
   if (!m.length) { setStatus(''); renderAll(); return; }
   const want = +params.get('class') || S.cls || +localStorage.getItem('khoj.books.class') || (m.length === 1 ? m[0].cls : 0);
@@ -459,6 +462,7 @@ export async function showReader(params) {
     }
   }
   reader.state = { chunk };
+  impact.opened(reader.book || file);
   renderReaderChrome();
   $('rd-status').textContent = t('reader.loading');
   try {

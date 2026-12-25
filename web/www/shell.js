@@ -1,6 +1,7 @@
 // The Khoj OS shell: one page holding the home, books, book reader and "coming soon" views.
 // Views switch without page loads (History API + View Transitions).
-import { KhojOS, t, addCatalog, onLang, onState, minutesLeft, formatDate, formatDuration, setRouter, motionOK } from '/shared/khoj-os.js';
+import { KhojOS, t, addCatalog, onLang, onState, minutesLeft, formatDate, formatDuration, setRouter, motionOK, api, toast, session } from '/shared/khoj-os.js';
+import { startFocusReports } from '/focus.js';
 
 await addCatalog('/i18n/');
 
@@ -9,6 +10,25 @@ const views = [...document.querySelectorAll('[data-view]')];
 let books = null;           // the books module, loaded on first use
 let current = null;
 let state = null;
+
+// Per-app limits: tell policyd which app is in front; warn near the limit, go home when it is used up.
+const focusWarned = new Set();
+const reportFocus = startFocusReports({ api, session, onAnswer: a => {
+  if (!a || !a.app) return;
+  const name = t(a.app === 'khoj-books' ? 'app.books' : 'app.' + a.app.replace(/^khoj-/, ''));
+  if (a.allowed === false) {
+    if (current && current.view !== 'home') {
+      navigate('/');
+      toast({ kind: 'warn', title: t(a.reason === 'app_hours' ? 'focus.hours' : 'focus.done', { app: name }), timeout: 12000 });
+    }
+    return;
+  }
+  if (a.warning && Number.isFinite(a.minutes_left) && !focusWarned.has(a.app)) {
+    focusWarned.add(a.app);
+    toast({ kind: 'warn', title: t('focus.warn', { app: name, n: a.minutes_left }), timeout: 12000 });
+  }
+  if (!a.warning) focusWarned.delete(a.app);
+} });
 
 function viewFor(path) {
   if (path === '/books/') return { view: 'books' };
@@ -40,6 +60,7 @@ async function render(url, focus) {
     if (v.view === 'books') books.showBooks(u.searchParams);
     if (v.view === 'reader') books.showReader(u.searchParams);
     current = v;
+    reportFocus(v.view);
     KhojOS.setTitle(v.view === 'home' ? 'Khoj' : t(v.view === 'soon' ? `app.${v.soon}` : 'app.books'));
     scrollTo(0, 0);
   };

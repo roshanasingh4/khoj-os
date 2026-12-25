@@ -264,6 +264,9 @@ h1, h2, h3, p { margin: 0; }
 .k-bar-btn:focus-visible { outline-offset: -3px; }
 .k-bar-home { font-weight: var(--k-w-bold); font-size: var(--k-t-m); padding-right: var(--k-s3); }
 .k-bar-home .k-icon { color: var(--k-primary); }
+.k-bar-pill { display: inline-flex; align-items: center; min-height: 2rem; padding: 0 var(--k-s3); margin-inline-end: var(--k-s2);
+  border: 1px solid color-mix(in srgb, var(--k-accent) 45%, transparent); border-radius: 999px;
+  background: color-mix(in srgb, var(--k-accent) 12%, transparent); font-size: var(--k-t-xs); font-weight: var(--k-w-bold); white-space: nowrap; }
 .k-bar-clock { padding: 0 var(--k-s3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .k-bar-lang { padding: 0 var(--k-s3); font-weight: var(--k-w-bold); }
 .k-battery { position: relative; display: inline-flex; }
@@ -409,7 +412,7 @@ h1, h2, h3, p { margin: 0; }
 .k-toast--error { background: color-mix(in srgb, var(--k-danger) 10%, var(--k-surface)); }
 .k-toast-title { font-weight: var(--k-w-bold); }
 .k-toast-body { font-size: var(--k-t-s); color: var(--k-ink-2); }
-.k-toast-action { margin-top: var(--k-s2); min-height: 32px; }
+.k-toast-action { margin-top: var(--k-s2); min-height: var(--k-target); }
 .k-toast .k-btn--icon { width: var(--k-target); min-height: var(--k-target); margin: -.25rem -.25rem 0 0; }
 .k-toast.is-leaving { opacity: 0; transform: translateX(1rem); transition: opacity var(--k-med) var(--k-ease), transform var(--k-med) var(--k-ease); }
 @keyframes k-toast-in { from { opacity: 0; transform: translateX(12px); } }

@@ -29,6 +29,8 @@ func main() {
 	policyd := flag.String("policyd", "http://127.0.0.1:8731", "khoj-policyd HTTP API")
 	lifeSkills := flag.String("life-skills", "http://127.0.0.1:8739", "life skills app, proxied at /life-skills/ (empty: off)")
 	a11y := flag.String("a11y", "http://127.0.0.1:8751", "screen reader switch, proxied at /api/a11y/ (empty: off)")
+	fleet := flag.String("fleet", "http://127.0.0.1:8764", "fleet agent: /api/fleet/v1/impact, .../impact/practice and .../impact/day only (empty: off)")
+	tts := flag.String("tts", "http://127.0.0.1:8738", "khoj-tts, proxied at /api/tts/ (empty: off)")
 	classroom := flag.String("classroom", "http://127.0.0.1:8742", "classroom agent, proxied at /api/classroom/ (empty: off)")
 	requestsAPI := flag.String("requests", "http://127.0.0.1:8748", "children's requests (khoj-requests), proxied at /api/requests/ (empty: off)")
 	requestsWWW := flag.String("requests-www", "/usr/share/khoj-os/requests/www", "served at /requests/")
@@ -55,7 +57,10 @@ func main() {
 	for _, p := range []struct {
 		prefix, target string
 		strip          bool
-	}{{"/api/a11y", *a11y, true}, {"/api/classroom", *classroom, false}, {"/api/requests", *requestsAPI, false}} {
+		only           []string
+	}{{"/api/a11y", *a11y, true, nil}, {"/api/classroom", *classroom, false, nil}, {"/api/requests", *requestsAPI, false, nil},
+		{"/api/tts", *tts, true, nil},
+		{"/api/fleet", *fleet, true, []string{"GET /v1/impact", "POST /v1/impact/practice", "POST /v1/impact/day"}}} {
 		if p.target == "" {
 			continue
 		}
@@ -63,7 +68,7 @@ func main() {
 		if err != nil || u.Scheme != "http" || u.Host == "" {
 			logger.Fatalf("bad URL for %s: %q", p.prefix, p.target)
 		}
-		cfg.Proxies = append(cfg.Proxies, server.Proxy{Prefix: p.prefix, Target: u, Strip: p.strip})
+		cfg.Proxies = append(cfg.Proxies, server.Proxy{Prefix: p.prefix, Target: u, Strip: p.strip, Only: p.only})
 	}
 	cfg.Mounts = []server.Mount{{Prefix: "/a11y", Dir: *a11yWWW}, {Prefix: "/classroom", Dir: *classroomWWW},
 		{Prefix: "/requests", Dir: *requestsWWW}}
@@ -91,6 +96,8 @@ func main() {
 	if !*noSystem {
 		l := system.NewLinux()
 		l.AlsaCard = *alsaCard
+		// The student's PipeWire volume through policyd; the card mixer when policyd has no /v1/volume yet.
+		l.Session = &system.PolicydVolume{Base: pu}
 		cfg.System = l
 	}
 	h, err := server.New(cfg)

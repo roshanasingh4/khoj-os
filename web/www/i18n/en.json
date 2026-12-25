@@ -28,6 +28,10 @@
   "app.classroom": "Classroom",
   "app.classroom.desc": "Join your class and follow your teacher",
   "@notes": {
-    "app.classroom": "Home tile, shown only in school mode. Opens the classroom screen (join a class with the teacher's code)."
-  }
+    "app.classroom": "Home tile, shown only in school mode. Opens the classroom screen (join a class with the teacher's code).",
+    "focus.warn": "Per-app limit notice from policyd /v1/focus; app is the app name (e.g. Books), n minutes left."
+  },
+  "focus.warn": "{app}: {n, plural, one {# minute} other {# minutes}} left today",
+  "focus.done": "{app} is done for today. Ask your parent or teacher if you need more time.",
+  "focus.hours": "{app} is not open at this time of day."
 }
