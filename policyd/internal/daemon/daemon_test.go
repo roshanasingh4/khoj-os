@@ -175,7 +175,7 @@ func TestOnboarding(t *testing.T) {
 	e := newEnv(t)
 	bad := []map[string]string{
 		{"mode": "office", "language": "en", "device_name": "PC", "guardian_pin": testPIN},
-		{"mode": "home", "language": "ta", "device_name": "PC", "guardian_pin": testPIN},
+		{"mode": "home", "language": "fr", "device_name": "PC", "guardian_pin": testPIN},
 		{"mode": "home", "language": "en", "device_name": "", "guardian_pin": testPIN},
 		{"mode": "home", "language": "en", "device_name": strings.Repeat("x", 65), "guardian_pin": testPIN},
 		{"mode": "home", "language": "en", "device_name": "PC", "guardian_pin": "12"},
