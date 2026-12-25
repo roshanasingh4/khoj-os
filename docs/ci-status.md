@@ -3,42 +3,52 @@
 Kept by the CI watcher. The table is the latest *completed* run of each workflow on `main`; it is refreshed
 about every 15 minutes. Open items for component owners are below it, newest first.
 
-Last updated: 2026-12-25 10:15 UTC. The table below is from 07:40. Since then:
-- Image build: the prebuilds pass again. Broken component commits (exam, fleet, school, core-apps libheif) have each
-  failed the whole build for a while; all were fixed at HEAD by about 09:45.
-- Boot tests (run 51759097101): UEFI reached the browser, and only the session marker was missing (first-boot setup
-  now runs on labwc, see 94868f5). BIOS: neither the kiosk nor the setup session started. The boot report now prints
-  the setup and desktop journals. Check run 51765358719 (dispatched on 4508adb).
-- Lint: workflow, shellcheck, gofmt and privacy findings fixed up to 10:00. Re-check the newest lint run.
-- Build time: a bare-user OSTree repo cut the image step from 1044 s to 601 s (branch ciwatch-buildtime2, run
-  51759620808). Not on main until the boot tests are green.
+Last updated: 2026-12-25 10:35 UTC (table: latest finished run of each workflow on main, cancelled runs left out).
 
-| Workflow | Last result | Commit | Owner | Notes |
+| Workflow | Last result | Commit | Run | Notes |
 |---|---|---|---|---|
-| Build and boot-test image | **success** | 139057f | image (`recipes/`, `scripts/`, `overlay/`) | First green image build: build, UEFI boot and BIOS boot all passed ([run](https://github.com/roshanasingh4/khoj-os/actions/runs/51745118012)). 7 newer builds queued or running. |
-| Integration (all components, boot, end-to-end) | failure | 1890e30 | integration (`ci/integration/`), web | Open item 3. Next scheduled run in progress. |
-| Lint and privacy | failure | 445e7f3 | ci, plus the file's owner | gofmt `tutor/internal/tutor/safety.go`, shellcheck in `apps/skills-typing/`; a126cd1 fixes both. yamllint is green again (dc82981 folded the recipe's kernel command line). |
-| Languages (Hindi typing, read-aloud) | failure | 19eac93 | lang (`lang/`) | Open item 4 (IME) and 6 (TTS). |
-| Typing and office skills | failure | 4c9461e | skills-typing (`apps/skills-typing/`) | Open item 7. |
-| profiles | failure | d1eef2c | profiles (`profiles/`) | Open item 8. |
-| compliance | failure | 9533f1e | compliance, life skills | Open item 9. |
-| web (khoj-web, shell, books) | failure | bce0bba | web (`web/`) | Open item 5. |
-| Updates (USB stick, LAN mirror, rollback, publish) | cancelled | 3982fbf | updates (`updates/`) | Cancelled in "Host tools" 2 minutes in, not by concurrency (group is per run id): a manual cancel of a superseded run. Two newer runs in progress. |
-| Performance (4 GB, 2-core PC) | in progress | | perf (`perf/`) | |
-| Tutor | success | cc1d471 | tutor (`tutor/`) | maths-hint passes again. |
-| Life skills (practice missions and My Documents) | success | ce8aac7 | life skills (`apps/life-skills/`) | |
-| policyd | success | 04d7e4f | policyd (`policyd/`) | |
-| safety | success | 4fcefdd | safety | |
-| Secure Boot | success | 6812d74 | secureboot | |
-| Desktop session (labwc, khoj-shell) | success | 24bf267 | desktop | |
-| hub (classroom hub mode) | success | fd2a9a6 | hub (`hub/`) | |
-| Apps (offline Wikipedia and coding) | success | ce8aac7 | apps (`apps/`) | |
-| Dashboard device policies | success | 0c1ee9e | dashboard | |
-| web prebuild | success | f14b6f6 | web | |
-| web NCERT hashes (self-hosted) | success | 7b9dd09 | web | |
-| ui-setup | success | bce0bba | setup | |
-| Render design options | success | 77a779b | design | |
-| Self-hosted runner smoke test | success | d24d7aa | runner | |
+| Beta programme (feedback, software updates, health counts) | **failure** | 2c21f16 | [51767503692](https://github.com/roshanasingh4/khoj-os/actions/runs/51767503692) |  |
+| Branding | **failure** | 60b9e64 | [51768671020](https://github.com/roshanasingh4/khoj-os/actions/runs/51768671020) |  |
+| Dashboard device policies | **failure** | 85c325a | [51769018190](https://github.com/roshanasingh4/khoj-os/actions/runs/51769018190) |  |
+| Desktop session (labwc, khoj-shell) | **failure** | d261562 | [51768910167](https://github.com/roshanasingh4/khoj-os/actions/runs/51768910167) |  |
+| Fleet lab reports | **failure** | 23b119d | [51768528310](https://github.com/roshanasingh4/khoj-os/actions/runs/51768528310) |  |
+| Lint and privacy | **failure** | b65d7dd | [51769934400](https://github.com/roshanasingh4/khoj-os/actions/runs/51769934400) | Remaining shellcheck notes fixed after this run (desktop/ci, docs/guides/ci, updates/ci). |
+| Performance (4 GB, 2-core PC) | **failure** | 46bbe25 | [51767001445](https://github.com/roshanasingh4/khoj-os/actions/runs/51767001445) |  |
+| Reader mode (read-aloud, line focus, glossary, high contrast) | **failure** | d37d9d4 | [51765650956](https://github.com/roshanasingh4/khoj-os/actions/runs/51765650956) |  |
+| Reading coach | **failure** | 8180270 | [51766031604](https://github.com/roshanasingh4/khoj-os/actions/runs/51766031604) |  |
+| Secure Boot | **failure** | 60b9e64 | [51768887917](https://github.com/roshanasingh4/khoj-os/actions/runs/51768887917) |  |
+| Updates (USB stick, LAN mirror, rollback, publish) | **failure** | 4fccc99 | [51765898816](https://github.com/roshanasingh4/khoj-os/actions/runs/51765898816) |  |
+| User guides (dashboard help and OS Help app) | **failure** | 85c325a | [51769018261](https://github.com/roshanasingh4/khoj-os/actions/runs/51769018261) |  |
+| a11y (screen reader) | **failure** | dfa15c6 | [51767267769](https://github.com/roshanasingh4/khoj-os/actions/runs/51767267769) | wev fix works; now `spd-say --wait` times out after 15 s, so "Screen reader on" is never spoken (a11y/, speech-dispatcher in the test). |
+| exam (school lab exam mode) | **failure** | dfa15c6 | [51767267675](https://github.com/roshanasingh4/khoj-os/actions/runs/51767267675) |  |
+| hub (classroom hub mode) | **failure** | be5ab49 | [51768634416](https://github.com/roshanasingh4/khoj-os/actions/runs/51768634416) | Phone screenshots: 404 `/books/impact.js` through the hub proxy (impact/ hook not routed) and 403 on `/api/tts/v1/voices/install`; hub/ with impact/ and lang/. |
+| store (Khoj Apps) | **failure** | dfa15c6 | [51767267827](https://github.com/roshanasingh4/khoj-os/actions/runs/51767267827) |  |
+| ui-setup | **failure** | 624ba1a | [51767961555](https://github.com/roshanasingh4/khoj-os/actions/runs/51767961555) |  |
+| Apps (offline Wikipedia and coding) | success | f41be36 | [51769576708](https://github.com/roshanasingh4/khoj-os/actions/runs/51769576708) |  |
+| Build and boot-test image | success | 4508adb | [51765358719](https://github.com/roshanasingh4/khoj-os/actions/runs/51765358719) | Build, UEFI and BIOS boot pass with the GRUB theme and first-boot setup. 7360e6a (bare-user repo, about 7 min faster) is running. |
+| Classroom | success | dfa15c6 | [51767267730](https://github.com/roshanasingh4/khoj-os/actions/runs/51767267730) |  |
+| Core apps and Settings | success | d261562 | [51768910368](https://github.com/roshanasingh4/khoj-os/actions/runs/51768910368) |  |
+| Hardware (firmware, drivers, device matrix) | success | 876fa70 | [51763966586](https://github.com/roshanasingh4/khoj-os/actions/runs/51763966586) |  |
+| Impact (learning reports without tracking children) | success | dfa15c6 | [51767267912](https://github.com/roshanasingh4/khoj-os/actions/runs/51767267912) |  |
+| Languages (Hindi typing, read-aloud) | success | 4fccc99 | [51765898820](https://github.com/roshanasingh4/khoj-os/actions/runs/51765898820) |  |
+| Life skills (practice missions and My Documents) | success | dfa15c6 | [51767267803](https://github.com/roshanasingh4/khoj-os/actions/runs/51767267803) |  |
+| Maths practice | success | dfa15c6 | [51767267721](https://github.com/roshanasingh4/khoj-os/actions/runs/51767267721) |  |
+| On-screen keyboard (khoj-osk) | success | c4528f3 | [51769297067](https://github.com/roshanasingh4/khoj-os/actions/runs/51769297067) |  |
+| Release tools (versions, changelog, licences, guards) | success | 4fccc99 | [51765898782](https://github.com/roshanasingh4/khoj-os/actions/runs/51765898782) |  |
+| Remote controls end to end | success | cfca88c | [51768508889](https://github.com/roshanasingh4/khoj-os/actions/runs/51768508889) |  |
+| Render design options | success | cc6e742 | [51766641596](https://github.com/roshanasingh4/khoj-os/actions/runs/51766641596) |  |
+| Requests (more time, apps, sites, extra hours) | success | cfca88c | [51768508868](https://github.com/roshanasingh4/khoj-os/actions/runs/51768508868) |  |
+| School | success | dfa15c6 | [51767268022](https://github.com/roshanasingh4/khoj-os/actions/runs/51767268022) |  |
+| Typing and office skills | success | dfa15c6 | [51767267954](https://github.com/roshanasingh4/khoj-os/actions/runs/51767267954) |  |
+| compliance | success | 777dd8d | [51769995361](https://github.com/roshanasingh4/khoj-os/actions/runs/51769995361) |  |
+| i18n (catalogs, loader, overflow) | success | f41be36 | [51769576773](https://github.com/roshanasingh4/khoj-os/actions/runs/51769576773) | All 8 overflow jobs pass through the real runtime (no swapping), Books with the demo shelf. |
+| policyd | success | 9a9e34a | [51768301441](https://github.com/roshanasingh4/khoj-os/actions/runs/51768301441) |  |
+| policyd clock (QEMU) | success | 9a9e34a | [51768301332](https://github.com/roshanasingh4/khoj-os/actions/runs/51768301332) |  |
+| profiles | success | 74120e9 | [51767872880](https://github.com/roshanasingh4/khoj-os/actions/runs/51767872880) |  |
+| safety | success | 4508adb | [51765290458](https://github.com/roshanasingh4/khoj-os/actions/runs/51765290458) |  |
+| web (khoj-web, shell, books) | success | be5ab49 | [51768634279](https://github.com/roshanasingh4/khoj-os/actions/runs/51768634279) |  |
+| web prebuild | success | dfa15c6 | [51767267688](https://github.com/roshanasingh4/khoj-os/actions/runs/51767267688) |  |
+| welcome-tour | success | dfa15c6 | [51767268120](https://github.com/roshanasingh4/khoj-os/actions/runs/51767268120) |  |
 
 ## Fixed by the CI watcher
 
