@@ -94,6 +94,19 @@
         <button type="button" class="btn" id="exam-toggle" data-testid="exam-toggle"></button>
       </section>
 
+      <section class="g-section" aria-labelledby="sec-hub" id="hub-section" hidden>
+        <h2 id="sec-hub" data-i18n="g.hub.title"></h2>
+        <p data-i18n="g.hub.body"></p>
+        <a class="btn" id="hub-open" href="http://127.0.0.1:8736/" data-testid="hub-open" data-i18n="g.hub.open"></a>
+      </section>
+
+      <section class="g-section" aria-labelledby="sec-lab" id="labmode-section" hidden>
+        <h2 id="sec-lab" data-i18n="g.lab.title"></h2>
+        <p data-i18n="g.lab.body"></p>
+        <p id="labmode-status" class="g-strong" data-testid="labmode-status"></p>
+        <p class="muted" data-i18n="g.lab.school"></p>
+      </section>
+
       <section class="g-section" aria-labelledby="sec-data">
         <h2 id="sec-data" data-i18n="g.data.title"></h2>
         <p data-i18n="g.data.body"></p>
@@ -108,9 +121,10 @@
         <button type="button" class="btn" id="recovery-make" data-testid="recovery-make" data-i18n="g.recovery.make"></button>
       </section>
 
-      <section class="g-section" aria-labelledby="sec-link">
+      <section class="g-section" aria-labelledby="sec-link" id="link-section">
         <h2 id="sec-link" data-i18n="g.link.section"></h2>
         <p id="link-status" data-testid="link-status"></p>
+        <p id="link-reminder" class="g-reminder" hidden data-testid="link-reminder" data-i18n="g.reminder"></p>
         <div class="row">
           <button type="button" class="btn" id="unlink" hidden data-i18n="g.link.unlink"></button>
           <button type="button" class="btn btn-primary" id="link-open" hidden data-i18n="g.link.start"></button>

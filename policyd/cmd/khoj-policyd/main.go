@@ -38,6 +38,7 @@ import (
 	"github.com/roshanasingh4/khoj-os/policyd/internal/enforce"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/policy"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/safety"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/school"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/state"
 )
 
@@ -119,10 +120,20 @@ func run() error {
 		Location:  loc,
 		Enforcer:  &enforce.System{Root: *root, Run: runner, Log: log},
 		Dashboard: dashboard.New(version),
+		School:    school.New(version),
 		Log:       log,
 		Clock:     &clock.System{},
 		Timedate:  clock.Timedated{Run: clock.ExecOutput},
 		Hub:       hub,
+		// Lab imaging writes a signed enrolment file into /etc; the image
+		// may also carry one for a whole district.
+		PreseedFiles: []string{
+			filepath.Join(*root, "etc/khoj/school-enrolment.json"),
+			filepath.Join(*root, "usr/lib/khoj-os/school-enrolment.json"),
+		},
+		USBFiles:    usbEnrolmentFiles(*root),
+		TrustedKeys: []string{filepath.Join(*root, "usr/share/khoj-os/school/keys/*.pub")},
+		Discover:    school.AvahiDiscover,
 	})
 	if err != nil {
 		return err
@@ -361,4 +372,16 @@ func pinCheck(args []string) int {
 	}
 	fmt.Println("state_error")
 	return 3
+}
+
+// usbEnrolmentFiles are where a signed enrolment file on a USB stick is
+// found, in the places udisks and the session mount removable media.
+func usbEnrolmentFiles(root string) []string {
+	var out []string
+	for _, dir := range []string{"media/*", "media/*/*", "run/media/*/*"} {
+		for _, name := range []string{"khoj-enrol.json", "KHOJ-ENROL.JSON"} {
+			out = append(out, filepath.Join(root, dir, name))
+		}
+	}
+	return out
 }

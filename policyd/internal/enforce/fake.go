@@ -16,6 +16,7 @@ type Fake struct {
 	applies   int
 	active    bool
 	powerOffs int
+	ends      int
 	err       error
 	closed    []string
 }
@@ -33,6 +34,21 @@ func (f *Fake) Closed() []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([]string(nil), f.closed...)
+}
+
+// EndSession implements Enforcer.
+func (f *Fake) EndSession(context.Context) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.ends++
+	return nil
+}
+
+// Ends returns how many times EndSession was called.
+func (f *Fake) Ends() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.ends
 }
 
 // NewFake returns a Fake whose session is active.

@@ -19,7 +19,9 @@ import (
 	"github.com/roshanasingh4/khoj-os/policyd/internal/clock"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/dashboard"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/enforce"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/pin"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/policy"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/school"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/state"
 )
 
@@ -45,6 +47,7 @@ type Config struct {
 	Location  *time.Location
 	Enforcer  enforce.Enforcer
 	Dashboard *dashboard.Client
+	School    *school.Client
 	Log       *slog.Logger
 	// Now is the wall clock for tests that set no Clock.
 	Now func() time.Time
@@ -55,6 +58,18 @@ type Config struct {
 	Timedate clock.Timedate
 	// Hub is the school hub's signed time, or nil.
 	Hub *clock.Hub
+
+	// PreseedFiles are where lab imaging leaves a signed school enrolment
+	// file (glob patterns). A computer with one enrols itself at start.
+	PreseedFiles []string
+	// USBFiles are where a signed enrolment file on a USB stick is looked
+	// for (glob patterns).
+	USBFiles []string
+	// TrustedKeys are school public keys carried in the image (glob
+	// patterns), trusted without a fingerprint check.
+	TrustedKeys []string
+	// Discover finds school hubs on the LAN (mDNS); nil finds none.
+	Discover func(ctx context.Context) ([]school.Hub, error)
 
 	Tick           time.Duration
 	PollInterval   time.Duration
@@ -121,6 +136,21 @@ type Daemon struct {
 	pinMu   sync.Mutex
 	eraseMu sync.Mutex // one flushErases at a time
 
+	// School computers (modes.go).
+	enrolment     *state.Enrolment
+	schoolToken   string
+	adminPINUntil time.Time
+	pair          *pairFlow
+	pairGen       int
+	pairCancel    context.CancelFunc
+	lab           *labSession
+	endSession    bool
+	studentLocks  map[string]*pin.Lockout
+	cardLock      pin.Lockout
+
+	// hubs are the school hubs the last discovery found.
+	hubs []school.Hub
+
 	kick chan struct{}
 	// restate ends the waiting command poll, so the dashboard hears at
 	// once of a change made on the computer (a warned lock taking
@@ -155,6 +185,9 @@ func New(cfg Config) (*Daemon, error) {
 	}
 	if cfg.Dashboard == nil {
 		cfg.Dashboard = dashboard.New("")
+	}
+	if cfg.School == nil {
+		cfg.School = school.New("")
 	}
 	if cfg.Enforcer == nil {
 		return nil, errors.New("daemon: no enforcer")
@@ -196,6 +229,31 @@ func New(cfg Config) (*Daemon, error) {
 		cfg.Log.Warn("linked but no device token; treating as unlinked")
 		st.Linked = false
 	}
+	// A school computer stays one: its enrolment file outlives a factory
+	// reset or a removed state file, and a signed enrolment file left by
+	// lab imaging enrols a new computer by itself.
+	enr, err := store.Enrolment()
+	if err != nil {
+		cfg.Log.Error("school enrolment file unreadable; the computer stays blocked", "err", err)
+		readOnly, broken = true, true
+		st.Onboarded = true
+	}
+	if enr == nil && !broken && !school.IsSchool(st.Ownership) {
+		if f, ferr := school.FindSigned(cfg.PreseedFiles, "", cfg.Now()); f != nil {
+			enr = enrolmentFromFile(f, "")
+			if err := store.SaveEnrolment(enr); err != nil {
+				return nil, err
+			}
+			cfg.Log.Info("enrolling from the lab imaging enrolment file", "school", f.SchoolURL)
+		} else if ferr != nil {
+			cfg.Log.Warn("lab imaging enrolment file refused", "err", ferr)
+		}
+	}
+	if enr != nil {
+		restoreSchool(st, enr)
+	} else if school.IsSchool(st.Ownership) {
+		cfg.Log.Warn("school computer without its enrolment file; staying school-managed on the last configuration")
+	}
 	d := &Daemon{
 		cfg:       cfg,
 		store:     store,
@@ -209,7 +267,12 @@ func New(cfg Config) (*Daemon, error) {
 		restate:   make(chan struct{}, 1),
 		pollNow:   make(chan struct{}, 1),
 
-		checkClock: make(chan struct{}, 1),
+		checkClock:   make(chan struct{}, 1),
+		enrolment:    enr,
+		studentLocks: map[string]*pin.Lockout{},
+	}
+	if enr != nil {
+		d.schoolToken = enr.DeviceToken
 	}
 	d.loc.Store(cfg.Location)
 	if cfg.Dashboard.OnTime == nil {
@@ -244,6 +307,10 @@ func (d *Daemon) saveLocked() error {
 	if d.readOnly {
 		return nil
 	}
+	// Release and factory reset start from a new state, which clears it.
+	if d.st.School != nil {
+		d.st.AdminPINHash = d.st.School.AdminPINHash
+	}
 	if err := d.store.Save(d.st); err != nil {
 		d.cfg.Log.Error("saving state", "err", err)
 		return err
@@ -276,24 +343,10 @@ func (d *Daemon) Run(ctx context.Context) error {
 	}
 }
 
-// statusLocked evaluates the policy now. Before onboarding the computer is
-// always allowed, so setup can finish.
+// statusLocked evaluates the policy that applies now (effectiveLocked).
+// Before onboarding the computer is always allowed, so setup can finish.
 func (d *Daemon) statusLocked(now time.Time) policy.Status {
-	if d.broken {
-		return policy.Status{Reason: ReasonStateError, MinutesLeft: -1}
-	}
-	if !d.st.Onboarded {
-		return policy.Status{Allowed: true, MinutesLeft: -1}
-	}
-	if d.st.Locked {
-		return policy.Status{Reason: ReasonLocked, MinutesLeft: -1}
-	}
-	today := policy.DateKey(now, d.loc.Load())
-	u := policy.Usage{
-		Used:       time.Duration(d.usedTodayLocked(today)) * time.Second,
-		ExtraUntil: d.st.ExtraUntil,
-	}
-	return d.st.Policy.Evaluate(now, d.loc.Load(), u)
+	return d.effectiveLocked(now).Status
 }
 
 // Tick counts usage, applies the policy and powers off after the grace
@@ -314,19 +367,26 @@ func (d *Daemon) Tick(ctx context.Context) {
 	// neither adds nor removes used time.
 	// Both sessions count (the kiosk and the desktop), for the computer and
 	// for the student profile at it; the picker and the Parent corner do not.
-	if active && prof.counts() && d.lastBootID == r.BootID && d.statusLocked(now).Allowed {
+	if eff := d.effectiveLocked(now); active && prof.counts() && d.lastBootID == r.BootID && eff.Status.Allowed {
 		step := r.Boot - d.lastBoot
 		if step > 0 && step <= 2*d.cfg.Tick+time.Second {
 			today := policy.DateKey(now, d.loc.Load())
 			d.st.UsageSeconds[today] += int64(step / time.Second)
 			d.addProfileSecondsLocked(today, int64(step/time.Second))
 			d.addAppSecondsLocked(now, int64(step/time.Second))
+			if eff.Context == CtxHome && d.ownershipLocked() == school.Issued {
+				if d.st.HomeUsageSeconds == nil {
+					d.st.HomeUsageSeconds = map[string]int64{}
+				}
+				d.st.HomeUsageSeconds[today] += int64(step / time.Second)
+			}
 		}
 	}
 	d.lastBoot, d.lastBootID = r.Boot, r.BootID
 	d.pruneUsageLocked(now)
 	d.pruneAppUsageLocked(now)
 	d.pruneProfileUsageLocked(now)
+	d.expireRosterLocked(now)
 	// The floor is saved at least every minute.
 	if m := d.usedSecondsLocked(now) / 60; m != d.savedMinute || now.Sub(d.savedFloor) >= time.Minute || now.Before(d.savedFloor) {
 		d.savedMinute = m
@@ -334,17 +394,30 @@ func (d *Daemon) Tick(ctx context.Context) {
 		d.saveLocked()
 	}
 
-	status := d.statusLocked(now)
+	eff := d.effectiveLocked(now)
+	status := eff.Status
 	blocked := !status.Allowed
 	d.noteTimeOverLocked(now, status)
+	signIn := eff.SignIn && !blocked
+	browser := enforce.ChromiumPolicy(d.browserPolicyLocked(eff.Policy, now), blocked)
+	if signIn {
+		browser = enforce.SignInPolicy(browser)
+	}
 	desired := enforce.Desired{
-		Browser:        enforce.ChromiumPolicy(d.browserPolicyLocked(now), blocked),
+		Browser:        browser,
 		Blocked:        blocked,
-		InstallLocked:  !d.st.Policy.InstallAllowed,
-		FamilyDNS:      d.st.Policy.FamilyFilter,
-		InternetPaused: d.st.InternetPaused && !d.broken,
+		SignIn:         signIn,
+		InstallLocked:  !eff.Policy.InstallAllowed,
+		FamilyDNS:      eff.Policy.FamilyFilter,
+		InternetPaused: d.st.InternetPaused && !d.broken && !eff.Exam,
+		Lab:            d.labConfLocked(eff.Policy),
 	}
 	d.extraDesiredLocked(&desired)
+	// The hub follows the policy in force (a lab's school policy, exam mode).
+	desired.HubOff = eff.Policy.EffectiveHub() == policy.HubOff
+	endSession := d.endSession
+	d.endSession = false
+	desired.NoRestart = endSession
 	closeApp := d.appToCloseLocked(now)
 	powerOff := false
 	// A guardian's lock keeps the lock screen up without powering off.
@@ -365,6 +438,13 @@ func (d *Daemon) Tick(ctx context.Context) {
 
 	d.applyMu.Lock()
 	err := d.cfg.Enforcer.Apply(ctx, desired)
+	if endSession {
+		// Sign-out: wipe the student's session, then start the kiosk on
+		// the sign-in screen.
+		if err := d.cfg.Enforcer.EndSession(ctx); err != nil {
+			d.cfg.Log.Error("ending the lab session", "err", err)
+		}
+	}
 	d.applyMu.Unlock()
 	if err != nil {
 		d.cfg.Log.Error("applying policy", "err", err)
@@ -425,10 +505,16 @@ func (d *Daemon) pollLoop(ctx context.Context) {
 	}
 }
 
-// Poll fetches the policy from the linked dashboard (with its ETag) and
-// sends usage totals when they are due. Without a link it does nothing.
+// Poll fetches the school's configuration on a school computer, and the
+// parent's policy from a linked dashboard.
 func (d *Daemon) Poll(ctx context.Context) error {
 	d.flushErases(ctx)
+	return errors.Join(d.pollSchool(ctx), d.pollDashboard(ctx))
+}
+
+// pollDashboard fetches the policy from the linked dashboard (with its ETag)
+// and sends usage totals when they are due. Without a link it does nothing.
+func (d *Daemon) pollDashboard(ctx context.Context) error {
 	d.mu.Lock()
 	linked, base, token, etag := d.st.Linked, d.st.DashboardURL, d.token, d.st.PolicyETag
 	d.mu.Unlock()
@@ -450,6 +536,13 @@ func (d *Daemon) Poll(ctx context.Context) error {
 		if d.token == token {
 			d.st.Policy = res.Policy
 			d.st.PolicyETag = res.ETag
+			// The dashboard owns a linked computer: it may reset a PIN a
+			// child set (docs/contracts.md, "PIN recovery").
+			if res.GuardianPINHash != "" && res.GuardianPINHash != d.st.PINHash {
+				d.st.PINHash = res.GuardianPINHash
+				d.st.PINLockout.Succeed()
+				d.cfg.Log.Info("guardian PIN reset from the dashboard")
+			}
 			d.st.PolicyFetchedAt = d.nowLocked()
 			d.saveLocked()
 			d.cfg.Log.Info("new policy from dashboard", "etag", res.ETag)

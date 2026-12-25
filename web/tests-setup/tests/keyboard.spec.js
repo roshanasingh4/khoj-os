@@ -10,17 +10,21 @@ test("complete onboarding with the keyboard only", async ({ page, request }) => 
   await page.keyboard.press("Shift+Tab");
   await expect(page.getByTestId("lang-en")).toBeFocused();
   await page.keyboard.press("Enter");
+  await expectStep(page, "wifi");
+  await expect(page.getByRole("heading", { level: 1, name: "Connect to the internet" })).toBeFocused();
+  await tabTo(page, step(page, "wifi").locator('button[type="submit"]'));
+  await page.keyboard.press("Space");
   await expectStep(page, "welcome");
   await expect(page.getByRole("heading", { level: 1, name: "Welcome to Khoj OS" })).toBeFocused();
   await tabTo(page, step(page, "welcome").locator('button[type="submit"]'));
   await page.keyboard.press("Enter");
 
   await expectStep(page, "place");
-  await tabTo(page, page.locator('input[value="home"]'));
-  await page.keyboard.press("ArrowDown"); // moves to and checks "school"
-  await expect(page.locator('input[value="school"]')).toBeChecked();
+  await tabTo(page, page.locator('input[value="family"]'));
+  await page.keyboard.press("ArrowDown"); // moves to and checks "school lab"
+  await expect(page.locator('input[value="school_lab"]')).toBeChecked();
   await page.keyboard.press("ArrowUp");
-  await expect(page.locator('input[value="home"]')).toBeChecked();
+  await expect(page.locator('input[value="family"]')).toBeChecked();
   await tabTo(page, step(page, "place").locator('button[type="submit"]'));
   await page.keyboard.press("Enter");
 

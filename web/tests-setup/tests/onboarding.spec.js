@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { PIN, reset, mockState, mockLog, calm, shot, expectStep, submitStep, walkToLink, decodeQr, step } = require("./helpers");
+const { walkToOwner } = require("./helpers");
 
 test.beforeEach(async ({ page, request }) => { await reset(request); await calm(page); });
 
@@ -8,7 +9,7 @@ test("full onboarding in English, linked by QR code", async ({ page, request }, 
 
   const log = await mockLog(request);
   const onb = log.find((e) => e.path === "/v1/onboarding");
-  expect(onb.body).toEqual({ mode: "home", language: "en", device_name: "Aarav's computer", guardian_pin: PIN,
+  expect(onb.body).toEqual({ mode: "home", ownership: "family", language: "en", device_name: "Aarav's computer", guardian_pin: PIN,
     consent: { notice: "2026-12-v1", language: "en" } });
   expect((await mockState(request)).consent).toMatchObject({ notice: "2026-12-v1", language: "en" });
 
@@ -39,9 +40,9 @@ test("full onboarding in English, linked by QR code", async ({ page, request }, 
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("full onboarding in Hindi, school, linked by pairing code", async ({ page, request }, testInfo) => {
-  await walkToLink(page, { lang: "hi", mode: "school", name: "लैब PC 3", testInfo });
-  await expect(page.getByRole("heading", { level: 1, name: "अपने स्कूल के डैशबोर्ड से जोड़ें" })).toBeVisible();
+test("full onboarding in Hindi, linked by pairing code", async ({ page, request }, testInfo) => {
+  await walkToLink(page, { lang: "hi", name: "अनन्या का कंप्यूटर", testInfo });
+  await expect(page.getByRole("heading", { level: 1, name: "माता-पिता से जोड़ें" })).toBeVisible();
   await page.getByTestId("dashboard-url").fill("dashboard.school.example.in");
   await page.getByRole("tab", { name: "पेयरिंग कोड लिखें" }).click();
   await page.getByTestId("pairing-code").fill("test2345");
@@ -54,7 +55,7 @@ test("full onboarding in Hindi, school, linked by pairing code", async ({ page, 
   await shot(page, testInfo, "setup-hi-10-ready");
 
   const log = await mockLog(request);
-  expect(log.find((e) => e.path === "/v1/onboarding").body).toEqual({ mode: "school", language: "hi", device_name: "लैब PC 3", guardian_pin: PIN,
+  expect(log.find((e) => e.path === "/v1/onboarding").body).toEqual({ mode: "home", ownership: "family", language: "hi", device_name: "अनन्या का कंप्यूटर", guardian_pin: PIN,
     consent: { notice: "2026-12-v1", language: "hi" } });
   expect(log.find((e) => e.path === "/v1/link/code").body).toEqual({ dashboard_url: "https://dashboard.school.example.in", pairing_code: "TEST-2345", guardian_pin: PIN });
 });
@@ -79,30 +80,22 @@ test("the link step asks first, and \"No, continue\" is the main button", async 
   expect((await mockLog(request)).some((e) => e.path.startsWith("/v1/link"))).toBe(false);
 });
 
-test("setup has eight steps and no Wi-Fi step; the consent line follows home or school", async ({ page }) => {
+test("family setup: nine steps with the internet step; the consent line is the parent's", async ({ page }) => {
+  // School computers are enrolled instead, and their school collects consent (docs/contracts.md, "Device ownership modes").
   await page.goto("/setup/");
-  await expect(page.locator(".step")).toHaveCount(10); // eight steps, the recovery code (only when given) and "already set up"
-  await expect(page.locator('.step[data-step="wifi"]')).toHaveCount(0);
   await page.getByTestId("lang-en").click();
+  await submitStep(page, "wifi");
   await submitStep(page, "welcome");
-  await page.getByTestId("place-school").click();
-  await submitStep(page, "place");
-  await expect(page.locator("#progress-text")).toHaveText("Step 4 of 8");
-  await expect(page.getByTestId("device-name")).toHaveAttribute("maxlength", "64");
-  await page.getByTestId("device-name").fill("Lab PC 3");
-  await submitStep(page, "name");
-  await expect(step(page, "pin")).toContainText("Write this PIN on paper and keep it safe");
-  await expect(page.getByText("PIN (4 to 6 numbers)")).toBeVisible();
-  await page.getByTestId("pin1").fill(PIN);
-  await page.getByTestId("pin2").fill(PIN);
-  await submitStep(page, "pin");
-  await expect(step(page, "privacy").locator(".consent-check")).toContainText("I am setting up this computer for the school.");
-  await page.locator("#oobe [data-back]:visible").click();
-  await page.locator("#oobe [data-back]:visible").click();
-  await page.locator("#oobe [data-back]:visible").click();
   await page.getByTestId("place-home").click();
   await submitStep(page, "place");
+  await expect(page.locator("#progress-text")).toHaveText("Step 5 of 9");
+  await expect(page.getByTestId("device-name")).toHaveAttribute("maxlength", "64");
+  await page.getByTestId("device-name").fill("Aarav's computer");
   await submitStep(page, "name");
+  await expect(step(page, "pin")).toContainText("Write this PIN on paper and keep it safe");
+  await expect(step(page, "pin").getByText("PIN (4 to 6 numbers)")).toBeVisible();
+  await page.getByTestId("pin1").fill(PIN);
+  await page.getByTestId("pin2").fill(PIN);
   await submitStep(page, "pin");
   await expect(step(page, "privacy").locator(".consent-check")).toContainText("I am this child's parent or legal guardian, and I agree.");
 });
@@ -110,16 +103,18 @@ test("setup has eight steps and no Wi-Fi step; the consent line follows home or 
 test("language can be switched mid-flow and every string changes", async ({ page }) => {
   await page.goto("/setup/");
   await page.getByTestId("lang-en").click();
-  await expect(page.getByRole("heading", { level: 1, name: "Welcome to Khoj OS" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Connect to the internet" })).toBeVisible();
   await page.locator("#lang-switch").click();
   await expect(page.locator(".k-pop [data-lang]")).toHaveCount(8);
   await page.locator('.k-pop [data-lang="hi"]').click();
-  await expect(page.getByRole("heading", { level: 1, name: "Khoj OS में आपका स्वागत है" })).toBeVisible();
-  await expect(page.locator("#progress-text")).toHaveText("चरण 2 / 8");
+  await expect(page.getByRole("heading", { level: 1, name: "इंटरनेट से जोड़ें" })).toBeVisible();
+  await expect(page.locator("#progress-text")).toHaveText("चरण 2 / 9");
 });
 
 test("the language step lists the eight languages, each in its own script", async ({ page }) => {
   await page.goto("/setup/");
+  // The list is filled once the catalogs have loaded.
+  await expect(page.locator(".lang-choice")).toHaveCount(8);
   const names = await page.locator(".lang-choice").allTextContents();
   expect(names.map((n) => n.trim())).toEqual(["English", "हिन्दी", "मराठी", "বাংলা", "தமிழ்", "తెలుగు", "ગુજરાતી", "ಕನ್ನಡ"]);
   await page.getByTestId("lang-te").click();
@@ -128,11 +123,9 @@ test("the language step lists the eight languages, each in its own script", asyn
 });
 
 test("setup validates name and PIN with clear messages", async ({ page }, testInfo) => {
-  await page.goto("/setup/");
-  await page.getByTestId("lang-en").click();
-  await submitStep(page, "welcome");
+  await walkToOwner(page);
   await submitStep(page, "place");
-  await expect(page.locator("#place-err")).toHaveText("Choose home or school to continue.");
+  await expect(page.locator("#place-err")).toHaveText("Choose who looks after this computer to continue.");
   await page.getByTestId("place-home").click();
   await submitStep(page, "place");
   await submitStep(page, "name");
@@ -156,9 +149,7 @@ test("setup validates name and PIN with clear messages", async ({ page }, testIn
 
 test("onboarding error is shown and can be retried", async ({ page, request }, testInfo) => {
   await page.route("**/api/policyd/v1/onboarding", (route) => route.abort(), { times: 1 });
-  await page.goto("/setup/");
-  await page.getByTestId("lang-en").click();
-  await submitStep(page, "welcome");
+  await walkToOwner(page);
   await page.getByTestId("place-home").click();
   await submitStep(page, "place");
   await page.getByTestId("device-name").fill("Aarav's computer");
@@ -183,9 +174,7 @@ test("an onboarded device shows the already-set-up screen", async ({ page, reque
 });
 
 test("guardian consent is required before setup goes on", async ({ page, request }, testInfo) => {
-  await page.goto("/setup/");
-  await page.getByTestId("lang-en").click();
-  await submitStep(page, "welcome");
+  await walkToOwner(page);
   await page.getByTestId("place-home").click();
   await submitStep(page, "place");
   await page.getByTestId("device-name").fill("Aarav's computer");

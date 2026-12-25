@@ -15,8 +15,11 @@ import (
 // Local pages the browser may always open while it is locked down.
 const (
 	BlockedPage = "http://127.0.0.1:8730/blocked"
-	LocalAPI    = "http://127.0.0.1:8730/api/policyd"
-	LocalPages  = "http://127.0.0.1:8730"
+	// SignInPage is the lab sign-in screen; its scripts and styles are
+	// under /setup and /shared.
+	SignInPage = "http://127.0.0.1:8730/setup/signin/"
+	LocalAPI   = "http://127.0.0.1:8730/api/policyd"
+	LocalPages = "http://127.0.0.1:8730"
 	// HubPages is the classroom hub's teacher view (khoj-hub-ctl, docs/contracts.md), one of Khoj's own pages.
 	HubPages = "http://127.0.0.1:8736"
 	// ProfilesPages is khoj-profiles: the profile picker, the Parent corner and the manager (docs/contracts.md).
@@ -208,5 +211,17 @@ func chromiumPatterns(sites []string) []string {
 			out = append(out, "."+s)
 		}
 	}
+	return out
+}
+
+// SignInPolicy locks a browser policy to the lab sign-in screen: only the
+// sign-in page, setup's and the design system's files, and the local API.
+func SignInPolicy(p map[string]any) map[string]any {
+	out := map[string]any{}
+	for k, v := range p {
+		out[k] = v
+	}
+	out["URLBlocklist"] = append(slices.Clone(BaseBlocklist), "*")
+	out["URLAllowlist"] = []string{SignInPage, LocalPages + "/setup", LocalPages + "/shared", LocalAPI}
 	return out
 }

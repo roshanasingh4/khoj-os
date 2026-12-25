@@ -1,0 +1,96 @@
+/* Lab sign-in: the lock screen's night blue, a wall of names, one PIN pad. */
+html, body { height: 100%; overflow: hidden; }
+body { background: var(--k-lock-bg); color: var(--k-lock-ink); }
+.si { --si-ink-2: rgb(255 255 255 / .72); --si-tile: rgb(255 255 255 / .06); --si-tile-hover: rgb(255 255 255 / .11);
+  --si-line: rgb(255 255 255 / .14); --si-sheet: #16224A;
+  display: grid; grid-template-rows: auto 1fr; height: 100vh;
+  background: radial-gradient(120% 80% at 85% -10%, rgb(20 70 160 / .55), transparent 60%), var(--k-lock-bg); }
+
+.si-top { display: flex; align-items: center; gap: var(--ks-gap); padding: 18px var(--ks-pad) 8px; }
+.si-place { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.si-logo { flex: none; }
+.si-school { margin: 0; font-size: var(--k-t-l); font-weight: var(--k-w-bold); line-height: var(--k-lh-tight); }
+.si-device { margin: 0; font-size: var(--ks-text-sm); color: var(--si-ink-2); }
+.si-clock { margin: 0 0 0 auto; font-size: var(--k-t-2xl); font-weight: var(--k-w-light); font-variant-numeric: var(--k-num); }
+.si-lang { color: var(--k-lock-ink); }
+
+.si-main { overflow-y: auto; padding: 0 var(--ks-pad) var(--ks-gap); }
+.si-pick, .si-active { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; min-height: 100%; }
+.si-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 24px; margin: clamp(8px, 3vh, 28px) 0 12px; }
+.si-head h1 { margin: 0; font-size: var(--k-t-3xl); font-weight: var(--k-w-bold); letter-spacing: -0.01em; }
+.si-scan { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: var(--si-ink-2); }
+.si-scan .k-icon { width: 18px; height: 18px; }
+
+.si-classes { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.si-chip { min-height: 44px; padding: 0 18px; border: 1px solid var(--si-line); border-radius: 999px; background: transparent;
+  color: var(--k-lock-ink); font: inherit; font-weight: var(--k-w-bold); cursor: pointer; }
+.si-chip:hover { background: var(--si-tile-hover); }
+.si-chip[aria-selected="true"] { background: var(--k-lock-ink); color: var(--k-lock-bg); border-color: var(--k-lock-ink); }
+
+.si-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; align-content: start; }
+.si-tile { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 18px 10px 14px; min-height: 150px;
+  border: 1px solid var(--si-line); border-radius: 16px; background: var(--si-tile); color: var(--k-lock-ink);
+  font: inherit; text-align: center; cursor: pointer; transition: background .12s ease, transform .12s ease; }
+.si-tile:hover { background: var(--si-tile-hover); }
+.si-tile:active { transform: scale(.97); }
+.si-tile:focus-visible, .si-chip:focus-visible, .si-pad button:focus-visible, .si .btn:focus-visible {
+  outline: 3px solid var(--k-accent); outline-offset: 3px; }
+.si-face { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; overflow: hidden;
+  background: var(--face, var(--k-primary)); color: #fff; font-size: 1.5rem; font-weight: var(--k-w-bold); letter-spacing: .02em; }
+.si-face img { width: 100%; height: 100%; object-fit: cover; }
+.si-face-lg { width: 84px; height: 84px; font-size: 1.9rem; }
+.si-name { font-weight: var(--k-w-bold); line-height: var(--k-lh-tight); overflow-wrap: anywhere; }
+.si-class { font-size: var(--ks-text-sm); color: var(--si-ink-2); }
+.si-empty { margin: 24px 0; color: var(--si-ink-2); font-size: var(--k-t-l); max-width: 60ch; }
+
+.si-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; margin-top: auto; padding-top: 20px; }
+.si-guest { background: transparent; color: var(--k-lock-ink); border-color: var(--si-line); }
+.si-guest:hover { background: var(--si-tile-hover); }
+.si-wipe { margin: 0; color: var(--si-ink-2); font-size: var(--ks-text-sm); }
+
+.si-active { justify-content: center; gap: 12px; }
+.si-active h1 { margin: 0; font-size: var(--k-t-3xl); }
+.si-active p { color: var(--si-ink-2); margin: 0 0 12px; }
+.si-active .btn:not(.btn-primary) { background: transparent; color: var(--k-lock-ink); border-color: var(--si-line); }
+
+/* PIN pad */
+.si-sheet { width: min(380px, 94vw); padding: 24px 24px 16px; border-radius: 22px; background: var(--si-sheet); color: var(--k-lock-ink);
+  box-shadow: 0 24px 80px rgb(0 0 0 / .5); }
+.si-sheet::backdrop { background: rgb(5 10 25 / .6); }
+.si-sheet[open] { animation: si-up .18s ease-out; }
+@keyframes si-up { from { opacity: 0; transform: translateY(16px); } }
+.si-who { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+.si-who-name { margin: 0; font-size: var(--k-t-l); font-weight: var(--k-w-bold); }
+.si-who-class { margin: 0; color: var(--si-ink-2); }
+.si-pin-label { display: block; color: var(--si-ink-2); margin-bottom: 10px; }
+.si-dots { display: flex; gap: 14px; justify-content: center; min-height: 18px; margin-bottom: 6px; }
+.si-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgb(255 255 255 / .6); }
+.si-dot.is-on { background: var(--k-lock-ink); border-color: var(--k-lock-ink); }
+.si-pin-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.si-err { min-height: 1.5em; margin: 4px 0 8px; text-align: center; color: #FFB4C0; font-weight: var(--k-w-bold); }
+.si-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.si-pad button { height: 60px; border: 0; border-radius: 16px; background: rgb(255 255 255 / .08); color: var(--k-lock-ink);
+  font: inherit; font-size: 1.5rem; font-variant-numeric: var(--k-num); cursor: pointer; display: grid; place-items: center; }
+.si-pad button:hover { background: rgb(255 255 255 / .14); }
+.si-pad button:active { background: rgb(255 255 255 / .2); }
+.si-pad .k-icon { width: 24px; height: 24px; }
+.si-pad .si-ok { background: var(--k-primary); }
+.si-pad .si-ok:hover { background: #1B55BF; }
+.si-notme { display: block; margin: 10px auto 0; color: var(--k-lock-ink); }
+
+.si-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); margin: 0; padding: 12px 20px; border-radius: 999px;
+  background: var(--k-lock-ink); color: var(--k-lock-bg); font-weight: var(--k-w-bold); box-shadow: var(--k-shadow-3); max-width: 92vw; }
+
+@media (max-height: 680px) {
+  .si-head h1 { font-size: var(--k-t-2xl); }
+  .si-tile { min-height: 124px; padding: 12px 8px 10px; }
+  .si-face { width: 54px; height: 54px; font-size: 1.2rem; }
+  .si-pad button { height: 48px; }
+  .si-sheet { padding: 16px 20px 10px; }
+  .si-who { margin-bottom: 10px; }
+  .si-face-lg { width: 60px; height: 60px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .si-sheet[open] { animation: none; }
+  .si-tile { transition: none; }
+}

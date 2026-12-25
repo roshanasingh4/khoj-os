@@ -16,6 +16,7 @@ test("setup steps pass axe in English and Hindi", async ({ page, request }) => {
     await page.goto("/setup/");
     await axe(page, "language");
     await page.getByTestId("lang-" + lang).click();
+    await expectStep(page, "wifi"); await expect(page.getByTestId("net-row").first()).toBeVisible(); await axe(page, lang + " wifi"); await submitStep(page, "wifi");
     await expectStep(page, "welcome"); await axe(page, lang + " welcome"); await submitStep(page, "welcome");
     await expectStep(page, "place"); await axe(page, lang + " place");
     await page.getByTestId("place-home").click(); await submitStep(page, "place");

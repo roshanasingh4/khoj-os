@@ -126,6 +126,7 @@ test("delete my child's data: cancel keeps everything", async ({ page, request }
 
 test("sections come in order: rules, exam mode, data, then the optional dashboard", async ({ page }) => {
   await unlock(page);
+  // Hidden sections (classroom hub, lab mode: school computers only) are left out.
   const heads = (await page.locator("#panel .g-section:not([hidden]) h2").allTextContents()).map((h) => h.trim());
   expect(heads).toEqual(["Rules on this computer", "Exam mode", "Your child's data", "Manage from a phone or school (optional)"]);
 });

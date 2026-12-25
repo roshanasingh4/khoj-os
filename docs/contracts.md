@@ -791,7 +791,8 @@ The full API is in `apps/reading-coach/README.md`; the parts other components us
   `503 state_error`) until root repairs or removes `/var/lib/khoj-policyd/state.json`. Before onboarding `now_allowed` is
   always true. `next_change` is the next moment `now_allowed` may change.
 - `POST /v1/onboarding` with `{ "mode", "language", "device_name", "guardian_pin" }` marks the device onboarded. The PIN is
-  stored only as a salted PBKDF2-SHA256 hash. It also takes the guardian's consent (see "Guardian consent and erasure").
+  stored only as a salted PBKDF2-SHA256 hash. School computers are set up by enrolment instead (see "Device ownership
+  modes"). It also takes the guardian's consent (see "Guardian consent and erasure").
 - `POST /v1/link/start` with `{ "dashboard_url" }` returns `{ "qr_payload": string, "pairing_hint": string, "expires_at" }`.
   This is the QR flow: the parent scans the QR code on a phone, signs in to their dashboard and approves the device.
   `GET /v1/link/status` returns `{ "state": "idle"|"waiting"|"linked"|"expired"|"error" }` (`idle`: no link and no QR flow
@@ -1026,6 +1027,164 @@ parent or teacher" for the child, then shows only the paths this computer has:
 
 Every reset is logged as an `event` (`pin_reset`, no PIN or code in it) and reaches a linked dashboard. Until policyd
 has these endpoints (404), the panel shows the guidance only. The guides (`help/`) explain the three paths.
+
+## Device ownership modes (`policyd/`, `web/www/setup/`)
+
+First-boot setup asks who looks after the computer. The answer is the computer's **ownership**, kept in khoj-policyd's
+state (`/var/lib/khoj-policyd/state.json`, `"ownership"`) with the school enrolment beside it
+(`school-enrolment.json`, mode 0600):
+
+| `ownership` | Who sets the rules | Parent link | PIN that unlocks the guardian screen |
+|---|---|---|---|
+| `family` | The parent (guardian screen or the parent dashboard) | Yes | Guardian PIN |
+| `school_lab` | The school dashboard (`school/`) only | No | School admin PIN |
+| `school_issued` | The school; a parent may add stricter limits at home | Yes, for stricter limits only | School admin PIN, or the parent PIN for the parent's own limits |
+
+`mode` stays `home` for `family` and is `school` for both school values, so older readers keep working.
+
+**Setup flow.** Language, then Wi-Fi (khoj-web `GET /api/system/status`, `GET /api/system/wifi`,
+`POST /api/system/wifi/connect` with `{ "ssid", "password" }` answering `202`, then polling status; Ethernet is detected
+by itself; "Skip, set up offline" goes on), then who looks after the computer.
+- Family: name, guardian PIN ("Hand the computer to a parent for this step", and an optional guardian mobile number for
+  PIN recovery only), privacy, link to a parent's phone or "Link later", ready. All of it works offline.
+- School lab: enrol (below), set the admin PIN if the school sent none, ready, then the lab sign-in screen
+  (`/setup/signin/`).
+- School take-home: enrol, admin PIN, an optional parent PIN for home limits, ready.
+
+Guardian consent for school computers is the school's (it collects it at admission; **asked of `compliance/`** to
+confirm). The guardian mobile number is stored only on the computer (`guardian_phone`), shown masked
+(`guardian_phone_hint`, the last 2 digits) and never sent anywhere; **asked of `compliance/`**: list it in the data map
+and the privacy notice ("stays on this computer, used only to help you reset a forgotten PIN").
+
+### Merge: whose rules apply
+
+`policy_context` in `/v1/state` says which rules apply now: `family`, `lab`, `school_hours`, `home` or `exam`.
+- `family` and `lab`: one policy (the parent's, or the school's).
+- `school_issued` in school hours (`school_hours` in the school's config): the school's policy.
+- `school_issued` at home: the **stricter** of school and parent, field by field. Apps and sites: only those both allow.
+  Time: the smaller daily limit and the overlap of run hours. Every on/off safety switch (safe search, family filter,
+  install lock): on if either has it on. Hub: the stricter of the two (`off` < `teacher` < `on`). `lab_mode` and
+  `lab_my_work`: the school's.
+- `exam` (the school's exam is on, any time of day): the school's exam policy alone, over any parent rule. The parent
+  cannot loosen it, and the guardian screen says "Your school's exam rules apply".
+- The school's install rules always win: the parent cannot allow installs the school denies.
+- Extra time (`POST /v1/extend`) with the parent PIN lifts only the parent's limits, so the school's still apply; with
+  the school admin PIN it lifts the school's limits too.
+
+### Tamper rules
+
+- A school computer cannot become a family computer without the school: `POST /v1/onboarding` answers
+  `409 school_managed` on a computer that is enrolled, has a preseeded image token
+  (`/etc/khoj/school-enrolment.json` or `/usr/lib/khoj-os/school-enrolment.json`) or a valid school-signed USB file
+  (`/media/*/*/khoj-enrol.json`, `/run/media/*/*/khoj-enrol.json`). That holds offline as well.
+- Leaving the school (`POST /v1/school/release`) needs the school admin PIN, or the school releasing the computer
+  (`410 released`). The computer then goes back to first-boot setup; files are kept. Over plain http on the school
+  network a `410` counts only when it carries the school's signature (below), so a fake hub cannot free a computer.
+- Lab and take-home switch only with the school admin PIN (`POST /v1/ownership`) or from the school's config.
+- Factory reset from the guardian screen or the recovery menu keeps a school computer enrolled: it clears the parent
+  link, the parent PIN, usage and the session, not the school.
+- A student's session cannot change ownership: every write that would needs the admin PIN (lab) or the PIN of the side
+  it changes, and wrong PINs count towards the one shared lockout.
+- `PUT /v1/policy` on a school computer: `409 school_managed` for lab computers; on take-home computers the parent
+  PIN sets only the parent's policy, which the merge keeps stricter than the school's.
+- The school's key is pinned at the first enrolment and every later reply must carry the same key
+  (`403 school_mismatch` otherwise). A computer never enrols into a second school.
+- Time limits offline use khoj-policyd's own clock ("Time" above), so moving the clock back does not give time back.
+
+### Enrolment (every way ends with the school key pinned)
+
+| Way | Needs network | How the school is checked |
+|---|---|---|
+| Enrolment code (and school address) | Yes | HTTPS to the school (or the hub on the LAN), key pinned from the reply |
+| QR from the dashboard, scanned into the code field | Yes | As the code |
+| QR pairing: the computer shows a QR code, staff scan it and approve | Yes | Staff check the 6-digit `match` number on the dashboard |
+| School network: hubs found by mDNS, staff approve many computers at once | LAN only | The hub's key (TXT `key=`) is shown as a fingerprint and must equal the approval's `school_key` |
+| Image token baked in by lab imaging | No (redeemed later) | Ed25519 signature by a key in the image or pinned |
+| Signed USB file (`khoj-enrol.json`) | No (redeemed later) | Ed25519 signature; a key not in the image needs the file's admin PIN |
+
+File format, signature and key fingerprints are `school/`'s ("Imaging tokens and USB enrolment files"). Trusted keys:
+`/usr/share/khoj-os/school/keys/*.pub`. An offline enrolment makes the computer school-managed at once (`school.enrolled`
+false until the token is redeemed); the reply's `school_key` must equal the file's or the computer unenrols.
+
+**Asked of `school/`:**
+- the mDNS TXT record carries `key=<base64 school key>`; khoj-policyd lists only hubs with `v=1` and a key;
+- on plain http (the hub on the school network), the config reply and a `410 released` carry
+  `X-Khoj-Signature: <base64 ed25519 by school_key over "khoj-school/config/v1\n" + the body bytes>`; HTTPS replies need
+  none;
+- pair start takes `source: "qr"|"lan"`; the LAN page groups waiting computers by lab ("3 computers waiting to join
+  Lab 2") with one "Approve all".
+
+### khoj-policyd endpoints
+
+All on `127.0.0.1:8731` with the usual Host, Origin and content-type checks. PIN fields are `guardian_pin` (the
+guardian, parent or school admin PIN, whichever the endpoint accepts).
+- `GET /v1/school/enrolment-file` returns `{ "found": bool, "school_name", "school_host", "lab_name", "ownership",
+  "fingerprint", "trusted": bool, "admin_pin_needed": bool, "error": null|"file_unverified" }` for the first USB file.
+- `POST /v1/school/enrol` with `{ "method": "code"|"qr"|"file", "school_url"?, "code"?, "qr"?, "ownership"?,
+  "language"?, "device_name"?, "admin_pin"? }` returns `{ "state": <state>, "admin_pin_needed": bool }`.
+- `POST /v1/school/pair/start` with `{ "school_url", "ownership"?, "lan"?: bool }` and `GET /v1/school/pair/status`
+  return `{ "state": "waiting"|"approved"|"denied"|"expired"|"enrolled"|"error"|"idle", "qr_payload", "match", "lab",
+  "fingerprint", "school_name", "expires_at" }`. With `lan`, `school_url` must be a hub from discovery
+  (`400 unknown_hub`).
+- `GET /v1/school/discover` returns `{ "hubs": [ { "name", "url", "school_name", "fingerprint", "pinned", "pairing" } ] }`.
+- `POST /v1/school/admin-pin` with `{ "new_pin", "guardian_pin"? }`: the local admin PIN when the school sent none.
+- `POST /v1/school/release` (admin PIN), `POST /v1/ownership` with `{ "ownership" }` (admin PIN),
+  `POST /v1/parent/pin` with `{ "new_pin" }` (take-home computers without a parent PIN).
+- Lab: `GET /v1/lab/roster` (`{ "classes", "students": [ { "id", "name", "class", "section", "initials", "photo" } ],
+  "guest_allowed" }`, no hashes), `GET /v1/lab/photo?id=`, `POST /v1/lab/signin` with `{ "student_id", "pin" }`,
+  `{ "card" }` (a `KHOJCARD1:<id>:<secret>` QR card from a keyboard-wedge scanner) or `{ "guest": true }`,
+  `POST /v1/lab/signout`.
+- `GET /v1/apps/allowed` and `POST /v1/focus` answer for the policy in force, with the extra reason `signed_out` on a
+  lab computer where no student is signed in. A dashboard lock or internet pause from the parent does not apply during
+  a school exam.
+- Admin socket only: `POST /v1/factory-reset`.
+- `GET /v1/state` adds `"ownership"`, `"policy_context"`, `"school": null | { "name", "host", "enrolled", "fingerprint",
+  "exam", "in_school_hours", "admin_set", "config_at" }`, `"lab": null | { "session": null | { "student_id", "name",
+  "guest", "started_at" }, "guest_allowed", "restore_on_reboot" }`, `"parent_set"`, `"link_reminder"`,
+  `"guardian_phone_hint"` and `"lab_mode": bool|null` (what khoj-policyd writes to lab.conf; null: it leaves the file
+  alone).
+- `POST /v1/onboarding` takes `"ownership": "family"` and `"guardian_phone"` (optional, 10 digits, Indian mobile).
+- New errors: `409 school_managed`, `409 already_enrolled`, `409 not_school`, `409 not_lab`, `409 not_school_issued`,
+  `409 admin_pin_unset`, `409 enrol_required`, `409 signed_in`, `400 bad_ownership`, `400 bad_school_url`,
+  `400 bad_qr`, `400 bad_code`, `400 bad_phone`, `400 unknown_hub`, `403 file_unverified`, `403 school_mismatch`,
+  `403 card_invalid`, `403 guest_off`, `403 time_over`, `404 no_file`, `404 unknown_student`,
+  `502 school_unreachable`, `502 school_unverified`, `502 school_unsupported`, `502 school_error`.
+
+### Lab sessions
+
+The lab sign-in screen is `/setup/signin/`: the class roster as name and photo tiles, then a PIN pad; a QR card; guest
+if the school allows it. khoj-policyd sends the kiosk there (the `SignIn` start page) whenever no student is signed in
+on a `school_lab` computer. Sign-out stops the session units, starts `khoj-lab-wipe.service` and starts the kiosk again.
+Students' PINs are checked against the roster's `pin_hash` (the guardian PIN format), with their own lockout.
+- **Only the booked classes' roster is kept (compliance K2).** khoj-policyd keeps only the roster in the latest school
+  config: when a config arrives, students it no longer lists are deleted from state.json (names, PIN and card hashes,
+  photos) and are no longer served by `/v1/lab/roster` or `/v1/lab/photo`. When the config's `valid_until` passes, the
+  roster is deleted even if the school can't be reached, and the config is fetched again at once. A student already
+  signed in keeps the session until sign-out (it is in memory only); guest sign-in still works with no roster.
+- **Lab mode switch.** A `school_lab` computer is in lab mode from enrolment (choosing "School lab computer" in setup,
+  or `ownership: school_lab` in the enrolment file or the school's config). The school dashboard turns it off or on
+  with the policy's `lab_mode` (and `lab_my_work`), for a lab or for one computer, on lab and take-home computers
+  alike; without `lab_mode` the school's `lab.restore_on_reboot` decides on lab computers (on by default). The
+  guardian screen shows the state read-only on school computers ("Set by your school"); on a family computer the
+  parent's `lab_mode` (`PUT /v1/policy`) applies. **Asked of `school/`:** a "Lab mode (reset on restart)" switch per lab
+  and per computer that sets `lab_mode` in the policy it sends.
+- **Asked of `lab/`:** a `khoj-lab-wipe.service` (oneshot) that resets `/var/home/student` like a lab-mode start, so a
+  sign-out leaves nothing for the next student. khoj-policyd writes `/var/lib/khoj-lab/lab.conf` as in "Lab mode,
+  notices and recovery": `LAB_MODE=on` by default on `school_lab` (the school's `lab.restore_on_reboot`, or the
+  policy's `lab_mode` when set), and the school admin PIN hash as `admin_pin_hash` at the top of `state.json`.
+- **Asked of `lab/`:** the recovery menu's factory reset on a computer whose `state.json` has `"ownership": "school_lab"`
+  or `"school_issued"` needs the school admin PIN, and keeps `/var/lib/khoj-policyd/school-enrolment.json` and
+  `device-id` (add them to `var-keep.conf` for school computers), so a student cannot use it to leave the school.
+- **Asked of `web/`:** the kiosk opens `/setup/signin/` when khoj-policyd's start page says so.
+
+### PIN recovery and linking later (family)
+
+- A forgotten guardian PIN: factory reset from the recovery menu (admin socket only), or a new `guardian_pin_hash`
+  from the linked dashboard, which wins over the local one. Never from the student's session.
+- An unlinked family computer shows `link_reminder` for 7 days after setup; the guardian screen shows "Link to a parent's
+  phone", and linking from there needs the guardian PIN. **Asked of `web/` (home):** show the same gentle reminder.
+- **Asked of `dashboard/`:** send `guardian_pin_hash` (the guardian PIN format) in the device policy reply after a reset
+  from the dashboard; the device uses it and clears the lockout.
 
 ## Family profiles (`profiles/`, khoj-profiles v1)
 

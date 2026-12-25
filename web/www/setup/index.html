@@ -35,7 +35,40 @@
       <p class="muted" data-i18n="lang.note"></p>
     </form>
 
-    <!-- 2. Welcome -->
+    <!-- 2. Internet: Wi-Fi or a cable, or offline -->
+    <form class="step" data-step="wifi" hidden novalidate>
+      <h1 tabindex="-1" data-i18n="wifi.title"></h1>
+      <p class="lead" data-i18n="wifi.body"></p>
+      <div class="net-status" id="net-status" role="status" aria-live="polite" data-testid="net-status">
+        <svg class="k-icon net-status-icon" aria-hidden="true"><use id="net-status-use" href="/shared/icons.svg#wifi-off"/></svg>
+        <span class="net-status-text" id="net-status-text"></span>
+      </div>
+      <div class="net-list" id="net-list" role="radiogroup" aria-labelledby="net-list-label" data-testid="net-list">
+        <p class="net-list-label" id="net-list-label" data-i18n="wifi.pick"></p>
+        <div id="net-rows"></div>
+        <button type="button" class="btn btn-quiet net-rescan" id="net-rescan" data-i18n="wifi.rescan"></button>
+      </div>
+      <div class="net-join" id="net-join" hidden>
+        <div class="field">
+          <label for="wifi-pass" id="wifi-pass-label"></label>
+          <input id="wifi-pass" class="input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="wifi-err" data-testid="wifi-pass">
+        </div>
+        <div class="row">
+          <button type="button" class="btn btn-primary" id="wifi-connect" data-testid="wifi-connect" data-i18n="wifi.connect"></button>
+          <button type="button" class="btn btn-quiet" id="wifi-pass-show" aria-pressed="false" data-i18n="wifi.showPass"></button>
+        </div>
+      </div>
+      <p class="field-error" id="wifi-err" aria-live="polite" data-testid="wifi-err"></p>
+      <div class="actions">
+        <button type="button" class="btn" data-back data-i18n="common.back"></button>
+        <span class="actions-end">
+          <button type="button" class="btn btn-quiet" id="wifi-skip" data-testid="wifi-skip" data-i18n="wifi.skip"></button>
+          <button type="submit" class="btn btn-primary" id="wifi-go" data-i18n="common.continue"></button>
+        </span>
+      </div>
+    </form>
+
+    <!-- 3. Welcome -->
     <form class="step" data-step="welcome" hidden novalidate>
       <h1 tabindex="-1" data-i18n="welcome.title"></h1>
       <p class="lead" data-i18n="welcome.body"></p>
@@ -51,21 +84,43 @@
       </div>
     </form>
 
-    <!-- 3. Home or school -->
-    <form class="step" data-step="place" hidden novalidate>
+    <!-- 4. Who owns this computer: family, school lab or school take-home -->
+    <form class="step step-wide" data-step="place" hidden novalidate>
       <h1 tabindex="-1" id="place-title" data-i18n="place.title"></h1>
-      <div class="choices" role="radiogroup" aria-labelledby="place-title">
-        <label class="choice" data-testid="place-home">
-          <input type="radio" name="mode" value="home">
-          <span class="choice-title" data-i18n="place.home"></span>
-          <span class="choice-sub" data-i18n="place.home.sub"></span>
+      <p class="lead" data-i18n="place.lead"></p>
+      <div class="owners" role="radiogroup" aria-labelledby="place-title">
+        <label class="owner" data-testid="place-home">
+          <input type="radio" name="ownership" value="family">
+          <svg class="owner-art" viewBox="0 0 120 72" aria-hidden="true">
+            <path d="M18 38 60 10l42 28" class="oa-line"/><path d="M28 32v30h64V32" class="oa-line"/>
+            <rect x="48" y="40" width="24" height="22" rx="2" class="oa-fill"/><circle cx="60" cy="50" r="3" class="oa-dot"/>
+          </svg>
+          <span class="owner-title" data-i18n="place.family"></span>
+          <span class="owner-sub" data-i18n="place.family.sub"></span>
+          <span class="owner-who"><span data-i18n="place.rules"></span> <strong data-i18n="place.family.who"></strong></span>
         </label>
-        <label class="choice" data-testid="place-school">
-          <input type="radio" name="mode" value="school">
-          <span class="choice-title" data-i18n="place.school"></span>
-          <span class="choice-sub" data-i18n="place.school.sub"></span>
+        <label class="owner owner-school" data-testid="place-school">
+          <input type="radio" name="ownership" value="school_lab">
+          <svg class="owner-art" viewBox="0 0 120 72" aria-hidden="true">
+            <rect x="8" y="18" width="30" height="22" rx="2" class="oa-line"/><rect x="45" y="18" width="30" height="22" rx="2" class="oa-fill"/><rect x="82" y="18" width="30" height="22" rx="2" class="oa-line"/>
+            <path d="M23 40v8M60 40v8M97 40v8M4 56h112" class="oa-line"/>
+          </svg>
+          <span class="owner-title" data-i18n="place.lab"></span>
+          <span class="owner-sub" data-i18n="place.lab.sub"></span>
+          <span class="owner-who"><span data-i18n="place.rules"></span> <strong data-i18n="place.lab.who"></strong></span>
+        </label>
+        <label class="owner owner-school" data-testid="place-issued">
+          <input type="radio" name="ownership" value="school_issued">
+          <svg class="owner-art" viewBox="0 0 120 72" aria-hidden="true">
+            <rect x="30" y="14" width="60" height="38" rx="3" class="oa-line"/><path d="M22 58h76" class="oa-line"/>
+            <path d="M44 40l16-12 16 12" class="oa-fill-line"/><path d="M50 36v10h20V36" class="oa-fill-line"/>
+          </svg>
+          <span class="owner-title" data-i18n="place.issued"></span>
+          <span class="owner-sub" data-i18n="place.issued.sub"></span>
+          <span class="owner-who"><span data-i18n="place.rules"></span> <strong data-i18n="place.issued.who"></strong></span>
         </label>
       </div>
+      <p class="muted small" data-i18n="place.lock"></p>
       <p class="field-error" id="place-err" aria-live="polite"></p>
       <div class="actions">
         <button type="button" class="btn" data-back data-i18n="common.back"></button>
@@ -73,7 +128,7 @@
       </div>
     </form>
 
-    <!-- 4. Name -->
+    <!-- Family: name -->
     <form class="step" data-step="name" hidden novalidate>
       <h1 tabindex="-1" data-i18n="name.title"></h1>
       <p class="lead" data-i18n="name.body"></p>
@@ -89,8 +144,9 @@
       </div>
     </form>
 
-    <!-- 5. PIN -->
+    <!-- Family: the guardian step, for a parent -->
     <form class="step" data-step="pin" hidden novalidate>
+      <p class="handover" data-testid="handover"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#lock"/></svg><span data-i18n="pin.handover"></span></p>
       <h1 tabindex="-1" data-i18n="pin.title"></h1>
       <p class="lead" data-i18n="pin.body"></p>
       <div class="pin-pair">
@@ -105,6 +161,12 @@
       </div>
       <p class="field-error" id="pin-err" aria-live="polite"></p>
       <button type="button" class="btn btn-quiet" id="pin-show" aria-pressed="false"></button>
+      <div class="field phone-field">
+        <label for="guardian-phone" data-i18n="pin.phone.label"></label>
+        <input id="guardian-phone" class="input" type="tel" inputmode="tel" autocomplete="off" maxlength="16" placeholder="98765 43210" aria-describedby="phone-hint phone-err" data-testid="guardian-phone">
+        <span class="hint" id="phone-hint" data-i18n="pin.phone.hint"></span>
+        <span class="field-error" id="phone-err" aria-live="polite"></span>
+      </div>
       <p class="pin-paper" data-i18n="pin.paper"></p>
       <div class="actions">
         <button type="button" class="btn" data-back data-i18n="common.back"></button>
@@ -112,14 +174,14 @@
       </div>
     </form>
 
-    <!-- 6. Consent (compliance/CONSENT.md), then POST /v1/onboarding -->
+    <!-- Guardian consent (compliance/CONSENT.md), then POST /v1/onboarding -->
     <form class="step" data-step="privacy" hidden novalidate>
       <h1 tabindex="-1" data-i18n="privacy.title"></h1>
       <p class="lead privacy-lead" data-i18n="privacy.readFirst"></p>
       <div class="privacy-cols">
         <section>
           <h2 data-i18n="privacy.stays"></h2>
-          <ul class="points"><li data-i18n="privacy.stays1"></li><li data-i18n="privacy.stays2"></li></ul>
+          <ul class="points"><li data-i18n="privacy.stays1"></li><li data-i18n="privacy.stays2"></li><li data-i18n="privacy.stays3" id="privacy-phone"></li></ul>
         </section>
         <section>
           <h2 data-i18n="privacy.sent"></h2>
@@ -160,7 +222,7 @@
       </div>
     </form>
 
-    <!-- 7. Link: first ask whether there is a dashboard at all; most families have none -->
+    <!-- Family: link. First ask whether there is a dashboard at all; most families have none -->
     <form class="step" data-step="link" hidden novalidate>
       <div id="link-ask" class="link-ask">
         <h1 tabindex="-1" data-i18n="link.ask.title"></h1>
@@ -174,6 +236,10 @@
       <div id="link-form" class="link-form" hidden>
         <h1 tabindex="-1" id="link-title"></h1>
         <p class="lead" data-i18n="link.lead"></p>
+        <div class="offline-note" id="link-offline" hidden data-testid="link-offline">
+          <svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#wifi-off"/></svg>
+          <div><p class="offline-title" data-i18n="link.offline.title"></p><p class="muted" data-i18n="link.offline.body"></p></div>
+        </div>
         <div id="link-widget" class="link-widget"></div>
         <div class="actions">
           <p class="muted small skip-note" data-i18n="link.skipNote"></p>
@@ -182,7 +248,114 @@
       </div>
     </form>
 
-    <!-- 8. Ready -->
+    <!-- School: enrolment -->
+    <form class="step step-wide" data-step="enrol" hidden novalidate>
+      <h1 tabindex="-1" id="enrol-title" data-i18n="enrol.title"></h1>
+      <p class="lead" id="enrol-lead"></p>
+      <div class="enrol">
+        <div class="enrol-ways" role="tablist" aria-labelledby="enrol-title" aria-orientation="vertical">
+          <button type="button" role="tab" class="way" id="way-code" aria-controls="pane-code" aria-selected="true" data-testid="way-code">
+            <span class="way-title" data-i18n="enrol.code"></span><span class="way-sub" data-i18n="enrol.code.sub"></span></button>
+          <button type="button" role="tab" class="way" id="way-qr" aria-controls="pane-qr" aria-selected="false" tabindex="-1" data-testid="way-qr">
+            <span class="way-title" data-i18n="enrol.qr"></span><span class="way-sub" data-i18n="enrol.qr.sub"></span></button>
+          <button type="button" role="tab" class="way" id="way-lan" aria-controls="pane-lan" aria-selected="false" tabindex="-1" data-testid="way-lan">
+            <span class="way-title" data-i18n="enrol.lan"></span><span class="way-sub" data-i18n="enrol.lan.sub"></span></button>
+          <button type="button" role="tab" class="way" id="way-file" aria-controls="pane-file" aria-selected="false" tabindex="-1" data-testid="way-file">
+            <span class="way-title" data-i18n="enrol.file"></span><span class="way-sub" data-i18n="enrol.file.sub"></span></button>
+        </div>
+        <div class="enrol-panes">
+          <p class="offline-note small" id="enrol-offline" hidden data-testid="enrol-offline"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#wifi-off"/></svg><span id="enrol-offline-text"></span></p>
+          <div role="tabpanel" id="pane-code" aria-labelledby="way-code" class="pane">
+            <div class="field">
+              <label for="school-url" data-i18n="enrol.url.label"></label>
+              <input id="school-url" class="input" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://school.example.in" aria-describedby="school-url-err" data-testid="school-url">
+              <span class="field-error" id="school-url-err" aria-live="polite"></span>
+            </div>
+            <div class="field">
+              <label for="enrol-code" data-i18n="enrol.code.label"></label>
+              <input id="enrol-code" class="input input-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="200" placeholder="ABCD-2345" aria-describedby="enrol-code-hint enrol-code-err" data-testid="enrol-code">
+              <span class="hint" id="enrol-code-hint" data-i18n="enrol.code.hint"></span>
+              <span class="field-error" id="enrol-code-err" aria-live="polite"></span>
+            </div>
+            <div class="row">
+              <button type="button" class="btn btn-primary" id="enrol-code-go" data-testid="enrol-code-go" data-i18n="enrol.code.go"></button>
+              <button type="button" class="btn" id="enrol-camera" hidden data-i18n="enrol.camera"></button>
+            </div>
+            <video id="enrol-video" class="enrol-video" hidden muted playsinline></video>
+          </div>
+          <div role="tabpanel" id="pane-qr" aria-labelledby="way-qr" class="pane" hidden>
+            <div class="field">
+              <label for="school-url-qr" data-i18n="enrol.url.label"></label>
+              <input id="school-url-qr" class="input" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://school.example.in" data-testid="school-url-qr">
+            </div>
+            <button type="button" class="btn btn-primary" id="pair-qr-go" data-testid="pair-qr-go" data-i18n="enrol.qr.go"></button>
+            <div class="pair" id="pair-qr" hidden>
+              <div class="lk-qr-tile" id="pair-qr-tile" data-testid="pair-qr"></div>
+              <div class="pair-text">
+                <ol class="lk-steps"><li data-i18n="enrol.qr.s1"></li><li data-i18n="enrol.qr.s2"></li></ol>
+                <p class="fp-wrap"><span data-i18n="enrol.match"></span> <strong class="match" id="pair-qr-match" data-testid="pair-match"></strong></p>
+                <p class="lk-status" id="pair-qr-status" role="status" aria-live="polite"></p>
+              </div>
+            </div>
+          </div>
+          <div role="tabpanel" id="pane-lan" aria-labelledby="way-lan" class="pane" hidden>
+            <button type="button" class="btn btn-primary" id="lan-find" data-testid="lan-find" data-i18n="enrol.lan.find"></button>
+            <div class="hubs" id="hubs" role="list" data-testid="hubs"></div>
+            <div class="pair pair-lan" id="pair-lan" hidden>
+              <div class="pair-count"><span class="sr-only" data-i18n="enrol.match"></span><span id="pair-lan-match" data-testid="pair-lan-match"></span></div>
+              <div class="pair-text">
+                <p class="lk-status" id="pair-lan-status" role="status" aria-live="polite" data-testid="pair-lan-status"></p>
+                <p class="fp-wrap"><span data-i18n="enrol.fp"></span> <strong class="fp" id="pair-lan-fp"></strong></p>
+                <p class="muted small" data-i18n="enrol.lan.check"></p>
+              </div>
+            </div>
+          </div>
+          <div role="tabpanel" id="pane-file" aria-labelledby="way-file" class="pane" hidden>
+            <p data-i18n="enrol.file.body"></p>
+            <button type="button" class="btn" id="file-check" data-testid="file-check" data-i18n="enrol.file.check"></button>
+            <div class="file-found" id="file-found" hidden data-testid="file-found">
+              <p class="file-school" id="file-school"></p>
+              <p class="fp-wrap"><span data-i18n="enrol.fp"></span> <strong class="fp" id="file-fp"></strong></p>
+              <p class="muted small" id="file-trust" data-testid="file-trust"></p>
+              <div class="field" id="file-apin-field" hidden><label for="file-apin" data-i18n="enrol.file.pin"></label>
+                <input id="file-apin" class="input input-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" data-testid="file-apin"></div>
+              <button type="button" class="btn btn-primary" id="file-go" data-testid="file-go"></button>
+            </div>
+          </div>
+          <div class="msg msg-error" role="alert" id="enrol-err" data-testid="enrol-err"></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" data-back data-i18n="common.back"></button>
+        <span></span>
+      </div>
+    </form>
+
+    <!-- School: a local admin PIN, when the school sent none -->
+    <form class="step" data-step="adminpin" hidden novalidate>
+      <h1 tabindex="-1" data-i18n="adminpin.title"></h1>
+      <p class="lead" data-i18n="adminpin.body"></p>
+      <div class="pin-pair">
+        <div class="field"><label for="apin1" data-i18n="pin.label1"></label>
+          <input id="apin1" class="input input-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" data-testid="apin1"></div>
+        <div class="field"><label for="apin2" data-i18n="pin.label2"></label>
+          <input id="apin2" class="input input-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="apin-err" data-testid="apin2"></div>
+      </div>
+      <p class="field-error" id="apin-err" aria-live="polite"></p>
+      <div class="msg msg-error" role="alert" id="apin-msg"></div>
+      <div class="actions"><span></span><button type="submit" class="btn btn-primary" data-i18n="common.continue"></button></div>
+    </form>
+
+    <!-- School take-home: a parent may add stricter rules -->
+    <form class="step" data-step="parent" hidden novalidate>
+      <h1 tabindex="-1" data-i18n="parent.title"></h1>
+      <p class="lead" data-i18n="parent.body"></p>
+      <ul class="points"><li data-i18n="parent.p1"></li><li data-i18n="parent.p2"></li><li data-i18n="parent.p3"></li></ul>
+      <p class="muted" data-i18n="parent.later"></p>
+      <div class="actions"><span></span><button type="submit" class="btn btn-primary" data-testid="parent-go" data-i18n="common.continue"></button></div>
+    </form>
+
+    <!-- Ready -->
     <form class="step" data-step="ready" hidden novalidate>
       <div class="ready-mark" aria-hidden="true"></div>
       <h1 tabindex="-1" data-i18n="ready.title"></h1>

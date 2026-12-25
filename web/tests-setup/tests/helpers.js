@@ -28,21 +28,26 @@ async function submitStep(page, id) { await step(page, id).locator('button[type=
 // Tick the guardian consent box on the privacy step (compliance/CONSENT.md).
 async function agreeConsent(page) { await page.getByTestId("consent").check(); }
 
-// Walk the setup flow up to the link step. Screenshots when testInfo is given. The link step first asks whether
-// there is a dashboard; linkNow answers "Yes, link now" (the default), else the question stays on screen.
-async function walkToLink(page, { lang = "en", mode = "home", name = "Aarav's computer", pin = PIN, testInfo = null, linkNow = true } = {}) {
+// Walk the family setup flow up to the link step. Screenshots when testInfo is given.
+// The mock network starts on a cable; offline: true skips the internet step (the link step then says "link later").
+// Online, the link step first asks whether there is a dashboard; linkNow answers "Yes, link now" (the default).
+async function walkToLink(page, { lang = "en", name = "Aarav's computer", pin = PIN, phone = "", offline = false, testInfo = null, linkNow = true } = {}) {
   const s = async (n) => { if (testInfo) await shot(page, testInfo, `setup-${lang}-${n}`); };
   await page.goto("/setup/");
   await expectStep(page, "language");
   await s("01-language");
   await page.getByTestId("lang-" + lang).click();
-  await expectStep(page, "welcome");
+  await expectStep(page, "wifi");
   await expect(page.locator("html")).toHaveAttribute("lang", lang);
-  await s("02-welcome");
+  await s("02-wifi");
+  if (offline) await page.getByTestId("wifi-skip").click();
+  else await submitStep(page, "wifi");
+  await expectStep(page, "welcome");
+  await s("03-welcome");
   await submitStep(page, "welcome");
   await expectStep(page, "place");
-  await s("03-place");
-  await page.getByTestId("place-" + mode).click();
+  await page.getByTestId("place-home").click();
+  await s("04-owner");
   await submitStep(page, "place");
   await expectStep(page, "name");
   await page.getByTestId("device-name").fill(name);
@@ -51,7 +56,8 @@ async function walkToLink(page, { lang = "en", mode = "home", name = "Aarav's co
   await expectStep(page, "pin");
   await page.getByTestId("pin1").fill(pin);
   await page.getByTestId("pin2").fill(pin);
-  await s("05-pin");
+  if (phone) await page.getByTestId("guardian-phone").fill(phone);
+  await s("06-guardian");
   await submitStep(page, "pin");
   await expectStep(page, "privacy");
   await s("06-privacy");
@@ -59,10 +65,21 @@ async function walkToLink(page, { lang = "en", mode = "home", name = "Aarav's co
   await submitStep(page, "privacy");
   await expectStep(page, "link");
   await s("07-link-ask");
-  if (!linkNow) return;
+  if (offline || !linkNow) return;
   await page.getByTestId("link-yes").click();
   await expect(page.getByTestId("dashboard-url")).toBeVisible();
   await s("08-link");
+}
+
+// From the language step to the ownership step (online, on the mock's cable).
+async function walkToOwner(page, lang = "en") {
+  await page.goto("/setup/");
+  await page.getByTestId("lang-" + lang).click();
+  await expectStep(page, "wifi");
+  await submitStep(page, "wifi");
+  await expectStep(page, "welcome");
+  await submitStep(page, "welcome");
+  await expectStep(page, "place");
 }
 
 // Draw the QR SVG on a canvas in the page and decode it with jsQR in Node.
@@ -93,4 +110,4 @@ async function tabTo(page, locator, max = 25) {
   throw new Error("Could not reach element with Tab: " + locator);
 }
 
-module.exports = { PIN, reset, mockState, mockLog, calm, shot, step, expectStep, submitStep, walkToLink, decodeQr, tabTo, agreeConsent };
+module.exports = { PIN, reset, mockState, mockLog, calm, shot, step, expectStep, submitStep, walkToLink, walkToOwner, decodeQr, tabTo, agreeConsent };

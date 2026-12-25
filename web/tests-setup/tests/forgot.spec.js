@@ -99,6 +99,7 @@ test("setup shows the recovery code once, and the parent must tick that it is wr
   await reset(request, { forgot: true });
   await page.goto("/setup/");
   await page.getByTestId("lang-en").click();
+  await submitStep(page, "wifi");
   await submitStep(page, "welcome");
   await page.getByTestId("place-home").click();
   await submitStep(page, "place");

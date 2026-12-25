@@ -33,3 +33,5 @@ html[data-khoj-no-bar] .g-shell { height: 100vh; }
   border-top: 1px solid var(--k-line); }
 .g-savebar .msg { flex: 1 1 100%; margin: 0; max-width: none; }
 .g-unsaved { margin: 0 auto 0 0; color: var(--k-ink-2); font-weight: 600; }
+/* Unlinked family computer, first 7 days: a gentle nudge, never a blocker. */
+.g-reminder { padding: 10px 14px; border-radius: var(--k-radius-md, 10px); background: color-mix(in srgb, var(--k-accent, #E9A21F) 16%, transparent); }

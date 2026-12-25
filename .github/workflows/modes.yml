@@ -1,0 +1,97 @@
+name: modes
+# Device ownership modes (docs/contracts.md, "Device ownership modes"): policyd's
+# merge, tamper and enrolment tests, and the setup and lab sign-in screens.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "policyd/internal/policy/merge*.go"
+      - "policyd/internal/school/**"
+      - "policyd/internal/daemon/modes*.go"
+      - "web/www/setup/**"
+      - "web/www/guardian/**"
+      - "web/tests-setup/**"
+      - ".github/workflows/modes.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: modes-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  go:
+    name: Merge, tamper and enrolment (Go)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: policyd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: policyd/go.mod
+          cache: true
+          cache-dependency-path: policyd/go.mod
+      - name: Strictest-wins merge
+        run: go test -race -count=1 -v -run 'Merge|IntersectRunHours|EvaluateMerged|InWindows|Hub' ./internal/policy/
+      - name: Signed enrolment files, QR codes, cards, hubs
+        run: go test -race -count=1 -v ./internal/school/
+      - name: Modes, enrolment methods and tamper rules
+        run: go test -race -count=1 -v -run 'Enrol|Student|ModeChange|SchoolRelease|SignedUSB|ImagingToken|Pairing|LabSignIn|SetsLabMode|RosterFollows|TakeHome|FamilySafeguards|DashboardResets' ./internal/daemon/
+      - name: Lab mode file for lab/
+        run: go test -race -count=1 -v -run 'LabConf' ./internal/enforce/
+
+  screens:
+    name: Setup paths and lab sign-in (Playwright)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: web/tests-setup
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/tests-setup/package.json
+      - name: Fonts used on the device (Noto, Latin and Devanagari)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-ui-core
+      - name: Install test tools
+        run: npm install --no-audit --no-fund
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-shell
+      - name: Install Chromium (headless shell)
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Chromium system libraries (browser restored from cache)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - name: Modes screens
+        run: npx playwright test tests/modes.spec.js
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: modes-screenshots
+          path: web/tests-setup/screenshots/
+          if-no-files-found: warn
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: modes-playwright-report
+          path: |
+            web/tests-setup/playwright-report/
+            web/tests-setup/test-results/

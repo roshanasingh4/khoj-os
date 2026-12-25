@@ -73,6 +73,12 @@ type Policy struct {
 	// HealthReports turns on the beta programme's daily health counts
 	// (docs/contracts.md, "Beta programme"). Off by default.
 	HealthReports bool `json:"health_reports"`
+	// LabMode and LabMyWork are lab/'s shared-computer mode and its kept
+	// "My work" folder ("off", "usb", "hub"), for /var/lib/khoj-lab/lab.conf
+	// (docs/contracts.md, "Lab mode, notices and recovery"). Unset: leave
+	// lab.conf as it is.
+	LabMode   *bool  `json:"lab_mode,omitempty"`
+	LabMyWork string `json:"lab_my_work,omitempty"`
 }
 
 // Classroom hub settings (docs/contracts.md, "Classroom hub mode").
@@ -233,6 +239,12 @@ func (p *Policy) Normalize() error {
 		p.Hub = h
 	default:
 		p.Hub = HubTeacher
+	}
+	switch w := strings.ToLower(strings.TrimSpace(p.LabMyWork)); w {
+	case "off", "usb", "hub":
+		p.LabMyWork = w
+	default:
+		p.LabMyWork = ""
 	}
 	return nil
 }

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" data-khoj-no-bar data-khoj-no-lock>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Khoj OS</title>
+<style>html{background:#0D1838}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/setup/common/tokens.css">
+<link rel="stylesheet" href="/setup/common/base.css">
+<link rel="stylesheet" href="/setup/signin/signin.css">
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/setup/signin/signin.js"></script>
+</head>
+<body>
+<div class="si" id="si">
+  <header class="si-top">
+    <div class="si-place">
+      <img class="si-logo" src="/shared/khoj-logo.svg" alt="" width="36" height="36">
+      <div>
+        <p class="si-school" id="school" data-testid="school-name"></p>
+        <p class="si-device" id="device"></p>
+      </div>
+    </div>
+    <p class="si-clock" id="clock" aria-hidden="true"></p>
+    <button type="button" class="btn btn-quiet si-lang lang-switch" id="lang-switch"></button>
+  </header>
+
+  <main class="si-main" id="main">
+    <!-- Choosing a name -->
+    <section class="si-pick" id="pick" aria-labelledby="pick-title">
+      <div class="si-head">
+        <h1 id="pick-title" tabindex="-1" data-i18n="signin.title"></h1>
+        <p class="si-scan" id="scan-hint"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#search"/></svg><span data-i18n="signin.scan"></span></p>
+      </div>
+      <div class="si-classes" id="classes" role="tablist" data-i18n-attr="aria-label:signin.classes" data-testid="classes"></div>
+      <div class="si-roster" id="roster" role="list" data-testid="roster"></div>
+      <p class="si-empty" id="empty" hidden data-testid="roster-empty"></p>
+      <div class="si-foot">
+        <button type="button" class="btn si-guest" id="guest" hidden data-testid="guest" data-i18n="signin.guest"></button>
+        <p class="si-wipe" data-i18n="signin.wipe"></p>
+      </div>
+    </section>
+
+    <!-- Signed in already (the student came back to this page) -->
+    <section class="si-active" id="active" hidden aria-labelledby="active-title">
+      <h1 id="active-title" tabindex="-1"></h1>
+      <p data-i18n="signin.active.body"></p>
+      <div class="row">
+        <button type="button" class="btn btn-primary" id="active-go" data-i18n="signin.active.go"></button>
+        <button type="button" class="btn" id="signout" data-testid="signout" data-i18n="signin.signout"></button>
+      </div>
+    </section>
+  </main>
+
+  <!-- PIN pad -->
+  <dialog class="si-sheet" id="sheet" aria-labelledby="sheet-name">
+    <form method="dialog" id="pin-form" novalidate>
+      <div class="si-who">
+        <span class="si-face si-face-lg" id="sheet-face" aria-hidden="true"></span>
+        <div>
+          <p class="si-who-name" id="sheet-name" data-testid="sheet-name"></p>
+          <p class="si-who-class" id="sheet-class"></p>
+        </div>
+      </div>
+      <label for="pin" class="si-pin-label" data-i18n="signin.pin"></label>
+      <div class="si-dots" id="dots" aria-hidden="true"></div>
+      <input id="pin" class="si-pin-input" type="password" inputmode="numeric" autocomplete="off" maxlength="8" aria-describedby="pin-err" data-testid="student-pin">
+      <p class="si-err" id="pin-err" role="alert" aria-live="assertive" data-testid="pin-err"></p>
+      <div class="si-pad" id="pad">
+        <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+        <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+        <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+        <button type="button" data-k="back" data-i18n-attr="aria-label:signin.erase"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#back"/></svg></button>
+        <button type="button" data-k="0">0</button>
+        <button type="submit" class="si-ok" value="ok" data-testid="pin-ok" data-i18n-attr="aria-label:signin.go"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#check"/></svg></button>
+      </div>
+      <button type="button" class="btn btn-quiet si-notme" id="notme" data-i18n="signin.notme"></button>
+    </form>
+  </dialog>
+
+  <p class="si-toast" id="toast" role="status" aria-live="polite" hidden data-testid="toast"></p>
+</div>
+</body>
+</html>

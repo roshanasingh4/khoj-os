@@ -47,6 +47,23 @@ type Desired struct {
 	// filter (the safety blocklists), which systemd-resolved then uses
 	// instead of the family servers. Empty: resolved asks them directly.
 	DNSFilter string
+	// SignIn sends the kiosk to the lab sign-in screen (no student is
+	// signed in on a school lab computer).
+	SignIn bool
+	// Lab, when set, is written to /var/lib/khoj-lab/lab.conf for lab/
+	// (docs/contracts.md, "Lab mode, notices and recovery"); nil leaves the
+	// file alone, so root's "khoj-lab mode" still works.
+	Lab *LabConf
+	// NoRestart: do not restart the kiosk for a start page change;
+	// EndSession is about to stop and start it.
+	NoRestart bool
+}
+
+// LabConf is lab/'s lab mode setting: a clean student home on every start
+// and the kept "My work" folder ("off", "usb" or "hub"; empty is "usb").
+type LabConf struct {
+	Mode   bool
+	MyWork string
 }
 
 // Enforcer applies a Desired state. Apply is called often (every tick) and
@@ -59,6 +76,10 @@ type Enforcer interface {
 	PowerOff(ctx context.Context) error
 	// CloseApp closes an app that is over its rule (pause.go).
 	CloseApp(ctx context.Context, app string) error
+	// EndSession ends a lab student's session: it stops the kiosk, wipes
+	// the student's data (khoj-lab-wipe.service, from lab/) and starts the
+	// kiosk again on the start page Apply wrote.
+	EndSession(ctx context.Context) error
 }
 
 // Paths, relative to System.Root.
@@ -68,6 +89,8 @@ const (
 	PolkitRulePath    = "etc/polkit-1/rules.d/49-khoj-policyd.rules"
 	ResolvedPath      = "etc/systemd/resolved.conf.d/50-khoj-family-dns.conf"
 	NftPath           = "run/khoj/policyd-dns.nft"
+	LabConfPath       = "var/lib/khoj-lab/lab.conf"
+	LabWipeUnit       = "khoj-lab-wipe.service"
 	KioskUnit         = "khoj-kiosk.service"
 	DesktopUnit       = "khoj-desktop.service"
 	NftTable          = "khoj_policyd"
@@ -157,16 +180,22 @@ func (s *System) applyBrowser(ctx context.Context, d Desired) error {
 	// The browser reloads policy files by itself. The start page is only
 	// read when the kiosk starts, so a change of Blocked restarts it.
 	var changed bool
-	if d.Blocked {
+	switch {
+	case d.Blocked:
 		changed, err = s.write(KioskEnvPath, []byte("KHOJ_START_URL="+BlockedPage+"\n"))
-	} else {
+	case d.SignIn:
+		changed, err = s.write(KioskEnvPath, []byte("KHOJ_START_URL="+SignInPage+"\n"))
+	default:
 		changed, err = atomicfile.Remove(s.path(KioskEnvPath))
 	}
 	if err != nil {
 		return fmt.Errorf("kiosk start page: %w", err)
 	}
-	if changed {
-		s.Log.Info("restarting kiosk", "blocked", d.Blocked)
+	if err := s.applyLab(d); err != nil {
+		return err
+	}
+	if changed && !d.NoRestart {
+		s.Log.Info("restarting kiosk", "blocked", d.Blocked, "sign_in", d.SignIn)
 		if err := s.Run(ctx, "systemctl", append([]string{"try-restart"}, SessionUnits...)...); err != nil {
 			return err
 		}
@@ -325,6 +354,30 @@ func (s *System) SessionActive(ctx context.Context) bool {
 		return false
 	}
 	return s.Run(ctx, "systemctl", append([]string{"is-active", "--quiet"}, SessionUnits...)...) == nil
+}
+
+func (s *System) applyLab(d Desired) error {
+	if d.Lab == nil {
+		return nil
+	}
+	mode, work := "off", d.Lab.MyWork
+	if d.Lab.Mode {
+		mode = "on"
+	}
+	if work != "off" && work != "hub" {
+		work = "usb"
+	}
+	_, err := s.write(LabConfPath, []byte("LAB_MODE="+mode+"\nMY_WORK="+work+"\n"))
+	return err
+}
+
+// EndSession implements Enforcer.
+func (s *System) EndSession(ctx context.Context) error {
+	s.Log.Info("lab sign-out: wiping the session")
+	// Every student session (kiosk, desktop, per-profile) ends first.
+	_ = s.Run(ctx, "systemctl", append([]string{"stop"}, SessionUnits...)...)
+	wipe := s.Run(ctx, "systemctl", "start", LabWipeUnit)
+	return errors.Join(wipe, s.Run(ctx, "systemctl", "start", KioskUnit))
 }
 
 // PowerOff implements Enforcer.

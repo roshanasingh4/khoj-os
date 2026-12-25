@@ -23,6 +23,7 @@ import (
 	"github.com/roshanasingh4/khoj-os/policyd/internal/clock"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/pin"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/policy"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/school"
 )
 
 // File names in the state directory.
@@ -30,22 +31,38 @@ const (
 	StateFile    = "state.json"
 	DeviceIDFile = "device-id"
 	TokenFile    = "device-token"
-	Schema       = 1
-	filePerm     = 0o600
+	// SchoolFile is the school enrolment. It is kept apart from the state
+	// file so that a factory reset, or removing state.json, does not free
+	// a school computer: only the school can (docs/contracts.md).
+	SchoolFile = "school-enrolment.json"
+	Schema     = 1
+	filePerm   = 0o600
 )
 
 // State is everything khoj-policyd remembers.
 type State struct {
-	Schema    int    `json:"schema"`
-	Onboarded bool   `json:"onboarded"`
-	Mode      string `json:"mode"`
-	Language  string `json:"language"`
+	Schema    int  `json:"schema"`
+	Onboarded bool `json:"onboarded"`
+	// OnboardedAt is when setup finished (for the link reminder).
+	OnboardedAt time.Time `json:"onboarded_at"`
+	// GuardianPhone is the parent's mobile number, kept on this computer
+	// only, for PIN recovery. It is never sent anywhere.
+	GuardianPhone string `json:"guardian_phone,omitempty"`
+	Mode          string `json:"mode"`
+	Language      string `json:"language"`
+	// Ownership is school.Family (also when empty, for state files from
+	// before ownership modes), school.Lab or school.Issued.
+	Ownership string `json:"ownership,omitempty"`
+	// School is set on school computers.
+	School *School `json:"school,omitempty"`
 
 	DeviceName string      `json:"device_name"`
 	PINHash    string      `json:"pin_hash,omitempty"`
 	PINLockout pin.Lockout `json:"pin_lockout"`
 	// AdminPINHash is the school admin PIN (pin format), from enrolment; it
-	// unlocks school-only settings such as the update channel.
+	// unlocks school-only settings such as the update channel. It mirrors
+	// School.AdminPINHash at the top level, where lab/'s offline PIN check
+	// (khoj-lab-pincheck) reads it.
 	AdminPINHash string `json:"admin_pin_hash,omitempty"`
 
 	Linked            bool   `json:"linked"`
@@ -115,6 +132,53 @@ type State struct {
 	// DoneCommands are the dashboard commands carried out recently, so a
 	// command sent again is acknowledged but not carried out twice.
 	DoneCommands []DoneCommand `json:"done_commands,omitempty"`
+	// SchoolExtraUntil is extra time given with the school admin PIN. It
+	// lifts the school's limits; ExtraUntil lifts only the parent's on a
+	// school-issued computer.
+	SchoolExtraUntil time.Time `json:"school_extra_until"`
+	// HomeUsageSeconds is the time used outside school hours on a
+	// school-issued computer, which the parent's daily limit counts.
+	HomeUsageSeconds map[string]int64 `json:"home_usage_seconds,omitempty"`
+}
+
+// School is what a school computer keeps of its school.
+type School struct {
+	URL  string `json:"url"`
+	ID   string `json:"id,omitempty"`
+	Name string `json:"name,omitempty"`
+	// Pending: the enrolment token from an enrolment file has not been
+	// redeemed yet (no network). The computer is school-managed anyway.
+	Pending      bool          `json:"pending,omitempty"`
+	AdminPINHash string        `json:"admin_pin_hash,omitempty"`
+	Config       school.Config `json:"config"`
+	ConfigETag   string        `json:"config_etag,omitempty"`
+	FetchedAt    time.Time     `json:"fetched_at"`
+}
+
+// OwnershipOf returns st's ownership, school.Family when unset.
+func (st *State) OwnershipOf() string {
+	if school.IsSchool(st.Ownership) {
+		return st.Ownership
+	}
+	return school.Family
+}
+
+// Enrolment is the school enrolment file. DeviceToken is empty while an
+// enrolment file's token (EnrolmentToken) is still to be redeemed.
+type Enrolment struct {
+	Schema         int    `json:"schema"`
+	Ownership      string `json:"ownership"`
+	SchoolURL      string `json:"school_url"`
+	SchoolID       string `json:"school_id,omitempty"`
+	SchoolName     string `json:"school_name,omitempty"`
+	DeviceToken    string `json:"device_token,omitempty"`
+	EnrolmentToken string `json:"enrolment_token,omitempty"`
+	AdminPINHash   string `json:"admin_pin_hash,omitempty"`
+	Language       string `json:"language,omitempty"`
+	// SchoolKey is the school's Ed25519 public key, pinned at the first
+	// enrolment: files, pairing approvals and LAN configurations must be
+	// signed with it.
+	SchoolKey string `json:"school_key"`
 }
 
 // Consent records which guardian notice was agreed to, in which language
@@ -241,6 +305,11 @@ func (s Store) Load() (*State, error) {
 	if st.AppUsageSeconds == nil {
 		st.AppUsageSeconds = map[string]map[string]int64{}
 	}
+	if st.School != nil {
+		if err := st.School.Config.Policy.Normalize(); err != nil {
+			st.School.Config = school.DefaultConfig()
+		}
+	}
 	if st.Schema > Schema {
 		return st, ErrNewerSchema
 	}
@@ -311,5 +380,41 @@ func (s Store) SaveToken(token string) error {
 // DeleteToken removes the device token.
 func (s Store) DeleteToken() error {
 	_, err := atomicfile.Remove(filepath.Join(s.Dir, TokenFile))
+	return err
+}
+
+// Enrolment returns the school enrolment, or nil if there is none. An
+// unreadable file is an error: the caller must treat the computer as
+// school-managed rather than free it.
+func (s Store) Enrolment() (*Enrolment, error) {
+	data, err := os.ReadFile(filepath.Join(s.Dir, SchoolFile))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var e Enrolment
+	if err := json.Unmarshal(data, &e); err != nil || !school.IsSchool(e.Ownership) || e.SchoolURL == "" ||
+		e.SchoolKey == "" {
+		return nil, fmt.Errorf("%w: %s", ErrUnreadable, SchoolFile)
+	}
+	return &e, nil
+}
+
+// SaveEnrolment writes the school enrolment atomically, mode 0600.
+func (s Store) SaveEnrolment(e *Enrolment) error {
+	e.Schema = Schema
+	data, err := json.MarshalIndent(e, "", "  ")
+	if err != nil {
+		return err
+	}
+	return atomicfile.Write(filepath.Join(s.Dir, SchoolFile), append(data, '\n'), filePerm)
+}
+
+// DeleteEnrolment removes the school enrolment. Only a release by the
+// school may call it.
+func (s Store) DeleteEnrolment() error {
+	_, err := atomicfile.Remove(filepath.Join(s.Dir, SchoolFile))
 	return err
 }

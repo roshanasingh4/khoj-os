@@ -377,3 +377,30 @@ func TestChromiumPolicyBlocked(t *testing.T) {
 		t.Error("safe search dropped while blocked")
 	}
 }
+
+// lab/'s lab.conf is written only when a lab setting is given.
+func TestSystemLabConf(t *testing.T) {
+	s, _ := newSystem(t)
+	p := filepath.Join(s.Root, LabConfPath)
+	if err := s.Apply(context.Background(), Desired{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(p); !os.IsNotExist(err) {
+		t.Fatalf("lab.conf written without a lab setting: %v", err)
+	}
+	if err := s.Apply(context.Background(), Desired{Lab: &LabConf{Mode: true}}); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(p); string(b) != "LAB_MODE=on\nMY_WORK=usb\n" {
+		t.Errorf("lab.conf %q", b)
+	}
+	if err := s.Apply(context.Background(), Desired{Lab: &LabConf{MyWork: "hub"}}); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(p); string(b) != "LAB_MODE=off\nMY_WORK=hub\n" {
+		t.Errorf("lab.conf %q", b)
+	}
+	if fi, _ := os.Stat(p); fi.Mode().Perm() != 0o644 {
+		t.Errorf("lab.conf mode %v", fi.Mode().Perm())
+	}
+}

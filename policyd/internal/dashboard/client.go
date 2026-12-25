@@ -234,6 +234,9 @@ type PolicyReply struct {
 	NotModified bool
 	Policy      policy.Policy
 	ETag        string
+	// GuardianPINHash, when the reply has one, replaces the computer's
+	// guardian PIN: the parent reset it on the dashboard.
+	GuardianPINHash string
 }
 
 // FetchPolicy gets the device policy, sending etag as If-None-Match.
@@ -250,7 +253,15 @@ func (c *Client) FetchPolicy(ctx context.Context, base, token, etag string) (*Po
 	if err != nil {
 		return nil, fmt.Errorf("dashboard: %w", err)
 	}
-	return &PolicyReply{Policy: p, ETag: resp.Header.Get("ETag")}, nil
+	var extra struct {
+		GuardianPINHash string `json:"guardian_pin_hash"`
+	}
+	_ = json.Unmarshal(raw, &extra)
+	h := extra.GuardianPINHash
+	if !strings.HasPrefix(h, "pbkdf2-sha256$") || strings.Count(h, "$") != 3 || len(h) > 256 {
+		h = ""
+	}
+	return &PolicyReply{Policy: p, ETag: resp.Header.Get("ETag"), GuardianPINHash: h}, nil
 }
 
 func redact(u string) string {

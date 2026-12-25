@@ -145,9 +145,19 @@ function renderPanel(rebuildForm) {
   else if (rebuildForm && !dirty) buildForm(st.policy || {}); // never throw away the parent's unsaved edits
   else relabelForm();
   renderConsent();
+  // The classroom hub's teacher view (docs/contracts.md, "Classroom hub mode"), for school computers.
+  const school = st.mode === "school" || /^school_/.test(st.ownership || "");
   // "pin_reset" in the state means policyd has the forgotten-PIN endpoints; the paper code is for unlinked homes.
-  const school = ["school_lab", "school_issued"].includes(st.ownership) || (!st.ownership && st.mode === "school");
   $("#recovery").hidden = linked || school || !("pin_reset" in st) || recoveryGone;
+  $("#link-reminder").hidden = linked || !st.link_reminder;
+  // A school lab computer has no parent link at all.
+  $("#link-section").hidden = st.ownership === "school_lab";
+  const hubOff = st.policy && st.policy.hub === "off";
+  $("#hub-section").hidden = !school || hubOff;
+  // Lab mode is the school's on a school computer: shown, not changed here.
+  const labShown = /^school_/.test(st.ownership || "") && typeof st.lab_mode === "boolean";
+  $("#labmode-section").hidden = !labShown;
+  if (labShown) $("#labmode-status").textContent = t(st.lab_mode ? "g.lab.on" : "g.lab.off");
 }
 
 // ---------- recovery code (unlinked family computer) ----------

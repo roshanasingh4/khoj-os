@@ -126,11 +126,11 @@ func (d *Daemon) appRuleLocked(app string, now time.Time) policy.AppStatus {
 	return d.st.Policy.EvaluateApp(app, now, d.loc.Load(), used)
 }
 
-// browserPolicyLocked is the policy for the browser file: apps over their
-// rule are left out of allowed_apps, so their addresses are blocked.
-func (d *Daemon) browserPolicyLocked(now time.Time) policy.Policy {
-	p := d.st.Policy
-	if len(p.AppRules) == 0 {
+// browserPolicyLocked is the policy for the browser file: p (the policy
+// in force) with the apps over their rule left out of allowed_apps, so
+// their addresses are blocked.
+func (d *Daemon) browserPolicyLocked(p policy.Policy, now time.Time) policy.Policy {
+	if len(d.st.Policy.AppRules) == 0 {
 		return p
 	}
 	p.AllowedApps = slices.DeleteFunc(slices.Clone(p.AllowedApps), func(app string) bool {
@@ -172,9 +172,15 @@ func (d *Daemon) appToCloseLocked(now time.Time) string {
 // appAllowedLocked is /v1/apps/allowed for app: the list, exam mode, the
 // computer's time, then the app's own rule.
 func (d *Daemon) appAllowedLocked(app string, now time.Time) (bool, string) {
-	ok, reason := d.st.Policy.AppAllowed(app)
-	if ok && !d.statusLocked(now).Allowed {
+	// The policy in force: the family's, or the school's (docs/contracts.md,
+	// "Device ownership modes").
+	eff := d.effectiveLocked(now)
+	ok, reason := eff.Policy.AppAllowed(app)
+	if ok && !eff.Status.Allowed {
 		ok, reason = false, "time_over"
+	}
+	if ok && eff.SignIn {
+		ok, reason = false, "signed_out"
 	}
 	if ok {
 		if s := d.appRuleLocked(app, now); !s.Allowed {

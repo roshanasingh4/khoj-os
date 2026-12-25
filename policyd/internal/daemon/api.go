@@ -23,6 +23,7 @@ import (
 	"github.com/roshanasingh4/khoj-os/policyd/internal/dashboard"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/pin"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/policy"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/school"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/state"
 )
 
@@ -99,6 +100,9 @@ func (d *Daemon) routes(admin bool) http.Handler {
 				return
 			}
 			out = redactState(out, admin)
+			if _, ok := out.(written); ok {
+				return
+			}
 			if _, ok := out.(noContent); ok {
 				w.WriteHeader(http.StatusNoContent)
 				return
@@ -126,6 +130,7 @@ func (d *Daemon) routes(admin bool) http.Handler {
 	d.usageRoutes(route)
 	route("/v1/clock", http.MethodPost, d.postClock)
 	route("/v1/events/clear", http.MethodPost, d.postEventsClear)
+	d.modeRoutes(route, admin)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not_found"})
 	})
@@ -205,6 +210,18 @@ type StateResponse struct {
 	LockInSeconds *int                        `json:"lock_in_seconds"`
 	Focus         *FocusResponse              `json:"focus"`
 	Apps          map[string]AppStateResponse `json:"apps"`
+
+	// Device ownership modes (docs/contracts.md).
+	Ownership     string       `json:"ownership"`
+	PolicyContext string       `json:"policy_context"`
+	School        *SchoolState `json:"school"`
+	Lab           *LabState    `json:"lab"`
+	ParentPINSet  bool         `json:"parent_set"`
+	LinkReminder  bool         `json:"link_reminder"`
+	GuardianPhone *string      `json:"guardian_phone_hint"`
+	// LabMode is lab/'s lab mode as khoj-policyd sets it in lab.conf; nil
+	// when it leaves lab.conf alone.
+	LabMode *bool `json:"lab_mode"`
 }
 
 // ConsentState is the guardian's consent in GET /v1/state.
@@ -213,6 +230,37 @@ type ConsentState struct {
 	Language string `json:"language"`
 	At       string `json:"at"`
 }
+
+// SchoolState is /v1/state's "school".
+type SchoolState struct {
+	Name          *string `json:"name"`
+	Host          string  `json:"host"`
+	Enrolled      bool    `json:"enrolled"`
+	Fingerprint   string  `json:"fingerprint"`
+	Exam          bool    `json:"exam"`
+	InSchoolHours bool    `json:"in_school_hours"`
+	AdminPINSet   bool    `json:"admin_set"`
+	ConfigAt      *string `json:"config_at"`
+}
+
+// LabState is /v1/state's "lab".
+type LabState struct {
+	Session         *LabSessionState `json:"session"`
+	GuestAllowed    bool             `json:"guest_allowed"`
+	RestoreOnReboot bool             `json:"restore_on_reboot"`
+}
+
+// LabSessionState is the student signed in.
+type LabSessionState struct {
+	StudentID string  `json:"student_id"`
+	Name      *string `json:"name"`
+	Guest     bool    `json:"guest"`
+	StartedAt string  `json:"started_at"`
+}
+
+// LinkReminderDays is how long an unlinked family computer shows the
+// gentle "Link to a parent's phone" reminder.
+const LinkReminderDays = 7
 
 func strPtr(s string) *string {
 	if s == "" {
@@ -232,7 +280,8 @@ func timePtr(t time.Time, loc *time.Location) *string {
 func (d *Daemon) stateLocked() StateResponse {
 	now := d.nowLocked()
 	loc := d.loc.Load()
-	s := d.statusLocked(now)
+	eff := d.effectiveLocked(now)
+	s := eff.Status
 	resp := StateResponse{
 		Onboarded:        d.st.Onboarded,
 		Mode:             d.st.Mode,
@@ -240,7 +289,9 @@ func (d *Daemon) stateLocked() StateResponse {
 		Linked:           d.st.Linked,
 		DeviceID:         d.deviceID,
 		DeviceName:       d.st.DeviceName,
-		Policy:           d.st.Policy,
+		Policy:           eff.Policy,
+		Ownership:        d.ownershipLocked(),
+		PolicyContext:    eff.Context,
 		NowAllowed:       s.Allowed,
 		NextChange:       timePtr(s.NextChange, loc),
 		BlockedReason:    strPtr(s.Reason),
@@ -272,7 +323,46 @@ func (d *Daemon) stateLocked() StateResponse {
 		resp.ShutdownAt = timePtr(d.blockedSince.Add(d.cfg.Grace), loc)
 	}
 	d.appStateLocked(&resp, now)
+	d.modeStateLocked(&resp, eff, now)
 	return resp
+}
+
+func (d *Daemon) modeStateLocked(resp *StateResponse, eff effective, now time.Time) {
+	own := resp.Ownership
+	if c := d.labConfLocked(eff.Policy); c != nil {
+		resp.LabMode = &c.Mode
+	}
+	if p := d.st.GuardianPhone; len(p) >= 4 {
+		hint := "•••• " + p[len(p)-2:]
+		resp.GuardianPhone = &hint
+	}
+	if own == school.Family {
+		resp.LinkReminder = d.st.Onboarded && !d.st.Linked && !d.st.OnboardedAt.IsZero() &&
+			now.Before(d.st.OnboardedAt.AddDate(0, 0, LinkReminderDays))
+		return
+	}
+	resp.ParentPINSet = own == school.Issued && d.st.PINHash != ""
+	if sc := d.st.School; sc != nil {
+		host := sc.URL
+		if u, err := url.Parse(sc.URL); err == nil {
+			host = u.Host
+		}
+		key := ""
+		if d.enrolment != nil {
+			key = d.enrolment.SchoolKey
+		}
+		resp.School = &SchoolState{Name: strPtr(sc.Name), Host: host, Enrolled: !sc.Pending,
+			Fingerprint: school.Fingerprint(key), Exam: eff.Exam, InSchoolHours: eff.SchoolHours,
+			AdminPINSet: sc.AdminPINHash != "", ConfigAt: timePtr(sc.FetchedAt, d.loc.Load())}
+	}
+	if own == school.Lab {
+		c := d.schoolConfigLocked()
+		resp.Lab = &LabState{GuestAllowed: c.Lab.Guest, RestoreOnReboot: c.Lab.RestoreOnReboot}
+		if l := d.lab; l != nil {
+			resp.Lab.Session = &LabSessionState{StudentID: l.StudentID, Name: strPtr(l.Name), Guest: l.Guest,
+				StartedAt: l.Started.In(d.loc.Load()).Format(time.RFC3339)}
+		}
+	}
 }
 
 func (d *Daemon) getState(_ http.ResponseWriter, _ *http.Request, _ bool) (any, error) {
@@ -281,50 +371,14 @@ func (d *Daemon) getState(_ http.ResponseWriter, _ *http.Request, _ bool) (any, 
 	return d.stateLocked(), nil
 }
 
-// checkPIN verifies the guardian PIN for a write. On the admin socket no
-// PIN is needed. Wrong PINs are rate limited, and checks run one at a time
-// so parallel guesses cannot get around the limit.
+// checkPIN verifies the PIN for a write: the guardian PIN on a family
+// computer, the school admin PIN on a lab computer, either on a
+// school-issued one. On the admin socket no PIN is needed. Wrong PINs are
+// rate limited, and checks run one at a time so parallel guesses cannot get
+// around the limit.
 func (d *Daemon) checkPIN(admin bool, p string) error {
-	if admin {
-		return nil
-	}
-	if d.broken {
-		return fail(http.StatusServiceUnavailable, ReasonStateError)
-	}
-	d.pinMu.Lock()
-	defer d.pinMu.Unlock()
-	d.mu.Lock()
-	hash := d.st.PINHash
-	wait := d.st.PINLockout.Wait(d.nowLocked())
-	d.mu.Unlock()
-	if hash == "" {
-		return fail(http.StatusConflict, "not_onboarded")
-	}
-	if wait > 0 {
-		return lockedError(wait)
-	}
-	if p == "" {
-		return fail(http.StatusUnauthorized, "pin_required")
-	}
-	ok := pin.Verify(p, hash)
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	if ok {
-		if d.st.PINLockout.Failures > 0 {
-			d.st.PINLockout.Succeed()
-			d.saveLocked()
-		}
-		return nil
-	}
-	now := d.nowLocked()
-	d.st.PINLockout.Fail(now)
-	d.saveLocked()
-	e := fail(http.StatusForbidden, "pin_wrong")
-	e.extra = map[string]any{"attempts_left": max(0, pin.FreeTries-d.st.PINLockout.Failures)}
-	if wait := d.st.PINLockout.Wait(now); wait > 0 {
-		e.extra["retry_after"] = int((wait + time.Second - 1) / time.Second)
-	}
-	return e
+	_, err := d.authRole(admin, p)
+	return err
 }
 
 // lockedError is the answer while wrong PINs make the next try wait.
@@ -362,11 +416,13 @@ type consentRequest struct {
 
 func (d *Daemon) postOnboarding(_ http.ResponseWriter, r *http.Request, _ bool) (any, error) {
 	var req struct {
-		Mode        string          `json:"mode"`
-		Language    string          `json:"language"`
-		DeviceName  string          `json:"device_name"`
-		GuardianPIN string          `json:"guardian_pin"`
-		Consent     *consentRequest `json:"consent"`
+		Mode          string          `json:"mode"`
+		Ownership     string          `json:"ownership"`
+		Language      string          `json:"language"`
+		DeviceName    string          `json:"device_name"`
+		GuardianPIN   string          `json:"guardian_pin"`
+		GuardianPhone string          `json:"guardian_phone"`
+		Consent       *consentRequest `json:"consent"`
 	}
 	if err := decode(r, &req); err != nil {
 		return nil, err
@@ -375,6 +431,20 @@ func (d *Daemon) postOnboarding(_ http.ResponseWriter, r *http.Request, _ bool) 
 		return nil, fail(http.StatusBadRequest, "bad_consent")
 	}
 	req.DeviceName = strings.TrimSpace(req.DeviceName)
+	if req.Ownership != "" && req.Ownership != school.Family {
+		// School computers are set up by enrolling (POST /v1/school/enrol).
+		return nil, fail(http.StatusBadRequest, "bad_ownership")
+	}
+	phone, ok := normalizePhone(req.GuardianPhone)
+	if !ok {
+		return nil, fail(http.StatusBadRequest, "bad_phone")
+	}
+	// A computer with a school enrolment marker (an enrolment, a lab
+	// imaging file or a signed school file on a USB stick) can never be set
+	// up as a family computer.
+	if d.schoolMarked() {
+		return nil, schoolManaged()
+	}
 	if req.Mode != "home" && req.Mode != "school" {
 		return nil, fail(http.StatusBadRequest, "bad_mode")
 	}
@@ -402,7 +472,13 @@ func (d *Daemon) postOnboarding(_ http.ResponseWriter, r *http.Request, _ bool) 
 	if d.st.Onboarded {
 		return nil, fail(http.StatusConflict, "already_onboarded")
 	}
+	if d.enrolment != nil || school.IsSchool(d.st.Ownership) {
+		return nil, schoolManaged()
+	}
 	d.st.Onboarded = true
+	d.st.OnboardedAt = d.nowLocked()
+	d.st.Ownership = school.Family
+	d.st.GuardianPhone = phone
 	d.st.Mode = req.Mode
 	d.st.Language = req.Language
 	d.st.DeviceName = req.DeviceName
@@ -461,6 +537,10 @@ func dashboardError(err error) error {
 func (d *Daemon) requireUnlinked() error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	if d.ownershipLocked() == school.Lab {
+		// A lab computer has no parent link.
+		return schoolManaged()
+	}
 	if d.st.Linked {
 		return fail(http.StatusConflict, "linked")
 	}
@@ -667,6 +747,12 @@ func (d *Daemon) putPolicy(_ http.ResponseWriter, r *http.Request, admin bool) (
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
+	d.mu.Lock()
+	lab := d.ownershipLocked() == school.Lab
+	d.mu.Unlock()
+	if lab {
+		return nil, schoolManaged()
+	}
 	if err := d.checkPIN(admin, req.GuardianPIN); err != nil {
 		return nil, err
 	}
@@ -676,6 +762,11 @@ func (d *Daemon) putPolicy(_ http.ResponseWriter, r *http.Request, admin bool) (
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	if d.ownershipLocked() == school.Lab {
+		// The school dashboard sets a lab computer's policy. On a
+		// school-issued computer this is the parent's policy.
+		return nil, schoolManaged()
+	}
 	if d.st.Linked {
 		return nil, fail(http.StatusConflict, "linked")
 	}
@@ -696,7 +787,8 @@ func (d *Daemon) postExtend(_ http.ResponseWriter, r *http.Request, admin bool) 
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
-	if err := d.checkPIN(admin, req.GuardianPIN); err != nil {
+	role, err := d.authRole(admin, req.GuardianPIN)
+	if err != nil {
 		return nil, err
 	}
 	if req.Minutes < MinExtendMinutes || req.Minutes > MaxExtendMinutes {
@@ -704,7 +796,16 @@ func (d *Daemon) postExtend(_ http.ResponseWriter, r *http.Request, admin bool) 
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if !d.addExtraLocked(req.Minutes) {
+	// The guardian's extra time lifts the family's (or, on a school-issued
+	// computer, the parent's) limits; the school admin's lifts the
+	// school's. Root lifts both.
+	ok := false
+	if role == RoleSchoolAdmin {
+		ok = d.addSchoolExtraLocked(req.Minutes)
+	} else if ok = d.addExtraLocked(req.Minutes); ok && role != RoleGuardian && school.IsSchool(d.ownershipLocked()) {
+		extendFrom(&d.st.SchoolExtraUntil, d.nowLocked(), req.Minutes)
+	}
+	if !ok {
 		return nil, fail(http.StatusConflict, "extend_limit")
 	}
 	if err := d.saveLocked(); err != nil {
@@ -737,6 +838,18 @@ func (d *Daemon) postPIN(_ http.ResponseWriter, r *http.Request, admin bool) (an
 	defer d.mu.Unlock()
 	if !d.st.Onboarded {
 		return nil, fail(http.StatusConflict, "not_onboarded")
+	}
+	if d.ownershipLocked() == school.Lab {
+		// A lab computer has only the school admin PIN.
+		if d.st.School == nil {
+			return nil, schoolManaged()
+		}
+		d.st.School.AdminPINHash = hash
+		d.st.PINLockout.Succeed()
+		if err := d.saveLocked(); err != nil {
+			return nil, err
+		}
+		return d.stateLocked(), nil
 	}
 	d.st.PINHash = hash
 	d.st.PINLockout.Succeed()
@@ -773,16 +886,7 @@ func (d *Daemon) getAppAllowed(_ http.ResponseWriter, r *http.Request, _ bool) (
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	ok, reason := d.st.Policy.AppAllowed(app)
-	now := d.nowLocked()
-	if ok && !d.statusLocked(now).Allowed {
-		ok, reason = false, "time_over"
-	}
-	if ok {
-		if s := d.appRuleLocked(app, now); !s.Allowed {
-			ok, reason = false, s.Reason
-		}
-	}
+	ok, reason := d.appAllowedLocked(app, d.nowLocked())
 	return AppResponse{App: app, Allowed: ok, Reason: strPtr(reason)}, nil
 }
 
@@ -878,4 +982,47 @@ func (d *Daemon) postEventsClear(_ http.ResponseWriter, r *http.Request, admin b
 		return nil, err
 	}
 	return d.stateLocked(), nil
+}
+
+// normalizePhone reads an optional Indian mobile number: 10 digits from 6
+// to 9, with an optional +91 or 0 in front; spaces and dashes are ignored.
+func normalizePhone(raw string) (string, bool) {
+	var b strings.Builder
+	for _, r := range raw {
+		switch {
+		case r >= '0' && r <= '9':
+			b.WriteRune(r)
+		case r == ' ' || r == '-' || r == '+':
+		default:
+			return "", false
+		}
+	}
+	p := b.String()
+	if p == "" {
+		return "", true
+	}
+	if len(p) == 12 && strings.HasPrefix(p, "91") {
+		p = p[2:]
+	} else if len(p) == 11 && p[0] == '0' {
+		p = p[1:]
+	}
+	if len(p) != 10 || p[0] < '6' {
+		return "", false
+	}
+	return p, true
+}
+
+// schoolMarked: the computer carries a school enrolment marker.
+func (d *Daemon) schoolMarked() bool {
+	d.mu.Lock()
+	marked := d.enrolment != nil || school.IsSchool(d.st.Ownership)
+	d.mu.Unlock()
+	if marked {
+		return true
+	}
+	if f, _ := school.FindSigned(d.cfg.PreseedFiles, "", d.now()); f != nil {
+		return true
+	}
+	f, _ := school.FindSigned(d.cfg.USBFiles, "", d.now())
+	return f != nil
 }
