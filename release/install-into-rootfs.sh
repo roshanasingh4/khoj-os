@@ -106,9 +106,10 @@ if [ -d "$ROOTDIR/usr/share/common-licenses" ]; then cp -RL "$ROOTDIR/usr/share/
 # The non-Debian parts (resolved by ci-prebuild.sh); deb:<glob> versions come from the package list above.
 if [ -f "$OUT/third-party.tsv" ]; then
   awk -F'\t' -v OFS='\t' '
-    function subst(s, from, to,   i) {
-      while ((i = index(s, from)) > 0) s = substr(s, 1, i - 1) to substr(s, i + length(from))
-      return s
+    function subst(s, from, to,   out, i) {
+      out = ""
+      while ((i = index(s, from)) > 0) { out = out substr(s, 1, i - 1) to; s = substr(s, i + length(from)) }
+      return out s
     }
     NR == FNR { if (FNR > 1) v[$1] = $2; next }
     FNR > 1 && $3 ~ /^deb:/ {
