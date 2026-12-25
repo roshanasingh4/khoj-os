@@ -13,6 +13,14 @@ These apply to the OS shell, every app, the setup screens and both dashboards:
 - Typography must look premium: real Noto fonts, the identity's type ramp, crisp rendering.
 - Make it easy for a first-time computer user and a parent who reads little: one clear primary action, plain words, 44 px targets, helpful errors and empty states, confirmation before anything destructive.
 
+## Checking CI without hitting GitHub's rate limit
+
+About 50 agents share one GitHub account. Polling Actions in tight loops trips GitHub's secondary rate limit for everyone.
+- Check a run at most once every 5 minutes. Don't use `gh run watch` with its default 3-second interval; if you use it, pass `--interval 300`.
+- Use a single `gh run list --commit <sha>` instead of one call per workflow.
+- After a 403 "rate limit exceeded", wait at least 10 minutes before trying again.
+- Download artifacts once, and keep them in your scratchpad.
+
 ## How changes land
 
 There are no pull requests. Every change is pushed straight to `main`:
