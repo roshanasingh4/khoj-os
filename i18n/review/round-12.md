@@ -43,3 +43,25 @@ catalog, and placeholders.
 - ST1 (Settings typing is Hindi-only) is with the Settings owner.
 - The consent and "Delete my child's data" screens (setup and guardian, 33 keys) are translated in all six. I re-read
   them against en this round and they are accurate. They remain P1 [NR] in REVIEW.md.
+
+## Update: safety and the tour help note are final, so retranslate now
+
+en is final on main (abdec71, 9b27122). I checked it: `h.lede` says "You can call yourself, or ask a grown-up you trust
+to call with you", 1098 is listed first on the help page, and the site check speaks as "This computer". hi follows all
+of them.
+
+**Retranslate these keys in `safety/www/i18n/<l>.json`** (follow en; hi is a good model):
+`s.uncomfortable`, `s.ask`, `w.why.upi_pin`, `w.why.otp`, `w.why.card`, `w.why.bank`, `w.why.aadhaar`,
+`b.body.malware`, `b.body.phishing`, `b.body.unknown`, `c.v.official`, `c.v.official.gov`, `c.v.official.listed`,
+`c.v.lookalike`, `c.v.lookalike.body`, `c.v.unknown`, `c.v.unknown.body`, `c.list`, `h.lede`.
+
+**And in `apps/welcome-tour/www/i18n/<l>.json`:** `s.help.note` "Calls are free. You can call yourself, or ask a
+grown-up you trust to help."
+
+Points to keep:
+- `h.lede` and `s.help.note`: the child can call **alone**. Don't make the grown-up a condition; it is "or".
+- `b.body.unknown`: the family filter is no longer mentioned. It is "the internet may not be working, or the address
+  may be spelt wrong".
+- "official" is now "government" (hi सरकारी (ऑफ़िशियल)). Use your glossary's word for government.
+- No "we" voice: "This computer can't tell...".
+- Keep W1 and the earlier safety decisions (F1 hurting, F2 feeling low, F4 blackmail).
