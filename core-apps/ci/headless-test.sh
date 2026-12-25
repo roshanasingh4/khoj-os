@@ -17,7 +17,7 @@ rm -rf "$OUT" && mkdir -p "$OUT"
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends ca-certificates curl dbus dbus-daemon python3 python3-dbus python3-gi \
   gir1.2-glib-2.0 grim wlr-randr alsa-utils locales procps psmisc librsvg2-bin gstreamer1.0-tools \
-  gstreamer1.0-plugins-base gstreamer1.0-plugins-good vorbis-tools >/dev/null
+  gstreamer1.0-plugins-base gstreamer1.0-plugins-good vorbis-tools gir1.2-gtk-4.0 gir1.2-adw-1 >/dev/null
 sed -i -e 's/^# *\(en_IN UTF-8\)/\1/' -e 's/^# *\(hi_IN UTF-8\)/\1/' -e 's/^# *\(en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen
 locale-gen >/dev/null
 locale -a

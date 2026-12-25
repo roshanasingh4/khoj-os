@@ -70,6 +70,7 @@ for t in light dark; do
   cmd "theme:$t"
   sleep 1.5
   gsettings get org.gnome.desktop.interface color-scheme
+  timeout 20 python3 -I "$SRC/core-apps/ci/css-probe.py" 2>&1 | grep css-probe || true
   apps "$t"
   settings_pages en "$t"
   cmd quick; shot "quick-settings-$t"; cmd close

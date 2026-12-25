@@ -2,7 +2,11 @@
  * bus with one key, org.freedesktop.appearance color-scheme (1 dark, 2 light). Chromium reads it at start and
  * follows its SettingChanged signal, so every open page's prefers-color-scheme (and with it the Khoj pages'
  * tokens) changes with the shell's theme, live. Khoj OS ships no xdg-desktop-portal; if one owns the name, the shell
- * steps aside. */
+ * steps aside.
+ *
+ * GTK 4 apps (core-apps/: Files, Notes, Khoj Settings, ...) read *all* their desktop settings from this portal once it
+ * answers, and none from GSettings. So it also hands out GNOME's desktop schemas as they are in GSettings (icon theme
+ * Khoj, Noto fonts, text size, animations, ...), with SettingChanged when one changes, and appearance "contrast". */
 #include "shell.h"
 #include <string.h>
 
@@ -12,7 +16,48 @@
 
 static GDBusConnection *conn;
 static guint owner;
-static gboolean last_dark;
+static gboolean last_dark, last_contrast;
+
+/* The schemas GTK 4 reads through the portal (gdk/wayland: org.gnome.desktop.*), when they are installed. */
+static const char *const SCHEMAS[] = { "org.gnome.desktop.interface", "org.gnome.desktop.a11y.interface",
+                                       "org.gnome.desktop.wm.preferences", "org.gnome.desktop.privacy",
+                                       "org.gnome.desktop.sound", "org.gnome.desktop.peripherals.mouse",
+                                       "org.gnome.desktop.a11y" };
+static GSettings *gs[G_N_ELEMENTS(SCHEMAS)];
+
+static GSettings *schema_settings(const char *ns) {
+  for (guint i = 0; i < G_N_ELEMENTS(SCHEMAS); i++)
+    if (!strcmp(SCHEMAS[i], ns)) return gs[i];
+  return NULL;
+}
+/* "org.gnome.*" style globs, as xdg-desktop-portal reads them; an empty list is everything. */
+static gboolean ns_matches(const char *const *pats, const char *ns) {
+  if (!pats || !*pats) return TRUE;
+  for (; *pats; pats++) {
+    size_t n = strlen(*pats);
+    if (!strcmp(*pats, ns) || (n && (*pats)[n - 1] == '*' && !strncmp(*pats, ns, n - 1))) return TRUE;
+  }
+  return FALSE;
+}
+static void add_schema(GVariantBuilder *all, guint i) {
+  if (!gs[i]) return;
+  g_autoptr(GSettingsSchema) sc = NULL;
+  g_object_get(gs[i], "settings-schema", &sc, NULL);
+  g_auto(GStrv) keys = sc ? g_settings_schema_list_keys(sc) : NULL;
+  GVariantBuilder one;
+  g_variant_builder_init(&one, G_VARIANT_TYPE("a{sv}"));
+  for (char **k = keys; k && *k; k++) {
+    g_autoptr(GVariant) v = g_settings_get_value(gs[i], *k);
+    g_variant_builder_add(&one, "{sv}", *k, v);
+  }
+  g_variant_builder_add(all, "{sa{sv}}", SCHEMAS[i], &one);
+}
+static void on_gs_changed(GSettings *g, const char *key, gpointer d) {
+  if (!conn) return;
+  g_autoptr(GVariant) v = g_settings_get_value(g, key);
+  g_dbus_connection_emit_signal(conn, NULL, "/org/freedesktop/portal/desktop", "org.freedesktop.portal.Settings",
+                                "SettingChanged", g_variant_new("(ssv)", (const char *)d, key, v), NULL);
+}
 
 static const char xml[] =
   "<node><interface name='" IFACE "'>"
@@ -27,29 +72,51 @@ static const char xml[] =
   "</interface></node>";
 
 static GVariant *scheme(void) { return g_variant_new_uint32(shell_dark() ? 1 : 2); }
+static GVariant *contrast(void) { return g_variant_new_uint32(a11y_contrast() ? 1 : 0); }
 
-static gboolean wanted(const char *ns, const char *key) { return !strcmp(ns, NS) && !strcmp(key, "color-scheme"); }
+static gboolean wanted(const char *ns, const char *key) {
+  return !strcmp(ns, NS) && (!strcmp(key, "color-scheme") || !strcmp(key, "contrast"));
+}
 
 static void on_call(GDBusConnection *c, const char *sender, const char *path, const char *iface, const char *method,
                     GVariant *params, GDBusMethodInvocation *inv, gpointer d) {
   (void)c; (void)sender; (void)path; (void)iface; (void)d;
   if (!strcmp(method, "ReadAll")) {
+    g_autofree const char **pats = NULL;
+    g_variant_get(params, "(^a&s)", &pats);
     GVariantBuilder all, one;
     g_variant_builder_init(&all, G_VARIANT_TYPE("a{sa{sv}}"));
-    g_variant_builder_init(&one, G_VARIANT_TYPE("a{sv}"));
-    g_variant_builder_add(&one, "{sv}", "color-scheme", scheme());
-    g_variant_builder_add(&all, "{sa{sv}}", NS, &one);
+    if (ns_matches(pats, NS)) {
+      g_variant_builder_init(&one, G_VARIANT_TYPE("a{sv}"));
+      g_variant_builder_add(&one, "{sv}", "color-scheme", scheme());
+      g_variant_builder_add(&one, "{sv}", "contrast", contrast());
+      g_variant_builder_add(&all, "{sa{sv}}", NS, &one);
+    }
+    for (guint i = 0; i < G_N_ELEMENTS(SCHEMAS); i++)
+      if (ns_matches(pats, SCHEMAS[i])) add_schema(&all, i);
     g_dbus_method_invocation_return_value(inv, g_variant_new("(a{sa{sv}})", &all));
     return;
   }
   const char *ns, *key;
   g_variant_get(params, "(&s&s)", &ns, &key);
+  GSettings *g = schema_settings(ns);
+  if (g) {
+    g_autoptr(GSettingsSchema) sc = NULL;
+    g_object_get(g, "settings-schema", &sc, NULL);
+    if (sc && g_settings_schema_has_key(sc, key)) {
+      g_autoptr(GVariant) val = g_settings_get_value(g, key);
+      GVariant *v = !strcmp(method, "Read") ? g_variant_new_variant(val) : val;
+      g_dbus_method_invocation_return_value(inv, g_variant_new("(v)", v));
+      return;
+    }
+  }
   if (!wanted(ns, key)) {
     g_dbus_method_invocation_return_dbus_error(inv, "org.freedesktop.portal.Error.NotFound", "Requested setting not found");
     return;
   }
   /* Read (version 1) wraps the value in one more variant; ReadOne does not. */
-  GVariant *v = !strcmp(method, "Read") ? g_variant_new_variant(scheme()) : scheme();
+  GVariant *val = !strcmp(key, "contrast") ? contrast() : scheme();
+  GVariant *v = !strcmp(method, "Read") ? g_variant_new_variant(val) : val;
   g_dbus_method_invocation_return_value(inv, g_variant_new("(v)", v));
 }
 
@@ -67,6 +134,7 @@ static void on_bus(GDBusConnection *c, const char *name, gpointer d) {
   if (g_dbus_connection_register_object(c, PATH, info->interfaces[0], &vtable, NULL, NULL, NULL)) conn = c;
   g_dbus_node_info_unref(info);
   last_dark = shell_dark();
+  last_contrast = a11y_contrast();
 }
 static void on_lost(GDBusConnection *c, const char *name, gpointer d) {
   (void)c; (void)d;
@@ -74,12 +142,25 @@ static void on_lost(GDBusConnection *c, const char *name, gpointer d) {
 }
 
 void portal_init(void) {
+  GSettingsSchemaSource *src = g_settings_schema_source_get_default();
+  for (guint i = 0; src && i < G_N_ELEMENTS(SCHEMAS); i++) {
+    g_autoptr(GSettingsSchema) sc = g_settings_schema_source_lookup(src, SCHEMAS[i], TRUE);
+    if (!sc) continue;
+    gs[i] = g_settings_new(SCHEMAS[i]);
+    g_signal_connect(gs[i], "changed", G_CALLBACK(on_gs_changed), (gpointer)SCHEMAS[i]);
+  }
   owner = g_bus_own_name(G_BUS_TYPE_SESSION, "org.freedesktop.portal.Desktop", G_BUS_NAME_OWNER_FLAGS_DO_NOT_QUEUE,
                          on_bus, NULL, on_lost, NULL, NULL);
 }
 
 void portal_theme_changed(void) {
-  if (!conn || last_dark == shell_dark()) return;
+  if (!conn) return;
+  if (last_contrast != a11y_contrast()) {
+    last_contrast = a11y_contrast();
+    g_dbus_connection_emit_signal(conn, NULL, PATH, IFACE, "SettingChanged",
+                                  g_variant_new("(ssv)", NS, "contrast", contrast()), NULL);
+  }
+  if (last_dark == shell_dark()) return;
   last_dark = shell_dark();
   g_dbus_connection_emit_signal(conn, NULL, PATH, IFACE, "SettingChanged",
                                 g_variant_new("(ssv)", NS, "color-scheme", scheme()), NULL);

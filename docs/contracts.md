@@ -1593,6 +1593,11 @@ for the local apps).
   English, by sound or InScript. khoj-osk follows the input method (`InputMethodChanged`).
 - **High contrast and large text for the GTK apps.** The shell also writes GNOME's `text-scaling-factor` (1.25) and
   `org.gnome.desktop.a11y.interface high-contrast`, so the core apps follow the same switch.
+- **The Settings portal serves GTK's settings too.** GTK 4 reads every desktop setting from
+  `org.freedesktop.portal.Settings` once it answers, none from GSettings. So khoj-shell's portal also returns
+  `org.freedesktop.appearance contrast` and, from GSettings, `org.gnome.desktop.interface`, `.a11y.interface`,
+  `.wm.preferences`, `.privacy`, `.sound`, `.peripherals.mouse` and `.a11y` (with `SettingChanged`); that is how the
+  core apps get the Khoj icon theme, Noto fonts and the text size.
 - **Extra apps (`/usr/share/khoj-os/desktop.d`).** Other components add apps to Start and the taskbar without editing
   `desktop/`: after `apps.json` the shell reads every `desktop.d/apps/*.json` in name order (`{ "apps": [...] }`, the
   same entry form); an entry with a known `id` replaces that entry in place. Entries may also have `"name"` in any of

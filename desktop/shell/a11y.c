@@ -69,7 +69,10 @@ static void gtk_apps_follow(void) {
 
 void a11y_apply(void) {
   if (ever && applied_contrast == contrast && applied_large == large && applied_dark == shell_dark()) return;
-  if (!ever || applied_contrast != contrast || applied_large != large) gtk_apps_follow();
+  if (!ever || applied_contrast != contrast || applied_large != large) {
+    gtk_apps_follow();
+    portal_theme_changed();   /* appearance "contrast" for libadwaita */
+  }
   if (!ever || applied_large != large)   /* GTK's font scale: 96 dpi is 1.0 */
     g_object_set(gtk_settings_get_default(), "gtk-xft-dpi", (int)(96 * 1024 * (large ? 1.25 : 1.0)), NULL);
   ever = TRUE;
