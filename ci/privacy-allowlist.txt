@@ -16,3 +16,8 @@ local-path beta/scrub/testdata/*
 phone beta/report/*_test.go
 phone beta/server/*_test.go
 phone beta/tests/flow.mjs
+
+# Setup's optional recovery phone (device ownership modes): the tests type a made-up mobile number to prove it is
+# checked, kept only on the computer and shown as its last two digits. It is not a real person's.
+phone policyd/internal/daemon/modes_test.go
+phone web/tests-setup/tests/modes.spec.js
