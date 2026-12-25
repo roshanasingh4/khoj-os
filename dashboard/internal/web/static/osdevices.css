@@ -364,3 +364,8 @@ details.more .field { padding-bottom: 8px; }
 .consent-list { margin: 0 0 12px; padding-inline-start: 1.2em; display: grid; gap: 6px; }
 .consent .check { align-items: flex-start; }
 .consent .check label { font-weight: 600; }
+
+/* Forgotten PIN */
+.pin-form { display: grid; gap: 12px; max-width: 360px; margin-top: 12px; }
+.pin-form .btn { justify-self: start; }
+.pin-form [hidden] { display: none; }

@@ -109,7 +109,21 @@ const (
 	CommandAddTime        = "add_time"
 	CommandPauseInternet  = "pause_internet"
 	CommandResumeInternet = "resume_internet"
+	// CommandSetPIN answers the computer's forgotten-PIN request with the
+	// new PIN's hash, made in the parent's browser.
+	CommandSetPIN = "set_pin"
 )
+
+// PinResetTTL is how long a computer's forgotten-PIN request waits, from
+// when the dashboard got it.
+const PinResetTTL = 24 * time.Hour
+
+// PinReset is a computer's waiting forgotten-PIN request.
+type PinReset struct {
+	RequestedAt string    // the computer's own RFC 3339 text, echoed in set_pin
+	ReceivedAt  time.Time // the dashboard's clock
+	CommandID   string    // the newest set_pin sent for it, "" if none
+}
 
 // Command results, as the computer acknowledges them.
 const (
@@ -138,6 +152,10 @@ type OSCommand struct {
 	AckedAt        time.Time // zero until acknowledged
 	Result         string    // done, failed or expired once acknowledged
 	Error          string
+	// PinHash and RequestedAt are for set_pin. The hash is cleared once
+	// the computer acknowledges the command.
+	PinHash     string
+	RequestedAt string
 }
 
 // RemoteState is what the computer last said about itself on a command
@@ -226,4 +244,14 @@ type DevicePolicyStore interface {
 	SaveRemoteState(ctx context.Context, deviceID string, st RemoteState) error
 	// RemoteState returns what the computer last said about itself.
 	RemoteState(ctx context.Context, deviceID string) (RemoteState, error)
+	// SavePinReset records the computer's waiting forgotten-PIN request.
+	// The same requestedAt again keeps the first ReceivedAt.
+	SavePinReset(ctx context.Context, deviceID, requestedAt string, now time.Time) error
+	// PinReset returns the waiting request, or ErrNotFound.
+	PinReset(ctx context.Context, deviceID string) (PinReset, error)
+	// SetPinResetCommand records the set_pin sent for the request, if it
+	// is still requestedAt.
+	SetPinResetCommand(ctx context.Context, deviceID, requestedAt, commandID string) error
+	// ClearPinReset deletes the request if it is still requestedAt.
+	ClearPinReset(ctx context.Context, deviceID, requestedAt string) error
 }

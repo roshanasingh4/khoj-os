@@ -202,6 +202,11 @@ func seedDemo(ctx context.Context, st *sqlite.DB, cfg server.Config, out string)
 	if err := st.SaveRemoteState(ctx, d.ID, store.RemoteState{InternetPaused: true, At: now.Add(-3 * time.Minute)}); err != nil {
 		return err
 	}
+	// The child forgot the PIN and asked for a new one.
+	asked := now.Add(-20 * time.Minute)
+	if err := st.SavePinReset(ctx, d.ID, asked.UTC().Format(time.RFC3339), asked); err != nil {
+		return err
+	}
 
 	// A second linked computer, in exam mode, last seen two days ago.
 	claim3, link3 := auth.NewToken(), auth.NewToken()

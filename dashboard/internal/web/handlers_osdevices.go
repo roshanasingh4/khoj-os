@@ -22,6 +22,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/roshanasingh4/khoj-os/dashboard/internal/api"
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/auth"
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/policy"
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/store"
@@ -45,6 +46,7 @@ func (w *Web) registerOSDevices(mux *http.ServeMux) {
 	mux.HandleFunc("POST /computers/{id}/policy", w.withUser(w.computerPolicySave))
 	mux.HandleFunc("POST /computers/{id}/unlink", w.withUser(w.computerUnlink))
 	mux.HandleFunc("POST /computers/{id}/command", w.withUser(w.computerCommand))
+	mux.HandleFunc("POST /computers/{id}/pin", w.withUser(w.computerPin))
 }
 
 // SessionUser returns the signed-in account of r and its CSRF token, for
@@ -893,6 +895,15 @@ type computerData struct {
 	AppToday []appUseRow
 	AppWeek  []appUseRow
 	Notices  []notice
+	PinReset *pinResetView // the computer's waiting forgotten-PIN request, if any
+}
+
+// pinResetView is the forgotten-PIN card: the form, or that the new PIN
+// is on its way.
+type pinResetView struct {
+	RequestedAt string
+	Sending     bool // a set_pin for it is waiting for the computer
+	Failed      bool // the computer refused the last one
 }
 
 // notice is one line for the guardian at the top of the computer page: a
@@ -1028,9 +1039,14 @@ func (w *Web) renderComputer(rw http.ResponseWriter, r *http.Request, st *reqSta
 		w.internal(rw, r, "notices", err)
 		return
 	}
+	pin, err := w.pinResetOf(r, d)
+	if err != nil {
+		w.internal(rw, r, "pin reset", err)
+		return
+	}
 	w.render(rw, r, status, "computer", &Page{Nav: "computers", Error: errKey,
 		Data: computerData{Device: d, Status: s, Remote: rv, Form: *f, Usage: rows, Limit: s.Limit, Total: total, Days: n,
-			AppToday: today, AppWeek: week, Notices: notices}})
+			AppToday: today, AppWeek: week, Notices: notices, PinReset: pin}})
 }
 
 func (w *Web) computerPage(rw http.ResponseWriter, r *http.Request, st *reqState) {
@@ -1299,6 +1315,8 @@ func (w *Web) appUseRows(r *http.Request, d store.OSDevice) (today, week []appUs
 type Commander interface {
 	IssueCommand(ctx context.Context, u store.User, d store.OSDevice, typ string, minutes, warning int, requestID string) (store.OSCommand, bool, error)
 	AllowCommand(u store.User) bool
+	WaitingPinReset(ctx context.Context, deviceID string) (store.PinReset, bool, error)
+	IssueSetPIN(ctx context.Context, u store.User, d store.OSDevice, pinHash, requestedAt string) (store.OSCommand, error)
 }
 
 // osOnlineWindow is how recent a command poll must be for the computer to
@@ -1370,4 +1388,67 @@ func (w *Web) computerCommand(rw http.ResponseWriter, r *http.Request, st *reqSt
 		return
 	}
 	redirect(rw, r, "/computers/"+d.ID, flash)
+}
+
+// pinResetOf returns the forgotten-PIN card, or nil when the computer has
+// no waiting request.
+func (w *Web) pinResetOf(r *http.Request, d store.OSDevice) (*pinResetView, error) {
+	if w.Commands == nil {
+		return nil, nil
+	}
+	p, ok, err := w.Commands.WaitingPinReset(r.Context(), d.ID)
+	if err != nil || !ok {
+		return nil, err
+	}
+	v := &pinResetView{RequestedAt: p.RequestedAt}
+	if p.CommandID == "" {
+		return v, nil
+	}
+	c, err := w.st.OSCommand(r.Context(), d.ID, p.CommandID)
+	if errors.Is(err, store.ErrNotFound) {
+		return v, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case c.AckedAt.IsZero() && w.Now().Before(c.ExpiresAt):
+		v.Sending = true
+	case c.Result == store.ResultFailed:
+		v.Failed = true
+	}
+	return v, nil
+}
+
+// computerPin sends the new PIN's hash, made in the parent's browser, as
+// set_pin. The PIN itself never reaches the dashboard.
+func (w *Web) computerPin(rw http.ResponseWriter, r *http.Request, st *reqState) {
+	d, ok := w.loadComputer(rw, r, st)
+	if !ok {
+		return
+	}
+	if w.Commands == nil {
+		w.internal(rw, r, "set pin", errors.New("no command channel"))
+		return
+	}
+	if !w.Commands.AllowCommand(*st.user) {
+		w.renderComputer(rw, r, st, d, nil, http.StatusTooManyRequests, "err.toomany")
+		return
+	}
+	_, err := w.Commands.IssueSetPIN(r.Context(), *st.user, d, r.PostFormValue("pin_hash"), r.PostFormValue("requested_at"))
+	switch {
+	case errors.Is(err, api.ErrBadCommand):
+		w.renderComputer(rw, r, st, d, nil, http.StatusBadRequest, "os.pin.err.script")
+		return
+	case errors.Is(err, api.ErrNoPinReset):
+		w.renderComputer(rw, r, st, d, nil, http.StatusConflict, "os.pin.err.gone")
+		return
+	case errors.Is(err, store.ErrNotFound):
+		w.notFound(rw, r)
+		return
+	case err != nil:
+		w.internal(rw, r, "set pin", err)
+		return
+	}
+	redirect(rw, r, "/computers/"+d.ID, "os_pin_sent")
 }

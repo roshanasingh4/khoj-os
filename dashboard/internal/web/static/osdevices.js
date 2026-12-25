@@ -200,3 +200,68 @@
     }
   });
 })();
+
+// Forgotten PIN: the new PIN is hashed here, in policyd's format
+// (pbkdf2-sha256$<iterations>$<salt>$<key>, base64url), and only the hash
+// is sent. The PIN fields have no name, so they are never posted.
+(() => {
+  const form = document.querySelector('form[data-pin-form]');
+  if (!form) return;
+  const ITERATIONS = 600000;
+  const pin = form.querySelector('#pin-new');
+  const again = form.querySelector('#pin-again');
+  const hash = form.querySelector('input[name="pin_hash"]');
+  const err = form.querySelector('[data-pin-error]');
+  const button = form.querySelector('button[type="submit"]');
+  const label = button.textContent;
+  const show = (key) => {
+    err.textContent = form.dataset[key] || '';
+    err.hidden = !key;
+  };
+  // The same rules as policyd's pin.Validate.
+  const problem = (p) => {
+    const chars = [...p];
+    if (chars.length < 4 || chars.length > 64 || /[\u0000-\u001f\u007f-\u009f]/.test(p)) return 'errLength';
+    if (/^[0-9]+$/.test(p)) {
+      if (p.length === 4 && (p.startsWith('19') || p.startsWith('20'))) return 'errWeak';
+      let same = true;
+      let up = true;
+      let down = true;
+      for (let i = 1; i < p.length; i++) {
+        const a = p.charCodeAt(i);
+        const b = p.charCodeAt(i - 1);
+        same = same && a === p.charCodeAt(0);
+        up = up && a === b + 1;
+        down = down && a === b - 1;
+      }
+      if (same || up || down) return 'errWeak';
+    }
+    return '';
+  };
+  const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  form.addEventListener('submit', async (ev) => {
+    if (hash.value) return;
+    ev.preventDefault();
+    show('');
+    const p = pin.value;
+    const bad = problem(p);
+    if (bad) return show(bad);
+    if (p !== again.value) return show('errMatch');
+    if (!window.crypto || !crypto.subtle) return show('errScript');
+    button.disabled = true;
+    button.textContent = form.dataset.working || button.textContent;
+    try {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(p), 'PBKDF2', false, ['deriveBits']);
+      const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ITERATIONS }, key, 256);
+      pin.value = '';
+      again.value = '';
+      hash.value = `pbkdf2-sha256$${ITERATIONS}$${b64url(salt)}$${b64url(new Uint8Array(bits))}`;
+      form.submit();
+    } catch (e) {
+      button.disabled = false;
+      button.textContent = label;
+      show('errScript');
+    }
+  });
+})();

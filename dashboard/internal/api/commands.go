@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"strconv"
 	"sync"
 	"time"
 
@@ -154,6 +155,9 @@ type RemoteStateBody struct {
 	NowAllowed      *bool   `json:"now_allowed"`
 	BlockedReason   *string `json:"blocked_reason"`
 	TimeLeftMinutes *int    `json:"time_left_minutes"`
+	// PinResetRequested is the forgotten-PIN request's requested_at while
+	// one waits, null once none does ("Forgotten PIN").
+	PinResetRequested json.RawMessage `json:"pin_reset_requested"`
 }
 
 // CommandBody is a command as the computer receives it.
@@ -166,6 +170,10 @@ type CommandBody struct {
 	IssuedAt       string `json:"issued_at"`
 	ExpiresAt      string `json:"expires_at"`
 	TTLSeconds     int    `json:"ttl_seconds"`
+	// PinHash and RequestedAt are for set_pin: the new PIN in policyd's
+	// hash format, and the request it answers, as the computer sent it.
+	PinHash     string `json:"pin_hash,omitempty"`
+	RequestedAt string `json:"requested_at,omitempty"`
 }
 
 func commandBody(c store.OSCommand, now time.Time) CommandBody {
@@ -177,6 +185,8 @@ func commandBody(c store.OSCommand, now time.Time) CommandBody {
 		IssuedAt:       c.IssuedAt.UTC().Format(time.RFC3339),
 		ExpiresAt:      c.ExpiresAt.UTC().Format(time.RFC3339),
 		TTLSeconds:     max(0, int(c.ExpiresAt.Sub(now)/time.Second)),
+		PinHash:        c.PinHash,
+		RequestedAt:    c.RequestedAt,
 	}
 }
 
@@ -203,6 +213,38 @@ func (a *API) saveState(ctx context.Context, deviceID string, raw json.RawMessag
 	}
 	if err := a.Store.SaveRemoteState(ctx, deviceID, rs); err != nil && !errors.Is(err, store.ErrNotFound) {
 		a.Log.Error("save remote state", "err", err)
+	}
+	a.pinResetState(ctx, deviceID, st.PinResetRequested, now)
+}
+
+// pinResetState keeps the computer's forgotten-PIN request: its
+// requested_at while one waits, null once none does. Anything else is
+// ignored, as is a missing field (a computer from before the request).
+func (a *API) pinResetState(ctx context.Context, deviceID string, raw json.RawMessage, now time.Time) {
+	if len(raw) == 0 {
+		return
+	}
+	var at *string
+	if json.Unmarshal(raw, &at) != nil {
+		return
+	}
+	var err error
+	switch {
+	case at == nil:
+		var cur store.PinReset
+		if cur, err = a.Store.PinReset(ctx, deviceID); err == nil {
+			err = a.Store.ClearPinReset(ctx, deviceID, cur.RequestedAt)
+		}
+	case len(*at) <= 40:
+		if _, perr := time.Parse(time.RFC3339, *at); perr != nil {
+			return
+		}
+		err = a.Store.SavePinReset(ctx, deviceID, *at, now)
+	default:
+		return
+	}
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		a.Log.Error("pin reset", "err", err)
 	}
 }
 
@@ -317,6 +359,11 @@ func (a *API) ackCommand(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		a.internal(w, "ack command", err)
 		return
+	}
+	if c.Type == store.CommandSetPIN && c.Result == store.ResultDone {
+		if err := a.Store.ClearPinReset(r.Context(), dev.ID, c.RequestedAt); err != nil {
+			a.Log.Error("clear pin reset", "err", err)
+		}
 	}
 	a.saveState(r.Context(), dev.ID, req.State)
 	writeJSON(w, http.StatusOK, map[string]string{"id": c.ID, "result": c.Result})
@@ -462,6 +509,76 @@ func (a *API) IssueCommand(ctx context.Context, u store.User, d store.OSDevice, 
 		}
 	}
 	return c, created, nil
+}
+
+// pinHashRe is policyd's PIN hash format (policyd/internal/pin): PBKDF2-
+// SHA256, a 16-byte salt and a 32-byte key, base64url without padding.
+var pinHashRe = regexp.MustCompile(`^pbkdf2-sha256\$([0-9]{6,8})\$[A-Za-z0-9_-]{22}\$[A-Za-z0-9_-]{43}$`)
+
+// Iterations a set_pin hash may use: at least what policyd makes itself,
+// at most what it accepts.
+const (
+	MinPinIterations = 600000
+	MaxPinIterations = 10000000
+)
+
+// ValidPinHash reports whether h is a PIN hash policyd will take.
+func ValidPinHash(h string) bool {
+	m := pinHashRe.FindStringSubmatch(h)
+	if m == nil {
+		return false
+	}
+	n, err := strconv.Atoi(m[1])
+	return err == nil && n >= MinPinIterations && n <= MaxPinIterations
+}
+
+// ErrNoPinReset is returned by IssueSetPIN when the computer has no
+// waiting forgotten-PIN request with that requested_at, or it expired.
+var ErrNoPinReset = errors.New("no waiting PIN reset")
+
+// WaitingPinReset returns the computer's forgotten-PIN request if it is
+// still waiting at now.
+func (a *API) WaitingPinReset(ctx context.Context, deviceID string) (store.PinReset, bool, error) {
+	p, err := a.Store.PinReset(ctx, deviceID)
+	if errors.Is(err, store.ErrNotFound) {
+		return p, false, nil
+	}
+	if err != nil {
+		return p, false, err
+	}
+	return p, a.Now().Before(p.ReceivedAt.Add(store.PinResetTTL)), nil
+}
+
+// IssueSetPIN answers the computer's waiting forgotten-PIN request with
+// pinHash, made in guardian u's browser. The dashboard never sees the PIN.
+func (a *API) IssueSetPIN(ctx context.Context, u store.User, d store.OSDevice, pinHash, requestedAt string) (store.OSCommand, error) {
+	if !ValidPinHash(pinHash) {
+		return store.OSCommand{}, ErrBadCommand
+	}
+	p, ok, err := a.WaitingPinReset(ctx, d.ID)
+	if err != nil {
+		return store.OSCommand{}, err
+	}
+	if !ok || p.RequestedAt != requestedAt {
+		return store.OSCommand{}, ErrNoPinReset
+	}
+	now := a.Now()
+	c, _, err := a.Store.CreateOSCommand(ctx, store.OSCommand{
+		ID: auth.NewUUID(), DeviceID: d.ID, CreatedBy: u.ID, Type: store.CommandSetPIN,
+		PinHash: pinHash, RequestedAt: requestedAt, IssuedAt: now, ExpiresAt: now.Add(CommandTTL),
+	})
+	if err != nil {
+		return c, err
+	}
+	if err := a.Store.SetPinResetCommand(ctx, d.ID, requestedAt, c.ID); err != nil {
+		return c, err
+	}
+	a.cmds.notify(d.ID)
+	detail := fmt.Sprintf("%s (%s)", d.Nickname, d.GroupName)
+	if err := a.Store.AddAudit(ctx, store.AuditEntry{At: now, Actor: u.Email, Action: "device.command." + store.CommandSetPIN, Detail: detail}); err != nil {
+		a.Log.Error("audit log write failed", "action", "device.command", "err", err)
+	}
+	return c, nil
 }
 
 // AllowCommand reports whether guardian u may send another command now.

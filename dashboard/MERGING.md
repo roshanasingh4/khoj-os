@@ -26,6 +26,7 @@ needs are copied here, trimmed. **Do not merge the copies**; the server already 
 | `internal/web/handlers_help.go`, `templates/help.html`, `help_guide.html`, `static/help.css`, `internal/server/help_test.go` | new (help pages) | `internal/web/`, `internal/server/`; the guides module `docs/guides` is vendored into the server or required from this repo |
 | `internal/notify/` (Web Push, VAPID, fan-out, weekly summary, the store observer, the requests.Notifier) | new | `internal/notify/` |
 | `internal/store/notify.go`, `internal/store/sqlite/notify.go`, `migrations/0010_os_notify.sql` | new | `internal/store/`, `internal/store/sqlite/`, renumbered after the last migration |
+| `internal/server/pinreset_test.go`, `migrations/0011_os_pin_reset.sql` | new | Forgotten PIN: `os_pin_reset` and `set_pin` (rebuilt `os_commands` with `pin_hash`, `requested_at`); renumbered after the last migration |
 | `internal/api/notify.go`, `internal/web/handlers_notify.go`, `icons.go`, `pwa/sw.js`, `templates/notifications.html`, `offline.html`, `static/notify.css`, `notify.js`, `pwa.js` | new (notifications and the installable app) | `internal/api/`, `internal/web/` |
 | `internal/server/server_test.go`, `commands_test.go` | new tests | `internal/server/osdevices_test.go` (adapt `newEnv` to the server's) |
 | `internal/auth`, `ratelimit`, `hostname`, `clientip` | copies | already there |

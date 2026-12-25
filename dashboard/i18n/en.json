@@ -563,5 +563,20 @@
   "off.title": "No connection",
   "off.h": "You are offline",
   "off.body": "The dashboard needs the internet to show your family's computers. The rules on each computer keep working.",
-  "off.retry": "Try again"
+  "off.retry": "Try again",
+  "os.pin.h": "New PIN asked for",
+  "os.pin.lead": "Your child's computer asks for a new PIN.",
+  "os.pin.new": "New PIN",
+  "os.pin.again": "The new PIN again",
+  "os.pin.hint": "4 to 64 characters, not one digit repeated, a run such as 1234 or a year. The PIN stays in this browser: only a scrambled form of it is sent.",
+  "os.pin.send": "Send the new PIN",
+  "os.pin.working": "Getting the PIN ready",
+  "os.pin.sending": "The new PIN is on its way. It reaches the computer within a few seconds when it is online.",
+  "os.pin.failed": "The computer did not take the last PIN. Try again, or update the computer.",
+  "os.pin.err.length": "The PIN must be 4 to 64 characters.",
+  "os.pin.err.weak": "That PIN is too easy to guess. Choose another.",
+  "os.pin.err.match": "The two PINs are not the same.",
+  "os.pin.err.script": "This needs JavaScript and a secure (https) page, so that the PIN never leaves this browser.",
+  "os.pin.err.gone": "The computer no longer asks for a new PIN. The request may have expired: ask your child to ask again on the computer.",
+  "flash.os_pin_sent": "New PIN sent. It reaches the computer within a few seconds when it is online."
 }

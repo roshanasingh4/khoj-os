@@ -990,13 +990,25 @@ parent or teacher" for the child, then shows only the paths this computer has:
 
 1. **Linked to a dashboard (home or NGO).** "Ask for a new PIN on the dashboard" sends
    `POST /v1/pin/reset-request` (no PIN, at most one every 10 minutes: `429 rate_limited` with `Retry-After`),
-   answering `202 { "requested_at" }`. policyd sends it with the next report as `pin_reset_requested`. The dashboard
-   shows "Your child's computer asks for a new PIN" and the parent, signed in, types a new PIN there. The dashboard
-   delivers it as a signed command `{ "type": "set_pin", "pin_hash": "<policyd's hash format>", "requested_at" }`
-   (the same channel, signature and expiry as the other commands; the plain PIN never leaves the dashboard page).
-   policyd checks the signature, stores the hash, ends the PIN lockout and adds `{ "kind": "pin_reset", "at" }` to
-   `/v1/state.events`. The screen then says "Your parent set a new PIN." `GET /v1/state` has
+   answering `202 { "requested_at" }`. policyd sends it in the `state` of every command poll and acknowledgement
+   ("Instant commands") as `"pin_reset_requested": "<requested_at, RFC 3339 UTC>"`, the same text until the reset is
+   done or expired, and `null` when none waits (the dashboard then drops it). The dashboard keeps one waiting request
+   per computer and lets it wait 24 hours from when it got it, by its own clock. It shows "Your child's computer asks
+   for a new PIN" / "बच्चे का कंप्यूटर नया पिन माँग रहा है" on the computer's page, and the parent, signed in, types a new
+   PIN there twice. The parent's browser checks policyd's PIN rules (4 to 64 characters, no control characters, not
+   weak) and hashes it with WebCrypto in policyd's format, `pbkdf2-sha256$600000$<16-byte salt>$<32-byte key>`
+   (base64url, no padding, PBKDF2-SHA256 over the UTF-8 PIN); only the hash is posted, the PIN fields have no name, so
+   the plain PIN never reaches the dashboard server. The dashboard delivers the command
+   `{ "id", "type": "set_pin", "pin_hash", "requested_at", "issued_at", "expires_at", "ttl_seconds" }` on the command
+   long-poll, with `requested_at` echoed exactly. It is not signed: like lock and add_time it is authenticated by the
+   device token over verified TLS, with the same 10-minute expiry (a school-signed `set_pin` with `school_key` is
+   separate, below). The dashboard clears the stored hash once the command is acknowledged (or at the daily cleanup
+   after it expires), and the request on `done`; the guardian's view of the command never shows the hash. policyd runs `pin_hash` through
+   `pin.Verify`'s parser and checks `requested_at` against the waiting request (otherwise `failed` / `bad_command`;
+   `failed` / `unsupported` before policyd has it), stores the hash, ends the PIN lockout and adds
+   `{ "kind": "pin_reset", "at" }` to `/v1/state.events`. The screen then says "Your parent set a new PIN." `GET /v1/state` has
    `"pin_reset": null | { "requested_at", "state": "waiting"|"done"|"expired" }` (waiting expires after 24 hours).
+   dashboard/: done; policyd/: to do.
 2. **School computer** (`ownership` `school_lab` or `school_issued`). "Use the school's recovery code" opens a form:
    `POST /v1/pin/recover` with `{ "admin_code", "new_pin" }`, checked against the `admin_pin_hash` from enrolment.
    Wrong codes count towards the same wrong-PIN limit and lockout as the PIN. The school dashboard can also send

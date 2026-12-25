@@ -19,13 +19,13 @@ import (
 // --- Khoj OS instant commands, remote state and per-app usage (0006_os_commands.sql) ---
 
 const commandSelect = `SELECT id, device_id, created_by, request_id, type, minutes, warning_seconds, issued_at, expires_at,
-	COALESCE(delivered_at, 0), COALESCE(acked_at, 0), result, error FROM os_commands`
+	COALESCE(delivered_at, 0), COALESCE(acked_at, 0), result, error, pin_hash, requested_at FROM os_commands`
 
 func scanCommand(r scanner) (store.OSCommand, error) {
 	var c store.OSCommand
 	var issued, expires, delivered, acked int64
 	if err := r.Scan(&c.ID, &c.DeviceID, &c.CreatedBy, &c.RequestID, &c.Type, &c.Minutes, &c.WarningSeconds, &issued, &expires,
-		&delivered, &acked, &c.Result, &c.Error); err != nil {
+		&delivered, &acked, &c.Result, &c.Error, &c.PinHash, &c.RequestedAt); err != nil {
 		return c, notFound(err)
 	}
 	c.IssuedAt, c.ExpiresAt = fromUnix(issued), fromUnix(expires)
@@ -55,9 +55,9 @@ func (s *DB) CreateOSCommand(ctx context.Context, c store.OSCommand) (store.OSCo
 			return c, false, err
 		}
 	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO os_commands(id, device_id, created_by, request_id, type, minutes, warning_seconds, issued_at, expires_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, c.ID, c.DeviceID, c.CreatedBy, c.RequestID, c.Type, c.Minutes, c.WarningSeconds,
-		unix(c.IssuedAt), unix(c.ExpiresAt)); err != nil {
+	if _, err := tx.ExecContext(ctx, `INSERT INTO os_commands(id, device_id, created_by, request_id, type, minutes, warning_seconds, issued_at, expires_at,
+		pin_hash, requested_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, c.ID, c.DeviceID, c.CreatedBy, c.RequestID, c.Type, c.Minutes,
+		c.WarningSeconds, unix(c.IssuedAt), unix(c.ExpiresAt), c.PinHash, c.RequestedAt); err != nil {
 		if isForeignKey(err) {
 			return c, false, store.ErrNotFound
 		}
@@ -121,7 +121,7 @@ func (s *DB) AckOSCommand(ctx context.Context, deviceID, id, result, errCode str
 		return store.OSCommand{}, err
 	}
 	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `UPDATE os_commands SET acked_at = ?, result = ?, error = ?
+	if _, err := tx.ExecContext(ctx, `UPDATE os_commands SET acked_at = ?, result = ?, error = ?, pin_hash = ''
 		WHERE device_id = ? AND id = ? AND acked_at IS NULL`, unix(now), result, errCode, deviceID, id); err != nil {
 		return store.OSCommand{}, err
 	}
@@ -219,10 +219,53 @@ func (s *DB) purgeCommands(ctx context.Context, now time.Time, retentionDays int
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM os_commands WHERE issued_at < ?`, unix(now.Add(-store.CommandRetention))); err != nil {
 		return 0, err
 	}
+	// A hash nobody took is of no use once its command has expired.
+	if _, err := s.db.ExecContext(ctx, `UPDATE os_commands SET pin_hash = '' WHERE pin_hash <> '' AND expires_at <= ?`, unix(now)); err != nil {
+		return 0, err
+	}
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM os_pin_reset WHERE received_at <= ?`, unix(now.Add(-2*store.PinResetTTL))); err != nil {
+		return 0, err
+	}
 	res, err := s.db.ExecContext(ctx, `DELETE FROM os_app_usage WHERE date < ?`, now.UTC().AddDate(0, 0, -retentionDays).Format(time.DateOnly))
 	if err != nil {
 		return 0, err
 	}
 	n, _ := res.RowsAffected()
 	return n, nil
+}
+
+// SavePinReset records a computer's waiting forgotten-PIN request.
+func (s *DB) SavePinReset(ctx context.Context, deviceID, requestedAt string, now time.Time) error {
+	_, err := s.db.ExecContext(ctx, `INSERT INTO os_pin_reset(device_id, requested_at, received_at) VALUES (?, ?, ?)
+		ON CONFLICT(device_id) DO UPDATE SET requested_at = excluded.requested_at, received_at = excluded.received_at,
+		command_id = '' WHERE os_pin_reset.requested_at <> excluded.requested_at`, deviceID, requestedAt, unix(now))
+	if isForeignKey(err) {
+		return store.ErrNotFound
+	}
+	return err
+}
+
+// PinReset returns the computer's waiting forgotten-PIN request.
+func (s *DB) PinReset(ctx context.Context, deviceID string) (store.PinReset, error) {
+	var p store.PinReset
+	var at int64
+	if err := s.db.QueryRowContext(ctx, `SELECT requested_at, received_at, command_id FROM os_pin_reset WHERE device_id = ?`, deviceID).
+		Scan(&p.RequestedAt, &at, &p.CommandID); err != nil {
+		return p, notFound(err)
+	}
+	p.ReceivedAt = fromUnix(at)
+	return p, nil
+}
+
+// SetPinResetCommand records the set_pin sent for the request.
+func (s *DB) SetPinResetCommand(ctx context.Context, deviceID, requestedAt, commandID string) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE os_pin_reset SET command_id = ? WHERE device_id = ? AND requested_at = ?`,
+		commandID, deviceID, requestedAt)
+	return err
+}
+
+// ClearPinReset deletes the request if it is still requestedAt.
+func (s *DB) ClearPinReset(ctx context.Context, deviceID, requestedAt string) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM os_pin_reset WHERE device_id = ? AND requested_at = ?`, deviceID, requestedAt)
+	return err
 }
