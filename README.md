@@ -99,7 +99,11 @@ can be set on the computer itself behind the guardian PIN.
 ## Privacy
 
 - **Data stays on the device.** There is no Khoj cloud and no telemetry. Logs stay on the computer, and a guardian can
-  erase them.
+  erase them. The one exception is the family DNS filter, below.
+- **The family DNS filter sends site names to Cloudflare.** With the family filter on (the default), every site name the
+  computer looks up, so every site the child opens, is sent to Cloudflare for Families (1.1.1.3), which blocks adult and
+  malware sites. Cloudflare sees the site names and the network's IP address, not the pages, the child's name or anything
+  typed. A guardian can turn the family filter off in the policy; Khoj OS's own site blocking and SafeSearch still apply.
 - **The dashboard gets daily totals only.** A linked computer fetches its policy and sends the number of minutes it was
   used each day. Nothing else is sent: no browsing history, screenshots, keystrokes, or tutor questions and answers.
 - **The tutor runs locally.** Questions and answers are never logged or sent anywhere; only counts and speeds are
