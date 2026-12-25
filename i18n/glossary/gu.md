@@ -1,0 +1,90 @@
+# Gujarati (gu) glossary
+
+Every Gujarati catalog (`<component>/i18n/gu.json`) uses these words. To change a term, change it here first, then in
+every catalog that uses it.
+
+## Register
+
+- Write for a parent who reads a little: short sentences and everyday words. Use the polite imperative: કરો, પસંદ
+  કરો, ટાઇપ કરો, ફરી પ્રયાસ કરો. Address the reader as તમે.
+- For school words, use Gujarat state board (GSEB, GCERT) words: ધોરણ, વિષય, પાઠ, પાઠ્યપુસ્તક, મહાવરો.
+- Where people say the English word, write the English loanword in Gujarati script: કમ્પ્યુટર, ઍપ, વાઇ-ફાઇ,
+  ડેશબોર્ડ, પાસવર્ડ, સેટિંગ્સ. Avoid formal coinages a parent would not know (સંગણક, અનુપ્રયોગ).
+- Use ઍ for the English "a" in app and ઑ for "o" in August and lock: ઍપ, ઑગસ્ટ, લૉક.
+- Write digits as 0-9. Keep PIN, QR, NCERT, SafeSearch, NGO, Khoj and Khoj OS in Latin.
+- Keep helpline numbers exactly as they are (1098, 112, 1930, 14416). Translate only the text around them.
+
+## Terms
+
+| English | Gujarati | Notes |
+|---|---|---|
+| computer | કમ્પ્યુટર | Neuter: આ કમ્પ્યુટર, જોડાયેલું છે. |
+| app, apps | ઍપ | Feminine, and the same in the plural: આ ઍપ, બધી ઍપ. |
+| guardian | વાલી | Covers parent and guardian. "Guardian PIN" is વાલી PIN. "Guardian settings" is વાલી સેટિંગ્સ. |
+| parent, parents | વાલી; માતા-પિતા when both are meant | |
+| legal guardian | કાયદેસર વાલી | |
+| teacher | શિક્ષક | |
+| student | વિદ્યાર્થી | |
+| child, your child | બાળક, તમારું બાળક | |
+| school | શાળા | |
+| class (standard) | ધોરણ | "Class 6" is ધોરણ 6. Not વર્ગ, which means the classroom. |
+| classroom | વર્ગખંડ | |
+| subject | વિષય | |
+| chapter | પાઠ | Plural પાઠ. |
+| textbook | પાઠ્યપુસ્તક | પુસ્તક for a book in general. |
+| Books (the app) | પુસ્તકો | |
+| Ask (tutor app) | પૂછો | "Ask (tutor)" is પૂછો (ટ્યુટર). |
+| tutor | ટ્યુટર | |
+| practice | મહાવરો | The school word (મહાવરો, as in textbook exercises). |
+| search (verb / noun) | શોધો / શોધ | |
+| exam, test | પરીક્ષા | |
+| exam mode | પરીક્ષા મોડ | |
+| rules | નિયમો | |
+| settings | સેટિંગ્સ | "Quick settings" is ઝડપી સેટિંગ્સ. |
+| dashboard | ડેશબોર્ડ | |
+| link (a device) / linked / unlink | જોડો / જોડાયેલું / અલગ કરો | |
+| pairing code | પેરિંગ કોડ | |
+| website, site | વેબસાઇટ, સાઇટ | Unchanged in the plural. |
+| block (a site) / blocked | બંધ કરો / બંધ | Not બ્લૉક. |
+| allow | મંજૂરી આપો; "allowed" is મંજૂરી છે | |
+| on / off | ચાલુ / બંધ | |
+| save / saving / saved | સાચવો / સાચવી રહ્યા છીએ… / સાચવ્યું | |
+| delete | કાઢી નાખો | Data, files. |
+| cancel | રદ કરો | |
+| back | પાછળ | |
+| continue, next | આગળ વધો | |
+| try again | ફરી પ્રયાસ કરો | |
+| lock / unlock | લૉક કરો / ખોલો | |
+| shut down / restart | બંધ કરો / ફરી ચાલુ કરો | |
+| privacy | ગોપનીયતા | |
+| consent / agree | સંમતિ / સંમત છું | |
+| notice (privacy notice) | સૂચના | |
+| notification | સૂચના, plural સૂચનાઓ | |
+| data (about a child) | માહિતી | Not ડેટા. |
+| daily totals | રોજનો કુલ હિસાબ | |
+| internet | ઇન્ટરનેટ | |
+| Wi-Fi | વાઇ-ફાઇ | |
+| network | નેટવર્ક | |
+| password | પાસવર્ડ | |
+| update | અપડેટ | |
+| install | ઇન્સ્ટોલ કરો | |
+| time (computer time) | સમય | Masculine: કમ્પ્યુટરનો સમય. |
+| time is over | કમ્પ્યુટરનો સમય પૂરો થયો | Use the same phrase on every screen. |
+| daily limit | રોજની મર્યાદા | |
+| minutes / hours | મિનિટ / કલાક | Short forms મિ / ક. |
+| morning / afternoon / evening / night | સવારે / બપોરે / સાંજે / રાત્રે | Before the time: સવારે 6:00. |
+| at (a time) | {time} વાગ્યે | |
+| today / tomorrow | આજે / કાલે | |
+| days | સોમ, મંગળ, બુધ, ગુરુ, શુક્ર, શનિ, રવિ; full સોમવાર … રવિવાર | |
+| months | જાન્યુઆરી, ફેબ્રુઆરી, માર્ચ, એપ્રિલ, મે, જૂન, જુલાઈ, ઑગસ્ટ, સપ્ટેમ્બર, ઑક્ટોબર, નવેમ્બર, ડિસેમ્બર | |
+| read aloud | મોટેથી વાંચો | |
+| typing | ટાઇપિંગ | |
+| help / helpline | મદદ / હેલ્પલાઇન | |
+| safety | સલામતી | |
+| warning | ચેતવણી | |
+| step N of M | પગલું {n} / {total} | |
+| example | ઉદાહરણ: | |
+
+## Plurals
+
+CLDR Gujarati uses `one` for 0 and 1, and `other` for the rest. Write `=0` wherever 0 needs its own wording ("no books").

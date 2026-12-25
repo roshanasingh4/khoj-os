@@ -1,0 +1,90 @@
+# Marathi (mr) glossary
+
+Every Marathi catalog (`<component>/i18n/mr.json`) uses these words. To change a term, change it here first, then in
+every catalog that uses it.
+
+## Register
+
+- Write for a parent who reads a little: short sentences and everyday words. Use the polite plural imperative:
+  करा, निवडा, टाइप करा, पुन्हा प्रयत्न करा. Address the reader as तुम्ही.
+- For school words, use Maharashtra state board (Balbharati) words: इयत्ता, विषय, धडा, पाठ्यपुस्तक.
+- Where people say the English word, write the English loanword in Devanagari: कॉम्प्युटर, ॲप, वाय-फाय,
+  डॅशबोर्ड, पासवर्ड, सेटिंग्ज. Avoid formal coinages a parent would not know (संगणक, उपयोजक, अनुप्रयोग).
+- Use ॲ for the English "a" in app and ऑ for "o" in office, the forms Marathi uses (not Hindi ऐप, ऑफ़िस).
+- Write digits as 0-9. Keep PIN, QR, NCERT, SafeSearch, NGO, Khoj and Khoj OS in Latin.
+- Keep helpline numbers exactly as they are (1098, 112, 1930, 14416). Translate only the text around them.
+
+## Terms
+
+| English | Marathi | Notes |
+|---|---|---|
+| computer | कॉम्प्युटर | Masculine: हा कॉम्प्युटर, तो जोडलेला आहे. Not संगणक. |
+| app, apps | ॲप, ॲप्स | Neuter: हे ॲप, ती ॲप्स. |
+| guardian | पालक | Covers parent and guardian. "Guardian PIN" is पालक PIN. "Guardian settings" is पालक सेटिंग्ज. |
+| parent | पालक | Use आई-वडील only when both parents are meant. |
+| legal guardian | कायदेशीर पालक | |
+| teacher | शिक्षक | |
+| student | विद्यार्थी | |
+| child, your child | मूल, तुमचे मूल; possessive तुमच्या मुलाची | |
+| school | शाळा | |
+| class (standard) | इयत्ता | "Class 6" is इयत्ता 6वी. Not वर्ग, which means the classroom. |
+| classroom | वर्ग | |
+| subject | विषय | |
+| chapter | धडा | Plural धडे. |
+| textbook | पाठ्यपुस्तक | पुस्तक for a book in general. |
+| Books (the app) | पुस्तके | |
+| Ask (tutor app) | विचारा | "Ask (tutor)" is विचारा (ट्यूटर). |
+| tutor | ट्यूटर | |
+| practice | सराव | |
+| search (verb / noun) | शोधा / शोध | |
+| exam, test | परीक्षा | |
+| exam mode | परीक्षा मोड | |
+| rules | नियम | |
+| settings | सेटिंग्ज | "Quick settings" is झटपट सेटिंग्ज. |
+| dashboard | डॅशबोर्ड | |
+| link (a device) / linked / unlink | जोडा / जोडलेले / वेगळा करा | |
+| pairing code | पेअरिंग कोड | |
+| website, site | वेबसाइट, साइट | Unchanged in the plural. |
+| block (a site) / blocked | बंद करा / बंद | Not ब्लॉक. |
+| allow | परवानगी द्या; "allowed" is परवानगी आहे | |
+| on / off | चालू / बंद | |
+| save / saving / saved | सेव्ह करा / सेव्ह होत आहे… / सेव्ह झाले | |
+| delete | हटवा | Data, files. |
+| cancel | रद्द करा | |
+| back | मागे | |
+| continue, next | पुढे जा | |
+| try again | पुन्हा प्रयत्न करा | |
+| lock / unlock | लॉक करा / उघडा | |
+| shut down / restart | बंद करा / पुन्हा सुरू करा | |
+| privacy | गोपनीयता | |
+| consent / agree | संमती / मान्य आहे | |
+| notice (privacy notice) | सूचना | |
+| notification | सूचना | |
+| data (about a child) | माहिती | Not डेटा. |
+| internet | इंटरनेट | |
+| Wi-Fi | वाय-फाय | |
+| network | नेटवर्क | |
+| password | पासवर्ड | |
+| update | अपडेट | |
+| install | इन्स्टॉल करा | |
+| time (computer time, an amount) | वेळ (masculine) | An amount of time is masculine: कॉम्प्युटरचा वेळ, थोडा वेळ, रोजचा वेळ. |
+| time is over | कॉम्प्युटरचा वेळ संपला | Use the same phrase on every screen. |
+| time slot, hours (when it can be used) | वेळ (feminine) | A clock time or slot is feminine: ही वेळ काढा, वेळ ठरवलेली नाही. |
+| daily limit | रोजची मर्यादा | |
+| minutes / hours | मिनिटे / तास | Short forms मि / ता. |
+| AM, morning / afternoon / evening / night | सकाळी / दुपारी / संध्याकाळी / रात्री | Before the time: सकाळी 6:00. |
+| at (a time) | {time} वाजता | |
+| today / tomorrow | आज / उद्या | |
+| days | सोम, मंगळ, बुध, गुरु, शुक्र, शनि, रवि; full सोमवार … रविवार | |
+| months | जानेवारी, फेब्रुवारी, मार्च, एप्रिल, मे, जून, जुलै, ऑगस्ट, सप्टेंबर, ऑक्टोबर, नोव्हेंबर, डिसेंबर | |
+| read aloud | मोठ्याने वाचा | |
+| typing | टायपिंग | |
+| help / helpline | मदत / हेल्पलाइन | |
+| safety | सुरक्षा | |
+| warning | इशारा | |
+| step N of M | पायरी {n} / {total} | |
+| example | उदाहरण: | |
+
+## Plurals
+
+CLDR Marathi uses `one` for 1 only, and `other` for 0 and everything else. Write `=0` where English has it.
