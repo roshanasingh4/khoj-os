@@ -2,6 +2,8 @@
 //
 //	khoj-hub proxy   the LAN-facing server phones use (khoj-hub.service)
 //	khoj-hub ctl     the teacher view and the hub switch, on 127.0.0.1:8736 (khoj-hub-ctl.service)
+//	khoj-hub apps    a teacher's Khoj Apps folder for the lab computers, on the school LAN at :8765/apps/
+//	                 (khoj-hub-apps.service)
 package main
 
 import (
@@ -11,12 +13,14 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/signal"
 	"strings"
 	"syscall"
 	"time"
 
+	"github.com/roshanasingh4/khoj-os/hub/internal/apps"
 	"github.com/roshanasingh4/khoj-os/hub/internal/ctl"
 	"github.com/roshanasingh4/khoj-os/hub/internal/proxy"
 )
@@ -24,7 +28,7 @@ import (
 func main() {
 	log.SetFlags(0)
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: khoj-hub proxy|ctl [flags]")
+		fmt.Fprintln(os.Stderr, "usage: khoj-hub proxy|ctl|apps [flags]")
 		os.Exit(2)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -34,8 +38,10 @@ func main() {
 		runProxy(ctx, os.Args[2:])
 	case "ctl":
 		runCtl(ctx, os.Args[2:])
+	case "apps":
+		runApps(ctx, os.Args[2:])
 	default:
-		fmt.Fprintln(os.Stderr, "usage: khoj-hub proxy|ctl [flags]")
+		fmt.Fprintln(os.Stderr, "usage: khoj-hub proxy|ctl|apps [flags]")
 		os.Exit(2)
 	}
 }
@@ -119,6 +125,51 @@ func runProxy(ctx context.Context, args []string) {
 	log.Printf("khoj-hub proxy on http://%s/ (http://%s/)", addr, *host)
 	// No write timeout: tutor answers stream for as long as the model writes.
 	serve(ctx, proxy.LimitListener(ln, *maxConns, *perClient), srv, 0)
+}
+
+// runApps shares the export-usb folder read-only with the lab computers (docs/contracts.md, "Khoj Apps").
+func runApps(ctx context.Context, args []string) {
+	fs := flag.NewFlagSet("apps", flag.ExitOnError)
+	listen := fs.String("listen", ":8765", "address on the school LAN (the hub firewall keeps it closed to phones)")
+	dirs := fs.String("dir", "/var/lib/khoj-hub/apps", "folders made with khoj-store export-usb, comma-separated")
+	mounts := fs.String("mounts", "/run/media/*/*,/media/*/*,/media/*,/mnt/*", "mounted USB sticks to look in after -dir")
+	phones := fs.String("phones", "10.42.0.0/24", "the phone network(s), always refused, comma-separated")
+	envFile := fs.String("env", "/run/khoj-hub/hub.env", "hub.env written by khoj-hub-net (its ADDR's /24 is refused too)")
+	_ = fs.Parse(args)
+	var cfg apps.Config
+	for _, d := range strings.Split(*dirs, ",") {
+		if d = strings.TrimSpace(d); d != "" {
+			cfg.Dirs = append(cfg.Dirs, d)
+		}
+	}
+	for _, m := range strings.Split(*mounts, ",") {
+		if m = strings.TrimSpace(m); m != "" {
+			cfg.Mounts = append(cfg.Mounts, m)
+		}
+	}
+	for _, p := range strings.Split(*phones, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			pfx, err := netip.ParsePrefix(p)
+			if err != nil {
+				log.Fatalf("-phones: %v", err)
+			}
+			cfg.Phones = append(cfg.Phones, pfx)
+		}
+	}
+	if env, err := readEnv(*envFile); err == nil {
+		if a, err := netip.ParseAddr(env["ADDR"]); err == nil {
+			if pfx, err := a.Prefix(24); err == nil && a.Is4() {
+				cfg.Phones = append(cfg.Phones, pfx)
+			}
+		}
+	}
+	ln, err := net.Listen("tcp", *listen)
+	if err != nil {
+		log.Fatal(err)
+	}
+	srv := apps.New(cfg)
+	log.Printf("khoj-hub apps on %s/apps/ (folder now: %q)", *listen, srv.Folder())
+	serve(ctx, ln, srv, 10*time.Minute)
 }
 
 func runCtl(ctx context.Context, args []string) {

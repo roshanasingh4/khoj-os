@@ -113,6 +113,9 @@ table inet khoj_hub {
     # The exam server (khoj-exam-server, TCP 8761, "School lab exam mode"): the lab LAN only, never the phones.
     iifname "$DEV" tcp dport 8761 drop
     iifname != { "$DEV", "lo" } tcp dport 8761 accept
+    # Khoj Apps for the lab computers (khoj-hub-apps, TCP 8765, read-only): the lab LAN only, never the phones.
+    iifname "$DEV" tcp dport 8765 drop
+    iifname != { "$DEV", "lo" } tcp dport 8765 accept
     iifname "$DEV" drop
   }
   chain forward {

@@ -8,7 +8,7 @@ Documentation=https://github.com/roshanasingh4/khoj-os/blob/main/docs/contracts.
 Requires=khoj-hub-net.service
 After=khoj-hub-net.service khoj-web.service khoj-tutor.service
 # The classroom teacher server (quizzes and the teacher's phone remote, proxied under /classroom/) runs on the hub PC.
-Wants=khoj-hub-dns.service khoj-hub-wiki.service khoj-classroom-teacher.service
+Wants=khoj-hub-dns.service khoj-hub-wiki.service khoj-classroom-teacher.service khoj-hub-apps.service
 
 [Service]
 Type=exec

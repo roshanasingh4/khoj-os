@@ -19,7 +19,8 @@ UNITS=$ROOTDIR/usr/lib/systemd/system
 install -Dm755 "$HUB/bin/khoj-hub" "$LIB/khoj-hub"
 for f in khoj-hub-net khoj-hub-dns-start khoj-hub-wiki-start; do install -Dm755 "$HUB/sbin/$f" "$LIB/$f"; done
 install -Dm644 "$HUB/conf/hub.conf" "$LIB/hub.conf"
-for u in khoj-hub.service khoj-hub-net.service khoj-hub-dns.service khoj-hub-wiki.service khoj-hub-ctl.service; do
+for u in khoj-hub.service khoj-hub-net.service khoj-hub-dns.service khoj-hub-wiki.service khoj-hub-ctl.service \
+  khoj-hub-apps.service; do
   install -Dm644 "$HUB/systemd/$u" "$UNITS/$u"
 done
 # The classroom teacher server (classroom/) uses the hub's name for its links while the hub is on.
@@ -36,6 +37,7 @@ disable khoj-hub.service
 disable khoj-hub-net.service
 disable khoj-hub-dns.service
 disable khoj-hub-wiki.service
+disable khoj-hub-apps.service
 PRESET
 
 # Phone pages and the teacher view. They use the shared design system and the books UI that web/ installs in
