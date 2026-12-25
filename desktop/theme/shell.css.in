@@ -85,7 +85,7 @@ flowboxchild:hover, flowboxchild:selected { background: none; }
 /* quick settings: Lock, Restart, Shut down */
 /* quick settings, last row: Lock, Restart, Shut down (icon over label, 56 px) above a hairline */
 .qs-acts { margin: 12px -16px 0; padding: 12px 16px 16px; border-top: 1px solid {{sheet-line}}; }
-.qs-act { min-height: 56px; border-radius: 8px; font-size: 12px; background-color: {{hover}};
+.qs-act { min-height: 56px; border-radius: 8px; font-size: 12px; background-color: {{surface}};
   box-shadow: inset 0 0 0 1px {{line-2}}; }
 .qs-act image, .qs-act .k-icon { color: {{ink-2}}; }
 .qs-act:hover { background-color: {{surface-2}}; }
@@ -152,8 +152,8 @@ progressbar.k-meter > trough > progress { min-height: 4px; border-radius: 2px; b
 .qt.on .face > button:hover { background-color: rgba(255, 255, 255, 0.10); }
 .qt.on .face > button.split { box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.28); }
 .qt.off .face { opacity: 0.55; }
-.qt .qlabel { font-weight: {{w-bold}}; font-size: 12.5px; line-height: 1.4; }
-.qt .qsub { font-size: 12px; line-height: 1.35; color: {{ink-2}}; }
+.qt .qlabel { font-weight: {{w-bold}}; font-size: 13px; line-height: 1.2; }
+.qt .qsub { font-size: 12px; line-height: 1.2; color: {{ink-2}}; }
 .qt.on .qsub { color: {{on-accent}}; opacity: 0.85; }
 .sliders { margin-top: 12px; padding: 4px 4px 0; }
 .slider { min-height: 32px; color: {{ink-2}}; }
@@ -181,13 +181,13 @@ scale.k-scale > trough > slider { min-width: 20px; min-height: 20px; margin: -8p
 
 /* ---------- notifications and calendar ---------- */
 /* the Today panel (notify.c): right edge, 8 px from the top to the taskbar */
-.nc { min-width: 384px; margin-top: 8px; margin-bottom: 8px; }
+.nc { min-width: 384px; }
 .nc-top { padding: 20px 20px 4px; }
 .nc-top .h2 { font-size: 20px; font-weight: {{w-bold}}; }
 .nc-top .sub { font-size: 12px; color: {{ink-2}}; }
 .week { margin-top: 16px; }
 .wd { padding: 6px 0 8px; border-radius: 8px; font-size: 12px; color: {{ink-2}}; }
-.wd .b { font-size: 14px; color: {{ink}}; }
+.wd .b { font-size: 14px; color: {{ink}}; font-weight: {{w-bold}}; }
 .wd.today { background-color: {{accent}}; color: {{on-accent}}; }
 .wd.today .b { color: {{on-accent}}; font-weight: {{w-bold}}; }
 .wd.hol, .wd.hol .b { color: {{danger}}; }
@@ -196,7 +196,7 @@ scale.k-scale > trough > slider { min-width: 20px; min-height: 20px; margin: -8p
 .wd .noev { min-height: 5px; margin-top: 4px; }
 .agenda { margin: 12px 20px 0; }
 .ag { padding: 8px 12px 8px 8px; border-radius: 8px; background-color: {{surface}}; box-shadow: inset 0 0 0 1px {{line-2}}, 0 1px 2px {{line-2}}; }
-.ag.fest { background-color: {{mark}}; }
+.ag.fest { background-color: mix({{surface}}, {{mark}}, 0.4); }
 .ag .when { font-size: 11px; color: {{ink-2}}; }
 .ag .when .b { font-size: 14px; color: {{ink}}; font-weight: {{w-bold}}; }
 .ag .b { font-size: 13px; font-weight: {{w-bold}}; }
@@ -204,6 +204,7 @@ scale.k-scale > trough > slider { min-width: 20px; min-height: 20px; margin: -8p
 .nc-sec { margin: 20px 20px 8px; }
 .nc-sec .h3 { font-size: 14px; font-weight: {{w-bold}}; }
 .nc-list { padding: 0 20px 16px; }
+.nc-sec .link-btn { color: {{accent}}; font-weight: {{w-bold}}; font-size: 13px; padding: 0 4px; }
 .toast { padding: 12px 14px; border-radius: 8px; background-color: {{surface}}; box-shadow: inset 0 0 0 1px {{line-2}}, 0 1px 2px {{line-2}}; }
 .toast .from { font-size: 12px; color: {{ink-2}}; margin-bottom: 6px; }
 .toast .tt { font-weight: {{w-bold}}; font-size: 13.5px; }

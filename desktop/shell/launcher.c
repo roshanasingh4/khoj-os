@@ -266,7 +266,7 @@ static void update_today(void) {
     GtkWidget *l = label_cls("t", 0);
     gtk_label_set_text(GTK_LABEL(l), text);
     gtk_label_set_wrap(GTK_LABEL(l), TRUE);
-    gtk_label_set_max_width_chars(GTK_LABEL(l), 30);
+    gtk_label_set_max_width_chars(GTK_LABEL(l), 40);
     gtk_box_append(GTK_BOX(row), l);
     gtk_box_append(GTK_BOX(hw_list), row);
   }
@@ -298,7 +298,7 @@ static void update_recent(void) {
     GtkWidget *tl = label_cls("b", 0);
     gtk_label_set_text(GTK_LABEL(tl), t);
     gtk_label_set_ellipsize(GTK_LABEL(tl), PANGO_ELLIPSIZE_END);
-    gtk_label_set_max_width_chars(GTK_LABEL(tl), 18);
+    gtk_label_set_max_width_chars(GTK_LABEL(tl), 22);
     GtkWidget *wl = label_cls("s", 0);
     g_autofree char *w = when_text(feed_string(o, "when"));
     gtk_label_set_text(GTK_LABEL(wl), w);

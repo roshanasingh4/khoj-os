@@ -487,8 +487,8 @@ void quick_init(void) {
   GtkWidget *page = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
   tile_grid = gtk_grid_new();
   gtk_widget_add_css_class(tile_grid, "qs-tiles");
-  gtk_grid_set_column_spacing(GTK_GRID(tile_grid), 10);
-  gtk_grid_set_row_spacing(GTK_GRID(tile_grid), 10);
+  gtk_grid_set_column_spacing(GTK_GRID(tile_grid), 8);
+  gtk_grid_set_row_spacing(GTK_GRID(tile_grid), 8);
   gtk_grid_set_column_homogeneous(GTK_GRID(tile_grid), TRUE);
   GtkWidget *l;
   tile("wifi", TRUE, &t_wifi, &l, &t_wifi_sub, G_CALLBACK(open_wifi), G_CALLBACK(open_wifi));
