@@ -158,7 +158,7 @@ if [ -n "$esp" ] && sudo mount -o ro "$esp" "$OUT/esp"; then
   if [ -e "$OUT/esp/EFI/BOOT/fbx64.efi" ]; then echo "FAIL fbx64.efi on the ESP"; FAILED=1; fi
   # Kept until the next confirmed boot: v3's last boot (after the rollback) was confirmed, so they are gone.
   if [ -e "$OUT/esp/EFI/khoj-previous" ]; then echo "FAIL EFI/khoj-previous is still there"; FAILED=1; fi
-  if find "$OUT/esp/EFI" -name '*.khoj-new' | grep -q .; then echo "FAIL a half-written file on the ESP"; FAILED=1; fi
+  if [ -n "$(find "$OUT/esp/EFI" -name '*.khoj-new')" ]; then echo "FAIL a half-written file on the ESP"; FAILED=1; fi
   for f in EFI/BOOT/BOOTX64.EFI EFI/BOOT/grubx64.efi EFI/debian/grub.cfg; do
     if [ -s "$OUT/esp/$f" ]; then echo "OK   $f"; else echo "FAIL no $f"; FAILED=1; fi
   done

@@ -14,6 +14,7 @@ mkdir -p "$out"
 
 # Every artifact shots.tsv names: the newest one from main that has not expired, whatever its run's result (a run
 # that failed in an unrelated job still took its screenshots, and the last fully green run can be weeks old).
+# shellcheck disable=SC2013 # artifact names have no spaces
 for art in $(awk -F'\t' '$1 !~ /^#/ && $2 != "" && $2 != "-" {print $2}' "$here/shots.tsv" | sort -u); do
   id=$(gh api "repos/$repo/actions/artifacts?name=$art&per_page=30" \
     -q '[.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == "main")][0].id // empty' || true)

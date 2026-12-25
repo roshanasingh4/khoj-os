@@ -186,7 +186,7 @@ else
   busctl --user list 2>/dev/null | grep -i portal || true
   busctl --user introspect org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop 2>&1 | grep -i interface || true
   for p in $(pgrep -f 'libexec/xdg-desktop-portal'); do
-    echo "--- env of $(tr '\0' ' ' < /proc/$p/cmdline)"; tr '\0' '\n' < /proc/$p/environ | grep -E '^(XDG_|WAYLAND)' || true
+    echo "--- env of $(tr '\0' ' ' < "/proc/$p/cmdline")"; tr '\0' '\n' < "/proc/$p/environ" | grep -E '^(XDG_|WAYLAND)' || true
   done
   for f in xdpw capture-browser pipewire wireplumber; do echo "--- $f"; grep -v "interface to register" "$OUT/$f.log" | tail -n 40; done
 fi
