@@ -47,7 +47,7 @@ const display = () => getJSON(`${DISPLAY}/api/classroom/teacher/display`);
 const pcState = i => getJSON(`${pcUI(i)}/api/classroom/state`);
 const shot = async (page, name, opts = {}) => {
   // A full-page capture stitches sticky headers over the page; make them static for the picture only.
-  const tag = opts.fullPage ? await page.addStyleTag({ content: '.c-remote .c-board, .c-tabs { position: static !important; max-height: none !important; }' }) : null;
+  const tag = opts.fullPage ? await page.addStyleTag({ content: '.c-remote .c-board, .c-tabs, .c-endbar { position: static !important; max-height: none !important; }' }) : null;
   await page.screenshot({ path: join(SHOTS, name + '.png'), ...opts });
   if (tag) await tag.evaluate(e => e.remove());
 };
@@ -313,6 +313,11 @@ await step('quiz round trip', async () => {
   await disp.waitForTimeout(2500);
   await shot(disp, '17-teacher-screen-quiz');
   await phone.waitForTimeout(2500);
+  check('the remote sums up who answered in one line', await until(async () => /5 of 6 answered/.test(await phone.locator('.c-whocount').textContent()), 8000),
+    await phone.locator('.c-whocount').textContent().catch(() => ''));
+  check('End quiz stays in view while the results are long', await phone.locator('.c-endbar [data-end]').isVisible());
+  await phone.click('[data-who]');
+  check('Show all lists the names', await until(async () => /Esha Patel/.test(await phone.locator('.c-who').textContent()), 5000));
   await shot(phone, '18-remote-quiz-live', { fullPage: true });
 
   await phone.click('[data-end]');

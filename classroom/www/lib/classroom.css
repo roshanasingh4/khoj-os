@@ -121,6 +121,16 @@
 .c-who li { padding: var(--k-s1) var(--k-s3); border-radius: var(--k-r-pill); background: var(--k-surface-2); font-size: var(--k-t-s); }
 .c-who li b { font-variant-numeric: tabular-nums; }
 
+/* While a quiz runs, End quiz stays in reach just above the tabs. */
+.c-endbar {
+  position: sticky; bottom: calc(3.75rem + 1px + env(safe-area-inset-bottom)); z-index: 4;
+  margin: var(--k-s5) calc(-1 * var(--k-s4)) calc(-1 * var(--k-s6)); padding: var(--k-s3) var(--k-s4);
+  background: var(--k-surface); border-top: 1px solid var(--k-line);
+}
+.c-whohead { display: flex; align-items: center; justify-content: space-between; gap: var(--k-s3); flex-wrap: wrap; }
+.c-whocount { margin: 0; font-weight: var(--k-w-bold); font-variant-numeric: tabular-nums; }
+.c-whohead + .c-who { margin-top: var(--k-s3); }
+
 /* Quiz editor */
 .c-qedit { border: 1px solid var(--k-line); border-radius: var(--k-r-m); padding: var(--k-s3); display: grid; gap: var(--k-s3); background: var(--k-surface); }
 .c-qedit-head { display: flex; align-items: center; gap: var(--k-s2); }

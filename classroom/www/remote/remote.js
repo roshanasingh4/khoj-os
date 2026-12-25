@@ -32,7 +32,8 @@ addStrings({
     'quiz.delete.q': 'Delete this quiz?', 'quiz.n': '{n} questions', 'quiz.none': 'You have not written a quiz yet.',
     'quiz.join': 'Students with a phone: join the classroom Wi-Fi, open {url} and type this code.',
     'quiz.end': 'End quiz', 'quiz.end.q': 'End the quiz now?', 'quiz.end.body': 'Students can\'t answer after this. They see their score.',
-    'quiz.answers': '{n} answers', 'quiz.right': '{n} right', 'quiz.who': 'Answers so far', 'quiz.scores': 'Scores', 'quiz.nobody': 'No answers yet.',
+    'quiz.answers': '{n} answers', 'quiz.right': '{n} right', 'quiz.who': 'Answers so far', 'quiz.answered': '{a} of {n} answered', 'quiz.answered.n': '{a} answered',
+    'quiz.showall': 'Show all', 'quiz.hideall': 'Hide names', 'quiz.scores': 'Scores', 'quiz.nobody': 'No answers yet.',
     'quiz.result': 'Results', 'quiz.avg': 'Average score {p}%', 'quiz.back': 'Back to quizzes', 'quiz.started': 'Quiz started',
     'quiz.right.n': 'Right', 'quiz.wrong.n': 'Wrong', 'quiz.score': '{c} of {n}',
     'ed.title': 'Quiz name', 'ed.q': 'Question {n}', 'ed.text': 'Question', 'ed.mcq': 'Choice', 'ed.tf': 'True or false', 'ed.num': 'Number',
@@ -78,7 +79,8 @@ addStrings({
     'quiz.delete.q': 'यह क्विज़ हटाएँ?', 'quiz.n': '{n} प्रश्न', 'quiz.none': 'आपने अभी कोई क्विज़ नहीं बनाई है।',
     'quiz.join': 'जिन छात्रों के पास फ़ोन है: कक्षा के वाई-फ़ाई से जुड़ें, {url} खोलें और यह कोड लिखें।',
     'quiz.end': 'क्विज़ खत्म करें', 'quiz.end.q': 'क्विज़ अभी खत्म करें?', 'quiz.end.body': 'इसके बाद छात्र जवाब नहीं दे सकेंगे। उन्हें अपना स्कोर दिखेगा।',
-    'quiz.answers': '{n} जवाब', 'quiz.right': '{n} सही', 'quiz.who': 'अब तक के जवाब', 'quiz.scores': 'अंक', 'quiz.nobody': 'अभी कोई जवाब नहीं।',
+    'quiz.answers': '{n} जवाब', 'quiz.right': '{n} सही', 'quiz.who': 'अब तक के जवाब', 'quiz.answered': '{n} में से {a} ने जवाब दिए', 'quiz.answered.n': '{a} ने जवाब दिए',
+    'quiz.showall': 'सब दिखाएँ', 'quiz.hideall': 'नाम छिपाएँ', 'quiz.scores': 'अंक', 'quiz.nobody': 'अभी कोई जवाब नहीं।',
     'quiz.result': 'नतीजे', 'quiz.avg': 'औसत स्कोर {p}%', 'quiz.back': 'क्विज़ पर वापस', 'quiz.started': 'क्विज़ शुरू हुई',
     'quiz.right.n': 'सही', 'quiz.wrong.n': 'गलत', 'quiz.score': '{n} में से {c}',
     'ed.title': 'क्विज़ का नाम', 'ed.q': 'प्रश्न {n}', 'ed.text': 'प्रश्न', 'ed.mcq': 'विकल्प', 'ed.tf': 'सही या गलत', 'ed.num': 'संख्या',
@@ -106,7 +108,7 @@ const main = $('main');
 const S = {
   ov: null, tab: location.hash.slice(1) || 'show', selected: new Set(),
   books: null, show: { mode: 'book', cls: null, book: null, chapter: null },
-  quizzes: null, editing: null, live: null, lastRun: null,
+  quizzes: null, editing: null, live: null, lastRun: null, whoOpen: false,
   reg: null, regDate: null, editingRoster: false, week: null, weekRef: null,
 };
 const TABS = ['show', 'lock', 'quiz', 'register', 'week'];
@@ -415,12 +417,18 @@ async function renderLive() {
   const L = S.live;
   if (!L.active) { S.ov && (S.ov.quiz = null); if (L.last) { S.lastRun = L.last; renderRun(L.last); } else renderQuiz(true); return; }
   const n = L.questions.length;
+  const a = L.respondents.reduce((k, r) => k + Math.max(1, r.students?.length || 0), 0); // a shared PC answers for each student at it
+  const of = S.ov?.roster_count || 0;
+  // Who answered is one line; the names open only when the teacher asks, so the questions stay near the top.
+  const who = `<div class="c-whohead"><p class="c-whocount">${esc(of ? t('quiz.answered', { a, n: of }) : t('quiz.answered.n', { a }))}</p>
+      ${a ? `<button class="k-btn k-btn--quiet" type="button" data-who aria-expanded="${S.whoOpen}">${esc(S.whoOpen ? t('quiz.hideall') : t('quiz.showall'))}</button>` : ''}</div>
+    ${S.whoOpen && a ? whoHTML(L.respondents, n) : ''}`;
   main.innerHTML = `<h2 class="c-h">${esc(L.title_hi && getLang() === 'hi' ? L.title_hi : L.title)}</h2>
     <div class="k-card c-stack" style="padding:var(--k-s4)"><p class="c-note" style="margin:0">${esc(t('quiz.join', { url: L.join_url }))}</p>
       <span class="c-code">${esc(L.join_code)}</span></div>
-    <h2 class="c-h">${esc(t('quiz.who'))}</h2>${whoHTML(L.respondents, n)}
+    <h2 class="c-h">${esc(t('quiz.who'))}</h2>${who}
     ${questionsHTML(L.questions)}
-    <p style="margin-top:var(--k-s5)"><button class="k-btn k-btn--danger c-big" type="button" data-end>${cicon('stop')}${esc(t('quiz.end'))}</button></p>`;
+    <div class="c-endbar"><button class="k-btn k-btn--danger c-big" type="button" data-end>${cicon('stop')}${esc(t('quiz.end'))}</button></div>`;
 }
 
 function renderRun(r) {
@@ -435,7 +443,7 @@ function findQuiz(id) { return [...S.quizzes.saved, ...S.quizzes.bank].find(q =>
 
 main.addEventListener('click', async e => {
   if (S.tab !== 'quiz' || S.editing) return;
-  const el = e.target.closest('[data-start],[data-print],[data-edit],[data-delete],[data-new],[data-end],[data-back],[data-run]');
+  const el = e.target.closest('[data-start],[data-print],[data-edit],[data-delete],[data-new],[data-end],[data-back],[data-run],[data-who]');
   if (!el) return;
   const d = el.dataset;
   try {
@@ -467,6 +475,8 @@ main.addEventListener('click', async e => {
       }
     } else if ('back' in d) {
       S.lastRun = null; S.live = null; renderQuiz(true);
+    } else if ('who' in d) {
+      S.whoOpen = !S.whoOpen; renderLive();
     } else if ('run' in d) {
       S.lastRun = S.runs[+d.run]; renderRun(S.lastRun);
     }
