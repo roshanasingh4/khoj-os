@@ -3,6 +3,9 @@ import { addStrings, t, esc, getLang, setLang, onLang, toast, confirm, formatDat
 import { call, claimFromHash, session, forget, download } from '/classroom/lib/remote-api.js';
 import { renderSeats, cicon } from '/classroom/lib/seats.js';
 
+/** A count string, with the key's 1 form in English when n is 1. */
+const tn = (k, n) => (n === 1 && getLang() === 'en' ? t(k + '1') : t(k, { n }));
+
 addStrings({
   en: {
     'tab.show': 'Show', 'tab.lock': 'Lock', 'tab.quiz': 'Quiz', 'tab.register': 'Register', 'tab.week': 'Week',
@@ -18,11 +21,11 @@ addStrings({
     'show.pickclass': 'Choose a class', 'show.chapter': 'Chapter {n}', 'show.page': 'Page', 'show.go': 'Show on screens',
     'show.url': 'Web address or Khoj page', 'show.title': 'Name (optional)', 'show.quick': 'Khoj pages',
     'show.q.books': 'Books', 'show.q.coding': 'Coding', 'show.q.wiki': 'Wikipedia', 'show.q.home': 'Home',
-    'show.sent': 'Showing on {n} computers', 'show.bad': 'That address can\'t be opened. Use a web address (http://…) or a Khoj page.',
+    'show.sent': 'Showing on {n} computers', 'show.sent1': 'Showing on 1 computer', 'show.bad': 'That address can\'t be opened. Use a web address (http://…) or a Khoj page.',
     'show.back': 'Back',
     'lock.message': 'Message on the screens', 'lock.go': 'Lock screens', 'lock.off': 'Unlock',
     'lock.p1': 'Eyes on the board', 'lock.p2': 'Stop and listen', 'lock.p3': 'Time to pack up',
-    'lock.done': 'Locked {n} computers', 'lock.undone': 'Unlocked {n} computers', 'lock.count': '{n} computers locked now',
+    'lock.done': 'Locked {n} computers', 'lock.done1': 'Locked 1 computer', 'lock.undone': 'Unlocked {n} computers', 'lock.undone1': 'Unlocked 1 computer', 'lock.count': '{n} computers locked now', 'lock.count1': '1 computer locked now',
     'quiz.new': 'Write a quiz', 'quiz.mine': 'Your quizzes', 'quiz.bank': 'Sample questions', 'quiz.past': 'Past results',
     'quiz.start': 'Start', 'quiz.print': 'Print', 'quiz.edit': 'Edit', 'quiz.copy': 'Copy and edit', 'quiz.delete': 'Delete',
     'quiz.delete.q': 'Delete this quiz?', 'quiz.n': '{n} questions', 'quiz.none': 'You have not written a quiz yet.',
@@ -251,7 +254,7 @@ function chapterLabel(c) {
 async function sendShow(kind, url, title) {
   try {
     const r = await call('POST', '/classroom/api/remote/show', { kind, url, title, targets: targets() });
-    toast({ title: t('show.sent', { n: r.sent }), timeout: 3000 });
+    toast({ title: tn('show.sent', r.sent), timeout: 3000 });
     refresh();
   } catch (e) {
     if (e?.code === 'bad_url') toast({ kind: 'error', title: t('show.bad') }); else fail(e);
@@ -307,7 +310,7 @@ function renderLock() {
 }
 function renderLockCount() {
   const el = $('lock-count');
-  if (el && S.ov) el.textContent = t('lock.count', { n: S.ov.seats.filter(s => s.lock_wanted).length });
+  if (el && S.ov) el.textContent = tn('lock.count', S.ov.seats.filter(s => s.lock_wanted).length);
 }
 main.addEventListener('click', async e => {
   if (S.tab !== 'lock') return;
@@ -320,10 +323,10 @@ main.addEventListener('click', async e => {
       const message = $('lock-msg').value.trim();
       localStorage.setItem('khoj.classroom.lockmsg', message);
       const r = await call('POST', '/classroom/api/remote/lock', { message, targets: targets() });
-      toast({ title: t('lock.done', { n: r.sent }), timeout: 3000 });
+      toast({ title: tn('lock.done', r.sent), timeout: 3000 });
     } else {
       const r = await call('POST', '/classroom/api/remote/unlock', { targets: targets() });
-      toast({ title: t('lock.undone', { n: r.sent }), timeout: 3000 });
+      toast({ title: tn('lock.undone', r.sent), timeout: 3000 });
     }
     await refresh();
   } catch (err) { fail(err); }
