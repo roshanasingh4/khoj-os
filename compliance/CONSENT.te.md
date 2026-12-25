@@ -51,7 +51,7 @@
 **మీ పిల్లలు ఈ కంప్యూటర్ వాడే ముందు.** తల్లిదండ్రులు లేదా చట్టపరమైన సంరక్షకులు దీన్ని చదవాలి. ఒక నిమిషం పడుతుంది.
 
 - **ఈ కంప్యూటర్‌లోనే ఉండేవి.** ప్రతి రోజు కంప్యూటర్ సమయం (35 రోజుల వరకు ఉంటుంది), కంప్యూటర్ పేరు, నియమాలు, మీ PIN
-  (రహస్యంగా ఉంచబడుతుంది). వెబ్‌సైట్‌లు, వెతికినవి, ట్యూటర్‌ను అడిగిన ప్రశ్నలు, ఫైల్‌లు ఇక్కడే ఉంటాయి. Khoj వాటిని
+  (మార్చిన రూపంలో మాత్రమే, అసలు PIN ఎప్పుడూ కాదు). వెబ్‌సైట్‌లు, వెతికినవి, ట్యూటర్‌ను అడిగిన ప్రశ్నలు, ఫైల్‌లు ఇక్కడే ఉంటాయి. Khoj వాటిని
   ఎక్కడికీ పంపదు. మీ మొబైల్ నంబర్, మీరు ఇచ్చి ఉంటే, PINను తిరిగి పొందడంలో సహాయం కోసం మాత్రమే ఇక్కడ ఉంచబడుతుంది.
 - **మీరు డాష్‌బోర్డ్ లింక్ చేస్తేనే దానికి పంపేవి.** రోజువారీ మొత్తాలు మాత్రమే: ప్రతి రోజు వాడిన నిమిషాలు (మొత్తంగా,
   ప్రతి యాప్‌కు), మీ పిల్లలు ఎన్నిసార్లు సహాయం అడిగారు, గడియారం ఎన్నిసార్లు మార్చబడింది. కంప్యూటర్ పేరు. ఏ
@@ -68,8 +68,9 @@
 **Before your child uses this computer.** A parent or guardian should read this. It takes a minute.
 
 - **Stored on this computer.** Computer time each day (kept 35 days), the computer's name, the rules and your PIN
-  (scrambled). Websites, searches, questions to the tutor and files stay on this computer and are never sent anywhere
-  by Khoj.
+  (stored only in scrambled form, never the PIN itself). Websites, searches, questions to the tutor and files stay
+  here. Khoj never sends them anywhere. [Only when a mobile number was given:] Your mobile number, if you gave one, is
+  kept here only to help you recover the PIN.
 - **Sent to your dashboard, only if you link one.** Daily totals only: the computer's name, the minutes used each day
   (in all and per app), how many times your child asked for help, and how many times the clock was changed. Never
   which websites, and never the screen, typing or questions.

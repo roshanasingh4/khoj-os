@@ -53,7 +53,7 @@
 ஒரு நிமிடம் ஆகும்.
 
 - **இந்தக் கணினியிலேயே சேமிக்கப்படுபவை.** ஒவ்வொரு நாளின் கணினி நேரம் (35 நாட்கள் வைக்கப்படும்), கணினியின் பெயர்,
-  விதிகள், உங்கள் PIN (ரகசியமாக வைக்கப்படும்). இணையதளங்கள், தேடல்கள், பயிற்றுநரிடம் கேட்ட கேள்விகள், கோப்புகள் எல்லாம்
+  விதிகள், உங்கள் PIN (மாற்றப்பட்ட வடிவில் மட்டுமே, உண்மையான PIN ஒருபோதும் இல்லை). இணையதளங்கள், தேடல்கள், பயிற்றுநரிடம் கேட்ட கேள்விகள், கோப்புகள் எல்லாம்
   இங்கேயே இருக்கும். Khoj அவற்றை எங்கும் அனுப்புவதில்லை. உங்கள் மொபைல் எண், நீங்கள் கொடுத்திருந்தால், PIN-ஐ மீட்க
   உதவுவதற்காக மட்டுமே இங்கே வைக்கப்படும்.
 - **நீங்கள் டாஷ்போர்டை இணைத்தால் மட்டும் அதற்கு அனுப்பப்படுபவை.** ஒவ்வொரு நாளின் மொத்தங்கள் மட்டுமே: ஒவ்வொரு நாளும்
@@ -71,8 +71,9 @@
 **Before your child uses this computer.** A parent or guardian should read this. It takes a minute.
 
 - **Stored on this computer.** Computer time each day (kept 35 days), the computer's name, the rules and your PIN
-  (scrambled). Websites, searches, questions to the tutor and files stay on this computer and are never sent anywhere
-  by Khoj.
+  (stored only in scrambled form, never the PIN itself). Websites, searches, questions to the tutor and files stay
+  here. Khoj never sends them anywhere. [Only when a mobile number was given:] Your mobile number, if you gave one, is
+  kept here only to help you recover the PIN.
 - **Sent to your dashboard, only if you link one.** Daily totals only: the computer's name, the minutes used each day
   (in all and per app), how many times your child asked for help, and how many times the clock was changed. Never
   which websites, and never the screen, typing or questions.
