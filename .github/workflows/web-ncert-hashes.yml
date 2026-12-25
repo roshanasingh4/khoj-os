@@ -1,0 +1,27 @@
+# List the NCERT PDFs in the self-hosted runner's cache with their sizes and sha256, for web/books-pipeline/ncert-files.json.
+# Only names, sizes and hashes leave the runner: never the PDFs.
+name: web NCERT hashes (self-hosted)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  hashes:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: [self-hosted, khoj-cache]
+    timeout-minutes: 20
+    steps:
+      - name: Hash the cached PDFs
+        run: |
+          cd "$KHOJ_CACHE/ncert"
+          find . -maxdepth 4 -type d | head -50
+          find . -name '*.pdf' -o -name '*.zip' | sort | while read -r f; do
+            printf '%s\t%s\t%s\n' "$f" "$(stat -c %s "$f")" "$(sha256sum "$f" | cut -d' ' -f1)"
+          done > "$RUNNER_TEMP/ncert-hashes.tsv"
+          wc -l "$RUNNER_TEMP/ncert-hashes.tsv"
+          head -5 "$RUNNER_TEMP/ncert-hashes.tsv"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ncert-hashes
+          path: ${{ runner.temp }}/ncert-hashes.tsv
+          retention-days: 3
