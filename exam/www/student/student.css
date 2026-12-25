@@ -176,3 +176,6 @@ body { background: var(--k-bg); }
 .ex-back p { font-weight: var(--k-w-bold); font-size: var(--k-t-body-l); margin: 0 0 var(--k-s3); }
 .ex-back .k-btn { min-height: 3.5rem; width: 100%; font-size: var(--k-t-body-l); }
 .ex-strip .k-btn, .ex-langs .k-btn { min-height: 2.75rem; }
+/* The rules sit above Start; Start stays in view on short lab screens. */
+.ex-roll button[type="submit"] { position: sticky; bottom: var(--k-s4); box-shadow: 0 0 0 var(--k-s2) var(--k-surface); }
+.ex-panel { max-width: 38rem; }
