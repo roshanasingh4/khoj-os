@@ -261,6 +261,10 @@ func TestPolicydProfileBlock(t *testing.T) {
 	if n := out["notice"].(map[string]any); n["reason"] != "daily_limit" || n["profile"] != asha {
 		t.Fatalf("notice %v", n)
 	}
+	// Policyd's count reached the limit first: the day's time is used up here too.
+	if v := e.view(asha); v["used_minutes_today"] != float64(30) || v["time_left_minutes"] != float64(0) {
+		t.Fatalf("after policyd's limit: used %v, left %v", v["used_minutes_today"], v["time_left_minutes"])
+	}
 	// The picker started under policyd's block (its time-over page may show): once policyd lifts it, the picker
 	// starts again, once.
 	starts := e.starts()
@@ -272,6 +276,9 @@ func TestPolicydProfileBlock(t *testing.T) {
 	e.advance(30 * time.Second)
 	if got := e.starts(); got != starts+1 {
 		t.Fatalf("picker starts after the block was lifted: %d, want %d", got-starts, 1)
+	}
+	if code, out := e.call("POST", "/v1/session/start", map[string]any{"profile": asha}); code != 403 || out["reason"] != "daily_limit" {
+		t.Fatalf("restart after policyd's limit: %d %v", code, out)
 	}
 }
 

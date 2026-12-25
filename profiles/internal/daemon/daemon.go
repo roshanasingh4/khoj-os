@@ -322,6 +322,15 @@ func (d *Daemon) Tick(ctx context.Context) {
 			}
 			// "device" is khoj-policyd's own time-over screen, which it shows itself.
 			if v := d.viewLocked(p, now); !v.NowAllowed && p.Kind == store.KindStudent && *v.BlockedReason != "device" {
+				// khoj-policyd's count of this child's time reached the limit before ours (it counts from its own
+				// ticks): the day's time is used up, so that the child cannot start again on what our count has left.
+				if r := d.rulesLocked(p); *v.BlockedReason == "daily_limit" && r.limit != nil {
+					today := sched.DateKey(now)
+					if need := int64(*r.limit+d.st.Extra[p.ID][today]) * 60; d.st.Usage[p.ID][today] < need {
+						d.st.AddUsage(p.ID, today, need-d.st.Usage[p.ID][today])
+						d.dirty = true
+					}
+				}
 				d.endLocked(ctx, *v.BlockedReason)
 			}
 		}
