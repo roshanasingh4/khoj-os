@@ -120,7 +120,8 @@ peak under -1.5 dBFS. `sounds/levels.txt` has the measured levels. The desktop p
 
 The Abhrak design's "Sahyadri" pair: basalt ridges with flat Deccan-trap tops, a dawn sun ringed like a compass dial in
 light, and a moon with village lights in dark. They are not redrawn here: `tools/extract-wallpapers.mjs` takes them
-out of `design/desktop/2-abhrak/os.js`, so a change to the design changes the OS. Installed in
+from the designers' export, `design/desktop/2-abhrak/shared/wallpapers/` (the same files as `web/www/shared/wallpapers/`),
+so a change to the design changes the OS. Installed in
 `/usr/share/backgrounds/khoj-os/` as SVG and as 1920 x 1080 and 2560 x 1440 JPEG, with
 `/usr/share/gnome-background-properties/khoj-os.xml` pairing light and dark.
 

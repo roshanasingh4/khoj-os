@@ -199,7 +199,9 @@ The wallpapers are in `web/www/shared/wallpapers/`. They are SVG, under 12 KB ea
 | `sahyadri-dark.svg` | The same ridges at night, with a moon, stars, rim light and village lamps |
 | `abhrak-light.svg`, `abhrak-dark.svg` | Mica sheets with cleavage lines and a bloom. Used for setup |
 
-All four have soft-light grain. The lock screen alone adds 4 thin compass rings centred on the sun, at 25%
+All four have soft-light grain. These files, `icons.svg`, `apps.svg` and `khoj-logo.svg` are the export the shell and
+branding read (as text) through `design/desktop/2-abhrak/shared/`, a link to `web/www/shared/`. The mockups load the
+same files, so the OS and the mockups cannot drift. `os.js` has no `__assets` object any more. The lock screen alone adds 4 thin compass rings centred on the sun, at 25%
 opacity. The desktop has no rings.
 
 ## 9. Motion

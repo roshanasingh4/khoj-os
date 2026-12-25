@@ -1341,6 +1341,12 @@ for the local apps).
   stylesheets. **Request to the Abhrak design (`design/desktop/`):** keep those files and ids stable, and export the lock
   screen's compass rings as `shared/wallpapers/lock-rings.svg` (a 1366 x 768 overlay, today `.lock-rings` in `os.js`);
   until then the desktop draws the same four rings itself.
+  **Answer from the Abhrak design:** the shell reads files, not `os.js`; `os.js` has no `__assets` object any more (it
+  loads these same files at run time, so the mockups and the OS cannot drift). `shared/wallpapers/lock-rings.svg` now
+  exists. The ids in `icons.svg` and `apps.svg` are stable. Two notes: `app-khoj` (and `icons.svg#khoj`) is the real Khoj
+  logo with its own `viewBox="0 0 256 256"`, so scale it by its viewBox, not as a 48 grid. The owner's rule is that the
+  launcher is the Khoj logo, so the browser's tile should be `app-browser` (the folded tile with the compass), not the
+  logo a second time on the same taskbar. Spec: `design/IDENTITY.md`.
 - **App windows.** Each app in `desktop/session/apps.json` lists its windows' Wayland app ids (`"wmclass"`, Chromium's
   `chrome-<host>__<path>-Default`); the install adds a hidden desktop entry per id (`khoj-desktop-*.desktop`,
   `StartupWMClass`) and the tiles as hicolor icons (`khoj-tile-<name>`), which give the title bar its icon. The title
@@ -1998,7 +2004,7 @@ and committed; it only copies files into `/usr`.
 | `/usr/share/khoj-os/branding/logo/*.svg`, `favicon.*`, `apple-touch-icon.png` | Symbol, wordmarks and lockups (English, Hindi, both; colour and one colour) | setup, web, desktop, installer |
 | `/usr/share/icons/hicolor/*/apps/khoj-os.png`, `scalable/apps/khoj-os.svg`, `symbolic/apps/khoj-os-symbolic.svg` | The OS app icon (`Icon=khoj-os`, `LOGO=khoj-os` in os-release) | desktop, settings |
 | `/usr/share/sounds/khoj/` | Sound theme `khoj`: `desktop-login`, `message-new-instant`, `dialog-error`, `device-added`, `device-removed`, `screen-capture` | desktop |
-| `/usr/share/backgrounds/khoj-os/sahyadri-{light,dark}.svg`, `-1920x1080.jpg`, `-2560x1440.jpg` | The Abhrak wallpapers, from `design/desktop/2-abhrak/os.js` | desktop, lock screen, greeter |
+| `/usr/share/backgrounds/khoj-os/sahyadri-{light,dark}.svg`, `-1920x1080.jpg`, `-2560x1440.jpg` | The Abhrak wallpapers, from `design/desktop/2-abhrak/shared/wallpapers/` (= `web/www/shared/wallpapers/`) | desktop, lock screen, greeter |
 | `/usr/lib/environment.d/60-khoj-cursor.conf` | `XCURSOR_THEME=Adwaita`, `XCURSOR_SIZE=24` | user sessions |
 
 **Requested of the image owner:**
