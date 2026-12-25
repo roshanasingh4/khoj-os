@@ -94,6 +94,16 @@ When policyd's `policy.Parse` rejects a fetched policy, the device keeps its old
   kills read-aloud before the kiosk browser. Check whether `speech-dispatcher` (`lang/install-into-rootfs.sh:76`) enables
   a system service at boot, and mask it if so.
 
+### Typing and office skills
+
+- `apps/skills-typing/install-into-rootfs.sh:98-99` runs `apt-get install` of LibreOffice in a chroot of the image during
+  the component hooks. The contract allows install hooks only to copy files into `$ROOTDIR/usr` and enable units; apt
+  writes `/etc` and `/var` (dpkg database, alternatives, maintainer scripts) after the rootfs stage, needs network at
+  image time, and is not cached with the rootfs. Add the packages to `recipes/rootfs.yaml` (cached stage) instead and keep
+  the hook to copying files.
+- LibreOffice Writer, Calc and Impress add several hundred MB to the image, and starting it takes most of the RAM a 4 GB
+  PC has left with the browser open. Measure start time and memory on the boot-test VM, and consider Writer and Calc only.
+
 ## Correctness
 
 - `web/internal/system/system.go` (Wi-Fi join, around `AddAndActivateConnection`): the Wi-Fi password is passed on

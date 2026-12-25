@@ -6,7 +6,7 @@ set -eu
 HERE=apps/skills-typing
 if [ -z "${KHOJ_PREBUILD_INNER:-}" ]; then
   if KHOJ_PREBUILD_INNER=1 sh "$0" "$@"; then exit 0; fi
-  rm -rf "$HERE/bin"
+  rm -rf "${HERE:?}/bin"
   [ -n "${KHOJ_STRICT:-}" ] && exit 1
   echo "::warning::skills-typing/ci-prebuild.sh failed; the typing tutor is left out of this image"
   exit 0

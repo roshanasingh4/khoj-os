@@ -98,6 +98,8 @@ printf '#!/bin/sh\nexit 101\n' > "$ROOTDIR/usr/sbin/policy-rc.d" && chmod 0755 "
 if chroot "$ROOTDIR" /usr/bin/env DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 sh -c \
     "apt-get update -qq && apt-get install -y -qq --no-install-recommends $PKGS"; then
   chroot "$ROOTDIR" /usr/bin/env LC_ALL=C.UTF-8 sh -c 'apt-get clean; rm -rf /var/lib/apt/lists/*' || true
+  # ${Version} is a dpkg-query field, not a shell variable.
+  # shellcheck disable=SC2016
   echo "apps/skills-typing: LibreOffice installed: $(chroot "$ROOTDIR" dpkg-query -W -f='${Version}' libreoffice-writer 2>/dev/null)"
   du -sh "$ROOTDIR/usr/lib/libreoffice" 2>/dev/null || true
 else

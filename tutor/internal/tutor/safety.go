@@ -305,9 +305,9 @@ const (
 	// Maths steps use many words that are not in the passage (add, multiply, step).
 	inferMinOverlapMaths = 0.3
 	inferMinOverlap      = 0.6
-	inferMinWords    = 3
-	groundMinOverlap = 0.2
-	groundMinWords   = 5
+	inferMinWords        = 3
+	groundMinOverlap     = 0.2
+	groundMinWords       = 5
 )
 
 // Finalize checks the model's answer: refusals become the standard refusal in the student's
