@@ -263,7 +263,7 @@ jobs:
       - name: Test hooks (integration test hook + perf probe)
         env:
           EXTRA_FLAGS: ${{ inputs.chromium_flags || '' }}
-          PERF_TUNING: ${{ inputs.perf_tuning == false && 'false' || 'true' }}
+          PERF_TUNING: ${{ github.event_name == 'workflow_dispatch' && !inputs.perf_tuning && 'false' || 'true' }}
         run: |
           cp -R ci/integration/nested-hooks zy-nested-hooks
           cp -R ci/integration/rootfs-hook zz-integration-test

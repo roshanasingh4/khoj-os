@@ -20,8 +20,6 @@ const CDP = `http://${HOST}:19222`;
 const GUEST_WEB = 'http://127.0.0.1:8730';
 const QUERY = process.env.KHOJ_PERF_QUERY || 'water';
 const IDLE_SETTLE_S = Number(process.env.KHOJ_PERF_IDLE_S || 90);
-const MARKER_OK = 'khoj-os: browser running';
-const MARKER_BAD = 'khoj-os: browser NOT running';
 
 const raw = { started: new Date().toISOString(), steps: {}, errors: [] };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -47,14 +45,18 @@ async function retry(fn, tries, ms) {
   }
   throw e;
 }
-const serialCount = (s) => {
-  try { return readFileSync(SERIAL, 'latin1').split(s).length - 1; } catch { return 0; }
-};
+// The n-th boot report line (either kind). The report only looks for the student's browser, so "NOT running" can
+// also mean the kiosk runs as another user (the profile picker); the probe checks for any kiosk browser.
 async function waitMarker(n, timeoutS) {
   const t0 = Date.now();
   while (Date.now() - t0 < timeoutS * 1000) {
-    if (serialCount(MARKER_OK) >= n) return { ok: true, host_s: (Date.now() - QEMU_START_MS) / 1000 };
-    if (serialCount(MARKER_BAD) >= n) return { ok: false, host_s: (Date.now() - QEMU_START_MS) / 1000 };
+    let text = '';
+    try { text = readFileSync(SERIAL, 'latin1'); } catch { /* not yet */ }
+    const marks = [...text.matchAll(/khoj-os: browser (NOT )?running/g)];
+    if (marks.length >= n) {
+      const ok = !marks[n - 1][1];
+      return { ok, report: ok ? 'running' : 'not running', host_s: (Date.now() - QEMU_START_MS) / 1000 };
+    }
     await sleep(1000);
   }
   return { ok: false, timeout: true, host_s: (Date.now() - QEMU_START_MS) / 1000 };
@@ -107,7 +109,7 @@ async function measureBoot(n) {
   const mk = await waitMarker(n, 900);
   step.marker = mk;
   log(`boot ${n}: marker`, JSON.stringify(mk));
-  if (!mk.ok && mk.timeout) throw new Error(`boot ${n}: no kiosk marker`);
+  if (mk.timeout) err(`boot${n}.marker`, 'no boot report line on the serial console');
   // systemd-analyze refuses until boot is finished; give slow units time.
   try {
     step.analyze = await retry(async () => {
@@ -118,6 +120,9 @@ async function measureBoot(n) {
   } catch (e) { err(`boot${n}.analyze`, e); step.analyze = await probe('analyze').catch((x) => String(x)); }
   const be = bootEpoch(step.analyze);
   try {
+    // DevTools answers once the kiosk browser runs (whatever user the session has).
+    await retry(async () => { const r = await getJSON(`${CDP}/json/version`, { timeout: 5000 }); if (r.status !== 200) throw new Error(r.status); },
+      60, 3000).catch(() => {});
     await kiosk();
     // The first document may still be loading on a slow disk.
     await page.waitForLoadState('load', { timeout: 120000 }).catch(() => {});
@@ -125,6 +130,7 @@ async function measureBoot(n) {
     log(`boot ${n}: kiosk`, JSON.stringify(step.kiosk));
   } catch (e) { err(`boot${n}.kiosk`, e); }
   step.snap = await probe('snap').catch((e) => { err(`boot${n}.snap`, e); return ''; });
+  step.bootlog = await probe('bootlog').catch((e) => { err(`boot${n}.bootlog`, e); return ''; });
   return step;
 }
 

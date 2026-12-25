@@ -65,6 +65,15 @@ analyze)
   sec system; uname -r; nproc; cat /proc/cmdline; grep -m1 'model name' /proc/cpuinfo
   sec time; date +%s.%N; cat /proc/uptime
   ;;
+bootlog)
+  # Services that crash-loop during boot, and the session units' own timeline.
+  sec restart_loops
+  journalctl -b --no-pager -o cat 2>/dev/null | sed -n 's/^\(.*\.service\): Scheduled restart job.*/\1/p' | sort | uniq -c | sort -rn | head -20
+  sec session
+  journalctl -b --no-pager -o short-monotonic -u khoj-kiosk.service -u khoj-desktop.service -u khoj-desktop-setup.service \
+    -u khoj-profiles.service 2>/dev/null | grep -vE 'libEGL|EGL|vkCreate|Vulkan|dawn' | head -60
+  sec failed; systemctl --failed --plain --no-legend --no-pager
+  ;;
 sample-start)
   mkdir -p /run/khoj-perf; : > /run/khoj-perf/samples
   systemctl stop khoj-perf-sampler.service 2>/dev/null || true

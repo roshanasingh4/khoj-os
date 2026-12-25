@@ -206,6 +206,9 @@ def boot_report(step, since_host_s=0.0):
         if (step.get("marker") or {}).get("host_s") is not None else None,
         "marker_ok": (step.get("marker") or {}).get("ok"),
         "blame": a.get("blame"), "critical_chain": a.get("critical_chain"),
+        "restart_loops": [x.strip() for x in sections(step.get("bootlog", "")).get("restart_loops", []) if x.strip()],
+        "failed_units": [x.split()[0] for x in sections(step.get("bootlog", "")).get("failed", []) if x.strip()],
+        "boot_report": (step.get("marker") or {}).get("report"),
         "kernel": a.get("kernel"), "cpu_model": a.get("cpu_model"), "systemd_analyze": a.get("raw"),
     }
     if a.get("graphical_target_s") is not None:
@@ -400,6 +403,14 @@ def summary(rep, base):
           f"{fmt(b.get('graphical_target_s'))} | {fmt(b.get('browser_start_s'))} | "
           f"{fmt(b.get('kiosk_ready_s'))}{delta(rep, base, 'boot.' + k + '.kiosk_ready_s')} | {fmt(b.get('host_marker_s'))} |")
     b2 = rep["boot"].get("second") or {}
+    for k in ("first", "second"):
+        b = rep["boot"].get(k) or {}
+        if b.get("restart_loops"):
+            w("")
+            w(f"Crash-looping during the {k} boot (restarts): " + ", ".join(f"`{x}`" for x in b["restart_loops"][:8]))
+        if b.get("failed_units"):
+            w("")
+            w(f"Failed units after the {k} boot: " + ", ".join(f"`{x}`" for x in b["failed_units"][:12]))
     if b2.get("blame"):
         w("")
         w("Slowest units on the second boot: " + ", ".join(f"`{x['unit']}` {x['s']} s" for x in b2["blame"][:8]))
