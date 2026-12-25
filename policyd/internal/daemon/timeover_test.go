@@ -63,3 +63,43 @@ func TestTimeOverInUsageReport(t *testing.T) {
 		t.Errorf("reports %q", got)
 	}
 }
+
+// A dashboard that takes time_over but not practice: only practice goes,
+// and time_over still reaches it.
+func TestRefusedFieldFoundAlone(t *testing.T) {
+	var mu sync.Mutex
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		mu.Lock()
+		defer mu.Unlock()
+		got = append(got, string(b))
+		if strings.Contains(string(b), `"practice"`) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(400)
+			_, _ = io.WriteString(w, `{"error":"bad_request"}`)
+			return
+		}
+		w.WriteHeader(204)
+	}))
+	defer srv.Close()
+	e := newEnv(t)
+	useProfile(t, "")
+	e.onboard()
+	e.d.mu.Lock()
+	e.d.st.TimeOver = map[string]bool{"2026-12-25": true}
+	e.d.mu.Unlock()
+	e.want(e.do("POST", "/v1/practice/daily", map[string]any{"days": []any{practiceDay("2026-12-25", 10, 1)}}), 204, "")
+	if err := e.d.reportUsage(context.Background(), srv.URL, "tok"); err != nil {
+		t.Fatal(err)
+	}
+	e.d.mu.Lock()
+	noPractice, noTimeOver := e.d.usage.noPractice, e.d.usage.noTimeOver
+	e.d.mu.Unlock()
+	mu.Lock()
+	defer mu.Unlock()
+	last := got[len(got)-1]
+	if !noPractice || noTimeOver || !strings.Contains(last, `"time_over":true`) || strings.Contains(last, `"practice"`) {
+		t.Errorf("practice off %v, time_over off %v, reports %q", noPractice, noTimeOver, got)
+	}
+}

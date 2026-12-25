@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 
 	"github.com/roshanasingh4/khoj-os/policyd/internal/dashboard"
 )
@@ -22,10 +23,9 @@ type usageRuntime struct {
 }
 
 // optionalUsage are the usage report's optional fields, newest first. A
-// dashboard from before a field answers 400; the report is sent again
-// without the newest field still present, and so on, and each field that
-// had to go is not sent again until khoj-policyd restarts. Dashboards gain
-// fields in this order, so the newest is the likeliest cause.
+// dashboard from before a field answers 400. sendUsage then finds the field
+// it refuses (see there), and a field that had to go is not sent again
+// until khoj-policyd restarts.
 var optionalUsage = []struct {
 	name  string
 	has   func(dashboard.UsageDay) bool
@@ -58,24 +58,55 @@ func (d *Daemon) sendUsage(ctx context.Context, base, token string, days []dashb
 	}
 	d.mu.Unlock()
 	err := d.cfg.Dashboard.ReportUsage(ctx, base, token, days)
-	for _, f := range optionalUsage {
-		var he *dashboard.HTTPError
-		if !errors.As(err, &he) || he.Status != http.StatusBadRequest {
-			return err
-		}
-		had := false
+	if !isBadRequest(err) {
+		return err
+	}
+	var present []int
+	for k, f := range optionalUsage {
 		for i := range days {
-			had = had || f.has(days[i])
+			if f.has(days[i]) {
+				present = append(present, k)
+				break
+			}
+		}
+	}
+	// First, each field on its own: the one whose absence is taken is the
+	// one refused, and the others still go.
+	if len(present) > 1 {
+		for _, k := range present {
+			f := optionalUsage[k]
+			try := slices.Clone(days)
+			for i := range try {
+				f.strip(&try[i])
+			}
+			if err = d.cfg.Dashboard.ReportUsage(ctx, base, token, try); !isBadRequest(err) {
+				d.refuseUsageField(f.name, f.off)
+				return err
+			}
+		}
+	}
+	// Then newest first, one more at a time, until it is taken.
+	for _, k := range present {
+		f := optionalUsage[k]
+		for i := range days {
 			f.strip(&days[i])
 		}
-		if !had {
-			continue
+		d.refuseUsageField(f.name, f.off)
+		if err = d.cfg.Dashboard.ReportUsage(ctx, base, token, days); !isBadRequest(err) {
+			return err
 		}
-		d.cfg.Log.Warn("dashboard refused a usage field; sending without it", "field", f.name)
-		d.mu.Lock()
-		f.off(d)
-		d.mu.Unlock()
-		err = d.cfg.Dashboard.ReportUsage(ctx, base, token, days)
 	}
 	return err
+}
+
+func isBadRequest(err error) bool {
+	var he *dashboard.HTTPError
+	return errors.As(err, &he) && he.Status == http.StatusBadRequest
+}
+
+func (d *Daemon) refuseUsageField(name string, off func(*Daemon)) {
+	d.cfg.Log.Warn("dashboard refused a usage field; sending without it", "field", name)
+	d.mu.Lock()
+	off(d)
+	d.mu.Unlock()
 }

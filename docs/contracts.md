@@ -1261,8 +1261,10 @@ most 64 KiB; unknown fields are refused. Errors are `{ "error": "<code>" }` with
   that day, summed over everyone on the computer (see "Maths practice"). A dashboard from before `practice` answers
   `400`: the device then sends the report without it, as for `apps`. The dashboard shows them on the device's page as
   "Minutes of maths practice" / "गणित अभ्यास के मिनट" and "Skills learnt" / "सीखे कौशल". Asked of `dashboard/`
-  (policyd: done). When a dashboard answers `400`, the device drops the newest optional field still in the report
-  (`time_over`, `practice`, `clock_changes`, `safety_alerts`, then `apps`) and sends it again, until it is taken.
+  (policyd: done). When a dashboard answers `400`, the device sends the report again without each optional field in
+  turn (`time_over`, `practice`, `clock_changes`, `safety_alerts`, `apps`), and drops only the one whose absence is
+  taken; if none alone helps, it drops them one more at a time, newest first. A dropped field is not sent again until
+  khoj-policyd restarts.
 - A day may also carry `"time_over": true` (missing means false): a child reached the day's limit
   (`daily_limit_minutes`) that local date. It is the date only, never the time of day. When it is first set the device
   sends the report at its next poll (at least a minute after the last report), so the dashboard can tell the guardian
