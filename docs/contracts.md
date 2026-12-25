@@ -1495,6 +1495,14 @@ most 64 KiB; unknown fields are refused. Errors are `{ "error": "<code>" }` with
   turn (`time_over`, `practice`, `clock_changes`, `safety_alerts`, `apps`), and drops only the one whose absence is
   taken; if none alone helps, it drops them one more at a time, newest first. A dropped field is not sent again until
   khoj-policyd restarts.
+- The report may also carry `"profiles": [ { "id", "name", "kind", "days": [ { "date", "minutes" } ] } ]` (see "Family
+  profiles"). The dashboard (done) takes at most 8 profiles: `id` as khoj-profiles makes them (`^[a-z][a-z0-9]{0,15}$`),
+  `name` printable and at most 64 characters (may be empty), `kind` `student` (the default) or `parent`, and minutes
+  0..1440 only on the report's own dates. Any other field, in a profile or its days, is refused (`400`). The profiles'
+  minutes on the report's dates replace what the dashboard holds for them; a report without `profiles` leaves them.
+  When more than one `student` profile reported in the last seven days, Report shows each child's days ("Each child's
+  time" / "हर बच्चे का समय"), named as the parent typed it (the policy's `profiles` name if it has one, else the name
+  on the computer, else "Child 1"). Parent profiles are stored, never shown.
 - A day may also carry `"time_over": true` (missing means false): a child reached the day's limit
   (`daily_limit_minutes`) that local date. It is the date only, never the time of day. When it is first set the device
   sends the report at its next poll (at least a minute after the last report), so the dashboard can tell the guardian

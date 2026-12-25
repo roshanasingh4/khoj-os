@@ -102,6 +102,16 @@ type AppUsage struct {
 	Minutes int
 }
 
+// ProfileUsage is one family profile's minutes on one day: the profile's
+// id, the name and kind the computer has for it, nothing else.
+type ProfileUsage struct {
+	Date      string // YYYY-MM-DD in the computer's time zone
+	ProfileID string
+	Name      string // as typed on the computer; may be empty
+	Kind      string // student or parent
+	Minutes   int
+}
+
 // Instant command types, sent from the dashboard to a computer.
 const (
 	CommandLock           = "lock"
@@ -239,6 +249,12 @@ type DevicePolicyStore interface {
 	// AppUsage returns the device's per-app minutes from from to to
 	// (inclusive), by date then app.
 	AppUsage(ctx context.Context, deviceID, from, to string) ([]AppUsage, error)
+	// ReplaceProfileUsage stores per-profile minutes: for each date in
+	// dates, the rows given replace what is held for that device and date.
+	ReplaceProfileUsage(ctx context.Context, deviceID string, dates []string, rows []ProfileUsage) error
+	// ProfileUsage returns the device's per-profile minutes from from to to
+	// (inclusive), by date then profile.
+	ProfileUsage(ctx context.Context, deviceID, from, to string) ([]ProfileUsage, error)
 	// CreateOSCommand stores c. If c.RequestID is not empty and the same
 	// guardian already made a command with it for the device, that command
 	// is returned with created false and nothing is stored.

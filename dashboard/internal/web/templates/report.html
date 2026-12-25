@@ -15,6 +15,28 @@
     <div class="wdays" aria-hidden="true">{{range $w.Days}}<span{{if .Today}} class="today"{{end}}>{{.Label}}</span>{{end}}</div>
     <p class="legend"><span>{{.T "rp.legend.day"}}</span>{{if $w.Limit}}<span class="lim">{{.T "rp.legend.limit" (.Minutes $w.Limit)}}</span>{{end}}<span class="over">{{.T "rp.legend.over"}}</span></p>
   </section>
+  {{if .Data.Kids}}
+  <section class="card kids-card" id="sec-kids" aria-labelledby="kids-h">
+    <h2 id="kids-h">{{.T "rp.kids.h"}}</h2>
+    <p class="muted">{{.T "rp.kids.intro" (len .Data.Kids)}}</p>
+    <ul class="kidweeks" role="list">
+      {{range .Data.Kids}}
+      <li class="kidweek">
+        <div class="kw-head">
+          <span class="kw-mark" aria-hidden="true">{{.Initial}}</span>
+          <h3 class="kw-name">{{.Name}}</h3>
+          <span class="kw-total num">{{$.Minutes .Week.Total}}</span>
+        </div>
+        <div class="kw-bars">{{.Week.Bars ($.T "rp.kids.bars" .Name ($.Minutes .Week.Total))}}</div>
+        <ol class="kw-days" role="list">
+          {{range .Week.Days}}<li{{if .Today}} class="today"{{end}}><span class="kw-wd">{{.Label}}</span><span class="kw-m num">{{if lt .Minutes 0}}<span aria-hidden="true">–</span><span class="sr-only">{{$.T "os.use.none"}}</span>{{else}}{{.Minutes}}<span class="sr-only"> {{$.T "rp.kids.min"}}</span>{{end}}</span></li>{{end}}
+        </ol>
+      </li>
+      {{end}}
+    </ul>
+    <p class="hint">{{.T "rp.kids.unit"}}</p>
+  </section>
+  {{end}}
   </div>
   <div class="col">
   <section class="card" id="sec-use" aria-labelledby="use-h">

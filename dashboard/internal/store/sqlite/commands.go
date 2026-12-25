@@ -226,7 +226,11 @@ func (s *DB) purgeCommands(ctx context.Context, now time.Time, retentionDays int
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM os_pin_reset WHERE received_at <= ?`, unix(now.Add(-2*store.PinResetTTL))); err != nil {
 		return 0, err
 	}
-	res, err := s.db.ExecContext(ctx, `DELETE FROM os_app_usage WHERE date < ?`, now.UTC().AddDate(0, 0, -retentionDays).Format(time.DateOnly))
+	cut := now.UTC().AddDate(0, 0, -retentionDays).Format(time.DateOnly)
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM os_profile_usage WHERE date < ?`, cut); err != nil {
+		return 0, err
+	}
+	res, err := s.db.ExecContext(ctx, `DELETE FROM os_app_usage WHERE date < ?`, cut)
 	if err != nil {
 		return 0, err
 	}
@@ -299,4 +303,47 @@ func (s *DB) UpdateStatus(ctx context.Context, deviceID string) (store.UpdateSta
 	}
 	st.UpdatedAt, st.ReceivedAt = fromUnix(updated), fromUnix(received)
 	return st, nil
+}
+
+// ReplaceProfileUsage stores per-profile minutes for the dates of a report.
+func (s *DB) ReplaceProfileUsage(ctx context.Context, deviceID string, dates []string, rows []store.ProfileUsage) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, date := range dates {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM os_profile_usage WHERE device_id = ? AND date = ?`, deviceID, date); err != nil {
+			return err
+		}
+	}
+	for _, p := range rows {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO os_profile_usage(device_id, date, profile_id, name, kind, minutes) VALUES (?, ?, ?, ?, ?, ?)`,
+			deviceID, p.Date, p.ProfileID, p.Name, p.Kind, p.Minutes); err != nil {
+			if isForeignKey(err) {
+				return store.ErrNotFound
+			}
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// ProfileUsage returns per-profile minutes in a date range, by date then profile.
+func (s *DB) ProfileUsage(ctx context.Context, deviceID, from, to string) ([]store.ProfileUsage, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT date, profile_id, name, kind, minutes FROM os_profile_usage
+		WHERE device_id = ? AND date >= ? AND date <= ? ORDER BY date, profile_id`, deviceID, from, to)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []store.ProfileUsage
+	for rows.Next() {
+		var p store.ProfileUsage
+		if err := rows.Scan(&p.Date, &p.ProfileID, &p.Name, &p.Kind, &p.Minutes); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
 }

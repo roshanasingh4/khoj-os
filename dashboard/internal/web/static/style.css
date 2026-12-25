@@ -448,6 +448,21 @@ ul.list, ol.list { list-style: none; margin: 0; padding: 0; }
 .legend span::before { content: ""; width: 12px; height: 12px; border-radius: 4px; background: var(--c, var(--accent)); }
 .legend .lim::before { height: 0; border-top: 2px dashed var(--ink-3); border-radius: 0; background: none; }
 
+/* Each child's week, when more than one child uses the computer */
+.kids-card { padding: 20px; display: grid; gap: 8px; }
+.kidweeks { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 12px; }
+.kidweek { padding: 14px; border-radius: 20px; background: var(--surface-2); }
+.kw-head { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.kw-mark { width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; font-size: 18px; line-height: 1; }
+.kw-name { flex: 1; min-width: 0; font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+.kw-total { font-weight: 700; color: var(--ink); white-space: nowrap; }
+.kw-bars { height: 64px; margin-top: 10px; }
+.kw-days { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; text-align: center; }
+.kw-days li { display: grid; gap: 2px; }
+.kw-wd { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+.kw-m { font-size: 14px; font-weight: 650; color: var(--ink); }
+.kw-days .today .kw-wd { color: var(--ink); font-weight: 750; }
+
 /* A day's allowed hours, with a line for now */
 .lane { position: relative; height: 36px; border-radius: 10px; background: var(--surface-3); overflow: hidden; }
 .lane .ok { position: absolute; top: 0; bottom: 0; background: var(--go-wash-2); }

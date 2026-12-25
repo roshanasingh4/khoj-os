@@ -97,6 +97,7 @@ SQLite database (`0001_init.sql`, `0004_os_devices.sql`). Secrets are stored onl
 | Last check-in | Shows whether the computer is checking in | `os_devices.last_seen_at`: one value, the hour (rounded down), no history. The exact time of the last poll is kept in memory only, for "online now" (remote lock) | Overwritten; deleted with the computer | Admins; members of the group | The computer (decision C1) |
 | Last usage report | Shows when time was last reported | `devices.last_report_at` | Overwritten, at most once an hour | Admins; members of the group | The computer |
 | **Computer minutes per day** | Daily computer time, the only usage data | `os_usage (date, minutes)` | `retention_days` setting, default 400 days (security review D2), or until unlinked or erased | Admins; members of the group | The computer |
+| Each family profile's minutes per day (new, `0013_os_profile_usage.sql`) | On a computer more than one child uses, Report shows each child's own days. The profile's id, its name as typed on the computer (at most 64 characters, often a child's first name), `student` or `parent`, and minutes per date. No avatar, apps or times; at most 8 profiles. Parent profiles are stored but not shown | `os_profile_usage (date, profile_id, name, kind, minutes)` | As daily minutes, or until unlinked or erased | Admins; members of the group | The computer (khoj-profiles, through policyd) |
 | Audit log | Who linked, approved, changed rules or unlinked which computer, and when. Computers are named by id; an erased computer's old entries say "erased computer" | `audit_log (at, actor, action, detail)` | One year, then deleted by the daily retention job (decision C4) | Admins | The dashboard |
 | Request log | Method, route pattern, status, time taken. Never the path, query or IP address | Server log (stderr) | The operator's log setup | The operator | The dashboard |
 | Rate-limit keys | Client IP address, sign-in email | Memory only | 15 minutes to 1 hour | Nobody | The request |
@@ -180,7 +181,8 @@ policyd  -- POST /api/devices/claim/start {device_id, device_name} -->  device_c
          -- GET  /api/devices/claim/status                       -->  (token, once)
          -- GET  /api/devices/policy, command poll               -->  os_devices.last_seen_at (the hour only)
          -- POST /api/devices/usage {days: [{date, minutes,      -->  os_usage, os_app_usage
-              apps, safety_alerts, clock_changes}]}
+              apps, safety_alerts, clock_changes}],                   os_profile_usage
+              profiles: [{id, name, kind, days: [{date, minutes}]}]}
          -- POST /api/devices/erase (unlink or erase)            -->  deletes the computer and its data
 khoj-beta -- feedback report (only on Send), daily health   -->  the Khoj project's receiver (beta builds only;
               counts (only if turned on)                         section 1.5, findings B1 to B4)

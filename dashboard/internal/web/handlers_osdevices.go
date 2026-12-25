@@ -910,6 +910,10 @@ type computerData struct {
 	Week     weekView
 	Routines []routineView
 	Updates  updateView
+
+	// Kids is each child's week when more than one child profile uses
+	// the computer (Report only).
+	Kids []kidWeek
 }
 
 // pinResetView is the forgotten-PIN card: the form, or that the new PIN
@@ -1076,11 +1080,18 @@ func (w *Web) renderDevice(rw http.ResponseWriter, r *http.Request, st *reqState
 		w.internal(rw, r, "update status", err)
 		return
 	}
+	var kids []kidWeek
+	if page == "report" {
+		if kids, err = w.kidsOf(r, st.lang, d); err != nil {
+			w.internal(rw, r, "profile usage", err)
+			return
+		}
+	}
 	nav := map[string]string{"computer": "computer", "rules": "rules", "report": "report"}[page]
 	w.render(rw, r, status, page, &Page{Nav: nav, Error: errKey,
 		Data: computerData{Device: d, Status: s, Remote: rv, Form: *f, Usage: rows, Limit: s.Limit, Total: total, Days: n,
 			AppToday: today, AppWeek: week, Notices: notices, PinReset: pin, Card: card, Week: wk, Routines: routines,
-			Updates: updateViewOf(us, f.UpdatesPaused)}})
+			Updates: updateViewOf(us, f.UpdatesPaused), Kids: kids}})
 }
 
 func (w *Web) computerPage(rw http.ResponseWriter, r *http.Request, st *reqState) {

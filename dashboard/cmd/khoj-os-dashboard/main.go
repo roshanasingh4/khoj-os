@@ -198,6 +198,31 @@ func seedDemo(ctx context.Context, st *sqlite.DB, cfg server.Config, out string)
 	if err := st.ReplaceAppUsage(ctx, d.ID, appDays); err != nil {
 		return err
 	}
+	// Two children share this computer, each with their own sign-in: their
+	// minutes per day, with the names typed on the computer.
+	kids := []struct {
+		id, name string
+		mins     []int
+	}{
+		{"asha", "Asha", []int{62, 80, 55, 71, 0, 90, 48}},
+		{"kabir", "Kabir", []int{35, 51, 41, 47, 0, 62, 40}},
+	}
+	var dates []string
+	var profileDays []store.ProfileUsage
+	for i := range 7 {
+		dates = append(dates, now.AddDate(0, 0, -i).Format(time.DateOnly))
+	}
+	for _, k := range kids {
+		for i, m := range k.mins {
+			if m == 0 {
+				continue
+			}
+			profileDays = append(profileDays, store.ProfileUsage{Date: dates[i], ProfileID: k.id, Name: k.name, Kind: "student", Minutes: m})
+		}
+	}
+	if err := st.ReplaceProfileUsage(ctx, d.ID, dates, profileDays); err != nil {
+		return err
+	}
 	// What the computer last said about itself: internet paused.
 	if err := st.SaveRemoteState(ctx, d.ID, store.RemoteState{InternetPaused: true, At: now.Add(-3 * time.Minute)}); err != nil {
 		return err

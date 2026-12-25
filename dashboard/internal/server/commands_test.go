@@ -567,3 +567,82 @@ func TestPolicyFormKeepsAppRules(t *testing.T) {
 		t.Error("the app row's error is not shown")
 	}
 }
+
+func TestUsageProfiles(t *testing.T) {
+	e := newEnv(t)
+	c, _, id, tok := e.guardianComputer("g@example.com", "machine-0001")
+	post := func(body string) resp { return e.do(nil, http.MethodPost, "/api/devices/usage", body, bearer(tok)...) }
+	report := func() string {
+		return html.UnescapeString(e.do(c, http.MethodGet, "/computers/"+id+"/report", "").body)
+	}
+
+	// One child profile and a parent: the computer's week is that child's.
+	e.want(post(`{"schema":1,"days":[{"date":"2026-12-18","minutes":95},{"date":"2026-12-17","minutes":60}],"profiles":[`+
+		`{"id":"meera","name":"Meera","kind":"student","days":[{"date":"2026-12-18","minutes":50},{"date":"2026-12-17","minutes":40}]},`+
+		`{"id":"papa","name":"Papa","kind":"parent","days":[{"date":"2026-12-18","minutes":45}]}]}`), 200, "usage with profiles")
+	got, err := e.st.ProfileUsage(context.Background(), id, "2026-12-01", "2026-12-31")
+	if err != nil || len(got) != 3 {
+		t.Fatalf("stored profile usage %+v %v", got, err)
+	}
+	if body := report(); strings.Contains(body, `id="sec-kids"`) {
+		t.Error("each child's week shown with one child profile")
+	}
+
+	// Two child profiles: each one's days, by the name typed for it.
+	e.want(post(`{"days":[{"date":"2026-12-18","minutes":120}],"profiles":[`+
+		`{"id":"meera","name":"Meera","days":[{"date":"2026-12-18","minutes":70}]},`+
+		`{"id":"arjun","name":"Arjun <b>","kind":"student","days":[{"date":"2026-12-18","minutes":35}]},`+
+		`{"id":"papa","name":"Papa","kind":"parent","days":[{"date":"2026-12-18","minutes":15}]}]}`), 200, "two children")
+	got, _ = e.st.ProfileUsage(context.Background(), id, "2026-12-18", "2026-12-18")
+	if len(got) != 3 || got[0].ProfileID != "arjun" || got[1].Minutes != 70 || got[1].Kind != "student" {
+		t.Fatalf("after replace %+v", got)
+	}
+	body := report()
+	for _, s := range []string{`id="sec-kids"`, "Each child's time", "2 children use this computer", "Meera", "Arjun <b>", ">70<", ">35<", ">40<"} {
+		if !strings.Contains(body, s) {
+			t.Errorf("report does not show %q", s)
+		}
+	}
+	if strings.Contains(body, "Papa") || strings.Contains(body, "papa") {
+		t.Error("report shows a parent profile")
+	}
+	if strings.Index(body, "Arjun") > strings.Index(body, "Meera") {
+		t.Error("children are not in name order")
+	}
+	if raw := e.do(c, http.MethodGet, "/computers/"+id+"/report", ""); strings.Contains(raw.body, "Arjun <b>") {
+		t.Error("profile name not escaped")
+	}
+
+	// A report without profiles leaves them as they were.
+	e.want(post(`{"days":[{"date":"2026-12-18","minutes":121}]}`), 200, "no profiles")
+	if got, _ = e.st.ProfileUsage(context.Background(), id, "2026-12-18", "2026-12-18"); len(got) != 3 {
+		t.Fatalf("profiles dropped by a report without them: %+v", got)
+	}
+
+	nine := make([]string, 9)
+	for i := range nine {
+		nine[i] = fmt.Sprintf(`{"id":"p%d","name":"","days":[]}`, i)
+	}
+	day := `"days":[{"date":"2026-12-18","minutes":1}]`
+	for name, profiles := range map[string]string{
+		"nine profiles": strings.Join(nine, ","),
+		"bad id":        `{"id":"Meera","name":"Meera",` + day + `}`,
+		"long id":       `{"id":"abcdefghijklmnopq","name":"x",` + day + `}`,
+		"same id":       `{"id":"a","name":"x",` + day + `},{"id":"a","name":"y",` + day + `}`,
+		"bad kind":      `{"id":"a","name":"x","kind":"guest",` + day + `}`,
+		"long name":     `{"id":"a","name":"` + strings.Repeat("x", 65) + `",` + day + `}`,
+		"control":       `{"id":"a","name":"x\u0007",` + day + `}`,
+		"avatar":        `{"id":"a","name":"x","avatar":"lotus",` + day + `}`,
+		"apps":          `{"id":"a","name":"x","days":[{"date":"2026-12-18","minutes":1,"apps":{"khoj-wiki":1}}]}`,
+		"other date":    `{"id":"a","name":"x","days":[{"date":"2026-12-16","minutes":1}]}`,
+		"same date":     `{"id":"a","name":"x","days":[{"date":"2026-12-18","minutes":1},{"date":"2026-12-18","minutes":2}]}`,
+		"over a day":    `{"id":"a","name":"x","days":[{"date":"2026-12-18","minutes":1441}]}`,
+		"no minutes":    `{"id":"a","name":"x","days":[{"date":"2026-12-18"}]}`,
+	} {
+		if r := post(`{"days":[{"date":"2026-12-18","minutes":5},{"date":"2026-12-17","minutes":5}],"profiles":[` + profiles + `]}`); r.code != http.StatusBadRequest {
+			t.Errorf("%s: %d %s", name, r.code, r.body)
+		}
+	}
+	// Up to 64 characters of any script is a name.
+	e.want(post(`{"days":[{"date":"2026-12-18","minutes":5}],"profiles":[{"id":"a","name":"`+strings.Repeat("आ", 64)+`",`+day+`}]}`), 200, "64 characters")
+}

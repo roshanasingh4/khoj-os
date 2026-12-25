@@ -42,6 +42,9 @@ const problems = [];
 
 async function check(page, label, vp) {
   if (!vp.isMobile) return;
+  // A fresh context may still be fetching the stylesheets after the URL changes.
+  await page.waitForLoadState('load');
+  await page.waitForFunction(() => [...document.styleSheets].length > 0 && document.fonts.status === 'loaded');
   const r = await page.evaluate(() => {
     const wide = document.documentElement.scrollWidth > window.innerWidth + 1;
     const small = [];
@@ -155,6 +158,7 @@ for (const scheme of ['light', 'dark']) {
       await page.goto(computer + '/report');
       await shot('report');
       await part('report-week', '.week-card');
+      await part('report-kids', '#sec-kids');
 
       // Confirm sheets, then the receipt of a lock: the demo computer never
       // connects, so it says the lock happens when the computer next does.

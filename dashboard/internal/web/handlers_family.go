@@ -12,11 +12,13 @@ package web
 // computer's own answer; and the Rules and Report tabs.
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"html/template"
 	"math"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 	"unicode"
@@ -289,12 +291,19 @@ func (w *Web) weekOf(r *http.Request, lang string, d store.OSDevice, limit int) 
 	for _, u := range days {
 		got[u.Date] = u.Minutes
 	}
-	v := weekView{Previous: -1, Limit: limit, Top: max(limit, 60)}
+	v := lastWeek(lang, now, got, limit)
 	for i := 7; i < 14; i++ {
 		if m, ok := got[now.AddDate(0, 0, -i).Format(time.DateOnly)]; ok {
 			v.Previous = max(v.Previous, 0) + m
 		}
 	}
+	return v, nil
+}
+
+// lastWeek is the seven days up to now from minutes by date, with no week
+// before.
+func lastWeek(lang string, now time.Time, got map[string]int, limit int) weekView {
+	v := weekView{Previous: -1, Limit: limit, Top: max(limit, 60)}
 	for i := 6; i >= 0; i-- {
 		t := now.AddDate(0, 0, -i)
 		date := t.Format(time.DateOnly)
@@ -313,7 +322,89 @@ func (w *Web) weekOf(r *http.Request, lang string, d store.OSDevice, limit int) 
 			v.Days[i].Height = max(4, m*100/v.Top)
 		}
 	}
-	return v, nil
+	return v
+}
+
+// kidWeek is one child profile's last seven days on a computer that more
+// than one child uses.
+type kidWeek struct {
+	Name    string
+	Initial string
+	Week    weekView
+}
+
+// kidsOf returns each child profile's week, from the usage report's
+// profiles, when more than one child profile reported in the last seven
+// days; otherwise nil (the computer's week is that child's). Each child is
+// shown by the name the parent typed: in the dashboard's policy when it
+// names the profile, else on the computer. Parent profiles are left out.
+// Profiles have their own limits, which the dashboard does not hold, so
+// the weeks have no limit line.
+func (w *Web) kidsOf(r *http.Request, lang string, d store.OSDevice) ([]kidWeek, error) {
+	now := w.localNow()
+	rows, err := w.st.ProfileUsage(r.Context(), d.ID, now.AddDate(0, 0, -6).Format(time.DateOnly), now.Format(time.DateOnly))
+	if err != nil {
+		return nil, err
+	}
+	type kid struct {
+		name string
+		got  map[string]int
+	}
+	by := map[string]*kid{}
+	var ids []string
+	for _, u := range rows {
+		if u.Kind != "student" {
+			continue
+		}
+		k := by[u.ProfileID]
+		if k == nil {
+			k = &kid{got: map[string]int{}}
+			by[u.ProfileID] = k
+			ids = append(ids, u.ProfileID)
+		}
+		k.got[u.Date] = u.Minutes
+		k.name = strings.TrimSpace(u.Name) // rows come by date: the latest name wins
+	}
+	if len(ids) < 2 {
+		return nil, nil
+	}
+	typed := policyProfileNames(d.Policy)
+	sort.Strings(ids)
+	out := make([]kidWeek, 0, len(ids))
+	for i, id := range ids {
+		name := typed[id]
+		if name == "" {
+			name = by[id].name
+		}
+		k := kidWeek{Name: name, Initial: initialOf(name), Week: lastWeek(lang, now, by[id].got, 0)}
+		if name == "" {
+			k.Name, k.Initial = T(lang, "rp.kids.unnamed", i+1), fmt.Sprint(i+1)
+		}
+		out = append(out, k)
+	}
+	sort.SliceStable(out, func(a, b int) bool { return out[a].Name < out[b].Name })
+	return out, nil
+}
+
+// policyProfileNames returns the names the parent gave profiles in the
+// dashboard's policy (docs/contracts.md, "Family profiles"), by id.
+func policyProfileNames(raw []byte) map[string]string {
+	var p struct {
+		Profiles []struct {
+			ID   string `json:"id"`
+			Name string `json:"name"`
+		} `json:"profiles"`
+	}
+	if json.Unmarshal(raw, &p) != nil {
+		return nil
+	}
+	out := map[string]string{}
+	for _, x := range p.Profiles {
+		if n := strings.TrimSpace(x.Name); n != "" {
+			out[x.ID] = n
+		}
+	}
+	return out
 }
 
 // --- the computer's tabs ---

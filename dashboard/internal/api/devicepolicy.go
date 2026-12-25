@@ -368,6 +368,91 @@ type usageDay struct {
 type usageRequest struct {
 	Schema *int       `json:"schema"`
 	Days   []usageDay `json:"days"`
+
+	// Profiles is each family profile's minutes on the report's dates
+	// (docs/contracts.md, "Family profiles"). Optional.
+	Profiles []usageProfile `json:"profiles"`
+}
+
+type usageProfileDay struct {
+	Date    string `json:"date"`
+	Minutes *int   `json:"minutes"`
+}
+
+type usageProfile struct {
+	ID   string            `json:"id"`
+	Name string            `json:"name"`
+	Kind string            `json:"kind"`
+	Days []usageProfileDay `json:"days"`
+}
+
+// MaxUsageProfiles is the most family profiles one usage report may carry.
+const MaxUsageProfiles = 8
+
+// MaxProfileName is the longest profile name, in characters.
+const MaxProfileName = 64
+
+// profileIDRe is khoj-profiles' id rule.
+var profileIDRe = regexp.MustCompile(`^[a-z][a-z0-9]{0,15}$`)
+
+// ValidateProfileUsage checks the profiles of a usage report whose days
+// are dates, and returns one row per profile and date. Only id, name, kind
+// and minutes are kept; a profile day on a date the report does not carry
+// is refused.
+func ValidateProfileUsage(profiles []usageProfile, dates map[string]bool) ([]store.ProfileUsage, error) {
+	if len(profiles) > MaxUsageProfiles {
+		return nil, fmt.Errorf("more than %d profiles", MaxUsageProfiles)
+	}
+	seen := map[string]bool{}
+	var out []store.ProfileUsage
+	for _, p := range profiles {
+		if !profileIDRe.MatchString(p.ID) {
+			return nil, errors.New("bad profile id")
+		}
+		if seen[p.ID] {
+			return nil, fmt.Errorf("duplicate profile %s", p.ID)
+		}
+		seen[p.ID] = true
+		if !validProfileName(p.Name) {
+			return nil, fmt.Errorf("bad name for profile %s", p.ID)
+		}
+		kind := p.Kind
+		if kind == "" {
+			kind = "student"
+		}
+		if kind != "student" && kind != "parent" {
+			return nil, fmt.Errorf("bad kind for profile %s", p.ID)
+		}
+		if len(p.Days) > MaxUsageDays {
+			return nil, fmt.Errorf("too many days for profile %s", p.ID)
+		}
+		days := map[string]bool{}
+		for _, d := range p.Days {
+			if !dates[d.Date] || days[d.Date] {
+				return nil, fmt.Errorf("bad date for profile %s", p.ID)
+			}
+			days[d.Date] = true
+			if d.Minutes == nil || *d.Minutes < 0 || *d.Minutes > MaxUsageMinutes {
+				return nil, fmt.Errorf("bad minutes for profile %s", p.ID)
+			}
+			out = append(out, store.ProfileUsage{Date: d.Date, ProfileID: p.ID, Name: p.Name, Kind: kind, Minutes: *d.Minutes})
+		}
+	}
+	return out, nil
+}
+
+// validProfileName reports whether name is a profile name the dashboard
+// may store and show: at most MaxProfileName characters of printable text.
+func validProfileName(name string) bool {
+	if !utf8.ValidString(name) || utf8.RuneCountInString(name) > MaxProfileName {
+		return false
+	}
+	for _, r := range name {
+		if !unicode.IsPrint(r) && r != ' ' {
+			return false
+		}
+	}
+	return true
 }
 
 // MaxUsageApps is the most apps one day of a usage report may name.
@@ -471,6 +556,14 @@ func (a *API) deviceUsage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	days, apps, err := ValidateUsage(req, a.Now())
+	var profiles []store.ProfileUsage
+	if err == nil && req.Profiles != nil {
+		dates := make(map[string]bool, len(days))
+		for _, d := range days {
+			dates[d.Date] = true
+		}
+		profiles, err = ValidateProfileUsage(req.Profiles, dates)
+	}
 	if err != nil {
 		a.Log.Debug("usage rejected", "device", dev.ID, "reason", err.Error())
 		writeError(w, http.StatusBadRequest, errBadRequest)
@@ -487,6 +580,16 @@ func (a *API) deviceUsage(w http.ResponseWriter, r *http.Request) {
 	if len(apps) > 0 {
 		if err := a.Store.ReplaceAppUsage(r.Context(), dev.ID, apps); err != nil && !errors.Is(err, store.ErrNotFound) {
 			a.internal(w, "store app usage", err)
+			return
+		}
+	}
+	if req.Profiles != nil {
+		dates := make([]string, 0, len(days))
+		for _, d := range days {
+			dates = append(dates, d.Date)
+		}
+		if err := a.Store.ReplaceProfileUsage(r.Context(), dev.ID, dates, profiles); err != nil && !errors.Is(err, store.ErrNotFound) {
+			a.internal(w, "store profile usage", err)
 			return
 		}
 	}

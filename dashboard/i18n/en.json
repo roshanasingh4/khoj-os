@@ -725,5 +725,11 @@
   "hl.h": "If you need help now",
   "hl.1930": "Cyber crime helpline: online fraud, threats or harassment",
   "hl.14416": "Tele-MANAS: free mental health support, any time",
-  "hl.note": "Both are free government helplines in India, open day and night."
+  "hl.note": "Both are free government helplines in India, open day and night.",
+  "rp.kids.h": "Each child's time",
+  "rp.kids.intro": "{0} children use this computer. Here is each one's week, from their own sign-in.",
+  "rp.kids.bars": "{0}: {1} this week",
+  "rp.kids.unnamed": "Child {0}",
+  "rp.kids.min": "minutes",
+  "rp.kids.unit": "Numbers are minutes on each day. The week above adds up everyone on this computer."
 }
