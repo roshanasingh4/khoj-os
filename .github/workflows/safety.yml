@@ -11,8 +11,9 @@ on:
       - '.github/workflows/safety.yml'
   workflow_dispatch:
 concurrency:
-  group: safety-${{ github.sha }}
-  cancel-in-progress: false
+  # One run per workflow per branch: a newer push cancels older queued or running ones.
+  group: safety-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

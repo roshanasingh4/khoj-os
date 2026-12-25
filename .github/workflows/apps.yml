@@ -12,9 +12,9 @@ on:
         description: "ZIM sets from apps/wiki/zims.tsv, comma-separated (default, english, hindi-pictures, schools)"
         default: "default"
 concurrency:
-  # Keyed on the commit, so pushes to main never cancel each other's runs.
-  group: apps-${{ github.sha }}
-  cancel-in-progress: false
+  # One run per workflow per branch: a newer push cancels older queued or running ones.
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 

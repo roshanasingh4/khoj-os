@@ -11,8 +11,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: policyd-clock-${{ github.sha }}
-  cancel-in-progress: false
+  # One run per workflow per branch: a newer push cancels older queued or running ones.
+  group: policyd-clock-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   qemu:
     runs-on: ubuntu-24.04

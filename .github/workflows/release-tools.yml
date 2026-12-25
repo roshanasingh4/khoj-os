@@ -12,8 +12,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: release-tools-${{ github.sha }}
-  cancel-in-progress: false
+  # One run per workflow per branch: a newer push cancels older queued or running ones.
+  group: release-tools-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   selftest:
     runs-on: ubuntu-24.04

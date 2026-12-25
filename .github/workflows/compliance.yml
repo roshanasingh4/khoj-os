@@ -12,8 +12,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: compliance-${{ github.sha }}
-  cancel-in-progress: false
+  # One run per workflow per branch: a newer push cancels older queued or running ones.
+  group: compliance-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   scan:

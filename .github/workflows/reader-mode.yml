@@ -8,9 +8,9 @@ on:
       - ".github/workflows/reader-mode.yml"
   workflow_dispatch:
 concurrency:
-  # Keyed on the commit, so pushes to main never cancel each other's runs.
-  group: reader-mode-${{ github.sha }}
-  cancel-in-progress: false
+  # One run per workflow per branch: a newer push cancels older queued or running ones.
+  group: reader-mode-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 

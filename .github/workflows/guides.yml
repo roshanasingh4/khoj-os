@@ -24,9 +24,9 @@ permissions:
   contents: read
 
 concurrency:
-  # Keyed on the event and commit, so pushes to main never cancel each other's runs.
-  group: guides-${{ github.event_name }}-${{ github.sha }}
-  cancel-in-progress: false
+  # One run per workflow per branch: a newer push cancels older queued or running ones.
+  group: guides-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:

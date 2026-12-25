@@ -24,9 +24,9 @@ on:
   schedule:
     - cron: '0 22 * * 0'   # Monday 03:30 IST: the device matrix on the latest development release
 concurrency:
-  # Keyed on the commit and the event, so pushes to main never cancel each other's runs.
-  group: hardware-${{ github.sha }}-${{ github.event_name }}
-  cancel-in-progress: false
+  # One run per workflow per branch: a newer push cancels older queued or running ones.
+  group: hardware-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
 permissions:
   contents: read
 env:

@@ -11,9 +11,9 @@ on:
   schedule:
     - cron: '30 21 * * *'   # nightly full build (03:00 IST)
 concurrency:
-  # Runs never cancel each other; each commit gets its own build.
-  group: image-${{ github.sha }}
-  cancel-in-progress: false
+  # One run per workflow per branch: a newer push cancels older queued or running ones.
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
 env:
   DEBOS_IMAGE: godebos/debos:latest
 jobs:

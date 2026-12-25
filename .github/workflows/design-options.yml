@@ -5,9 +5,9 @@ on:
     paths: ['design/**', '.github/workflows/design-options.yml']
   workflow_dispatch:
 concurrency:
-  # Keyed on the commit, so pushes to main never cancel each other's runs.
-  group: design-options-${{ github.sha }}
-  cancel-in-progress: false
+  # One run per workflow per branch: a newer push cancels older queued or running ones.
+  group: design-options-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   render:
     runs-on: ubuntu-24.04

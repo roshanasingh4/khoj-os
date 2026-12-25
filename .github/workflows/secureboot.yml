@@ -21,9 +21,9 @@ on:
         required: false
         default: ""
 concurrency:
-  # Never cancelled: one group per commit and event (and per image build for workflow_run).
+  # One run per workflow per branch: a newer push cancels older queued or running ones.
   group: secureboot-${{ github.event_name }}-${{ github.event.workflow_run.id || github.sha }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

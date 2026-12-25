@@ -14,9 +14,9 @@ on:
       - "recipes/rootfs.yaml"
   workflow_dispatch:
 concurrency:
-  # Keyed on the commit, so pushes to main never cancel each other's runs.
-  group: lang-${{ github.sha }}
-  cancel-in-progress: false
+  # One run per workflow per branch: a newer push cancels older queued or running ones.
+  group: lang-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 

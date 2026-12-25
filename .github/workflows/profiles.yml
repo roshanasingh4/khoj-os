@@ -10,9 +10,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  # Keyed on the commit, so pushes to main never cancel each other's runs.
-  group: profiles-${{ github.sha }}
-  cancel-in-progress: false
+  # One run per workflow per branch: a newer push cancels older queued or running ones.
+  group: profiles-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     name: Go tests, scripts and install
