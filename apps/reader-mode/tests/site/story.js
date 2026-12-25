@@ -4,7 +4,8 @@ import '/reader-mode/theme.js';
 
 const q = new URLSearchParams(location.search);
 const lang = q.get('lang') === 'hi' ? 'hi' : 'en';
-if (window.KhojOS) window.KhojOS.setLang(lang, false); else setLang(lang);
+if (window.KhojOS) await window.KhojOS.setLang(lang, false);
+await setLang(lang);
 document.documentElement.lang = lang;
 
 const story = (await (await fetch('/fixtures/story.json')).json())[lang];

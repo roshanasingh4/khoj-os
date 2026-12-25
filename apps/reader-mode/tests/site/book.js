@@ -2,7 +2,8 @@
 import { openReaderView, setLang } from '/reader-mode/reader-mode.js';
 
 const lang = new URLSearchParams(location.search).get('lang') === 'hi' ? 'hi' : 'en';
-if (window.KhojOS) window.KhojOS.setLang(lang, false); else setLang(lang);
+if (window.KhojOS) await window.KhojOS.setLang(lang, false);
+await setLang(lang);
 const pdfjs = await import('/vendor/pdfjs/pdf.min.mjs');
 pdfjs.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.min.mjs';
 const doc = await pdfjs.getDocument({ url: `/gen/story-${lang}.pdf`, isEvalSupported: false, cMapUrl: '/vendor/pdfjs-cmaps/', cMapPacked: true }).promise;

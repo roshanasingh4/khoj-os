@@ -9,7 +9,7 @@ window.KhojOS.addStrings({
   hi: { 'qs.title': 'सेटिंग', 'qs.panel': 'झटपट सेटिंग', 'qs.demo': 'स्क्रीन कैसी दिखती है', 'qs.text': 'किताबें बिना इंटरनेट के चलती हैं।',
     'qs.field': 'किताबों में खोजें', 'qs.ph': 'जैसे, प्रकाश संश्लेषण', 'qs.ok': 'खोजें', 'qs.cancel': 'रद्द करें' },
 });
-window.KhojOS.setLang(lang, false);
-setLang(lang);
+await window.KhojOS.setLang(lang, false);
+await setLang(lang);
 mountTiles(document.getElementById('tiles'));
 document.documentElement.dataset.ready = '1';
