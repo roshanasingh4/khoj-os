@@ -329,8 +329,8 @@ type examState struct {
 	Sites  []string  `json:"sites"`
 }
 
-// Config is GET .../config.
-type Config struct {
+// DeviceConfig is GET .../config.
+type DeviceConfig struct {
 	School       schoolInfo        `json:"school"`
 	Ownership    string            `json:"ownership"`
 	Policy       policy.Policy     `json:"policy"`
@@ -493,13 +493,13 @@ func schoolHours(periods []store.Period) []policy.RunHours {
 	return out
 }
 
-func (s *Server) config(d store.Device) (Config, error) {
+func (s *Server) config(d store.Device) (DeviceConfig, error) {
 	e, err := s.effective(d)
 	if err != nil {
-		return Config{}, err
+		return DeviceConfig{}, err
 	}
 	periods, _ := s.St.Periods(d.OrgID)
-	cfg := Config{School: schoolInfo{ID: schoolID(e.Org), Name: e.Org.Name}, Ownership: d.Ownership, Policy: e.Result.Policy,
+	cfg := DeviceConfig{School: schoolInfo{ID: schoolID(e.Org), Name: e.Org.Name}, Ownership: d.Ownership, Policy: e.Result.Policy,
 		SchoolHours: schoolHours(periods), Exam: examState{Sites: []string{}}, Lab: labSettings{RestoreOnReboot: true, Guest: true},
 		Roster: []rosterEntry{}, AdminPINHash: s.St.AdminPIN(d.OrgID)}
 	if e.Lab.ID != 0 {
@@ -521,7 +521,7 @@ func (s *Server) config(d store.Device) (Config, error) {
 	}
 	students, err := s.St.RosterForDevice(d)
 	if err != nil {
-		return Config{}, err
+		return DeviceConfig{}, err
 	}
 	for _, st := range students {
 		re := rosterEntry{ID: "s" + strconv.FormatInt(st.ID, 10), Name: st.Name, Class: clean(st.ClassName, 32), PINHash: st.PINHash, CardHash: st.CardHash}

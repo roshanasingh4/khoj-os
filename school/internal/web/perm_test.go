@@ -22,8 +22,8 @@ func itoa(n int64) string { return strconv.FormatInt(n, 10) }
 // the first), a student, a period, a booking and a computer.
 type fixture struct {
 	org, lab, class, other, student, period, device int64
-	emails                                         map[string]string
-	token                                          string
+	emails                                          map[string]string
+	token                                           string
 }
 
 func (e *env) fixture(name string) fixture {

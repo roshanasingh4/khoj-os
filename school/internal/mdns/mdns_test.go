@@ -31,7 +31,7 @@ func TestRoundTrip(t *testing.T) {
 func TestCompressedNames(t *testing.T) {
 	// A hand-made answer with a compression pointer back to the question name.
 	msg := buildMessage(1, true, []question{{name: Service, qtype: typePTR}}, nil)
-	msg[7] = 1 // one answer
+	msg[7] = 1                  // one answer
 	msg = append(msg, 0xC0, 12) // name: pointer to offset 12 (the question name)
 	msg = append(msg, 0, typePTR, 0, 1, 0, 0, 0, 120)
 	rd := encodeName(nil, "x."+Service)

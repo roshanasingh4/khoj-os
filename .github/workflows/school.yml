@@ -22,11 +22,15 @@ jobs:
         with:
           go-version-file: school/go.mod
           cache-dependency-path: school/go.sum
-      - name: gofmt
+      - name: gofmt (the result is checked at the end, so the other steps still run)
+        id: gofmt
         working-directory: school
         run: |
           out=$(gofmt -l .)
-          if [ -n "$out" ]; then echo "::error::not gofmt-formatted: $out"; gofmt -d . | head -200; exit 1; fi
+          if [ -n "$out" ]; then echo "::error::not gofmt-formatted: $out"; gofmt -d .; echo "bad=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Compile everything, tests included (all errors)
+        working-directory: school
+        run: go test -count=1 -run '^$' -gcflags=all=-e ./...
       - name: go vet
         working-directory: school
         run: go vet ./...
@@ -69,6 +73,9 @@ jobs:
           sudo cp school/systemd/khoj-school.service /etc/systemd/system/
           sudo systemctl daemon-reload
           systemd-analyze security khoj-school.service --no-pager | tail -n 3 || true
+      - name: gofmt result
+        if: steps.gofmt.outputs.bad == '1'
+        run: exit 1
 
   e2e:
     runs-on: ubuntu-24.04

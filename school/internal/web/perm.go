@@ -39,7 +39,7 @@ const (
 	PermExams     = "exams.manage"
 	PermExamView  = "exams.view"
 	PermUpdates   = "updates.manage"
-	PermReports   = "reports.view"  // all reports and exports
+	PermReports   = "reports.view"   // all reports and exports
 	PermHealth    = "reports.health" // device health report
 	PermTeach     = "teach"          // the teacher view
 )

@@ -540,4 +540,3 @@ func (s *Server) switchPost(w http.ResponseWriter, r *http.Request, c *Ctx) {
 	s.St.SetSessionOrg(c.tokenH, org)
 	http.Redirect(w, r, safeNext(r.FormValue("next")), http.StatusSeeOther)
 }
-
