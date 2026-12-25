@@ -297,6 +297,11 @@ svg { display: block; }
 .step.edited .v { color: var(--neel); }
 
 /* ---------- Questions (rules) ---------- */
+.done-q { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 16px; background: var(--paper); box-shadow: var(--lift); font-size: 14.5px; line-height: 20px; color: var(--ink-2); }
+:lang(hi) .done-q { font-size: 15px; line-height: 24px; }
+.done-q .ico { width: 18px; height: 18px; color: var(--sui-ink); }
+.done-q b { color: var(--ink); font-weight: 600; margin-left: auto; white-space: nowrap; }
+.done-q .act { color: var(--neel); font-weight: 600; min-height: 44px; padding: 0 10px; }
 .qstep { display: flex; gap: 6px; align-items: center; font-size: 13.5px; color: var(--ink-2); }
 :lang(hi) .qstep { font-size: 14px; }
 .qstep i { width: 22px; height: 4px; border-radius: 2px; background: var(--line-2); }
@@ -309,7 +314,7 @@ svg { display: block; }
 .picker .read .w { font-size: 16px; color: var(--ink-2); }
 :lang(hi) .picker .read .w { font-size: 17px; }
 .picker .read .ap { font-size: 15px; color: var(--ink-2); font-weight: 500; margin-left: 2px; }
-.picker .total { text-align: center; margin-top: 4px; font-size: 14px; color: var(--sui-ink); font-weight: 560; }
+.picker .total { text-align: center; margin-top: 4px; font-size: 13.5px; color: var(--sui-ink); font-weight: 560; }
 .dial { position: relative; margin: 28px 6px 0; height: 60px; }
 .dial .tr { position: absolute; left: 0; right: 0; top: 18px; height: 20px; border-radius: 10px; background: var(--canvas-2); }
 .dial .sel { position: absolute; top: 18px; height: 20px; background: var(--neel); border-radius: 4px; }

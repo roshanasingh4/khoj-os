@@ -271,8 +271,7 @@
     return `<div class="phone">${status}
     ${top(L('Aarav’s rules', 'आरव के नियम'), '', { back: true, right: `<span class="qstep" aria-label="${L('Question 2 of 4', '4 में से सवाल 2')}"><i class="on"></i><i class="on"></i><i></i><i></i></span>` })}
     <main class="feed" style="gap:18px;padding-bottom:150px">
-      <div class="say"><span class="who">${logo()}</span><div class="body"><p class="small" style="margin:0;color:var(--ink-2)">${L('How long each day?', 'रोज़ कितनी देर?')}</p></div></div>
-      <div class="me" style="margin-top:-10px"><span class="bub">${L('1 hour 20 minutes', '1 घंटा 20 मिनट')}</span></div>
+      <div class="done-q">${I('check')}<span>${L('How long each day?', 'रोज़ कितनी देर?')}</span><b>${L('1 hour 20 minutes', '1 घंटा 20 मिनट')}</b><button class="act">${L('Change', 'बदलें')}</button></div>
 
       <div style="display:flex;gap:12px;align-items:flex-start">
         <h2 class="ask" style="flex:1">${L('On school days, when may Aarav use the computer?', 'स्कूल के दिनों में आरव कंप्यूटर कब चला सकता है?')}</h2>
@@ -287,7 +286,7 @@
 
       <section class="picker" aria-label="${L('Time picker', 'समय चुनें')}">
         <div class="read"><span class="w">${L('from', '')}</span><span class="tm">${L('4:00<span class="ap">pm</span>', '<span class="ap">शाम</span> 4:00')}</span><span class="w">${L('to', 'से')}</span><span class="tm">${L('8:30<span class="ap">pm</span>', '<span class="ap">रात</span> 8:30')}</span>${hi ? '<span class="w">तक</span>' : ''}</div>
-        <div class="total">${L('1 hour 20 minutes, any time in these 4½ hours', 'साढ़े 4 घंटे में कभी भी, कुल 1 घंटा 20 मिनट')}</div>
+        <div class="total">${L('1 hour 20 minutes within these 4½ hours', 'साढ़े 4 घंटे में कभी भी, कुल 1 घंटा 20 मिनट')}</div>
         <div class="dial">
           <span class="sky" style="left:0">${I('sun')}</span><span class="sky" style="right:0">${I('moon')}</span>
           <span class="tr"></span><span class="sel" style="left:${pct(16)};width:calc(${pct(20.5)} - ${pct(16)})"></span>
