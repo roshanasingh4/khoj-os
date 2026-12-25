@@ -37,8 +37,14 @@ WEB_EXT = {".html", ".htm", ".js", ".mjs", ".css", ".svg", ".json", ".tmpl"}
 # Hosts that are not third parties: this computer, the classroom hub, and documentation-only names.
 OWN_HOSTS = {"127.0.0.1", "localhost", "[::1]", "khoj.lan", "10.42.0.1"}
 PLACEHOLDER_SUFFIXES = (".example", ".example.com", ".example.org", ".example.net", ".invalid", ".test", ".localhost")
-# XML and SVG namespace names are identifiers, not requests.
+# XML and SVG namespace names are identifiers, not requests. www.w3.org is allowed anywhere; the others only as the
+# value of a namespace declaration (name="http://..."), as in ODF, OOXML or XMP files written by an app.
 NAMESPACE_HOSTS = {"www.w3.org"}
+NAMESPACE_DECL_HOSTS = {"purl.org", "ns.adobe.com", "schemas.openxmlformats.org", "schemas.microsoft.com", "xmlns.com",
+                        "openoffice.org", "www.openoffice.org", "docs.oasis-open.org", "www.idpf.org"}
+NAMESPACE_DECL = re.compile(r"([A-Za-z_][\w:.-]*)=\\?[\"']$")
+LOADING_ATTRS = {"src", "href", "xlink:href", "action", "formaction", "data", "poster", "srcset", "background",
+                 "manifest", "ping", "content", "url", "cite", "codebase"}
 
 # Telemetry, analytics and tracking. Split so that this file does not match itself.
 TELEMETRY = [
@@ -143,6 +149,9 @@ def scan_hosts(path, text, findings):
             host = m.group(1)
             if host_ok(host) or allowed("third-party", path, host.lower()):
                 continue
+            decl = NAMESPACE_DECL.search(line[:m.start()])
+            if host.lower() in NAMESPACE_DECL_HOSTS and decl and decl.group(1).lower() not in LOADING_ATTRS:
+                continue
             findings.append(("third-party", path, n, f"{host}: {line.strip()[:120]}"))
 
 
@@ -216,6 +225,7 @@ def self_test():
         ("apps/coding/www/x.html", '<link href="https://fonts.googleapis.com/css2?family=Noto">', "third-party"),
         ("web/www/x.css", "@import url(//cdn.jsdelivr.net/x.css);", "third-party"),
         ("dashboard/internal/web/templates/x.html", '<img src="https://pixel.example-ads.in/p.gif">', "third-party"),
+        ("web/www/x.html", '<script src="https://purl.org/x.js"></script>', "third-party"),
         ("web/internal/x.go", 'const csp = "default-src \'self\'; " +\n\t"script-src \'self\' https://cdn.example-cdn.in"',
          "csp"),
         ("web/www/x.html", '<meta http-equiv="Content-Security-Policy" content="default-src *">', "csp"),
@@ -227,6 +237,7 @@ def self_test():
         ("web/internal/x.go", 'const csp = "default-src \'self\'; img-src \'self\' data: blob:; " +\n'
          '\t"frame-ancestors http://127.0.0.1:8730"', None),
         ("web/internal/x.go", "type classEntry struct{}", None),
+        ("apps/skills-typing/www/js/odf.js", "const ns = ['dc=\"http://purl.org/dc/elements/1.1/\"'];", None),
     ]
     bad = 0
     for path, text, want in samples + clean:
