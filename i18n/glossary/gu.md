@@ -91,6 +91,14 @@ every catalog that uses it.
 | warning | ચેતવણી | |
 | step N of M | પગલું {n} / {total} | |
 | example | ઉદાહરણ: | |
+| a grown-up you trust | વિશ્વાસુ વડીલ; short: વડીલ | Safety screens. |
+| scholarship | શિષ્યવૃત્તિ | |
+| scam, trick / scammer | છેતરપિંડી / છેતરપિંડી કરનારા | |
+| official | સત્તાવાર | |
+| fake | નકલી | |
+| counsellor | સલાહકાર | |
+| Childline / Tele-MANAS | ચાઇલ્ડલાઇન / Tele-MANAS | Numbers stay exactly: 1098, 14416, 1-800-891-4416, 1930, 112. |
+| gender on child screens | | The child's gender is unknown: avoid પાછો/પાછી, ગયો/ગઈ in the first person. Use invariant forms (તૈયાર છું) or the plural (તમે … કર્યું). |
 
 ## Needs native review
 

@@ -93,6 +93,14 @@ every catalog that uses it.
 | warning | इशारा | |
 | step N of M | पायरी {n} / {total} | |
 | example | उदाहरण: | |
+| a grown-up you trust | विश्वासातील मोठी व्यक्ती; short: मोठी व्यक्ती | Safety screens. Gender-neutral: व्यक्ती. |
+| scholarship | शिष्यवृत्ती | |
+| scam, trick / scammer | फसवणूक / फसवणूक करणारे | |
+| official | अधिकृत | |
+| fake | खोटा, खोटी | |
+| counsellor | समुपदेशक | |
+| Childline / Tele-MANAS | चाइल्डलाइन / Tele-MANAS | Numbers stay exactly: 1098, 14416, 1-800-891-4416, 1930, 112. |
+| gender on child screens | | The child's gender is unknown: use forms that don't change (तयार आहे, तुम्ही … केले), never पाहिलास/पाहिलीस. |
 
 ## Needs native review
 
