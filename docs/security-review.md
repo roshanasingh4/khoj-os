@@ -42,9 +42,9 @@ still covers), **Low** (defence in depth).
 | S1 | Medium | image, browser | School labs share one browser profile: one child's sign-ins, history and saved passwords are left for the next | Partly fixed in `a9d991e` (password manager, autofill and sign-in off); per-session profile in school mode still open |
 | S2 | Low | policyd, docs | The family DNS filter sends every site name the child visits to Cloudflare; the README and setup don't say so | Open |
 | P9 | Medium | policyd, apps | The app block list is hard-coded, so new apps (Life skills on 8739) are never blocked | Open |
-| L1 | High | lab | Recovery console falls back to a public key combination whenever policyd does not answer, then offers factory reset | Open |
-| L2 | High | lab | Recovery's network install skips the OSTree signature, downgrade and bad-commit checks | Open |
-| L3 | Medium | lab | Recovery's USB re-image writes any GPT disk image; its checksum is optional and comes from the same stick | Open |
+| L1 | High | lab | Recovery console falls back to a public key combination whenever policyd does not answer, then offers factory reset | Fixed in 21ec520 (in-VM test pending) |
+| L2 | High | lab | Recovery's network install skips the OSTree signature, downgrade and bad-commit checks | Fixed in 21ec520 (in-VM test pending) |
+| L3 | Medium | lab | Recovery's USB re-image writes any GPT disk image; its checksum is optional and comes from the same stick | Fixed in 21ec520 (in-VM test pending) |
 | N1 | High | installer | The installer ships enabled in every image and starts on any disk whose kernel command line has `khoj.live` (with `/var` on a tmpfs, so no policy), and `khoj.installer.test` erases a disk with no confirmation | Fixed: the units exist only in the stick's own `/etc` (not in the commit), need `/dev/disk/by-label/khoj-live`, and the binary refuses to run unless `/sysroot` is `khoj-live`; the unattended test needs a signed, expiring answer file and release builds have no key; CI boots an installed disk with `khoj.live khoj.installer.test` and a valid answer and checks the installer never runs |
 | W1 | Medium | web | `khoj-web` must check `Host` and pass `Origin` through on `/api/policyd/*` | Fixed in `34a8905` (khoj-web landed with both) |
 | W2 | Low | web | Wi-Fi password is passed to `busctl` on the command line | Fixed in `bee5021` |
