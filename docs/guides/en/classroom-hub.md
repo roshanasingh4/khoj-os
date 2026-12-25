@@ -1,5 +1,5 @@
 ---
-title: The classroom hub for phones
+title: Phones in class: the hub for students' phones
 summary: One Khoj OS computer makes its own Wi-Fi, and students' phones open the books, Wikipedia, coding and the tutor. No internet needed.
 section: teachers
 order: 10
@@ -7,7 +7,7 @@ status: early
 where: both
 ---
 
-The hub works best with a USB Wi-Fi adapter on the teacher's computer. With the computer's own Wi-Fi, keep it to about 10 phones.
+On the computer, this is called **Phones in class**. The hub works best with a USB Wi-Fi adapter on the teacher's computer. With the computer's own Wi-Fi, keep it to about 10 phones.
 
 > [!note]
 > The hub works in development builds. A button to open it from [[Settings]] is still being added. Until then, the person who set up the lab opens the teacher view for you.
@@ -17,15 +17,15 @@ The hub works best with a USB Wi-Fi adapter on the teacher's computer. With the 
 
 ## Start the hub
 
-1. Open the teacher view. It shows **The hub is off**.
+1. Open the teacher view, **Phones in class**. It shows **Off: phones can't join**.
 
    ![The teacher view with the hub off](shot:hub-teacher-off)
 
-2. Choose [[Start the hub]] and type the guardian PIN.
+2. Choose [[Turn on Phones in class]] and type the PIN in **Parent or teacher PIN**.
 
    ![Typing the PIN to start the hub](shot:hub-teacher-pin)
 
-3. Wait until it says **The hub is on**. It shows the Wi-Fi name (like `Khoj-4821`), the password and a Wi-Fi code.
+3. Wait until it says **On: phones can join**. Under **How students join** it shows the Wi-Fi name (like `Khoj-4821`), the password and a Wi-Fi code. [[Show code on full screen]] makes the code big for the class.
 
    ![The teacher view with the hub on](shot:hub-teacher-on)
 
@@ -45,7 +45,7 @@ The hub works best with a USB Wi-Fi adapter on the teacher's computer. With the 
 
 ## Stop the hub
 
-1. Choose [[Stop the hub]] and type the PIN. Phones lose the books and the tutor.
+1. Choose [[Turn off Phones in class]] and type the PIN. Phones lose the books and the tutor.
 
    ![Stopping the hub](shot:hub-teacher-stop)
 

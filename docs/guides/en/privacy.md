@@ -23,11 +23,11 @@ There is no Khoj company server and no tracking. Your family or school runs the 
 ## Stored on the dashboard
 
 - Your account, the computers you linked and the rules you set.
-- Each computer's total time per day. It is deleted when you unlink the computer.
+- Each computer's total time per day. It is deleted when you delete the child's data (below).
 
-1. To stop sending anything, unlink the computer: open it on the dashboard and go to **Unlink this computer**.
+1. To stop sending anything and delete what the dashboard holds, open the computer on the dashboard and press [[Delete this child's data]], then confirm. This unlinks the computer and deletes its name, rules, daily times and consent record. It cannot be undone. You can link the computer again later with a new code.
 
-   ![The Unlink section](shot:dash-unlink)
+   ![The Delete this child's data section](shot:dash-unlink)
 
 > [!note]
 > The tutor runs on the computer itself. Questions and answers are never saved or sent anywhere. The person or school who runs the dashboard is responsible for this data under India's DPDP Act.

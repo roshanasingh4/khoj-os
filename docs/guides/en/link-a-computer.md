@@ -44,9 +44,9 @@ You need the Khoj OS computer, your phone and an internet connection on both. Ke
 
 ## If something goes wrong
 
-- **The code has expired.** A QR code works for 10 minutes. On the computer, choose [[Make a new QR code]] and scan again.
-- **No account yet.** Ask the person who runs the dashboard for an invitation link. Then scan the code again.
-- **"Your account is not in a family or class yet."** Ask the person who runs the dashboard to add you to a family.
+- **"This code has expired"** A QR code works for 10 minutes. On the computer, choose [[Make a new QR code]] and scan again.
+- **"No account yet?"** Ask the person who runs the dashboard for an invitation link. Then scan the code again.
+- **"Your account is not in a family or class yet"** Ask the person who runs the dashboard to add you to a family.
 
 ## Link with a pairing code instead
 

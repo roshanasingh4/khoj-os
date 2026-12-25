@@ -7,7 +7,7 @@ status: ready
 where: os
 ---
 
-1. The **Welcome tour** teaches the mouse, the touchpad, the keyboard, your computer and staying safe, in about 15 minutes. It opens by itself after setup at home. You can also open it from the home screen at any time. Press [[Start]], and [[Skip this step]] if a step is too hard.
+1. The **Welcome tour** teaches the mouse, the touchpad, the keyboard, your computer and staying safe, in about 15 minutes. It opens by itself after setup at home. You can also open it from the home screen at any time. Press [[Start]], and [[Skip]] if a step is too hard.
 
    ![The welcome tour](shot:tour-map)
 
