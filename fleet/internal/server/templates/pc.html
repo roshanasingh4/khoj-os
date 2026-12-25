@@ -8,29 +8,36 @@
         <p class="meta"><span>{{.T "school.col.last"}}: {{ago $l $today $pc.Status.LastSeen}}</span><span>{{.T "pc.firstseen"}}: {{$pc.Device.FirstSeen.Format "2006-01-02"}}</span></p>
       </div>
     </div>
-    <div class="verdict lv-{{statusKey $pc.Status.Level}}">
-      <p class="verdict-state">{{template "dot" $pc.Status.Level}}{{level $l $pc.Status.Level}}</p>
-      <ul class="verdict-reasons">{{range $pc.Status.Reasons}}<li>{{reason $l .}}</li>{{end}}</ul>
-    </div>
+    {{template "verdict" (verdict $l $pc.Status.Level $pc.Status.Reasons)}}
   </div>
 </div>
 <div class="wrap page">
-  <section class="card keycard" aria-labelledby="key-h">
-    <div class="keycard-icon">{{template "ic-key"}}</div>
-    <div>
-      <h2 id="key-h">{{.T "pc.key"}}</h2>
-      <p class="fingerprint mono">{{fp $pc.Device.ID}}</p>
-      <p class="muted small">{{.T "pc.key.lead"}}</p>
+  {{if $pc.Problems}}
+  <section class="card problems-card" aria-labelledby="prob-h">
+    <div class="card-head">
+      <h2 id="prob-h">{{.T "pc.problems"}}</h2>
+      <p class="muted">{{.T "pc.problems.lead"}}</p>
     </div>
+    <ul class="problist">
+      {{range $pc.Problems}}
+      <li>
+        <span class="problist-what">{{if .Date}}{{$.T "pc.problem.day" (day $l .Date)}}{{else if .Seq}}{{$.T "pc.problem.seq" .Seq}}{{end}}</span>
+        <span>{{problem $l .Kind}}</span>
+        <span class="sub">{{.FoundAt.Format "2006-01-02"}}</span>
+      </li>
+      {{end}}
+    </ul>
+    <p class="todo"><strong>{{.T "todo.label"}}:</strong> {{.T "todo.records_invalid"}}</p>
   </section>
+  {{end}}
 
   <section class="card" aria-labelledby="facts-h">
     <h2 id="facts-h" class="sr-only">{{.T "school.col.health"}}</h2>
     <dl class="specs">
-      <div><dt>{{.T "pc.hw"}}</dt><dd>{{$h.Hardware.Vendor}} {{$h.Hardware.Model}}{{with $h.Hardware.Serial}}<span class="sub mono">{{.}}</span>{{end}}<span class="sub">{{$h.Hardware.CPU}}{{if $h.Hardware.RAMMB}}, {{gb $h.Hardware.RAMMB}} RAM{{end}}</span></dd></div>
-      <div><dt>{{.T "pc.os"}}</dt><dd>{{$h.OS.Name}} {{$h.OS.Version}}{{with $h.OS.Deployment}}<span class="sub mono">{{$.T "pc.deploy" .}}</span>{{end}}{{if $h.OS.Staged}}<span class="sub">{{.T "pc.update"}}</span>{{end}}</dd></div>
-      <div><dt>{{.T "pc.disks"}}</dt><dd>{{range $h.Disks}}<span class="line">{{.Name}} {{.Model}}, {{.SizeGB}} GB<span class="sub">{{$.T (printf "pc.smart.%s" .Smart)}}{{if .Reallocated}}, {{.Reallocated}} reallocated{{end}}{{if .Pending}}, {{.Pending}} pending{{end}}{{if .WearPct}}, {{deref .WearPct}}% worn{{end}}</span></span>{{else}}{{.T "pc.none"}}{{end}}
-        {{range $h.Filesystems}}<span class="sub">{{.Mount}}: {{$.T "pc.free" (gb .FreeMB) (gb .TotalMB)}}</span>{{end}}</dd></div>
+      <div><dt>{{.T "pc.hw"}}</dt><dd>{{$h.Hardware.Vendor}} {{$h.Hardware.Model}}<span class="sub">{{$h.Hardware.CPU}}{{if $h.Hardware.RAMMB}}, {{gb $h.Hardware.RAMMB}} RAM{{end}}</span></dd></div>
+      <div><dt>{{.T "pc.os"}}</dt><dd>{{$h.OS.Name}} {{$h.OS.Version}}{{with $pc.Update}}<span class="sub">{{if eq . "behind"}}{{$.T "update.behind" $h.OS.Version}}{{else}}{{$.T (printf "update.%s" .)}}{{end}}</span>{{end}}</dd></div>
+      <div><dt>{{.T "pc.disks"}}</dt><dd>{{range $h.Disks}}<span class="line">{{$.T "pc.disk" .SizeGB}}<span class="sub">{{$.T (printf "pc.smart.%s" .Smart)}}</span></span>{{else}}{{.T "pc.none"}}{{end}}
+        {{range $h.Filesystems}}<span class="sub">{{$.T "pc.free" (gb .FreeMB) (gb .TotalMB)}}</span>{{end}}</dd></div>
       <div><dt>{{.T "pc.power"}}</dt><dd>{{with $h.Power.UPS}}{{$.T "pc.ups" .Status (deref .Charge)}}{{else}}{{with $h.Power.Battery}}{{$.T "pc.battery" .Percent (deref .HealthPct)}}{{else}}{{.T "pc.mains"}}{{end}}{{end}}</dd></div>
       <div><dt>{{.T "pc.uptime"}}</dt><dd class="num">{{duration $l $h.UptimeSeconds}}</dd></div>
     </dl>
@@ -50,7 +57,6 @@
           <th scope="col" class="r">{{.T "pc.col.sess"}}</th>
           <th scope="col" class="r">{{.T "pc.col.boots"}}</th>
           <th scope="col" class="r">{{.T "pc.col.cuts"}}</th>
-          <th scope="col">{{.T "pc.col.hash"}}</th>
           <th scope="col" class="r">{{.T "pc.col.signed"}}</th>
         </tr>
       </thead>
@@ -58,17 +64,29 @@
       {{range $pc.Days}}{{$b := .Body}}
         <tr>
           <td>{{day $l $b.Date}}</td>
-          <td class="r num">{{$.T "school.minutes" $b.Usage.OnMinutes}}</td>
-          <td class="r num">{{$.T "school.minutes" $b.Usage.ActiveMinutes}}</td>
-          <td class="r num">{{$b.Usage.Sessions}}</td>
-          <td class="r num">{{$b.Health.Boots}}</td>
-          <td class="r num">{{$b.Health.UncleanShutdowns}}</td>
-          <td><span class="mono hash">#{{$b.Seq}} {{short .Hash}}</span></td>
-          <td class="r num">{{$b.MadeAt.Format "02 Jan 15:04"}}</td>
+          <td class="r num"><span class="lbl">{{$.T "pc.col.on"}}</span>{{$.T "school.minutes" $b.Usage.OnMinutes}}</td>
+          <td class="r num"><span class="lbl">{{$.T "pc.col.active"}}</span>{{$.T "school.minutes" $b.Usage.ActiveMinutes}}</td>
+          <td class="r num"><span class="lbl">{{$.T "pc.col.sess"}}</span>{{$b.Usage.Sessions}}</td>
+          <td class="r num"><span class="lbl">{{$.T "pc.col.boots"}}</span>{{$b.Health.Boots}}</td>
+          <td class="r num"><span class="lbl">{{$.T "pc.col.cuts"}}</span>{{$b.Health.UncleanShutdowns}}</td>
+          <td class="r num"><span class="lbl">{{$.T "pc.col.signed"}}</span>{{$b.MadeAt.Format "02 Jan 15:04"}}</td>
         </tr>
       {{end}}
       </tbody>
     </table>
   </section>
+
+  <details class="card tech">
+    <summary><h2>{{.T "pc.tech"}}</h2></summary>
+    <dl class="specs">
+      <div><dt>{{.T "pc.key"}}</dt><dd><span class="fingerprint mono">{{fp $pc.Device.ID}}</span><span class="sub">{{.T "pc.key.lead"}}</span></dd></div>
+      {{with $h.Hardware.Serial}}<div><dt>{{$.T "pc.tech.serial"}}</dt><dd class="mono">{{.}}</dd></div>{{end}}
+      {{with $h.OS.Deployment}}<div><dt>{{$.T "pc.tech.deploy"}}</dt><dd class="mono">{{.}}</dd></div>{{end}}
+      {{range $h.Disks}}<div><dt>{{$.T "pc.disks"}}</dt><dd>{{.Model}}<span class="sub">{{$.T "pc.tech.disk" .Name .Smart .Reallocated .Pending}}</span></dd></div>{{end}}
+      {{with $h.FailedUnits}}<div><dt>{{$.T "pc.tech.units"}}</dt><dd class="mono">{{range .}}<span class="line">{{.}}</span>{{end}}</dd></div>{{end}}
+      {{with $pc.Days}}{{with index . 0}}<div><dt>{{$.T "pc.tech.last"}}</dt><dd class="mono hash">#{{.Body.Seq}} {{.Hash}}</dd></div>{{end}}{{end}}
+      {{range $pc.Problems}}{{if .Detail}}<div><dt>{{problem $l .Kind}}{{if .Seq}} #{{.Seq}}{{end}}</dt><dd class="mono">{{.Detail}}</dd></div>{{end}}{{end}}
+    </dl>
+  </details>
 </div>
 {{end}}

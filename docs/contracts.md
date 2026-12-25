@@ -2976,6 +2976,16 @@ codes or in a PDF. `fleet/README.md` has the details. It also says what verifica
 Settings: `/usr/lib/khoj-os/fleet/fleet.conf`, then `/etc/khoj/fleet.conf`. Keys: `SCHOOL`, `SCHOOL_NAME`, `DISTRICT`,
 `BLOCK`, `SEAT`, `COLLECTOR`, `DISCOVER`, `SERVER`, `TOKEN_FILE` (default `/etc/khoj/fleet-token`) and `TZ`.
 
+Joining a hub to a district server, from the pages:
+
+- The server's *Add a school* form (`POST /schools`, signed in, with the CSRF token) and *Make a new join code*
+  (`POST /schools/{code}/join`, `token=new`) show a join code once: `kfj1.` followed by base64url (no padding) of
+  `{"s": server URL, "c": school code, "n": school name, "t": upload token}`. The server URL is `-public-url`, else
+  the address the officer used. A new code replaces the school's token. `fleet/internal/join` reads and makes codes.
+- The hub's page takes it at `POST http://127.0.0.1:8763/join` (form field `code`; loopback Host and same Origin
+  only). It refuses a code for another school when `SCHOOL` is set, keeps `district.json` (0600) in
+  `/var/lib/khoj-fleet-collect`, and uploads at once. A joined server is used before `SERVER` and `TOKEN_FILE`.
+
 **Day record** (one line of `records.jsonl`): `{ "body": <compact JSON object>, "sig": "<base64 ed25519>" }`.
 
 - The signature covers `khoj-fleet/record/v1\n` followed by the body bytes, exactly as they appear.

@@ -5,7 +5,10 @@
       <h1>{{.T "overview.title"}}</h1>
       <p class="lead">{{.T "overview.lead"}}</p>
     </div>
-    {{template "period" .}}
+    <div class="head-tools">
+      {{template "period" .}}
+      <a class="btn btn-small" href="/schools/new">{{template "ic-plus"}}<span>{{.T "school.new"}}</span></a>
+    </div>
   </div>
 </div>
 <div class="wrap page">
@@ -14,7 +17,7 @@
     {{template "ic-school"}}
     <h2>{{.T "overview.empty"}}</h2>
     <p>{{.T "overview.empty.lead"}}</p>
-    <a class="btn btn-primary" href="/import">{{.T "nav.import"}}</a>
+    <p class="actions"><a class="btn btn-primary" href="/schools/new">{{.T "school.new"}}</a> <a class="btn" href="/import">{{.T "nav.import"}}</a></p>
   </section>
 {{else}}
   <section class="card summary" aria-labelledby="dist-h">
@@ -29,6 +32,7 @@
     </ul>
     <dl class="facts">
       <div><dt>{{.T "overview.col.pcs"}}</dt><dd class="num">{{$d.Working}} <span class="of">/ {{$d.PCs}}</span></dd></div>
+      {{if $d.Expected}}<div><dt>{{.T "overview.joined"}}</dt><dd class="num">{{$d.Joined}} <span class="of">/ {{$d.Expected}}</span></dd></div>{{end}}
       <div><dt>{{.T "overview.hours"}}</dt><dd class="num">{{hours $d.Minutes}}</dd></div>
       <div><dt>{{.T "overview.verified"}}</dt><dd class="num">{{num $d.Verified}}</dd></div>
     </dl>
@@ -86,7 +90,7 @@
             <span class="state">{{template "dot" .Status.Level}}{{level $l .Status.Level}}</span>
             {{with index .Status.Reasons 0}}<span class="sub">{{reason $l .}}</span>{{end}}
           </td>
-          <td class="r num c-pcs"><span class="lbl">{{$.T "overview.col.pcs"}}</span>{{.Status.Working}}<span class="of"> / {{.Status.Total}}</span></td>
+          <td class="r num c-pcs"><span class="lbl">{{$.T "overview.col.pcs"}}</span>{{.Status.Working}}<span class="of"> / {{.Status.Total}}</span>{{if and .Row.Computers (lt .Status.Total .Row.Computers)}}<span class="sub">{{$.T "school.joined" .Status.Total .Row.Computers}}</span>{{end}}</td>
           <td class="c-register">{{register $l .Register}}</td>
           <td class="r num c-hours"><span class="lbl">{{$.T "overview.col.hours"}}</span>{{hours .Minutes}}</td>
           <td class="r c-last"><span class="lbl">{{$.T "overview.col.last"}}</span>{{ago $l $today .LastSeen}}</td>

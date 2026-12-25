@@ -17,8 +17,7 @@
 <header class="topbar">
   <div class="wrap topbar-inner">
     <a class="brand" href="/">
-      {{template "mark"}}
-      <span class="brand-name">Khoj</span>
+      {{template "logo"}}
       <span class="brand-sep" aria-hidden="true">/</span>
       <span class="brand-server">{{.ServerName}}</span>
     </a>
@@ -64,6 +63,12 @@
 {{block "scripts" .}}{{end}}
 </body>
 </html>{{end}}
+{{define "verdict"}}<div class="verdict lv-{{statusKey .Level}}">
+  <p class="verdict-state">{{template "dot" .Level}}{{level .Lang .Level}}</p>
+  <ul class="verdict-reasons">{{range .Reasons}}<li><span>{{reason $.Lang .}}</span>{{with todo $.Lang .}}<span class="todo"><strong>{{$.Label}}:</strong> {{.}}</span>{{end}}</li>{{end}}</ul>
+</div>{{end}}
+{{define "logo"}}<span class="logo"><img class="logo-light" src="{{asset "logo-on-light.svg"}}" alt="Khoj OS" width="92" height="24"><img class="logo-dark" src="{{asset "logo-on-dark.svg"}}" alt="Khoj OS" width="92" height="24"></span>{{end}}
+{{define "ic-plus"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>{{end}}
 {{define "mark"}}<svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><g transform="rotate(35 16 16)"><path class="mark-n" d="M16 2.5l5.2 13.5H10.8z"/><path class="mark-s" d="M16 29.5l5.2-13.5H10.8z"/></g><circle class="mark-c" cx="16" cy="16" r="2.4"/></svg>{{end}}
 {{define "ic-check"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{end}}
 {{define "ic-alert"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5"/><circle class="fill" cx="12" cy="16.2" r="1.1"/></svg>{{end}}

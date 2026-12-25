@@ -19,10 +19,7 @@
         </details>
       </div>
     </div>
-    <div class="verdict lv-{{statusKey $d.Status.Level}}">
-      <p class="verdict-state">{{template "dot" $d.Status.Level}}{{level $l $d.Status.Level}}</p>
-      <ul class="verdict-reasons">{{range $d.Status.Reasons}}<li>{{reason $l .}}</li>{{end}}</ul>
-    </div>
+    {{template "verdict" (verdict $l $d.Status.Level $d.Status.Reasons)}}
   </div>
 </div>
 <div class="wrap page">
@@ -82,7 +79,15 @@
   </div>
 
   <section class="card" aria-labelledby="pcs-h">
-    <div class="card-head"><h2 id="pcs-h">{{.T "school.pcs"}}</h2></div>
+    <div class="card-head">
+      <h2 id="pcs-h">{{.T "school.pcs"}}</h2>
+      {{if $d.Row.Computers}}{{$n := len $d.PCs}}
+      <p class="joined"><span class="num">{{.T "school.joined" (min $n $d.Row.Computers) $d.Row.Computers}}</span>
+        <span class="joinbar" aria-hidden="true"><span style="width: {{pct (min $n $d.Row.Computers) $d.Row.Computers}}%"></span></span></p>
+      {{if lt $n $d.Row.Computers}}<p class="muted">{{.T "school.joined.todo"}}</p>{{end}}
+      {{end}}
+    </div>
+    {{if not $d.PCs}}<p class="muted">{{.T "school.nopcs"}}</p>{{else}}
     <table class="table pcs">
       <thead>
         <tr>
@@ -99,7 +104,7 @@
         <tr class="rowlink">
           <td class="c-school">
             <a href="/schools/{{$code}}/pcs/{{.Device.ID}}">{{.Device.Seat}}</a>
-            <span class="sub mono">{{fp .Device.ID}}</span>
+            {{with .Update}}<span class="sub upd upd-{{.}}">{{if eq . "behind"}}{{$.T "update.behind" $h.OS.Version}}{{else}}{{$.T (printf "update.%s" .)}}{{end}}</span>{{end}}
           </td>
           <td class="c-status">
             <span class="state">{{template "dot" .Status.Level}}{{level $l .Status.Level}}</span>
@@ -108,7 +113,7 @@
           <td class="r num"><span class="lbl">{{$.T "school.col.use"}}</span>{{$.T "school.minutes" .AvgUse}}</td>
           <td class="r num"><span class="lbl">{{$.T "school.col.days"}}</span>{{.DaysOn}}</td>
           <td class="c-health">
-            {{range $h.Disks}}<span class="sub">{{$.T (printf "pc.smart.%s" .Smart)}}</span>{{end}}
+            {{range $h.Disks}}<span class="sub">{{$.T "pc.disk" .SizeGB}}: {{$.T (printf "pc.smart.%s" .Smart)}}</span>{{end}}
             {{range $h.Filesystems}}<span class="sub">{{$.T "school.free" (pctfree .)}}</span>{{end}}
           </td>
           <td class="r"><span class="lbl">{{$.T "school.col.last"}}</span>{{ago $l $today .Status.LastSeen}}</td>
@@ -116,6 +121,7 @@
       {{end}}
       </tbody>
     </table>
+    {{end}}
   </section>
 
   <section class="card verify-card{{if or $d.Invalid $d.Missing}} verify-bad{{end}}" aria-labelledby="ver-h">
@@ -130,7 +136,7 @@
         <tr>
           <td>{{seat $d.Seats .DeviceID}}</td>
           <td>{{if .Date}}{{day $l .Date}}{{end}}{{if .Seq}} <span class="sub mono">#{{.Seq}}</span>{{end}}</td>
-          <td>{{problem $l .Kind}}<span class="sub">{{.Detail}}</span></td>
+          <td>{{problem $l .Kind}}</td>
         </tr>
       {{end}}
       </tbody>
@@ -144,7 +150,7 @@
       {{range $d.Imports}}
         <tr>
           <td class="num">{{.At.Format "2006-01-02 15:04"}}</td>
-          <td>{{source $l .Source}}<span class="sub mono">{{short .SHA256}}</span></td>
+          <td>{{source $l .Source}}</td>
           <td class="r num"><span class="lbl">{{$.T "school.col.new"}}</span>{{.New}}</td>
           <td class="r num"><span class="lbl">{{$.T "school.col.known"}}</span>{{.Known}}</td>
           <td class="r num"><span class="lbl">{{$.T "school.col.issues"}}</span>{{.Problems}}</td>
@@ -153,6 +159,23 @@
       </tbody>
     </table>
     {{else}}<p class="muted">{{.T "school.noimports"}}</p>{{end}}
+  </section>
+
+  <section class="card" aria-labelledby="hub-h">
+    <div class="card-head">
+      <h2 id="hub-h">{{.T "school.hub"}}</h2>
+      <p class="muted">{{if $d.Row.HasToken}}{{.T "school.hub.has"}}{{else}}{{.T "school.hub.none"}}{{end}}</p>
+    </div>
+    <form class="form form-inline" method="post" action="/schools/{{$code}}/join">
+      <input type="hidden" name="csrf" value="{{.Session.CSRF}}">
+      <input type="hidden" name="token" value="new">
+      <div class="field">
+        <label for="computers">{{.T "school.f.computers"}}</label>
+        <input id="computers" name="computers" type="number" min="1" max="500" inputmode="numeric" value="{{if $d.Row.Computers}}{{$d.Row.Computers}}{{end}}">
+      </div>
+      <button class="btn{{if not $d.Row.HasToken}} btn-primary{{end}}" type="submit">{{if $d.Row.HasToken}}{{.T "join.new"}}{{else}}{{.T "join.make"}}{{end}}</button>
+    </form>
+    {{if $d.Row.HasToken}}<p class="muted small">{{.T "join.new.lead"}}</p>{{end}}
   </section>
 </div>
 {{end}}

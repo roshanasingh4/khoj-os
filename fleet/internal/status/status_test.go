@@ -69,7 +69,7 @@ func TestPCRules(t *testing.T) {
 		{"failed unit", PCInput{Days: days("2026-12-24", 5, 200, worn)}, Amber, FailedUnits},
 		{"three days late", PCInput{Days: days("2026-12-21", 5, 200, healthy())}, Amber, Late},
 		{"two weeks silent", PCInput{Days: days("2026-12-10", 5, 200, healthy())}, Red, NotReporting},
-		{"bad records", PCInput{Days: days("2026-12-24", 5, 200, healthy()), Invalid: 1}, Red, RecordsInvalid},
+		{"bad records", PCInput{Days: days("2026-12-24", 5, 200, healthy()), Invalid: 1}, Amber, RecordsInvalid},
 		{"missing records", PCInput{Days: days("2026-12-24", 5, 200, healthy()), Missing: 2}, Amber, RecordsMissing},
 		{"no data", PCInput{}, Red, NoData},
 	}
@@ -123,7 +123,7 @@ func TestSchoolRules(t *testing.T) {
 		t.Fatalf("low use: %+v", s)
 	}
 	forged := PCInput{Days: days("2026-12-24", 12, 200, healthy()), Invalid: 3}
-	if s := rate(ok, forged); s.Level != Red || !codes(s.Reasons)[RecordsInvalid] {
+	if s := rate(ok, forged); s.Level != Amber || !codes(s.Reasons)[SomeRejected] {
 		t.Fatalf("invalid: %+v", s)
 	}
 	batch := PCInput{Days: days("2026-12-24", 12, 200, healthy())}

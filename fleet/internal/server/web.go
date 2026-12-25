@@ -41,6 +41,7 @@ type Server struct {
 	SecureCookie bool
 	Log          *log.Logger
 	APIToken     string // for school/'s calls; "" turns the API off
+	PublicURL    string // the address hubs upload to, for join codes; default: this request's host
 
 	tmpl    map[string]*template.Template
 	assets  map[string]string // file -> file?v=hash
@@ -90,6 +91,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /logout", s.auth(s.logout))
 	mux.HandleFunc("GET /verification", s.page("verification", "verify.title", nil))
 	mux.HandleFunc("GET /{$}", s.auth(s.overview))
+	mux.HandleFunc("GET /schools/new", s.auth(s.newSchoolPage))
+	mux.HandleFunc("POST /schools", s.auth(s.newSchoolPost))
+	mux.HandleFunc("POST /schools/{code}/join", s.auth(s.joinPost))
 	mux.HandleFunc("GET /schools/{code}", s.auth(s.school))
 	mux.HandleFunc("GET /schools/{code}/pcs/{id}", s.auth(s.pc))
 	mux.HandleFunc("GET /schools/{code}/days.csv", s.auth(s.schoolCSV))
@@ -462,7 +466,11 @@ func (s *Server) importPost(w http.ResponseWriter, r *http.Request) {
 			d.Seats[dv.ID] = dv.Seat
 		}
 	}
-	s.render(w, http.StatusOK, "imported", s.view(r, "import", "import.done", d))
+	title := "import.done"
+	if res.New == 0 {
+		title = "import.nothing"
+	}
+	s.render(w, http.StatusOK, "imported", s.view(r, "import", title, d))
 }
 
 func (s *Server) importFailed(w http.ResponseWriter, r *http.Request, msg string) {
@@ -535,7 +543,12 @@ func (s *Server) parseTemplates() error {
 		"asset":  func(p string) string { return s.assets[p] },
 		"level":  func(lang string, l status.Level) string { return i18n.Level(lang, l) },
 		"reason": func(lang string, r status.Reason) string { return i18n.Reason(lang, r) },
-		"day":    dayLabel,
+		"todo":   func(lang string, r status.Reason) string { return i18n.Todo(lang, r) },
+		"plural": func(lang, key string, n int) string { return i18n.N(lang, key, n) },
+		"verdict": func(lang string, l status.Level, rs []status.Reason) map[string]any {
+			return map[string]any{"Lang": lang, "Level": l, "Reasons": rs, "Label": i18n.T(lang, "todo.label")}
+		},
+		"day": dayLabel,
 		"hours": func(min int) string {
 			h := float64(min) / 60
 			if h >= 100 {
@@ -601,15 +614,22 @@ func (s *Server) parseTemplates() error {
 			return int(t.Weekday())
 		},
 		"statusKey": func(l status.Level) string { return l.String() },
-		"levels":    func() []status.Level { return []status.Level{status.Green, status.Amber, status.Red} },
-		"cat":       func(lang, c string) string { return i18n.T(lang, "cat."+c) },
-		"problem":   func(lang, kind string) string { return i18n.T(lang, "problem."+kind) },
-		"source":    func(lang, src string) string { return i18n.T(lang, "source."+src) },
-		"int":       func(l status.Level) int { return int(l) },
-		"register":  registerHTML,
+		"min":       func(a, b int) int { return min(a, b) },
+		"pct": func(n, of int) int {
+			if of <= 0 {
+				return 0
+			}
+			return min(100, n*100/of)
+		},
+		"levels":   func() []status.Level { return []status.Level{status.Green, status.Amber, status.Red} },
+		"cat":      func(lang, c string) string { return i18n.T(lang, "cat."+c) },
+		"problem":  func(lang, kind string) string { return i18n.T(lang, "problem."+kind) },
+		"source":   func(lang, src string) string { return i18n.T(lang, "source."+src) },
+		"int":      func(l status.Level) int { return int(l) },
+		"register": registerHTML,
 	}
 	s.tmpl = map[string]*template.Template{}
-	for _, name := range []string{"login", "overview", "school", "pc", "import", "imported", "verification", "error"} {
+	for _, name := range []string{"login", "overview", "school", "pc", "import", "imported", "verification", "error", "newschool", "joincode"} {
 		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFS, "templates/layout.html", "templates/"+name+".html")
 		if err != nil {
 			return fmt.Errorf("template %s: %w", name, err)

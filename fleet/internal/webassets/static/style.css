@@ -184,6 +184,16 @@ code, .mono { font-family: var(--mono); font-size: .93em; }
 .mark-n { fill: var(--needle); }
 .mark-s { fill: var(--accent); }
 .mark-c { fill: var(--bg); }
+/* The Khoj OS lockup (branding/logo), never retyped: one file per background. */
+.logo { display: inline-flex; flex: none; }
+.logo img { display: block; height: 24px; width: auto; }
+.logo-dark { display: none !important; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .logo-light { display: none !important; }
+  :root:not([data-theme="light"]) .logo-dark { display: block !important; }
+}
+:root[data-theme="dark"] .logo-light { display: none !important; }
+:root[data-theme="dark"] .logo-dark { display: block !important; }
 .brand-name { font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
 .brand-sep { color: var(--line-2); font-size: 20px; font-weight: 400; margin: 0 2px; }
 .brand-server { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -485,7 +495,11 @@ a.regname:hover span { text-decoration: underline; }
 /* Status verdict under a page title. */
 .verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; margin-top: 20px; }
 .verdict-state { display: inline-flex; align-items: center; font-size: 16px; font-weight: 600; }
-.verdict-reasons { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 0; list-style: none; color: var(--ink-2); }
+.verdict-reasons { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; color: var(--ink-2); flex-basis: 100%; }
+.verdict-reasons li { display: grid; gap: 2px; max-width: 72ch; }
+.verdict-reasons li > span:first-child { color: var(--ink); }
+.todo { color: var(--ink-2); font-size: 14px; line-height: 20px; }
+.todo strong { font-weight: 600; color: var(--ink); }
 .lv-amber .verdict-state { color: var(--warn-ink); }
 .lv-red .verdict-state { color: var(--danger-ink); }
 
@@ -556,6 +570,43 @@ input[type="file"] { padding: 8px; border: 1px dashed var(--line-2); border-radi
 .checks strong, .limits strong { display: block; }
 .code { margin: 12px 0 0; padding: 12px 16px; border-radius: var(--r-control); background: var(--fill); overflow-x: auto; }
 
+/* Rejected records on a computer's page. */
+.problist { display: grid; gap: 0; margin: 0 0 12px; padding: 0; list-style: none; }
+.problist li { display: grid; grid-template-columns: minmax(140px, 220px) 1fr auto; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.problist li:last-child { border-bottom: 0; }
+.problist-what { font-weight: 600; }
+.problems-card { border-color: var(--warn); }
+
+/* Technical details: fingerprints, hashes and disk counters, out of the way. */
+details.tech > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; min-height: 44px;
+  color: var(--ink-2); font-weight: 600; }
+details.tech > summary::-webkit-details-marker { display: none; }
+details.tech > summary::before { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg); transition: transform .15s; margin-right: 4px; }
+details.tech[open] > summary::before { transform: rotate(45deg); }
+details.tech > summary h2 { margin: 0; font-size: inherit; font-weight: inherit; color: inherit; }
+details.tech[open] > summary { margin-bottom: 12px; }
+.card details.tech { margin-top: 16px; }
+
+/* QR codes: one at a time, with pause, back and next. */
+.qrtools { display: flex; justify-content: center; gap: 12px; margin: 16px 0 0; }
+.qrtools .btn { min-width: 48px; min-height: 48px; font-size: 16px; }
+
+/* Joining: the hub's form and the server's code. */
+.joinform textarea { min-height: 72px; }
+.joincode { width: 100%; padding: 12px; border: 1px solid var(--line-2); border-radius: var(--r-control); background: var(--bg-2);
+  word-break: break-all; min-height: 96px; }
+.steps { margin: 16px 0; padding-left: 20px; display: grid; gap: 6px; }
+.joined { display: flex; align-items: center; gap: 12px; margin: 4px 0 0; font-weight: 600; }
+.joinbar { display: inline-block; width: 160px; height: 6px; border-radius: 3px; background: var(--fill-2); overflow: hidden; }
+.joinbar span { display: block; height: 100%; background: var(--accent); }
+.field2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
+.form-inline .field { flex: 0 1 220px; }
+.upd-behind, .upd-staged { color: var(--warn-ink); }
+.head-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.btn .ic { width: 16px; height: 16px; }
+
 /* ---------- Narrow screens: tables become stacked rows ---------- */
 @media (max-width: 960px) {
   .grid2 { grid-template-columns: 1fr; }
@@ -571,7 +622,10 @@ input[type="file"] { padding: 8px; border: 1px dashed var(--line-2); border-radi
   .lbl { display: inline; color: var(--ink-3); margin-right: 8px; }
   .lbl::after { content: ":"; }
   .schools td.c-register { padding: 8px 0 4px; }
-  .imports td.r { display: inline-block; margin-right: 20px; }
+  .imports td.r, .records td.r { display: inline-block; margin-right: 20px; }
+  .problist li { grid-template-columns: 1fr; }
+  .field2 { grid-template-columns: 1fr; }
+  .joinbar { width: 100px; }
   .register { flex-wrap: wrap; }
   .regrow { grid-template-columns: 1fr; gap: 4px; }
   .regrow-head { display: none; }

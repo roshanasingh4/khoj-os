@@ -1,0 +1,45 @@
+{{define "content"}}{{$d := .Data}}
+<div class="pagehead">
+  <div class="wrap">
+    <a class="back" href="/">{{template "ic-left"}}<span>{{.T "school.back"}}</span></a>
+    <div class="pagehead-inner">
+      <div>
+        <h1>{{.T "school.new"}}</h1>
+        <p class="lead">{{.T "school.new.lead"}}</p>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="wrap page narrowish">
+  {{if $d.Err}}<div class="notice notice-error" role="alert">{{template "ic-alert"}}<span>{{.T $d.Err}}</span></div>{{end}}
+  <section class="card">
+    <form class="form" method="post" action="/schools">
+      <input type="hidden" name="csrf" value="{{.Session.CSRF}}">
+      <div class="field">
+        <label for="code">{{.T "school.f.code"}}</label>
+        <input id="code" name="code" required maxlength="32" pattern="[A-Za-z0-9._\-]+" inputmode="numeric" autocomplete="off" value="{{$d.Row.Code}}">
+      </div>
+      <div class="field">
+        <label for="name">{{.T "school.f.name"}}</label>
+        <input id="name" name="name" required maxlength="120" autocomplete="off" value="{{$d.Row.Name}}">
+      </div>
+      <div class="field2">
+        <div class="field">
+          <label for="district">{{.T "school.f.district"}}</label>
+          <input id="district" name="district" maxlength="80" autocomplete="off" value="{{$d.Row.District}}">
+        </div>
+        <div class="field">
+          <label for="block">{{.T "school.f.block"}}</label>
+          <input id="block" name="block" maxlength="80" autocomplete="off" value="{{$d.Row.Block}}">
+        </div>
+      </div>
+      <div class="field">
+        <label for="computers">{{.T "school.f.computers"}}</label>
+        <input id="computers" name="computers" type="number" min="0" max="500" inputmode="numeric" value="{{if $d.Row.Computers}}{{$d.Row.Computers}}{{end}}" aria-describedby="computers-hint">
+        <p class="hint" id="computers-hint">{{.T "school.f.computers.hint"}}</p>
+      </div>
+      <p class="actions"><button class="btn btn-primary" type="submit">{{.T "school.new.submit"}}</button></p>
+    </form>
+  </section>
+</div>
+{{end}}

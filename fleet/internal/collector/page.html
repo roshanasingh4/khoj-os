@@ -11,7 +11,7 @@
 <body>{{$l := .Lang}}
 <header class="topbar">
   <div class="wrap topbar-inner">
-    <a class="brand" href="/"><span class="brand-name">{{.T "hub.title"}}</span><span class="brand-sep" aria-hidden="true">/</span><span class="brand-server">{{.School.Name}}</span></a>
+    <a class="brand" href="/"><span class="logo"><img class="logo-light" src="{{.Asset "logo-on-light.svg"}}" alt="Khoj OS" width="92" height="24"><img class="logo-dark" src="{{.Asset "logo-on-dark.svg"}}" alt="Khoj OS" width="92" height="24"></span><span class="brand-sep" aria-hidden="true">/</span><span class="brand-name">{{.T "hub.title"}}</span><span class="brand-sep" aria-hidden="true">/</span><span class="brand-server">{{.School.Name}}</span></a>
     <div class="topbar-tools">
       <div class="langswitch" role="group" aria-label="{{.T "nav.language"}}">
         <a href="/lang/en" lang="en"{{if eq .Lang "en"}} aria-current="true"{{end}}>English</a>
@@ -28,7 +28,7 @@
     <div class="pagehead-inner">
       <div>
         <h1>{{.T "hub.qr.title"}}</h1>
-        <p class="lead">{{.T "hub.qr.lead" (len .QR)}}</p>
+        <p class="lead">{{if .ServerURL}}{{.T "hub.qr.lead" .ServerURL (len .QR)}}{{else}}{{.T "hub.qr.lead.noserver" (len .QR)}}{{end}}</p>
       </div>
       <nav class="segmented" aria-label="{{.T "period.label"}}">
         <a href="/qr"{{if eq .QRDays 7}} aria-current="true"{{end}}>{{.T "period.7"}}</a>
@@ -39,9 +39,14 @@
 </div>
 <div class="wrap page">
   <section class="card qrshow" aria-live="polite">
-    <ol class="qrlist" data-every="900">
-      {{range $i, $f := .QR}}<li><img src="/qr/{{inc $i}}.png{{if eq $.QRDays 31}}?days=31{{end}}" alt="{{$.T "hub.qr.alt" (inc $i) (len $.QR)}}" width="560" height="560"><span class="num">{{inc $i}} / {{len $.QR}}</span></li>{{end}}
+    <ol class="qrlist" data-every="1500">
+      {{range $i, $f := .QR}}<li><img src="/qr/{{inc $i}}.png{{if eq $.QRDays 31}}?days=31{{end}}" alt="{{$.T "hub.qr.alt" (inc $i) (len $.QR)}}" width="560" height="560"><span class="num">{{$.T "hub.qr.count" (inc $i) (len $.QR)}}</span></li>{{end}}
     </ol>
+    {{if gt (len .QR) 1}}<div class="qrtools" hidden>
+      <button class="btn" type="button" data-qr="prev" aria-label="{{.T "hub.qr.prev"}}">&#8249;</button>
+      <button class="btn btn-primary" type="button" data-qr="toggle" data-pause="{{.T "hub.qr.pause"}}" data-play="{{.T "hub.qr.play"}}">{{.T "hub.qr.pause"}}</button>
+      <button class="btn" type="button" data-qr="next" aria-label="{{.T "hub.qr.next"}}">&#8250;</button>
+    </div>{{end}}
     <p class="actions"><a class="btn" href="/qr.pdf{{if eq .QRDays 31}}?days=31{{end}}">{{.T "hub.qr.print"}}</a></p>
   </section>
 </div>
@@ -55,10 +60,7 @@
         <p class="lead">{{.T "hub.lead"}}</p>
       </div>
     </div>
-    <div class="verdict lv-{{key .Status.Level}}">
-      <p class="verdict-state"><span class="dot dot-{{key .Status.Level}}" aria-hidden="true"></span>{{level $l .Status.Level}}</p>
-      <ul class="verdict-reasons">{{range .Status.Reasons}}<li>{{reason $l .}}</li>{{end}}</ul>
-    </div>
+    {{template "verdict" (verdict $l .Status.Level .Status.Reasons)}}
   </div>
 </div>
 <div class="wrap page">
@@ -87,13 +89,22 @@
         <p class="muted">{{.T "hub.pdf.desc"}}</p>
         <p class="actions"><a class="btn" href="/report.pdf">{{.T "hub.pdf.get"}}</a></p>
       </div>
+      {{if .Server}}
       <form method="post" action="/upload">
         <h3>{{.T "hub.upload"}}</h3>
-        {{if .Server}}
-          <p class="muted">{{if .Upload.OK}}{{.T "hub.upload.last" (.Upload.At.Format "2006-01-02 15:04")}}{{else if .Upload.Error}}{{.T "hub.upload.offline"}}{{else}}{{.T "hub.upload.never"}}{{end}}</p>
-          <button class="btn" type="submit">{{.T "hub.upload.now"}}</button>
-        {{else}}<p class="muted">{{.T "hub.upload.none"}}</p>{{end}}
+        {{with .Joined}}<p class="muted">{{$.T "hub.join.to" .Server}}</p>{{end}}
+        <p class="muted">{{if .Upload.OK}}{{.T "hub.upload.last" (.Upload.At.Format "2006-01-02 15:04")}}{{else if .Upload.Error}}{{.T "hub.upload.offline"}}{{else}}{{.T "hub.upload.never"}}{{end}}</p>
+        <button class="btn" type="submit">{{.T "hub.upload.now"}}</button>
       </form>
+      {{else}}
+      <form method="post" action="/join" class="joinform">
+        <h3>{{.T "hub.join"}}</h3>
+        <p class="muted">{{.T "hub.join.lead"}}</p>
+        <label class="sr-only" for="joincode">{{.T "hub.join.code"}}</label>
+        <textarea id="joincode" name="code" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="kfj1." required></textarea>
+        <button class="btn btn-primary" type="submit">{{.T "hub.join.submit"}}</button>
+      </form>
+      {{end}}
     </div>
   </section>
   <section class="card" aria-labelledby="pcs-h">
@@ -104,7 +115,7 @@
       <tbody>
       {{range .Rows}}
         <tr>
-          <td class="c-school"><strong>{{.Seat}}</strong><span class="sub mono">{{fp .ID}}</span></td>
+          <td class="c-school"><strong>{{.Seat}}</strong>{{with .Status.Health.OS}}{{if .Staged}}<span class="sub">{{$.T "update.staged"}}</span>{{else if .Version}}<span class="sub">{{.Name}} {{.Version}}</span>{{end}}{{end}}</td>
           <td class="c-status"><span class="state"><span class="dot dot-{{key .Status.Level}}" aria-hidden="true"></span>{{level $l .Status.Level}}</span>{{range .Status.Reasons}}<span class="sub">{{reason $l .}}</span>{{end}}</td>
           <td class="r num"><span class="lbl">{{$.T "hub.col.today"}}</span>{{$.T "school.minutes" .Today}}</td>
           <td class="r num"><span class="lbl">{{$.T "hub.col.records"}}</span>{{.Count}}</td>
@@ -112,6 +123,11 @@
       {{end}}
       </tbody>
     </table>
+    <details class="tech">
+      <summary>{{.T "hub.tech"}}</summary>
+      <p class="muted small">{{.T "hub.tech.keys"}}</p>
+      <dl class="specs specs-tight">{{range .Rows}}<div><dt>{{.Seat}}</dt><dd class="mono">{{fp .ID}}</dd></div>{{end}}</dl>
+    </details>
     {{else}}<p class="muted">{{.T "hub.none"}}</p>{{end}}
   </section>
 </div>
@@ -120,3 +136,7 @@
 <footer class="footer"><div class="wrap footer-inner"><p class="footer-privacy"><span>{{.T "footer.privacy"}}</span></p><p class="footer-version">Khoj fleet <span class="mono">{{.Version}}</span></p></div></footer>
 </body>
 </html>
+{{define "verdict"}}<div class="verdict lv-{{key .Level}}">
+  <p class="verdict-state"><span class="dot dot-{{key .Level}}" aria-hidden="true"></span>{{level .Lang .Level}}</p>
+  <ul class="verdict-reasons">{{range .Reasons}}<li><span>{{reason $.Lang .}}</span>{{with todo $.Lang .}}<span class="todo"><strong>{{$.Label}}:</strong> {{.}}</span>{{end}}</li>{{end}}</ul>
+</div>{{end}}

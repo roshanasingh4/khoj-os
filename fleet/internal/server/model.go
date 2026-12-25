@@ -8,6 +8,8 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/roshanasingh4/khoj-os/fleet/internal/record"
@@ -33,6 +35,8 @@ type PCView struct {
 	AvgUse   int // active minutes a day on days it was on
 	Last     *record.Body
 	NewKey   bool
+	Update   string // "current", "staged" (installs on restart) or "behind" the newest version in the school
+	Problems []ProblemRow
 }
 
 // AppShare is minutes for one category.
@@ -221,6 +225,31 @@ func (s *Server) School(ctx context.Context, row SchoolRow, period int, today st
 		v.PCs = append(v.PCs, pv)
 	}
 	v.Status = status.ForSchool(ins, pcs, today)
+	// Update state: against the newest system version any computer of the
+	// school runs, since the server does not know the release itself.
+	newest := ""
+	for _, pv := range v.PCs {
+		if ver := pv.Status.Health.OS.Version; newerVersion(ver, newest) {
+			newest = ver
+		}
+	}
+	for i := range v.PCs {
+		pv := &v.PCs[i]
+		os := pv.Status.Health.OS
+		switch {
+		case os.Staged:
+			pv.Update = "staged"
+		case os.Version != "" && newerVersion(newest, os.Version):
+			pv.Update = "behind"
+		case os.Version != "":
+			pv.Update = "current"
+		}
+		for _, p := range probs {
+			if p.DeviceID == pv.Device.ID {
+				pv.Problems = append(pv.Problems, p)
+			}
+		}
+	}
 	// The school's own register row: average use of the computers that reported.
 	for i, date := range v.Dates {
 		c := Cell{Date: date, State: "none"}
@@ -290,6 +319,8 @@ type Overview struct {
 	Working  int
 	Minutes  int
 	Verified int64
+	Expected int // computers the labs should have, where schools set it
+	Joined   int // computers that have sent records, in those schools
 }
 
 // Overview builds every school's view. It is cached for a short while.
@@ -318,6 +349,10 @@ func (s *Server) Overview(ctx context.Context, period int, today string) (*Overv
 		ov.Working += v.Status.Working
 		ov.Minutes += v.Minutes
 		ov.Verified += v.Verified
+		if r.Computers > 0 {
+			ov.Expected += r.Computers
+			ov.Joined += min(v.Status.Total, r.Computers)
+		}
 	}
 	// Most concern first, then by name.
 	sort.SliceStable(ov.Schools, func(i, j int) bool {
@@ -338,3 +373,31 @@ type cached struct {
 	at  time.Time
 	gen int
 }
+
+// newerVersion reports whether version a is after b ("1.10" after "1.9";
+// "" is before everything).
+func newerVersion(a, b string) bool {
+	if a == "" || a == b {
+		return false
+	}
+	if b == "" {
+		return true
+	}
+	pa, pb := strings.FieldsFunc(a, notDigit), strings.FieldsFunc(b, notDigit)
+	for i := 0; i < len(pa) && i < len(pb); i++ {
+		na, ea := strconv.Atoi(pa[i])
+		nb, eb := strconv.Atoi(pb[i])
+		if ea != nil || eb != nil {
+			if pa[i] != pb[i] {
+				return pa[i] > pb[i]
+			}
+			continue
+		}
+		if na != nb {
+			return na > nb
+		}
+	}
+	return len(pa) > len(pb)
+}
+
+func notDigit(r rune) bool { return r < '0' || r > '9' }

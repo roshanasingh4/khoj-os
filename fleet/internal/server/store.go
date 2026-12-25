@@ -127,6 +127,13 @@ func Open(path string) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("creating tables: %w", err)
 	}
+	// Added after the first release: how many computers a school's lab
+	// should have, for "38 of 40 joined".
+	if _, err := db.Exec(`ALTER TABLE schools ADD COLUMN computers INTEGER NOT NULL DEFAULT 0`); err != nil &&
+		!strings.Contains(err.Error(), "duplicate column") {
+		db.Close()
+		return nil, fmt.Errorf("updating tables: %w", err)
+	}
 	return &Store{db: db, Now: time.Now}, nil
 }
 
@@ -144,6 +151,7 @@ func parseTS(s string) time.Time {
 type SchoolRow struct {
 	Code, Name, District, Block string
 	HasToken                    bool
+	Computers                   int // how many the lab should have; 0 if not set
 }
 
 // AddSchool creates or renames a school. With token set, it also sets the
@@ -153,17 +161,30 @@ func (s *Store) AddSchool(ctx context.Context, sc SchoolRow, token string) error
 	if token != "" {
 		th = hashToken(token)
 	}
-	_, err := s.db.ExecContext(ctx, `INSERT INTO schools(code, name, district, block, token_hash, created_at)
-		VALUES(?, ?, ?, ?, ?, ?)
+	_, err := s.db.ExecContext(ctx, `INSERT INTO schools(code, name, district, block, token_hash, created_at, computers)
+		VALUES(?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(code) DO UPDATE SET name = excluded.name, district = excluded.district, block = excluded.block,
-		token_hash = CASE WHEN excluded.token_hash != '' THEN excluded.token_hash ELSE schools.token_hash END`,
-		sc.Code, sc.Name, sc.District, sc.Block, th, ts(s.Now()))
+		token_hash = CASE WHEN excluded.token_hash != '' THEN excluded.token_hash ELSE schools.token_hash END,
+		computers = CASE WHEN excluded.computers > 0 THEN excluded.computers ELSE schools.computers END`,
+		sc.Code, sc.Name, sc.District, sc.Block, th, ts(s.Now()), max(sc.Computers, 0))
 	return err
 }
 
 func hashToken(t string) string {
 	h := sha256.Sum256([]byte("khoj-fleet-token\n" + t))
 	return hex.EncodeToString(h[:])
+}
+
+// SetToken gives a school a new upload token; the old one stops working.
+func (s *Store) SetToken(ctx context.Context, code, token string) error {
+	r, err := s.db.ExecContext(ctx, `UPDATE schools SET token_hash = ? WHERE code = ?`, hashToken(token), code)
+	if err != nil {
+		return err
+	}
+	if n, _ := r.RowsAffected(); n == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
 }
 
 // SchoolForToken returns the school an upload token belongs to.
@@ -175,7 +196,7 @@ func (s *Store) SchoolForToken(ctx context.Context, token string) (string, error
 
 // Schools lists every school.
 func (s *Store) Schools(ctx context.Context) ([]SchoolRow, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT code, name, district, block, token_hash != '' FROM schools ORDER BY name, code`)
+	rows, err := s.db.QueryContext(ctx, `SELECT code, name, district, block, token_hash != '', computers FROM schools ORDER BY name, code`)
 	if err != nil {
 		return nil, err
 	}
@@ -183,7 +204,7 @@ func (s *Store) Schools(ctx context.Context) ([]SchoolRow, error) {
 	var out []SchoolRow
 	for rows.Next() {
 		var r SchoolRow
-		if err := rows.Scan(&r.Code, &r.Name, &r.District, &r.Block, &r.HasToken); err != nil {
+		if err := rows.Scan(&r.Code, &r.Name, &r.District, &r.Block, &r.HasToken, &r.Computers); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
@@ -203,6 +224,10 @@ type ImportResult struct {
 	Known    int
 	Status   int
 	Problems []record.Problem
+	// Repeat is set when the same file was imported before: no second
+	// receipt is kept, and RepeatAt is when the first one came.
+	Repeat   bool
+	RepeatAt time.Time
 }
 
 // Kinds of problem kept by the server. Gaps are not kept: they depend on
@@ -247,12 +272,21 @@ func (s *Store) Import(ctx context.Context, data []byte, source, user, tokenScho
 		ON CONFLICT(code) DO NOTHING`, sc.Code, sc.Name, sc.District, sc.Block, ts(now)); err != nil {
 		return nil, err
 	}
-	r, err := tx.ExecContext(ctx, `INSERT INTO imports(school, source, sha256, signer, at, records_new, records_known, problems, by_user)
-		VALUES(?, ?, ?, ?, ?, 0, 0, 0, ?)`, sc.Code, source, info.SHA256, info.SignerID, ts(now), user)
-	if err != nil {
+	var firstAt string
+	switch err := tx.QueryRowContext(ctx, `SELECT id, at FROM imports WHERE school = ? AND sha256 = ? ORDER BY id LIMIT 1`,
+		sc.Code, info.SHA256).Scan(&res.ID, &firstAt); {
+	case err == nil:
+		res.Repeat, res.RepeatAt = true, parseTS(firstAt)
+	case errors.Is(err, sql.ErrNoRows):
+		r, err := tx.ExecContext(ctx, `INSERT INTO imports(school, source, sha256, signer, at, records_new, records_known, problems, by_user)
+			VALUES(?, ?, ?, ?, ?, 0, 0, 0, ?)`, sc.Code, source, info.SHA256, info.SignerID, ts(now), user)
+		if err != nil {
+			return nil, err
+		}
+		res.ID, _ = r.LastInsertId()
+	default:
 		return nil, err
 	}
-	res.ID, _ = r.LastInsertId()
 
 	received := map[string]time.Time{}
 	envs := b.Envelopes()
@@ -312,9 +346,16 @@ func (s *Store) Import(ctx context.Context, data []byte, source, user, tokenScho
 			return nil, err
 		}
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE imports SET records_new = ?, records_known = ?, problems = ? WHERE id = ?`,
-		res.New, res.Known, len(res.Problems), res.ID); err != nil {
-		return nil, err
+	if !res.Repeat {
+		if _, err := tx.ExecContext(ctx, `UPDATE imports SET records_new = ?, records_known = ?, problems = ? WHERE id = ?`,
+			res.New, res.Known, len(res.Problems), res.ID); err != nil {
+			return nil, err
+		}
+	} else if res.New > 0 {
+		// Records the server had lost came back with the same file.
+		if _, err := tx.ExecContext(ctx, `UPDATE imports SET records_new = records_new + ? WHERE id = ?`, res.New, res.ID); err != nil {
+			return nil, err
+		}
 	}
 	return res, tx.Commit()
 }

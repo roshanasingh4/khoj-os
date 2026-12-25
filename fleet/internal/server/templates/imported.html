@@ -2,14 +2,15 @@
 <div class="pagehead">
   <div class="wrap pagehead-inner">
     <div>
-      <h1>{{.T "import.done"}}</h1>
-      <p class="lead">{{.T "import.done.lead" $r.School.Name $r.New $r.Known}}</p>
+      <h1>{{if $r.New}}{{.T "import.done"}}{{else}}{{.T "import.nothing"}}{{end}}</h1>
+      <p class="lead">{{.T "import.done.lead" $r.School.Name (plural $l "n.new" $r.New) (plural $l "n.known" $r.Known)}}</p>
+      {{if $r.Repeat}}<p class="notice">{{.T "import.repeat" ($r.RepeatAt.Format "2006-01-02 15:04")}}</p>{{end}}
     </div>
   </div>
 </div>
 <div class="wrap page narrowish">
   <section class="card verify-card{{if $r.Problems}} verify-bad{{end}}">
-    <p class="verify-line">{{if $r.Problems}}{{template "ic-alert"}}<span>{{.T "import.problems" (len $r.Problems)}}</span>{{else}}{{template "ic-check"}}<span>{{.T "import.clean"}}</span>{{end}}</p>
+    <p class="verify-line">{{if $r.Problems}}{{template "ic-alert"}}<span>{{plural $l "n.problems" (len $r.Problems)}}</span>{{else}}{{template "ic-check"}}<span>{{.T "import.clean"}}</span>{{end}}</p>
     {{if $r.Problems}}
     <table class="table compact">
       <tbody>
@@ -17,7 +18,7 @@
         <tr>
           <td>{{seat $seats .DeviceID}}</td>
           <td>{{if .Date}}{{day $l .Date}}{{end}}{{if .Seq}} <span class="sub mono">#{{.Seq}}</span>{{end}}</td>
-          <td>{{problem $l .Kind}}<span class="sub">{{.Detail}}</span></td>
+          <td>{{problem $l .Kind}}</td>
         </tr>
       {{end}}
       </tbody>
@@ -25,9 +26,16 @@
     {{end}}
     <dl class="specs specs-tight">
       <div><dt>{{.T "school.col.how"}}</dt><dd>{{source $l $r.Source}}</dd></div>
-      <div><dt>{{.T "import.bundle"}}</dt><dd><span class="mono hash">SHA-256 {{$r.SHA256}}</span></dd></div>
-      <div><dt>{{.T "pc.key"}}</dt><dd>{{if $r.Signed}}{{.T "import.signer"}} <span class="mono">{{fp $r.Signer}}</span>{{else}}{{.T "import.unsigned"}}{{end}}</dd></div>
+      <div><dt>{{.T "import.bundle"}}</dt><dd>{{if $r.Signed}}{{.T "import.signer"}}{{else}}{{.T "import.unsigned"}}{{end}}</dd></div>
     </dl>
+    <details class="tech">
+      <summary>{{.T "pc.tech"}}</summary>
+      <dl class="specs specs-tight">
+        <div><dt>SHA-256</dt><dd class="mono hash">{{$r.SHA256}}</dd></div>
+        {{if $r.Signed}}<div><dt>{{.T "pc.key"}}</dt><dd class="mono">{{fp $r.Signer}}</dd></div>{{end}}
+        {{range $r.Problems}}{{if .Detail}}<div><dt>{{problem $l .Kind}}{{if .Seq}} #{{.Seq}}{{end}}</dt><dd class="mono">{{.Detail}}</dd></div>{{end}}{{end}}
+      </dl>
+    </details>
     <p class="actions">
       <a class="btn btn-primary" href="/schools/{{$r.School.Code}}">{{.T "import.open" $r.School.Name}}</a>
       <a class="btn" href="/import">{{.T "import.again"}}</a>

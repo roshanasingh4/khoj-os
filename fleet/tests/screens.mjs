@@ -29,6 +29,7 @@ const viewports = [
   { name: 'desktop', width: 1366, height: 768, isMobile: false, hasTouch: false, deviceScaleFactor: 1 },
 ];
 const problems = [];
+let joinShot = false;
 
 const browser = await chromium.launch();
 for (const scheme of ['light', 'dark']) {
@@ -81,6 +82,20 @@ for (const scheme of ['light', 'dark']) {
       await shot('imported');
       await go(`${server}/verification`);
       await shot('verification');
+      await go(`${server}/schools/new`);
+      await shot('school-new');
+      if (!joinShot) {
+        // Once: a school added from the page, and its join code.
+        joinShot = true;
+        await page.fill('#code', '09120100909');
+        await page.fill('#name', 'GPS Kheri');
+        await page.fill('#district', 'Sitapur');
+        await page.fill('#block', 'Mishrikh');
+        await page.fill('#computers', '12');
+        await Promise.all([page.waitForNavigation(), page.click('form[action="/schools"] button[type=submit]')]);
+        if (!(await page.locator('#joincode').inputValue()).startsWith('kfj1.')) problems.push(`${tag}: no join code shown`);
+        await shot('join-code');
+      }
 
       await context.addCookies([{ name: 'kf_lang', value: lang, url: hub }]);
       await go(`${hub}/`);

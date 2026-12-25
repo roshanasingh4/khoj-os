@@ -48,8 +48,9 @@ const (
 	OnBattery      = "on_battery"      // amber: over 20% of the time on battery
 	UPSBattery     = "ups_battery"     // amber: the UPS asks for a new battery
 	BatteryWorn    = "battery_worn"    // amber: a laptop battery holds under half its charge
-	RecordsInvalid = "records_invalid" // red: records that do not verify
+	RecordsInvalid = "records_invalid" // amber: records that do not verify (the computer may be fine)
 	RecordsMissing = "records_missing" // amber: records missing from the chain
+	SomeRejected   = "pcs_rejected"    // amber: some computers' records were rejected
 	NewKey         = "new_key"         // amber: a new key for a computer that had one
 	Moved          = "moved"           // amber: the computer's records came from another school
 	AllWorking     = "all_working"     // green
@@ -149,7 +150,7 @@ func ForPC(in PCInput, today string) PC {
 		add(&rs, Reason{Code: Late, Level: Amber, N: p.Missed})
 	}
 	if in.Invalid > 0 {
-		add(&rs, Reason{Code: RecordsInvalid, Level: Red, N: in.Invalid})
+		add(&rs, Reason{Code: RecordsInvalid, Level: Amber, N: in.Invalid})
 	}
 	if in.Missing > 0 {
 		add(&rs, Reason{Code: RecordsMissing, Level: Amber, N: in.Missing})
@@ -251,7 +252,7 @@ func ForSchool(ins []PCInput, pcs []PC, today string) School {
 	}
 	var rs []Reason
 	if invalid > 0 {
-		add(&rs, Reason{Code: RecordsInvalid, Level: Red, N: invalid, Of: s.Total})
+		add(&rs, Reason{Code: SomeRejected, Level: Amber, N: invalid, Of: s.Total})
 	}
 	if reporting == 0 {
 		add(&rs, Reason{Code: NoReports, Level: Red})

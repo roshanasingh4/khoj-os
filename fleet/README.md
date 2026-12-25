@@ -53,9 +53,12 @@ lab computers --(LAN, :8762)--> hub (khoj-fleet-collect) --upload-----------> di
   verify, or that conflicts with one it already holds. It keeps a copy of each refusal and passes it on, so the
   district sees the attempt.
 - **Teacher's page.** The page at `http://127.0.0.1:8763` (this computer only) has four buttons: *Save to USB
-  stick*, *Show QR codes*, *Download PDF* and *Upload now*.
-- **Upload.** This needs `SERVER` and an upload token in `TOKEN_FILE`. The collector sends only records the server
-  does not have yet, every 6 hours or when a teacher asks.
+  stick*, *Show QR codes*, *Download PDF* and *Upload now* (or, before the hub is joined, *Connect to the district*).
+  The QR page cycles the codes with pause, back and next, and names the district's import page.
+- **Upload.** A teacher pastes the district's join code (`kfj1.`...) under *Connect to the district*. The hub keeps
+  the server's address and the school's upload token in `district.json` (mode 0600) in its state folder and sends
+  straight away. `SERVER` and `TOKEN_FILE` in `fleet.conf` still work; a joined server comes first. The collector
+  sends only records the server does not have yet, every 6 hours or when a teacher asks.
 - **QR codes** carry the last 7 or 31 days, in codes of 450 bytes each. The import page on the server scans them
   with a phone camera (or takes the text pasted from any QR app), in any order.
 - **The PDF** is readable on any phone and printable. The signed records are attached to it. Its last page prints
@@ -135,11 +138,17 @@ signature and every link when a report arrives. It checks every stored record ag
 
 ```sh
 khoj-fleet-server user -db fleet.db officer            # asks for a password
-khoj-fleet-server school add -db fleet.db -code 09120100101 -name "GSSS Rampur" -district Sitapur -block Mahmudabad
-# prints the school's upload token: put it in /etc/khoj/fleet-token on the hub, and SERVER=https://... in fleet.conf
-khoj-fleet-server serve -db fleet.db -listen 127.0.0.1:8790 -name "Sitapur district" -secure
+khoj-fleet-server serve -db fleet.db -listen 127.0.0.1:8790 -name "Sitapur district" -secure \
+  -public-url https://reports.example.org
 khoj-fleet-server import -db fleet.db lab-report-*.khojfleet lab-report-*.pdf
 ```
+
+Schools are added on the server's own page (*Add a school*: code, name, district, block and how many computers the
+lab should have). It shows a join code once, for the teacher who looks after the hub; *Make a new join code* on the
+school's page replaces a lost one and stops the old one. `khoj-fleet-server school add` still prints a bare upload
+token for scripts. With the number of computers set, the school's page and the overview show "38 of 40 computers
+joined"; each computer's row shows whether it is up to date, has an update waiting for a restart, or is behind the
+newest version in that school. Importing the very same file twice keeps one receipt and says nothing was added.
 
 With `-api-token-file`, the school dashboard (`school/`) can read each computer's health and the verified
 reports at `/api/fleet/v1/` (see `docs/contracts.md`, "Lab reports").

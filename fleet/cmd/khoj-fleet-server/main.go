@@ -76,6 +76,7 @@ func serve(args []string) error {
 	tz := fs.String("tz", "Asia/Kolkata", "time zone for days")
 	secure := fs.Bool("secure", false, "mark cookies Secure and send HSTS (behind HTTPS)")
 	apiTokenFile := fs.String("api-token-file", "", "file holding the token the school dashboard uses for /api/fleet/v1/")
+	publicURL := fs.String("public-url", "", "address hubs reach this server at, put in join codes (default: the address the officer used)")
 	_ = fs.Parse(args)
 	st, err := server.Open(*db)
 	if err != nil {
@@ -91,6 +92,7 @@ func serve(args []string) error {
 		return err
 	}
 	s.SecureCookie = *secure
+	s.PublicURL = *publicURL
 	if *apiTokenFile != "" {
 		b, err := os.ReadFile(*apiTokenFile)
 		if err != nil {

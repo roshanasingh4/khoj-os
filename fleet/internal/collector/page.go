@@ -10,6 +10,7 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html/template"
 	"io"
@@ -25,6 +26,7 @@ import (
 
 	"github.com/roshanasingh4/khoj-os/fleet/internal/atomicfile"
 	"github.com/roshanasingh4/khoj-os/fleet/internal/i18n"
+	"github.com/roshanasingh4/khoj-os/fleet/internal/join"
 	"github.com/roshanasingh4/khoj-os/fleet/internal/qrseq"
 	"github.com/roshanasingh4/khoj-os/fleet/internal/record"
 	"github.com/roshanasingh4/khoj-os/fleet/internal/report"
@@ -51,6 +53,8 @@ type View struct {
 	Rows        []Row
 	Upload      UploadState
 	Server      bool
+	ServerURL   string // where the district's import page is, for the QR codes
+	Joined      *District
 	Sticks      []string
 	QR          []string
 	QRDays      int
@@ -244,9 +248,14 @@ func (p *Page) Handler() http.Handler {
 	p.tmpl = template.Must(template.New("page.html").Funcs(template.FuncMap{
 		"level":  func(lang string, l status.Level) string { return i18n.Level(lang, l) },
 		"reason": func(lang string, r status.Reason) string { return i18n.Reason(lang, r) },
-		"key":    func(l status.Level) string { return l.String() },
-		"fp":     record.Fingerprint,
-		"inc":    func(i int) int { return i + 1 },
+		"todo":   func(lang string, r status.Reason) string { return i18n.Todo(lang, r) },
+		"plural": func(lang, key string, n int) string { return i18n.N(lang, key, n) },
+		"verdict": func(lang string, l status.Level, rs []status.Reason) map[string]any {
+			return map[string]any{"Lang": lang, "Level": l, "Reasons": rs, "Label": i18n.T(lang, "todo.label")}
+		},
+		"key": func(l status.Level) string { return l.String() },
+		"fp":  record.Fingerprint,
+		"inc": func(i int) int { return i + 1 },
 	}).ParseFS(pageFS, "page.html"))
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", webassets.Handler("/static/"))
@@ -326,20 +335,53 @@ func (p *Page) Handler() http.Handler {
 		}
 		p.render(w, r, "hub.usb.done", "")
 	})
+	mux.HandleFunc("POST /join", func(w http.ResponseWriter, r *http.Request) {
+		code, err := join.Parse(r.FormValue("code"))
+		if err != nil {
+			p.render(w, r, "", "hub.join.invalid")
+			return
+		}
+		if _, err := p.C.Join(code); errors.Is(err, ErrOtherSchool) {
+			p.render(w, r, "", "hub.join.other")
+			return
+		} else if err != nil {
+			p.C.logf("joining: %v", err)
+			p.render(w, r, "", "hub.join.failed")
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
+		defer cancel()
+		if _, err := p.C.Upload(ctx, code.Server, code.Token); err != nil {
+			p.C.logf("first upload after joining: %v", err)
+			p.render(w, r, "", "hub.join.offline")
+			return
+		}
+		p.render(w, r, "hub.join.done", "")
+	})
 	mux.HandleFunc("POST /upload", func(w http.ResponseWriter, r *http.Request) {
-		if p.Server == "" {
+		server, token := p.target()
+		if server == "" {
 			p.render(w, r, "", "hub.upload.none")
 			return
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
 		defer cancel()
-		if _, err := p.C.Upload(ctx, p.Server, p.Token()); err != nil {
+		if _, err := p.C.Upload(ctx, server, token); err != nil {
 			p.render(w, r, "", "hub.upload.failed")
 			return
 		}
 		p.render(w, r, "hub.upload.done", "")
 	})
 	return guardLocal(mux)
+}
+
+// target is where uploads go: the joined server, else the command line's.
+func (p *Page) target() (string, string) {
+	tok := ""
+	if p.Token != nil {
+		tok = p.Token()
+	}
+	return p.C.Target(p.Server, tok)
 }
 
 func qrDays(r *http.Request) int {
@@ -351,10 +393,17 @@ func qrDays(r *http.Request) int {
 
 func (p *Page) render(w http.ResponseWriter, r *http.Request, notice, errKey string) {
 	rows, st, up := p.C.rows()
-	v := &View{Lang: "en", School: p.C.School, Status: st, Rows: rows, Upload: up, Server: p.Server != "",
+	server, _ := p.target()
+	v := &View{Lang: "en", School: p.C.School, Status: st, Rows: rows, Upload: up, Server: server != "",
 		Sticks: Sticks(p.Mounts), Notice: notice, Error: errKey, Version: p.Version, assets: p.assets, QRDays: qrDays(r)}
 	if c, err := r.Cookie("kf_lang"); err == nil && c.Value == "hi" {
 		v.Lang = "hi"
+	}
+	if server != "" {
+		v.ServerURL = server + "/import"
+	}
+	if d, ok := p.C.District(); ok {
+		v.Joined = &d
 	}
 	if r.URL.Path == "/qr" {
 		frames, err := p.C.QRFrames(v.QRDays)

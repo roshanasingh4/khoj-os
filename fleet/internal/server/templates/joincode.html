@@ -1,0 +1,34 @@
+{{define "content"}}{{$d := .Data}}
+<div class="pagehead">
+  <div class="wrap">
+    <a class="back" href="/schools/{{$d.Row.Code}}">{{template "ic-left"}}<span>{{.T "pc.back" $d.Row.Name}}</span></a>
+    <div class="pagehead-inner">
+      <div>
+        <h1>{{.T "join.title"}}</h1>
+        <p class="lead">{{if $d.New}}{{.T "join.added" $d.Row.Name}} {{end}}{{.T "join.lead"}}</p>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="wrap page narrowish">
+  <section class="card joincard" aria-labelledby="code-h">
+    <h2 id="code-h">{{.T "join.code"}}</h2>
+    <textarea class="joincode mono" id="joincode" rows="4" readonly spellcheck="false" aria-describedby="join-keep">{{$d.Code}}</textarea>
+    <p class="actions"><button class="btn btn-primary" type="button" id="copy" hidden data-done="{{.T "join.copied"}}">{{.T "join.copy"}}</button></p>
+    <ol class="steps">
+      <li>{{.T "join.step1"}}</li>
+      <li>{{.T "join.step2"}}</li>
+      <li>{{.T "join.step3"}}</li>
+    </ol>
+    <p class="notice" id="join-keep">{{.T "join.keep"}}</p>
+    <details class="tech">
+      <summary>{{.T "pc.tech"}}</summary>
+      <dl class="specs specs-tight">
+        <div><dt>{{.T "join.server"}}</dt><dd class="mono">{{$d.Server}}</dd></div>
+        <div><dt>{{.T "school.code"}}</dt><dd class="mono">{{$d.Row.Code}}</dd></div>
+      </dl>
+    </details>
+  </section>
+</div>
+{{end}}
+{{define "scripts"}}<script src="{{asset "copy.js"}}" defer></script>{{end}}

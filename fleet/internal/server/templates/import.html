@@ -28,12 +28,14 @@
     <form method="post" action="/import" enctype="multipart/form-data" id="qrform">
       <input type="hidden" name="csrf" value="{{.Session.CSRF}}">
       <h2 id="qr-h">{{.T "import.qr"}}</h2>
-      <p class="hint">{{.T "import.qr.hint"}}</p>
+      <p class="hint" id="hint-paste">{{.T "import.qr.hint"}}</p>
+      <p class="hint" id="hint-scan" hidden>{{.T "import.qr.hint.scan"}}</p>
+      <p class="notice" id="noscan" hidden>{{.T "import.qr.noscan"}}</p>
       <div class="scanner" hidden>
         <video id="cam" playsinline muted></video>
         <p class="scan-count num" id="scan-count" role="status" aria-live="polite" data-template="{{.T "import.scan.got" "{n}" "{total}"}}"></p>
       </div>
-      <p class="scan-tools"><button class="btn js-only" type="button" id="scan" data-stop="{{.T "import.scan.stop"}}">{{.T "import.scan"}}</button></p>
+      <p class="scan-tools"><button class="btn" type="button" id="scan" hidden data-stop="{{.T "import.scan.stop"}}">{{.T "import.scan"}}</button></p>
       <div class="field">
         <label for="frames">{{.T "import.paste"}}</label>
         <textarea id="frames" name="frames" rows="6" spellcheck="false" autocapitalize="characters" autocomplete="off" placeholder="KF1/..."></textarea>

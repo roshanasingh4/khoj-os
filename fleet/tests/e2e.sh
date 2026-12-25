@@ -175,12 +175,20 @@ csrf=$(sed -n 's/.*name="csrf" value="\([^"]*\)".*/\1/p' <<<"$page" | sed -n 1p)
 # Shuffled order and a duplicate, as a phone would scan them.
 shuf "$WORK/frames.txt" > "$WORK/frames-shuf.txt"; head -1 "$WORK/frames.txt" >> "$WORK/frames-shuf.txt"
 out=$(curl -fsS -c "$jar" -b "$jar" -F "csrf=$csrf" -F "frames=<$WORK/frames-shuf.txt" "$SERVER/import")
-grep -q 'Report checked and added' <<<"$out" || { grep -i -A3 'notice' <<<"$out" || true; fail "QR import"; }
+grep -Eq 'Report checked (and added|: nothing new)' <<<"$out" || { grep -i -A3 'notice' <<<"$out" || true; fail "QR import"; }
 ok "QR import accepted"
-out=$(curl -fsS -c "$jar" -b "$jar" -F "csrf=$csrf" -F "file=@$(find /media/khoj-e2e -maxdepth 1 -name '*.pdf' -print -quit)" "$SERVER/import")
-grep -q 'Report checked and added' <<<"$out" || fail "PDF import"
-ok "PDF import accepted (records already held from the upload are counted as such)"
-grep -o '[0-9]* new records, [0-9]* already held' <<< "$out" || true
+usbpdf=$(find /media/khoj-e2e -maxdepth 1 -name '*.pdf' -print -quit)
+out=$(curl -fsS -c "$jar" -b "$jar" -F "csrf=$csrf" -F "file=@$usbpdf" "$SERVER/import")
+# The hub uploaded these records already, so the PDF brings nothing new and must say so.
+grep -q 'Report checked: nothing new' <<<"$out" || { grep -o '<h1>[^<]*</h1>' <<<"$out" || true; fail "PDF import of records already held"; }
+grep -Eq '0 new records, [0-9]+ already held' <<<"$out" || fail "PDF import counts"
+ok "PDF import accepted; records already held from the upload are counted as such"
+receipts() { curl -fsS -b "$jar" "$SERVER/schools/$CODE" | grep -c 'class="r num"><span class="lbl">New records' || true; }
+before=$(receipts)
+out=$(curl -fsS -c "$jar" -b "$jar" -F "csrf=$csrf" -F "file=@$usbpdf" "$SERVER/import")
+grep -q 'was already added on' <<<"$out" || fail "importing the same PDF again is not reported as a repeat"
+[ "$(receipts)" = "$before" ] || fail "importing the same PDF again added a second receipt"
+ok "the same PDF again adds nothing and no second receipt"
 
 step "tampering is caught"
 curl -fsS -b "$jar" -o "$WORK/export.khojfleet" "$SERVER/schools/$CODE/records.khojfleet"
@@ -287,6 +295,35 @@ demo_school 18803 09120100404 "Upper Primary School, Sidhauli" "Sidhauli" unused
 demo_school 18804 09120100505 "PM SHRI School, Khairabad" "Khairabad" healthy healthy worn-battery healthy healthy power-cuts
 demo_school 18805 09120100606 "Government High School, Maholi" "Maholi" offline offline offline
 ok "demo schools imported"
+
+step "joining a hub from the pages, with no command line"
+csrf=$(curl -fsS -b "$jar" "$SERVER/schools/new" | grep -o 'name="csrf" value="[^"]*"' | head -1 | sed 's/.*value="//; s/"$//')
+[ -n "$csrf" ] || fail "no csrf token on the add school page"
+curl -fsS -b "$jar" -o "$WORK/joincode.html" --data-urlencode "csrf=$csrf" --data-urlencode "code=09120100707" \
+  --data-urlencode "name=Primary School, Kheri" --data-urlencode "district=Sitapur" --data-urlencode "block=Mishrikh" \
+  --data-urlencode "computers=3" "$SERVER/schools"
+joincode=$(grep -o 'kfj1\.[A-Za-z0-9_-]*' "$WORK/joincode.html" | head -1)
+[ -n "$joincode" ] || fail "no join code shown"
+jd="$WORK/join-hub"
+mkdir -p "$jd"
+printf 'SEAT=Teacher PC\n' > "$jd/hub.conf"
+khoj-fleet-collect run -dir "$jd/hub" -config "$jd/hub.conf" -lan 127.0.0.1:18807 -page 127.0.0.1:19807 \
+  -announce=false -mounts /dev/null > "$jd/hub.log" 2>&1 &
+jpid=$!
+waitfor http://127.0.0.1:19807/
+for i in 1 2; do
+  khoj-fleet-agent simulate -dir "$jd/pc$i" -seat "Lab PC $i" -profile healthy -days 20 -end "$END" -seed "$((7000 + i))" \
+    -school 09120100707 > /dev/null
+  printf 'SCHOOL=09120100707\nSEAT=Lab PC %s\n' "$i" > "$jd/pc$i.conf"
+  khoj-fleet-agent push -dir "$jd/pc$i" -config "$jd/pc$i.conf" http://127.0.0.1:18807 > /dev/null
+done
+curl -fsS -H "Origin: http://127.0.0.1:19807" --data-urlencode "code=$joincode" http://127.0.0.1:19807/join > "$jd/joined.html"
+grep -q "Connected to the district" "$jd/joined.html" || { sed -n 1,5p "$jd/hub.log"; fail "the hub did not join"; }
+[ "$(stat -c %a "$jd/hub/district.json")" = 600 ] || fail "district.json is not private"
+curl -fsS -b "$jar" "$SERVER/schools/09120100707" > "$jd/school.html"
+grep -q "2 of 3 computers joined" "$jd/school.html" || fail "the joined count is not shown"
+kill "$jpid"; wait "$jpid" 2>/dev/null || true
+ok "school added, join code pasted on the hub, reports arrived, 2 of 3 computers joined"
 
 curl -fsS -b "$jar" "$SERVER/export/schools.csv" > "$WORK/schools.csv"
 head -3 "$WORK/schools.csv"

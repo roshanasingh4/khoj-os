@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/roshanasingh4/khoj-os/fleet/internal/agent"
+	"github.com/roshanasingh4/khoj-os/fleet/internal/join"
 	"github.com/roshanasingh4/khoj-os/fleet/internal/pdf"
 	"github.com/roshanasingh4/khoj-os/fleet/internal/record"
 )
@@ -136,10 +137,22 @@ func TestImportVerifiesAndDetectsTampering(t *testing.T) {
 		t.Fatalf("device: head %d, held %d, invalid %d; want 2 missing and 1 invalid", d.HeadSeq, d.Count, d.Invalid)
 	}
 
-	// The same bundle again adds nothing.
+	// The same records again add nothing.
 	res, _ = s.Import(ctx, l.bundle(t, sent), "usb", "test", "")
-	if res.New != 0 || res.Known != len(sent)-1 {
-		t.Fatalf("re-import: new %d known %d", res.New, res.Known)
+	if res.New != 0 || res.Known != len(sent)-1 || res.Repeat {
+		t.Fatalf("re-import: new %d known %d repeat %v", res.New, res.Known, res.Repeat)
+	}
+	// The very same file again is a repeat: no second receipt.
+	same := l.bundle(t, sent[:3])
+	receipts := func() (n int) {
+		_ = s.db.QueryRow(`SELECT count(*) FROM imports`).Scan(&n)
+		return n
+	}
+	_, _ = s.Import(ctx, same, "usb", "test", "")
+	before := receipts()
+	res, _ = s.Import(ctx, same, "qr", "test", "")
+	if !res.Repeat || res.RepeatAt.IsZero() || res.New != 0 || receipts() != before {
+		t.Fatalf("same file: repeat %v at %v new %d receipts %d then %d", res.Repeat, res.RepeatAt, res.New, before, receipts())
 	}
 
 	// The missing record arrives later and fits.
@@ -342,6 +355,57 @@ func TestWeb(t *testing.T) {
 	}
 	if _, d, _ := get("/export/report.pdf"); !strings.HasPrefix(d, "%PDF-") {
 		t.Fatal("district pdf")
+	}
+
+	// Adding a school from the page gives a join code that uploads work with.
+	if code, body, _ := get("/schools/new"); code != 200 || !strings.Contains(body, `name="computers"`) {
+		t.Fatalf("add school page: %d", code)
+	}
+	_, body, _ = get("/schools/new")
+	csrf := regexp.MustCompile(`name="csrf" value="([^"]+)"`).FindStringSubmatch(body)
+	if csrf == nil {
+		t.Fatal("no csrf token in the form")
+	}
+	resp, err = cl.PostForm(ts.URL+"/schools", url.Values{"csrf": {csrf[1]}, "code": {"bad code!"}, "name": {"X"}})
+	if err != nil || resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("bad school code: %v %d", err, resp.StatusCode)
+	}
+	resp.Body.Close()
+	resp, err = cl.PostForm(ts.URL+"/schools", url.Values{"csrf": {csrf[1]}, "code": {"W2"}, "name": {"School W2"},
+		"district": {"Test"}, "block": {"Two"}, "computers": {"5"}})
+	if err != nil || resp.StatusCode != 200 {
+		t.Fatalf("add school: %v", err)
+	}
+	jb, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	jm := regexp.MustCompile(`kfj1\.[A-Za-z0-9_-]+`).FindString(string(jb))
+	jc, err := join.Parse(jm)
+	if err != nil || jc.School != "W2" || jc.Server != ts.URL || !strings.HasPrefix(jc.Token, "kft_") {
+		t.Fatalf("join code %q: %+v %v", jm, jc, err)
+	}
+	l2 := newLab(t, "W2", "healthy", "healthy")
+	req, _ := http.NewRequest("POST", ts.URL+"/api/v1/bundles", bytes.NewReader(l2.bundle(t, l2.all())))
+	req.Header.Set("Authorization", "Bearer "+jc.Token)
+	if r2, err := http.DefaultClient.Do(req); err != nil || r2.StatusCode != 200 {
+		t.Fatalf("upload with the join code's token: %v", err)
+	} else {
+		r2.Body.Close()
+	}
+	srv.invalidate()
+	if _, body, _ := get("/schools/W2"); !strings.Contains(body, "2 of 5 computers joined") {
+		t.Fatal("joined count not shown")
+	}
+	if _, body, _ := get("/"); !strings.Contains(body, "Computers joined") {
+		t.Fatal("joined total not shown")
+	}
+	// A new join code stops the old token.
+	resp, err = cl.PostForm(ts.URL+"/schools/W2/join", url.Values{"csrf": {csrf[1]}, "token": {"new"}})
+	if err != nil || resp.StatusCode != 200 {
+		t.Fatalf("new join code: %v", err)
+	}
+	resp.Body.Close()
+	if sc, err := s.SchoolForToken(ctx, jc.Token); err == nil || sc != "" {
+		t.Fatal("the old token still works")
 	}
 
 	// A form post without the CSRF token is refused.

@@ -69,8 +69,11 @@ func (c *common) open() (*collector.Collector, agent.Config, error) {
 	}
 	col := &collector.Collector{Dir: c.dir, Key: key, Loc: loc, Seat: conf.Seat, Log: log.New(os.Stderr, "", 0),
 		School: record.School{Code: conf.School, Name: conf.SchoolName, District: conf.District, Block: conf.Block}}
+	if d, ok := col.District(); ok && col.School.Code == "" {
+		col.School.Code, col.School.Name = d.School, d.Name // joined from the hub's page
+	}
 	if col.School.Name == "" {
-		col.School.Name = conf.School
+		col.School.Name = col.School.Code
 	}
 	if created {
 		log.Printf("made the hub's key: %s", record.Fingerprint(record.DeviceID(key.Public().(ed25519.PublicKey))))
@@ -195,17 +198,17 @@ func run(args []string) error {
 		}()
 	}
 	up := func() {
-		if conf.Server == "" {
+		server, tok := col.Target(conf.Server, token(conf))
+		if server == "" {
 			return
 		}
-		tok := token(conf)
 		if tok == "" {
 			log.Printf("no upload token in %s", conf.TokenFile)
 			return
 		}
 		uctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 		defer cancel()
-		if st, err := col.Upload(uctx, conf.Server, tok); err != nil {
+		if st, err := col.Upload(uctx, server, tok); err != nil {
 			log.Printf("upload: %v", err)
 		} else {
 			log.Printf("uploaded %d new records", st.New)

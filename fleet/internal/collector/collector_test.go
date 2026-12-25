@@ -13,6 +13,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -20,6 +21,7 @@ import (
 	"time"
 
 	"github.com/roshanasingh4/khoj-os/fleet/internal/agent"
+	"github.com/roshanasingh4/khoj-os/fleet/internal/join"
 	"github.com/roshanasingh4/khoj-os/fleet/internal/pdf"
 	"github.com/roshanasingh4/khoj-os/fleet/internal/qrseq"
 	"github.com/roshanasingh4/khoj-os/fleet/internal/record"
@@ -287,4 +289,97 @@ func TestPageGuards(t *testing.T) {
 func netParse(s string) (any, *net.IPNet, error) {
 	_, n, err := net.ParseCIDR(s)
 	return nil, n, err
+}
+
+// A teacher pastes the district's join code on the hub's page: it is kept,
+// the reports go up at once, and the upload button appears.
+func TestJoinFromPage(t *testing.T) {
+	ctx := context.Background()
+	st, err := server.Open(filepath.Join(t.TempDir(), "fleet.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	tok := server.NewToken()
+	if err := st.AddSchool(ctx, server.SchoolRow{Code: "09120100101", Name: "Test School", Computers: 2}, tok); err != nil {
+		t.Fatal(err)
+	}
+	srv, err := server.New(st, ist, "Test", "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(srv.Handler())
+	defer ts.Close()
+
+	c := newCollector(t)
+	a := sim(t, "Lab PC 1", "healthy", 3)
+	recs, _ := a.Records(0)
+	var lines [][]byte
+	for _, e := range recs {
+		lines = append(lines, bytes.TrimSpace(e.MarshalLine()))
+	}
+	if _, _, err := c.Add(lines); err != nil {
+		t.Fatal(err)
+	}
+	p := &Page{C: c, Token: func() string { return "" }, Version: "test"}
+	h := p.Handler()
+	post := func(code string) string {
+		r := httptest.NewRequest("POST", "/join", strings.NewReader(url.Values{"code": {code}}.Encode()))
+		r.Host = "127.0.0.1:8763"
+		r.Header.Set("Origin", "http://127.0.0.1:8763")
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Body.String()
+	}
+	page := func() string {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.Host = "127.0.0.1:8763"
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Body.String()
+	}
+	if b := page(); !strings.Contains(b, `action="/join"`) || strings.Contains(b, `action="/upload"`) {
+		t.Fatal("no join form before joining")
+	}
+	if b := post("not a code"); !strings.Contains(b, "That is not a join code") {
+		t.Fatal("a bad code was taken")
+	}
+	other := join.Make(join.Code{Server: ts.URL, School: "OTHER", Token: tok})
+	if b := post(other); !strings.Contains(b, "for another school") {
+		t.Fatal("another school's code was taken")
+	}
+	if _, ok := c.District(); ok {
+		t.Fatal("a refused code was kept")
+	}
+	good := join.Make(join.Code{Server: ts.URL, School: "09120100101", Name: "Test School", Token: tok})
+	if b := post(good); !strings.Contains(b, "Connected to the district") {
+		t.Fatalf("join: %s", b)
+	}
+	d, ok := c.District()
+	if !ok || d.Server != ts.URL || d.Token != tok {
+		t.Fatalf("kept %+v %v", d, ok)
+	}
+	fi, err := os.Stat(filepath.Join(c.Dir, "district.json"))
+	if err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("district.json: %v %v", fi, err)
+	}
+	devs, err := st.Devices(ctx, "09120100101")
+	if err != nil || len(devs) != 1 {
+		t.Fatalf("server has %d computers, %v", len(devs), err)
+	}
+	if b := page(); !strings.Contains(b, `action="/upload"`) || !strings.Contains(b, ts.URL) {
+		t.Fatal("no upload button after joining")
+	}
+	if srvURL, tk := c.Target("", ""); srvURL != ts.URL || tk != tok {
+		t.Fatalf("target %q", srvURL)
+	}
+	// The QR page names the district's import page.
+	r := httptest.NewRequest("GET", "/qr", nil)
+	r.Host = "127.0.0.1:8763"
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	if !strings.Contains(w.Body.String(), ts.URL+"/import") || !strings.Contains(w.Body.String(), `data-qr="toggle"`) {
+		t.Fatal("qr page lacks the district address or controls")
+	}
 }

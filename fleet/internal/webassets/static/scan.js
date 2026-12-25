@@ -4,7 +4,8 @@
 
 // Scans a school's QR code sequence with the camera (where the browser has
 // BarcodeDetector) into the text box, and sends the form when every code is
-// in. Without it, the text of each code can be pasted.
+// in. The page promises nothing about the camera until this script finds it
+// works: without it (iOS Safari, Firefox), it says what to do instead.
 (function () {
   'use strict';
   document.documentElement.classList.add('js');
@@ -13,7 +14,19 @@
   var video = document.getElementById('cam');
   var count = document.getElementById('scan-count');
   if (!btn || !box || !video) return;
-  if (!('BarcodeDetector' in window) || !navigator.mediaDevices) { btn.hidden = true; return; }
+  var hintPaste = document.getElementById('hint-paste');
+  var hintScan = document.getElementById('hint-scan');
+  var noscan = document.getElementById('noscan');
+  function unsupported() {
+    btn.hidden = true;
+    if (hintScan) hintScan.hidden = true;
+    if (hintPaste) hintPaste.hidden = true;
+    if (noscan) noscan.hidden = false;
+  }
+  if (!('BarcodeDetector' in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { unsupported(); return; }
+  btn.hidden = false;
+  if (hintScan) hintScan.hidden = false;
+  if (hintPaste) hintPaste.hidden = true;
   var label = btn.textContent, stream = null, timer = null, seen = {}, total = 0;
   var detector = new window.BarcodeDetector({ formats: ['qr_code'] });
 
@@ -54,6 +67,6 @@
           codes.forEach(function (c) { add(c.rawValue); });
         }).catch(function () {});
       }, 150);
-    }).catch(function () { btn.hidden = true; });
+    }).catch(function () { unsupported(); });
   });
 })();
