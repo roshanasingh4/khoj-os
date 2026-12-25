@@ -56,6 +56,7 @@
       "exec": ["nautilus", "--new-window"],
       "match": ["org.gnome.Nautilus"],
       "when": ["/usr/bin/nautilus"] },
+    {"id": "store", "policy_id": "khoj-store", "icon": "khoj", "pinned": true, "taskbar": false, "exec": ["@browser", "--profile-directory=KhojApps", "--app=http://127.0.0.1:8747/"], "wmclass": ["chrome-127.0.0.1__-KhojApps"], "match": ["127.0.0.1__-KhojApps", "127.0.0.1_8747"], "when": ["/usr/lib/systemd/system/khoj-store.service"], "name": {"en": "Khoj Apps", "hi": "Khoj Apps", "mr": "Khoj Apps", "bn": "Khoj Apps", "ta": "Khoj Apps", "te": "Khoj Apps", "gu": "Khoj Apps", "kn": "Khoj Apps"}},
     { "id": "settings", "policy_id": "khoj-browser", "icon": "settings", "pinned": true,
       "name": { "en": "Settings", "hi": "सेटिंग्स" },
       "exec": ["@browser", "--app=http://127.0.0.1:8730/guardian/?khoj-session=desktop"],

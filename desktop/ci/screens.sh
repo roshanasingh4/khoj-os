@@ -33,6 +33,9 @@ open(os.path.join(sys.argv[1], "index.theme"), "w").write("[Icon Theme]\nName=kh
 PY
 export KHOJ_DESKTOP_CURSOR_THEME=khoj-ci-blank
 export KHOJ_PROFILE_FILE=/tmp/khoj-profile.json KHOJ_PROFILES_PORT=8731 KHOJ_PROFILES_PATH=/mock/session/end   # family profiles
+export KHOJ_FLATPAK_EXPORTS=/tmp/khoj-flatpak KHOJ_STORE_CATALOG=/tmp/khoj-store-catalog.json   # Khoj Apps' installs
+mkdir -p /tmp/khoj-flatpak/applications /tmp/khoj-flatpak/icons/hicolor/scalable/apps
+echo '{"apps": [{"id": "org.geogebra.GeoGebra"}]}' > /tmp/khoj-store-catalog.json
 export KHOJ_START_FEED=8731/mock/start   # Start's and the Today panel's feed from the mock instead of khoj-web
 export KHOJ_FOCUS_HEARTBEAT=2   # the foreground app reports every 2 s instead of 15 for the focus test
 # PipeWire for the browser's screen sharing (systemd --user starts it on the computer; lang/ enables it)
@@ -154,6 +157,21 @@ sleep 2
 for want in "lockwarn: shown, 45 s" "lockwarn: gone" "lock: locked by the guardian" "lock: the guardian's lock lifted"; do
   grep -q "$want" "$OUT/session.log" || { echo "remote commands: no \"$want\" in the log"; fails=$((fails + 1)); }
 done
+# Khoj Apps ("Khoj Apps"): a Flatpak app the store installs shows in Start at once with its own name and icon; one that
+# is not in the store's catalog does not.
+cat > /tmp/khoj-flatpak/icons/hicolor/scalable/apps/org.geogebra.GeoGebra.svg <<'SVG'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="10" fill="#6557d2"/><ellipse cx="24" cy="25" rx="15" ry="11" fill="none" stroke="#fff" stroke-width="3"/><circle cx="12" cy="20" r="4" fill="#99f"/><circle cx="36" cy="30" r="4" fill="#99f"/></svg>
+SVG
+printf '[Desktop Entry]\nType=Application\nName=GeoGebra\nName[hi]=जियोजेब्रा\nIcon=org.geogebra.GeoGebra\nExec=geogebra\n' \
+  > /tmp/khoj-flatpak/applications/org.geogebra.GeoGebra.desktop
+printf '[Desktop Entry]\nType=Application\nName=Not in the catalog\nExec=x\n' > /tmp/khoj-flatpak/applications/org.example.Other.desktop
+sleep 3
+cmd start; shot start-flatpak-light; cmd close
+grep -q "flatpak: org.geogebra.GeoGebra added to Start" "$OUT/session.log" || { echo "khoj apps: the installed app is not in Start"; fails=$((fails + 1)); }
+if grep -q "org.example.Other added" "$OUT/session.log"; then echo "khoj apps: an app outside the catalog is in Start"; fails=$((fails + 1)); fi
+rm -f /tmp/khoj-flatpak/applications/*.desktop
+sleep 3
+grep -q "flatpak: org.geogebra.GeoGebra removed from Start" "$OUT/session.log" || { echo "khoj apps: a removed app stayed in Start"; fails=$((fails + 1)); }
 # Family profiles ("Family profiles", desktop/): the profile's name and time left in the tray's time item, its name in
 # Start, and "Switch profile" in the power menu posting {} to khoj-profiles (the mock), which opens the picker.
 printf '{"schema":1,"profile":"meera","user":"kp-meera","kind":"student","name":"Meera","time_left_minutes":50,"next_change":null}\n' > /tmp/khoj-profile.json.new
@@ -202,7 +220,7 @@ cmd start; shot start-hi-light; cmd close
 cmd quick; shot quick-settings-hi-light; cmd close
 cmd lang:en
 alive
-grep -E 'window: |policyd: |focus: |khoj-url: |lock: |lockwarn: |profile: |portal: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
+grep -E 'window: |policyd: |focus: |khoj-url: |lock: |lockwarn: |profile: |flatpak: |portal: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
 ls /usr/share/applications/khoj-desktop-*.desktop
 kill $session 2>/dev/null
 sleep 1

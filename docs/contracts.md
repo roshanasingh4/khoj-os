@@ -1963,6 +1963,16 @@ for the local apps).
 - **Files.** `apps.json` has a `files` entry (Nautilus, `nautilus --new-window <folder>`), offered when
   `/usr/bin/nautilus` exists; core-apps' `50-core-apps.json` entry with the same id replaces it (its tile, names and
   policy id), so the Files app has one entry either way. Links use the id `files`.
+- **Khoj Apps.** `apps.json` has a `store` entry ("Khoj Apps" in every language, policy id `khoj-store`, in Start but
+  not on the taskbar: `"taskbar": false`), offered when `khoj-store.service` is installed. It opens
+  `http://127.0.0.1:8747/` as an app window in its own browser profile (`--profile-directory=KhojApps`), so its windows
+  (`chrome-127.0.0.1__-KhojApps`) are not taken for Typing's, which is also a site root. `khoj://app/store` opens it.
+  The Flatpak apps the store installs show in Start by themselves (`desktop/shell/flatpak.c`): every desktop file in
+  `/var/lib/flatpak/exports/share/applications` whose id is in `/usr/share/khoj-os/store/catalog.json`, with its
+  `Name` and `Name[<lang>]`, its exported icon (else `/usr/share/khoj-os/store/meta/icons/<id>.png`), started as
+  `flatpak run <id>` after `GET /v1/apps/allowed?app=<id>`. The folder is watched, so an install or a removal shows at
+  once. `desktop.yml` checks both, and that an app outside the catalog stays out. A `store/` tile for Khoj Apps in
+  `apps.svg` would replace the Khoj logo it uses now.
 - **Start feed (asked of `web/`).** Start's Today pane and the Today panel (from the clock) show continue reading,
   homework, recent files and school events from `GET http://127.0.0.1:8730/api/start` (no `Origin`), read when either
   opens and at most every 5 minutes (`desktop/shell/feed.c`):

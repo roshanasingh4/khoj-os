@@ -90,7 +90,7 @@ static GtkWidget *tb_button(GtkWidget *icon, gboolean running) {
 }
 
 static GtkWidget *slot_button(Slot *s) {
-  g_autofree char *icon = g_strdup_printf("tile-%s", s->app ? s->app->icon : "browser");
+  g_autofree char *icon = app_tile_icon(s->app);
   GtkWidget *b = tb_button(k_icon_new(icon, shell_token("task_icon", 26)), s->wins->len > 0);
   gboolean active = FALSE;
   for (guint i = 0; i < s->wins->len; i++) active |= ((KTop *)s->wins->pdata[i])->activated;
@@ -110,7 +110,7 @@ static void update_apps(void) {
   GPtrArray *all = apps_all();
   for (guint i = 0; all && i < all->len; i++) {
     KApp *a = all->pdata[i];
-    if (!a->pinned) continue;
+    if (!a->pinned || a->no_taskbar) continue;
     Slot *s = g_new0(Slot, 1);
     s->app = a;
     s->wins = g_ptr_array_new();

@@ -24,6 +24,14 @@ const char *app_name(const KApp *a) {
   return (deva && a->name_hi) ? a->name_hi : a->name_en;
 }
 
+void apps_add(KApp *a) { if (apps) g_ptr_array_add(apps, a); }
+
+char *app_tile_icon(const KApp *a) {
+  if (!a) return g_strdup("tile-browser");
+  if (a->icon && a->icon[0] == '/') return g_strdup(a->icon);
+  return g_strdup_printf("tile-%s", a->icon);
+}
+
 KApp *apps_find(const char *id) {
   for (guint i = 0; apps && i < apps->len; i++) {
     KApp *a = apps->pdata[i];
@@ -82,6 +90,7 @@ static void load_entries(JsonArray *arr) {
     a->exec = strv_member(o, "exec");
     a->match = strv_member(o, "match");
     a->pinned = json_object_get_boolean_member_with_default(o, "pinned", FALSE) && !a->hidden;
+    a->no_taskbar = !json_object_get_boolean_member_with_default(o, "taskbar", TRUE);
     gboolean replaced = FALSE;
     for (guint j = 0; j < apps->len && !replaced; j++)
       if (!strcmp(((KApp *)apps->pdata[j])->id, a->id)) { apps->pdata[j] = a; replaced = TRUE; }

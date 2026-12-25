@@ -55,6 +55,8 @@ typedef struct {
   char **match;     /* substrings of a window's app_id that belong to this app */
   gboolean pinned;
   GHashTable *names;   /* language code -> name, from "name" (any of the eight) */
+  gboolean no_taskbar;  /* "taskbar": false: in Start only */
+  gboolean flatpak;    /* from Khoj Apps (flatpak.c): icon is a file path */
   gboolean hidden;     /* not in Start or the taskbar: started only with launch:<id> */
   gboolean exam_off;   /* refused in exam mode, and closed when exam mode starts (Camera) */
   char *pending_arg;   /* one argument for the next start (a file, --page=...) */
@@ -64,6 +66,10 @@ char **apps_browser_argv(const char *const *extra);
 int setup_main(const char *data_dir);   /* khoj-shell --setup (setup.c) */
 GPtrArray *apps_all(void);
 KApp *apps_find(const char *id);
+char *app_tile_icon(const KApp *a);
+void apps_add(KApp *a);
+void flatpak_init(void);
+void launcher_apps_changed(void);           /* the app list changed: rebuild the grid on next open */       /* "tile-books", or a Flatpak app's own icon file; NULL a: the browser's */
 KApp *apps_for_window(const char *app_id);
 const char *app_name(const KApp *app);
 void apps_launch(KApp *app);                /* asks policyd first, then starts it or says why not */

@@ -26,7 +26,7 @@ static void on_tile(GtkButton *b, gpointer d) {
 static gboolean matches(KApp *a) {
   const char *q = gtk_editable_get_text(GTK_EDITABLE(search));
   if (a->hidden) return FALSE;
-  if (!q || !*q) return show_all || a->pinned;
+  if (!q || !*q) return show_all || a->pinned || a->flatpak;   /* what Khoj Apps installed shows with the rest */
   g_autofree char *ql = g_utf8_casefold(q, -1);
   const char *names[] = { a->name_en, a->name_hi, a->id, app_name(a) };
   for (int i = 0; i < 4; i++) {
@@ -156,7 +156,7 @@ static void build(void) {
     gtk_widget_add_css_class(b, "app");
     gtk_widget_set_size_request(b, tw, -1);
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
-    g_autofree char *icon = g_strdup_printf("tile-%s", a->icon);
+    g_autofree char *icon = app_tile_icon(a);
     GtkWidget *ic = k_icon_new(icon, shell_token("start_tile", 40));
     gtk_widget_set_halign(ic, GTK_ALIGN_CENTER);
     gtk_box_append(GTK_BOX(box), ic);
@@ -290,7 +290,7 @@ static void update_recent(void) {
     GtkWidget *b = gtk_button_new();
     gtk_widget_add_css_class(b, "recent-i");
     GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
-    g_autofree char *icon = g_strdup_printf("tile-%s", a ? a->icon : "files");
+    g_autofree char *icon = a ? app_tile_icon(a) : g_strdup("tile-files");
     GtkWidget *ic = k_icon_new(icon, 24);
     gtk_widget_set_valign(ic, GTK_ALIGN_CENTER);
     gtk_box_append(GTK_BOX(row), ic);
@@ -515,5 +515,7 @@ void launcher_show(gboolean show) {
   }
   bar_update();
 }
+
+void launcher_apps_changed(void) { g_clear_pointer(&built, g_free); }
 
 void launcher_toggle(void) { launcher_show(!launcher_visible()); }

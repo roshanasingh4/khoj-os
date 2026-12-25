@@ -20,6 +20,11 @@ static const char *svg_source(const char *name) {
   if (!svg_cache) svg_cache = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
   char *src = g_hash_table_lookup(svg_cache, name);
   if (src) return src;
+  if (name[0] == '/') {   /* an app's own SVG icon (a Flatpak export), by its path */
+    if (!g_file_get_contents(name, &src, NULL, NULL)) src = g_strdup("");
+    g_hash_table_insert(svg_cache, g_strdup(name), src);
+    return src;
+  }
   g_autofree char *file = g_strdup_printf("%s.svg", name);
   g_autofree char *path = g_build_filename(shell_data_dir(), "icons", file, NULL);
   g_autofree char *extra = g_build_filename(shell_extra_dir(), "icons", file, NULL);
@@ -32,6 +37,15 @@ static const char *svg_source(const char *name) {
 }
 
 static GdkTexture *render(const char *name, int px, const GdkRGBA *c) {
+  if (name[0] == '/' && g_str_has_suffix(name, ".png")) {   /* an app's own PNG icon, scaled to the tile */
+    GdkPixbuf *pb = gdk_pixbuf_new_from_file_at_size(name, px, px, NULL);
+    if (!pb) return NULL;
+    G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+    GdkTexture *t = gdk_texture_new_for_pixbuf(pb);
+    G_GNUC_END_IGNORE_DEPRECATIONS
+    g_object_unref(pb);
+    return t;
+  }
   const char *src = svg_source(name);
   if (!*src) return NULL;
   char hex[16];

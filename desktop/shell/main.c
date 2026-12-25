@@ -440,6 +440,7 @@ static void activate(GtkApplication *app, gpointer d) {
   classroom_init();
   focus_init();
   profile_init();
+  flatpak_init();
   screenreader_init();
   labwc_theme();
   g_autofree char *saved_lang = ini_get("lang");   /* the student's language (Settings), over policyd's */
