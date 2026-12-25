@@ -289,5 +289,6 @@ func (s *DB) PurgeOSDevices(ctx context.Context, now time.Time, retentionDays in
 		return claims, 0, err
 	}
 	usage, _ := res.RowsAffected()
-	return claims, usage, nil
+	apps, err := s.purgeCommands(ctx, now, retentionDays)
+	return claims, usage + apps, err
 }

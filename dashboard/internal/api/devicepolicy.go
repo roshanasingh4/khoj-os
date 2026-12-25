@@ -19,9 +19,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"mime"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -79,6 +81,9 @@ type devicePolicyLimits struct {
 	policyFetch  *ratelimit.Limiter
 	usage        *ratelimit.Limiter
 	policyPut    *ratelimit.Limiter
+	poll         *ratelimit.Limiter
+	ack          *ratelimit.Limiter
+	command      *ratelimit.Limiter
 }
 
 func newDevicePolicyLimits() devicePolicyLimits {
@@ -89,11 +94,15 @@ func newDevicePolicyLimits() devicePolicyLimits {
 		policyFetch:  ratelimit.New(PolicyFetchLimit, PolicyFetchWindow),
 		usage:        ratelimit.New(UsageLimit, UsageWindow),
 		policyPut:    ratelimit.New(PolicyPutLimit, PolicyPutWindow),
+		poll:         ratelimit.New(PollLimit, PollWindow),
+		ack:          ratelimit.New(AckLimit, AckWindow),
+		command:      ratelimit.New(CommandLimit, CommandWindow),
 	}
 }
 
 func (l devicePolicyLimits) setClock(now func() time.Time) {
-	for _, x := range []*ratelimit.Limiter{l.claimStart, l.claimStatus, l.claimUnknown, l.policyFetch, l.usage, l.policyPut} {
+	for _, x := range []*ratelimit.Limiter{l.claimStart, l.claimStatus, l.claimUnknown, l.policyFetch, l.usage, l.policyPut,
+		l.poll, l.ack, l.command} {
 		x.SetClock(now)
 	}
 }
@@ -105,11 +114,15 @@ func (a *API) registerDevicePolicy(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/devices/usage", a.deviceUsage)
 	mux.HandleFunc("POST /api/devices/erase", a.deviceErase)
 	mux.HandleFunc("PUT /api/devices/{id}/policy", a.putDevicePolicy)
+	a.registerCommands(mux)
 }
 
 // devicePolicyAllow returns the Allow header for a device-policy path, or
 // "" if path is not one.
 func devicePolicyAllow(path string) string {
+	if allow := commandsAllow(path); allow != "" {
+		return allow
+	}
 	switch path {
 	case "/api/devices/claim/start", "/api/devices/usage", "/api/devices/erase":
 		return http.MethodPost
@@ -340,8 +353,9 @@ func (a *API) devicePolicy(w http.ResponseWriter, r *http.Request) {
 }
 
 type usageDay struct {
-	Date    string `json:"date"`
-	Minutes *int   `json:"minutes"`
+	Date    string         `json:"date"`
+	Minutes *int           `json:"minutes"`
+	Apps    map[string]int `json:"apps"`
 }
 
 type usageRequest struct {
@@ -349,14 +363,18 @@ type usageRequest struct {
 	Days   []usageDay `json:"days"`
 }
 
+// MaxUsageApps is the most apps one day of a usage report may name.
+const MaxUsageApps = 50
+
 // ValidateUsage checks a usage report against the protocol limits, relative
-// to now, and returns the days to store.
-func ValidateUsage(req usageRequest, now time.Time) ([]store.UsageDay, error) {
+// to now, and returns the days to store and, for days that carry apps, the
+// minutes per app.
+func ValidateUsage(req usageRequest, now time.Time) ([]store.UsageDay, map[string][]store.AppUsage, error) {
 	if req.Schema != nil && *req.Schema != UsageSchema {
-		return nil, errors.New("unsupported schema")
+		return nil, nil, errors.New("unsupported schema")
 	}
 	if len(req.Days) < 1 || len(req.Days) > MaxUsageDays {
-		return nil, fmt.Errorf("days must have 1 to %d entries", MaxUsageDays)
+		return nil, nil, fmt.Errorf("days must have 1 to %d entries", MaxUsageDays)
 	}
 	// Dates are in the computer's time zone, so allow one day either side
 	// of the server's UTC date.
@@ -366,24 +384,46 @@ func ValidateUsage(req usageRequest, now time.Time) ([]store.UsageDay, error) {
 	earliest := today.AddDate(0, 0, -MaxPastDays-FutureSlackDays)
 	seen := map[string]bool{}
 	out := make([]store.UsageDay, 0, len(req.Days))
+	var apps map[string][]store.AppUsage
 	for _, d := range req.Days {
 		t, err := time.Parse(time.DateOnly, d.Date)
 		if err != nil || t.Format(time.DateOnly) != d.Date {
-			return nil, fmt.Errorf("bad date %q", d.Date)
+			return nil, nil, fmt.Errorf("bad date %q", d.Date)
 		}
 		if t.After(latest) || t.Before(earliest) {
-			return nil, fmt.Errorf("date %s out of range", d.Date)
+			return nil, nil, fmt.Errorf("date %s out of range", d.Date)
 		}
 		if seen[d.Date] {
-			return nil, fmt.Errorf("duplicate date %s", d.Date)
+			return nil, nil, fmt.Errorf("duplicate date %s", d.Date)
 		}
 		seen[d.Date] = true
 		if d.Minutes == nil || *d.Minutes < 0 || *d.Minutes > MaxUsageMinutes {
-			return nil, fmt.Errorf("bad minutes for %s", d.Date)
+			return nil, nil, fmt.Errorf("bad minutes for %s", d.Date)
 		}
 		out = append(out, store.UsageDay{Date: d.Date, Minutes: *d.Minutes})
+		if d.Apps == nil {
+			continue
+		}
+		if len(d.Apps) > MaxUsageApps {
+			return nil, nil, fmt.Errorf("more than %d apps on %s", MaxUsageApps, d.Date)
+		}
+		list := make([]store.AppUsage, 0, len(d.Apps))
+		for _, app := range slices.Sorted(maps.Keys(d.Apps)) {
+			m := d.Apps[app]
+			if !policy.ValidAppID(app) {
+				return nil, nil, fmt.Errorf("bad app id on %s", d.Date)
+			}
+			if m < 0 || m > MaxUsageMinutes {
+				return nil, nil, fmt.Errorf("bad app minutes on %s", d.Date)
+			}
+			list = append(list, store.AppUsage{Date: d.Date, App: app, Minutes: m})
+		}
+		if apps == nil {
+			apps = map[string][]store.AppUsage{}
+		}
+		apps[d.Date] = list
 	}
-	return out, nil
+	return out, apps, nil
 }
 
 func (a *API) deviceUsage(w http.ResponseWriter, r *http.Request) {
@@ -400,7 +440,7 @@ func (a *API) deviceUsage(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, errBadRequest)
 		return
 	}
-	days, err := ValidateUsage(req, a.Now())
+	days, apps, err := ValidateUsage(req, a.Now())
 	if err != nil {
 		a.Log.Debug("usage rejected", "device", dev.ID, "reason", err.Error())
 		writeError(w, http.StatusBadRequest, errBadRequest)
@@ -413,6 +453,12 @@ func (a *API) deviceUsage(w http.ResponseWriter, r *http.Request) {
 		}
 		a.internal(w, "store usage", err)
 		return
+	}
+	if len(apps) > 0 {
+		if err := a.Store.ReplaceAppUsage(r.Context(), dev.ID, apps); err != nil && !errors.Is(err, store.ErrNotFound) {
+			a.internal(w, "store app usage", err)
+			return
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]int{"accepted_days": len(days)})
 }

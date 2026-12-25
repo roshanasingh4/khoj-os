@@ -58,6 +58,7 @@ func New(cfg Config, st store.Store, log *slog.Logger, version string) (*App, er
 	// Khoj OS: the guardian endpoint under /api/ uses the dashboard session.
 	a.Session = w.SessionUser
 	a.BaseURL = w.PublicURL
+	w.Commands = a
 	mux := http.NewServeMux()
 	a.Register(mux)
 	w.Register(mux)
@@ -215,6 +216,8 @@ func Run(ctx context.Context, cfg Config, st store.Store, log *slog.Logger, vers
 		ErrorLog:          slog.NewLogLogger(log.Handler(), slog.LevelWarn),
 		TLSConfig:         &tls.Config{MinVersion: tls.VersionTLS12},
 	}
+	// Khoj OS: end the computers' command long-polls so shutdown is quick.
+	srv.RegisterOnShutdown(app.API.Shutdown)
 	ln, err := net.Listen("tcp", cfg.Listen)
 	if err != nil {
 		return err

@@ -83,6 +83,7 @@ func newEnv(t *testing.T) *env {
 	app.SetClock(e.clock)
 	e.srv = httptest.NewServer(app.Handler)
 	t.Cleanup(e.srv.Close)
+	t.Cleanup(app.API.Shutdown) // runs first: ends open long-polls
 	// The sign-in page needs an admin to exist (before that it points to
 	// first-run setup). This admin is in no group.
 	e.user("owner@example.com", store.RoleAdmin)
@@ -736,7 +737,7 @@ func TestUsage(t *testing.T) {
 		"no days":            `{"days":[]}`,
 		"32 days":            `{"days":[` + strings.Join(tooMany, ",") + `]}`,
 		"schema 2":           `{"schema":2,"days":[{"date":"2026-12-18","minutes":1}]}`,
-		"extra day field":    `{"days":[{"date":"2026-12-18","minutes":1,"apps":{"games":40}}]}`,
+		"extra day field":    `{"days":[{"date":"2026-12-18","minutes":1,"titles":["x"]}]}`,
 		"extra field":        `{"days":[{"date":"2026-12-18","minutes":1}],"history":["x.com"]}`,
 		"trailing":           `{"days":[{"date":"2026-12-18","minutes":1}]} {}`,
 	} {

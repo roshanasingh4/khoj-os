@@ -51,7 +51,8 @@ type API struct {
 	// BaseURL returns the dashboard's public URL for QR links.
 	BaseURL func(*http.Request) string
 
-	dp devicePolicyLimits
+	dp   devicePolicyLimits
+	cmds *broker
 }
 
 // New returns an API with protocol rate limits.
@@ -62,6 +63,7 @@ func New(st store.Store, log *slog.Logger, clientIP func(*http.Request) string) 
 		Now:      time.Now,
 		ClientIP: clientIP,
 		dp:       newDevicePolicyLimits(),
+		cmds:     newBroker(),
 	}
 }
 

@@ -85,6 +85,56 @@ type UsageDay struct {
 	Minutes int
 }
 
+// AppUsage is one app's minutes on one day.
+type AppUsage struct {
+	Date    string // YYYY-MM-DD in the computer's time zone
+	App     string
+	Minutes int
+}
+
+// Instant command types, sent from the dashboard to a computer.
+const (
+	CommandLock           = "lock"
+	CommandUnlock         = "unlock"
+	CommandAddTime        = "add_time"
+	CommandPauseInternet  = "pause_internet"
+	CommandResumeInternet = "resume_internet"
+)
+
+// Command results, as the computer acknowledges them.
+const (
+	ResultDone    = "done"
+	ResultFailed  = "failed"
+	ResultExpired = "expired"
+)
+
+// CommandRetention is how long commands are kept after they were issued.
+const CommandRetention = 7 * 24 * time.Hour
+
+// OSCommand is an instant command for a Khoj OS computer.
+type OSCommand struct {
+	ID          string
+	DeviceID    string
+	CreatedBy   int64  // the guardian's account id
+	RequestID   string // the guardian's own id for the request, "" if none
+	Type        string
+	Minutes     int // add_time only
+	IssuedAt    time.Time
+	ExpiresAt   time.Time
+	DeliveredAt time.Time // first sent to the computer; zero if never
+	AckedAt     time.Time // zero until acknowledged
+	Result      string    // done, failed or expired once acknowledged
+	Error       string
+}
+
+// RemoteState is what the computer last said about itself on a command
+// poll or acknowledgement.
+type RemoteState struct {
+	Locked         bool
+	InternetPaused bool
+	At             time.Time // zero if never reported
+}
+
 // DevicePolicyStore is the storage for Khoj OS device policies.
 type DevicePolicyStore interface {
 	// CreateDeviceClaim stores a waiting claim.
@@ -132,7 +182,34 @@ type DevicePolicyStore interface {
 	// record; every claim for it; and its names in old audit entries,
 	// replaced with ErasedName. ErrNotFound if there is no such computer.
 	EraseOSDevice(ctx context.Context, id string) error
-	// PurgeOSDevices deletes usage older than retentionDays and claims
-	// that ended more than DeviceClaimRetention ago.
+	// PurgeOSDevices deletes usage (and per-app usage) older than
+	// retentionDays, claims that ended more than DeviceClaimRetention ago
+	// and commands issued more than CommandRetention ago.
 	PurgeOSDevices(ctx context.Context, now time.Time, retentionDays int) (claims, usage int64, err error)
+
+	// ReplaceAppUsage stores per-app minutes: for each date in days, the
+	// apps given replace what is held for that device and date.
+	ReplaceAppUsage(ctx context.Context, deviceID string, days map[string][]AppUsage) error
+	// AppUsage returns the device's per-app minutes from from to to
+	// (inclusive), by date then app.
+	AppUsage(ctx context.Context, deviceID, from, to string) ([]AppUsage, error)
+
+	// CreateOSCommand stores c. If c.RequestID is not empty and the same
+	// guardian already made a command with it for the device, that command
+	// is returned with created false and nothing is stored.
+	CreateOSCommand(ctx context.Context, c OSCommand) (out OSCommand, created bool, err error)
+	// OSCommand returns one of the device's commands, or ErrNotFound.
+	OSCommand(ctx context.Context, deviceID, id string) (OSCommand, error)
+	// DeliverOSCommands returns the device's commands that are not
+	// acknowledged and have not expired at now, oldest first, and records
+	// the first delivery of each.
+	DeliverOSCommands(ctx context.Context, deviceID string, now time.Time) ([]OSCommand, error)
+	// AckOSCommand records the first acknowledgement of a command and
+	// returns the command as stored (with the first result if it was
+	// already acknowledged). ErrNotFound for another device's command.
+	AckOSCommand(ctx context.Context, deviceID, id, result, errCode string, now time.Time) (OSCommand, error)
+	// SaveRemoteState stores what the computer said about itself.
+	SaveRemoteState(ctx context.Context, deviceID string, st RemoteState) error
+	// RemoteState returns what the computer last said about itself.
+	RemoteState(ctx context.Context, deviceID string) (RemoteState, error)
 }
