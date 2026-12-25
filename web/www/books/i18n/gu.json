@@ -93,5 +93,17 @@
   "subject.home_science": "ગૃહવિજ્ઞાન",
   "subject.health_and_physical_education": "આરોગ્ય અને શારીરિક શિક્ષણ",
   "subject.fine_art": "લલિત કળા",
-  "subject.informatics_practices": "ઇન્ફોર્મેટિક્સ પ્રૅક્ટિસિસ"
+  "subject.informatics_practices": "ઇન્ફોર્મેટિક્સ પ્રૅક્ટિસિસ",
+  "books.chapters.n": "{n, plural, other {# પાઠ}}",
+  "books.readnow": "તમે હવે તમારાં પુસ્તકો વાંચી શકો છો. શોધ થોડી વાર પછી ચાલશે.",
+  "reader.prevch": "પાછલો પાઠ",
+  "reader.nextch": "આગલો પાઠ",
+  "reader.start": "પાઠની શરૂઆત",
+  "reader.end": "પુસ્તકનો અંત",
+  "get.downloading.n": "તમારાં પુસ્તકો ડાઉનલોડ થઈ રહ્યાં છે: {b}માંથી {a, plural, other {# પાઠ}}",
+  "get.now.chapter": "હમણાં: {book}, પાઠ {n}",
+  "get.now.book": "હમણાં: {book}",
+  "get.size.more": "હજી લગભગ {mb} MB",
+  "get.download.size": "ડાઉનલોડ કરો (લગભગ {mb} MB)",
+  "get.wifi": "વાઇ-ફાઇ સાથે જોડો"
 }

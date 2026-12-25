@@ -93,5 +93,17 @@
   "subject.home_science": "गृहविज्ञान",
   "subject.health_and_physical_education": "आरोग्य आणि शारीरिक शिक्षण",
   "subject.fine_art": "ललित कला",
-  "subject.informatics_practices": "इन्फॉर्मॅटिक्स प्रॅक्टिसेस"
+  "subject.informatics_practices": "इन्फॉर्मॅटिक्स प्रॅक्टिसेस",
+  "books.chapters.n": "{n, plural, one {# धडा} other {# धडे}}",
+  "books.readnow": "तुम्ही आता तुमची पुस्तके वाचू शकता. शोध थोड्या वेळाने चालेल.",
+  "reader.prevch": "मागचा धडा",
+  "reader.nextch": "पुढचा धडा",
+  "reader.start": "धड्याची सुरुवात",
+  "reader.end": "पुस्तकाचा शेवट",
+  "get.downloading.n": "तुमची पुस्तके डाउनलोड होत आहेत: {b}पैकी {a, plural, one {# धडा} other {# धडे}}",
+  "get.now.chapter": "आत्ता: {book}, धडा {n}",
+  "get.now.book": "आत्ता: {book}",
+  "get.size.more": "आणखी सुमारे {mb} MB",
+  "get.download.size": "डाउनलोड करा (सुमारे {mb} MB)",
+  "get.wifi": "वाय-फायला जोडा"
 }
