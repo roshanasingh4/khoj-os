@@ -215,7 +215,8 @@ if (fresh) {
     await shot(p, 'getbooks-indexed-en');
     await p.fill('#bk-q', 'what is a map');
     await p.click('#bk-go');
-    await p.waitForSelector('.bk-hit, .bk-empty', { timeout: 120000 });
+    // [data-allbooks] is drawn only with search results (hits or "nothing found").
+    await p.waitForSelector('[data-allbooks]', { timeout: 120000 });
     await shot(p, 'getbooks-search-en');
     if (!(await p.$('.bk-hit'))) problems.push('[fresh] search over the books indexed on the device found nothing');
     await p.click('[data-allbooks]');

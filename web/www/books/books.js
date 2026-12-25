@@ -57,8 +57,7 @@ export function init({ books, reader, navigate }) {
     lastProgress = Date.now();
     const hadNone = !S.manifest?.length;
     const old = S.manifest?.find(x => x.cls === S.cls)?.v;
-    S.manifest = null;
-    await loadManifest();
+    await loadManifest(true);   // the old shelf stays on screen until the new one is here (no "pick a class" flash)
     const cur = S.manifest.find(x => x.cls === S.cls);
     if (hadNone && S.manifest.length) { S.getBooks = false; await pickClass(S.manifest[0].cls); }
     else if (cur && cur.v && cur.v !== old && !S.busy) await loadIndex(cur);
@@ -75,8 +74,8 @@ export function init({ books, reader, navigate }) {
   applyI18n(reader);
 }
 
-async function loadManifest() {
-  if (S.manifest) return S.manifest;
+async function loadManifest(fresh = false) {
+  if (S.manifest && !fresh) return S.manifest;
   let m = [], pending = [];
   try {
     const res = await fetch(DATA + 'index/manifest.json', { cache: 'no-cache' });
