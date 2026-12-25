@@ -143,7 +143,8 @@ function render(stage, api) {
       const ok = saidSafe === safe;
       if (ok) right++;
       answered.add(id);
-      btns.forEach(b => { b.disabled = true; });
+      // Both buttons lock, but the one the student pressed stays marked, so the answer is still visible.
+      btns.forEach((b, n) => { b.disabled = true; const mine = n === (saidSafe ? 0 : 1); b.classList.toggle('is-chosen', mine); b.setAttribute('aria-pressed', String(mine)); });
       const flags = t(`scams.${id}.f`).split('|').filter(Boolean);
       result.className = `ls-scam-result ${ok ? 'is-right' : 'is-wrong'}`;
       result.replaceChildren(

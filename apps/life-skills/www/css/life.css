@@ -318,6 +318,10 @@
 .ls-verdict { min-height: 4rem; font-size: var(--k-t-l); }
 .ls-verdict--safe:hover:not(:disabled) { border-color: var(--k-ok); color: var(--k-ok); }
 .ls-verdict--scam:hover:not(:disabled) { border-color: var(--k-danger); color: var(--k-danger); }
+/* The answer the student chose stays clear after both buttons lock. */
+.ls-verdict.is-chosen { opacity: 1; border-width: 2px; }
+.ls-verdict--safe.is-chosen { border-color: var(--k-ok); color: var(--k-ok); background: color-mix(in srgb, var(--k-ok) 8%, var(--k-surface)); }
+.ls-verdict--scam.is-chosen { border-color: var(--k-danger); color: var(--k-danger); background: color-mix(in srgb, var(--k-danger) 7%, var(--k-surface)); }
 .ls-scam-result:empty { display: none; }
 .ls-scam-result { display: grid; gap: var(--k-s2); padding: var(--k-s4); border-radius: var(--k-r-m); border: 2px solid; }
 .ls-scam-result.is-right { border-color: var(--k-ok); background: color-mix(in srgb, var(--k-ok) 7%, var(--k-surface)); }

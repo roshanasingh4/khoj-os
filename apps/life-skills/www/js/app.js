@@ -1,6 +1,6 @@
 // Life skills: the home screen, the mission screen and its badge, and the route to My Documents.
-import { addStrings, addCatalog, t, onLang, setRouter, applyI18n } from '/shared/khoj-os.js';
-import { h, tx, ic, note } from './ui.js';
+import { addStrings, addCatalog, t, onLang, setRouter, applyI18n, confirm } from '/shared/khoj-os.js';
+import { h, tx, ic, note, closeNote } from './ui.js';
 import * as store from './store.js';
 import { runQuiz } from './quiz.js';
 import { missions } from './missions/index.js';
@@ -29,6 +29,8 @@ addStrings({
     'mission.quiz': 'Take the quiz',
     'mission.quiz.locked': 'Finish the tasks to open the quiz.',
     'mission.restart': 'Start again',
+    'mission.restart.q': 'Clear your ticks for this mission? Your badge stays.',
+    'mission.restart.ok': 'Clear ticks',
     'mission.taskdone': 'Done: {task}',
     'badge.title': 'Badge earned: {name}',
     'badge.body': 'You finished every task and passed the quiz. This badge is saved on this computer.',
@@ -63,6 +65,8 @@ addStrings({
     'mission.quiz': 'क्विज़ दें',
     'mission.quiz.locked': 'क्विज़ खोलने के लिए सारे काम पूरे करें।',
     'mission.restart': 'फिर से शुरू करें',
+    'mission.restart.q': 'इस मिशन के टिक हट जाएँगे। आपका बैज रहेगा।',
+    'mission.restart.ok': 'टिक हटाएँ',
     'mission.taskdone': 'पूरा हुआ: {task}',
     'badge.title': 'बैज मिला: {name}',
     'badge.body': 'आपने सारे काम पूरे किए और क्विज़ पास की। यह बैज इसी कंप्यूटर पर सहेजा गया है।',
@@ -98,6 +102,7 @@ function route() {
   const [name, arg] = hash.split('/');
   current?.cleanup?.();
   current = null;
+  closeNote();
   document.title = t('app.title');
   if (!name) renderHome();
   else if (name === 'docs') current = { cleanup: renderDocs(view) };
@@ -185,6 +190,12 @@ function renderMission(m) {
     isDone: task => done.has(task),
   };
 
+  async function restart() {
+    if (done.size && !await confirm({ title: t('mission.restart.q'), ok: t('mission.restart.ok'), cancel: t('cancel') })) return;
+    store.resetMission(m.id);
+    route();
+  }
+
   function startQuiz() {
     const card = h('div', { class: 'k-card ls-quiz-card' });
     stage.replaceChildren(card);
@@ -206,7 +217,7 @@ function renderMission(m) {
         tx('mission.tasks', 'h2', { class: 'k-h2', id: 'ls-tasks-h' }),
         list, lockedNote,
         h('div', { class: 'ls-guide-actions' }, quizBtn,
-          h('button', { class: 'k-btn k-btn--quiet', onclick: () => { store.resetMission(m.id); route(); } }, tx('mission.restart')))),
+          h('button', { class: 'k-btn k-btn--quiet', 'data-test': 'mission-restart', onclick: restart }, tx('mission.restart')))),
       stage)));
   drawTasks();
   const cleanup = m.render(stage, api);

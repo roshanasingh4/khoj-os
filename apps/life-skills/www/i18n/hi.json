@@ -20,6 +20,8 @@
   "mission.quiz": "क्विज़ दें",
   "mission.quiz.locked": "क्विज़ खोलने के लिए सारे काम पूरे करें।",
   "mission.restart": "फिर से शुरू करें",
+  "mission.restart.q": "इस मिशन के टिक हट जाएँगे। आपका बैज रहेगा।",
+  "mission.restart.ok": "टिक हटाएँ",
   "mission.taskdone": "पूरा हुआ: {task}",
   "badge.title": "बैज मिला: {name}",
   "badge.body": "आपने सारे काम पूरे किए और क्विज़ पास की। यह बैज इसी कंप्यूटर पर सहेजा गया है।",

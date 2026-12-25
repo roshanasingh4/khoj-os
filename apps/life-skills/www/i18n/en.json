@@ -20,6 +20,8 @@
   "mission.quiz": "Take the quiz",
   "mission.quiz.locked": "Finish the tasks to open the quiz.",
   "mission.restart": "Start again",
+  "mission.restart.q": "Clear your ticks for this mission? Your badge stays.",
+  "mission.restart.ok": "Clear ticks",
   "mission.taskdone": "Done: {task}",
   "badge.title": "Badge earned: {name}",
   "badge.body": "You finished every task and passed the quiz. This badge is saved on this computer.",

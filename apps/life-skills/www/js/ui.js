@@ -85,6 +85,12 @@ export function noteWithAction({ actionLabel, onAction, actionTest, ...opts }) {
   return close;
 }
 
+/** Close the note on screen, if any: when the page changes, a note about the old page is only in the way. */
+export function closeNote() {
+  lastNote?.();
+  lastNote = null;
+}
+
 export function blobURL(blob) {
   const u = URL.createObjectURL(blob);
   setTimeout(() => URL.revokeObjectURL(u), 10 * 60 * 1000);

@@ -250,6 +250,7 @@ for (let i = 0; i < 8; i++) {
   const saysafe = i === 0 ? !safe : safe;
   await T(saysafe ? "say-safe" : "say-scam").click();
   if (saysafe === safe) right++;
+  if (i === 0) check((await T(saysafe ? "say-safe" : "say-scam").getAttribute("aria-pressed")) === "true", "the chosen Safe/Scam answer stays marked");
   if (i === 0) await shot("scams-wrong-en");
   if (i === 2) await shot("scams-call-en");
   await T("scam-next").click();
@@ -260,6 +261,13 @@ await taskDone("all");
 await taskDone("score");
 await shot("scams-score-en");
 await finishQuiz("scams");
+// "Start again" asks first, then clears the ticks but keeps the badge.
+await T("mission-restart").click();
+await page.locator("dialog[open]").waitFor();
+await shot("scams-restart-confirm-en");
+await page.locator("dialog[open] .k-btn--primary").click();
+await page.waitForFunction(() => document.querySelector('[data-test="task-all"]')?.dataset.done === "0");
+check(true, "Start again clears the mission's ticks after confirming");
 
 // ---------- 7. Safe search and privacy ----------
 await open("m/search");
