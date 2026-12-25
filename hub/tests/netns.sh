@@ -104,6 +104,13 @@ PIDS+=($!)
 sleep 1
 CHECK="a service on 0.0.0.0:8799 is reachable from the hub itself" check test "$(curl -s -o /dev/null -m 3 -w '%{http_code}' http://10.42.0.1:8799/)" = 200
 CHECK="but not from a phone" check test "$(code http://10.42.0.1:8799/)" = 000
+# The lab report collector's port is open to the school LAN, never to the phone network.
+CHECK="the firewall opens 8762 only off the phone network" check bash -c \
+  "nft list table inet khoj_hub | grep -E 'iifname != .*khub0.*dport 8762 accept' >/dev/null"
+python3 -m http.server 8762 --bind 0.0.0.0 > /dev/null 2>&1 &
+PIDS+=($!)
+sleep 1
+CHECK="the lab report port 8762 is closed to phones" check test "$(code http://10.42.0.1:8762/)" = 000
 
 echo "== no internet through the hub"
 CHECK="phone can't reach 1.1.1.1" check test "$(code http://1.1.1.1/)" = 000

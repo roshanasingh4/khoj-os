@@ -106,6 +106,10 @@ table inet khoj_hub {
     iifname "$DEV" udp dport { 53, 67 } accept
     iifname "$DEV" tcp dport { 53, 80 } accept
     iifname "$DEV" icmp type echo-request limit rate 10/second accept
+    # Lab reports (khoj-fleet-collect, :8762 TCP and UDP, docs/contracts.md "Lab reports"): the school LAN only.
+    # The phone network never reaches it; the drop below covers that, and this line says so on its own.
+    iifname "$DEV" meta l4proto { tcp, udp } th dport 8762 drop
+    iifname != { "$DEV", "lo" } meta l4proto { tcp, udp } th dport 8762 accept
     iifname "$DEV" drop
   }
   chain forward {
