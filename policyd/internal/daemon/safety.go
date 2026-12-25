@@ -230,6 +230,13 @@ func (d *Daemon) usageDaysLocked(today string) []dashboard.UsageDay {
 			}
 		}
 	}
+	if !d.usage.noTimeOver {
+		for date, over := range d.st.TimeOver {
+			if u := day(date); u != nil && over {
+				u.TimeOver = true
+			}
+		}
+	}
 	if !d.usage.noPractice {
 		for date, p := range d.st.PracticeDays {
 			if u := day(date); u != nil {

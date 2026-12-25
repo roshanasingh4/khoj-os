@@ -1262,7 +1262,12 @@ most 64 KiB; unknown fields are refused. Errors are `{ "error": "<code>" }` with
   `400`: the device then sends the report without it, as for `apps`. The dashboard shows them on the device's page as
   "Minutes of maths practice" / "गणित अभ्यास के मिनट" and "Skills learnt" / "सीखे कौशल". Asked of `dashboard/`
   (policyd: done). When a dashboard answers `400`, the device drops the newest optional field still in the report
-  (`practice`, then `safety_alerts`, then `apps`) and sends it again, until it is taken.
+  (`time_over`, `practice`, `clock_changes`, `safety_alerts`, then `apps`) and sends it again, until it is taken.
+- A day may also carry `"time_over": true` (missing means false): a child reached the day's limit
+  (`daily_limit_minutes`) that local date. It is the date only, never the time of day. When it is first set the device
+  sends the report at its next poll (at least a minute after the last report), so the dashboard can tell the guardian
+  "Computer time is over for today". **Asked of `dashboard/`:** accept `time_over` and send that notice once a day per
+  computer.
 - Instant commands, the per-app rules editor and per-app usage: see "Instant commands" below.
 - Clock changes ride on the usage report as a daily count: `"clock_changes": 0..20` (how many `clock_changed` events
   that local date; missing means 0). The time of each change stays on the computer (the guardian screen shows it); the

@@ -628,7 +628,7 @@ func (d *Daemon) postErase(_ http.ResponseWriter, r *http.Request, admin bool) (
 	d.st.UsageSeconds = map[string]int64{}
 	d.st.AppUsageSeconds = map[string]map[string]int64{}
 	d.st.SafetyEvents, d.st.SafetyAlerts, d.st.PracticeDays = nil, nil, nil
-	d.st.ProfileUsageSeconds = nil
+	d.st.ProfileUsageSeconds, d.st.TimeOver = nil, nil
 	d.savedMinute = 0
 	d.st.ExtraUntil = time.Time{}
 	d.st.ExtraDate = ""

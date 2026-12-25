@@ -271,6 +271,8 @@ type UsageDay struct {
 	// SafetyAlerts: times the child asked for help (0 is left out, which
 	// means 0). safety_events never leave the computer (finding C13).
 	SafetyAlerts int `json:"safety_alerts,omitempty"`
+	// TimeOver: a child reached the day's limit that day (no time of day).
+	TimeOver bool `json:"time_over,omitempty"`
 	// Practice is the day's maths practice totals (optional).
 	Practice *Practice `json:"practice,omitempty"`
 }

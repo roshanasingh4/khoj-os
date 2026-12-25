@@ -14,8 +14,9 @@ import (
 
 // usageRuntime is what the usage report learnt about the dashboard.
 type usageRuntime struct {
-	// noPractice: the dashboard refused the practice field.
+	// noPractice, noTimeOver: the dashboard refused that field.
 	noPractice bool
+	noTimeOver bool
 	// profile is who was at the computer at the last tick (profile.go).
 	profile activeProfile
 }
@@ -31,6 +32,8 @@ var optionalUsage = []struct {
 	strip func(*dashboard.UsageDay)
 	off   func(*Daemon)
 }{
+	{"time_over", func(u dashboard.UsageDay) bool { return u.TimeOver },
+		func(u *dashboard.UsageDay) { u.TimeOver = false }, func(d *Daemon) { d.usage.noTimeOver = true }},
 	{"practice", func(u dashboard.UsageDay) bool { return u.Practice != nil },
 		func(u *dashboard.UsageDay) { u.Practice = nil }, func(d *Daemon) { d.usage.noPractice = true }},
 	{"clock_changes", func(u dashboard.UsageDay) bool { return u.ClockChanges != 0 },

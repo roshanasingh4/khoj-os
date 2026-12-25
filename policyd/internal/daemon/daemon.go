@@ -336,6 +336,7 @@ func (d *Daemon) Tick(ctx context.Context) {
 
 	status := d.statusLocked(now)
 	blocked := !status.Allowed
+	d.noteTimeOverLocked(now, status)
 	desired := enforce.Desired{
 		Browser:        enforce.ChromiumPolicy(d.browserPolicyLocked(now), blocked),
 		Blocked:        blocked,

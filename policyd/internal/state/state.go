@@ -75,6 +75,9 @@ type State struct {
 	// ProfileUsageSeconds is each student profile's time per local date
 	// (date, then profile id), kiosk and desktop together; kept KeepDays.
 	ProfileUsageSeconds map[string]map[string]int64 `json:"profile_usage_seconds,omitempty"`
+	// TimeOver holds the local dates on which a child reached the day's
+	// limit (the date only); kept KeepDays.
+	TimeOver map[string]bool `json:"time_over,omitempty"`
 
 	// ExtraUntil is the end of extra time given with the guardian PIN;
 	// ExtraMinutes is how much was given on ExtraDate.

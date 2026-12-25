@@ -98,4 +98,31 @@ func (d *Daemon) pruneProfileUsageLocked(now time.Time) {
 			delete(d.st.ProfileUsageSeconds, k)
 		}
 	}
+	for k := range d.st.TimeOver {
+		if k < cut {
+			delete(d.st.TimeOver, k)
+		}
+	}
+}
+
+// noteTimeOverLocked marks today when the day's limit is reached (the date
+// only), for the usage report's time_over. A new mark makes the report go
+// soon, so the guardian hears about it.
+func (d *Daemon) noteTimeOverLocked(now time.Time, status policy.Status) {
+	if status.Reason != policy.ReasonDailyLimit {
+		return
+	}
+	today := policy.DateKey(now, d.loc.Load())
+	if d.st.TimeOver[today] {
+		return
+	}
+	if d.st.TimeOver == nil {
+		d.st.TimeOver = map[string]bool{}
+	}
+	d.st.TimeOver[today] = true
+	d.saveLocked()
+	if d.st.Linked {
+		d.safety.alertPending = true
+		signal(d.pollNow)
+	}
 }
