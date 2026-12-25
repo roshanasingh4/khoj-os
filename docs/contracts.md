@@ -37,6 +37,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `dashboard/` | Device-policy extension and parent dashboard UI for the self-hosted Khoj dashboard (Go) |
 | `apps/`, `.github/workflows/apps.yml` | Offline Wikipedia (`apps/wiki/`, kiwix-serve) and offline coding (`apps/coding/`, Python and blocks) |
 | `apps/life-skills/`, `.github/workflows/life-skills.yml` | Real-life digital skills: practice missions and the My Documents folder (Go server plus static pages) |
+| `apps/reading-coach/`, `.github/workflows/reading-coach.yml` | Reading coach: the child reads a story aloud, on-device speech recognition follows along, gentle feedback and fluency over time (Go server, Vosk) |
 | `apps/welcome-tour/`, `.github/workflows/welcome-tour.yml` | The welcome tour: a hands-on first-computer tutorial (mouse, touchpad, keyboard, the OS, safety) |
 | `tutor/`, `.github/workflows/tutor.yml` | `khoj-tutor`, the local tutor service (Go), supervising llama.cpp `llama-server` |
 | `apps/skills-typing/`, `.github/workflows/skills-typing.yml` | Typing tutor (English, Hindi InScript, Hindi phonetic) and LibreOffice practice for CBSE IT (402) |
@@ -100,6 +101,7 @@ only in GitHub Actions.
 | Installer screens and API (`khoj-installer.service`, live USB session only) | `http://127.0.0.1:8746/` | `installer/` |
 | Khoj Apps, the app store: pages and API (`khoj-store.service`, user `khoj-store`) | `http://127.0.0.1:8747/` | `store/` |
 | Requests service, "Ask guardian" and other child requests (proposed address; `requests/` decides) | `http://127.0.0.1:8748/` | `requests/` |
+| Reading coach: pages, on-device speech recognition and fluency records (`khoj-reading.service`) | `http://127.0.0.1:8749/` | `apps/reading-coach/` |
 
 The exceptions to loopback-only are hub mode's proxy (`khoj-hub.service`), which listens on the classroom network's
 own address (`10.42.0.1:80`) while the hub is on (see "Classroom hub mode" below), and the classroom tools' two LAN
