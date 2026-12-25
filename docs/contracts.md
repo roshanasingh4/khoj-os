@@ -1860,8 +1860,9 @@ so the stick and an installed PC run the same OSTree commit. Details: `installer
 (components `main` and `non-free-firmware`) with their whole dependency closure into `hardware/out/debs/`.
 `hardware/install-into-rootfs.sh` installs them with apt, offline, in the same way as `lang/`. The packages:
 
-- firmware: `firmware-linux-nonfree`, `-misc-nonfree`, `-realtek`, `-iwlwifi`, `-atheros`, `-brcm80211`,
-  `-mediatek`, `-intel-sound`, `-sof-signed` and `-ath9k-htc`
+- firmware: `firmware-linux-nonfree` (with `firmware-amd-graphics`), `-misc-nonfree`, `-intel-graphics`,
+  `-intel-misc`, `-nvidia-graphics`, `-realtek`, `-iwlwifi`, `-atheros`, `-brcm80211`, `-mediatek`, `-intel-sound`,
+  `-sof-signed` and `-ath9k-htc`
 - microcode: `intel-microcode`, `amd64-microcode`
 - Wi-Fi: `wpasupplicant`, `wireless-regdb`, `iw`, `rfkill` and `usb-modeswitch`. `rootfs.yaml` installs
   NetworkManager without recommends, so without `hardware/` the image has no WPA supplicant.

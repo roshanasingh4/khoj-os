@@ -155,6 +155,8 @@ report() {
     sbfile=/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c
     if [ -r "$sbfile" ]; then
       case $(od -An -t u1 -j4 -N1 "$sbfile" 2>/dev/null | tr -d ' ') in 1) sb=on ;; 0) sb=off ;; esac
+    elif have mokutil; then
+      case $(mokutil --sb-state 2>&1) in *enabled*) sb=on ;; *disabled*|*"not supported"*) sb=off ;; esac
     fi
     [ "$sb" = on ] && warn "Secure Boot is on. If Khoj OS does not start, turn Secure Boot off in the firmware setup (signed boot is being added)."
   else
@@ -212,8 +214,10 @@ report() {
       [ -e "$c/status" ] || continue
       printf '%s: %s, %s, first mode %s\n' "${c##*/}" "$(rd "$c/status")" "$(rd "$c/enabled")" "$(head -1 "$c/modes" 2>/dev/null)"
     done
+    local v
     for c in /sys/class/drm/card[0-9]; do
       [ -e "$c/device/driver" ] && echo "${c##*/} driver: $(basename "$(readlink "$c/device/driver")")"
+      for v in "$c"/device/virtio*/driver; do [ -e "$v" ] && echo "${c##*/} virtio driver: $(basename "$(readlink "$v")")"; done
     done
   } | code
   if have lspci && [ -n "$(lspci -d '::0300' 2>/dev/null)" ] && ! lspci -k -d '::0300' | grep -q 'Kernel driver in use'; then

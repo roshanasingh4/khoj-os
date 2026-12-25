@@ -29,7 +29,7 @@ args=(
   -smbios type=2,manufacturer=KhojTest,product=CompatBoard,serial=KHOJSERIAL0002,asset=KHOJASSET0003
   -smbios type=3,manufacturer=KhojTest,serial=KHOJSERIAL0004,asset=KHOJASSET0005
   -netdev user,id=n0 -device "$NIC,netdev=n0,mac=$MAC"
-  -device "$AUDIO" -device hda-duplex
+  -audiodev none,id=snd0 -device "$AUDIO" -device hda-duplex,audiodev=snd0
   -device "$VGA"
 )
 cp --sparse=always "$IMG" "$OUT/disk.img"

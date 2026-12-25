@@ -3,10 +3,14 @@
 # and install-into-rootfs.sh installs them offline. Components: main and non-free-firmware (see LICENSES.md).
 # TARGETS.md says which chips each package is for.
 
-# Firmware (non-free-firmware). firmware-linux-nonfree pulls firmware-amd-graphics and firmware-misc-nonfree, which in
-# trixie pulls firmware-intel-graphics, firmware-intel-misc, firmware-mediatek and firmware-nvidia-graphics.
+# Firmware (non-free-firmware). firmware-linux-nonfree depends on firmware-amd-graphics and firmware-misc-nonfree. In
+# trixie firmware-misc-nonfree only recommends the Intel graphics (i915 GuC/HuC/DMC), Intel misc, MediaTek and NVIDIA
+# parts, and recommends are not installed, so they are listed here.
 firmware-linux-nonfree
 firmware-misc-nonfree
+firmware-intel-graphics
+firmware-intel-misc
+firmware-nvidia-graphics
 firmware-realtek
 firmware-iwlwifi
 firmware-atheros

@@ -37,6 +37,10 @@ if [ -n "$conn" ] && [ -z "$mode" ]; then
 fi
 card=${conn%%-*}
 gdrv=$(drv_of "/sys/class/drm/${card:-card0}/device/driver")
+# virtio-vga: the DRM device's parent is the PCI function (virtio-pci); the GPU driver is on its virtio child.
+if [ "$gdrv" = virtio-pci ]; then
+  for v in /sys/class/drm/"${card:-card0}"/device/virtio*/driver; do [ -e "$v" ] && gdrv=$(drv_of "$v"); done
+fi
 if [ -n "$conn" ] && [ -n "$mode" ]; then
   say "display ok driver=${gdrv:-none} connector=${conn#*-} mode=$mode source=$src"
 else
