@@ -436,6 +436,14 @@ Loopback only, `Host` and `Origin` checks, `llama-server` reachable only on a un
 `DynamicUser`, no network beyond loopback, and it fails closed when policyd cannot be reached. Logs carry the language,
 model and token counts, not the question. Good as is.
 
+## Hindi typing and read-aloud (`lang/`), reviewed at `b29200e`
+
+`khoj-tts` is socket-activated on `127.0.0.1:8738` with `Host` and `Origin` checks, a `DynamicUser`, loopback-only
+networking, and logs lengths and timings but never text. Fcitx5 runs as `student` with no network, clipboard history
+off, and no configuration tool installed, so it opens no window that could lead out of the kiosk. The cage patch adds an
+input-method relay only (no process spawning, no VT changes). Downloads are pinned by sha256; Debian packages come from
+a local repository built in CI from apt's own verified downloads. No findings.
+
 ## CI
 
 ### T1. Medium: the test image must never reach a real PC
