@@ -1,0 +1,22 @@
+{
+  "id": "kn-letters-3",
+  "lang": "kn",
+  "level": "letters",
+  "title": "ವ್ಯಂಜನಗಳು 2",
+  "title_en": "Consonants 2",
+  "pages": [
+    {
+      "text": "ಲ ಸ ಹ ಬ ವ ಯ ಟ ಡ ಣ ಳ"
+    }
+  ],
+  "storyweaver_level": null,
+  "attribution": {
+    "source": "khoj",
+    "authors": [
+      "Khoj OS"
+    ],
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "note": "Letter set chosen by Khoj OS"
+  }
+}

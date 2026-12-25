@@ -1,0 +1,118 @@
+{
+  "id": "bn-sentences-2",
+  "lang": "bn",
+  "level": "sentences",
+  "title": "বাক্য 2",
+  "title_en": "Sentences 2",
+  "pages": [
+    {
+      "text": "গোলু হেসে উঠল।"
+    },
+    {
+      "text": "তারা একসাথে খেলত।"
+    },
+    {
+      "text": "গরমের সময় আমরা পাখা চালাই।"
+    },
+    {
+      "text": "আমার ব্যাট হারিয়ে গেছে।"
+    },
+    {
+      "text": "দরজার পিছনে দেখেছি।"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "bn-0063",
+      "bn-0048",
+      "bn-0104"
+    ],
+    "sources": [
+      {
+        "title": "খেলার সময়",
+        "authors": [
+          "Sanjiv Jaiswal 'Sanjay'"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "खेल-खेल में",
+          "authors": [
+            "Sanjiv Jaiswal 'Sanjay'"
+          ],
+          "url": "https://storyweaver.org.in/stories/335-khel-khel-mein"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/340-khelar-shomoy",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0063_khelar-shomoy.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0063",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "আমার বাড়ি",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "मेरा घर",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/206-mera-ghar"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/323-aamaar-baadi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0048_aamaar-baadi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0048",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "আমার ব্যাট কোথায়?",
+        "authors": [
+          "Meera Tendolkar"
+        ],
+        "illustrators": [
+          "Rijuta Ghate"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "माझी बॅट हरवली, माझी बॅट सापडली",
+          "authors": [
+            "Meera Tendolkar"
+          ],
+          "url": "https://storyweaver.org.in/stories/867-maazee-bat-haravlee-maazee-bat-saapadlee"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/871-aamaar-bat-kothaye",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0104_aamaar-bat-kothaye.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0104",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Sentences taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

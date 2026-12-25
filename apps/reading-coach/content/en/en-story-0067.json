@@ -1,0 +1,61 @@
+{
+  "id": "en-story-0067",
+  "lang": "en",
+  "level": "story",
+  "title": "Lost and Found",
+  "title_en": "Lost and Found",
+  "pages": [
+    {
+      "text": "Not here, not there.\nWhere have you gone?"
+    },
+    {
+      "text": "Not on the sofa.\nNot under the cot."
+    },
+    {
+      "text": "Not in the box.\nNot under my sister's frock."
+    },
+    {
+      "text": "Not under the pillow.\nNot in my bag.\nSob, sob, where have you gone?"
+    },
+    {
+      "text": "I have looked in every room,\nl have looked under every book."
+    },
+    {
+      "text": "I have looked under the chair,\nI have looked under the stool.\nWhere have you gone?"
+    },
+    {
+      "text": "Soon granny came back from her walk.\n\"Look what I found in the park.\""
+    },
+    {
+      "text": "\"It can sway, it can bounce.\nIt can spin, it can dangle.\nHa-ha, hee-hee,\" said Granny with a giggle."
+    },
+    {
+      "text": "Oh Granny! Thank you so much!\nYou have found my dear yo-yo!"
+    },
+    {
+      "text": "\"Yo-yo? What a funny name!\nWhat a funny toy!\nI want to play with it,\nIt gives me so much joy!\""
+    },
+    {
+      "text": "Giggle, giggle, giggling away,\nGranny played, with my little toy.\nFor the rest of the day!"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "Lost and Found",
+    "authors": [
+      "Sukhada Rahalkar"
+    ],
+    "illustrators": [
+      "Sukhada Rahalkar"
+    ],
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/356-lost-and-found",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d en/0067_lost-and-found.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "en-0067"
+    ]
+  }
+}

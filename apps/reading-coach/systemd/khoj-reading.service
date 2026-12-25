@@ -1,0 +1,60 @@
+# Reading coach for Khoj OS, on 127.0.0.1:8749: pages, on-device speech recognition (Vosk) and fluency records.
+# Audio arrives over loopback in quarter-second pieces, is recognised in memory and dropped; nothing is written but
+# the per-profile numbers in /var/lib/khoj-reading. No PrivateUsers and no PrivateNetwork: the profile is the owner
+# of the browser's loopback socket, read from /proc/net/tcp, which needs the host's user and network namespaces.
+[Unit]
+Description=Khoj reading coach
+After=network.target
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/khoj-os/reading/khoj-reading serve -addr 127.0.0.1:8749 \
+  -root /usr/share/khoj-os/apps/reading-coach/www -content /usr/share/khoj-os/apps/reading-coach/content \
+  -models /usr/share/khoj-os/apps/reading-coach/models -state /var/lib/khoj-reading \
+  -shared /usr/share/khoj-os/www/shared -reader /usr/share/khoj-os/www/reader-mode \
+  -web http://127.0.0.1:8730 -tts http://127.0.0.1:8738
+Restart=on-failure
+RestartSec=3
+DynamicUser=yes
+StateDirectory=khoj-reading
+StateDirectoryMode=0700
+UMask=0077
+# One thread per recogniser, and the browser keeps the larger share of a 2-core CPU.
+Environment=OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 GOMAXPROCS=2
+CPUWeight=60
+Nice=5
+# A small model loaded is about 150 MB; two languages at once, and three readers, fit.
+MemoryHigh=450M
+MemoryMax=600M
+TasksMax=64
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+
+[Install]
+WantedBy=multi-user.target

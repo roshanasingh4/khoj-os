@@ -1,0 +1,146 @@
+{
+  "id": "te-sentences-2",
+  "lang": "te",
+  "level": "sentences",
+  "title": "వాక్యాలు 2",
+  "title_en": "Sentences 2",
+  "pages": [
+    {
+      "text": "నేను చాలా ఏడ్చాను."
+    },
+    {
+      "text": "రాత్రి చందమామ పైకి వచ్చాడు."
+    },
+    {
+      "text": "పుస్తకాలు కూడా నా స్నేహితులే!"
+    },
+    {
+      "text": "మా తమ్ముడు ఇంకా చిన్నవాడు."
+    },
+    {
+      "text": "నాకు ఒక స్నేహితురాలు ఉంది."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "te-0053",
+      "te-0064",
+      "te-0115",
+      "te-0125"
+    ],
+    "sources": [
+      {
+        "title": "చందమామ మరియు టోపీ",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "translators": [
+          "Ambika Ananth"
+        ],
+        "original_story": {
+          "title": "The Moon and The Cap",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/238-chandamama-mariyu-topi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0053_chandamama-mariyu-topi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0053",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "నా స్నేహితులు",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "P. Santha Devi"
+        ],
+        "original_story": {
+          "title": "मेरे दोस्त",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/342-mere-dost"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/583-na-snehitulu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0064_na-snehitulu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0064",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "నేను సాయం చెయ్యగలను!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Aman Randhawa"
+        ],
+        "translators": [
+          "Janaki Rani Turaga"
+        ],
+        "original_story": {
+          "title": "I Can Help!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/968-i-can-help"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/971-nenu-saayam-cheyyagalanu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0115_nenu-saayam-cheyyagalanu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0115",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "నా మంచి స్నేహితురాలు",
+        "authors": [
+          "Anupa Lal"
+        ],
+        "illustrators": [
+          "Suvidha Mistry"
+        ],
+        "translators": [
+          "Sugunasri"
+        ],
+        "original_story": {
+          "title": "My Best Friend",
+          "authors": [
+            "Anupa Lal"
+          ],
+          "url": "https://storyweaver.org.in/stories/1042-my-best-friend"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/1046-naa-manchi-snehituraalu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0125_naa-manchi-snehituraalu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0125",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Sentences taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

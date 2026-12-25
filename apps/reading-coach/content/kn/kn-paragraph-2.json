@@ -1,0 +1,45 @@
+{
+  "id": "kn-paragraph-2",
+  "lang": "kn",
+  "level": "paragraph",
+  "title": "ಸಂತಸ",
+  "title_en": "Joy",
+  "pages": [
+    {
+      "text": "ಮುನ್ನಿ ಅದನ್ನು ಕಷ್ಟಪಟ್ಟು ಬಿಡಿಸಲು ಪ್ರಯತ್ನಿಸಿದಳು. ಅದರ ದಾರ ತುಂಡಾಯಿತು. ಗಾಳಿಪಟ ಮರದಲ್ಲೇ ಉಳಿದುಕೊಂಡಿತು.\nರಾಜು ಒಂದು ಬಿದಿರಿನ ಗಳ ತಂದ. ಆತ ಮುಂಗಾಲಲ್ಲಿ ನಿಂತು ಪಟ ಮುಟ್ಟಲು ಯತ್ನಿಸಿದ. ಆದರೆ ಬಿದಿರಿನ ಕೋಲು ಸ್ವಲ್ಪ ಗಿಡ್ಡವಾಗಿತ್ತು."
+    }
+  ],
+  "storyweaver_level": "2",
+  "attribution": {
+    "title": "ಸಂತಸ",
+    "authors": [
+      "Pankaj Chaturvedi"
+    ],
+    "illustrators": [
+      "Ajit Narayan"
+    ],
+    "translators": [
+      "Ishwar Daitota"
+    ],
+    "original_story": {
+      "title": "खुशी",
+      "authors": [
+        "Pankaj Chaturvedi"
+      ],
+      "url": "https://storyweaver.org.in/stories/345-khushi"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/429-santhasa",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d kn/0065_santhasa.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "kn-0065"
+    ],
+    "pages_used": [
+      2,
+      3
+    ]
+  }
+}

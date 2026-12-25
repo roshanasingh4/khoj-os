@@ -1,0 +1,45 @@
+{
+  "id": "te-paragraph-4",
+  "lang": "te",
+  "level": "paragraph",
+  "title": "మంచం క్రింద",
+  "title_en": "Under the Bed",
+  "pages": [
+    {
+      "text": "నేను పులి వైపు వేలు చూపించాను.\nఅమ్మ వంగి మంచం క్రింద నించి పులిని లాగింది!\nఏయ్, ఇది పులి కాదు.\nఇది దళసరిగా ఉన్న\nనా పసుపు, నలుపు\nరంగుల స్వెట్టర్.\nదీని బొత్తాలు పులి కళ్ళ లా మెరుస్తూ ఉంటాయి."
+    }
+  ],
+  "storyweaver_level": "2",
+  "attribution": {
+    "title": "మంచం క్రింద",
+    "authors": [
+      "Anupa Lal"
+    ],
+    "illustrators": [
+      "Suvidha Mistry"
+    ],
+    "translators": [
+      "Sugunasri"
+    ],
+    "original_story": {
+      "title": "Under My Bed",
+      "authors": [
+        "Anupa Lal"
+      ],
+      "url": "https://storyweaver.org.in/stories/1029-under-my-bed"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/1033-mancham-krinda",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d te/0123_mancham-krinda.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "te-0123"
+    ],
+    "pages_used": [
+      8,
+      9
+    ]
+  }
+}

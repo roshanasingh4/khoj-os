@@ -1,0 +1,22 @@
+{
+  "id": "ta-letters-3",
+  "lang": "ta",
+  "level": "letters",
+  "title": "உயிர்மெய் எழுத்துகள் 2",
+  "title_en": "Consonants 2",
+  "pages": [
+    {
+      "text": "ய ள ழ ற ன ண ங ஞ ஜ ஹ"
+    }
+  ],
+  "storyweaver_level": null,
+  "attribution": {
+    "source": "khoj",
+    "authors": [
+      "Khoj OS"
+    ],
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "note": "Letter set chosen by Khoj OS"
+  }
+}

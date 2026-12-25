@@ -1,0 +1,45 @@
+{
+  "id": "bn-paragraph-1",
+  "lang": "bn",
+  "level": "paragraph",
+  "title": "আমার বালবাড়ি",
+  "title_en": "My Balwadi",
+  "pages": [
+    {
+      "text": "বালবাড়ি একটা ছোট্টো স্কুল। আমাদের মতো ছোটোদের জন্য।\nআমি আর আমার ভাই মোনু বালবাড়ি স্কুলে যাই।\nদরজার পাশে আমরা আমাদের চটি আর জুতো খুলে রাখি।\nসবাই নিজের চটি বা জুতো এক লাইনে সাজিয়ে রাখে। এভাবে রাখলে ভালো দেখায়।"
+    }
+  ],
+  "storyweaver_level": "2",
+  "attribution": {
+    "title": "আমার বালবাড়ি",
+    "authors": [
+      "Rukmini Banerji"
+    ],
+    "illustrators": [
+      "Sheetal Thapa"
+    ],
+    "translators": [
+      "Kanika Banerji"
+    ],
+    "original_story": {
+      "title": "हमारी बालवाड़ी",
+      "authors": [
+        "Rukmini Banerji"
+      ],
+      "url": "https://storyweaver.org.in/stories/177-hamaari-balwadi"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/616-aamaar-balbadi",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d bn/0038_aamaar-balbadi.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "bn-0038"
+    ],
+    "pages_used": [
+      2,
+      3
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "gu-letters-2",
+  "lang": "gu",
+  "level": "letters",
+  "title": "વ્યંજન 1",
+  "title_en": "Consonants 1",
+  "pages": [
+    {
+      "text": "ક ગ ચ જ ત દ ન પ મ ર"
+    }
+  ],
+  "storyweaver_level": null,
+  "attribution": {
+    "source": "khoj",
+    "authors": [
+      "Khoj OS"
+    ],
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "note": "Letter set chosen by Khoj OS"
+  }
+}

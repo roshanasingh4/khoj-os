@@ -652,6 +652,44 @@ and `/usr/lib/khoj-os/practice/khoj-practice-open`, which opens the page as an a
 - `dashboard/`: accept and show `practice` in usage reports, as above.
 - `web/`: a home tile for `/practice/` (or list `apps.d` entries as tiles). `khoj-web` already serves it.
 
+## Reading coach (`apps/reading-coach/`)
+
+**`http://127.0.0.1:8749/`** (app id `khoj-reading`, `khoj-reading.service`, DynamicUser, state in
+`/var/lib/khoj-reading/`): a child reads aloud and on-device speech recognition (Vosk, a grammar of the page's words)
+follows word by word. Launcher entries: `/usr/share/khoj-os/apps.d/khoj-reading.json` (format under "Life skills"),
+`/usr/share/applications/khoj-reading.desktop` with icon `khoj-reading`, and `/usr/lib/khoj-os/reading/khoj-reading-open`.
+The full API is in `apps/reading-coach/README.md`; the parts other components use:
+
+- **Audio.** The page posts 16-bit mono 16 kHz PCM over loopback in pieces of at most 2 s
+  (`POST /api/v1/sessions/{id}/audio`); the server recognises and drops it. No component may store, log or forward it.
+  "Hear myself" keeps a copy in the page's memory only, until the page changes.
+- **Records.** Per family profile (the owner of the browser's loopback socket, as in `apps/skills-typing/`):
+  `{date, lang, level, words, read, correct, seconds, wcpm, accuracy}` per reading, a year at most. No page text, no
+  per-word results, no audio.
+- **`GET /v1/usage?since=YYYY-MM-DD`** (loopback, refused with `403` when the request has an `Origin`, so pages
+  cannot read it): `{ "schema": 1, "app": "khoj-reading", "profiles": [ { "id", "days": [ { "date", "sessions",
+  "minutes", "words", "wcpm", "accuracy" } ] } ] }`. `wcpm` and `accuracy` are the day's medians over sentences,
+  paragraphs and stories (0 when there were none).
+- **Books.** The coach reads `GET http://127.0.0.1:8730/books/data/index/manifest.json` and `class<N>.json` (khoj-web)
+  to offer English and Hindi chapters of the books on the computer, through its own GET-only proxy at the same paths.
+  It keeps no copy.
+- **Microphone.** policyd lists the coach in `MicrophoneApps`: `AudioCaptureAllowedUrls` holds `http://127.0.0.1:8749`
+  (and its other loopback names) while the policy allows `khoj-reading`, and never when the computer's time is over.
+
+**Asks of other components (not yet done):**
+- `policyd/`: read `GET http://127.0.0.1:8749/v1/usage?since=` with the usage report and add, per profile and day,
+  `"reading": { "sessions", "minutes", "words" }` (proposal: leave `wcpm` and `accuracy` on the computer unless the
+  notice names them; see compliance/DATA-MAP.md C15). Count the coach's minutes in `apps` as `khoj-reading`.
+  (`khoj-reading` is already a known app, allowed by default, with the microphone grant above.)
+- `dashboard/`: add `khoj-reading` to `KnownApps` (with its `appSince` version, so older policies allow it), and show
+  `reading` in the usage card if policyd sends it.
+- `desktop/`: a pinned app in `desktop/session/apps.json` (`policy_id` `khoj-reading`, `--app=http://127.0.0.1:8749/`,
+  icon from `/usr/share/icons/hicolor/scalable/apps/khoj-reading.svg`).
+- `store/`: a `khoj-reading` entry in `catalog.json` (preinstalled).
+- `web/`: optional: proxy `/reading/` to 8749 like `/life-skills/`, so the coach can run on the shell's origin.
+- `compliance/`: name the reading records in the notice ("how many words your child read, and how fast, kept on this
+  computer").
+
 ## khoj-policyd HTTP API (v1, JSON)
 
 - `GET /v1/state` returns

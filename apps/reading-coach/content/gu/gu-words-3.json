@@ -1,0 +1,218 @@
+{
+  "id": "gu-words-3",
+  "lang": "gu",
+  "level": "words",
+  "title": "શબ્દો 3",
+  "title_en": "Words 3",
+  "pages": [
+    {
+      "text": "મમ્મી પપ્પા દિવસ ઘર પાણી ચાંદો નાની મોટી લીલો કાળો"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "gu-0114",
+      "gu-0115",
+      "gu-0063",
+      "gu-0048",
+      "gu-0053",
+      "gu-0021",
+      "gu-0071"
+    ],
+    "sources": [
+      {
+        "title": "હું ડરતી નથી!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Rayika Sen"
+        ],
+        "translators": [
+          "Sanjay Shripad Bhave"
+        ],
+        "original_story": {
+          "title": "I Am Not Afraid!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/959-i-am-not-afraid"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/964-hun-darti-nathi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0114_hun-darti-nathi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0114",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "હું મદદ કરી શકું છું!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Aman Randhawa"
+        ],
+        "translators": [
+          "Sanjay Shripad Bhave"
+        ],
+        "original_story": {
+          "title": "I Can Help!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/968-i-can-help"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/973-hun-madad-kari-shaku-chhoon",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0115_hun-madad-kari-shaku-chhoon.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0115",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "રમત ગમત",
+        "authors": [
+          "Sanjiv Jaiswal 'Sanjay'"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "translators": [
+          "Kalpana Palkhiwala"
+        ],
+        "original_story": {
+          "title": "खेल-खेल में",
+          "authors": [
+            "Sanjiv Jaiswal 'Sanjay'"
+          ],
+          "url": "https://storyweaver.org.in/stories/335-khel-khel-mein"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/339-ramat-gamat",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0063_ramat-gamat.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0063",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "મારું ઘર",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "Kalpana Palkhiwala"
+        ],
+        "original_story": {
+          "title": "मेरा घर",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/206-mera-ghar"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/322-maarun-ghar",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0048_maarun-ghar.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0048",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ચાંદો અને ટોપી",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "translators": [
+          "Kalpana Palkhiwala"
+        ],
+        "original_story": {
+          "title": "The Moon and The Cap",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/607-chando-ane-topi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0053_chando-ane-topi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0053",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "છુક-છુક-છક",
+        "authors": [
+          "Vinita Krishna"
+        ],
+        "illustrators": [
+          "Suvidha Mistry"
+        ],
+        "translators": [
+          "Anita Dixit"
+        ],
+        "original_story": {
+          "title": "छुक-छुक-छक",
+          "authors": [
+            "Vinita Krishna"
+          ],
+          "url": "https://storyweaver.org.in/stories/101-chhuk-chhuk-chhak"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/105-chhuk-chhuk-chhak",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0021_chhuk-chhuk-chhak.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0021",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "કુદરતનાં રંગો",
+        "authors": [
+          "Bulbul Sharma"
+        ],
+        "illustrators": [
+          "Bulbul Sharma"
+        ],
+        "translators": [
+          "Kalpana Palkhiwala"
+        ],
+        "original_story": {
+          "title": "Colours of Nature",
+          "authors": [
+            "Bulbul Sharma"
+          ],
+          "url": "https://storyweaver.org.in/stories/409-colours-of-nature"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/428-kudratna-rango",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0071_kudratna-rango.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0071",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Words taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

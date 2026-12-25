@@ -1,0 +1,45 @@
+{
+  "id": "mr-paragraph-4",
+  "lang": "mr",
+  "level": "paragraph",
+  "title": "मजा",
+  "title_en": "Fun",
+  "pages": [
+    {
+      "text": "मुनिया आणि राजू पतंग उडवत आहेत. तिरंगी पतंग. पतंग खूप उंच उडाला. तो तर झाडात अडकला.\nमुनियाने जोरात झटका दिला.\nपतंग तुटला आणि झाडात अडकला."
+    }
+  ],
+  "storyweaver_level": "2",
+  "attribution": {
+    "title": "मजा",
+    "authors": [
+      "Pankaj Chaturvedi"
+    ],
+    "illustrators": [
+      "Ajit Narayan"
+    ],
+    "translators": [
+      "Utkarsha Manish"
+    ],
+    "original_story": {
+      "title": "खुशी",
+      "authors": [
+        "Pankaj Chaturvedi"
+      ],
+      "url": "https://storyweaver.org.in/stories/345-khushi"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/347-maja",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d mr/0065_maja.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "mr-0065"
+    ],
+    "pages_used": [
+      1,
+      2
+    ]
+  }
+}

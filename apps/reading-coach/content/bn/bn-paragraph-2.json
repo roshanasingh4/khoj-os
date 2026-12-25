@@ -1,0 +1,44 @@
+{
+  "id": "bn-paragraph-2",
+  "lang": "bn",
+  "level": "paragraph",
+  "title": "বই কিনতে যাওয়া",
+  "title_en": "Going to Buy a Book",
+  "pages": [
+    {
+      "text": "আমি কয়েকটা বই বেছে নিলাম। আমার ভাই কয়েকটা বই বেছে নিল।\nআমি মাটিতে বসে পড়লাম। ভাই চেয়ারে বসল।\nআমরা পড়তেই থাকলাম, পড়তেই থাকলাম, পড়তেই থাকলাম।"
+    }
+  ],
+  "storyweaver_level": "2",
+  "attribution": {
+    "title": "বই কিনতে যাওয়া",
+    "authors": [
+      "Rukmini Banerji"
+    ],
+    "illustrators": [
+      "Santosh Pujari"
+    ],
+    "translators": [
+      "Kanika Bandopadhyay"
+    ],
+    "original_story": {
+      "title": "Going to Buy a Book",
+      "authors": [
+        "Rukmini Banerji"
+      ],
+      "url": "https://storyweaver.org.in/stories/758-going-to-buy-a-book"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/763-boi-kintey-jawa",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d bn/0094_boi-kintey-jawa.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "bn-0094"
+    ],
+    "pages_used": [
+      7
+    ]
+  }
+}

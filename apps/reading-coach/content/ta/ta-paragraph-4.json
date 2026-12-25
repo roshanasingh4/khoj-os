@@ -1,0 +1,45 @@
+{
+  "id": "ta-paragraph-4",
+  "lang": "ta",
+  "level": "paragraph",
+  "title": "பயில்வானுக்கு விளையாட ஆசை",
+  "title_en": "The Wrestler Wants to Play",
+  "pages": [
+    {
+      "text": "பயில்வான் தினமும் உடற்பயிற்சி செய்வார்.\nஒருநாள் அவர் ஒரு பெரிய விளையாட்டுவீரராகவேண்டும் என்று முடிவு செய்தார். எனவே நேராக மைதானத்திற்கு சென்று அங்கிருந்த குழந்தைகளிடம், “நானும் உங்களுடன் கால்பந்து விளையாடுகிறேன்” என்றார்.\nகுழந்தைகளுக்கு அவரைக் கண்டால் பயம். எனவே அவர்கள் ஒப்புக்கொண்டார்கள்."
+    }
+  ],
+  "storyweaver_level": "2",
+  "attribution": {
+    "title": "பயில்வானுக்கு விளையாட ஆசை",
+    "authors": [
+      "Sanjiv Jaiswal 'Sanjay'"
+    ],
+    "illustrators": [
+      "Ajit Narayan"
+    ],
+    "translators": [
+      "S. Jayaraman"
+    ],
+    "original_story": {
+      "title": "पहलवान जी का खेल",
+      "authors": [
+        "Sanjiv Jaiswal 'Sanjay'"
+      ],
+      "url": "https://storyweaver.org.in/stories/996-pehalwan-ji-ka-khel"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/1000-payilvaanukku-vilayaada-aasai",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d ta/0119_payilvaanukku-vilayaada-aasai.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "ta-0119"
+    ],
+    "pages_used": [
+      1,
+      2
+    ]
+  }
+}

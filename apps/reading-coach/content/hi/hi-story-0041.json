@@ -1,0 +1,61 @@
+{
+  "id": "hi-story-0041",
+  "lang": "hi",
+  "level": "story",
+  "title": "यह मैं हूँ",
+  "title_en": "This Is Me",
+  "pages": [
+    {
+      "text": "हम हैं! हमसे दोस्ती करोगे?"
+    },
+    {
+      "text": "मेरे पैर बहुत मज़बूत हैं।\nइनसे मैं बहुत तेज़ दौड़ सकती हूँ।"
+    },
+    {
+      "text": "और मेरे हाथ! वाह क्या झूला है!"
+    },
+    {
+      "text": "मुझे चित्र बनाना अच्छा लगता है।\nयह मेरे हाथों का कमाल है।"
+    },
+    {
+      "text": "तुम्हारा चित्र बनाऊँ?\nआँखों से ही तुम्हें देख पा रहा हूँ।"
+    },
+    {
+      "text": "चिड़िया कितना मीठा गा रही है!\nयह मैं कान से सुन पाती हूँ।"
+    },
+    {
+      "text": "लगता है माँ हलुआ बना रही हैं!\nउसकी खुशबू मेरी नाक में आ रही है।"
+    },
+    {
+      "text": "ओह, गन्ना कितना कड़ा है!\nलेकिन मेरे दाँत भी कम नहीं हैं!"
+    },
+    {
+      "text": "यह तो बहुत मीठा है!\nमेरी जीभ ने बताया।"
+    },
+    {
+      "text": "मुझे गाना आता है।\nकविता सुनाऊँ?"
+    },
+    {
+      "text": "माँ कहती हैं कि मेरा गला मीठा है।\nतो क्या आवाज़ गले से निकलती है?"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "यह मैं हूँ",
+    "authors": [
+      "Pankaj Chaturvedi"
+    ],
+    "illustrators": [
+      "Ajit Narayan"
+    ],
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/183-yeh-main-hoon",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d hi/0041_yeh-main-hoon.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "hi-0041"
+    ]
+  }
+}

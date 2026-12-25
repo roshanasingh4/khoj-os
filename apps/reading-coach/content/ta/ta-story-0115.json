@@ -1,0 +1,72 @@
+{
+  "id": "ta-story-0115",
+  "lang": "ta",
+  "level": "story",
+  "title": "என்னால் உதவ முடியும்!",
+  "title_en": "I Can Help!",
+  "pages": [
+    {
+      "text": "நான் பெரிய பெண். மற்றவர்களுக்கு என்னால் உதவ முடியும்."
+    },
+    {
+      "text": "பள்ளியிலிருந்து வந்த பிறகு, என் தம்பிக்கு நான் உணவு ஊட்டுவேன். அவனுக்கு அது ரொம்பப் பிடிக்கும்."
+    },
+    {
+      "text": "எனது விடுமுறையின்போது, அம்மா அலுவலகம் செல்லத் தயாராவதற்கு நான் உதவுவேன்."
+    },
+    {
+      "text": "மாலையில், அப்பாவின் கடையில் உதவுவேன்."
+    },
+    {
+      "text": "ஆனால், சில சமயங்களில், \"தயவு செய்து நீ எனக்கு உதவவேண்டாம்!\" என்பார் என் அம்மா."
+    },
+    {
+      "text": "சில சமயங்களில், \"நன்றி, ஆனால் இன்று நீ எனக்கு உதவவேண்டாம்!\" என்பார் அப்பா."
+    },
+    {
+      "text": "சில சமயங்களில், அம்மா, அப்பா இருவரும் ஓர் இடத்தில் என்னை உட்காரச் சொல்வார்கள். அப்போது நான் புத்தகம் படிப்பேன்."
+    },
+    {
+      "text": "நான் பாட்டிக்கு உதவுவேன்.\nஅவர் எனக்குக் கதைகள் சொல்லுவார்."
+    },
+    {
+      "text": "என் தம்பி ரொம்பச் சிறியவன். அவனால் உதவவே முடியாது."
+    },
+    {
+      "text": "ஆனால் நான் பெரிய பெண்."
+    },
+    {
+      "text": "மற்றவர்களுக்கு என்னால் உதவ முடியும்."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "என்னால் உதவ முடியும்!",
+    "authors": [
+      "Mini Shrinivasan"
+    ],
+    "illustrators": [
+      "Aman Randhawa"
+    ],
+    "translators": [
+      "Praba Ram",
+      "Sheela Preuitt"
+    ],
+    "original_story": {
+      "title": "I Can Help!",
+      "authors": [
+        "Mini Shrinivasan"
+      ],
+      "url": "https://storyweaver.org.in/stories/968-i-can-help"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/976-ennal-udhava-mudiyum",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d ta/0115_ennal-udhava-mudiyum.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "ta-0115"
+    ]
+  }
+}

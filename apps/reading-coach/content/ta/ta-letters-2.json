@@ -1,0 +1,22 @@
+{
+  "id": "ta-letters-2",
+  "lang": "ta",
+  "level": "letters",
+  "title": "உயிர்மெய் எழுத்துகள் 1",
+  "title_en": "Consonants 1",
+  "pages": [
+    {
+      "text": "க ச ட த ப ம ந ர ல வ"
+    }
+  ],
+  "storyweaver_level": null,
+  "attribution": {
+    "source": "khoj",
+    "authors": [
+      "Khoj OS"
+    ],
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "note": "Letter set chosen by Khoj OS"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "khoj-reading",
+  "url": "http://127.0.0.1:8749/",
+  "icon": "/shared/icons.svg#book",
+  "app_icon": "http://127.0.0.1:8749/img/app.svg",
+  "name": { "en": "Read aloud", "hi": "पढ़कर सुनाओ" },
+  "description": {
+    "en": "Read stories out loud; the coach follows each word and helps with hard ones",
+    "hi": "कहानियाँ ज़ोर से पढ़ो; कोच हर शब्द साथ सुनता है और मुश्किल शब्दों में मदद करता है"
+  },
+  "category": "learn",
+  "offline": true
+}

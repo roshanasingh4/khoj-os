@@ -1,0 +1,35 @@
+{
+  "id": "en-paragraph-3",
+  "lang": "en",
+  "level": "paragraph",
+  "title": "Naughty Dog",
+  "title_en": "Naughty Dog",
+  "pages": [
+    {
+      "text": "When Chinku is at school I help Ma. I keep the crows away from the papads.\nToday Chinku will be my teacher. At last, I will learn something new."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "Naughty Dog",
+    "authors": [
+      "Kanchan Bannerjee"
+    ],
+    "illustrators": [
+      "Deepa Balsavar"
+    ],
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/1067-naughty-dog",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d en/0129_naughty-dog.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "en-0129"
+    ],
+    "pages_used": [
+      7,
+      8
+    ]
+  }
+}

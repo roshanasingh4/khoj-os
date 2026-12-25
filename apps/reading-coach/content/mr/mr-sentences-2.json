@@ -1,0 +1,174 @@
+{
+  "id": "mr-sentences-2",
+  "lang": "mr",
+  "level": "sentences",
+  "title": "वाक्ये 2",
+  "title_en": "Sentences 2",
+  "pages": [
+    {
+      "text": "माझी टोपी उडून गेली."
+    },
+    {
+      "text": "मला मासा आवडतो."
+    },
+    {
+      "text": "माझी एक मैत्रीण आहे."
+    },
+    {
+      "text": "पुस्तकेही माझे मित्र आहेत."
+    },
+    {
+      "text": "हरणाचे पिल्लू पळत होते."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "mr-0053",
+      "mr-0128",
+      "mr-0125",
+      "mr-0064",
+      "mr-0001"
+    ],
+    "sources": [
+      {
+        "title": "चांदोबाची टोपी",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "translators": [
+          "Utkarsha Manish"
+        ],
+        "original_story": {
+          "title": "The Moon and The Cap",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/237-chandobachi-topi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0053_chandobachi-topi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0053",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "कलकल कावळा",
+        "authors": [
+          "Kanchan Bannerjee"
+        ],
+        "illustrators": [
+          "Deepa Balsavar"
+        ],
+        "translators": [
+          "Sandhya Taksale"
+        ],
+        "original_story": {
+          "title": "Noisy Crows",
+          "authors": [
+            "Kanchan Bannerjee"
+          ],
+          "url": "https://storyweaver.org.in/stories/1062-noisy-crows"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/1065-noisy-crows-kalkal-kavala",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0128_kalkal-kavala.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0128",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "माझी जवळची मैत्रीण",
+        "authors": [
+          "Anupa Lal"
+        ],
+        "illustrators": [
+          "Suvidha Mistry"
+        ],
+        "translators": [
+          "Mukund Taksale"
+        ],
+        "original_story": {
+          "title": "My Best Friend",
+          "authors": [
+            "Anupa Lal"
+          ],
+          "url": "https://storyweaver.org.in/stories/1042-my-best-friend"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/1044-mazee-javalchi-maitrin",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0125_mazee-javalchi-maitrin.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0125",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "माझे मित्र",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "Pratham Mumbai Team"
+        ],
+        "original_story": {
+          "title": "मेरे दोस्त",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/342-mere-dost"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/343-maajhe-mitra",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0064_maajhe-mitra.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0064",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ए... हस ना",
+        "authors": [
+          "Sanjiv Jaiswal 'Sanjay'"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "translators": [
+          "Utkarsha Manish"
+        ],
+        "original_story": {
+          "title": "वह हँस दिया",
+          "authors": [
+            "Sanjiv Jaiswal 'Sanjay'"
+          ],
+          "url": "https://storyweaver.org.in/stories/1-veh-hans-diyaa"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/350-e-has-naa",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0001_e-has-naa.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0001",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Sentences taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

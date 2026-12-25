@@ -1,0 +1,146 @@
+{
+  "id": "gu-sentences-2",
+  "lang": "gu",
+  "level": "sentences",
+  "title": "વાક્યો 2",
+  "title_en": "Sentences 2",
+  "pages": [
+    {
+      "text": "એણે મારી ટોપી ઉડાડી દીધી."
+    },
+    {
+      "text": "મેં પલંગ નીચે જોયું."
+    },
+    {
+      "text": "ગોલુ બેસી ગયો."
+    },
+    {
+      "text": "છોટુએ એક મોટી છલાંગ મારી."
+    },
+    {
+      "text": "મારો ભાઈ હજુ નાનો છે."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "gu-0053",
+      "gu-0104",
+      "gu-0063",
+      "gu-0115"
+    ],
+    "sources": [
+      {
+        "title": "ચાંદો અને ટોપી",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "translators": [
+          "Kalpana Palkhiwala"
+        ],
+        "original_story": {
+          "title": "The Moon and The Cap",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/607-chando-ane-topi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0053_chando-ane-topi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0053",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "મારું બેટ ક્યાં છે?",
+        "authors": [
+          "Meera Tendolkar"
+        ],
+        "illustrators": [
+          "Rijuta Ghate"
+        ],
+        "translators": [
+          "Mukesh Vaidya"
+        ],
+        "original_story": {
+          "title": "माझी बॅट हरवली, माझी बॅट सापडली",
+          "authors": [
+            "Meera Tendolkar"
+          ],
+          "url": "https://storyweaver.org.in/stories/867-maazee-bat-haravlee-maazee-bat-saapadlee"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/874-maru-bat-kyan-chhe",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0104_maru-bat-kyan-chhe.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0104",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "રમત ગમત",
+        "authors": [
+          "Sanjiv Jaiswal 'Sanjay'"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "translators": [
+          "Kalpana Palkhiwala"
+        ],
+        "original_story": {
+          "title": "खेल-खेल में",
+          "authors": [
+            "Sanjiv Jaiswal 'Sanjay'"
+          ],
+          "url": "https://storyweaver.org.in/stories/335-khel-khel-mein"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/339-ramat-gamat",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0063_ramat-gamat.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0063",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "હું મદદ કરી શકું છું!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Aman Randhawa"
+        ],
+        "translators": [
+          "Sanjay Shripad Bhave"
+        ],
+        "original_story": {
+          "title": "I Can Help!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/968-i-can-help"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/973-hun-madad-kari-shaku-chhoon",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0115_hun-madad-kari-shaku-chhoon.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0115",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Sentences taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

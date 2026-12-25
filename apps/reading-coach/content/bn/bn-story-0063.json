@@ -1,0 +1,68 @@
+{
+  "id": "bn-story-0063",
+  "lang": "bn",
+  "level": "story",
+  "title": "খেলার সময়",
+  "title_en": "Playtime",
+  "pages": [
+    {
+      "text": "একটা ছোট্ট - হাতির নাম ছিল গোলু। সে পিপের মতো গোল ছিল।\nছোট্ট - খরগোশের নাম ছিল ছোটু। তাকে পশমের বলের মতো দেখতে ছিল।"
+    },
+    {
+      "text": "তারা একসাথে খেলত। একদিন গোলু বলল, “এসো আজ আমরা একটা নতুন খেলা খেলি।”"
+    },
+    {
+      "text": "ছোটু বলল, “বেশ তো তুমি বসো আর আমি এক লাফে তোমার পিঠে চড়ে বসি।”\nগোলু বসল আর ছোটু লাফিয়ে তার পিঠে উঠে পড়ল।"
+    },
+    {
+      "text": "গোলুর পিঠে ছোটু থুপ করে বসে পড়ল।\nওহো! গোলু হেসে উঠল। তারপর বলল, “এবার আমার পালা। তুমি বসো আর আমি তোমার পিঠে উঠি।”"
+    },
+    {
+      "text": "“তুমি!!!”\n“হ্যাঁ আমি।”\nছোটু ভয় পেয়ে জিজ্ঞেস করল, “তুমি কি করে আমার পিঠে চড়বে?”"
+    },
+    {
+      "text": "“এই রকম করে!” গোলু তাকে দেখালো।"
+    },
+    {
+      "text": "এমন সময় এক ঝাঁক নারকোল গোলুর মাথার ওপর পড়ল।"
+    },
+    {
+      "text": "গোলু মোটা মোটা পায়ে দৌড়ে পালালো।"
+    },
+    {
+      "text": "ছোটুর মাথায় একটা নারকোল পড়ল।"
+    },
+    {
+      "text": "ছোটু তখন মনে মনে ভাবলো, “যাক্ বাবা, হাতির থেকে নারকোল ভাল।”"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "খেলার সময়",
+    "authors": [
+      "Sanjiv Jaiswal 'Sanjay'"
+    ],
+    "illustrators": [
+      "Ajit Narayan"
+    ],
+    "translators": [
+      "Kanika Bandopadhyay"
+    ],
+    "original_story": {
+      "title": "खेल-खेल में",
+      "authors": [
+        "Sanjiv Jaiswal 'Sanjay'"
+      ],
+      "url": "https://storyweaver.org.in/stories/335-khel-khel-mein"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/340-khelar-shomoy",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d bn/0063_khelar-shomoy.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "bn-0063"
+    ]
+  }
+}

@@ -1,0 +1,190 @@
+{
+  "id": "bn-words-3",
+  "lang": "bn",
+  "level": "words",
+  "title": "শব্দ 3",
+  "title_en": "Words 3",
+  "pages": [
+    {
+      "text": "লাল নীল কালো সবুজ ট্রেন ব্যাট জামা ছবি নৌকো ঝুড়ি"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "bn-0073",
+      "bn-0021",
+      "bn-0104",
+      "bn-0005",
+      "bn-0103",
+      "bn-0046"
+    ],
+    "sources": [
+      {
+        "title": "আমাকে এখন বলো! রংএর কথা",
+        "authors": [
+          "Madhav Chavan"
+        ],
+        "illustrators": [
+          "Rijuta Ghate"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "Colours (Tell me now series)",
+          "authors": [
+            "Madhav Chavan"
+          ],
+          "url": "https://storyweaver.org.in/stories/462-colours-tell-me-now-series"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/468-ronger-kotha",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0073_ronger-kotha.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0073",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ঝিক্ ঝিক্ ঝিক্",
+        "authors": [
+          "Vinita Krishna"
+        ],
+        "illustrators": [
+          "Suvidha Mistry"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "छुक-छुक-छक",
+          "authors": [
+            "Vinita Krishna"
+          ],
+          "url": "https://storyweaver.org.in/stories/101-chhuk-chhuk-chhak"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/349-jhik-jhik-jhik",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0021_jhik-jhik-jhik.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0021",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "আমার ব্যাট কোথায়?",
+        "authors": [
+          "Meera Tendolkar"
+        ],
+        "illustrators": [
+          "Rijuta Ghate"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "माझी बॅट हरवली, माझी बॅट सापडली",
+          "authors": [
+            "Meera Tendolkar"
+          ],
+          "url": "https://storyweaver.org.in/stories/867-maazee-bat-haravlee-maazee-bat-saapadlee"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/871-aamaar-bat-kothaye",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0104_aamaar-bat-kothaye.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0104",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "এখন নয় এখন নয়",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Ruchi Shah"
+        ],
+        "translators": [
+          "Jyotsna Majumdar"
+        ],
+        "original_story": {
+          "title": "Not Now, Not Now!",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/33-not-now-not-now"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/441-ekhon-noye-ekhon-noye",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0005_ekhon-noye-ekhon-noye.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0005",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "আমি অনেক কিছু বানাতে পারি!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Tanvee Nabar"
+        ],
+        "translators": [
+          "Sudeshna Moitra"
+        ],
+        "original_story": {
+          "title": "I Can Make Things!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/859-i-can-make-things"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/865-aami-onek-kichhu-banate-pari",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0103_aami-onek-kichhu-banate-pari.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0103",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "আলু মালু কালু",
+        "authors": [
+          "Vinita Krishna"
+        ],
+        "illustrators": [
+          "Suvidha Mistry"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "आलू-मालू-कालू",
+          "authors": [
+            "Vinita Krishna"
+          ],
+          "url": "https://storyweaver.org.in/stories/195-aaloo-maaloo-kaaloo"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/281-aaloo-maaloo-kaaloo",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0046_aaloo-maaloo-kaaloo.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0046",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Words taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

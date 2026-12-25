@@ -1,0 +1,21 @@
+# Downloads used only by CI (never in the image): Piper voices to synthesise test readings, whisper.cpp models to compare.
+# Piper voices are at the revision lang/voices.tsv pins; the sha256 are the same as there (and Hugging Face LFS ids).
+# hi_IN-priyamvada has a non-commercial dataset licence: CI test audio only, never shipped or published.
+# kind	file	url	sha256
+voice	hi_IN-rohan-medium.onnx	https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/hi/hi_IN/rohan/medium/hi_IN-rohan-medium.onnx	e82106e40596a508ee0fabea75cdcd0386cb2a7df87a26e81aef9b08d79eb592
+voice	hi_IN-rohan-medium.onnx.json	https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/hi/hi_IN/rohan/medium/hi_IN-rohan-medium.onnx.json	1432f8a0649ffdd1ef43a78f2289028a5e2a9eecb9e4d3cb0071da26badc90ec
+voice	hi_IN-priyamvada-medium.onnx	https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/hi/hi_IN/priyamvada/medium/hi_IN-priyamvada-medium.onnx	aa63bcf2cd493b55a450f280e23cf77f03afc9af7015e6e5acd43b652f166c88
+voice	hi_IN-priyamvada-medium.onnx.json	https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/hi/hi_IN/priyamvada/medium/hi_IN-priyamvada-medium.onnx.json	5efc0ccf7529f3528996d46e0fac1f969f681d44a8e55bfa6236ff8841b5d52d
+voice	en_GB-cori-medium.onnx	https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/en/en_GB/cori/medium/en_GB-cori-medium.onnx	2e0a55e140de672aa19b182602b407607bd2e6c35fc6020c0b1516053c02e995
+voice	en_GB-cori-medium.onnx.json	https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/en/en_GB/cori/medium/en_GB-cori-medium.onnx.json	7204f5ead17759278419129290e51ebb414f09f7ac6cd0e567532592956bbbac
+voice	en_US-lessac-medium.onnx	https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/en/en_US/lessac/medium/en_US-lessac-medium.onnx	5efe09e69902187827af646e1a6e9d269dee769f9877d17b16b1b46eeaaf019f
+voice	en_US-lessac-medium.onnx.json	https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json	efe19c417bed055f2d69908248c6ba650fa135bc868b0e6abb3da181dab690a0
+voice	mr_IN-google-medium.onnx	https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/mr/mr_IN/google/medium/mr_IN-google-medium.onnx	c6a6e32a2e0791e0651a2df6758c46d06f1edf7c7041a0c2671657836343ccf0
+voice	mr_IN-google-medium.onnx.json	https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/mr/mr_IN/google/medium/mr_IN-google-medium.onnx.json	69f67397abae6715d0f44366437817d7cbf8b3d72fe293be07d712f5979b05cc
+voice	gu_IN-google-medium.onnx	https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/gu/gu_IN/google/medium/gu_IN-google-medium.onnx	3286099de6e8850145f4a0fc8e4b294b7f3120af77e756e4fa71b4329bbb04d7
+voice	gu_IN-google-medium.onnx.json	https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/gu/gu_IN/google/medium/gu_IN-google-medium.onnx.json	056138f67848530afde5aa781c5a8df655574a1d86710b380cfe62f81ebd3de2
+voice	te_IN-google-medium.onnx	https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/te/te_IN/google/medium/te_IN-google-medium.onnx	fee5f3cb88cb8658172b27e06e931da20fe4edb6b82138dbb9f3c3ccba7316d0
+voice	te_IN-google-medium.onnx.json	https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/te/te_IN/google/medium/te_IN-google-medium.onnx.json	f318848e8a58054258e7e7e106662c57a59311d23650ce884bd80924a6d86ff8
+whisper	ggml-tiny-q5_1.bin	https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny-q5_1.bin	818710568da3ca15689e31a743197b520007872ff9576237bda97bd1b469c3d7
+whisper	ggml-base-q5_1.bin	https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin	422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898
+wheel	piper_tts-1.9.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux_2_28_x86_64.whl	pypi:piper-tts/1.9.2	d6a62533362dc536efba5a71723a53c12676466904bea0ffe0d9e731b2e212a5

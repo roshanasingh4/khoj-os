@@ -1,0 +1,174 @@
+{
+  "id": "te-sentences-1",
+  "lang": "te",
+  "level": "sentences",
+  "title": "వాక్యాలు 1",
+  "title_en": "Sentences 1",
+  "pages": [
+    {
+      "text": "ఇది మా ఇల్లు."
+    },
+    {
+      "text": "నాకు చాలా మంది స్నేహితులున్నారు."
+    },
+    {
+      "text": "ఆ కుక్క ఒక పక్షిని చూసింది."
+    },
+    {
+      "text": "నేను మెట్లు ఎక్కేయగలను."
+    },
+    {
+      "text": "ఆవిడ నాకు కథలు చెబుతుంది."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "te-0048",
+      "te-0064",
+      "te-0002",
+      "te-0100",
+      "te-0115"
+    ],
+    "sources": [
+      {
+        "title": "మా ఇల్లు",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "T. Ramachandra Rao"
+        ],
+        "original_story": {
+          "title": "मेरा घर",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/206-mera-ghar"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/325-ma-illu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0048_ma-illu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0048",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "నా స్నేహితులు",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "P. Santha Devi"
+        ],
+        "original_story": {
+          "title": "मेरे दोस्त",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/342-mere-dost"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/583-na-snehitulu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0064_na-snehitulu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0064",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "బలిసిన రాజు బక్క కుక్క",
+        "authors": [
+          "Parismita"
+        ],
+        "illustrators": [
+          "Parismita"
+        ],
+        "translators": [
+          "T. Ramachandra Rao"
+        ],
+        "original_story": {
+          "title": "Fat King Thin Dog",
+          "authors": [
+            "Parismita"
+          ],
+          "url": "https://storyweaver.org.in/stories/7-fat-king-thin-dog"
+        },
+        "publisher": "StoryWeaver Community",
+        "url": "https://storyweaver.org.in/stories/1537-laavu-raju-sanna-kukka",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0002_balicina-raju-bakka-kukka.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0002",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "నేను ఎక్కేయగలను!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Deval Maniar"
+        ],
+        "translators": [
+          "Janaki Rani Turaga"
+        ],
+        "original_story": {
+          "title": "I Can Climb!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/822-i-can-climb"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/825-nenu-ekkeyagalanu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0100_nenu-ekkeyagalanu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0100",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "నేను సాయం చెయ్యగలను!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Aman Randhawa"
+        ],
+        "translators": [
+          "Janaki Rani Turaga"
+        ],
+        "original_story": {
+          "title": "I Can Help!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/968-i-can-help"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/971-nenu-saayam-cheyyagalanu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0115_nenu-saayam-cheyyagalanu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0115",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Sentences taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

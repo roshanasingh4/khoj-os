@@ -1,0 +1,22 @@
+{
+  "id": "en-letters-1",
+  "lang": "en",
+  "level": "letters",
+  "title": "Small letters 1",
+  "title_en": "Small letters 1",
+  "pages": [
+    {
+      "text": "a m s t e n o p i r"
+    }
+  ],
+  "storyweaver_level": null,
+  "attribution": {
+    "source": "khoj",
+    "authors": [
+      "Khoj OS"
+    ],
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "note": "Letter set chosen by Khoj OS"
+  }
+}

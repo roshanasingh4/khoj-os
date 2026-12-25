@@ -1,0 +1,86 @@
+{
+  "id": "gu-story-0071",
+  "lang": "gu",
+  "level": "story",
+  "title": "કુદરતનાં રંગો",
+  "title_en": "Colours of Nature",
+  "pages": [
+    {
+      "text": "મેં એક વાદળી પતંગિયું જોયું. એ આવજો કહેતું હતું."
+    },
+    {
+      "text": "મેં એક પીળી માખી જોઈ . એ કપમાંથી ચા પીતી હતી."
+    },
+    {
+      "text": "મેં એક લાલ માછલી જોઈ.\nએક ડીશમાં એ ઝોકા ખાતી હતી."
+    },
+    {
+      "text": "મેં એક લીલો દેડકો જોયો જે ગલુડિયા સાથે રમતો હતો."
+    },
+    {
+      "text": "મેં એક કેસરી બતક જોયું. એ મને શુભેચ્છા પાઠવતું હતું."
+    },
+    {
+      "text": "મેં એક જાંબલી ફૂલ જોયું.\nએક ઈયળ સાથે એ નૃત્ય કરતું હતું."
+    },
+    {
+      "text": "મેં એક રાખોડી અને કાળા રંગની બિલાડી જોઈ.\nએણે કેસરી ટોપો પહેર્યો હતો."
+    },
+    {
+      "text": "મેં એક ભૂખરો અને કથ્થઈ ઊંદર જોયો.\nએક ગુલાબી ઘરમાં એ છુપાયો હતો."
+    },
+    {
+      "text": "મેં એક લાલ અને કાળું શિયાળ જોયું,\nજેણે જાંબલી મોજાં પહેર્યા હતા."
+    },
+    {
+      "text": "મેં એક લીલો તીતીઘોડો જોયો.\nએ સફેદ અને કાળું અખબાર વાંચતો હતો."
+    },
+    {
+      "text": "મેં એક કાળી અને જાંબલી બકરી જોઈ.\nએ લાલ હોડીમાં સહેલ કરતી હતી."
+    },
+    {
+      "text": "મેં લીલો અને કથ્થઈ મગર જોયો.\nએ મારી સામે મો ફાડીને હસતો હતો."
+    },
+    {
+      "text": "મેં એક કાળો અને વાદળી સાપ જોયો.\nએ કેક ખાતો હતો."
+    },
+    {
+      "text": "પીળી મરઘી લખે છે લેખ."
+    },
+    {
+      "text": "કાળો કેસરી વાઘ નદીમાં કેવો નહાય."
+    },
+    {
+      "text": "મારી બે કાળી આંખોમાં સઘળા રંગ સમાય!"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "કુદરતનાં રંગો",
+    "authors": [
+      "Bulbul Sharma"
+    ],
+    "illustrators": [
+      "Bulbul Sharma"
+    ],
+    "translators": [
+      "Kalpana Palkhiwala"
+    ],
+    "original_story": {
+      "title": "Colours of Nature",
+      "authors": [
+        "Bulbul Sharma"
+      ],
+      "url": "https://storyweaver.org.in/stories/409-colours-of-nature"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/428-kudratna-rango",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d gu/0071_kudratna-rango.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "gu-0071"
+    ]
+  }
+}

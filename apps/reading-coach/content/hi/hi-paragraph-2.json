@@ -1,0 +1,35 @@
+{
+  "id": "hi-paragraph-2",
+  "lang": "hi",
+  "level": "paragraph",
+  "title": "खुशी",
+  "title_en": "Happiness",
+  "pages": [
+    {
+      "text": "उड़ती पतंग धीरे-धीरे नीचे आ गई।\nएक खरगोश के बच्चे ने उस तिरंगी पतंग को देखा। वह अपने पंजे से उसे पकड़ना चाहता था।\nलेकिन उसके तीखे नाखूनों से पतंग फट गई।"
+    }
+  ],
+  "storyweaver_level": "2",
+  "attribution": {
+    "title": "खुशी",
+    "authors": [
+      "Pankaj Chaturvedi"
+    ],
+    "illustrators": [
+      "Ajit Narayan"
+    ],
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/345-khushi",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d hi/0065_khushi.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "hi-0065"
+    ],
+    "pages_used": [
+      7,
+      8
+    ]
+  }
+}

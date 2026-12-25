@@ -1,0 +1,71 @@
+{
+  "id": "te-story-0053",
+  "lang": "te",
+  "level": "story",
+  "title": "చందమామ మరియు టోపీ",
+  "title_en": "The Moon and the Cap",
+  "pages": [
+    {
+      "text": "మేమందరమూ దసరా సంతకు వెళ్ళాము."
+    },
+    {
+      "text": "మా నాన్నగారు చింటూకి రంగు కళ్ళద్దాలు కొన్నారు. అమ్మ నాకు ముదురు నీలం రంగు టోపీ కొంది. పాపాయికి పీచు మిఠాయి కొన్నారు."
+    },
+    {
+      "text": "మేము ఇంటికి వెళ్తుండగా, గాలి గట్టిగా వీచి నా టోపీ ఎగిరిపోయింది."
+    },
+    {
+      "text": "నా టోపీ ఒక రావి చెట్టు కొమ్మకు చిక్కుకుంది."
+    },
+    {
+      "text": "నేను చాలా ఏడ్చాను. రాత్రి భోజనం కూడా చెయ్యలేదు."
+    },
+    {
+      "text": "రాత్రి చందమామ పైకి వచ్చాడు. రావి చెట్టుమీద ఉన్న నా టోపీని చూసాడు."
+    },
+    {
+      "text": "చందమామ నా టోపీ పెట్టుకుని ఆనందంగా చిరునవ్వు నవ్వాడు. నేను కూడా చిరునవ్వు నవ్వాను."
+    },
+    {
+      "text": "మర్నాడు స్కూలు తరువాత నాకు మా అమ్మ మెరుస్తున్న ఎర్రరంగు\nటోపీని ఇచ్చింది. “చందమామ పంపించాడు,” అంది."
+    },
+    {
+      "text": "ఆ రోజు రాత్రి, చందమామ, నేనూ కూడా టోపీలు పెట్టుకుని ఆనందంగా చిరునవ్వు నవ్వాము."
+    },
+    {
+      "text": "బహుశా సూర్యుడికి కూడా టోపి కావాలేమో చెప్పండి?"
+    },
+    {
+      "text": "నేను ఏ టోపీని పెట్టుకుంటానో ఊహించగలరా?"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "చందమామ మరియు టోపీ",
+    "authors": [
+      "Rohini Nilekani"
+    ],
+    "illustrators": [
+      "Angie & Upesh"
+    ],
+    "translators": [
+      "Ambika Ananth"
+    ],
+    "original_story": {
+      "title": "The Moon and The Cap",
+      "authors": [
+        "Rohini Nilekani"
+      ],
+      "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/238-chandamama-mariyu-topi",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d te/0053_chandamama-mariyu-topi.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "te-0053"
+    ]
+  }
+}

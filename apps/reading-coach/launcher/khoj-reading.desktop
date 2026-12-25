@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Read aloud
+Name[hi]=पढ़कर सुनाओ
+GenericName=Reading coach
+GenericName[hi]=पढ़ने का कोच
+Comment=Read stories out loud; the coach follows each word and helps with hard ones
+Comment[hi]=कहानियाँ ज़ोर से पढ़ो; कोच हर शब्द साथ सुनता है और मुश्किल शब्दों में मदद करता है
+Exec=/usr/lib/khoj-os/reading/khoj-reading-open
+Icon=khoj-reading
+Terminal=false
+Categories=Education;
+Keywords=reading;read aloud;stories;fluency;hindi;english;
+X-Khoj-App-Id=khoj-reading
+X-Khoj-Url=http://127.0.0.1:8749/

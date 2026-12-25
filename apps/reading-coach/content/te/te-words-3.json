@@ -1,0 +1,162 @@
+{
+  "id": "te-words-3",
+  "lang": "te",
+  "level": "words",
+  "title": "పదాలు 3",
+  "title_en": "Words 3",
+  "pages": [
+    {
+      "text": "ముక్కు చెవులు కళ్ళు తోక నోరు ఎండ వర్షం నీలం ఆకాశం రంగు"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "te-0030",
+      "te-0108",
+      "te-0018",
+      "te-0069",
+      "te-0053"
+    ],
+    "sources": [
+      {
+        "title": "టిమ్మి మరియు పిప్",
+        "authors": [
+          "Madhav Chavan"
+        ],
+        "illustrators": [
+          "Santosh Pujari"
+        ],
+        "translators": [
+          "Aruna Ganesham"
+        ],
+        "original_story": {
+          "title": "Timmy and Pepe",
+          "authors": [
+            "Madhav Chavan"
+          ],
+          "url": "https://storyweaver.org.in/stories/149-timmy-and-pepe"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/544-timmi-mariyu-pipe",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0030_timmi-mariyu-pipe.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0030",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "రాజుగారి పంటి నొప్పి",
+        "authors": [
+          "Sanjiv Jaiswal 'Sanjay'"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "translators": [
+          "P. Santha Devi"
+        ],
+        "original_story": {
+          "title": "राजा का दर्द",
+          "authors": [
+            "Sanjiv Jaiswal 'Sanjay'"
+          ],
+          "url": "https://storyweaver.org.in/stories/926-raja-ka-dard"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/931-raju-gari-panti-neppi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0108_raju-gari-panti-neppi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0108",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "గోళాకారపు వృత్తం",
+        "authors": [
+          "Jagdish Joshi"
+        ],
+        "illustrators": [
+          "Jagdish Joshi"
+        ],
+        "translators": [
+          "P. Santha Devi"
+        ],
+        "original_story": {
+          "title": "Goloo the Circle",
+          "authors": [
+            "Jagdish Joshi"
+          ],
+          "url": "https://storyweaver.org.in/stories/90-goloo-the-circle"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/520-vruttam",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0018_vruttam.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0018",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "నా కొత్త రైన్ కోట్",
+        "authors": [
+          "Kiran Kasturia"
+        ],
+        "illustrators": [
+          "Zainab Tambawalla"
+        ],
+        "translators": [
+          "pranavi mansi"
+        ],
+        "original_story": {
+          "title": "The Red Raincoat",
+          "authors": [
+            "Kiran Kasturia"
+          ],
+          "url": "https://storyweaver.org.in/stories/369-the-red-raincoat"
+        },
+        "publisher": "StoryWeaver Community",
+        "url": "https://storyweaver.org.in/stories/2729-na-koththaa-rain-coat",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0069_na-koththaa-rain-coat.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0069",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "చందమామ మరియు టోపీ",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "translators": [
+          "Ambika Ananth"
+        ],
+        "original_story": {
+          "title": "The Moon and The Cap",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/238-chandamama-mariyu-topi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0053_chandamama-mariyu-topi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0053",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Words taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

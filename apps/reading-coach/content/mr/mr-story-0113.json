@@ -1,0 +1,61 @@
+{
+  "id": "mr-story-0113",
+  "lang": "mr",
+  "level": "story",
+  "title": "उलट पालट",
+  "title_en": "Topsy-Turvy",
+  "pages": [
+    {
+      "text": "का कोण जाणे, आज मी लवकर उठलो\nडोळे उघडता कळेना कुठे मी फसलो?"
+    },
+    {
+      "text": "सगळीकडे दिसत आहे गडबडच गडबड\nऐकू येत आहे कुणाची तरी बडबडच बडबड!"
+    },
+    {
+      "text": "खाट आमची बघा चढली आहे भिंतीवर\nछोटे घड्याळ आमचे वाढले आहे चार फूटभर!"
+    },
+    {
+      "text": "छत्री कशी फिरते आहे घुर्ऽऽरूम घुर्रूम\nआणि टोपी ऐका वाजते आहे कुड्डूम कुड्डूम!"
+    },
+    {
+      "text": "हे काय झाले माझ्या घराला?\nघाबरून माझा बघा जीवच थरारला!"
+    },
+    {
+      "text": "पंख्याला फुटले आहेत आठ आठ हात\nबाहुली माझी खाते आहे वरण-भात!"
+    },
+    {
+      "text": "मनी माऊ आमची बसली आहे खुर्चीवर\nतर एक उंदीरमामा बोलतो आहे टीव्हीवर!"
+    },
+    {
+      "text": "आरशात दिसतो आहे मी सात फूट लांब\nबापरे! मला तर फुटतो आहे घाम!"
+    },
+    {
+      "text": "तेवढ्यात हा बघा आला एक जादूगार\nम्हणाला, “घाबरू नका, होशियार!”"
+    },
+    {
+      "text": "“मीच असं करतो कधी कधी घरोघर\nपण मीच मग करतो सगळं बरोबर!”"
+    },
+    {
+      "text": "“आबरं डाबरं चिन चिन चू\nघ-घ-घरा आता ठीक हो तू!”"
+    }
+  ],
+  "storyweaver_level": "2",
+  "attribution": {
+    "title": "उलट पालट",
+    "authors": [
+      "Rohini Nilekani"
+    ],
+    "illustrators": [
+      "Angie & Upesh"
+    ],
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/956-ulat-paalat",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d mr/0113_ulat-paalat.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "mr-0113"
+    ]
+  }
+}

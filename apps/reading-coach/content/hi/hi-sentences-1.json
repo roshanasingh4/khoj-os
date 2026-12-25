@@ -1,0 +1,144 @@
+{
+  "id": "hi-sentences-1",
+  "lang": "hi",
+  "level": "sentences",
+  "title": "वाक्य 1",
+  "title_en": "Sentences 1",
+  "pages": [
+    {
+      "text": "यह मेरा घर है।"
+    },
+    {
+      "text": "मेरे बहुत सारे दोस्त हैं।"
+    },
+    {
+      "text": "मैं सीढ़ी चढ़ सकता हूँ।"
+    },
+    {
+      "text": "मुझे मछली पसंद है।"
+    },
+    {
+      "text": "हिरण का बच्चा दौड़ रहा था।"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "hi-0048",
+      "hi-0064",
+      "hi-0100",
+      "hi-0128",
+      "hi-0001"
+    ],
+    "sources": [
+      {
+        "title": "मेरा घर",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/206-mera-ghar",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0048_mera-ghar.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0048",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "मेरे दोस्त",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/342-mere-dost",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0064_mere-dost.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0064",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "मैं चढ़ सकता हूँ!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Deval Maniar"
+        ],
+        "translators": [
+          "Manisha Chaudhry"
+        ],
+        "original_story": {
+          "title": "I Can Climb!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/822-i-can-climb"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/824-main-chad-sakta-hoon",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0100_main-chad-sakta-hoon.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0100",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "कर्कश कौए",
+        "authors": [
+          "Kanchan Bannerjee"
+        ],
+        "illustrators": [
+          "Deepa Balsavar"
+        ],
+        "translators": [
+          "Poonam S. Kudesia"
+        ],
+        "original_story": {
+          "title": "Noisy Crows",
+          "authors": [
+            "Kanchan Bannerjee"
+          ],
+          "url": "https://storyweaver.org.in/stories/1062-noisy-crows"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/1063-noisy-crows-karkash-kauve",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0128_noisy-crows-karkash-kauve.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0128",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "वह हँस दिया",
+        "authors": [
+          "Sanjiv Jaiswal 'Sanjay'"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/1-veh-hans-diyaa",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0001_veh-hans-diyaa.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0001",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Sentences taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "id": "mr-paragraph-3",
+  "lang": "mr",
+  "level": "paragraph",
+  "title": "माझ्या पलंगाखाली",
+  "title_en": "Under My Bed",
+  "pages": [
+    {
+      "text": "तो वाघ नव्हताच मुळी! तो होता माझा काळा-पिवळा मोठ्ठा थोरला स्वेटर. त्याची बटणं वाघाच्या डोळ्यांसारखी चमकत होती.\nमी उगाचच घाबरलो! आईनं मला पाणी आणून दिलं."
+    }
+  ],
+  "storyweaver_level": "2",
+  "attribution": {
+    "title": "माझ्या पलंगाखाली",
+    "authors": [
+      "Anupa Lal"
+    ],
+    "illustrators": [
+      "Suvidha Mistry"
+    ],
+    "translators": [
+      "Mukund Taksale"
+    ],
+    "original_story": {
+      "title": "Under My Bed",
+      "authors": [
+        "Anupa Lal"
+      ],
+      "url": "https://storyweaver.org.in/stories/1029-under-my-bed"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/1031-mazhya-palangakhali",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d mr/0123_mazhya-palangakhali.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "mr-0123"
+    ],
+    "pages_used": [
+      9,
+      10
+    ]
+  }
+}

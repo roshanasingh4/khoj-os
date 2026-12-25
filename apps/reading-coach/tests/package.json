@@ -1,0 +1,7 @@
+{
+  "name": "khoj-reading-coach-tests",
+  "private": true,
+  "type": "module",
+  "description": "Browser tests and screenshots for the reading coach. Run in GitHub Actions only (.github/workflows/reading-coach.yml).",
+  "dependencies": { "playwright": "1.66.1" }
+}

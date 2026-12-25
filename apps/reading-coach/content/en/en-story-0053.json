@@ -1,0 +1,61 @@
+{
+  "id": "en-story-0053",
+  "lang": "en",
+  "level": "story",
+  "title": "The Moon and The Cap",
+  "title_en": "The Moon and the Cap",
+  "pages": [
+    {
+      "text": "All of us went to the Dasara fair."
+    },
+    {
+      "text": "Papa bought Chintu fancy glasses. Mother bought me a bright blue cap. The baby got sugar candy."
+    },
+    {
+      "text": "On the way home, a very strong wind came.\nIt blew my cap away."
+    },
+    {
+      "text": "My cap got stuck on a branch of the old Pipal tree."
+    },
+    {
+      "text": "I cried a lot. And I did not eat my dinner."
+    },
+    {
+      "text": "Later that night, the moon came up.\nIt looked at my cap on the old Pipal tree."
+    },
+    {
+      "text": "It tried on my cap. The moon smiled happily. I had to smile too."
+    },
+    {
+      "text": "After school the next day, my mother gave me a shiny new red cap. “The moon sent it,” she said."
+    },
+    {
+      "text": "That night, both the moon and I wore our caps and smiled.\nWe were happy."
+    },
+    {
+      "text": "Do you think the sun needs a hat?"
+    },
+    {
+      "text": "Guess which cap I am wearing today!"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "The Moon and The Cap",
+    "authors": [
+      "Rohini Nilekani"
+    ],
+    "illustrators": [
+      "Angie & Upesh"
+    ],
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d en/0053_the-moon-and-the-cap.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "en-0053"
+    ]
+  }
+}

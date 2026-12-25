@@ -1,0 +1,144 @@
+{
+  "id": "en-sentences-1",
+  "lang": "en",
+  "level": "sentences",
+  "title": "Sentences 1",
+  "title_en": "Sentences 1",
+  "pages": [
+    {
+      "text": "This is my home."
+    },
+    {
+      "text": "I have many friends."
+    },
+    {
+      "text": "I can climb up the steps."
+    },
+    {
+      "text": "The moon smiled happily."
+    },
+    {
+      "text": "She tells me stories."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "en-0048",
+      "en-0064",
+      "en-0100",
+      "en-0053",
+      "en-0115"
+    ],
+    "sources": [
+      {
+        "title": "My Home",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "Manisha Chaudhry"
+        ],
+        "original_story": {
+          "title": "मेरा घर",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/206-mera-ghar"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/288-my-home",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d en/0048_my-home.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "en-0048",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "My Friends",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "Manisha Chaudhry"
+        ],
+        "original_story": {
+          "title": "मेरे दोस्त",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/342-mere-dost"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/376-my-friends",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d en/0064_my-friends.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "en-0064",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "I Can Climb!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Deval Maniar"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/822-i-can-climb",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d en/0100_i-can-climb.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "en-0100",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "The Moon and The Cap",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d en/0053_the-moon-and-the-cap.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "en-0053",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "I Can Help!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Aman Randhawa"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/968-i-can-help",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d en/0115_i-can-help.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "en-0115",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Sentences taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

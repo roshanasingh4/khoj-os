@@ -1,0 +1,190 @@
+{
+  "id": "bn-words-2",
+  "lang": "bn",
+  "level": "words",
+  "title": "শব্দ 2",
+  "title_en": "Words 2",
+  "pages": [
+    {
+      "text": "আলু কলা জল গাছ বাড়ি বই হাত পা চোখ মাটি"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "bn-0046",
+      "bn-0073",
+      "bn-0001",
+      "bn-0048",
+      "bn-0115",
+      "bn-0064"
+    ],
+    "sources": [
+      {
+        "title": "আলু মালু কালু",
+        "authors": [
+          "Vinita Krishna"
+        ],
+        "illustrators": [
+          "Suvidha Mistry"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "आलू-मालू-कालू",
+          "authors": [
+            "Vinita Krishna"
+          ],
+          "url": "https://storyweaver.org.in/stories/195-aaloo-maaloo-kaaloo"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/281-aaloo-maaloo-kaaloo",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0046_aaloo-maaloo-kaaloo.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0046",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "আমাকে এখন বলো! রংএর কথা",
+        "authors": [
+          "Madhav Chavan"
+        ],
+        "illustrators": [
+          "Rijuta Ghate"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "Colours (Tell me now series)",
+          "authors": [
+            "Madhav Chavan"
+          ],
+          "url": "https://storyweaver.org.in/stories/462-colours-tell-me-now-series"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/468-ronger-kotha",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0073_ronger-kotha.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0073",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "একটুখানি হাসি",
+        "authors": [
+          "Sanjiv Jaiswal 'Sanjay'"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "वह हँस दिया",
+          "authors": [
+            "Sanjiv Jaiswal 'Sanjay'"
+          ],
+          "url": "https://storyweaver.org.in/stories/1-veh-hans-diyaa"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/6-ektukhani-hashi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0001_ektukhani-hashi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0001",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "আমার বাড়ি",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "मेरा घर",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/206-mera-ghar"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/323-aamaar-baadi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0048_aamaar-baadi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0048",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "আমি সাহায্য করতে পারি!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Aman Randhawa"
+        ],
+        "translators": [
+          "Sudeshna Moitra"
+        ],
+        "original_story": {
+          "title": "I Can Help!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/968-i-can-help"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/974-aami-shahajya-korte-pari",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0115_aami-shahajya-korte-pari.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0115",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "আমার বন্ধুরা",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "मेरे दोस्त",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/342-mere-dost"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/344-aamar-bondhura",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0064_aamar-bondhura.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0064",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Words taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "id": "ta-paragraph-2",
+  "lang": "ta",
+  "level": "paragraph",
+  "title": "சிரி, மானே, சிரி!",
+  "title_en": "Laugh, Little Deer, Laugh!",
+  "pages": [
+    {
+      "text": "இதைப் பார்த்த குரங்கு மான்குட்டிக்கு உதவி செய்தது. அதன் காலை நீவிக் கொடுத்தது.\nமான்குட்டியின் கண்களில் நீர் தொடர்ந்து வழிந்தது.\nஅப்போது அங்கே கரடி வந்தது. அது மான்குட்டியைத் தூக்கியது.\nஆனாலும் மான் தொடர்ந்து அழுதது."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "சிரி, மானே, சிரி!",
+    "authors": [
+      "Sanjiv Jaiswal 'Sanjay'"
+    ],
+    "illustrators": [
+      "Ajit Narayan"
+    ],
+    "translators": [
+      "N. Chokkan"
+    ],
+    "original_story": {
+      "title": "वह हँस दिया",
+      "authors": [
+        "Sanjiv Jaiswal 'Sanjay'"
+      ],
+      "url": "https://storyweaver.org.in/stories/1-veh-hans-diyaa"
+    },
+    "publisher": "StoryWeaver Community",
+    "url": "https://storyweaver.org.in/stories/1763-konjam-siringa",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d ta/0001_siri-maane-siri.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "ta-0001"
+    ],
+    "pages_used": [
+      8,
+      9
+    ]
+  }
+}

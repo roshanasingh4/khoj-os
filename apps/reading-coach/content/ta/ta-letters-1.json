@@ -1,0 +1,22 @@
+{
+  "id": "ta-letters-1",
+  "lang": "ta",
+  "level": "letters",
+  "title": "உயிர் எழுத்துகள்",
+  "title_en": "Vowels",
+  "pages": [
+    {
+      "text": "அ ஆ இ ஈ உ ஊ எ ஏ ஐ ஒ"
+    }
+  ],
+  "storyweaver_level": null,
+  "attribution": {
+    "source": "khoj",
+    "authors": [
+      "Khoj OS"
+    ],
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "note": "Letter set chosen by Khoj OS"
+  }
+}

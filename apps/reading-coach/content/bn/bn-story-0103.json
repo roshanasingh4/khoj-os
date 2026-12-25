@@ -1,0 +1,71 @@
+{
+  "id": "bn-story-0103",
+  "lang": "bn",
+  "level": "story",
+  "title": "আমি অনেক কিছু বানাতে পারি!",
+  "title_en": "I Can Make Lots of Things!",
+  "pages": [
+    {
+      "text": "আমি এখন বড়ো ছেলে!\nআমি আঁকতে পারি আর অনেক কিছু বানাতে পারি।"
+    },
+    {
+      "text": "আমি মায়ের ছবি আঁকি। মা এক্কেবারে না নড়ে বসে থাকেন।"
+    },
+    {
+      "text": "বোনের ছবিও আঁকি, কিন্তু ও এক্কেবারেই বসে থাকে না।"
+    },
+    {
+      "text": "আমি অনেক জিনিসের ছবি আঁকি।"
+    },
+    {
+      "text": "তবে দেওয়ালে আঁকা বারণ।"
+    },
+    {
+      "text": "আমি নানা কিছু বানাতেও পারি।"
+    },
+    {
+      "text": "আমি একটা বিড়ালের ছবি আঁকি, সে বেশ মোটাসোটা।"
+    },
+    {
+      "text": "আমি মাছের ছবি আঁকি। এইটা ছোটো।"
+    },
+    {
+      "text": "আমি কাগজের নৌকো, পাখি, আর উড়োজাহাজও বানাতে পারি।"
+    },
+    {
+      "text": "আমি বাড়ি আর রেলগাড়ি বানাই।"
+    },
+    {
+      "text": "আমার বোন সবকিছু এলোমেলো করে দেয়।\nআমি অনেক কিছু বানাতে পারি! বোন পারেই না!"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "আমি অনেক কিছু বানাতে পারি!",
+    "authors": [
+      "Mini Shrinivasan"
+    ],
+    "illustrators": [
+      "Tanvee Nabar"
+    ],
+    "translators": [
+      "Sudeshna Moitra"
+    ],
+    "original_story": {
+      "title": "I Can Make Things!",
+      "authors": [
+        "Mini Shrinivasan"
+      ],
+      "url": "https://storyweaver.org.in/stories/859-i-can-make-things"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/865-aami-onek-kichhu-banate-pari",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d bn/0103_aami-onek-kichhu-banate-pari.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "bn-0103"
+    ]
+  }
+}

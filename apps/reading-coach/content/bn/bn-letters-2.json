@@ -1,0 +1,22 @@
+{
+  "id": "bn-letters-2",
+  "lang": "bn",
+  "level": "letters",
+  "title": "ব্যঞ্জনবর্ণ 1",
+  "title_en": "Consonants 1",
+  "pages": [
+    {
+      "text": "ক গ চ জ ত দ ন প ম র"
+    }
+  ],
+  "storyweaver_level": null,
+  "attribution": {
+    "source": "khoj",
+    "authors": [
+      "Khoj OS"
+    ],
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "note": "Letter set chosen by Khoj OS"
+  }
+}

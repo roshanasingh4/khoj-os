@@ -1,0 +1,176 @@
+{
+  "id": "ta-sentences-2",
+  "lang": "ta",
+  "level": "sentences",
+  "title": "வாக்கியங்கள் 2",
+  "title_en": "Sentences 2",
+  "pages": [
+    {
+      "text": "நான் மிகவும் அழுதேன்."
+    },
+    {
+      "text": "என்னால் படியில் ஏற முடியும்."
+    },
+    {
+      "text": "சில நண்பர்களுக்கு வால் உண்டு."
+    },
+    {
+      "text": "என் தம்பி ரொம்பச் சிறியவன்."
+    },
+    {
+      "text": "ராஜா நாயைப் பிடித்துவிட்டார்."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "ta-0053",
+      "ta-0100",
+      "ta-0064",
+      "ta-0115",
+      "ta-0002"
+    ],
+    "sources": [
+      {
+        "title": "நிலாவும் தொப்பியும்",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "translators": [
+          "S. Jayaraman"
+        ],
+        "original_story": {
+          "title": "The Moon and The Cap",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/608-nillavum-toppiyum",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d ta/0053_nillavum-toppiyum.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "ta-0053",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "என்னால் கிழே இறங்க முடியும்",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Deval Maniar"
+        ],
+        "translators": [
+          "Thamizhini Senthilkumar"
+        ],
+        "original_story": {
+          "title": "I Can Climb!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/822-i-can-climb"
+        },
+        "publisher": "StoryWeaver Community",
+        "url": "https://storyweaver.org.in/stories/5312-ennal-kizhe-iranka-mudiyum",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d ta/0100_ennal-kizhe-iranka-mudiyum.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "ta-0100",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "என் நண்பர்கள்",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "Praba Ram",
+          "Sheela Preuitt"
+        ],
+        "original_story": {
+          "title": "मेरे दोस्त",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/342-mere-dost"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/378-en-nanbargal",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d ta/0064_en-nanbargal.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "ta-0064",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "என்னால் உதவ முடியும்!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Aman Randhawa"
+        ],
+        "translators": [
+          "Praba Ram",
+          "Sheela Preuitt"
+        ],
+        "original_story": {
+          "title": "I Can Help!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/968-i-can-help"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/976-ennal-udhava-mudiyum",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d ta/0115_ennal-udhava-mudiyum.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "ta-0115",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "குண்டு ராஜாவும் ஒல்லி நாயும்",
+        "authors": [
+          "Parismita"
+        ],
+        "illustrators": [
+          "Parismita"
+        ],
+        "translators": [
+          "N. Chokkan"
+        ],
+        "original_story": {
+          "title": "Fat King Thin Dog",
+          "authors": [
+            "Parismita"
+          ],
+          "url": "https://storyweaver.org.in/stories/7-fat-king-thin-dog"
+        },
+        "publisher": "StoryWeaver Community",
+        "url": "https://storyweaver.org.in/stories/2252-kundu-rajavum-olli-nayum",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d ta/0002_gundu-rajavum-olli-naayum.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "ta-0002",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Sentences taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

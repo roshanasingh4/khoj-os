@@ -1,0 +1,197 @@
+{
+  "id": "ta-words-3",
+  "lang": "ta",
+  "level": "words",
+  "title": "சொற்கள் 3",
+  "title_en": "Words 3",
+  "pages": [
+    {
+      "text": "அரிசி மாவு தோசை படகு வண்டி கதவு காற்று நீர் இரவு கனவு"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "ta-0009",
+      "ta-0106",
+      "ta-0378",
+      "ta-0126",
+      "ta-0053",
+      "ta-0001"
+    ],
+    "sources": [
+      {
+        "title": "சுசீலாவின் கோலங்கள்",
+        "authors": [
+          "Sridala Swami"
+        ],
+        "illustrators": [
+          "Priya Kuriyan"
+        ],
+        "translators": [
+          "Praba Ram",
+          "Sheela Preuitt"
+        ],
+        "original_story": {
+          "title": "Susheela's Kolams",
+          "authors": [
+            "Sridala Swami"
+          ],
+          "url": "https://storyweaver.org.in/stories/54-susheela-s-kolams"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/59-susheelaavin-kolangal",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d ta/0009_susheelaavin-kolangal.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "ta-0009",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ஒருவேளை…",
+        "authors": [
+          "Hari Kumar Nair"
+        ],
+        "illustrators": [
+          "Hari Kumar Nair"
+        ],
+        "translators": [
+          "N. Chokkan"
+        ],
+        "original_story": {
+          "title": "What If?",
+          "authors": [
+            "Hari Kumar Nair"
+          ],
+          "url": "https://storyweaver.org.in/stories/880-what-if"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/881-oruvelai",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d ta/0106_oruvelai.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "ta-0106",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "பயணம் செய்து இருக்கிறாயா?",
+        "authors": [
+          "Payoshni Saraf"
+        ],
+        "illustrators": [
+          "Ajanta Guhathakurta",
+          "Deepa Balsavar",
+          "Lavanya Karthik",
+          "Priya Kuriyan",
+          "Rajeev Verma 'Banjara'",
+          "Shikha Nambiar",
+          "Taposhi Ghoshal"
+        ],
+        "translators": [
+          "Gayathri Kalyanaraman"
+        ],
+        "original_story": {
+          "title": "Have You Ever Travelled By?",
+          "authors": [
+            "Payoshni Saraf"
+          ],
+          "url": "https://storyweaver.org.in/stories/4775-have-you-ever-travelled-by"
+        },
+        "publisher": "StoryWeaver Community",
+        "url": "https://storyweaver.org.in/stories/5354-payanam-seythu-irukiraaya",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d ta/0378_payanam-seythu-irukiraaya.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "ta-0378",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "சுறுசுறுப்பான எறும்புகள்",
+        "authors": [
+          "Kanchan Bannerjee"
+        ],
+        "illustrators": [
+          "Deepa Balsavar"
+        ],
+        "translators": [
+          "sivapriya sethuraman"
+        ],
+        "original_story": {
+          "title": "Busy Ants",
+          "authors": [
+            "Kanchan Bannerjee"
+          ],
+          "url": "https://storyweaver.org.in/stories/1052-busy-ants"
+        },
+        "publisher": "StoryWeaver Community",
+        "url": "https://storyweaver.org.in/stories/4820-surusuppana-erumbugal",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d ta/0126_surusuppana-erumbugal.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "ta-0126",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "நிலாவும் தொப்பியும்",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "translators": [
+          "S. Jayaraman"
+        ],
+        "original_story": {
+          "title": "The Moon and The Cap",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/608-nillavum-toppiyum",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d ta/0053_nillavum-toppiyum.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "ta-0053",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "சிரி, மானே, சிரி!",
+        "authors": [
+          "Sanjiv Jaiswal 'Sanjay'"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "translators": [
+          "N. Chokkan"
+        ],
+        "original_story": {
+          "title": "वह हँस दिया",
+          "authors": [
+            "Sanjiv Jaiswal 'Sanjay'"
+          ],
+          "url": "https://storyweaver.org.in/stories/1-veh-hans-diyaa"
+        },
+        "publisher": "StoryWeaver Community",
+        "url": "https://storyweaver.org.in/stories/1763-konjam-siringa",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d ta/0001_siri-maane-siri.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "ta-0001",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Words taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

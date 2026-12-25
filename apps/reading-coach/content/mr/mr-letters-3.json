@@ -1,0 +1,22 @@
+{
+  "id": "mr-letters-3",
+  "lang": "mr",
+  "level": "letters",
+  "title": "व्यंजन 2",
+  "title_en": "Consonants 2",
+  "pages": [
+    {
+      "text": "ल स ह ब व य ख ट ड ळ"
+    }
+  ],
+  "storyweaver_level": null,
+  "attribution": {
+    "source": "khoj",
+    "authors": [
+      "Khoj OS"
+    ],
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "note": "Letter set chosen by Khoj OS"
+  }
+}

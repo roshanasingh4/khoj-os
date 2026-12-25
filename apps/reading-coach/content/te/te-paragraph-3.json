@@ -1,0 +1,44 @@
+{
+  "id": "te-paragraph-3",
+  "lang": "te",
+  "level": "paragraph",
+  "title": "రుమ్నియా",
+  "title_en": "Rumniya",
+  "pages": [
+    {
+      "text": "వాళ్ళల్లో చాలా మంది ముందు ఏర్పాటు చేసిన చోట గుంపుగా చేరారు. ఏమయిందో బామ్మ చేతుల్లో నుంచి రుమ్నియా తప్పి పోయింది. కాని బామ్మ కంగారు పడలేదు. ఆవిడ రుమ్నియ దొరుకుతుందనే ఆశలోనే ఉంది. ఆశపడటం అంటే నమ్మకం కలిగి ఉండటం."
+    }
+  ],
+  "storyweaver_level": "2",
+  "attribution": {
+    "title": "రుమ్నియా",
+    "authors": [
+      "Rukmini Banerji"
+    ],
+    "illustrators": [
+      "Henu"
+    ],
+    "translators": [
+      "T. Ramachandra Rao"
+    ],
+    "original_story": {
+      "title": "Rumniya",
+      "authors": [
+        "Rukmini Banerji"
+      ],
+      "url": "https://storyweaver.org.in/stories/847-rumniya"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/855-rumniya",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d te/0102_rumniya.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "te-0102"
+    ],
+    "pages_used": [
+      2
+    ]
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "id": "kn-words-3",
+  "lang": "kn",
+  "level": "words",
+  "title": "ಪದಗಳು 3",
+  "title_en": "Words 3",
+  "pages": [
+    {
+      "text": "ಕೆಂಪು ಹಸಿರು ನೀಲಿ ಹಳದಿ ಕಪ್ಪು ಬಿಳಿ ಮಳೆ ಲಾಡು ಸಾಬೂನು ಕನಸು"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "kn-0053",
+      "kn-0052",
+      "kn-0069",
+      "kn-0005",
+      "kn-0047"
+    ],
+    "sources": [
+      {
+        "title": "ಚಂದಿರ ಮತ್ತು ಟೋಪಿ",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "translators": [
+          "Ishwar Daitota"
+        ],
+        "original_story": {
+          "title": "The Moon and The Cap",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/236-chandira-mattu-topi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0053_chandira-mattu-topi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0053",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ಪುಟಾಣಿ ಪೈಂಟರ್ ಗಳು",
+        "authors": [
+          "Cheryl Rao"
+        ],
+        "illustrators": [
+          "Tanvi Choudhury"
+        ],
+        "translators": [
+          "Shaila Manipal"
+        ],
+        "original_story": {
+          "title": "Little Painters",
+          "authors": [
+            "Cheryl Rao"
+          ],
+          "url": "https://storyweaver.org.in/stories/218-little-painters"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/220-putaani-paintergalu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0052_putaani-paintergalu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0052",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ಕೆಂಪು ರೈನ್‌ಕೋಟ್",
+        "authors": [
+          "Kiran Kasturia"
+        ],
+        "illustrators": [
+          "Zainab Tambawalla"
+        ],
+        "translators": [
+          "Ravikiran"
+        ],
+        "original_story": {
+          "title": "The Red Raincoat",
+          "authors": [
+            "Kiran Kasturia"
+          ],
+          "url": "https://storyweaver.org.in/stories/369-the-red-raincoat"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/371-kempu-raincoat",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0069_kempu-raincoat.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0069",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ಈಗಲ್ಲ,ಈಗಲ್ಲ!",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Ruchi Shah"
+        ],
+        "translators": [
+          "M. R. Rathna"
+        ],
+        "original_story": {
+          "title": "Not Now, Not Now!",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/33-not-now-not-now"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/36-egalla-egalla",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0005_egalla-egalla.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0005",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ಬಂಟಿ ಮತ್ತು ಬಬ್ಲಿ",
+        "authors": [
+          "Sorit Gupto"
+        ],
+        "illustrators": [
+          "Sorit Gupto"
+        ],
+        "translators": [
+          "Bhavya"
+        ],
+        "original_story": {
+          "title": "Bunty and Bubbly",
+          "authors": [
+            "Sorit Gupto"
+          ],
+          "url": "https://storyweaver.org.in/stories/202-bunty-and-bubbly"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/205-bunty-mathu-bubbly",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0047_bunty-mathu-bubbly.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0047",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Words taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

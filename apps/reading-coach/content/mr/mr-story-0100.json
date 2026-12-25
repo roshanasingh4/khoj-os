@@ -1,0 +1,71 @@
+{
+  "id": "mr-story-0100",
+  "lang": "mr",
+  "level": "story",
+  "title": "मला वर चढता येतं!",
+  "title_en": "I Can Climb Up!",
+  "pages": [
+    {
+      "text": "मी आता मोठा मुलगा झालोय."
+    },
+    {
+      "text": "मला पायर्‍या चढून वर जाता येतं."
+    },
+    {
+      "text": "पण मला परत खाली उतरता येत नाही."
+    },
+    {
+      "text": "मला खुर्चीवर चढता येतं."
+    },
+    {
+      "text": "पण मला परत खाली उतरता येत नाही."
+    },
+    {
+      "text": "मी खुर्चीवर चढतो आणि तिथून मग टेबलावर!"
+    },
+    {
+      "text": "पण मला परत खाली उतरता येत नाही."
+    },
+    {
+      "text": "“बाबा, बाबा!” मी ओरडतो. बाबा हसतात.\nते म्हणतात, “सोनू, खाली उतरायला शीक.”"
+    },
+    {
+      "text": "मला भीती वाटते, पण मी रडत नाही."
+    },
+    {
+      "text": "हळूहळू मी टेबलावरून खाली उतरतो आणि मग खुर्चीवरून खाली उतरतो."
+    },
+    {
+      "text": "शेवटी एकदाचा शिकलो खाली उतरायला!"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "मला वर चढता येतं!",
+    "authors": [
+      "Mini Shrinivasan"
+    ],
+    "illustrators": [
+      "Deval Maniar"
+    ],
+    "translators": [
+      "Sandhya Taksale"
+    ],
+    "original_story": {
+      "title": "I Can Climb!",
+      "authors": [
+        "Mini Shrinivasan"
+      ],
+      "url": "https://storyweaver.org.in/stories/822-i-can-climb"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/826-mala-var-chadhata-yeta",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d mr/0100_mala-var-chadhata-yeta.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "mr-0100"
+    ]
+  }
+}

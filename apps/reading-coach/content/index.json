@@ -1,0 +1,238 @@
+{
+  "schema": 1,
+  "source_commit": "9ea530dfb0011dd1cbaf42e6ffe74aa3ef5733ed",
+  "languages": {
+    "en": {
+      "letters": [
+        "en-letters-1",
+        "en-letters-2",
+        "en-letters-3"
+      ],
+      "words": [
+        "en-words-1",
+        "en-words-2",
+        "en-words-3"
+      ],
+      "sentences": [
+        "en-sentences-1",
+        "en-sentences-2",
+        "en-sentences-3"
+      ],
+      "paragraph": [
+        "en-paragraph-1",
+        "en-paragraph-2",
+        "en-paragraph-3",
+        "en-paragraph-4"
+      ],
+      "story": [
+        "en-story-0053",
+        "en-story-0067",
+        "en-story-0014",
+        "en-story-0112"
+      ]
+    },
+    "hi": {
+      "letters": [
+        "hi-letters-1",
+        "hi-letters-2",
+        "hi-letters-3"
+      ],
+      "words": [
+        "hi-words-1",
+        "hi-words-2",
+        "hi-words-3"
+      ],
+      "sentences": [
+        "hi-sentences-1",
+        "hi-sentences-2",
+        "hi-sentences-3"
+      ],
+      "paragraph": [
+        "hi-paragraph-1",
+        "hi-paragraph-2",
+        "hi-paragraph-3",
+        "hi-paragraph-4"
+      ],
+      "story": [
+        "hi-story-0108",
+        "hi-story-0110",
+        "hi-story-0063",
+        "hi-story-0041"
+      ]
+    },
+    "mr": {
+      "letters": [
+        "mr-letters-1",
+        "mr-letters-2",
+        "mr-letters-3"
+      ],
+      "words": [
+        "mr-words-1",
+        "mr-words-2",
+        "mr-words-3"
+      ],
+      "sentences": [
+        "mr-sentences-1",
+        "mr-sentences-2",
+        "mr-sentences-3"
+      ],
+      "paragraph": [
+        "mr-paragraph-1",
+        "mr-paragraph-2",
+        "mr-paragraph-3",
+        "mr-paragraph-4"
+      ],
+      "story": [
+        "mr-story-0113",
+        "mr-story-0053",
+        "mr-story-0067",
+        "mr-story-0100"
+      ]
+    },
+    "bn": {
+      "letters": [
+        "bn-letters-1",
+        "bn-letters-2",
+        "bn-letters-3"
+      ],
+      "words": [
+        "bn-words-1",
+        "bn-words-2",
+        "bn-words-3"
+      ],
+      "sentences": [
+        "bn-sentences-1",
+        "bn-sentences-2",
+        "bn-sentences-3"
+      ],
+      "paragraph": [
+        "bn-paragraph-1",
+        "bn-paragraph-2",
+        "bn-paragraph-3",
+        "bn-paragraph-4"
+      ],
+      "story": [
+        "bn-story-0048",
+        "bn-story-0063",
+        "bn-story-0103",
+        "bn-story-0115"
+      ]
+    },
+    "ta": {
+      "letters": [
+        "ta-letters-1",
+        "ta-letters-2",
+        "ta-letters-3"
+      ],
+      "words": [
+        "ta-words-1",
+        "ta-words-2",
+        "ta-words-3"
+      ],
+      "sentences": [
+        "ta-sentences-1",
+        "ta-sentences-2",
+        "ta-sentences-3"
+      ],
+      "paragraph": [
+        "ta-paragraph-1",
+        "ta-paragraph-2",
+        "ta-paragraph-3",
+        "ta-paragraph-4"
+      ],
+      "story": [
+        "ta-story-0190",
+        "ta-story-0053",
+        "ta-story-0115",
+        "ta-story-0106"
+      ]
+    },
+    "te": {
+      "letters": [
+        "te-letters-1",
+        "te-letters-2",
+        "te-letters-3"
+      ],
+      "words": [
+        "te-words-1",
+        "te-words-2",
+        "te-words-3"
+      ],
+      "sentences": [
+        "te-sentences-1",
+        "te-sentences-2",
+        "te-sentences-3"
+      ],
+      "paragraph": [
+        "te-paragraph-1",
+        "te-paragraph-2",
+        "te-paragraph-3",
+        "te-paragraph-4"
+      ],
+      "story": [
+        "te-story-0053",
+        "te-story-0108",
+        "te-story-0067",
+        "te-story-0115"
+      ]
+    },
+    "gu": {
+      "letters": [
+        "gu-letters-1",
+        "gu-letters-2",
+        "gu-letters-3"
+      ],
+      "words": [
+        "gu-words-1",
+        "gu-words-2",
+        "gu-words-3"
+      ],
+      "sentences": [
+        "gu-sentences-1",
+        "gu-sentences-2",
+        "gu-sentences-3"
+      ],
+      "paragraph": [
+        "gu-paragraph-1",
+        "gu-paragraph-2",
+        "gu-paragraph-3",
+        "gu-paragraph-4"
+      ],
+      "story": [
+        "gu-story-0053",
+        "gu-story-0071",
+        "gu-story-0100",
+        "gu-story-0115"
+      ]
+    },
+    "kn": {
+      "letters": [
+        "kn-letters-1",
+        "kn-letters-2",
+        "kn-letters-3"
+      ],
+      "words": [
+        "kn-words-1",
+        "kn-words-2",
+        "kn-words-3"
+      ],
+      "sentences": [
+        "kn-sentences-1",
+        "kn-sentences-2",
+        "kn-sentences-3"
+      ],
+      "paragraph": [
+        "kn-paragraph-1",
+        "kn-paragraph-2",
+        "kn-paragraph-3",
+        "kn-paragraph-4"
+      ],
+      "story": [
+        "kn-story-0053",
+        "kn-story-0108",
+        "kn-story-0067",
+        "kn-story-0125"
+      ]
+    }
+  }
+}

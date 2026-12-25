@@ -1,0 +1,45 @@
+{
+  "id": "gu-paragraph-2",
+  "lang": "gu",
+  "level": "paragraph",
+  "title": "હોંશિયાર સોના",
+  "title_en": "Clever Sona",
+  "pages": [
+    {
+      "text": "થોડાજ વખતમાં ટ્રેન તૈયાર થઈ ગઈ.\nપપ્પા તેની ઉપર દોરી બાંધવા જતાં હતા.\n“અરે, મેં પેન્સિલ અને દોરી ક્યાં મૂકી છે?” પપ્પા વિચાર કરતાં આમતેમ શોધવા લાગ્યા.\nહવે પપ્પાને ચિંતા થઈ. સોના હસવા લાગી, “હું શોધી આપું?”"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "હોંશિયાર સોના",
+    "authors": [
+      "Vinita Krishna"
+    ],
+    "illustrators": [
+      "Suvidha Mistry"
+    ],
+    "translators": [
+      "Anita Dixit"
+    ],
+    "original_story": {
+      "title": "सोना सयानी",
+      "authors": [
+        "Vinita Krishna"
+      ],
+      "url": "https://storyweaver.org.in/stories/106-sona-sayaani"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/110-honshiyaar-sona",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d gu/0022_honshiyaar-sona.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "gu-0022"
+    ],
+    "pages_used": [
+      4,
+      5
+    ]
+  }
+}

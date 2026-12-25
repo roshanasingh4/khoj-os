@@ -1,0 +1,22 @@
+{
+  "id": "te-letters-2",
+  "lang": "te",
+  "level": "letters",
+  "title": "హల్లులు 1",
+  "title_en": "Consonants 1",
+  "pages": [
+    {
+      "text": "క గ చ జ త ద న ప మ ర"
+    }
+  ],
+  "storyweaver_level": null,
+  "attribution": {
+    "source": "khoj",
+    "authors": [
+      "Khoj OS"
+    ],
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "note": "Letter set chosen by Khoj OS"
+  }
+}

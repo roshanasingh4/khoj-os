@@ -1,0 +1,44 @@
+{
+  "id": "kn-paragraph-3",
+  "lang": "kn",
+  "level": "paragraph",
+  "title": "ರುಮ್ನಿಯಾ",
+  "title_en": "Rumniya",
+  "pages": [
+    {
+      "text": "ಆ ಸಮಾರಂಭದಲ್ಲಿ ಆಹಾರದ ಸುತ್ತಲೂ ನೂರಾರು ಜನರು ಮುತ್ತಿಕೊಂಡಿದ್ದರು. ಅದು ಹೇಗೋ, ಅಜ್ಜಿ ರುಮ್ನಿಯಾಳನ್ನು ಕಳೆದುಕೊಂಡು ಬಿಟ್ಟಳು. ಅಜ್ಜಿ ಬಹಳ ಆಶಾವಾದಿಯಾಗಿದ್ದಳು. ಆಶಾವಾದಿ ಎಂದರೆ ಒಳ್ಳೆಯದೇ ಆಗುವುದೆಂಬ ನಂಬಿಕೆ ಇರುವವರು. ವಸ್ತುಗಳು ಕಳೆದು ಹೋದಾಗ, ಅಜ್ಜಿ ಚಿಂತೆ ಮಾಡುವುದಿಲ್ಲ."
+    }
+  ],
+  "storyweaver_level": "2",
+  "attribution": {
+    "title": "ರುಮ್ನಿಯಾ",
+    "authors": [
+      "Rukmini Banerji"
+    ],
+    "illustrators": [
+      "Henu"
+    ],
+    "translators": [
+      "A.S. Chandra Mouli"
+    ],
+    "original_story": {
+      "title": "Rumniya",
+      "authors": [
+        "Rukmini Banerji"
+      ],
+      "url": "https://storyweaver.org.in/stories/847-rumniya"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/850-rumniya",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d kn/0102_rumniya.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "kn-0102"
+    ],
+    "pages_used": [
+      2
+    ]
+  }
+}

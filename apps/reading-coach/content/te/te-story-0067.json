@@ -1,0 +1,71 @@
+{
+  "id": "te-story-0067",
+  "lang": "te",
+  "level": "story",
+  "title": "పోయింది, దొరికింది",
+  "title_en": "Lost, Found",
+  "pages": [
+    {
+      "text": "ఇక్కడా లేవు, అక్కడా లేవు\nఎక్కడికి వెళ్లావు?"
+    },
+    {
+      "text": "సోఫా మీద లేవు.\nమంచం కిందా లేవు."
+    },
+    {
+      "text": "డబ్బాలో లేవు.\nనా సంచిలో లేవు."
+    },
+    {
+      "text": "హు, హు\nఎక్కడికి వెళ్లావు?"
+    },
+    {
+      "text": "అన్ని గదుల్లో వెదికాను,\nప్రతి పుస్తకం కిందా చూశాను."
+    },
+    {
+      "text": "కుర్చీ కింద చూశాను,పీట కింద చూశాను.\nనువ్వు ఎక్కడికి వెళ్లావు?"
+    },
+    {
+      "text": "నడకకి వెళ్లిన అమ్మమ్మ అంతలోనే వచ్చింది.\nపార్క్‌లో నాకు ఏం దొరికిందో చూడు, అంది."
+    },
+    {
+      "text": "అది ఊగుతుంది, గెంతుతుంది.\nతిరుగుతుంది, తూగుతుంది.\nరిహ హ హా, హి హీ, హొ హు హా!\nఈ ఈ ఈ ఈ! హి హి హా! డోయ్!"
+    },
+    {
+      "text": "అవ్మువ్ము ఎంతో మంచిది !\nనీకు నా యో-యో దొరికింది!"
+    },
+    {
+      "text": "యో-యో? భలే గమ్మత్తైన పేరు!\nతమాషైన బొమ్మ ఇది!\nనేను దీనితో ఆడుకుంటాను, సరదాగా కాలం గడుపుతాను!"
+    },
+    {
+      "text": "హ హ హా అంటూ నవ్వుతూ,\nఆ రోజంతా అమ్మమ్మ,\nనా బొమ్మతోనే గడిపింది."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "పోయింది, దొరికింది",
+    "authors": [
+      "Sukhada Rahalkar"
+    ],
+    "illustrators": [
+      "Sukhada Rahalkar"
+    ],
+    "translators": [
+      "K. Suresh"
+    ],
+    "original_story": {
+      "title": "Lost and Found",
+      "authors": [
+        "Sukhada Rahalkar"
+      ],
+      "url": "https://storyweaver.org.in/stories/356-lost-and-found"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/424-poyindi-dorikindi",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d te/0067_poyindi-dorikindi.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "te-0067"
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "gu-letters-1",
+  "lang": "gu",
+  "level": "letters",
+  "title": "સ્વર",
+  "title_en": "Vowels",
+  "pages": [
+    {
+      "text": "અ આ ઇ ઈ ઉ ઊ એ ઐ ઓ ઔ"
+    }
+  ],
+  "storyweaver_level": null,
+  "attribution": {
+    "source": "khoj",
+    "authors": [
+      "Khoj OS"
+    ],
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "note": "Letter set chosen by Khoj OS"
+  }
+}

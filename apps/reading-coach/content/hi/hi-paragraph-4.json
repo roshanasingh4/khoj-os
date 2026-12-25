@@ -1,0 +1,44 @@
+{
+  "id": "hi-paragraph-4",
+  "lang": "hi",
+  "level": "paragraph",
+  "title": "रुमनिया",
+  "title_en": "Rumniya",
+  "pages": [
+    {
+      "text": "बहुत दिनों पहले की बात है जब रुमनिया नन्ही सी बच्ची थी। नाना, नानी, और रुमनिया किसी की शादी में गए। दावत में सैकड़ों लोग थे। ज़्यादातर लोग खाने की मेज़ों के आसपास भीड़ लगा रहे थे।"
+    }
+  ],
+  "storyweaver_level": "2",
+  "attribution": {
+    "title": "रुमनिया",
+    "authors": [
+      "Rukmini Banerji"
+    ],
+    "illustrators": [
+      "Henu"
+    ],
+    "translators": [
+      "Madhubala Joshi"
+    ],
+    "original_story": {
+      "title": "Rumniya",
+      "authors": [
+        "Rukmini Banerji"
+      ],
+      "url": "https://storyweaver.org.in/stories/847-rumniya"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/848-rumniya",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d hi/0102_rumniya.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "hi-0102"
+    ],
+    "pages_used": [
+      1
+    ]
+  }
+}

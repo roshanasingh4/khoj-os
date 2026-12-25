@@ -1,0 +1,61 @@
+{
+  "id": "en-story-0014",
+  "lang": "en",
+  "level": "story",
+  "title": "I Want That One!",
+  "title_en": "I Want That One!",
+  "pages": [
+    {
+      "text": "It was a holiday for Amma. She was reading a book. Anil had a holiday too. He wanted to do.... SOMETHING!\n“Amma, I want to see what is in that blue box!” said Anil.\n“Later, Anil,” said Amma."
+    },
+    {
+      "text": "Anil put a stool over a chair. He climbed up to get the box down.\n“No, no! Not that one! All the boxes on top of that will fall on our heads, Anil!” said Amma."
+    },
+    {
+      "text": "Anil was very angry. He was angry with his mother."
+    },
+    {
+      "text": "“Come, let's go to the market and get you something,” said Amma."
+    },
+    {
+      "text": "Anil was very angry even after they went to the market.\n“I want that one!” he said, pointing at an orange.\n“No, no, not that one! The fruits will all fall down!” said the shopkeeper."
+    },
+    {
+      "text": "“I want that book!” said Anil.\n“No, no, not that one!” said the shopkeeper.“Take this one.”"
+    },
+    {
+      "text": "“I want that one!” shouted Anil, almost pulling out a samosa from a high stack of samosas.\n“No, no, not that one!” warned the shopkeeper.\n“All my samosas will fall to the ground!”"
+    },
+    {
+      "text": "“I want that one!” said Anil loudly. He was now in a very, very bad mood.\n“No, no, not that one!” said the flower seller. “Don't touch them! They will wilt.”"
+    },
+    {
+      "text": "By now, Anil was crying loudly. Everyone was looking at Anil."
+    },
+    {
+      "text": "“I want that one! The black one!” said Amma loudly.\nAnil stopped crying suddenly.\n“Amma, no, no! Not that one!” said Anil."
+    },
+    {
+      "text": "“Let's take this brown one!” said Anil. Then Anil gently lifted the brown puppy on top of a pile of puppies.\n“Amma, I am very angry with you! All the puppies would have fallen down!”\nAmma smiled. Anil was smiling too. He was not angry at all now."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "I Want That One!",
+    "authors": [
+      "Mala Kumar"
+    ],
+    "illustrators": [
+      "Soumya Menon"
+    ],
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/82-i-want-that-one",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d en/0014_i-want-that-one.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "en-0014"
+    ]
+  }
+}

@@ -1,0 +1,170 @@
+{
+  "id": "hi-words-1",
+  "lang": "hi",
+  "level": "words",
+  "title": "शब्द 1",
+  "title_en": "Words 1",
+  "pages": [
+    {
+      "text": "घर दूध पानी आम चाय फूल पेड़ नाक कान हाथ"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "hi-0048",
+      "hi-0059",
+      "hi-0008",
+      "hi-0128",
+      "hi-0071",
+      "hi-0041"
+    ],
+    "sources": [
+      {
+        "title": "मेरा घर",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/206-mera-ghar",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0048_mera-ghar.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0048",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "मैं और मेरी बिल्लो",
+        "authors": [
+          "Radha HS"
+        ],
+        "illustrators": [
+          "Ruchi Shah"
+        ],
+        "translators": [
+          "Manisha Chaudhry"
+        ],
+        "original_story": {
+          "title": "This and That",
+          "authors": [
+            "Radha HS"
+          ],
+          "url": "https://storyweaver.org.in/stories/276-this-and-that"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/277-main-aur-meri-billo",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0059_main-aur-meri-billo.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0059",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "“मेरी मछली!” “नहीं, मेरी मछली!”",
+        "authors": [
+          "Suraj J Menon"
+        ],
+        "illustrators": [
+          "Soumya Menon"
+        ],
+        "translators": [
+          "Abha Dhaundiyal"
+        ],
+        "original_story": {
+          "title": "My fish! No, my fish!",
+          "authors": [
+            "Suraj J Menon"
+          ],
+          "url": "https://storyweaver.org.in/stories/49-my-fish-no-my-fish"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/50-meri-machli-nahin-meri-machli",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0008_meri-machli-nahin-meri-machli.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0008",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "कर्कश कौए",
+        "authors": [
+          "Kanchan Bannerjee"
+        ],
+        "illustrators": [
+          "Deepa Balsavar"
+        ],
+        "translators": [
+          "Poonam S. Kudesia"
+        ],
+        "original_story": {
+          "title": "Noisy Crows",
+          "authors": [
+            "Kanchan Bannerjee"
+          ],
+          "url": "https://storyweaver.org.in/stories/1062-noisy-crows"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/1063-noisy-crows-karkash-kauve",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0128_noisy-crows-karkash-kauve.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0128",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "कुदरत के रंग",
+        "authors": [
+          "Bulbul Sharma"
+        ],
+        "illustrators": [
+          "Bulbul Sharma"
+        ],
+        "translators": [
+          "Manisha Chaudhry"
+        ],
+        "original_story": {
+          "title": "Colours of Nature",
+          "authors": [
+            "Bulbul Sharma"
+          ],
+          "url": "https://storyweaver.org.in/stories/409-colours-of-nature"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/410-kudarat-ke-rang",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0071_kudarat-ke-rang.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0071",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "यह मैं हूँ",
+        "authors": [
+          "Pankaj Chaturvedi"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/183-yeh-main-hoon",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0041_yeh-main-hoon.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0041",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Words taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

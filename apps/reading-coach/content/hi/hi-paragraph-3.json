@@ -1,0 +1,45 @@
+{
+  "id": "hi-paragraph-3",
+  "lang": "hi",
+  "level": "paragraph",
+  "title": "चाँद का तोहफ़ा",
+  "title_en": "The Moon's Gift",
+  "pages": [
+    {
+      "text": "पापा ने चिन्टू के लिए फ़ैंसी चश्मे खरीदे। माँ ने मेरे लिए एक चमकती नीली टोपी खरीदी और मुन्नी को मिली टॉफ़ी।\nघर जाते समय ज़ोर की हवा चली। वह मेरी टोपी उड़ा ले गई।"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "चाँद का तोहफ़ा",
+    "authors": [
+      "Rohini Nilekani"
+    ],
+    "illustrators": [
+      "Angie & Upesh"
+    ],
+    "translators": [
+      "Ritu Singh"
+    ],
+    "original_story": {
+      "title": "The Moon and The Cap",
+      "authors": [
+        "Rohini Nilekani"
+      ],
+      "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/235-chand-ka-tohfa",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d hi/0053_chand-ka-tohfa.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "hi-0053"
+    ],
+    "pages_used": [
+      2,
+      3
+    ]
+  }
+}

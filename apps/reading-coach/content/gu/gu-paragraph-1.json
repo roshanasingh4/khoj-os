@@ -1,0 +1,45 @@
+{
+  "id": "gu-paragraph-1",
+  "lang": "gu",
+  "level": "paragraph",
+  "title": "છુક-છુક-છક",
+  "title_en": "Chhuk-Chhuk-Chhak",
+  "pages": [
+    {
+      "text": "તેણે એક ડબ્બો જમીન પર દોર્યો, પછી બીજો, પછી ત્રીજો, પછી ચોથો...\nનાની દોરતી જ ગઈ.\nજ્યાં સુધી એનો ચોક પૂરો થઈ ગયો.\nનાનીએ ઉભા થઈને એક નજર ફેરવી.\nવાહ! એની ટ્રેન તો આખા ઓટલા જેટલી લાંબી હતી!"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "છુક-છુક-છક",
+    "authors": [
+      "Vinita Krishna"
+    ],
+    "illustrators": [
+      "Suvidha Mistry"
+    ],
+    "translators": [
+      "Anita Dixit"
+    ],
+    "original_story": {
+      "title": "छुक-छुक-छक",
+      "authors": [
+        "Vinita Krishna"
+      ],
+      "url": "https://storyweaver.org.in/stories/101-chhuk-chhuk-chhak"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/105-chhuk-chhuk-chhak",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d gu/0021_chhuk-chhuk-chhak.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "gu-0021"
+    ],
+    "pages_used": [
+      5,
+      6
+    ]
+  }
+}

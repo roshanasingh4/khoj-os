@@ -1,0 +1,71 @@
+{
+  "id": "te-story-0115",
+  "lang": "te",
+  "level": "story",
+  "title": "నేను సాయం చెయ్యగలను!",
+  "title_en": "I Can Help!",
+  "pages": [
+    {
+      "text": "నేను ఇప్పుడొక పెద్ద అమ్మాయిని. నేను ఇతరులకు సాయం చేయగలను."
+    },
+    {
+      "text": "బడి అయిపోయిన తరువాత మా తమ్ముడికి అన్నం తినిపించడం నాకు ఇష్టం. వాడికి కూడా అదెంతో ఇష్టం!"
+    },
+    {
+      "text": "నాకు సెలవు ఉన్న రోజు, మా అమ్మకు ఆఫీసుకి వెళ్లేందుకు తయారు కావడంలో సాయం చేస్తాను."
+    },
+    {
+      "text": "సాయంత్రం మా నాన్నకు నేను దుకాణంలో సాయం చేస్తాను."
+    },
+    {
+      "text": "కానీ ఒక్కో సారి అమ్మ అంటుంది, \"దయచేసి నాకు సాయం చెయ్యవద్దు,\" అని."
+    },
+    {
+      "text": "అంతే కాదు. నాన్న కూడా ఒక్కొక్క సారి, \"థాంక్స్ అమ్మా, కానీ, ఈ వేళ నీ సాయం వద్దురా!\" అంటారు."
+    },
+    {
+      "text": "ఒక్కొక్కసారేమో, నన్ను ఒక చోట కూర్చోమని ఇద్దరూ కలిసి చెప్తారు.\nఅప్పుడు నాకు పుస్తకం చదువుకోవడం ఇష్టం."
+    },
+    {
+      "text": "నాకు మా అమ్మమ్మకి సాయం చెయ్యాలని ఉంటుంది. ఆవిడ నాకు కథలు చెబుతుంది."
+    },
+    {
+      "text": "మా తమ్ముడు ఇంకా చిన్నవాడు. ఏమీ సాయం చెయ్యలేడు."
+    },
+    {
+      "text": "కానీ నేను పెద్ద పిల్లను."
+    },
+    {
+      "text": "నేను ఇతరులకు సాయం చేయగలను."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "నేను సాయం చెయ్యగలను!",
+    "authors": [
+      "Mini Shrinivasan"
+    ],
+    "illustrators": [
+      "Aman Randhawa"
+    ],
+    "translators": [
+      "Janaki Rani Turaga"
+    ],
+    "original_story": {
+      "title": "I Can Help!",
+      "authors": [
+        "Mini Shrinivasan"
+      ],
+      "url": "https://storyweaver.org.in/stories/968-i-can-help"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/971-nenu-saayam-cheyyagalanu",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d te/0115_nenu-saayam-cheyyagalanu.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "te-0115"
+    ]
+  }
+}

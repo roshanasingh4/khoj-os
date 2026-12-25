@@ -1,0 +1,246 @@
+{
+  "id": "mr-words-3",
+  "lang": "mr",
+  "level": "words",
+  "title": "शब्द 3",
+  "title_en": "Words 3",
+  "pages": [
+    {
+      "text": "लाल निळा हिरवा मासा बदक गाडी पाऊस पुस्तक शाळा कपडे"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "mr-0053",
+      "mr-0052",
+      "mr-0128",
+      "mr-0071",
+      "mr-0022",
+      "mr-0069",
+      "mr-0115",
+      "mr-0048"
+    ],
+    "sources": [
+      {
+        "title": "चांदोबाची टोपी",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "translators": [
+          "Utkarsha Manish"
+        ],
+        "original_story": {
+          "title": "The Moon and The Cap",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/237-chandobachi-topi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0053_chandobachi-topi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0053",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "छोटे रंगारी",
+        "authors": [
+          "Cheryl Rao"
+        ],
+        "illustrators": [
+          "Tanvi Choudhury"
+        ],
+        "translators": [
+          "Varsha Gajendragadkar"
+        ],
+        "original_story": {
+          "title": "Little Painters",
+          "authors": [
+            "Cheryl Rao"
+          ],
+          "url": "https://storyweaver.org.in/stories/218-little-painters"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/219-chhote-rangari",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0052_chhote-rangari.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0052",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "कलकल कावळा",
+        "authors": [
+          "Kanchan Bannerjee"
+        ],
+        "illustrators": [
+          "Deepa Balsavar"
+        ],
+        "translators": [
+          "Sandhya Taksale"
+        ],
+        "original_story": {
+          "title": "Noisy Crows",
+          "authors": [
+            "Kanchan Bannerjee"
+          ],
+          "url": "https://storyweaver.org.in/stories/1062-noisy-crows"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/1065-noisy-crows-kalkal-kavala",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0128_kalkal-kavala.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0128",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "रंगच रंग",
+        "authors": [
+          "Bulbul Sharma"
+        ],
+        "illustrators": [
+          "Bulbul Sharma"
+        ],
+        "translators": [
+          "Mukund Taksale"
+        ],
+        "original_story": {
+          "title": "Colours of Nature",
+          "authors": [
+            "Bulbul Sharma"
+          ],
+          "url": "https://storyweaver.org.in/stories/409-colours-of-nature"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/412-rangach-rang",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0071_rangach-rang.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0071",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "शहाणी सोना",
+        "authors": [
+          "Vinita Krishna"
+        ],
+        "illustrators": [
+          "Suvidha Mistry"
+        ],
+        "translators": [
+          "Utkarsha Manish"
+        ],
+        "original_story": {
+          "title": "सोना सयानी",
+          "authors": [
+            "Vinita Krishna"
+          ],
+          "url": "https://storyweaver.org.in/stories/106-sona-sayaani"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/108-shahaani-sonaa",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0022_shahaani-sonaa.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0022",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "मनूचा रेनकोट",
+        "authors": [
+          "Kiran Kasturia"
+        ],
+        "illustrators": [
+          "Zainab Tambawalla"
+        ],
+        "translators": [
+          "Shilpa Inamdar-Joshi"
+        ],
+        "original_story": {
+          "title": "The Red Raincoat",
+          "authors": [
+            "Kiran Kasturia"
+          ],
+          "url": "https://storyweaver.org.in/stories/369-the-red-raincoat"
+        },
+        "publisher": "StoryWeaver Community",
+        "url": "https://storyweaver.org.in/stories/3980-manoocha-raincoat",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0069_manoocha-raincoat.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0069",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "मी मदत करते!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Aman Randhawa"
+        ],
+        "translators": [
+          "Sandhya Taksale"
+        ],
+        "original_story": {
+          "title": "I Can Help!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/968-i-can-help"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/972-mee-madat-karate",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0115_mee-madat-karate.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0115",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "हे माझे घर",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "Pratham Mumbai Team"
+        ],
+        "original_story": {
+          "title": "मेरा घर",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/206-mera-ghar"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/756-he-maaze-ghar",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0048_he-maaze-ghar.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0048",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Words taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

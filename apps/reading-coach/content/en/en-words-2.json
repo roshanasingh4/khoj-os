@@ -1,0 +1,158 @@
+{
+  "id": "en-words-2",
+  "lang": "en",
+  "level": "words",
+  "title": "Words 2",
+  "title_en": "Words 2",
+  "pages": [
+    {
+      "text": "moon tree fish book home nest milk ball bag sky"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "en-0053",
+      "en-0128",
+      "en-0115",
+      "en-0048",
+      "en-0059",
+      "en-0018",
+      "en-0067"
+    ],
+    "sources": [
+      {
+        "title": "The Moon and The Cap",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d en/0053_the-moon-and-the-cap.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "en-0053",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "Noisy Crows",
+        "authors": [
+          "Kanchan Bannerjee"
+        ],
+        "illustrators": [
+          "Deepa Balsavar"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/1062-noisy-crows",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d en/0128_noisy-crows.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "en-0128",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "I Can Help!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Aman Randhawa"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/968-i-can-help",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d en/0115_i-can-help.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "en-0115",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "My Home",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "Manisha Chaudhry"
+        ],
+        "original_story": {
+          "title": "मेरा घर",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/206-mera-ghar"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/288-my-home",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d en/0048_my-home.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "en-0048",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "This and That",
+        "authors": [
+          "Radha HS"
+        ],
+        "illustrators": [
+          "Ruchi Shah"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/276-this-and-that",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d en/0059_this-and-that.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "en-0059",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "Goloo the Circle",
+        "authors": [
+          "Jagdish Joshi"
+        ],
+        "illustrators": [
+          "Jagdish Joshi"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/90-goloo-the-circle",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d en/0018_goloo-the-circle.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "en-0018",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "Lost and Found",
+        "authors": [
+          "Sukhada Rahalkar"
+        ],
+        "illustrators": [
+          "Sukhada Rahalkar"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/356-lost-and-found",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d en/0067_lost-and-found.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "en-0067",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Words taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

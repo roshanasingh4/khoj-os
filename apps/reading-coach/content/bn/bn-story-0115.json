@@ -1,0 +1,71 @@
+{
+  "id": "bn-story-0115",
+  "lang": "bn",
+  "level": "story",
+  "title": "আমি সাহায্য করতে পারি!",
+  "title_en": "I Can Help!",
+  "pages": [
+    {
+      "text": "এখন আমি বড় মেয়ে। অন্যের কাজে সাহায্য করতে পারি।"
+    },
+    {
+      "text": "স্কুলের পর ভাইকে খাওয়াতে ভালো লাগে। ওরও খুব ভালো লাগে।"
+    },
+    {
+      "text": "ছুটির দিনে আমি মাকে অফিসে যাওয়ার জন্য তৈরী হতে সাহায্য করি।"
+    },
+    {
+      "text": "সন্ধ্যে হলে বাবার দোকানে যাই, ওনাকে সাহায্য করি।"
+    },
+    {
+      "text": "তবে কখনো কখনো মা বলেন\n“দোহাই তোর, তোর আর সাহায্য করতে হবে না!”"
+    },
+    {
+      "text": "বাবাও বলেন মাঝে মাঝে, “লক্ষ্মী মেয়ে, আজ আর সাহায্য করতে হবে না।”"
+    },
+    {
+      "text": "কখনো কখনো দুজনেই শান্ত হয়ে এক জায়গায় বসে থাকতে বলেন।\nতখন আমার বই পড়তে ভালো লাগে।"
+    },
+    {
+      "text": "ঠাকুমাকে সাহায্য করতে তো আরো ভালো লাগে।\nতিনি আমাকে মজার গল্প শোনান!"
+    },
+    {
+      "text": "ভাইটা বড়ই ছোটো। ও এখনও কাউকে সাহায্য করতে পারে না।"
+    },
+    {
+      "text": "কিন্তু আমি বড় হয়েছি।"
+    },
+    {
+      "text": "আমি অন্যদের সাহায্য করতে পারি!"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "আমি সাহায্য করতে পারি!",
+    "authors": [
+      "Mini Shrinivasan"
+    ],
+    "illustrators": [
+      "Aman Randhawa"
+    ],
+    "translators": [
+      "Sudeshna Moitra"
+    ],
+    "original_story": {
+      "title": "I Can Help!",
+      "authors": [
+        "Mini Shrinivasan"
+      ],
+      "url": "https://storyweaver.org.in/stories/968-i-can-help"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/974-aami-shahajya-korte-pari",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d bn/0115_aami-shahajya-korte-pari.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "bn-0115"
+    ]
+  }
+}

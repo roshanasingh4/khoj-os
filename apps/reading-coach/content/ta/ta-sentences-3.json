@@ -1,0 +1,120 @@
+{
+  "id": "ta-sentences-3",
+  "lang": "ta",
+  "level": "sentences",
+  "title": "வாக்கியங்கள் 3",
+  "title_en": "Sentences 3",
+  "pages": [
+    {
+      "text": "இரவு வானில் நிலவு தவழ்ந்துவந்தது."
+    },
+    {
+      "text": "சில நண்பர்கள் பறக்கின்றனர்."
+    },
+    {
+      "text": "அவர் எனக்குக் கதைகள் சொல்லுவார்."
+    },
+    {
+      "text": "நாங்கள் மகிழ்ச்சியாக இருந்தோம்."
+    },
+    {
+      "text": "புத்தகங்களும் என் நண்பர்கள் தான்!"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "ta-0053",
+      "ta-0064",
+      "ta-0115"
+    ],
+    "sources": [
+      {
+        "title": "நிலாவும் தொப்பியும்",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "translators": [
+          "S. Jayaraman"
+        ],
+        "original_story": {
+          "title": "The Moon and The Cap",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/608-nillavum-toppiyum",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d ta/0053_nillavum-toppiyum.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "ta-0053",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "என் நண்பர்கள்",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "Praba Ram",
+          "Sheela Preuitt"
+        ],
+        "original_story": {
+          "title": "मेरे दोस्त",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/342-mere-dost"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/378-en-nanbargal",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d ta/0064_en-nanbargal.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "ta-0064",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "என்னால் உதவ முடியும்!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Aman Randhawa"
+        ],
+        "translators": [
+          "Praba Ram",
+          "Sheela Preuitt"
+        ],
+        "original_story": {
+          "title": "I Can Help!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/968-i-can-help"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/976-ennal-udhava-mudiyum",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d ta/0115_ennal-udhava-mudiyum.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "ta-0115",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Sentences taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

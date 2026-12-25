@@ -1,0 +1,71 @@
+{
+  "id": "ta-story-0053",
+  "lang": "ta",
+  "level": "story",
+  "title": "நிலாவும் தொப்பியும்",
+  "title_en": "The Moon and the Cap",
+  "pages": [
+    {
+      "text": "நாங்கள் எல்லோரும் தசரா விழாவுக்கு சென்றோம்."
+    },
+    {
+      "text": "அப்பா சிண்டுவுக்கு அலங்காரமான கண்ணாடி வாங்கிக் கொடுத்தார். அம்மா எனக்கு நீல நிறத் தொப்பி வாங்கிக்\nகொடுத்தார். சின்ன பாப்பாவுக்கு இனிப்பு மிட்டாய் கிடைத்தது."
+    },
+    {
+      "text": "வீடு திரும்பும்பொழுது, பலமாக காற்று வீசியதில் என் தொப்பி பறந்துபோனது."
+    },
+    {
+      "text": "ஒரு பழைய அரசமரத்தின் கிளையில் போய் என் தொப்பி மாட்டிக்கொண்டது."
+    },
+    {
+      "text": "நான் மிகவும் அழுதேன். என் இரவு உணவைக்கூட நான் சாப்பிடவில்லை."
+    },
+    {
+      "text": "இரவு வானில் நிலவு தவழ்ந்துவந்தது.\nஅது அரசமரத்தில் இருந்த என் தொப்பியைப் பார்த்தது."
+    },
+    {
+      "text": "அது என் தொப்பியை அணிந்து பார்த்தது. சந்தோஷமாகச் சிரித்தது. நானும் சிரித்தேன்."
+    },
+    {
+      "text": "அடுத்த நாள் பள்ளியிலிருந்து வந்ததும், என் அம்மா பளபளக்கும் புதிய சிவப்புத் தொப்பி ஒன்றைக்\nகொடுத்தார். “நிலா அனுப்பியது” என்றும் சொன்னார்."
+    },
+    {
+      "text": "அன்றிரவு நானும் நிலவும் புன்னகை செய்தோம். நாங்கள் மகிழ்ச்சியாக இருந்தோம். அவரவர் தொப்பியை அணிந்துகொண்டு"
+    },
+    {
+      "text": "சூரியனுக்கும் ஒரு தொப்பி வேண்டுமென்று நீங்கள்\nநினைக்கிறீர்களா?"
+    },
+    {
+      "text": "நான் இன்று எந்தத் தொப்பி அணிந்துள்ளேன் என்று\nஉங்களால் ஊகிக்கமுடிகிறதா?"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "நிலாவும் தொப்பியும்",
+    "authors": [
+      "Rohini Nilekani"
+    ],
+    "illustrators": [
+      "Angie & Upesh"
+    ],
+    "translators": [
+      "S. Jayaraman"
+    ],
+    "original_story": {
+      "title": "The Moon and The Cap",
+      "authors": [
+        "Rohini Nilekani"
+      ],
+      "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/608-nillavum-toppiyum",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d ta/0053_nillavum-toppiyum.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "ta-0053"
+    ]
+  }
+}

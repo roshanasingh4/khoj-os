@@ -1,0 +1,106 @@
+{
+  "id": "bn-words-1",
+  "lang": "bn",
+  "level": "words",
+  "title": "শব্দ 1",
+  "title_en": "Words 1",
+  "pages": [
+    {
+      "text": "মা বাবা দাদু দিদা রাজা কুকুর পাখি হরিণ বাঁদর ভালুক"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "bn-0048",
+      "bn-0002",
+      "bn-0001"
+    ],
+    "sources": [
+      {
+        "title": "আমার বাড়ি",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "मेरा घर",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/206-mera-ghar"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/323-aamaar-baadi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0048_aamaar-baadi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0048",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "মোটা রাজার কুকুর",
+        "authors": [
+          "Parismita"
+        ],
+        "illustrators": [
+          "Parismita"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "Fat King Thin Dog",
+          "authors": [
+            "Parismita"
+          ],
+          "url": "https://storyweaver.org.in/stories/7-fat-king-thin-dog"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/13-mota-rajaar-kukur",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0002_mota-rajaar-kukur.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0002",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "একটুখানি হাসি",
+        "authors": [
+          "Sanjiv Jaiswal 'Sanjay'"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "वह हँस दिया",
+          "authors": [
+            "Sanjiv Jaiswal 'Sanjay'"
+          ],
+          "url": "https://storyweaver.org.in/stories/1-veh-hans-diyaa"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/6-ektukhani-hashi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0001_ektukhani-hashi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0001",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Words taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

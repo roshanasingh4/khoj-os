@@ -1,0 +1,218 @@
+{
+  "id": "te-words-2",
+  "lang": "te",
+  "level": "words",
+  "title": "పదాలు 2",
+  "title_en": "Words 2",
+  "pages": [
+    {
+      "text": "టోపీ బొమ్మ కారు రైలు బల్ల కుర్చీ పెట్టె పలక గోడ బడి"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "te-0053",
+      "te-0067",
+      "te-0059",
+      "te-0021",
+      "te-0100",
+      "te-0052",
+      "te-0115"
+    ],
+    "sources": [
+      {
+        "title": "చందమామ మరియు టోపీ",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "translators": [
+          "Ambika Ananth"
+        ],
+        "original_story": {
+          "title": "The Moon and The Cap",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/238-chandamama-mariyu-topi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0053_chandamama-mariyu-topi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0053",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "పోయింది, దొరికింది",
+        "authors": [
+          "Sukhada Rahalkar"
+        ],
+        "illustrators": [
+          "Sukhada Rahalkar"
+        ],
+        "translators": [
+          "K. Suresh"
+        ],
+        "original_story": {
+          "title": "Lost and Found",
+          "authors": [
+            "Sukhada Rahalkar"
+          ],
+          "url": "https://storyweaver.org.in/stories/356-lost-and-found"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/424-poyindi-dorikindi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0067_poyindi-dorikindi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0067",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ఇది, అది",
+        "authors": [
+          "Radha HS"
+        ],
+        "illustrators": [
+          "Ruchi Shah"
+        ],
+        "translators": [
+          "K. Suresh"
+        ],
+        "original_story": {
+          "title": "This and That",
+          "authors": [
+            "Radha HS"
+          ],
+          "url": "https://storyweaver.org.in/stories/276-this-and-that"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/318-idhi-adhi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0059_idhi-adhi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0059",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ఛుక్ ఛుక్ ఛుక్",
+        "authors": [
+          "Vinita Krishna"
+        ],
+        "illustrators": [
+          "Suvidha Mistry"
+        ],
+        "translators": [
+          "P. Santha Devi"
+        ],
+        "original_story": {
+          "title": "छुक-छुक-छक",
+          "authors": [
+            "Vinita Krishna"
+          ],
+          "url": "https://storyweaver.org.in/stories/101-chhuk-chhuk-chhak"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/103-chhuk-chhuk-chhak",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0021_chhuk-chhuk-chhak.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0021",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "నేను ఎక్కేయగలను!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Deval Maniar"
+        ],
+        "translators": [
+          "Janaki Rani Turaga"
+        ],
+        "original_story": {
+          "title": "I Can Climb!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/822-i-can-climb"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/825-nenu-ekkeyagalanu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0100_nenu-ekkeyagalanu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0100",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "చిన్నారుల చేతిపని",
+        "authors": [
+          "Cheryl Rao"
+        ],
+        "illustrators": [
+          "Tanvi Choudhury"
+        ],
+        "translators": [
+          "Janaki Rani Turaga"
+        ],
+        "original_story": {
+          "title": "Little Painters",
+          "authors": [
+            "Cheryl Rao"
+          ],
+          "url": "https://storyweaver.org.in/stories/218-little-painters"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/221-chinnarula-chetipani",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0052_chinnarula-chetipani.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0052",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "నేను సాయం చెయ్యగలను!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Aman Randhawa"
+        ],
+        "translators": [
+          "Janaki Rani Turaga"
+        ],
+        "original_story": {
+          "title": "I Can Help!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/968-i-can-help"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/971-nenu-saayam-cheyyagalanu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0115_nenu-saayam-cheyyagalanu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0115",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Words taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

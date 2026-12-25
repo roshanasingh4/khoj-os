@@ -1,0 +1,22 @@
+{
+  "id": "gu-letters-3",
+  "lang": "gu",
+  "level": "letters",
+  "title": "વ્યંજન 2",
+  "title_en": "Consonants 2",
+  "pages": [
+    {
+      "text": "લ સ હ બ વ ય ખ ટ ડ ળ"
+    }
+  ],
+  "storyweaver_level": null,
+  "attribution": {
+    "source": "khoj",
+    "authors": [
+      "Khoj OS"
+    ],
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "note": "Letter set chosen by Khoj OS"
+  }
+}

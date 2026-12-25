@@ -1,0 +1,71 @@
+{
+  "id": "kn-story-0053",
+  "lang": "kn",
+  "level": "story",
+  "title": "ಚಂದಿರ ಮತ್ತು ಟೋಪಿ",
+  "title_en": "The Moon and the Cap",
+  "pages": [
+    {
+      "text": "ನಾವೆಲ್ಲಾ ದಸರಾ ಉತ್ಸವ ನೋಡಲು ಹೋದೆವು."
+    },
+    {
+      "text": "ಅಪ್ಪ ಚಿಂಟೂಗೆ ಬಣ್ಣದ ಗಾಜು ಕೊಡಿಸಿದರು.\nಅಮ್ಮ ನನಗೆ ಒಂದು ಕಡು ನೀಲಿಯ ಟೋಪಿ ತೆಗೆಸಿಕೊಟ್ಟರು.\nಮಗುವಿಗೆ ಸಕ್ಕರೆ ಮಿಠಾಯಿ ಸಿಕ್ಕಿತು."
+    },
+    {
+      "text": "ಮನೆಗೆ ಬರುವಾಗ ಬಲವಾದ ಗಾಳಿ ಬೀಸತೊಡಗಿತು.\nಅದರಿಂದಾಗಿ ನನ್ನ ಟೋಪಿ ಹಾರಿ ಹೋಯಿತು."
+    },
+    {
+      "text": "ಹಳೆಯ ಅರಳಿ ಮರದ ಕೊಂಬೆಯಲ್ಲಿ ನನ್ನ ಟೋಪಿ ಸಿಲುಕಿಕೊಂಡಿತು."
+    },
+    {
+      "text": "ನನಗೆ ತುಂಬಾ ಅಳು ಬಂತು ಹಾಗು ನಾನು ರಾತ್ರಿ ಊಟವನ್ನೂ ಮಾಡಲಿಲ್ಲ."
+    },
+    {
+      "text": "ಆಮೇಲೆ ಆ ರಾತ್ರಿ ಚಂದಿರ ಉದಯಿಸಿದ.\nಅರಳಿ ಮರದ ಮೇಲಿದ್ದ ನನ್ನ ಟೋಪಿಯನ್ನು ಆತ ನೋಡಿದ."
+    },
+    {
+      "text": "ಆತ ನನ್ನ ಟೋಪಿಯನ್ನು ಹಾಕಿಕೊಂಡ.\nಚಂದಿರ ಖುಷಿಯಿಂದ ನಗು ಸೂಸಿದ.\nನನಗೂ ನಗು ಬಂದಿತು."
+    },
+    {
+      "text": "ಮರುದಿನ ಶಾಲೆ ಮುಗಿದ ಮೇಲೆ, ನನ್ನ ಅಮ್ಮ ನನಗೊಂದು\nಫಳಫಳ ಹೊಳೆಯುವ ಹೊಸ ಕೆಂಪು ಟೋಪಿ ಕೊಡಿಸಿದರು."
+    },
+    {
+      "text": "ಆ ರಾತ್ರಿ ಚಂದಿರ ಮತ್ತು ನಾನು, ಇಬ್ಬರೂ ನಮ್ಮ ಟೋಪಿಗಳನ್ನು\nಹಾಕಿಕೊಂಡೆವು. ನಗುತ್ತ ನಾವಿಬ್ಬರೂ ಖುಷಿಯಾಗಿದ್ದೆವು."
+    },
+    {
+      "text": "ಸೂರ್ಯನಿಗೂ ಒಂದು ಟೋಪಿ ಬೇಕೆಂದು ನಿಮ್ಮ ಯೋಚನೆಯೇ?"
+    },
+    {
+      "text": "ನಾನು ಈ ದಿನ ಯಾವ ಟೋಪಿ ಧರಿಸಿದ್ದೇನೆಂದು ಊಹಿಸಿ!"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "ಚಂದಿರ ಮತ್ತು ಟೋಪಿ",
+    "authors": [
+      "Rohini Nilekani"
+    ],
+    "illustrators": [
+      "Angie & Upesh"
+    ],
+    "translators": [
+      "Ishwar Daitota"
+    ],
+    "original_story": {
+      "title": "The Moon and The Cap",
+      "authors": [
+        "Rohini Nilekani"
+      ],
+      "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/236-chandira-mattu-topi",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d kn/0053_chandira-mattu-topi.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "kn-0053"
+    ]
+  }
+}

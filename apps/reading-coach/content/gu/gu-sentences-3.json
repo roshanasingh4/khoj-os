@@ -1,0 +1,146 @@
+{
+  "id": "gu-sentences-3",
+  "lang": "gu",
+  "level": "sentences",
+  "title": "વાક્યો 3",
+  "title_en": "Sentences 3",
+  "pages": [
+    {
+      "text": "મેં એક કેસરી બતક જોયું."
+    },
+    {
+      "text": "મને દાદર ચઢતાં આવડે છે."
+    },
+    {
+      "text": "હું ખૂબ રડ્યો."
+    },
+    {
+      "text": "એ મને વાર્તાઓ કહે છે."
+    },
+    {
+      "text": "મેં લીલો અને કથ્થઈ મગર જોયો."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "gu-0071",
+      "gu-0100",
+      "gu-0053",
+      "gu-0115"
+    ],
+    "sources": [
+      {
+        "title": "કુદરતનાં રંગો",
+        "authors": [
+          "Bulbul Sharma"
+        ],
+        "illustrators": [
+          "Bulbul Sharma"
+        ],
+        "translators": [
+          "Kalpana Palkhiwala"
+        ],
+        "original_story": {
+          "title": "Colours of Nature",
+          "authors": [
+            "Bulbul Sharma"
+          ],
+          "url": "https://storyweaver.org.in/stories/409-colours-of-nature"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/428-kudratna-rango",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0071_kudratna-rango.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0071",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "હું ચઢી શકું છું!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Deval Maniar"
+        ],
+        "translators": [
+          "Sanjay Shripad Bhave"
+        ],
+        "original_story": {
+          "title": "I Can Climb!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/822-i-can-climb"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/827-hun-chadi-shaku-chhoon",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0100_hun-chadi-shaku-chhoon.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0100",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ચાંદો અને ટોપી",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "translators": [
+          "Kalpana Palkhiwala"
+        ],
+        "original_story": {
+          "title": "The Moon and The Cap",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/607-chando-ane-topi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0053_chando-ane-topi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0053",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "હું મદદ કરી શકું છું!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Aman Randhawa"
+        ],
+        "translators": [
+          "Sanjay Shripad Bhave"
+        ],
+        "original_story": {
+          "title": "I Can Help!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/968-i-can-help"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/973-hun-madad-kari-shaku-chhoon",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0115_hun-madad-kari-shaku-chhoon.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0115",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Sentences taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

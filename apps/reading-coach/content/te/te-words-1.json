@@ -1,0 +1,218 @@
+{
+  "id": "te-words-1",
+  "lang": "te",
+  "level": "words",
+  "title": "పదాలు 1",
+  "title_en": "Words 1",
+  "pages": [
+    {
+      "text": "అమ్మ నాన్న బామ్మ కుక్క పిల్లి జింక ఏనుగు సింహం కోతి చేప"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "te-0064",
+      "te-0100",
+      "te-0046",
+      "te-0002",
+      "te-0059",
+      "te-0108",
+      "te-0008"
+    ],
+    "sources": [
+      {
+        "title": "నా స్నేహితులు",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "P. Santha Devi"
+        ],
+        "original_story": {
+          "title": "मेरे दोस्त",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/342-mere-dost"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/583-na-snehitulu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0064_na-snehitulu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0064",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "నేను ఎక్కేయగలను!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Deval Maniar"
+        ],
+        "translators": [
+          "Janaki Rani Turaga"
+        ],
+        "original_story": {
+          "title": "I Can Climb!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/822-i-can-climb"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/825-nenu-ekkeyagalanu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0100_nenu-ekkeyagalanu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0100",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ఆలూ, మాలూ, కాలూ",
+        "authors": [
+          "Vinita Krishna"
+        ],
+        "illustrators": [
+          "Suvidha Mistry"
+        ],
+        "translators": [
+          "P. Santha Devi"
+        ],
+        "original_story": {
+          "title": "आलू-मालू-कालू",
+          "authors": [
+            "Vinita Krishna"
+          ],
+          "url": "https://storyweaver.org.in/stories/195-aaloo-maaloo-kaaloo"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/199-aaloo-maaloo-kaaloo",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0046_aaloo-maaloo-kaaloo.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0046",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "బలిసిన రాజు బక్క కుక్క",
+        "authors": [
+          "Parismita"
+        ],
+        "illustrators": [
+          "Parismita"
+        ],
+        "translators": [
+          "T. Ramachandra Rao"
+        ],
+        "original_story": {
+          "title": "Fat King Thin Dog",
+          "authors": [
+            "Parismita"
+          ],
+          "url": "https://storyweaver.org.in/stories/7-fat-king-thin-dog"
+        },
+        "publisher": "StoryWeaver Community",
+        "url": "https://storyweaver.org.in/stories/1537-laavu-raju-sanna-kukka",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0002_balicina-raju-bakka-kukka.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0002",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ఇది, అది",
+        "authors": [
+          "Radha HS"
+        ],
+        "illustrators": [
+          "Ruchi Shah"
+        ],
+        "translators": [
+          "K. Suresh"
+        ],
+        "original_story": {
+          "title": "This and That",
+          "authors": [
+            "Radha HS"
+          ],
+          "url": "https://storyweaver.org.in/stories/276-this-and-that"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/318-idhi-adhi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0059_idhi-adhi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0059",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "రాజుగారి పంటి నొప్పి",
+        "authors": [
+          "Sanjiv Jaiswal 'Sanjay'"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "translators": [
+          "P. Santha Devi"
+        ],
+        "original_story": {
+          "title": "राजा का दर्द",
+          "authors": [
+            "Sanjiv Jaiswal 'Sanjay'"
+          ],
+          "url": "https://storyweaver.org.in/stories/926-raja-ka-dard"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/931-raju-gari-panti-neppi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0108_raju-gari-panti-neppi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0108",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "\"నా చేప!\" \"కాదు, నా చేప!\"",
+        "authors": [
+          "Suraj J Menon"
+        ],
+        "illustrators": [
+          "Soumya Menon"
+        ],
+        "translators": [
+          "Janaki Rani Turaga"
+        ],
+        "original_story": {
+          "title": "My fish! No, my fish!",
+          "authors": [
+            "Suraj J Menon"
+          ],
+          "url": "https://storyweaver.org.in/stories/49-my-fish-no-my-fish"
+        },
+        "publisher": "StoryWeaver Community",
+        "url": "https://storyweaver.org.in/stories/2298-naa-chepa-kaadu-naa-chepa",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d te/0008_naa-chepa-kaadu-naa-chepa.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "te-0008",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Words taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "id": "hi-paragraph-1",
+  "lang": "hi",
+  "level": "paragraph",
+  "title": "हमारी बालवाड़ी",
+  "title_en": "Our Balwadi",
+  "pages": [
+    {
+      "text": "मैं और मेरा भाई मोनू बालवाड़ी में जाते हैं।\nहम जैसे छोटे बच्चों के लिए यह छोटा सा स्कूल है।\nहम अपने जूते-चप्पल दरवाज़े के पास उतार देते हैं।\nसब जूते-चप्पल एक कतार में रखते हैं।\nऐसे अच्छा लगता है।"
+    }
+  ],
+  "storyweaver_level": "2",
+  "attribution": {
+    "title": "हमारी बालवाड़ी",
+    "authors": [
+      "Rukmini Banerji"
+    ],
+    "illustrators": [
+      "Sheetal Thapa"
+    ],
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/177-hamaari-balwadi",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d hi/0038_hamaari-balwadi.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "hi-0038"
+    ],
+    "pages_used": [
+      2,
+      3
+    ]
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "id": "mr-story-0053",
+  "lang": "mr",
+  "level": "story",
+  "title": "चांदोबाची टोपी",
+  "title_en": "The Moon's Cap",
+  "pages": [
+    {
+      "text": "आम्ही सारे दसर्‍याच्या जत्रेला गेलो."
+    },
+    {
+      "text": "बाबांनी चिंटूसाठी रंगीत चष्मा आणला.\nआईने माझ्यासाठी निळी टोपी आणली.\nबाळाला मिळाली साखरेची गोळी."
+    },
+    {
+      "text": "घरी जाताना जोरात वारा सुटला.\nमाझी टोपी उडून गेली."
+    },
+    {
+      "text": "माझी टोपी पिंपळाच्या झाडाच्या फांदीवर अडकली."
+    },
+    {
+      "text": "मी खूप रडलो. रात्री जेवलोही नाही."
+    },
+    {
+      "text": "नंतर रात्री चांदोबा वर आला.\nत्याने पिंपळाच्या झाडावरच्या माझ्या टोपीकडे पाहिले."
+    },
+    {
+      "text": "त्याने टोपी घालून पाहिली.\nचांदोबा हसला. मलाही हसावे लागले."
+    },
+    {
+      "text": "दुसर्‍या दिवशी शाळा सुटल्यावर आईने मला चमकदार लाल टोपी दिली.\n“चांदोबाने पाठवली,” ती म्हणाली."
+    },
+    {
+      "text": "त्या दिवशी रात्री, मी आणि चांदोबा, दोघांनी आपआपल्या\nटोप्या घातल्या आणि हसलो. दोघे खूश झालो."
+    },
+    {
+      "text": "आता सूर्यालाही टोपी हवी असेल तर...?"
+    },
+    {
+      "text": "आज मी कोणती टोपी घातली आहे?"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "चांदोबाची टोपी",
+    "authors": [
+      "Rohini Nilekani"
+    ],
+    "illustrators": [
+      "Angie & Upesh"
+    ],
+    "translators": [
+      "Utkarsha Manish"
+    ],
+    "original_story": {
+      "title": "The Moon and The Cap",
+      "authors": [
+        "Rohini Nilekani"
+      ],
+      "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/237-chandobachi-topi",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d mr/0053_chandobachi-topi.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "mr-0053"
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "id": "te-paragraph-1",
+  "lang": "te",
+  "level": "paragraph",
+  "title": "చిన్నారుల చేతిపని",
+  "title_en": "Children's Handiwork",
+  "pages": [
+    {
+      "text": "వాళ్ళు రెండు డబ్బాల రంగు తీసుకుని పని మొదలు పెట్టారు. వీణ గేటుకి ఒక వైపు రంగు వేసింది. వినయ్ గేటు రెండో వేపు రంగు వేశాడు.\nరంగు నేల మీద పడింది.\nగోడ మీద పడింది.\nవాళ్ళ మీదా పడింది."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "చిన్నారుల చేతిపని",
+    "authors": [
+      "Cheryl Rao"
+    ],
+    "illustrators": [
+      "Tanvi Choudhury"
+    ],
+    "translators": [
+      "Janaki Rani Turaga"
+    ],
+    "original_story": {
+      "title": "Little Painters",
+      "authors": [
+        "Cheryl Rao"
+      ],
+      "url": "https://storyweaver.org.in/stories/218-little-painters"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/221-chinnarula-chetipani",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d te/0052_chinnarula-chetipani.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "te-0052"
+    ],
+    "pages_used": [
+      5,
+      6
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "id": "kn-paragraph-1",
+  "lang": "kn",
+  "level": "paragraph",
+  "title": "ಪುಟಾಣಿ ಪೈಂಟರ್ ಗಳು",
+  "title_en": "Little Painters",
+  "pages": [
+    {
+      "text": "ಅವರಿಬ್ಬರೂ ಒಂದೊಂದು ಪೇಂಟ್‌ನ ಡಬ್ಬಗಳನ್ನು ಎತ್ತಿಕೊಂಡರು ಮತ್ತು ತಮ್ಮ ತಮ್ಮ ಕೆಲಸ ಆರಂಭಿಸಿದರು. ವೀಣಾ ಗೇಟ್‌ನ ಒಂದು ಕಡೆಗೆ ಬಣ್ಣ ಹಚ್ಚತೊಡಗಿದಳು. ವಿನಯ್ ಗೇಟ್‌ನ ಇನ್ನೊಂದು ಕಡೆಗೆ ಬಣ್ಣ ಹಚ್ಚತೊಡಗಿದನು.\nಬಣ್ಣ ನೆಲದ ಮೇಲೆ ಚೆಲ್ಲಿತು. ಗೋಡೆಯ ಮೇಲೆ ಸಿಡಿಯಿತು. ಅವರ ಮೇಲೂ ಬಿತ್ತು."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "ಪುಟಾಣಿ ಪೈಂಟರ್ ಗಳು",
+    "authors": [
+      "Cheryl Rao"
+    ],
+    "illustrators": [
+      "Tanvi Choudhury"
+    ],
+    "translators": [
+      "Shaila Manipal"
+    ],
+    "original_story": {
+      "title": "Little Painters",
+      "authors": [
+        "Cheryl Rao"
+      ],
+      "url": "https://storyweaver.org.in/stories/218-little-painters"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/220-putaani-paintergalu",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d kn/0052_putaani-paintergalu.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "kn-0052"
+    ],
+    "pages_used": [
+      5,
+      6
+    ]
+  }
+}

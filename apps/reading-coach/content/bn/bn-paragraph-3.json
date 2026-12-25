@@ -1,0 +1,45 @@
+{
+  "id": "bn-paragraph-3",
+  "lang": "bn",
+  "level": "paragraph",
+  "title": "বিয়ে বাড়ি যাওয়া",
+  "title_en": "Going to a Wedding",
+  "pages": [
+    {
+      "text": "আমরাই প্রথম স্টেশনে পৌছেছি।\nআমি, আমার ভাই, বাবা, মা সবাই এসেছি।\nআমাদের সঙ্গে একটা বড় ব্যাগ আর দুটো ছোটো ব্যাগ আছে।\nআর আমাদের একটা লাল জলের বোতল আছে।"
+    }
+  ],
+  "storyweaver_level": "2",
+  "attribution": {
+    "title": "বিয়ে বাড়ি যাওয়া",
+    "authors": [
+      "Rukmini Banerji"
+    ],
+    "illustrators": [
+      "Santosh Pujari"
+    ],
+    "translators": [
+      "Kanika Bandopadhyay"
+    ],
+    "original_story": {
+      "title": "Going to a Wedding",
+      "authors": [
+        "Rukmini Banerji"
+      ],
+      "url": "https://storyweaver.org.in/stories/141-going-to-a-wedding"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/537-biye-badi-jawa",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d bn/0028_biye-badi-jawa.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "bn-0028"
+    ],
+    "pages_used": [
+      2,
+      3
+    ]
+  }
+}

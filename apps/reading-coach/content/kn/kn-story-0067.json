@@ -1,0 +1,71 @@
+{
+  "id": "kn-story-0067",
+  "lang": "kn",
+  "level": "story",
+  "title": "ಕಳೆದಿತ್ತು ಮತ್ತೆ ಸಿಕ್ಕಿತು",
+  "title_en": "Lost and Found Again",
+  "pages": [
+    {
+      "text": "ಇಲ್ಲೂ ಇಲ್ಲ, ಅಲ್ಲೂ ಇಲ್ಲ.\nನೀನೆಲ್ಲಿ ಕಾಣೆಯಾಗಿರುವೆ?"
+    },
+    {
+      "text": "ಸೋಫಾದ ಮೇಲೂ ಇಲ್ಲ.\nಮಂಚದ ಕೆಳಗೂ ಇಲ್ಲ."
+    },
+    {
+      "text": "ಪೆಟ್ಟಿಗೆ ಒಳಗೂ ಇಲ್ಲ.\nತಂಗಿಯ ಲಂಗದ ಕೆಳಗೂ ಇಲ್ಲ."
+    },
+    {
+      "text": "ತಲೆ ದಿಂಬಿನ ಕೆಳಗೂ ಇಲ್ಲ.\nನನ್ನ ಬ್ಯಾಗಿನಲ್ಲೂ ಇಲ್ಲ.\nಅಳು ಬರುತ್ತಿದೆ,\nನೀನೆಲ್ಲಿ ಕಾಣೆಯಾಗಿರುವೆ?"
+    },
+    {
+      "text": "ನಾನು ಎಲ್ಲಾ ಕೋಣೆಗಳಲ್ಲಿಯೂ ಹುಡುಕಿದ್ದೇನೆ,\nನಾನು ಪ್ರತಿ ಪುಸ್ತಕದ ಕೆಳಗೂ ನೋಡಿದ್ದೇನೆ.\n."
+    },
+    {
+      "text": "ನಾನು ಕುರ್ಚಿಯ ಕೆಳಗೂ ಹುಡುಕಿದ್ದೇನೆ,\nನಾನು ಸ್ಟೂಲಿನ ಕೆಳಗೂ ಹುಡುಕಿದ್ದೇನೆ.\nನೀನೆಲ್ಲಿ ಕಾಣೆಯಾಗಿರುವೆ?"
+    },
+    {
+      "text": "ಸ್ವಲ್ಪ ಹೊತ್ತಿನಲ್ಲಿ ಅಜ್ಜಿ,\nವಾಕಿಂಗ್ ಮುಗಿಸಿ ಬಂದಳು.\n\"ನೋಡು, ಉದ್ಯಾನವನದಲ್ಲಿ ನನಗೆ ಏನು ಸಿಕ್ಕಿತು!\""
+    },
+    {
+      "text": "\"ಇದು ತೂಗುವುದು,\nಇದು ಜಿಗಿಯುವುದು.\nಇದು ಗಿರ ಗಿರ ತಿರುಗುವುದು,\nಇದು ಜೋತಾಡುವುದು.\""
+    },
+    {
+      "text": "\"ಹ...ಹ್ಹ...ಹ್ಹಾ! ಹ...ಹ್ಹ...ಹ್ಹಾ!\"\nಓ ಅಜ್ಜಿ! ಬಹಳ ಧನ್ಯವಾದಗಳು!\nನೀನು ನನ್ನ ಪ್ರೀತಿಯ 'ಯೋ-ಯೋ'ವನ್ನು ಹುಡುಕಿರುವೆ!"
+    },
+    {
+      "text": "\"ಯೋ-ಯೋ? ಎಂತಹಾ ತಮಾಷೆಯ ಹೆಸರು!\nಎಂತಹಾ ತಮಾಷೆಯ ಆಟಿಕೆ ಇದು!\nನಾನು ಇದರೊಂದಿಗೆ ಆಟ ಆಡಬೇಕು,\nಇದು ನನಗೆ ಬಹಳ ಖುಷಿ ಕೊಡುತ್ತದೆ! \""
+    },
+    {
+      "text": "ಕಿಲ ಕಿಲ, ಕಿಲ ಕಿಲ ನಗುತ್ತಾ,\nಅಜ್ಜಿ ನನ್ನ ಆಟಿಕೆಯೊಂದಿಗೆ,\nದಿನ ಪೂರ್ತಿ ಆಡಿದಳು!"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "ಕಳೆದಿತ್ತು ಮತ್ತೆ ಸಿಕ್ಕಿತು",
+    "authors": [
+      "Sukhada Rahalkar"
+    ],
+    "illustrators": [
+      "Sukhada Rahalkar"
+    ],
+    "translators": [
+      "Geetha M."
+    ],
+    "original_story": {
+      "title": "Lost and Found",
+      "authors": [
+        "Sukhada Rahalkar"
+      ],
+      "url": "https://storyweaver.org.in/stories/356-lost-and-found"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/359-kaledittu-matte-sikkitu",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d kn/0067_kaledittu-matte-sikkitu.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "kn-0067"
+    ]
+  }
+}

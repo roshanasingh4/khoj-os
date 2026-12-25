@@ -1,0 +1,45 @@
+{
+  "id": "gu-paragraph-4",
+  "lang": "gu",
+  "level": "paragraph",
+  "title": "હું ડરતી નથી!",
+  "title_en": "I Am Not Afraid!",
+  "pages": [
+    {
+      "text": "અરે! આ તો બિલાડી. એનાથી તો હું ડરતી નથી.\nબહાર મને કોઈ મોટી કાળી વસ્તુ દેખાય છે. એ શું હશે?"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "હું ડરતી નથી!",
+    "authors": [
+      "Mini Shrinivasan"
+    ],
+    "illustrators": [
+      "Rayika Sen"
+    ],
+    "translators": [
+      "Sanjay Shripad Bhave"
+    ],
+    "original_story": {
+      "title": "I Am Not Afraid!",
+      "authors": [
+        "Mini Shrinivasan"
+      ],
+      "url": "https://storyweaver.org.in/stories/959-i-am-not-afraid"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/964-hun-darti-nathi",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d gu/0114_hun-darti-nathi.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "gu-0114"
+    ],
+    "pages_used": [
+      3,
+      4
+    ]
+  }
+}

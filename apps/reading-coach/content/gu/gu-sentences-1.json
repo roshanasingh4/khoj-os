@@ -1,0 +1,146 @@
+{
+  "id": "gu-sentences-1",
+  "lang": "gu",
+  "level": "sentences",
+  "title": "વાક્યો 1",
+  "title_en": "Sentences 1",
+  "pages": [
+    {
+      "text": "મારા ઘણાં મિત્રો છે."
+    },
+    {
+      "text": "મેં એક લાલ માછલી જોઈ."
+    },
+    {
+      "text": "મેં એક વાદળી પતંગિયું જોયું."
+    },
+    {
+      "text": "ચાંદો ખુશ થઈને હસવા લાગ્યો."
+    },
+    {
+      "text": "હું મોટી છોકરી છું."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "gu-0064",
+      "gu-0071",
+      "gu-0053",
+      "gu-0114"
+    ],
+    "sources": [
+      {
+        "title": "મારા મિત્રો",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "Kalpana Palkhiwala"
+        ],
+        "original_story": {
+          "title": "मेरे दोस्त",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/342-mere-dost"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/377-maran-mitro",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0064_maran-mitro.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0064",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "કુદરતનાં રંગો",
+        "authors": [
+          "Bulbul Sharma"
+        ],
+        "illustrators": [
+          "Bulbul Sharma"
+        ],
+        "translators": [
+          "Kalpana Palkhiwala"
+        ],
+        "original_story": {
+          "title": "Colours of Nature",
+          "authors": [
+            "Bulbul Sharma"
+          ],
+          "url": "https://storyweaver.org.in/stories/409-colours-of-nature"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/428-kudratna-rango",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0071_kudratna-rango.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0071",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ચાંદો અને ટોપી",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "translators": [
+          "Kalpana Palkhiwala"
+        ],
+        "original_story": {
+          "title": "The Moon and The Cap",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/607-chando-ane-topi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0053_chando-ane-topi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0053",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "હું ડરતી નથી!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Rayika Sen"
+        ],
+        "translators": [
+          "Sanjay Shripad Bhave"
+        ],
+        "original_story": {
+          "title": "I Am Not Afraid!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/959-i-am-not-afraid"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/964-hun-darti-nathi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0114_hun-darti-nathi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0114",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Sentences taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

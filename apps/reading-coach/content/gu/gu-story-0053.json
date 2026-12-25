@@ -1,0 +1,71 @@
+{
+  "id": "gu-story-0053",
+  "lang": "gu",
+  "level": "story",
+  "title": "ચાંદો અને ટોપી",
+  "title_en": "The Moon and the Cap",
+  "pages": [
+    {
+      "text": "અમે બધાં દશેરાના મેળામાં ગયાં."
+    },
+    {
+      "text": "પાપાએ ચિંટુને ફેન્સી ચશ્મા અપાવ્યાં. મમ્મીએ મને ઘેરા વાદળી રંગની એક ટોપી અપાવી. બેબીને શુગર કેન્ડી મળી."
+    },
+    {
+      "text": "ઘેર પાછા ફરતાં ખૂબ જોરદાર પવન ફૂંકાયો. એણે મારી ટોપી ઉડાડી દીધી."
+    },
+    {
+      "text": "મારી ટોપી પીપળાના એક જૂના ઝાડની ડાળીમાં ફસાઈ ગઈ."
+    },
+    {
+      "text": "હું ખૂબ રડ્યો. મેં રાત્રે ભોજન ના કર્યું."
+    },
+    {
+      "text": "એ રાત્રે મોડેથી ચાંદો ઊગ્યો. એણે પીપળાના જૂના ઝાડ પર લટકેલી મારી ટોપી સામે જોયું."
+    },
+    {
+      "text": "એણે મારી ટોપી પહેરી જોઈ. ચાંદો ખુશ થઈને હસવા લાગ્યો.\nમારે પણ હસવું પડ્યું."
+    },
+    {
+      "text": "બીજે દિવસે નિશાળેથી આવ્યા પછી, મારી મમ્મીએ મને ચમકતી નવી લાલ ટોપી આપી. “ચાંદાએ મોકલી છે,” એણે કહ્યું."
+    },
+    {
+      "text": "એ દિવસે રાત્રે, ચાંદાએ અને મેં, અમે બંનેએ અમારી ટોપી પહેરી અને હસ્યા. અમે ખુશ હતા."
+    },
+    {
+      "text": "તમને લાગે છેકે સૂરજને પણ ટોપીની જરૂર છે?"
+    },
+    {
+      "text": "ધારી જુઓ તો! આજે મેં કેવી ટોપી પહેરી છે!"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "ચાંદો અને ટોપી",
+    "authors": [
+      "Rohini Nilekani"
+    ],
+    "illustrators": [
+      "Angie & Upesh"
+    ],
+    "translators": [
+      "Kalpana Palkhiwala"
+    ],
+    "original_story": {
+      "title": "The Moon and The Cap",
+      "authors": [
+        "Rohini Nilekani"
+      ],
+      "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/607-chando-ane-topi",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d gu/0053_chando-ane-topi.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "gu-0053"
+    ]
+  }
+}

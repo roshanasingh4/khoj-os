@@ -1,0 +1,174 @@
+{
+  "id": "bn-sentences-1",
+  "lang": "bn",
+  "level": "sentences",
+  "title": "বাক্য 1",
+  "title_en": "Sentences 1",
+  "pages": [
+    {
+      "text": "এটা আমার বাড়ি।"
+    },
+    {
+      "text": "আমার অনেক বন্ধু আছে।"
+    },
+    {
+      "text": "রোগা কুকুর একটা পাখি দেখল।"
+    },
+    {
+      "text": "আমি মাছের ছবি আঁকি।"
+    },
+    {
+      "text": "মালু আলু খুঁজতে লাগল।"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "bn-0048",
+      "bn-0064",
+      "bn-0002",
+      "bn-0103",
+      "bn-0046"
+    ],
+    "sources": [
+      {
+        "title": "আমার বাড়ি",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "मेरा घर",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/206-mera-ghar"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/323-aamaar-baadi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0048_aamaar-baadi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0048",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "আমার বন্ধুরা",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "मेरे दोस्त",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/342-mere-dost"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/344-aamar-bondhura",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0064_aamar-bondhura.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0064",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "মোটা রাজার কুকুর",
+        "authors": [
+          "Parismita"
+        ],
+        "illustrators": [
+          "Parismita"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "Fat King Thin Dog",
+          "authors": [
+            "Parismita"
+          ],
+          "url": "https://storyweaver.org.in/stories/7-fat-king-thin-dog"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/13-mota-rajaar-kukur",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0002_mota-rajaar-kukur.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0002",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "আমি অনেক কিছু বানাতে পারি!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Tanvee Nabar"
+        ],
+        "translators": [
+          "Sudeshna Moitra"
+        ],
+        "original_story": {
+          "title": "I Can Make Things!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/859-i-can-make-things"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/865-aami-onek-kichhu-banate-pari",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0103_aami-onek-kichhu-banate-pari.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0103",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "আলু মালু কালু",
+        "authors": [
+          "Vinita Krishna"
+        ],
+        "illustrators": [
+          "Suvidha Mistry"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "आलू-मालू-कालू",
+          "authors": [
+            "Vinita Krishna"
+          ],
+          "url": "https://storyweaver.org.in/stories/195-aaloo-maaloo-kaaloo"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/281-aaloo-maaloo-kaaloo",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0046_aaloo-maaloo-kaaloo.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0046",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Sentences taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "id": "kn-paragraph-4",
+  "lang": "kn",
+  "level": "paragraph",
+  "title": "ನನ್ನ ಮಂಚದ ಕೆಳಗೆ",
+  "title_en": "Under My Bed",
+  "pages": [
+    {
+      "text": "ನಾನು ಹುಲಿಯ ಕಡೆ ಕೈ ತೋರಿಸುತ್ತೇನೆ.\nಅಮ್ಮ ಬಗ್ಗಿ ಹುಲಿಯನ್ನು\nಮಂಚದ ಕೆಳಗಿಂದ ಹೊರಗೆಳೆಯುತ್ತಾಳೆ!\nಅರೇ, ಇದು ನನ್ನ ಹಳದಿ\nಕಪ್ಪು ಬಣ್ಣದ ದಪ್ಪಗಿನ\nಉಣ್ಣೆಯ ಸ್ವೇಟರ್.\nಇದರ ಗುಂಡಿಗಳು ಹುಲಿಯ ಕಣ್ಣುಗಳಂತೆ ಹೊಳೆಯುತ್ತವೆ."
+    }
+  ],
+  "storyweaver_level": "2",
+  "attribution": {
+    "title": "ನನ್ನ ಮಂಚದ ಕೆಳಗೆ",
+    "authors": [
+      "Anupa Lal"
+    ],
+    "illustrators": [
+      "Suvidha Mistry"
+    ],
+    "translators": [
+      "Meera Tushar Punarvasu"
+    ],
+    "original_story": {
+      "title": "Under My Bed",
+      "authors": [
+        "Anupa Lal"
+      ],
+      "url": "https://storyweaver.org.in/stories/1029-under-my-bed"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/1032-nanna-manchada-kelage",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d kn/0123_nanna-manchada-kelage.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "kn-0123"
+    ],
+    "pages_used": [
+      8,
+      9
+    ]
+  }
+}

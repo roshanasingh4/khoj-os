@@ -1,0 +1,174 @@
+{
+  "id": "mr-sentences-1",
+  "lang": "mr",
+  "level": "sentences",
+  "title": "वाक्ये 1",
+  "title_en": "Sentences 1",
+  "pages": [
+    {
+      "text": "मला खूप सारे मित्र आहेत."
+    },
+    {
+      "text": "माझे पाय खूप मजबूत आहेत."
+    },
+    {
+      "text": "आईने माझ्यासाठी निळी टोपी आणली."
+    },
+    {
+      "text": "मी आंब्याच्या झाडावर राहतो."
+    },
+    {
+      "text": "माझा भाऊ अजून लहान आहे."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "mr-0064",
+      "mr-0041",
+      "mr-0053",
+      "mr-0128",
+      "mr-0115"
+    ],
+    "sources": [
+      {
+        "title": "माझे मित्र",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "Pratham Mumbai Team"
+        ],
+        "original_story": {
+          "title": "मेरे दोस्त",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/342-mere-dost"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/343-maajhe-mitra",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0064_maajhe-mitra.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0064",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "असा मी, अशी मी!",
+        "authors": [
+          "Pankaj Chaturvedi"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "translators": [
+          "Utkarsha Manish"
+        ],
+        "original_story": {
+          "title": "यह मैं हूँ",
+          "authors": [
+            "Pankaj Chaturvedi"
+          ],
+          "url": "https://storyweaver.org.in/stories/183-yeh-main-hoon"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/186-asa-mee-ashi-mee",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0041_asa-mee-ashi-mee.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0041",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "चांदोबाची टोपी",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "translators": [
+          "Utkarsha Manish"
+        ],
+        "original_story": {
+          "title": "The Moon and The Cap",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/237-chandobachi-topi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0053_chandobachi-topi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0053",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "कलकल कावळा",
+        "authors": [
+          "Kanchan Bannerjee"
+        ],
+        "illustrators": [
+          "Deepa Balsavar"
+        ],
+        "translators": [
+          "Sandhya Taksale"
+        ],
+        "original_story": {
+          "title": "Noisy Crows",
+          "authors": [
+            "Kanchan Bannerjee"
+          ],
+          "url": "https://storyweaver.org.in/stories/1062-noisy-crows"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/1065-noisy-crows-kalkal-kavala",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0128_kalkal-kavala.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0128",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "मी मदत करते!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Aman Randhawa"
+        ],
+        "translators": [
+          "Sandhya Taksale"
+        ],
+        "original_story": {
+          "title": "I Can Help!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/968-i-can-help"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/972-mee-madat-karate",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0115_mee-madat-karate.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0115",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Sentences taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

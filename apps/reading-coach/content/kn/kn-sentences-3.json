@@ -1,0 +1,118 @@
+{
+  "id": "kn-sentences-3",
+  "lang": "kn",
+  "level": "sentences",
+  "title": "ವಾಕ್ಯಗಳು 3",
+  "title_en": "Sentences 3",
+  "pages": [
+    {
+      "text": "ಅಮ್ಮ ನನಗೆ ಒಂದು ಕಡು ನೀಲಿಯ ಟೋಪಿ ತೆಗೆಸಿಕೊಟ್ಟರು."
+    },
+    {
+      "text": "ಮಗುವಿಗೆ ಸಕ್ಕರೆ ಮಿಠಾಯಿ ಸಿಕ್ಕಿತು."
+    },
+    {
+      "text": "ಅವಳು ನನ್ನ ಮನೆಯಲ್ಲೇ ಇರುತ್ತಾಳೆ."
+    },
+    {
+      "text": "ನಾನು ಮಲಗಲು ಹೋಗುತ್ತೇನೆ."
+    },
+    {
+      "text": "ಅದು ನನ್ನ ತಾಯಿ."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "kn-0053",
+      "kn-0125",
+      "kn-0114"
+    ],
+    "sources": [
+      {
+        "title": "ಚಂದಿರ ಮತ್ತು ಟೋಪಿ",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "translators": [
+          "Ishwar Daitota"
+        ],
+        "original_story": {
+          "title": "The Moon and The Cap",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/236-chandira-mattu-topi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0053_chandira-mattu-topi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0053",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ನನ್ನ ಮೆಚ್ಚಿನ ಗೆಳತಿ",
+        "authors": [
+          "Anupa Lal"
+        ],
+        "illustrators": [
+          "Suvidha Mistry"
+        ],
+        "translators": [
+          "Geetha M."
+        ],
+        "original_story": {
+          "title": "My Best Friend",
+          "authors": [
+            "Anupa Lal"
+          ],
+          "url": "https://storyweaver.org.in/stories/1042-my-best-friend"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/1045-nanna-mechchina-gelati",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0125_nanna-mechchina-gelati.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0125",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ನನಗೇನೂ ಭಯವಿಲ್ಲ!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Rayika Sen"
+        ],
+        "translators": [
+          "Meera Tushar Punarvasu"
+        ],
+        "original_story": {
+          "title": "I Am Not Afraid!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/959-i-am-not-afraid"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/960-nanagenoo-bhayavilla",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0114_nanagenoo-bhayavilla.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0114",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Sentences taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

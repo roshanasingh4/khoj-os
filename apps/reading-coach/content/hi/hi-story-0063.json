@@ -1,0 +1,58 @@
+{
+  "id": "hi-story-0063",
+  "lang": "hi",
+  "level": "story",
+  "title": "खेल-खेल में",
+  "title_en": "Playtime",
+  "pages": [
+    {
+      "text": "हाथी का बच्चा गोलू। ढोल जैसा।\nखरगोश का बेटा छोटू। रूई के गोले सा।"
+    },
+    {
+      "text": "दोनों साथ खेलते। एक दिन गोलू बोला, “आज कोई नया खेल खेला जाये ।”"
+    },
+    {
+      "text": "“तुम बैठो। मैं एक कूद में तुम्हारे ऊपर चढ़ता हूँ,” छोटू बोला।\nगोलू बैठ गया। छोटू ने छलाँग मारी।"
+    },
+    {
+      "text": "वह गोलू की पीठ पर पहुँच गया।\n“शाबाश!” गोलू हँसा फिर बोला, “अब तुम बैठो। मैं कूदूँगा।”"
+    },
+    {
+      "text": "“तुम...”\n“हाँ, मैं।”\n“तुम कैसे कूद सकते हो?” छोटू घबराया।"
+    },
+    {
+      "text": "“ऐसे!” गोलू ने कूद कर दिखाया।"
+    },
+    {
+      "text": "धप...धप...धप... गोलू पर नारियल बरसने लगे।"
+    },
+    {
+      "text": "वह घबरा कर भाग लिया।"
+    },
+    {
+      "text": "एक छोटा सा नारियल छोटू पर भी गिरा।"
+    },
+    {
+      "text": "“हाथी से नारियल ज़्यादा अच्छा है,” छोटू ने सोचा।"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "खेल-खेल में",
+    "authors": [
+      "Sanjiv Jaiswal 'Sanjay'"
+    ],
+    "illustrators": [
+      "Ajit Narayan"
+    ],
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/335-khel-khel-mein",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d hi/0063_khel-khel-mein.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "hi-0063"
+    ]
+  }
+}

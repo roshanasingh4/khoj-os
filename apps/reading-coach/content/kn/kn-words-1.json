@@ -1,0 +1,246 @@
+{
+  "id": "kn-words-1",
+  "lang": "kn",
+  "level": "words",
+  "title": "ಪದಗಳು 1",
+  "title_en": "Words 1",
+  "pages": [
+    {
+      "text": "ಅಮ್ಮ ಅಪ್ಪ ಅಜ್ಜಿ ಅಜ್ಜ ಮಗು ನಾಯಿ ಮೀನು ಸಿಂಹ ಚಿರತೆ ಮರಿ"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "kn-0053",
+      "kn-0100",
+      "kn-0067",
+      "kn-0005",
+      "kn-0002",
+      "kn-0008",
+      "kn-0108",
+      "kn-0063"
+    ],
+    "sources": [
+      {
+        "title": "ಚಂದಿರ ಮತ್ತು ಟೋಪಿ",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "translators": [
+          "Ishwar Daitota"
+        ],
+        "original_story": {
+          "title": "The Moon and The Cap",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/236-chandira-mattu-topi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0053_chandira-mattu-topi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0053",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ನಾನು ಹತ್ತಬಲ್ಲೆ!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Deval Maniar"
+        ],
+        "translators": [
+          "Meera Tushar Punarvasu"
+        ],
+        "original_story": {
+          "title": "I Can Climb!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/822-i-can-climb"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/823-naanu-hattaballe",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0100_naanu-hattaballe.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0100",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ಕಳೆದಿತ್ತು ಮತ್ತೆ ಸಿಕ್ಕಿತು",
+        "authors": [
+          "Sukhada Rahalkar"
+        ],
+        "illustrators": [
+          "Sukhada Rahalkar"
+        ],
+        "translators": [
+          "Geetha M."
+        ],
+        "original_story": {
+          "title": "Lost and Found",
+          "authors": [
+            "Sukhada Rahalkar"
+          ],
+          "url": "https://storyweaver.org.in/stories/356-lost-and-found"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/359-kaledittu-matte-sikkitu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0067_kaledittu-matte-sikkitu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0067",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ಈಗಲ್ಲ,ಈಗಲ್ಲ!",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Ruchi Shah"
+        ],
+        "translators": [
+          "M. R. Rathna"
+        ],
+        "original_story": {
+          "title": "Not Now, Not Now!",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/33-not-now-not-now"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/36-egalla-egalla",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0005_egalla-egalla.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0005",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ಡುಮ್ಮರಾಜ ಸಣಕಲು ನಾಯಿ",
+        "authors": [
+          "Parismita"
+        ],
+        "illustrators": [
+          "Parismita"
+        ],
+        "translators": [
+          "A.S. Chandra Mouli"
+        ],
+        "original_story": {
+          "title": "Fat King Thin Dog",
+          "authors": [
+            "Parismita"
+          ],
+          "url": "https://storyweaver.org.in/stories/7-fat-king-thin-dog"
+        },
+        "publisher": "StoryWeaver Community",
+        "url": "https://storyweaver.org.in/stories/2692-dappa-raja-sanna-naayi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0002_dummaraja-sanakalu-naayi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0002",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ನನ್ನ ಮೀನು! ಅಲ್ಲ, ನನ್ನ ಮೀನು!",
+        "authors": [
+          "Suraj J Menon"
+        ],
+        "illustrators": [
+          "Soumya Menon"
+        ],
+        "translators": [
+          "Meera Tushar Punarvasu"
+        ],
+        "original_story": {
+          "title": "My fish! No, my fish!",
+          "authors": [
+            "Suraj J Menon"
+          ],
+          "url": "https://storyweaver.org.in/stories/49-my-fish-no-my-fish"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/51-nanna-meenu-alla-nanna-meenu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0008_nanna-meenu-alla-nanna-meenu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0008",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ಅರಸರಾಯರ ಹಲ್ಲುನೋವು",
+        "authors": [
+          "Sanjiv Jaiswal 'Sanjay'"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "translators": [
+          "Ishwar Daitota"
+        ],
+        "original_story": {
+          "title": "राजा का दर्द",
+          "authors": [
+            "Sanjiv Jaiswal 'Sanjay'"
+          ],
+          "url": "https://storyweaver.org.in/stories/926-raja-ka-dard"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/928-arasarayara-hallunovu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0108_arasarayara-hallunovu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0108",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ಆಟದ ಸಮಯ",
+        "authors": [
+          "Sanjiv Jaiswal 'Sanjay'"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "translators": [
+          "A.S. Chandra Mouli"
+        ],
+        "original_story": {
+          "title": "खेल-खेल में",
+          "authors": [
+            "Sanjiv Jaiswal 'Sanjay'"
+          ],
+          "url": "https://storyweaver.org.in/stories/335-khel-khel-mein"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/336-aatada-samaya",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0063_aatada-samaya.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0063",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Words taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

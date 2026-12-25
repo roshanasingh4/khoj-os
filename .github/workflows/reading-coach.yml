@@ -1,0 +1,326 @@
+name: Reading coach
+# apps/reading-coach: the Go server (unit tests), the prebuild (Vosk and its models, pinned by sha256), the install hook
+# and the hardened service, recognition accuracy on Piper-synthesised readings with deliberate skips and misreadings
+# (with whisper.cpp for comparison), speed on two CPUs, and Playwright screenshots (artifact reading-coach-screenshots).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/reading-coach/**'
+      - 'web/www/shared/**'
+      - 'apps/reader-mode/www/**'
+      - '.github/workflows/reading-coach.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reading-coach-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP: apps/reading-coach
+  # Until models.tsv pins every model (the first run reports the hashes): use them anyway, so the run measures them.
+  KHOJ_READING_ALLOW_UNPINNED: "1"
+
+jobs:
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache-dependency-path: apps/reading-coach/server/go.mod
+      - name: Server (gofmt, vet, unit tests with the race detector)
+        working-directory: apps/reading-coach/server
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then echo "::error::not gofmt-ed:"; gofmt -d .; exit 1; fi
+          go vet ./...
+          go test -race -count=1 -v ./... 2>&1 | tail -n 80
+          exit "${PIPESTATUS[0]}"
+      - name: Pages, catalogs and scripts
+        run: |
+          for f in "$APP"/www/js/*.js "$APP"/tests/*.mjs; do cp "$f" "$RUNNER_TEMP/check.mjs"; node --check "$RUNNER_TEMP/check.mjs" || { echo "::error::$f"; exit 1; }; done
+          sh -n "$APP/ci-prebuild.sh" "$APP/install-into-rootfs.sh" "$APP/launcher/khoj-reading-open" "$APP/tests/fetch-ci.sh"
+          python3 -I -m py_compile "$APP"/tests/*.py
+          python3 -I - "$APP" <<'PY'
+          import json, os, re, sys
+          app = sys.argv[1]
+          en = json.load(open(f"{app}/www/i18n/en.json"))
+          ph = lambda s: sorted(set(re.findall(r"\{(\w+)", s)))
+          bad = 0
+          for loc in ["hi", "mr", "bn", "ta", "te", "gu", "kn"]:
+              cat = json.load(open(f"{app}/www/i18n/{loc}.json"))
+              extra = set(cat) - set(en)
+              missing = set(en) - set(cat) - {"@notes"}
+              if extra or (loc == "hi" and missing):
+                  print(f"::error::{loc}.json: extra {sorted(extra)} missing {sorted(missing)}"); bad = 1
+              for k, v in cat.items():
+                  if not k.startswith("@") and ph(v) != ph(en[k]):
+                      print(f"::error::{loc}.json {k}: placeholders {ph(v)} vs {ph(en[k])}"); bad = 1
+          for f in ["launcher/khoj-reading.json"]:
+              json.load(open(f"{app}/{f}"))
+          idx = json.load(open(f"{app}/content/index.json"))
+          n = 0
+          for lang, levels in idx["languages"].items():
+              for ids in levels.values():
+                  for i in ids:
+                      item = json.load(open(f"{app}/content/{lang}/{i}.json")); n += 1
+                      assert item["pages"] and all(p["text"].strip() for p in item["pages"]), i
+                      srcs = item["attribution"].get("sources") or [item["attribution"]]
+                      assert all(s.get("licence") == "CC BY 4.0" and s.get("url") for s in srcs), i
+          print(f"catalogs ok, {n} content items with CC BY 4.0 attribution")
+          sys.exit(bad)
+          PY
+
+  cache:
+    # Fills the self-hosted runner's model cache ($KHOJ_CACHE/models): the Vosk library and models of models.tsv and
+    # the CI-only downloads of tests/ci-downloads.tsv. Push and workflow_dispatch only (docs/ci-runners.md). The other
+    # jobs do not wait for it: they keep their own copies in the Actions cache.
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: [self-hosted, khoj-cache]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch into the cache (checked by sha256)
+        env:
+          KHOJ_STRICT: "1"
+          KHOJ_READING_FETCH_ONLY: "1"
+          KHOJ_READING_EVAL: "1"
+        run: |
+          sh "$APP/ci-prebuild.sh"
+          sh "$APP/tests/fetch-ci.sh" "$RUNNER_TEMP/reading-ci" voice whisper wheel
+          rm -rf "$RUNNER_TEMP/reading-ci"
+          du -sh "$KHOJ_CACHE/models/vosk" "$KHOJ_CACHE/models/reading-ci"
+
+  build:
+    # The prebuild as the image build runs it, the install hook (skips cleanly without it), the hardened service with
+    # real models on this runner, and how much of each language's content the models know.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache-dependency-path: apps/reading-coach/server/go.mod
+      - name: Install hook skips cleanly without the prebuild
+        run: |
+          root=$(mktemp -d)
+          ROOTDIR=$root sh -eu "$APP/install-into-rootfs.sh"
+          test ! -e "$root/usr/lib/khoj-os/reading"
+          if ROOTDIR=$root KHOJ_STRICT=1 sh -eu "$APP/install-into-rootfs.sh"; then echo "::error::KHOJ_STRICT=1 did not fail"; exit 1; fi
+      - uses: actions/cache@v4
+        with:
+          path: apps/reading-coach/.work/dl
+          key: reading-dl-${{ hashFiles('apps/reading-coach/models.tsv') }}
+          restore-keys: reading-dl-
+      - name: Prebuild (KHOJ_STRICT=1)
+        env:
+          KHOJ_STRICT: "1"
+          KHOJ_READING_EVAL: "1"
+        run: |
+          time sh "$APP/ci-prebuild.sh"
+          ldd "$APP/bin/khoj-reading" | tee /dev/stderr | grep -q 'libvosk.so => .*apps/reading-coach/bin/libvosk.so'
+      - name: How many words of the content each model knows
+        run: |
+          {
+            echo "### Vocabulary coverage of the app's content (words the model does not know are never marked wrong)"
+            echo "| Model | Language | Items | Words | Unknown to the model | Share | Most common unknown |"
+            echo "|---|---|---|---|---|---|---|"
+            for d in "$APP"/.work/eval/*/*/model.json; do
+              lang=$(basename "$(dirname "$d")"); m=$(basename "$(dirname "$(dirname "$d")")")
+              "$APP/bin/khoj-reading" coverage -models "$(dirname "$(dirname "$d")")" -content "$APP/content" -lang "$lang" |
+                python3 -I "$APP/tests/coverage-table.py" "$m" "$lang"
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Install into a root folder and check what is there
+        run: |
+          root=$(mktemp -d)
+          ROOTDIR=$root KHOJ_STRICT=1 sh -eu "$APP/install-into-rootfs.sh"
+          for f in usr/lib/khoj-os/reading/khoj-reading usr/lib/khoj-os/reading/libvosk.so usr/share/khoj-os/apps.d/khoj-reading.json \
+                   usr/lib/systemd/system/khoj-reading.service usr/share/khoj-os/apps/reading-coach/www/index.html \
+                   usr/share/khoj-os/apps/reading-coach/content/index.json usr/share/khoj-os/apps/reading-coach/LICENSES.md; do
+            test -e "$root/$f" || { echo "::error::$f not installed"; exit 1; }
+          done
+          test ! -e "$root/usr/share/khoj-os/apps/reading-coach/content/tools"
+          ls "$root/usr/share/khoj-os/apps/reading-coach/models"
+          { echo "### Size added to the image"; echo '```'; du -sh "$root"/usr/share/khoj-os/apps/reading-coach/* "$root/usr/lib/khoj-os/reading"; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Install on this runner (ROOTDIR=/) and start the hardened service
+        run: |
+          sudo mkdir -p /usr/share/khoj-os/www
+          sudo cp -R web/www/shared /usr/share/khoj-os/www/
+          sudo cp -R apps/reader-mode/www /usr/share/khoj-os/www/reader-mode
+          sudo -E ROOTDIR=/ KHOJ_STRICT=1 sh -eu "$APP/install-into-rootfs.sh"
+          sudo systemctl daemon-reload
+          sudo systemctl start khoj-reading.service
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8749/healthz >/dev/null 2>&1 && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8749/api/v1/status | tee "$RUNNER_TEMP/status.json"; echo
+          python3 -I - "$RUNNER_TEMP/status.json" <<'PY'
+          import json, sys
+          st = json.load(open(sys.argv[1]))
+          on = [l["code"] for l in st["languages"] if l["listen"]]
+          print("listening in:", on)
+          assert st["engine"] == "vosk" and "en" in on and "hi" in on, st
+          PY
+          # A reading through the service: a second of silence, then the end. Nothing heard, nothing saved as read.
+          id=$(curl -fsS -X POST -H 'Content-Type: application/json' -d '{"lang":"hi","level":"sentences","text":"यह मेरा घर है।"}' \
+                 http://127.0.0.1:8749/api/v1/sessions | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+          head -c 32000 /dev/zero | curl -fsS -X POST -H 'Content-Type: application/octet-stream' --data-binary @- \
+            "http://127.0.0.1:8749/api/v1/sessions/$id/audio"; echo
+          curl -fsS -X POST -H 'Content-Type: application/json' -d '{"save":false}' "http://127.0.0.1:8749/api/v1/sessions/$id/end"; echo
+          systemctl show khoj-reading.service -p MemoryCurrent -p MemoryPeak -p NRestarts -p ActiveState | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$(systemctl show khoj-reading.service -p NRestarts --value)" = 0
+          sudo systemd-analyze security khoj-reading.service --no-pager | tail -n 1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Service log
+        if: always()
+        run: sudo journalctl -u khoj-reading.service --no-pager | tail -n 60
+
+  accuracy:
+    # Readings synthesised with Piper (lang/voices.tsv voices, at the same pins), with words left out and words replaced,
+    # fluent and word by word. The models the image ships must flag the changed words and leave the rest alone.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { lang: en, voices: "en_GB-cori-medium en_US-lessac-medium", gate: vosk-model-small-en-in-0.4, whisper: true }
+          - { lang: hi, voices: "hi_IN-rohan-medium hi_IN-priyamvada-medium", gate: vosk-model-small-hi-0.22, whisper: true }
+          - { lang: mr, voices: "mr_IN-google-medium", gate: "", whisper: false }
+          - { lang: gu, voices: "gu_IN-google-medium", gate: "", whisper: false }
+          - { lang: te, voices: "te_IN-google-medium", gate: "", whisper: false }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache-dependency-path: apps/reading-coach/server/go.mod
+      - uses: actions/cache@v4
+        with:
+          path: apps/reading-coach/.work/dl
+          key: reading-dl-${{ hashFiles('apps/reading-coach/models.tsv') }}
+          restore-keys: reading-dl-
+      - uses: actions/cache@v4
+        with:
+          path: apps/reading-coach/.work/ci
+          key: reading-ci-${{ hashFiles('apps/reading-coach/tests/ci-downloads.tsv') }}
+          restore-keys: reading-ci-
+      - name: Prebuild (with the models CI only compares)
+        env:
+          KHOJ_STRICT: "1"
+          KHOJ_READING_EVAL: "1"
+        run: sh "$APP/ci-prebuild.sh"
+      - name: Piper (the pinned wheel) and the voices
+        run: |
+          sh "$APP/tests/fetch-ci.sh" "$APP/.work/ci" voice wheel
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q "$APP"/.work/ci/piper_tts-*.whl numpy
+      - name: whisper.cpp (v1.9.6) and its models, for comparison
+        if: matrix.whisper
+        run: |
+          sh "$APP/tests/fetch-ci.sh" "$APP/.work/ci" whisper
+          git clone -q --depth 1 -b v1.9.6 https://github.com/ggml-org/whisper.cpp "$RUNNER_TEMP/whisper.cpp"
+          git -C "$RUNNER_TEMP/whisper.cpp" rev-parse HEAD
+          cmake -S "$RUNNER_TEMP/whisper.cpp" -B "$RUNNER_TEMP/whisper.cpp/build" -DCMAKE_BUILD_TYPE=Release \
+            -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_EXAMPLES=ON -DGGML_NATIVE=OFF >/dev/null
+          cmake --build "$RUNNER_TEMP/whisper.cpp/build" -j 4 --target whisper-cli >/dev/null
+          echo "WHISPER_ARGS=--whisper $RUNNER_TEMP/whisper.cpp/build/bin/whisper-cli --whisper-model $APP/.work/ci/ggml-tiny-q5_1.bin --whisper-model $APP/.work/ci/ggml-base-q5_1.bin" >> "$GITHUB_ENV"
+      - name: Accuracy and speed (${{ matrix.lang }})
+        run: |
+          voices=""; for v in ${{ matrix.voices }}; do voices="$voices --voice $v"; done
+          set -o pipefail
+          "$RUNNER_TEMP/venv/bin/python" "$APP/tests/accuracy.py" --bin "$APP/bin/khoj-reading" --models "$APP/.work/eval" \
+            --content "$APP/content" --voices "$APP/.work/ci" --lang ${{ matrix.lang }} $voices --out "$APP/tests/out/acc" \
+            --gate-model "${{ matrix.gate }}" --perf ${WHISPER_ARGS:-} | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reading-accuracy-${{ matrix.lang }}
+          path: |
+            apps/reading-coach/tests/out/acc/*.jsonl
+            apps/reading-coach/tests/out/acc/${{ matrix.lang }}/*-fluent.wav
+          retention-days: 7
+
+  ui:
+    # Screens in light and dark, English and Hindi, at 1366 px and phone size, with a scripted listener; then the real
+    # path: Chromium's fake microphone plays a Piper reading into the page and the real Vosk models follow it.
+    needs: accuracy
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache-dependency-path: apps/reading-coach/server/go.mod
+      - uses: actions/cache@v4
+        with:
+          path: apps/reading-coach/.work/dl
+          key: reading-dl-${{ hashFiles('apps/reading-coach/models.tsv') }}
+          restore-keys: reading-dl-
+      - name: Prebuild
+        env:
+          KHOJ_STRICT: "1"
+        run: sh "$APP/ci-prebuild.sh"
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: reading-accuracy-en
+          path: apps/reading-coach/tests/out/acc
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Fonts (Noto, as on the OS) and Playwright
+        working-directory: apps/reading-coach/tests
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-ui-core >/dev/null
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium >/dev/null
+      - name: Screenshots (scripted listener)
+        run: |
+          t=$RUNNER_TEMP/ui; mkdir -p "$t"
+          python3 -I "$APP/tests/make-script.py" "$APP/content" "$t"
+          python3 -I "$APP/tests/seed-progress.py" "$t/state" "$(id -un)" student
+          "$APP/bin/khoj-reading" serve -addr 127.0.0.1:8749 -root "$APP/www" -content "$APP/content" -shared web/www/shared \
+            -reader apps/reader-mode/www -state "$t/state" -script-engine "$t/script.json" -web http://127.0.0.1:9 -tts http://127.0.0.1:9 \
+            > "$t/server.log" 2>&1 &
+          echo $! > "$t/pid"
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8749/healthz >/dev/null 2>&1 && break; sleep 0.5; done
+          cd "$APP/tests" && node ui.mjs shots http://127.0.0.1:8749 out/shots "$t/meta.json"
+      - name: The real microphone path (Vosk, Chromium's fake microphone playing a Piper reading)
+        run: |
+          t=$RUNNER_TEMP/ui
+          kill "$(cat "$t/pid")" 2>/dev/null || true; sleep 1
+          wav=$(ls "$APP"/tests/out/acc/en/en-story-*-en_GB-cori-medium-fluent.wav 2>/dev/null | head -n 1)
+          if [ -z "$wav" ]; then echo "::warning::no English reading from the accuracy job; skipped"; exit 0; fi
+          base=$(basename "$wav" -en_GB-cori-medium-fluent.wav); item=${base%-*}; page=${base##*-}
+          "$APP/bin/khoj-reading" serve -addr 127.0.0.1:8749 -root "$APP/www" -content "$APP/content" -shared web/www/shared \
+            -reader apps/reader-mode/www -state "$t/state2" -models "$APP/models" -web http://127.0.0.1:9 -tts http://127.0.0.1:9 \
+            > "$t/server2.log" 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8749/healthz >/dev/null 2>&1 && break; sleep 0.5; done
+          cd "$APP/tests" && node ui.mjs real http://127.0.0.1:8749 out/shots "$PWD/../../../$wav" "$item" "$page" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Server logs
+        if: always()
+        run: tail -n 40 "$RUNNER_TEMP"/ui/server*.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reading-coach-screenshots
+          path: apps/reading-coach/tests/out/shots/
+          retention-days: 14

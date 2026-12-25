@@ -1,0 +1,45 @@
+{
+  "id": "gu-paragraph-3",
+  "lang": "gu",
+  "level": "paragraph",
+  "title": "મારું બેટ ક્યાં છે?",
+  "title_en": "Where Is My Bat?",
+  "pages": [
+    {
+      "text": "મેં પેટીમાં તપાસ કરી. ત્યાં તેની કોઇ નિશાની ન હતી.\nમેં કાતરિયામાં તપાસ કરી. મને ત્યાં પણ એ ન જડયું."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "મારું બેટ ક્યાં છે?",
+    "authors": [
+      "Meera Tendolkar"
+    ],
+    "illustrators": [
+      "Rijuta Ghate"
+    ],
+    "translators": [
+      "Mukesh Vaidya"
+    ],
+    "original_story": {
+      "title": "माझी बॅट हरवली, माझी बॅट सापडली",
+      "authors": [
+        "Meera Tendolkar"
+      ],
+      "url": "https://storyweaver.org.in/stories/867-maazee-bat-haravlee-maazee-bat-saapadlee"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/874-maru-bat-kyan-chhe",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d gu/0104_maru-bat-kyan-chhe.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "gu-0104"
+    ],
+    "pages_used": [
+      5,
+      6
+    ]
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "id": "en-story-0112",
+  "lang": "en",
+  "level": "story",
+  "title": "Phani's Funny Chappals",
+  "title_en": "Phani's Funny Chappals",
+  "pages": [
+    {
+      "text": "Phani is always late. Or not where he is supposed to be.\n“Why does your teacher say you're always late for school, Phani?” asks his father. “You leave home quite early.”\n“I can't help it, Baba,” Phani says."
+    },
+    {
+      "text": "His mother wants to know why he is sitting in front of the TV every evening instead of playing with the other children.\n“I can't help it, Ma,” says Phani."
+    },
+    {
+      "text": "Why not, his parents want to know. So do his teachers, friends and his sister, who had once asked him to post a letter."
+    },
+    {
+      "text": "“Why can't you help it, Phani?” they ask.\n“It's because of my chappals,” Phani mumbles."
+    },
+    {
+      "text": "“Speak up, child! Stand up straight, shoulders back!”\nThat was his class teacher."
+    },
+    {
+      "text": "So Phani explains. Every time he is on his way to school, his chappals know a better way to get there. Sometimes, they lead by the mango tree where there are lovely green mangoes."
+    },
+    {
+      "text": "Sometimes, when his feet are sweating all over the chappals, they take him to school by a road that just happens to be near a clear, cool pond."
+    },
+    {
+      "text": "And the chappals prefer to watch TV than be hurled at a pile of seven stones. Anybody should know that!\n“Next time your chappals don't feel like posting a letter, at least let me know!” says Phani's sister angrily."
+    },
+    {
+      "text": "Nobody believes Phani.\nToday, Phani's mother has something for him. Phani is very happy."
+    },
+    {
+      "text": "He opens the box and takes out a new pair of chappals!"
+    },
+    {
+      "text": "His mother is smiling..."
+    },
+    {
+      "text": "But Phani doesn't look very happy. I wonder why!"
+    }
+  ],
+  "storyweaver_level": "2",
+  "attribution": {
+    "title": "Phani's Funny Chappals",
+    "authors": [
+      "Sridala Swami"
+    ],
+    "illustrators": [
+      "Sanjay Sarkar"
+    ],
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/952-phani-s-funny-chappals",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d en/0112_phani-s-funny-chappals.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "en-0112"
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "id": "bn-paragraph-4",
+  "lang": "bn",
+  "level": "paragraph",
+  "title": "একটুখানি হাসি",
+  "title_en": "A Little Smile",
+  "pages": [
+    {
+      "text": "বাঁদর তার পা মালিশ করে দিল। বেদনায় হরিণ ছানার চোখ থেকে নদীর ধারার মতো জল বেরতে লাগল।\nতবু হরিণ ছানার কান্না থামল না। ভালুক ভাই তাকে তুলে নিল।"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "একটুখানি হাসি",
+    "authors": [
+      "Sanjiv Jaiswal 'Sanjay'"
+    ],
+    "illustrators": [
+      "Ajit Narayan"
+    ],
+    "translators": [
+      "Kanika Bandopadhyay"
+    ],
+    "original_story": {
+      "title": "वह हँस दिया",
+      "authors": [
+        "Sanjiv Jaiswal 'Sanjay'"
+      ],
+      "url": "https://storyweaver.org.in/stories/1-veh-hans-diyaa"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/6-ektukhani-hashi",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d bn/0001_ektukhani-hashi.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "bn-0001"
+    ],
+    "pages_used": [
+      8,
+      9
+    ]
+  }
+}

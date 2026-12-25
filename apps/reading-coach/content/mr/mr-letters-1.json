@@ -1,0 +1,22 @@
+{
+  "id": "mr-letters-1",
+  "lang": "mr",
+  "level": "letters",
+  "title": "स्वर",
+  "title_en": "Vowels",
+  "pages": [
+    {
+      "text": "अ आ इ ई उ ऊ ए ऐ ओ औ"
+    }
+  ],
+  "storyweaver_level": null,
+  "attribution": {
+    "source": "khoj",
+    "authors": [
+      "Khoj OS"
+    ],
+    "licence": "CC0 1.0",
+    "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "note": "Letter set chosen by Khoj OS"
+  }
+}

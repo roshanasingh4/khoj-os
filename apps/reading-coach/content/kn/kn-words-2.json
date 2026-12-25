@@ -1,0 +1,218 @@
+{
+  "id": "kn-words-2",
+  "lang": "kn",
+  "level": "words",
+  "title": "ಪದಗಳು 2",
+  "title_en": "Words 2",
+  "pages": [
+    {
+      "text": "ಕೈ ತಲೆ ಹಲ್ಲು ಕೂದಲು ಮನೆ ಶಾಲೆ ಕಾರು ರೈಲು ಟೋಪಿ ಪುಸ್ತಕ"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "kn-0108",
+      "kn-0067",
+      "kn-0055",
+      "kn-0066",
+      "kn-0053",
+      "kn-0021",
+      "kn-0014"
+    ],
+    "sources": [
+      {
+        "title": "ಅರಸರಾಯರ ಹಲ್ಲುನೋವು",
+        "authors": [
+          "Sanjiv Jaiswal 'Sanjay'"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "translators": [
+          "Ishwar Daitota"
+        ],
+        "original_story": {
+          "title": "राजा का दर्द",
+          "authors": [
+            "Sanjiv Jaiswal 'Sanjay'"
+          ],
+          "url": "https://storyweaver.org.in/stories/926-raja-ka-dard"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/928-arasarayara-hallunovu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0108_arasarayara-hallunovu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0108",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ಕಳೆದಿತ್ತು ಮತ್ತೆ ಸಿಕ್ಕಿತು",
+        "authors": [
+          "Sukhada Rahalkar"
+        ],
+        "illustrators": [
+          "Sukhada Rahalkar"
+        ],
+        "translators": [
+          "Geetha M."
+        ],
+        "original_story": {
+          "title": "Lost and Found",
+          "authors": [
+            "Sukhada Rahalkar"
+          ],
+          "url": "https://storyweaver.org.in/stories/356-lost-and-found"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/359-kaledittu-matte-sikkitu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0067_kaledittu-matte-sikkitu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0067",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ನೇರ ಅಥವಾ ಸುರುಳಿ ಸುತ್ತಿದ",
+        "authors": [
+          "Radha HS"
+        ],
+        "illustrators": [
+          "Ruchi Shah"
+        ],
+        "translators": [
+          "Meera Tushar Punarvasu"
+        ],
+        "original_story": {
+          "title": "Curly and Straight",
+          "authors": [
+            "Radha HS"
+          ],
+          "url": "https://storyweaver.org.in/stories/254-curly-and-straight"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/533-nera-athava-surali-suttida",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0055_nera-athava-surali-suttida.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0055",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ನನ್ನ ಕಾರು",
+        "authors": [
+          "Phidi Pulu"
+        ],
+        "illustrators": [
+          "Phidi Pulu"
+        ],
+        "translators": [
+          "Meera Tushar Punarvasu"
+        ],
+        "original_story": {
+          "title": "My Car",
+          "authors": [
+            "Phidi Pulu"
+          ],
+          "url": "https://storyweaver.org.in/stories/355-my-car"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/422-nanna-kaaru",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0066_nanna-kaaru.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0066",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ಚಂದಿರ ಮತ್ತು ಟೋಪಿ",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "translators": [
+          "Ishwar Daitota"
+        ],
+        "original_story": {
+          "title": "The Moon and The Cap",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/236-chandira-mattu-topi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0053_chandira-mattu-topi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0053",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ಛುಕ್-ಚುಕ್-ಛಕ್",
+        "authors": [
+          "Vinita Krishna"
+        ],
+        "illustrators": [
+          "Suvidha Mistry"
+        ],
+        "translators": [
+          "A.S. Chandra Mouli"
+        ],
+        "original_story": {
+          "title": "छुक-छुक-छक",
+          "authors": [
+            "Vinita Krishna"
+          ],
+          "url": "https://storyweaver.org.in/stories/101-chhuk-chhuk-chhak"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/609-chhuk-chhuk-chhak",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0021_chhuk-chhuk-chhak.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0021",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ನನಗೆ ಅದು ಬೇಕು!",
+        "authors": [
+          "Mala Kumar"
+        ],
+        "illustrators": [
+          "Soumya Menon"
+        ],
+        "translators": [
+          "Meera Tushar Punarvasu"
+        ],
+        "original_story": {
+          "title": "I Want That One!",
+          "authors": [
+            "Mala Kumar"
+          ],
+          "url": "https://storyweaver.org.in/stories/82-i-want-that-one"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/477-nanage-adu-beku",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0014_nanage-adu-beku.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0014",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Words taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

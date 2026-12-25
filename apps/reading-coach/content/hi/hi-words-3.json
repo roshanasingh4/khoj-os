@@ -1,0 +1,282 @@
+{
+  "id": "hi-words-3",
+  "lang": "hi",
+  "level": "words",
+  "title": "शब्द 3",
+  "title_en": "Words 3",
+  "pages": [
+    {
+      "text": "लाल नीला पीला दाँत मछली पैर किताब गेंद पतंग बादल"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "hi-0053",
+      "hi-0014",
+      "hi-0052",
+      "hi-0041",
+      "hi-0128",
+      "hi-0064",
+      "hi-0115",
+      "hi-0018",
+      "hi-0244",
+      "hi-0069"
+    ],
+    "sources": [
+      {
+        "title": "चाँद का तोहफ़ा",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "translators": [
+          "Ritu Singh"
+        ],
+        "original_story": {
+          "title": "The Moon and The Cap",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/235-chand-ka-tohfa",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0053_chand-ka-tohfa.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0053",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "मुझे वो वाला चाहिये!",
+        "authors": [
+          "Mala Kumar"
+        ],
+        "illustrators": [
+          "Soumya Menon"
+        ],
+        "translators": [
+          "Rama Sharma"
+        ],
+        "original_story": {
+          "title": "I Want That One!",
+          "authors": [
+            "Mala Kumar"
+          ],
+          "url": "https://storyweaver.org.in/stories/82-i-want-that-one"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/83-mujhe-wo-wala-chahiye",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0014_mujhe-wo-wala-chahiye.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0014",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "नन्हे मददगार",
+        "authors": [
+          "Cheryl Rao"
+        ],
+        "illustrators": [
+          "Tanvi Choudhury"
+        ],
+        "translators": [
+          "Mamta Naini"
+        ],
+        "original_story": {
+          "title": "Little Painters",
+          "authors": [
+            "Cheryl Rao"
+          ],
+          "url": "https://storyweaver.org.in/stories/218-little-painters"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/444-nanhe-madadgaar",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0052_nanhe-madadgaar.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0052",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "यह मैं हूँ",
+        "authors": [
+          "Pankaj Chaturvedi"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/183-yeh-main-hoon",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0041_yeh-main-hoon.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0041",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "कर्कश कौए",
+        "authors": [
+          "Kanchan Bannerjee"
+        ],
+        "illustrators": [
+          "Deepa Balsavar"
+        ],
+        "translators": [
+          "Poonam S. Kudesia"
+        ],
+        "original_story": {
+          "title": "Noisy Crows",
+          "authors": [
+            "Kanchan Bannerjee"
+          ],
+          "url": "https://storyweaver.org.in/stories/1062-noisy-crows"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/1063-noisy-crows-karkash-kauve",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0128_noisy-crows-karkash-kauve.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0128",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "मेरे दोस्त",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/342-mere-dost",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0064_mere-dost.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0064",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "मैं मदद कर सकती हूँ!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Aman Randhawa"
+        ],
+        "translators": [
+          "Manisha Chaudhry"
+        ],
+        "original_story": {
+          "title": "I Can Help!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/968-i-can-help"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/970-main-madad-kar-sakti-hoon",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0115_main-madad-kar-sakti-hoon.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0115",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "गोल गोल गोलू",
+        "authors": [
+          "Jagdish Joshi"
+        ],
+        "illustrators": [
+          "Jagdish Joshi"
+        ],
+        "translators": [
+          "Jagdish Joshi"
+        ],
+        "original_story": {
+          "title": "Goloo the Circle",
+          "authors": [
+            "Jagdish Joshi"
+          ],
+          "url": "https://storyweaver.org.in/stories/90-goloo-the-circle"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/91-gol-gol-goloo",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0018_gol-gol-goloo.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0018",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "जब हवा चली...",
+        "authors": [
+          "Vinayak Varma"
+        ],
+        "illustrators": [
+          "Vinayak Varma"
+        ],
+        "translators": [
+          "Anil Ramaprasad"
+        ],
+        "original_story": {
+          "title": "When the Wind Blew Today...",
+          "authors": [
+            "Vinayak Varma"
+          ],
+          "url": "https://storyweaver.org.in/stories/2747-when-the-wind-blew-today"
+        },
+        "publisher": "StoryWeaver Community",
+        "url": "https://storyweaver.org.in/stories/2768-jab-hava-chali",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0244_jab-hava-chali.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0244",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "लाल बरसाती",
+        "authors": [
+          "Kiran Kasturia"
+        ],
+        "illustrators": [
+          "Zainab Tambawalla"
+        ],
+        "translators": [
+          "Arti Smit"
+        ],
+        "original_story": {
+          "title": "The Red Raincoat",
+          "authors": [
+            "Kiran Kasturia"
+          ],
+          "url": "https://storyweaver.org.in/stories/369-the-red-raincoat"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/370-laal-barsaati",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0069_laal-barsaati.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0069",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Words taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

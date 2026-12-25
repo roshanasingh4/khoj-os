@@ -1,0 +1,47 @@
+{
+  "id": "ta-paragraph-1",
+  "lang": "ta",
+  "level": "paragraph",
+  "title": "மழை நேரத்துப் பக்கோடா!",
+  "title_en": "Pakodas in the Rain!",
+  "pages": [
+    {
+      "text": "பள்ளியிலிருந்து வீடு திரும்பும்போது மழை பெய்ய, நான் நன்கு நனைந்துவிட்டேன். ஆனால் அதுவும் மகிழ்ச்சியாகவே இருந்தது.\nஎங்கள் வீட்டுக்கு அருகே உள்ள வயல்களில் மயில்கள் மழையில் ஆடுவதைப் பார்த்தேன். அவை நனையவே நனையாதா?\nமனு ஒரு பெரிய மரத்தில் ஊஞ்சல் கட்டியிருக்கிறான். அதில் உட்கார்ந்து ஆடியபடி மழைச் சாரல் என் முகத்தில் விழுவதை நான் அனுபவிக்கவேண்டும்!"
+    }
+  ],
+  "storyweaver_level": "2",
+  "attribution": {
+    "title": "மழை நேரத்துப் பக்கோடா!",
+    "authors": [
+      "Mala Kumar",
+      "Manisha Chaudhry"
+    ],
+    "illustrators": [
+      "Priya Kuriyan"
+    ],
+    "translators": [
+      "N. Chokkan"
+    ],
+    "original_story": {
+      "title": "Peacocks and Pakodas!",
+      "authors": [
+        "Mala Kumar",
+        "Manisha Chaudhry"
+      ],
+      "url": "https://storyweaver.org.in/stories/89-peacocks-and-pakodas"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/518-mazhai-neraththu-pakoda",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d ta/0017_mazhai-neraththu-pakoda.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "ta-0017"
+    ],
+    "pages_used": [
+      5,
+      6
+    ]
+  }
+}

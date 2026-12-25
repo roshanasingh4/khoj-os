@@ -1,0 +1,45 @@
+{
+  "id": "mr-paragraph-2",
+  "lang": "mr",
+  "level": "paragraph",
+  "title": "रुमनिया",
+  "title_en": "Rumniya",
+  "pages": [
+    {
+      "text": "शेकडो लोक समारंभाला आले होते, त्यातले बरेच जेवणाच्या इथे घोळका करत होते. त्यात रुमनिया आजीकडून हरवली.\nपण आजी घाबरली नाही, कारण ती आशावादी होती.कोणतीही गोष्ट हरवली तरीही ती चिंता करत नव्हती. तिला वाटे की हरवलेले सर्वकाही परत मिळते, आणि कालांतराने सर्व ठीकठाक होते."
+    }
+  ],
+  "storyweaver_level": "2",
+  "attribution": {
+    "title": "रुमनिया",
+    "authors": [
+      "Rukmini Banerji"
+    ],
+    "illustrators": [
+      "Henu"
+    ],
+    "translators": [
+      "Utkarsha Manish"
+    ],
+    "original_story": {
+      "title": "Rumniya",
+      "authors": [
+        "Rukmini Banerji"
+      ],
+      "url": "https://storyweaver.org.in/stories/847-rumniya"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/849-rumniya",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d mr/0102_rumniya.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "mr-0102"
+    ],
+    "pages_used": [
+      2,
+      3
+    ]
+  }
+}

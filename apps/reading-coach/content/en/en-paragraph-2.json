@@ -1,0 +1,35 @@
+{
+  "id": "en-paragraph-2",
+  "lang": "en",
+  "level": "paragraph",
+  "title": "Little Painters",
+  "title_en": "Little Painters",
+  "pages": [
+    {
+      "text": "It was holiday time. Veena and Vinay were in the garden. There were tins of paint everywhere.\nThere was white paint and red paint and green paint and blue paint and yellow paint."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "Little Painters",
+    "authors": [
+      "Cheryl Rao"
+    ],
+    "illustrators": [
+      "Tanvi Choudhury"
+    ],
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/218-little-painters",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d en/0052_little-painters.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "en-0052"
+    ],
+    "pages_used": [
+      1,
+      2
+    ]
+  }
+}

@@ -1,0 +1,190 @@
+{
+  "id": "mr-words-1",
+  "lang": "mr",
+  "level": "words",
+  "title": "शब्द 1",
+  "title_en": "Words 1",
+  "pages": [
+    {
+      "text": "घर दूध पाणी चहा हात नाक कान डोळे पाय दात"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "mr-0048",
+      "mr-0059",
+      "mr-0114",
+      "mr-0071",
+      "mr-0041",
+      "mr-0030"
+    ],
+    "sources": [
+      {
+        "title": "हे माझे घर",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "Pratham Mumbai Team"
+        ],
+        "original_story": {
+          "title": "मेरा घर",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/206-mera-ghar"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/756-he-maaze-ghar",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0048_he-maaze-ghar.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0048",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "हे आणि ते",
+        "authors": [
+          "Radha HS"
+        ],
+        "illustrators": [
+          "Ruchi Shah"
+        ],
+        "translators": [
+          "Sandhya Taksale"
+        ],
+        "original_story": {
+          "title": "This and That",
+          "authors": [
+            "Radha HS"
+          ],
+          "url": "https://storyweaver.org.in/stories/276-this-and-that"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/278-he-aani-te",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0059_he-aani-te.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0059",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "मी नाही घाबरत!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Rayika Sen"
+        ],
+        "translators": [
+          "Sandhya Taksale"
+        ],
+        "original_story": {
+          "title": "I Am Not Afraid!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/959-i-am-not-afraid"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/963-mee-nahi-ghabarat",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0114_mee-nahi-ghabarat.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0114",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "रंगच रंग",
+        "authors": [
+          "Bulbul Sharma"
+        ],
+        "illustrators": [
+          "Bulbul Sharma"
+        ],
+        "translators": [
+          "Mukund Taksale"
+        ],
+        "original_story": {
+          "title": "Colours of Nature",
+          "authors": [
+            "Bulbul Sharma"
+          ],
+          "url": "https://storyweaver.org.in/stories/409-colours-of-nature"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/412-rangach-rang",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0071_rangach-rang.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0071",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "असा मी, अशी मी!",
+        "authors": [
+          "Pankaj Chaturvedi"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "translators": [
+          "Utkarsha Manish"
+        ],
+        "original_story": {
+          "title": "यह मैं हूँ",
+          "authors": [
+            "Pankaj Chaturvedi"
+          ],
+          "url": "https://storyweaver.org.in/stories/183-yeh-main-hoon"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/186-asa-mee-ashi-mee",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0041_asa-mee-ashi-mee.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0041",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "टिमी आणि पिल्लू",
+        "authors": [
+          "Madhav Chavan"
+        ],
+        "illustrators": [
+          "Santosh Pujari"
+        ],
+        "translators": [
+          "Meera Tendolkar"
+        ],
+        "original_story": {
+          "title": "Timmy and Pepe",
+          "authors": [
+            "Madhav Chavan"
+          ],
+          "url": "https://storyweaver.org.in/stories/149-timmy-and-pepe"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/150-timmy-aani-pillu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d mr/0030_timmy-aani-pillu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "mr-0030",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Words taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

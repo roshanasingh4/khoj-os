@@ -1,0 +1,134 @@
+{
+  "id": "hi-sentences-3",
+  "lang": "hi",
+  "level": "sentences",
+  "title": "वाक्य 3",
+  "title_en": "Sentences 3",
+  "pages": [
+    {
+      "text": "स्वादिष्ट खाना रसोईघर में पकता है।"
+    },
+    {
+      "text": "मेरे पैर बहुत मज़बूत हैं।"
+    },
+    {
+      "text": "मेरी एक सहेली है।"
+    },
+    {
+      "text": "भालू दादा ने गोद उठाया।"
+    },
+    {
+      "text": "किताबें भी तो मेरी दोस्त हैं।"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "hi-0048",
+      "hi-0041",
+      "hi-0125",
+      "hi-0001",
+      "hi-0064"
+    ],
+    "sources": [
+      {
+        "title": "मेरा घर",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/206-mera-ghar",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0048_mera-ghar.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0048",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "यह मैं हूँ",
+        "authors": [
+          "Pankaj Chaturvedi"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/183-yeh-main-hoon",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0041_yeh-main-hoon.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0041",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "मेरी सहेली",
+        "authors": [
+          "Anupa Lal"
+        ],
+        "illustrators": [
+          "Suvidha Mistry"
+        ],
+        "translators": [
+          "Anupa Lal"
+        ],
+        "original_story": {
+          "title": "My Best Friend",
+          "authors": [
+            "Anupa Lal"
+          ],
+          "url": "https://storyweaver.org.in/stories/1042-my-best-friend"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/1043-meri-saheli",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0125_meri-saheli.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0125",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "वह हँस दिया",
+        "authors": [
+          "Sanjiv Jaiswal 'Sanjay'"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/1-veh-hans-diyaa",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0001_veh-hans-diyaa.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0001",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "मेरे दोस्त",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/342-mere-dost",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d hi/0064_mere-dost.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "hi-0064",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Sentences taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

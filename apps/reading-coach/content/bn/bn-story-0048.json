@@ -1,0 +1,83 @@
+{
+  "id": "bn-story-0048",
+  "lang": "bn",
+  "level": "story",
+  "title": "আমার বাড়ি",
+  "title_en": "My Home",
+  "pages": [
+    {
+      "text": "এটা আমার বাড়ি।"
+    },
+    {
+      "text": "আমি এখানে আমার পরিবারের সঙ্গে থাকি।"
+    },
+    {
+      "text": "এখানে আমরা আমাদের চটি আর জুতো খুলে রাখি।"
+    },
+    {
+      "text": "এখানে আমরা হাত মুখ ধুই।"
+    },
+    {
+      "text": "আমার জামাকাপড় শিকেতে ঝুলিয়ে রাখি।"
+    },
+    {
+      "text": "আমার দাদু তাঁর লাঠিটি ওই কোনে রাখেন।"
+    },
+    {
+      "text": "ওখানে আমরা মাদুরও রাখি।"
+    },
+    {
+      "text": "বাইরে বাবা তাঁর মোটরসাইকেলটি রাখেন।"
+    },
+    {
+      "text": "কিন্তু হেলমেটটি আলমারির ওপরে রাখেন।"
+    },
+    {
+      "text": "মা আর দিদা তাঁদের শাড়ি বাক্সতে রাখেন।"
+    },
+    {
+      "text": "রান্নাঘরে ভালো ভালো খাবার তৈরি হয়।"
+    },
+    {
+      "text": "যখন শীত পড়ে তখন আমরা লেপ বের করি।"
+    },
+    {
+      "text": "গরমের সময় আমরা পাখা চালাই।"
+    },
+    {
+      "text": "যখন বাড়িতে বিশেষ অতিথি আসেন তখন আমরা চেয়ার পেতে দিই।"
+    },
+    {
+      "text": "তুমি অবশ্যই এসো আর আমার সঙ্গে আমার বাড়িতে দেখা কোরো।\nতাড়াতাড়ি এসো কিন্তু।"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "আমার বাড়ি",
+    "authors": [
+      "Rukmini Banerji"
+    ],
+    "illustrators": [
+      "Rajeev Verma 'Banjara'"
+    ],
+    "translators": [
+      "Kanika Bandopadhyay"
+    ],
+    "original_story": {
+      "title": "मेरा घर",
+      "authors": [
+        "Rukmini Banerji"
+      ],
+      "url": "https://storyweaver.org.in/stories/206-mera-ghar"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/323-aamaar-baadi",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d bn/0048_aamaar-baadi.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "bn-0048"
+    ]
+  }
+}

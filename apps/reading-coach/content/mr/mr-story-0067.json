@@ -1,0 +1,71 @@
+{
+  "id": "mr-story-0067",
+  "lang": "mr",
+  "level": "story",
+  "title": "हरवलं आणि सापडलं",
+  "title_en": "Lost and Found",
+  "pages": [
+    {
+      "text": "इथे नाही, तिथे नाही,\nतू आहेस तरी कुठे?"
+    },
+    {
+      "text": "सोफ्यावर नाही,\nआणि पलंगाखालीही नाही."
+    },
+    {
+      "text": "खोक्यात नाही,\nअन् बाळाच्या झबल्याखालीही नाही!"
+    },
+    {
+      "text": "उशीखाली नाही आणि\nमाझ्या दप्तरातपण नाही.\nउं... उं...\nतू आहेस तरी कुठे?"
+    },
+    {
+      "text": "मी सगळ्या खोल्यांमध्ये शोधलं.\nप्रत्येक पुस्तक उचलून पाहिलं."
+    },
+    {
+      "text": "खुर्चीखाली डोकावलो,\nआणि स्टूलपण उचलून पाहिलं.\nतू आहेस तरी कुठे?"
+    },
+    {
+      "text": "तेवढ्यात फिरायला गेलेली आज्जी आली,\n“बघ तरी, मला बागेत काय सापडलंय,” हसत म्हणाली."
+    },
+    {
+      "text": "“किती छान झोके घेतंय बघ आणि उड्या पण मारतंय,\nअरे, हे बघ नं, गिरक्या घेतंय, अन् मस्त उसळ्याही मारतंय!\nहॅ हॅ ऽऽ ... खुक्... खुक्...”"
+    },
+    {
+      "text": "आज्जी गं... माझी गोड आज्जी,\nअगं, माझं लाडकं यो यो तुला सापडलंय!"
+    },
+    {
+      "text": "“यो यो? किती रे मजेशीर नाव!\nआणि खेळणंही आहे खूपच गमतीदार .\nआता मीच खेळणार हं याच्याशी.\nमला हे आवडूनच गेलंय फार!”"
+    },
+    {
+      "text": "हॅ हॅ हॅ... ही ही ही!\nहसत खिदळत आज्जी गेली,\nदिवसभर माझ्या खेळण्याशी तीच खेळत बसली!"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "हरवलं आणि सापडलं",
+    "authors": [
+      "Sukhada Rahalkar"
+    ],
+    "illustrators": [
+      "Sukhada Rahalkar"
+    ],
+    "translators": [
+      "Varsha Gajendragadkar"
+    ],
+    "original_story": {
+      "title": "Lost and Found",
+      "authors": [
+        "Sukhada Rahalkar"
+      ],
+      "url": "https://storyweaver.org.in/stories/356-lost-and-found"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/358-harvalan-ani-sapadalan",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d mr/0067_harvalan-ani-sapadalan.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "mr-0067"
+    ]
+  }
+}

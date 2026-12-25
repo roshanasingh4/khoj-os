@@ -1,0 +1,71 @@
+{
+  "id": "gu-story-0100",
+  "lang": "gu",
+  "level": "story",
+  "title": "હું ચઢી શકું છું!",
+  "title_en": "I Can Climb!",
+  "pages": [
+    {
+      "text": "હું હવે મોટો થઈ ગયો છું."
+    },
+    {
+      "text": "મને દાદર ચઢતાં આવડે છે."
+    },
+    {
+      "text": "પણ ઊતરતાં આવડતું નથી."
+    },
+    {
+      "text": "હું ખુરશી પર ચઢી તો જઉં છું."
+    },
+    {
+      "text": "પણ પછી ઊતરી શકતો નથી."
+    },
+    {
+      "text": "હું ખુરશી પર ચઢું છું અને પછી ટેબલ પર ચઢું છું."
+    },
+    {
+      "text": "પણ પછી ઊતરી શકતો નથી."
+    },
+    {
+      "text": "હું બૂમો પાડું છું, “પપ્પા! પપ્પા!” મારા પપ્પા હસે છે.\nએ કહે છે, “સોનુ નીચે ઊતરવાનું પણ શીખી જા.\""
+    },
+    {
+      "text": "મને બીક લાગે છે. પણ હું રડતો નથી."
+    },
+    {
+      "text": "ધીમે ધીમે, હું ટેબલ પરથી, અને પછી ખુરશી પરથી પણ નીચે ઊતરું છું."
+    },
+    {
+      "text": "આખરે, હું નીચે ઊતરતાં પણ શીખી ગયો."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "હું ચઢી શકું છું!",
+    "authors": [
+      "Mini Shrinivasan"
+    ],
+    "illustrators": [
+      "Deval Maniar"
+    ],
+    "translators": [
+      "Sanjay Shripad Bhave"
+    ],
+    "original_story": {
+      "title": "I Can Climb!",
+      "authors": [
+        "Mini Shrinivasan"
+      ],
+      "url": "https://storyweaver.org.in/stories/822-i-can-climb"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/827-hun-chadi-shaku-chhoon",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d gu/0100_hun-chadi-shaku-chhoon.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "gu-0100"
+    ]
+  }
+}

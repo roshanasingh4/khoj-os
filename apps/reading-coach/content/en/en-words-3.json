@@ -1,0 +1,140 @@
+{
+  "id": "en-words-3",
+  "lang": "en",
+  "level": "words",
+  "title": "Words 3",
+  "title_en": "Words 3",
+  "pages": [
+    {
+      "text": "hand nose ears feet tail bird frog duck goat cake"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "en-0020",
+      "en-0030",
+      "en-0064",
+      "en-0127",
+      "en-0128",
+      "en-0071"
+    ],
+    "sources": [
+      {
+        "title": "Rani's First Day at School",
+        "authors": [
+          "Cheryl Rao"
+        ],
+        "illustrators": [
+          "Mayur Mistry"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/98-rani-s-first-day-at-school",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d en/0020_rani-s-first-day-at-school.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "en-0020",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "Timmy and Pepe",
+        "authors": [
+          "Madhav Chavan"
+        ],
+        "illustrators": [
+          "Santosh Pujari"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/149-timmy-and-pepe",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d en/0030_timmy-and-pepe.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "en-0030",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "My Friends",
+        "authors": [
+          "Rukmini Banerji"
+        ],
+        "illustrators": [
+          "Rajeev Verma 'Banjara'"
+        ],
+        "translators": [
+          "Manisha Chaudhry"
+        ],
+        "original_story": {
+          "title": "मेरे दोस्त",
+          "authors": [
+            "Rukmini Banerji"
+          ],
+          "url": "https://storyweaver.org.in/stories/342-mere-dost"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/376-my-friends",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d en/0064_my-friends.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "en-0064",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "Clean Cat",
+        "authors": [
+          "Kanchan Bannerjee"
+        ],
+        "illustrators": [
+          "Deepa Balsavar"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/1057-clean-cat",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d en/0127_clean-cat.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "en-0127",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "Noisy Crows",
+        "authors": [
+          "Kanchan Bannerjee"
+        ],
+        "illustrators": [
+          "Deepa Balsavar"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/1062-noisy-crows",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d en/0128_noisy-crows.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "en-0128",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "Colours of Nature",
+        "authors": [
+          "Bulbul Sharma"
+        ],
+        "illustrators": [
+          "Bulbul Sharma"
+        ],
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/409-colours-of-nature",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d en/0071_colours-of-nature.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "en-0071",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Words taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

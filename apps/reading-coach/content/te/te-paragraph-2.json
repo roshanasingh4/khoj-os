@@ -1,0 +1,45 @@
+{
+  "id": "te-paragraph-2",
+  "lang": "te",
+  "level": "paragraph",
+  "title": "సంతోషం",
+  "title_en": "Happiness",
+  "pages": [
+    {
+      "text": "అలా ఎగురుతూ ఎగురుతూ, గాలిపటం నెమ్మదిగా\nక్రిందికి వచ్చింది.\nఒక కుందేలు పిల్ల దానిని పట్టుకోవాలని చూసింది.\nదాన్ని తన పంజాతో పట్టుకోవాలని అనుకుంది.\nకానీ దాని గోళ్ళు పదునుగా ఉండడంతో,\nగాలిపటం, చిరిగిపోయింది."
+    }
+  ],
+  "storyweaver_level": "2",
+  "attribution": {
+    "title": "సంతోషం",
+    "authors": [
+      "Pankaj Chaturvedi"
+    ],
+    "illustrators": [
+      "Ajit Narayan"
+    ],
+    "translators": [
+      "P. Santha Devi"
+    ],
+    "original_story": {
+      "title": "खुशी",
+      "authors": [
+        "Pankaj Chaturvedi"
+      ],
+      "url": "https://storyweaver.org.in/stories/345-khushi"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/589-santhoshamu",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d te/0065_santhoshamu.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "te-0065"
+    ],
+    "pages_used": [
+      7,
+      8
+    ]
+  }
+}

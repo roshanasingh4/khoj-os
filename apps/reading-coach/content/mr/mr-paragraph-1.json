@@ -1,0 +1,45 @@
+{
+  "id": "mr-paragraph-1",
+  "lang": "mr",
+  "level": "paragraph",
+  "title": "छोटे रंगारी",
+  "title_en": "Little Painters",
+  "pages": [
+    {
+      "text": "दोघांनी रंगाचे दोन डबे उचलले आणि कामाला सुरुवात केली. वीणानं फाटकाची एक बाजू रंगवली. विनयनं दुसरी बाजू रंगवली.\nरंग देताना जमिनीवर सांडला. भिंतीवर उडाला. त्या दोघांच्या अंगावरही सांडला."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "छोटे रंगारी",
+    "authors": [
+      "Cheryl Rao"
+    ],
+    "illustrators": [
+      "Tanvi Choudhury"
+    ],
+    "translators": [
+      "Varsha Gajendragadkar"
+    ],
+    "original_story": {
+      "title": "Little Painters",
+      "authors": [
+        "Cheryl Rao"
+      ],
+      "url": "https://storyweaver.org.in/stories/218-little-painters"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/219-chhote-rangari",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d mr/0052_chhote-rangari.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "mr-0052"
+    ],
+    "pages_used": [
+      5,
+      6
+    ]
+  }
+}

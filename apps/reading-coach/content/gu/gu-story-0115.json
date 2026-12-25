@@ -1,0 +1,71 @@
+{
+  "id": "gu-story-0115",
+  "lang": "gu",
+  "level": "story",
+  "title": "હું મદદ કરી શકું છું!",
+  "title_en": "I Can Help!",
+  "pages": [
+    {
+      "text": "હું મોટી છોકરી છું. હું બીજાને મદદ કરી શકું છું."
+    },
+    {
+      "text": "હું નિશાળેથી પાછી આવું પછી મારા ભાઈને ખવડાવવાનું મને ગમે છે. એને પણ એ ગમે છે."
+    },
+    {
+      "text": "મારી રજાના દિવસે, હું મારી મમ્મીને તૈયાર થઈને ઑફિસ જવામાં મદદ કરું છું."
+    },
+    {
+      "text": "સાંજે, હું મારા પપ્પાને એમની દુકાનમાં મદદ કરું છું."
+    },
+    {
+      "text": "પણ, ઘણી વખત મારી મમ્મી કહે છે, “કૃપા કરીને, મને મદદ ન કર.”"
+    },
+    {
+      "text": "અને કેટલીક વાર મારા પપ્પા મને કહે છે, “આભાર બેટી, પણ આજનો દિવસ તું મને મદદ ન કરતી.”"
+    },
+    {
+      "text": "કેટલીક વાર એ બંને મને એક જગ્યાએ બેસી રહેવાનું કહે છે. પછી હું પુસ્તકો વાંચું છું!"
+    },
+    {
+      "text": "મારી દાદીમાને મદદ કરવાની મને મજા આવે છે. એ મને વાર્તાઓ કહે છે."
+    },
+    {
+      "text": "મારો ભાઈ હજુ નાનો છે. તે બિલકુલ મદદ કરી શકતો નથી."
+    },
+    {
+      "text": "પણ હું મોટી છોકરી છું."
+    },
+    {
+      "text": "હું બીજાને મદદ કરી શકું છું."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "હું મદદ કરી શકું છું!",
+    "authors": [
+      "Mini Shrinivasan"
+    ],
+    "illustrators": [
+      "Aman Randhawa"
+    ],
+    "translators": [
+      "Sanjay Shripad Bhave"
+    ],
+    "original_story": {
+      "title": "I Can Help!",
+      "authors": [
+        "Mini Shrinivasan"
+      ],
+      "url": "https://storyweaver.org.in/stories/968-i-can-help"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/973-hun-madad-kari-shaku-chhoon",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d gu/0115_hun-madad-kari-shaku-chhoon.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "gu-0115"
+    ]
+  }
+}

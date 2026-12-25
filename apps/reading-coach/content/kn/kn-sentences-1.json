@@ -1,0 +1,174 @@
+{
+  "id": "kn-sentences-1",
+  "lang": "kn",
+  "level": "sentences",
+  "title": "ವಾಕ್ಯಗಳು 1",
+  "title_en": "Sentences 1",
+  "pages": [
+    {
+      "text": "ನನಗೆ ಒಬ್ಬಳು ಗೆಳತಿ ಇದ್ದಾಳೆ."
+    },
+    {
+      "text": "ಸೋಫಾದ ಮೇಲೂ ಇಲ್ಲ."
+    },
+    {
+      "text": "ನಾನು ಕುರ್ಚಿಯ ಮೇಲೆ ಹತ್ತಬಲ್ಲೆ."
+    },
+    {
+      "text": "ಅದು ಒಂದು ಬೆಕ್ಕು!"
+    },
+    {
+      "text": "ಸಿಂಹವು ಕಾಡಿನ ಅರಸನಾಗಿತ್ತು."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "kn-0125",
+      "kn-0067",
+      "kn-0100",
+      "kn-0114",
+      "kn-0108"
+    ],
+    "sources": [
+      {
+        "title": "ನನ್ನ ಮೆಚ್ಚಿನ ಗೆಳತಿ",
+        "authors": [
+          "Anupa Lal"
+        ],
+        "illustrators": [
+          "Suvidha Mistry"
+        ],
+        "translators": [
+          "Geetha M."
+        ],
+        "original_story": {
+          "title": "My Best Friend",
+          "authors": [
+            "Anupa Lal"
+          ],
+          "url": "https://storyweaver.org.in/stories/1042-my-best-friend"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/1045-nanna-mechchina-gelati",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0125_nanna-mechchina-gelati.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0125",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ಕಳೆದಿತ್ತು ಮತ್ತೆ ಸಿಕ್ಕಿತು",
+        "authors": [
+          "Sukhada Rahalkar"
+        ],
+        "illustrators": [
+          "Sukhada Rahalkar"
+        ],
+        "translators": [
+          "Geetha M."
+        ],
+        "original_story": {
+          "title": "Lost and Found",
+          "authors": [
+            "Sukhada Rahalkar"
+          ],
+          "url": "https://storyweaver.org.in/stories/356-lost-and-found"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/359-kaledittu-matte-sikkitu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0067_kaledittu-matte-sikkitu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0067",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ನಾನು ಹತ್ತಬಲ್ಲೆ!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Deval Maniar"
+        ],
+        "translators": [
+          "Meera Tushar Punarvasu"
+        ],
+        "original_story": {
+          "title": "I Can Climb!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/822-i-can-climb"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/823-naanu-hattaballe",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0100_naanu-hattaballe.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0100",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ನನಗೇನೂ ಭಯವಿಲ್ಲ!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Rayika Sen"
+        ],
+        "translators": [
+          "Meera Tushar Punarvasu"
+        ],
+        "original_story": {
+          "title": "I Am Not Afraid!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/959-i-am-not-afraid"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/960-nanagenoo-bhayavilla",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0114_nanagenoo-bhayavilla.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0114",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ಅರಸರಾಯರ ಹಲ್ಲುನೋವು",
+        "authors": [
+          "Sanjiv Jaiswal 'Sanjay'"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "translators": [
+          "Ishwar Daitota"
+        ],
+        "original_story": {
+          "title": "राजा का दर्द",
+          "authors": [
+            "Sanjiv Jaiswal 'Sanjay'"
+          ],
+          "url": "https://storyweaver.org.in/stories/926-raja-ka-dard"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/928-arasarayara-hallunovu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d kn/0108_arasarayara-hallunovu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "kn-0108",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Sentences taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

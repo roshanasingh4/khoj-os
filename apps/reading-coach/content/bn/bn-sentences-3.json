@@ -1,0 +1,146 @@
+{
+  "id": "bn-sentences-3",
+  "lang": "bn",
+  "level": "sentences",
+  "title": "বাক্য 3",
+  "title_en": "Sentences 3",
+  "pages": [
+    {
+      "text": "পাতারা সবুজ কেন?"
+    },
+    {
+      "text": "বাবা আকাশ নীল কেন?"
+    },
+    {
+      "text": "তিনি আমাকে মজার গল্প শোনান!"
+    },
+    {
+      "text": "আমি বাড়ি আর রেলগাড়ি বানাই।"
+    },
+    {
+      "text": "ছোটুর মাথায় একটা নারকোল পড়ল।"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "bn-0073",
+      "bn-0115",
+      "bn-0103",
+      "bn-0063"
+    ],
+    "sources": [
+      {
+        "title": "আমাকে এখন বলো! রংএর কথা",
+        "authors": [
+          "Madhav Chavan"
+        ],
+        "illustrators": [
+          "Rijuta Ghate"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "Colours (Tell me now series)",
+          "authors": [
+            "Madhav Chavan"
+          ],
+          "url": "https://storyweaver.org.in/stories/462-colours-tell-me-now-series"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/468-ronger-kotha",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0073_ronger-kotha.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0073",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "আমি সাহায্য করতে পারি!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Aman Randhawa"
+        ],
+        "translators": [
+          "Sudeshna Moitra"
+        ],
+        "original_story": {
+          "title": "I Can Help!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/968-i-can-help"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/974-aami-shahajya-korte-pari",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0115_aami-shahajya-korte-pari.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0115",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "আমি অনেক কিছু বানাতে পারি!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Tanvee Nabar"
+        ],
+        "translators": [
+          "Sudeshna Moitra"
+        ],
+        "original_story": {
+          "title": "I Can Make Things!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/859-i-can-make-things"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/865-aami-onek-kichhu-banate-pari",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0103_aami-onek-kichhu-banate-pari.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0103",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "খেলার সময়",
+        "authors": [
+          "Sanjiv Jaiswal 'Sanjay'"
+        ],
+        "illustrators": [
+          "Ajit Narayan"
+        ],
+        "translators": [
+          "Kanika Bandopadhyay"
+        ],
+        "original_story": {
+          "title": "खेल-खेल में",
+          "authors": [
+            "Sanjiv Jaiswal 'Sanjay'"
+          ],
+          "url": "https://storyweaver.org.in/stories/335-khel-khel-mein"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/340-khelar-shomoy",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d bn/0063_khelar-shomoy.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "bn-0063",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Sentences taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

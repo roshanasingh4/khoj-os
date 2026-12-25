@@ -1,0 +1,246 @@
+{
+  "id": "gu-words-1",
+  "lang": "gu",
+  "level": "words",
+  "title": "શબ્દો 1",
+  "title_en": "Words 1",
+  "pages": [
+    {
+      "text": "ટોપી રાજા લાલ હાથ કાન ઝાડ સાબુ ટેબલ દડો ચોક"
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "from": [
+      "gu-0053",
+      "gu-0002",
+      "gu-0071",
+      "gu-0022",
+      "gu-0047",
+      "gu-0100",
+      "gu-0018",
+      "gu-0021"
+    ],
+    "sources": [
+      {
+        "title": "ચાંદો અને ટોપી",
+        "authors": [
+          "Rohini Nilekani"
+        ],
+        "illustrators": [
+          "Angie & Upesh"
+        ],
+        "translators": [
+          "Kalpana Palkhiwala"
+        ],
+        "original_story": {
+          "title": "The Moon and The Cap",
+          "authors": [
+            "Rohini Nilekani"
+          ],
+          "url": "https://storyweaver.org.in/stories/234-the-moon-and-the-cap"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/607-chando-ane-topi",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0053_chando-ane-topi.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0053",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "જાડો - પાડો રાજા અને સુકલકડી કુતરો",
+        "authors": [
+          "Parismita"
+        ],
+        "illustrators": [
+          "Parismita"
+        ],
+        "translators": [
+          "Kalpana Palkhiwala"
+        ],
+        "original_story": {
+          "title": "Fat King Thin Dog",
+          "authors": [
+            "Parismita"
+          ],
+          "url": "https://storyweaver.org.in/stories/7-fat-king-thin-dog"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/11-jado-pado-raja-ane-sukalakadi-kutaro",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0002_jado-pado-raja-ane-sukalakadi-kutaro.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0002",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "કુદરતનાં રંગો",
+        "authors": [
+          "Bulbul Sharma"
+        ],
+        "illustrators": [
+          "Bulbul Sharma"
+        ],
+        "translators": [
+          "Kalpana Palkhiwala"
+        ],
+        "original_story": {
+          "title": "Colours of Nature",
+          "authors": [
+            "Bulbul Sharma"
+          ],
+          "url": "https://storyweaver.org.in/stories/409-colours-of-nature"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/428-kudratna-rango",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0071_kudratna-rango.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0071",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "હોંશિયાર સોના",
+        "authors": [
+          "Vinita Krishna"
+        ],
+        "illustrators": [
+          "Suvidha Mistry"
+        ],
+        "translators": [
+          "Anita Dixit"
+        ],
+        "original_story": {
+          "title": "सोना सयानी",
+          "authors": [
+            "Vinita Krishna"
+          ],
+          "url": "https://storyweaver.org.in/stories/106-sona-sayaani"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/110-honshiyaar-sona",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0022_honshiyaar-sona.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0022",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "બન્ટી અને બબલી",
+        "authors": [
+          "Sorit Gupto"
+        ],
+        "illustrators": [
+          "Sorit Gupto"
+        ],
+        "translators": [
+          "Shanta Patel"
+        ],
+        "original_story": {
+          "title": "Bunty and Bubbly",
+          "authors": [
+            "Sorit Gupto"
+          ],
+          "url": "https://storyweaver.org.in/stories/202-bunty-and-bubbly"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/587-bunty-ani-bubbly",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0047_bunty-ani-bubbly.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0047",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "હું ચઢી શકું છું!",
+        "authors": [
+          "Mini Shrinivasan"
+        ],
+        "illustrators": [
+          "Deval Maniar"
+        ],
+        "translators": [
+          "Sanjay Shripad Bhave"
+        ],
+        "original_story": {
+          "title": "I Can Climb!",
+          "authors": [
+            "Mini Shrinivasan"
+          ],
+          "url": "https://storyweaver.org.in/stories/822-i-can-climb"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/827-hun-chadi-shaku-chhoon",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0100_hun-chadi-shaku-chhoon.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0100",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "ગોળગોળગોલુ",
+        "authors": [
+          "Jagdish Joshi"
+        ],
+        "illustrators": [
+          "Jagdish Joshi"
+        ],
+        "translators": [
+          "Anita Dixit"
+        ],
+        "original_story": {
+          "title": "Goloo the Circle",
+          "authors": [
+            "Jagdish Joshi"
+          ],
+          "url": "https://storyweaver.org.in/stories/90-goloo-the-circle"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/519-gol-gol-golu",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0018_gol-gol-golu.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0018",
+        "storyweaver_level": "1"
+      },
+      {
+        "title": "છુક-છુક-છક",
+        "authors": [
+          "Vinita Krishna"
+        ],
+        "illustrators": [
+          "Suvidha Mistry"
+        ],
+        "translators": [
+          "Anita Dixit"
+        ],
+        "original_story": {
+          "title": "छुक-छुक-छक",
+          "authors": [
+            "Vinita Krishna"
+          ],
+          "url": "https://storyweaver.org.in/stories/101-chhuk-chhuk-chhak"
+        },
+        "publisher": "Pratham Books",
+        "url": "https://storyweaver.org.in/stories/105-chhuk-chhuk-chhak",
+        "licence": "CC BY 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "global-asp/pb-source@9ea530d gu/0021_chhuk-chhuk-chhak.md",
+        "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+        "id": "gu-0021",
+        "storyweaver_level": "1"
+      }
+    ],
+    "note": "Words taken verbatim from the listed StoryWeaver stories; text unchanged except for whitespace and Unicode NFC normalisation",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+}

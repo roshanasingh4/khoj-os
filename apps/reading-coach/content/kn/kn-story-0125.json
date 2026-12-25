@@ -1,0 +1,71 @@
+{
+  "id": "kn-story-0125",
+  "lang": "kn",
+  "level": "story",
+  "title": "ನನ್ನ ಮೆಚ್ಚಿನ ಗೆಳತಿ",
+  "title_en": "My Dear Friend",
+  "pages": [
+    {
+      "text": "ನನಗೆ ಒಬ್ಬಳು ಗೆಳತಿ ಇದ್ದಾಳೆ. ಅವಳು ನನ್ನ ಮನೆಯಲ್ಲೇ ಇರುತ್ತಾಳೆ."
+    },
+    {
+      "text": "ನಾನು ಖುಷಿಯಾಗಿದ್ದಾಗ, ಅವಳೂ ಖುಷಿಯಾಗಿರುತ್ತಾಳೆ."
+    },
+    {
+      "text": "ನಾನು ಅತ್ತರೆ, ಅವಳೂ ಜೊತೆಯಲ್ಲಿ ಅಳುತ್ತಾಳೆ."
+    },
+    {
+      "text": "ಆದರೆ ನನಗೆ ಅವಳ ಧ್ವನಿ ಕೇಳಿಸುವುದಿಲ್ಲ. ನನ್ನ ಗೆಳತಿ ಕನ್ನಡಿಯ ಒಳಗೆ ಅವಿತಿದ್ದಾಳೆ."
+    },
+    {
+      "text": "\"ಹೊರಗೆ ಬಾ, ಆಟ ಆಡೋಣ,\" ಎಂದು ನಾನು ಹೇಳುತ್ತೇನೆ. ಅವಳು ಹೊರಗೆ ಬರುವುದಿಲ್ಲ."
+    },
+    {
+      "text": "ನನಗೆ ದುಃಖವಾಗುತ್ತದೆ. ನಾನು ಮಲಗಲು ಹೋಗುತ್ತೇನೆ."
+    },
+    {
+      "text": "ನನ್ನ ನಿದ್ದೆಯಲ್ಲಿ, ಅವಳು ಕನ್ನಡಿಯಿಂದ ಹೊರಗೆ ಬರುತ್ತಾಳೆ. ಆಗ ನಾವು ಬಹಳ ಮೋಜು ಮಾಡುತ್ತೇವೆ."
+    },
+    {
+      "text": "ನಾವು ಆಟ ಆಡುತ್ತೇವೆ, ನಾವು ಓಡುತ್ತೇವೆ, ನಾವು ಒಟ್ಟಿಗೆ ಕೂಗುತ್ತೇವೆ, ಕಿರುಚುತ್ತೇವೆ."
+    },
+    {
+      "text": "ನಾನು ಅವಳ ಜೊತೆ ಮಾತಾಡಿದರೆ, ಅವಳೂ ನನ್ನ ಜೊತೆ ಮಾತಾಡುತ್ತಾಳೆ."
+    },
+    {
+      "text": "ಬೆಳಗಿನ ಹೊತ್ತು, ನನ್ನ ಗೆಳತಿ ಮತ್ತೆ ಕನ್ನಡಿಯ ಒಳಗೆ ಅವಿತುಬಿಡುತ್ತಾಳೆ."
+    },
+    {
+      "text": "ಈಗ ನನಗೆ ಬೇಸರ ಆಗುವುದಿಲ್ಲ. ನಾವು ಕನಸಿನಲ್ಲಿ ಮತ್ತೆ ಆಟ ಆಡುತ್ತೇವೆ ಎಂದು ನನಗೆ ಗೊತ್ತು."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "ನನ್ನ ಮೆಚ್ಚಿನ ಗೆಳತಿ",
+    "authors": [
+      "Anupa Lal"
+    ],
+    "illustrators": [
+      "Suvidha Mistry"
+    ],
+    "translators": [
+      "Geetha M."
+    ],
+    "original_story": {
+      "title": "My Best Friend",
+      "authors": [
+        "Anupa Lal"
+      ],
+      "url": "https://storyweaver.org.in/stories/1042-my-best-friend"
+    },
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/1045-nanna-mechchina-gelati",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d kn/0125_nanna-mechchina-gelati.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "kn-0125"
+    ]
+  }
+}

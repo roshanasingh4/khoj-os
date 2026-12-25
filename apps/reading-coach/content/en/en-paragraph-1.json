@@ -1,0 +1,35 @@
+{
+  "id": "en-paragraph-1",
+  "lang": "en",
+  "level": "paragraph",
+  "title": "Noisy Crows",
+  "title_en": "Noisy Crows",
+  "pages": [
+    {
+      "text": "I live in the mango tree. I eat lots of ripe fruit in summer.\nWhen my babies are in the nest, I have to be on guard."
+    }
+  ],
+  "storyweaver_level": "1",
+  "attribution": {
+    "title": "Noisy Crows",
+    "authors": [
+      "Kanchan Bannerjee"
+    ],
+    "illustrators": [
+      "Deepa Balsavar"
+    ],
+    "publisher": "Pratham Books",
+    "url": "https://storyweaver.org.in/stories/1062-noisy-crows",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "global-asp/pb-source@9ea530d en/0128_noisy-crows.md",
+    "changes": "Text unchanged except for whitespace and Unicode NFC normalisation",
+    "from": [
+      "en-0128"
+    ],
+    "pages_used": [
+      1,
+      2
+    ]
+  }
+}
