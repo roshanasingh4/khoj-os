@@ -56,6 +56,7 @@ func TestRoutes(t *testing.T) {
 		{"GET", "/js/", "127.0.0.1:8741", 404}, // no listings
 		{"GET", "/shared/khoj-os.css", "localhost:8741", 200},
 		{"GET", "/shared/", "127.0.0.1:8741", 404},
+		{"GET", "/classroom/hook.js", "127.0.0.1:8741", 200}, // an empty module for the shared runtime
 		{"GET", "/../etc/passwd", "127.0.0.1:8741", 404},
 		{"GET", "/", "evil.example:8741", 421},
 		{"POST", "/api/system/status", "127.0.0.1:8741", 405},

@@ -92,6 +92,12 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.proxy(w, r, p)
 	case strings.HasPrefix(p, "/api/"):
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not_found"})
+	case p == "/classroom/hook.js":
+		// The shared runtime imports khoj-web's classroom hook on every page. Classroom (lock, pushed pages, quizzes)
+		// lives on khoj-web's origin, not this one, so here the hook is an empty module.
+		h.Set("Content-Type", "text/javascript; charset=utf-8")
+		h.Set("Cache-Control", "no-cache")
+		_, _ = io.WriteString(w, "// Classroom is not on this origin (see docs/contracts.md, typing).\nexport {};\n")
 	case p == "/shared" || strings.HasPrefix(p, "/shared/"):
 		s.static(w, r, s.shared, strings.TrimPrefix(p, "/shared"), s.sharedFiles, true)
 	default:
