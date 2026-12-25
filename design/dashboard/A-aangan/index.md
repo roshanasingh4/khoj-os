@@ -38,7 +38,8 @@ The research behind it is in `../research.md`.
 ## Screens
 
 Every screen exists in Hindi and English, light and dark: `<screen>-<hi|en>-<light|dark>.html`. Hindi is the default.
-CI renders each at 360x800 and 390x844 (`wide-*` at 1366x768).
+CI renders each at 360x800 and 390x844 (`wide-*` at 1366x768). The HTML files are written by `build.mjs` (plain
+string templates, one place for the English and Hindi copy); edit it and run `node build.mjs`, never the HTML.
 
 | Screen | What it shows |
 |---|---|
