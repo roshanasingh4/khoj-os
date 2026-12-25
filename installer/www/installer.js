@@ -15,6 +15,7 @@ let disks = null;     // last disk list, null while loading
 let chosen = null;    // path of the chosen disk
 let job = null;       // last GET /api/job
 let installing = false;
+let unattended = false; // the CI's unattended test: no step animations, so each screenshot shows one settled screen
 
 $('#wall').innerHTML = wallpaper();
 
@@ -32,7 +33,7 @@ function show(name) {
     render();
     $('.ins-screen:not([hidden]) .ins-h1')?.focus({ preventScroll: true });
   };
-  if (document.startViewTransition && motionOK() && !document.documentElement.classList.contains('k-solid')) document.startViewTransition(swap);
+  if (!unattended && document.startViewTransition && motionOK() && !document.documentElement.classList.contains('k-solid')) document.startViewTransition(swap);
   else swap();
 }
 
@@ -301,6 +302,7 @@ async function autotest({ serial, lang }) {
   const until = async (fn, ms = 600000) => { const end = Date.now() + ms; while (!fn()) { if (Date.now() > end) throw new Error('timeout'); await wait(250); } };
   try {
     if (ins.dataset.screen !== 'welcome') return;
+    unattended = true;
     setLang(lang);
     await wait(3000); await mark('welcome'); await wait(4000);
     $('#go-install').click();
@@ -320,7 +322,8 @@ async function autotest({ serial, lang }) {
     await until(() => (job?.percent || 0) >= 50 || job?.state !== 'running');
     await mark('progress-half');
     await until(() => job?.state !== 'running', 3600000);
-    await wait(1500); await mark(job.state === 'done' ? 'done' : 'error'); await wait(6000);
+    await until(() => ['done', 'error'].includes(ins.dataset.screen), 30000);
+    await wait(2500); await mark(job.state === 'done' ? 'done' : 'error'); await wait(6000);
     if (job.state === 'done') $('#restart').click();
   } catch (e) {
     await mark('autotest-stopped');
