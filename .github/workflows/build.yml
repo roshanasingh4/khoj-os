@@ -124,7 +124,7 @@ jobs:
           key: ${{ env.ROOTFS_KEY }}
       - name: Build the image (Khoj files, OSTree commit, disk, bootloader)
         run: |
-          rm -rf out/repo && ostree init --repo=out/repo --mode=archive
+          rm -rf out/repo && ostree init --repo=out/repo --mode=bare-user
           ./scripts/debos.sh recipes/khoj-os.yaml
           rm -rf out/repo
           ls -lhs out
