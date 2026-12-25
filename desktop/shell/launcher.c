@@ -183,6 +183,7 @@ void launcher_init(void) {
   gtk_box_append(GTK_BOX(ab), k_icon_new("right", 11));
   all_btn = gtk_button_new();
   gtk_widget_add_css_class(all_btn, "btn");
+  gtk_widget_add_css_class(all_btn, "compact");
   gtk_widget_set_valign(all_btn, GTK_ALIGN_CENTER);
   gtk_button_set_child(GTK_BUTTON(all_btn), ab);
   g_signal_connect(all_btn, "clicked", G_CALLBACK(on_all), NULL);

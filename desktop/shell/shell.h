@@ -117,6 +117,8 @@ void system_wifi_connect(const char *ssid, const char *password);
 void system_power(const char *action);    /* "poweroff" | "reboot" */
 void system_set_backlight(int percent);
 void system_set_bluetooth(gboolean on);
+/* the identity has an empty battery and one at 70 %: the fuller one from a third up, the empty one below */
+static inline const char *battery_icon(const SysState *s) { return s->bat_percent >= 35 ? "battery-70" : "battery"; }
 
 /* ---- night light: a warm gamma ramp on every output (nightlight.c, wlr-gamma-control) ---- */
 /* ---- the session theme for the apps (portal.c, org.freedesktop.portal.Settings color-scheme) ---- */

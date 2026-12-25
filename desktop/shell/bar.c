@@ -184,6 +184,7 @@ void bar_update(void) {
   gtk_widget_set_visible(vol_icon, audio_available());
   gtk_widget_set_opacity(vol_icon, audio_muted() ? 0.45 : 1.0);
   gtk_widget_set_visible(bat_icon, s->battery);
+  k_icon_set_name(K_ICON(bat_icon), battery_icon(s));
   k_icon_set_name(K_ICON(launcher_icon), "khoj-os-symbol-small");
 
   const PolicyState *p = policy();

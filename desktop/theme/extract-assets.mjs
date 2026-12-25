@@ -55,7 +55,7 @@ for (const [id, s] of appSyms) {
 fs.writeFileSync(path.join(icons, 'tile-browser.svg'), read('khoj-logo.svg'));
 
 // The shell needs these; a renamed or removed symbol fails the build here, not on a student's screen.
-const need = ['wifi', 'volume', 'battery', 'bell', 'search', 'power', 'gear', 'sun', 'moon', 'night', 'lock', 'unlock',
+const need = ['wifi', 'volume', 'battery', 'battery-70', 'bell', 'search', 'power', 'gear', 'sun', 'moon', 'night', 'lock', 'unlock',
   'send', 'globe', 'access', 'textsize', 'palette', 'bluetooth', 'monitor', 'clock', 'alert', 'right', 'left', 'up',
   'down', 'tile-khoj', 'tile-books', 'tile-ask', 'tile-wiki', 'tile-python', 'tile-blocks', 'tile-files',
   'tile-settings', 'tile-notes', 'tile-typing', 'tile-guard', 'tile-browser'];

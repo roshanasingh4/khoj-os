@@ -416,7 +416,7 @@ void quick_update(void) {
 
   gtk_widget_set_visible(bat_box, s->battery);
   if (s->battery) {
-    k_icon_set_name(K_ICON(bat_icon), "battery");
+    k_icon_set_name(K_ICON(bat_icon), battery_icon(s));
     g_autofree char *l = NULL;
     g_autofree char *pc = g_strdup_printf("%d", s->bat_percent);
     if (s->charging) l = trf("battery_charging", pc, NULL);

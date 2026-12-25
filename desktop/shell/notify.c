@@ -213,6 +213,7 @@ void notify_init(void) {
   gtk_box_append(GTK_BOX(head), head_l);
   clear_btn = gtk_button_new_with_label("");
   gtk_widget_add_css_class(clear_btn, "btn");
+  gtk_widget_add_css_class(clear_btn, "compact");
   g_signal_connect(clear_btn, "clicked", G_CALLBACK(on_clear), NULL);
   gtk_box_append(GTK_BOX(head), clear_btn);
   gtk_box_append(GTK_BOX(np), head);
