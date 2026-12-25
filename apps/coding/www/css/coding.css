@@ -79,6 +79,21 @@ a.k-button { color: var(--k-text); text-decoration: none; white-space: nowrap; }
 .k-lesson .k-try::before { content: "✎ "; color: var(--k-paper-margin); }
 .k-step { position: absolute; left: 0; width: 3.25rem; text-align: center; color: var(--k-paper-margin); font-weight: 700; top: var(--k-ruled); line-height: calc(var(--k-ruled) * 2); }
 .k-lesson-nav { display: flex; gap: var(--k-space-3); }
+.k-restart { margin-top: var(--k-ruled); background: transparent; }
+
+/* Confirm dialog ("Start this lesson again") ------------------------------------------------------------- */
+.k-dialog {
+  max-width: min(28rem, calc(100vw - 2rem)); padding: var(--k-space-6);
+  border: 1px solid var(--k-line); border-radius: var(--k-radius-large);
+  background: var(--k-surface); color: var(--k-text); line-height: 1.5;
+  box-shadow: 0 12px 32px rgb(23 36 67 / 0.25);
+}
+.k-dialog::backdrop { background: rgb(23 36 67 / 0.45); }
+.k-dialog h2 { margin: 0 0 var(--k-space-2); font-size: var(--k-step-1); }
+.k-dialog p { margin: 0 0 var(--k-space-6); }
+.k-dialog-buttons { display: flex; justify-content: flex-end; gap: var(--k-space-3); flex-wrap: wrap; }
+.k-danger { background: var(--k-danger); border-color: var(--k-danger); color: #fff; font-weight: 700; }
+.k-danger:hover { background: var(--k-danger-hover); border-color: var(--k-danger-hover); }
 .k-done {
   margin: 0 0 var(--k-ruled); color: var(--k-ok); font-weight: 700;
 }

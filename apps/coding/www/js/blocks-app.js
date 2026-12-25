@@ -25,7 +25,8 @@ const runBtn = $("run"), stopBtn = $("stop"), peek = $("peek");
 const panel = new OutputPanel($("output"), $("status"), t);
 
 const index = lessonFromURL(blockLessons);
-const view = renderLesson(blockLessons, index, $("lesson"), $("lesson-picker"));
+const saveKey = `khoj.coding.blocks.${blockLessons[index].id}`;
+const view = renderLesson(blockLessons, index, $("lesson"), $("lesson-picker"), saveKey);
 
 // Blockly colours and fonts follow the design tokens.
 const css = getComputedStyle(document.documentElement);
@@ -78,7 +79,6 @@ const workspace = Blockly.inject($("workspace"), {
   rtl: false,
 });
 
-const saveKey = `khoj.coding.blocks.${view.lesson.id}`;
 let saved = null;
 try { saved = JSON.parse(localStorage.getItem(saveKey)); } catch {}
 Blockly.serialization.workspaces.load(saved ?? view.lesson.blocks, workspace);

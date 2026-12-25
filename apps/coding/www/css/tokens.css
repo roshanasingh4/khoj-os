@@ -20,6 +20,8 @@
   --k-action-hover: #ffbb1f;
   --k-action-text: #2a1d00;
   --k-ok: #2e7d5b;
+  --k-danger: #b3261e;       /* "Start again": clears the student's work */
+  --k-danger-hover: #c8372e;
   --k-ok-on-ink: #7fd8a8;
   --k-error-on-ink: #ff9c8f;
   --k-focus: #3d7bff;

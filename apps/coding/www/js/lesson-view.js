@@ -12,7 +12,35 @@ export function goToLesson(lessons, index) {
   location.replace(u);
 }
 
-export function renderLesson(lessons, index, article, picker) {
+// "Start this lesson again": asks first, then clears this lesson's saved work (saveKey) and loads the starter again.
+function restartButton(saveKey, el) {
+  const btn = el("button", "k-button k-restart", t("restart"));
+  btn.type = "button";
+  btn.onclick = () => {
+    const dialog = el("dialog", "k-dialog");
+    const title = el("h2", null, t("restartTitle"));
+    title.id = "k-restart-title";
+    dialog.setAttribute("aria-labelledby", title.id);
+    const row = el("div", "k-dialog-buttons");
+    const cancel = el("button", "k-button", t("restartCancel"));
+    const ok = el("button", "k-button k-danger", t("restartOk"));
+    cancel.type = ok.type = "button";
+    cancel.onclick = () => dialog.close();
+    ok.onclick = () => {
+      try { localStorage.removeItem(saveKey); } catch {}
+      location.reload();
+    };
+    row.append(cancel, ok);
+    dialog.append(title, el("p", null, t("restartBody")), row);
+    dialog.addEventListener("close", () => { dialog.remove(); btn.focus(); });
+    document.body.append(dialog);
+    dialog.showModal();
+    cancel.focus();
+  };
+  return btn;
+}
+
+export function renderLesson(lessons, index, article, picker, saveKey) {
   const lesson = lessons[index];
   picker.replaceChildren(...lessons.map((l, i) => new Option(`${t("lesson")} ${i + 1}: ${pick(l.title)}`, String(i), false, i === index)));
   picker.onchange = () => goToLesson(lessons, Number(picker.value));
@@ -52,6 +80,7 @@ export function renderLesson(lessons, index, article, picker) {
     done,
     nav,
   );
+  if (saveKey) article.append(restartButton(saveKey, el));
   return {
     lesson,
     // Done only when the task is finished: never for the starter's own output.

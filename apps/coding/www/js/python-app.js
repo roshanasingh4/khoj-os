@@ -10,8 +10,8 @@ const code = $("code"), gutter = $("gutter"), runBtn = $("run"), stopBtn = $("st
 const panel = new OutputPanel($("output"), $("status"), t);
 
 const index = lessonFromURL(pythonLessons);
-const view = renderLesson(pythonLessons, index, $("lesson"), $("lesson-picker"));
-const saveKey = `khoj.coding.py.${view.lesson.id}`;
+const saveKey = `khoj.coding.py.${pythonLessons[index].id}`;
+const view = renderLesson(pythonLessons, index, $("lesson"), $("lesson-picker"), saveKey);
 let saved = null;
 try { saved = localStorage.getItem(saveKey); } catch {}
 code.value = saved ?? view.lesson.code;

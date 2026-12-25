@@ -105,6 +105,14 @@ await page.click(".k-err-details summary");
 if (!(await page.locator(".k-err-details > .k-err").textContent()).includes("NameError")) errors.push("Details has no traceback");
 await shot("python-error-en");
 
+// "Start this lesson again": asks first, then brings back the starter code.
+await page.click(".k-restart");
+await page.locator(".k-dialog").waitFor();
+await shot("python-restart-en");
+await page.click(".k-dialog .k-danger");
+await page.waitForLoadState("load");
+await page.waitForFunction(() => document.getElementById("code").value === 'print("namaste")\n', null, { timeout: 30_000 });
+
 await browser.close();
 if (errors.length) {
   console.error(errors.join("\n"));
