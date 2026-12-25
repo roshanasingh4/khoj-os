@@ -90,8 +90,14 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
+      - name: Unit tests (segmentation, timing)
+        timeout-minutes: 5
+        run: npx playwright test segment.spec.js --reporter=list
       - name: Tests (mocked TTS with timing marks, eSpeak NG, reader view, glossary fixture, axe, extension, screenshots)
-        run: xvfb-run -a npx playwright test
+        timeout-minutes: 25
+        env:
+          DEBUG: pw:webserver
+        run: xvfb-run -a npx playwright test --reporter=list,html
       - name: Glossary tests on the real Wiktionary data
         env:
           GLOSSARY: real
