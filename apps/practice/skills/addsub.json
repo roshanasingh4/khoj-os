@@ -1,0 +1,394 @@
+{
+ "licence": "CC BY-SA 4.0",
+ "about": "Khoj OS practice skill graph. Chapter names refer to NCERT textbooks (names only, no text).",
+ "strand": "A",
+ "name": {
+  "en": "Addition and subtraction",
+  "hi": "जोड़ और घटाव"
+ },
+ "home": {
+  "en": "Play shop with real coins or paper notes: one person buys, the other gives change. Add up the prices on a bill together and check the total.",
+  "hi": "असली सिक्कों या कागज़ के नोटों से दुकान-दुकान खेलें: एक खरीदे, दूसरा बाकी पैसे लौटाए। किसी बिल के दाम साथ मिलकर जोड़ें और कुल जाँचें।"
+ },
+ "skills": [
+  {
+   "id": "A1.ADD9",
+   "grade": 1,
+   "title": {
+    "en": "Add numbers up to a total of 9",
+    "hi": "9 तक के जोड़"
+   },
+   "gen": "add",
+   "p": {
+    "max": 9
+   },
+   "prereqs": [
+    "N1.COUNT9"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 1,
+     "chapter": 3,
+     "title": "Addition"
+    }
+   ]
+  },
+  {
+   "id": "A1.SUB9",
+   "grade": 1,
+   "title": {
+    "en": "Subtract within 9",
+    "hi": "9 के अंदर घटाव"
+   },
+   "gen": "sub",
+   "p": {
+    "max": 9
+   },
+   "prereqs": [
+    "A1.ADD9"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 1,
+     "chapter": 4,
+     "title": "Subtraction"
+    }
+   ]
+  },
+  {
+   "id": "A1.ADD20",
+   "grade": 1,
+   "title": {
+    "en": "Add numbers up to a total of 20",
+    "hi": "20 तक के जोड़"
+   },
+   "gen": "add",
+   "p": {
+    "max": 20
+   },
+   "prereqs": [
+    "A1.ADD9",
+    "N1.COUNT20"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 1,
+     "chapter": 3,
+     "title": "Addition"
+    }
+   ]
+  },
+  {
+   "id": "A1.SUB20",
+   "grade": 1,
+   "title": {
+    "en": "Subtract within 20",
+    "hi": "20 के अंदर घटाव"
+   },
+   "gen": "sub",
+   "p": {
+    "max": 20
+   },
+   "prereqs": [
+    "A1.SUB9",
+    "A1.ADD20"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 1,
+     "chapter": 4,
+     "title": "Subtraction"
+    }
+   ]
+  },
+  {
+   "id": "A2.ADD2D_NC",
+   "grade": 2,
+   "title": {
+    "en": "Add 2-digit numbers without carrying",
+    "hi": "हासिल के बिना दो अंकों का जोड़"
+   },
+   "gen": "add",
+   "p": {
+    "digits": 2,
+    "carry": false
+   },
+   "prereqs": [
+    "A1.ADD20",
+    "N2.TENS"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 2,
+     "chapter": 10,
+     "title": "Add our Points"
+    }
+   ]
+  },
+  {
+   "id": "A2.ADD2D",
+   "grade": 2,
+   "title": {
+    "en": "Add 2-digit numbers with carrying",
+    "hi": "हासिल वाला दो अंकों का जोड़"
+   },
+   "gen": "add",
+   "p": {
+    "digits": 2,
+    "carry": true
+   },
+   "prereqs": [
+    "A2.ADD2D_NC"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 2,
+     "chapter": 10,
+     "title": "Add our Points"
+    }
+   ]
+  },
+  {
+   "id": "A2.SUB2D_NB",
+   "grade": 2,
+   "title": {
+    "en": "Subtract 2-digit numbers without borrowing",
+    "hi": "उधार के बिना दो अंकों का घटाव"
+   },
+   "gen": "sub",
+   "p": {
+    "digits": 2,
+    "borrow": false
+   },
+   "prereqs": [
+    "A1.SUB20",
+    "N2.TENS"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 2,
+     "chapter": 12,
+     "title": "Give and Take"
+    }
+   ]
+  },
+  {
+   "id": "A2.SUB2D",
+   "grade": 2,
+   "title": {
+    "en": "Subtract 2-digit numbers with borrowing",
+    "hi": "उधार वाला दो अंकों का घटाव"
+   },
+   "gen": "sub",
+   "p": {
+    "digits": 2,
+    "borrow": true
+   },
+   "prereqs": [
+    "A2.SUB2D_NB",
+    "A2.ADD2D"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 2,
+     "chapter": 12,
+     "title": "Give and Take"
+    }
+   ]
+  },
+  {
+   "id": "A2.WORD",
+   "grade": 2,
+   "title": {
+    "en": "Word problems: adding and taking away",
+    "hi": "इबारती सवाल: जोड़ना और घटाना"
+   },
+   "gen": "word",
+   "p": {
+    "ops": [
+     "+",
+     "-"
+    ],
+    "digits": 2
+   },
+   "prereqs": [
+    "A2.ADD2D",
+    "A2.SUB2D"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 2,
+     "chapter": 12,
+     "title": "Give and Take"
+    }
+   ]
+  },
+  {
+   "id": "A3.ADD3D",
+   "grade": 3,
+   "title": {
+    "en": "Add 3-digit numbers",
+    "hi": "तीन अंकों का जोड़"
+   },
+   "gen": "add",
+   "p": {
+    "digits": 3,
+    "carry": true
+   },
+   "prereqs": [
+    "A2.ADD2D",
+    "N3.PV3"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 3,
+     "chapter": 3,
+     "title": "Give and Take"
+    }
+   ]
+  },
+  {
+   "id": "A3.SUB3D",
+   "grade": 3,
+   "title": {
+    "en": "Subtract 3-digit numbers",
+    "hi": "तीन अंकों का घटाव"
+   },
+   "gen": "sub",
+   "p": {
+    "digits": 3,
+    "borrow": true
+   },
+   "prereqs": [
+    "A2.SUB2D",
+    "N3.PV3"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 3,
+     "chapter": 6,
+     "title": "Fun with Give and Take"
+    }
+   ]
+  },
+  {
+   "id": "A3.WORD3D",
+   "grade": 3,
+   "title": {
+    "en": "Word problems with 3-digit numbers",
+    "hi": "तीन अंकों वाले इबारती सवाल"
+   },
+   "gen": "word",
+   "p": {
+    "ops": [
+     "+",
+     "-"
+    ],
+    "digits": 3
+   },
+   "prereqs": [
+    "A3.ADD3D",
+    "A3.SUB3D",
+    "A2.WORD"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 3,
+     "chapter": 6,
+     "title": "Fun with Give and Take"
+    }
+   ]
+  },
+  {
+   "id": "A4.ADD4D",
+   "grade": 4,
+   "title": {
+    "en": "Add 4-digit numbers",
+    "hi": "चार अंकों का जोड़"
+   },
+   "gen": "add",
+   "p": {
+    "digits": 4,
+    "carry": true
+   },
+   "prereqs": [
+    "A3.ADD3D",
+    "N4.PV4"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 3,
+     "title": "A Trip to Bhopal"
+    }
+   ]
+  },
+  {
+   "id": "A4.SUB4D",
+   "grade": 4,
+   "title": {
+    "en": "Subtract 4-digit numbers",
+    "hi": "चार अंकों का घटाव"
+   },
+   "gen": "sub",
+   "p": {
+    "digits": 4,
+    "borrow": true
+   },
+   "prereqs": [
+    "A3.SUB3D",
+    "N4.PV4"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 3,
+     "title": "A Trip to Bhopal"
+    }
+   ]
+  },
+  {
+   "id": "A4.WORD4D",
+   "grade": 4,
+   "title": {
+    "en": "Word problems with 4-digit numbers",
+    "hi": "चार अंकों वाले इबारती सवाल"
+   },
+   "gen": "word",
+   "p": {
+    "ops": [
+     "+",
+     "-"
+    ],
+    "digits": 4
+   },
+   "prereqs": [
+    "A4.ADD4D",
+    "A4.SUB4D",
+    "A3.WORD3D"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 3,
+     "title": "A Trip to Bhopal"
+    }
+   ]
+  }
+ ]
+}

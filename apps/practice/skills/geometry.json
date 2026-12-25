@@ -1,0 +1,446 @@
+{
+ "licence": "CC BY-SA 4.0",
+ "about": "Khoj OS practice skill graph. Chapter names refer to NCERT textbooks (names only, no text).",
+ "strand": "G",
+ "name": {
+  "en": "Shapes and geometry",
+  "hi": "आकृतियाँ और ज्यामिति"
+ },
+ "home": {
+  "en": "Go on a shape hunt at home: find circles, rectangles and triangles. Measure a table or a door with a tape or a string and work out its perimeter.",
+  "hi": "घर में आकृतियाँ ढूँढें: वृत्त, आयत और त्रिभुज। फ़ीते या धागे से मेज़ या दरवाज़ा नापें और उसका परिमाप निकालें।"
+ },
+ "skills": [
+  {
+   "id": "G1.SHAPES",
+   "grade": 1,
+   "title": {
+    "en": "Name circles, triangles, squares and rectangles",
+    "hi": "वृत्त, त्रिभुज, वर्ग और आयत पहचानना"
+   },
+   "gen": "shapename",
+   "prereqs": [],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 1,
+     "chapter": 1,
+     "title": "Shapes and Space"
+    }
+   ]
+  },
+  {
+   "id": "G3.SIDES",
+   "grade": 3,
+   "title": {
+    "en": "Count the sides and corners of shapes",
+    "hi": "आकृतियों की भुजाएँ और कोने गिनना"
+   },
+   "gen": "sides",
+   "prereqs": [
+    "G1.SHAPES",
+    "N1.COUNT9"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 3,
+     "chapter": 5,
+     "title": "Shapes and Designs"
+    }
+   ]
+  },
+  {
+   "id": "G4.PERIM_RECT",
+   "grade": 4,
+   "title": {
+    "en": "Perimeter of rectangles and squares",
+    "hi": "आयत और वर्ग का परिमाप"
+   },
+   "gen": "perimeter",
+   "p": {
+    "shapes": [
+     "rect",
+     "square"
+    ]
+   },
+   "prereqs": [
+    "A3.ADD3D",
+    "G3.SIDES"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 13,
+     "title": "Fields and Fences"
+    }
+   ]
+  },
+  {
+   "id": "G5.ANGLES",
+   "grade": 5,
+   "title": {
+    "en": "Acute, right, obtuse and straight angles",
+    "hi": "न्यून, समकोण, अधिक और ऋजु कोण"
+   },
+   "gen": "angletype",
+   "prereqs": [
+    "G3.SIDES"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 2,
+     "title": "Shapes and Angles"
+    }
+   ]
+  },
+  {
+   "id": "G5.AREA_COUNT",
+   "grade": 5,
+   "title": {
+    "en": "Area by counting squares",
+    "hi": "वर्ग गिनकर क्षेत्रफल"
+   },
+   "gen": "squares",
+   "prereqs": [
+    "M3.TABLES6_10",
+    "G3.SIDES"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 11,
+     "title": "Area and its Boundary"
+    }
+   ]
+  },
+  {
+   "id": "G5.AREA_RECT",
+   "grade": 5,
+   "title": {
+    "en": "Area of rectangles and squares",
+    "hi": "आयत और वर्ग का क्षेत्रफल"
+   },
+   "gen": "area",
+   "p": {
+    "modes": [
+     "rect",
+     "square"
+    ]
+   },
+   "prereqs": [
+    "G5.AREA_COUNT",
+    "M4.MUL2X2"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 11,
+     "title": "Area and its Boundary"
+    }
+   ]
+  },
+  {
+   "id": "G6.TURNS",
+   "grade": 6,
+   "title": {
+    "en": "Turns, right angles and degrees",
+    "hi": "चक्कर, समकोण और अंश"
+   },
+   "gen": "turns",
+   "prereqs": [
+    "G5.ANGLES"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 5,
+     "title": "Understanding Elementary Shapes"
+    },
+    {
+     "book": "Ganita Prakash",
+     "class": 6,
+     "chapter": 2,
+     "title": "Lines and Angles"
+    }
+   ]
+  },
+  {
+   "id": "G6.PERIM",
+   "grade": 6,
+   "title": {
+    "en": "Perimeter of regular polygons, and finding a side",
+    "hi": "सम बहुभुज का परिमाप, और भुजा ज्ञात करना"
+   },
+   "gen": "perimeter",
+   "p": {
+    "shapes": [
+     "poly",
+     "inverse",
+     "rect"
+    ]
+   },
+   "prereqs": [
+    "G4.PERIM_RECT",
+    "M4.DIVFACTS"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 10,
+     "title": "Mensuration"
+    },
+    {
+     "book": "Ganita Prakash",
+     "class": 6,
+     "chapter": 6,
+     "title": "Perimeter and Area"
+    }
+   ]
+  },
+  {
+   "id": "G6.AREA",
+   "grade": 6,
+   "title": {
+    "en": "Area of rectangles, and finding a missing side",
+    "hi": "आयत का क्षेत्रफल, और छूटी भुजा ज्ञात करना"
+   },
+   "gen": "area",
+   "p": {
+    "modes": [
+     "rect",
+     "inverse"
+    ]
+   },
+   "prereqs": [
+    "G5.AREA_RECT",
+    "M5.DIV2D"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 10,
+     "title": "Mensuration"
+    },
+    {
+     "book": "Ganita Prakash",
+     "class": 6,
+     "chapter": 6,
+     "title": "Perimeter and Area"
+    }
+   ]
+  },
+  {
+   "id": "G7.TRIANGLE",
+   "grade": 7,
+   "title": {
+    "en": "Angle sum of a triangle",
+    "hi": "त्रिभुज के कोणों का योग"
+   },
+   "gen": "triangle",
+   "prereqs": [
+    "G6.TURNS",
+    "A3.SUB3D"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 6,
+     "title": "The Triangle and its Properties"
+    }
+   ]
+  },
+  {
+   "id": "G7.EXTERIOR",
+   "grade": 7,
+   "title": {
+    "en": "Exterior angle of a triangle",
+    "hi": "त्रिभुज का बहिष्कोण"
+   },
+   "gen": "exterior",
+   "prereqs": [
+    "G7.TRIANGLE"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 6,
+     "title": "The Triangle and its Properties"
+    }
+   ]
+  },
+  {
+   "id": "G7.COMPSUPP",
+   "grade": 7,
+   "title": {
+    "en": "Complementary and supplementary angles",
+    "hi": "पूरक और संपूरक कोण"
+   },
+   "gen": "compsupp",
+   "prereqs": [
+    "G6.TURNS"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 5,
+     "title": "Lines and Angles"
+    }
+   ]
+  },
+  {
+   "id": "G7.PYTHAG",
+   "grade": 7,
+   "title": {
+    "en": "Pythagoras property of right triangles",
+    "hi": "समकोण त्रिभुज का पाइथागोरस गुण"
+   },
+   "gen": "pythag",
+   "prereqs": [
+    "G7.TRIANGLE",
+    "T7.POWER"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 6,
+     "title": "The Triangle and its Properties"
+    }
+   ]
+  },
+  {
+   "id": "G7.AREA_TP",
+   "grade": 7,
+   "title": {
+    "en": "Area of parallelograms and triangles",
+    "hi": "समांतर चतुर्भुज और त्रिभुज का क्षेत्रफल"
+   },
+   "gen": "areatp",
+   "prereqs": [
+    "G6.AREA"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 11,
+     "title": "Perimeter and Area"
+    }
+   ]
+  },
+  {
+   "id": "G7.CIRCLE",
+   "grade": 7,
+   "title": {
+    "en": "Circumference and area of a circle",
+    "hi": "वृत्त की परिधि और क्षेत्रफल"
+   },
+   "gen": "circle",
+   "prereqs": [
+    "G6.AREA",
+    "F7.MULWHOLE"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 11,
+     "title": "Perimeter and Area"
+    }
+   ]
+  },
+  {
+   "id": "G8.POLYGON",
+   "grade": 8,
+   "title": {
+    "en": "Angles of quadrilaterals and polygons",
+    "hi": "चतुर्भुज और बहुभुज के कोण"
+   },
+   "gen": "polygon",
+   "prereqs": [
+    "G7.TRIANGLE"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 3,
+     "title": "Understanding Quadrilaterals"
+    }
+   ]
+  },
+  {
+   "id": "G8.TRAPEZIUM",
+   "grade": 8,
+   "title": {
+    "en": "Area of a trapezium",
+    "hi": "समलंब का क्षेत्रफल"
+   },
+   "gen": "trapezium",
+   "prereqs": [
+    "G7.AREA_TP"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 11,
+     "title": "Mensuration"
+    }
+   ]
+  },
+  {
+   "id": "G8.CUBOID",
+   "grade": 8,
+   "title": {
+    "en": "Volume and surface area of cuboids and cubes",
+    "hi": "घनाभ और घन का आयतन और पृष्ठीय क्षेत्रफल"
+   },
+   "gen": "cuboid",
+   "prereqs": [
+    "G6.AREA",
+    "M5.MUL3X2"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 11,
+     "title": "Mensuration"
+    }
+   ]
+  },
+  {
+   "id": "G8.COORDS",
+   "grade": 8,
+   "title": {
+    "en": "Read the coordinates of a point",
+    "hi": "बिंदु के निर्देशांक पढ़ना"
+   },
+   "gen": "coords",
+   "prereqs": [
+    "N1.COMPARE20"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 15,
+     "title": "Introduction to Graphs"
+    }
+   ]
+  }
+ ]
+}

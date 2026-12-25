@@ -1,0 +1,304 @@
+{
+ "licence": "CC BY-SA 4.0",
+ "about": "Khoj OS practice skill graph. Chapter names refer to NCERT textbooks (names only, no text).",
+ "strand": "E",
+ "name": {
+  "en": "Algebra",
+  "hi": "बीजगणित"
+ },
+ "home": {
+  "en": "Play “think of a number”: one person says “I doubled my number and added 3, and got 17”; the other finds the number. Then swap.",
+  "hi": "“एक संख्या सोचो” खेल खेलें: एक व्यक्ति कहे “मैंने अपनी संख्या को दुगुना करके 3 जोड़ा, तो 17 आया”; दूसरा संख्या ढूँढे। फिर बारी बदलें।"
+ },
+ "skills": [
+  {
+   "id": "E6.PATTERN",
+   "grade": 6,
+   "title": {
+    "en": "Use a rule with a letter to continue a pattern",
+    "hi": "अक्षर वाले नियम से पैटर्न आगे बढ़ाना"
+   },
+   "gen": "evalexpr",
+   "p": {
+    "context": true
+   },
+   "prereqs": [
+    "N3.PATTERN",
+    "M4.MUL2X1"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 11,
+     "title": "Algebra"
+    },
+    {
+     "book": "Ganita Prakash",
+     "class": 6,
+     "chapter": 1,
+     "title": "Patterns in Mathematics"
+    }
+   ]
+  },
+  {
+   "id": "E6.ONESTEP",
+   "grade": 6,
+   "title": {
+    "en": "Solve one-step equations",
+    "hi": "एक कदम वाले समीकरण हल करना"
+   },
+   "gen": "lineq",
+   "p": {
+    "types": [
+     "onestep"
+    ]
+   },
+   "prereqs": [
+    "E6.PATTERN",
+    "A3.SUB3D",
+    "M4.DIVFACTS"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 11,
+     "title": "Algebra"
+    }
+   ]
+  },
+  {
+   "id": "E7.EVAL",
+   "grade": 7,
+   "title": {
+    "en": "Find the value of an expression",
+    "hi": "व्यंजक का मान ज्ञात करना"
+   },
+   "gen": "evalexpr",
+   "p": {
+    "neg": true
+   },
+   "prereqs": [
+    "E6.PATTERN",
+    "I7.MULDIV"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 12,
+     "title": "Algebraic Expressions"
+    }
+   ]
+  },
+  {
+   "id": "E7.LIKETERMS",
+   "grade": 7,
+   "title": {
+    "en": "Add like terms",
+    "hi": "समान पदों को जोड़ना"
+   },
+   "gen": "simplify",
+   "prereqs": [
+    "E6.PATTERN",
+    "I6.SUB"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 12,
+     "title": "Algebraic Expressions"
+    }
+   ]
+  },
+  {
+   "id": "E7.TWOSTEP",
+   "grade": 7,
+   "title": {
+    "en": "Solve two-step equations",
+    "hi": "दो कदम वाले समीकरण हल करना"
+   },
+   "gen": "lineq",
+   "p": {
+    "types": [
+     "twostep"
+    ]
+   },
+   "prereqs": [
+    "E6.ONESTEP",
+    "I6.SUB"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 4,
+     "title": "Simple Equations"
+    }
+   ]
+  },
+  {
+   "id": "E8.LIKETERMS2",
+   "grade": 8,
+   "title": {
+    "en": "Simplify expressions in two letters",
+    "hi": "दो अक्षरों वाले व्यंजक सरल करना"
+   },
+   "gen": "simplify",
+   "p": {
+    "twoVars": true
+   },
+   "prereqs": [
+    "E7.LIKETERMS"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 9,
+     "title": "Algebraic Expressions and Identities"
+    }
+   ]
+  },
+  {
+   "id": "E8.BOTHSIDES",
+   "grade": 8,
+   "title": {
+    "en": "Solve equations with the letter on both sides",
+    "hi": "दोनों ओर अक्षर वाले समीकरण हल करना"
+   },
+   "gen": "lineq",
+   "p": {
+    "types": [
+     "bothsides"
+    ]
+   },
+   "prereqs": [
+    "E7.TWOSTEP",
+    "I7.MULDIV"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 2,
+     "title": "Linear Equations in One Variable"
+    }
+   ]
+  },
+  {
+   "id": "E8.WORD",
+   "grade": 8,
+   "title": {
+    "en": "Write and solve equations from word problems",
+    "hi": "इबारती सवालों से समीकरण बनाकर हल करना"
+   },
+   "gen": "lineqword",
+   "prereqs": [
+    "E7.TWOSTEP"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 2,
+     "title": "Linear Equations in One Variable"
+    }
+   ]
+  },
+  {
+   "id": "E8.EXPANDMONO",
+   "grade": 8,
+   "title": {
+    "en": "Multiply a monomial by a binomial",
+    "hi": "एकपदी को द्विपद से गुणा"
+   },
+   "gen": "expandexpr",
+   "p": {
+    "types": [
+     "mono"
+    ]
+   },
+   "prereqs": [
+    "E7.LIKETERMS",
+    "T7.EXPLAW"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 9,
+     "title": "Algebraic Expressions and Identities"
+    }
+   ]
+  },
+  {
+   "id": "E8.EXPANDBIN",
+   "grade": 8,
+   "title": {
+    "en": "Multiply two binomials",
+    "hi": "दो द्विपदों का गुणा"
+   },
+   "gen": "expandexpr",
+   "p": {
+    "types": [
+     "binom"
+    ]
+   },
+   "prereqs": [
+    "E8.EXPANDMONO"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 9,
+     "title": "Algebraic Expressions and Identities"
+    }
+   ]
+  },
+  {
+   "id": "E8.IDENTITY",
+   "grade": 8,
+   "title": {
+    "en": "Use standard identities",
+    "hi": "मानक सर्वसमिकाओं का उपयोग"
+   },
+   "gen": "identity",
+   "prereqs": [
+    "E8.EXPANDBIN"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 9,
+     "title": "Algebraic Expressions and Identities"
+    }
+   ]
+  },
+  {
+   "id": "E8.FACTORISE",
+   "grade": 8,
+   "title": {
+    "en": "Factorise expressions",
+    "hi": "व्यंजकों के गुणनखंड"
+   },
+   "gen": "factorise",
+   "prereqs": [
+    "E8.IDENTITY",
+    "T6.HCF"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 14,
+     "title": "Factorisation"
+    }
+   ]
+  }
+ ]
+}

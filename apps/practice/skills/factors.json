@@ -1,0 +1,309 @@
+{
+ "licence": "CC BY-SA 4.0",
+ "about": "Khoj OS practice skill graph. Chapter names refer to NCERT textbooks (names only, no text).",
+ "strand": "T",
+ "name": {
+  "en": "Factors, multiples and powers",
+  "hi": "गुणनखंड, गुणज और घात"
+ },
+ "home": {
+  "en": "Arrange 12, 18 or 24 small things in equal rows in as many ways as you can. Each way shows a pair of factors.",
+  "hi": "12, 18 या 24 छोटी चीज़ों को जितने तरीकों से हो सके, बराबर पंक्तियों में लगाएँ। हर तरीका गुणनखंडों का एक जोड़ा दिखाता है।"
+ },
+ "skills": [
+  {
+   "id": "T5.MULTIPLES",
+   "grade": 5,
+   "title": {
+    "en": "Find multiples of a number",
+    "hi": "किसी संख्या के गुणज ढूँढना"
+   },
+   "gen": "multiple",
+   "prereqs": [
+    "M3.TABLES6_10"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 6,
+     "title": "Be My Multiple, I'll be Your Factor"
+    }
+   ]
+  },
+  {
+   "id": "T5.FACTORS",
+   "grade": 5,
+   "title": {
+    "en": "Find factors of a number",
+    "hi": "किसी संख्या के गुणनखंड ढूँढना"
+   },
+   "gen": "factor",
+   "prereqs": [
+    "T5.MULTIPLES",
+    "M4.DIVFACTS"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 6,
+     "title": "Be My Multiple, I'll be Your Factor"
+    }
+   ]
+  },
+  {
+   "id": "T6.DIVRULES",
+   "grade": 6,
+   "title": {
+    "en": "Tests of divisibility by 2, 3, 4, 5, 9 and 10",
+    "hi": "2, 3, 4, 5, 9 और 10 से विभाज्यता की जाँच"
+   },
+   "gen": "divrule",
+   "prereqs": [
+    "T5.FACTORS"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 3,
+     "title": "Playing with Numbers"
+    },
+    {
+     "book": "Ganita Prakash",
+     "class": 6,
+     "chapter": 5,
+     "title": "Prime Time"
+    }
+   ]
+  },
+  {
+   "id": "T6.PRIME",
+   "grade": 6,
+   "title": {
+    "en": "Prime and composite numbers",
+    "hi": "अभाज्य और भाज्य संख्याएँ"
+   },
+   "gen": "prime",
+   "prereqs": [
+    "T5.FACTORS"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 3,
+     "title": "Playing with Numbers"
+    },
+    {
+     "book": "Ganita Prakash",
+     "class": 6,
+     "chapter": 5,
+     "title": "Prime Time"
+    }
+   ]
+  },
+  {
+   "id": "T6.HCF",
+   "grade": 6,
+   "title": {
+    "en": "Highest common factor (HCF)",
+    "hi": "महत्तम समापवर्तक (म.स.)"
+   },
+   "gen": "hcf",
+   "prereqs": [
+    "T6.PRIME"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 3,
+     "title": "Playing with Numbers"
+    }
+   ]
+  },
+  {
+   "id": "T6.LCM",
+   "grade": 6,
+   "title": {
+    "en": "Lowest common multiple (LCM)",
+    "hi": "लघुत्तम समापवर्त्य (ल.स.)"
+   },
+   "gen": "lcm",
+   "prereqs": [
+    "T6.HCF",
+    "T5.MULTIPLES"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 3,
+     "title": "Playing with Numbers"
+    }
+   ]
+  },
+  {
+   "id": "T7.POWER",
+   "grade": 7,
+   "title": {
+    "en": "Find the value of a power",
+    "hi": "घात का मान ज्ञात करना"
+   },
+   "gen": "power",
+   "prereqs": [
+    "M5.MUL3X2"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 13,
+     "title": "Exponents and Powers"
+    }
+   ]
+  },
+  {
+   "id": "T7.ASPOWER",
+   "grade": 7,
+   "title": {
+    "en": "Write a number as a power",
+    "hi": "संख्या को घात के रूप में लिखना"
+   },
+   "gen": "power",
+   "p": {
+    "mode": "asPower"
+   },
+   "prereqs": [
+    "T7.POWER"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 13,
+     "title": "Exponents and Powers"
+    }
+   ]
+  },
+  {
+   "id": "T7.EXPLAW",
+   "grade": 7,
+   "title": {
+    "en": "Laws of exponents",
+    "hi": "घातांक के नियम"
+   },
+   "gen": "explaw",
+   "prereqs": [
+    "T7.ASPOWER"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 13,
+     "title": "Exponents and Powers"
+    }
+   ]
+  },
+  {
+   "id": "T8.SQUARE",
+   "grade": 8,
+   "title": {
+    "en": "Squares of numbers",
+    "hi": "संख्याओं के वर्ग"
+   },
+   "gen": "roots",
+   "p": {
+    "modes": [
+     "square"
+    ]
+   },
+   "prereqs": [
+    "T7.POWER"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 6,
+     "title": "Squares and Square Roots"
+    }
+   ]
+  },
+  {
+   "id": "T8.SQRT",
+   "grade": 8,
+   "title": {
+    "en": "Square roots of perfect squares",
+    "hi": "पूर्ण वर्गों के वर्गमूल"
+   },
+   "gen": "roots",
+   "p": {
+    "modes": [
+     "sqrt"
+    ]
+   },
+   "prereqs": [
+    "T8.SQUARE",
+    "T6.PRIME"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 6,
+     "title": "Squares and Square Roots"
+    }
+   ]
+  },
+  {
+   "id": "T8.CUBE",
+   "grade": 8,
+   "title": {
+    "en": "Cubes and cube roots",
+    "hi": "घन और घनमूल"
+   },
+   "gen": "roots",
+   "p": {
+    "modes": [
+     "cube",
+     "cuberoot"
+    ]
+   },
+   "prereqs": [
+    "T8.SQUARE"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 7,
+     "title": "Cubes and Cube Roots"
+    }
+   ]
+  },
+  {
+   "id": "T8.NEGEXP",
+   "grade": 8,
+   "title": {
+    "en": "Negative exponents and standard form",
+    "hi": "ऋणात्मक घातांक और मानक रूप"
+   },
+   "gen": "negexp",
+   "prereqs": [
+    "T7.EXPLAW"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 12,
+     "title": "Exponents and Powers"
+    }
+   ]
+  }
+ ]
+}

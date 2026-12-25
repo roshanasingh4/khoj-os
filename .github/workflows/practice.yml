@@ -1,0 +1,123 @@
+name: Maths practice
+# apps/practice: the skill graph check (prebuild), unit tests for every item generator (valid items, answers checked)
+# and for the mastery, placement and session logic (simulated students must be placed within ±1 level), the install
+# hook (installs into a scratch root, skips cleanly without the prebuild), and a Playwright run through the whole flow
+# in English and Hindi with screenshots for review (artifact practice-screenshots).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/practice/**'
+      - 'web/www/shared/**'
+      - '.github/workflows/practice.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: practice-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      APP: apps/practice
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prebuild (check and merge the skill graph)
+        env:
+          KHOJ_STRICT: "1"
+        run: |
+          sh -n "$APP/ci-prebuild.sh" "$APP/install-into-rootfs.sh" "$APP/launcher/khoj-practice-open"
+          sh "$APP/ci-prebuild.sh"
+          ls -l "$APP/www/data/skills.json"
+      - name: Unit tests (generators, answer checking, mastery, placement, sessions, progress)
+        working-directory: apps/practice
+        run: node --test --test-reporter=spec tests/unit/ 2>&1 | tee unit.log | grep -v '^ *✔ generator' | tail -400
+      - name: Unit test summary
+        if: always()
+        working-directory: apps/practice
+        run: |
+          { echo "### Maths practice unit tests"; echo '```'
+            grep -E '^ℹ (tests|pass|fail)|placed within' unit.log || true
+            grep -E '✖' unit.log | head -40 || true
+            echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          ! grep -qE '^ℹ fail [1-9]' unit.log
+      - name: Install hook skips cleanly without the prebuild, and installs only under /usr
+        run: |
+          root=$(mktemp -d)
+          mv "$APP/www/data" "$RUNNER_TEMP/data"
+          ROOTDIR=$root sh -eu "$APP/install-into-rootfs.sh"
+          test -z "$(ls -A "$root")"
+          if ROOTDIR=$root KHOJ_STRICT=1 sh -eu "$APP/install-into-rootfs.sh"; then
+            echo "::error::KHOJ_STRICT=1 did not fail without the prebuild"; exit 1
+          fi
+          mv "$RUNNER_TEMP/data" "$APP/www/data"
+          ROOTDIR=$root KHOJ_STRICT=1 sh -eu "$APP/install-into-rootfs.sh"
+          test "$(ls -A "$root")" = usr
+          for f in usr/share/khoj-os/www/practice/index.html usr/share/khoj-os/www/practice/data/skills.json \
+                   usr/share/khoj-os/apps.d/khoj-practice.json usr/share/applications/khoj-practice.desktop \
+                   usr/lib/khoj-os/practice/khoj-practice-open usr/share/icons/hicolor/scalable/apps/khoj-practice.svg; do
+            test -f "$root/$f" || { echo "::error::$f not installed"; exit 1; }
+          done
+          test -x "$root/usr/lib/khoj-os/practice/khoj-practice-open"
+          python3 -m json.tool "$root/usr/share/khoj-os/apps.d/khoj-practice.json" >/dev/null
+          { echo "### Maths practice: size added to the image"; echo '```'; du -sh "$root/usr/share/khoj-os/www/practice"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  flow:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      APP: apps/practice
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prebuild and install into a scratch root, with the shared design system beside it (as khoj-web serves it)
+        env:
+          KHOJ_STRICT: "1"
+        run: |
+          sh "$APP/ci-prebuild.sh"
+          root="$RUNNER_TEMP/root"
+          ROOTDIR=$root KHOJ_STRICT=1 sh -eu "$APP/install-into-rootfs.sh"
+          cp -R web/www/shared "$root/usr/share/khoj-os/www/shared"
+      - name: Start the test server (khoj-web's headers, fake policyd)
+        run: |
+          nohup node "$APP/tests/server.mjs" "$RUNNER_TEMP/root/usr/share/khoj-os/www" 8730 > "$RUNNER_TEMP/server.log" 2>&1 &
+          for _ in $(seq 1 30); do curl -fs http://127.0.0.1:8730/practice/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8730/practice/ | head -5
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('apps/practice/package.json') }}-chromium-shell
+      - name: Flow (Playwright, Chromium headless shell, offline)
+        working-directory: apps/practice
+        env:
+          PW_CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
+        run: |
+          sudo apt-get install -y -qq fonts-noto-core >/dev/null
+          npm install --no-audit --no-fund
+          if [ "$PW_CACHE_HIT" = true ]; then npx playwright install-deps chromium >/dev/null
+          else npx playwright install --with-deps --only-shell chromium >/dev/null; fi
+          node tests/flow.mjs http://127.0.0.1:8730 tests/out
+      - name: Server log
+        if: always()
+        run: tail -50 "$RUNNER_TEMP/server.log" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: practice-screenshots
+          path: apps/practice/tests/out/

@@ -1,0 +1,352 @@
+{
+ "licence": "CC BY-SA 4.0",
+ "about": "Khoj OS practice skill graph. Chapter names refer to NCERT textbooks (names only, no text).",
+ "strand": "D",
+ "name": {
+  "en": "Decimals",
+  "hi": "दशमलव"
+ },
+ "home": {
+  "en": "Read prices with paise and lengths on a measuring tape together: ₹12.50 is twelve rupees fifty paise, 1.25 m is one metre twenty-five centimetres. Ask which is more: 0.5 or 0.45?",
+  "hi": "पैसे वाले दाम और नापने के फ़ीते पर लंबाइयाँ साथ में पढ़ें: ₹12.50 यानी बारह रुपये पचास पैसे, 1.25 मी यानी एक मीटर पच्चीस सेंटीमीटर। पूछें कि कौन ज़्यादा है: 0.5 या 0.45?"
+ },
+ "skills": [
+  {
+   "id": "D5.TENTHS",
+   "grade": 5,
+   "title": {
+    "en": "Tenths as decimals",
+    "hi": "दशांश को दशमलव में लिखना"
+   },
+   "gen": "decgrid",
+   "p": {
+    "size": 10
+   },
+   "prereqs": [
+    "F5.SHAPE"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 10,
+     "title": "Tenths and Hundredths"
+    }
+   ]
+  },
+  {
+   "id": "D5.HUNDREDTHS",
+   "grade": 5,
+   "title": {
+    "en": "Hundredths as decimals",
+    "hi": "शतांश को दशमलव में लिखना"
+   },
+   "gen": "decgrid",
+   "p": {
+    "size": 100
+   },
+   "prereqs": [
+    "D5.TENTHS"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 10,
+     "title": "Tenths and Hundredths"
+    }
+   ]
+  },
+  {
+   "id": "D5.FRAC10",
+   "grade": 5,
+   "title": {
+    "en": "Write tenths, hundredths and thousandths as decimals",
+    "hi": "दशांश, शतांश और सहस्रांश को दशमलव में लिखना"
+   },
+   "gen": "decfromfrac",
+   "p": {
+    "modes": [
+     "tenths",
+     "hundredths"
+    ]
+   },
+   "prereqs": [
+    "D5.TENTHS"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 10,
+     "title": "Tenths and Hundredths"
+    }
+   ]
+  },
+  {
+   "id": "D5.MONEY",
+   "grade": 5,
+   "title": {
+    "en": "Rupees and paise with a decimal point",
+    "hi": "दशमलव बिंदु के साथ रुपये और पैसे"
+   },
+   "gen": "money",
+   "p": {
+    "modes": [
+     "dec"
+    ]
+   },
+   "prereqs": [
+    "D5.HUNDREDTHS"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 10,
+     "title": "Tenths and Hundredths"
+    }
+   ]
+  },
+  {
+   "id": "D6.PV",
+   "grade": 6,
+   "title": {
+    "en": "Place value in decimals",
+    "hi": "दशमलव में स्थानीय मान"
+   },
+   "gen": "decpv",
+   "prereqs": [
+    "D5.FRAC10"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 8,
+     "title": "Decimals"
+    }
+   ]
+  },
+  {
+   "id": "D6.COMPARE",
+   "grade": 6,
+   "title": {
+    "en": "Compare decimals",
+    "hi": "दशमलवों की तुलना"
+   },
+   "gen": "deccompare",
+   "prereqs": [
+    "D6.PV"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 8,
+     "title": "Decimals"
+    }
+   ]
+  },
+  {
+   "id": "D6.ADD",
+   "grade": 6,
+   "title": {
+    "en": "Add decimals",
+    "hi": "दशमलवों का जोड़"
+   },
+   "gen": "decadd",
+   "p": {
+    "ops": [
+     "+"
+    ]
+   },
+   "prereqs": [
+    "D6.PV",
+    "A4.ADD4D"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 8,
+     "title": "Decimals"
+    }
+   ]
+  },
+  {
+   "id": "D6.SUB",
+   "grade": 6,
+   "title": {
+    "en": "Subtract decimals",
+    "hi": "दशमलवों का घटाव"
+   },
+   "gen": "decadd",
+   "p": {
+    "ops": [
+     "-"
+    ]
+   },
+   "prereqs": [
+    "D6.ADD",
+    "A4.SUB4D"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 8,
+     "title": "Decimals"
+    }
+   ]
+  },
+  {
+   "id": "D6.UNITS",
+   "grade": 6,
+   "title": {
+    "en": "Decimals in lengths, weights and volumes",
+    "hi": "लंबाई, वज़न और आयतन में दशमलव"
+   },
+   "gen": "decunits",
+   "prereqs": [
+    "D6.PV"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 8,
+     "title": "Decimals"
+    }
+   ]
+  },
+  {
+   "id": "D6.FRAC2DEC",
+   "grade": 6,
+   "title": {
+    "en": "Change fractions like 3/4 to decimals",
+    "hi": "3/4 जैसी भिन्नों को दशमलव में बदलना"
+   },
+   "gen": "decfromfrac",
+   "p": {
+    "modes": [
+     "other"
+    ]
+   },
+   "prereqs": [
+    "D5.FRAC10",
+    "F5.EQUIV"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 8,
+     "title": "Decimals"
+    }
+   ]
+  },
+  {
+   "id": "D6.DEC2FRAC",
+   "grade": 6,
+   "title": {
+    "en": "Change decimals to fractions in simplest form",
+    "hi": "दशमलव को सरलतम भिन्न में बदलना"
+   },
+   "gen": "decfromfrac",
+   "p": {
+    "modes": [
+     "tofrac"
+    ]
+   },
+   "prereqs": [
+    "D6.FRAC2DEC",
+    "F6.SIMPLIFY"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 8,
+     "title": "Decimals"
+    }
+   ]
+  },
+  {
+   "id": "D7.POW10",
+   "grade": 7,
+   "title": {
+    "en": "Multiply and divide decimals by 10, 100 and 1000",
+    "hi": "दशमलव को 10, 100 और 1000 से गुणा और भाग"
+   },
+   "gen": "decmul",
+   "p": {
+    "modes": [
+     "pow10"
+    ]
+   },
+   "prereqs": [
+    "D6.PV"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 2,
+     "title": "Fractions and Decimals"
+    }
+   ]
+  },
+  {
+   "id": "D7.MULWHOLE",
+   "grade": 7,
+   "title": {
+    "en": "Multiply a decimal by a whole number",
+    "hi": "दशमलव को पूर्ण संख्या से गुणा"
+   },
+   "gen": "decmul",
+   "p": {
+    "modes": [
+     "whole"
+    ]
+   },
+   "prereqs": [
+    "D7.POW10",
+    "M5.MUL3X2"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 2,
+     "title": "Fractions and Decimals"
+    }
+   ]
+  },
+  {
+   "id": "D7.MULDEC",
+   "grade": 7,
+   "title": {
+    "en": "Multiply two decimals",
+    "hi": "दो दशमलवों का गुणा"
+   },
+   "gen": "decmul",
+   "p": {
+    "modes": [
+     "dec"
+    ]
+   },
+   "prereqs": [
+    "D7.MULWHOLE"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 2,
+     "title": "Fractions and Decimals"
+    }
+   ]
+  }
+ ]
+}

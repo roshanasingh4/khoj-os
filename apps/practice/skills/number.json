@@ -1,0 +1,619 @@
+{
+ "licence": "CC BY-SA 4.0",
+ "about": "Khoj OS practice skill graph. Chapter names refer to NCERT textbooks (names only, no text).",
+ "strand": "N",
+ "name": {
+  "en": "Numbers and place value",
+  "hi": "संख्याएँ और स्थानीय मान"
+ },
+ "home": {
+  "en": "Count things at home together: spoons, steps, or rotis. For bigger numbers, read prices, bus numbers and dates aloud and ask which digit is the tens or hundreds.",
+  "hi": "घर में साथ मिलकर चीज़ें गिनें: चम्मच, सीढ़ियाँ या रोटियाँ। बड़ी संख्याओं के लिए दाम, बस नंबर और तारीखें ज़ोर से पढ़ें और पूछें कि दहाई या सैकड़े का अंक कौन-सा है।"
+ },
+ "skills": [
+  {
+   "id": "N1.COUNT9",
+   "grade": 1,
+   "title": {
+    "en": "Count objects up to 9",
+    "hi": "9 तक चीज़ें गिनना"
+   },
+   "gen": "count",
+   "p": {
+    "min": 1,
+    "max": 9
+   },
+   "prereqs": [],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 1,
+     "chapter": 2,
+     "title": "Numbers from One to Nine"
+    }
+   ]
+  },
+  {
+   "id": "N1.READ9",
+   "grade": 1,
+   "title": {
+    "en": "Recognise the numbers 1 to 9",
+    "hi": "1 से 9 तक की संख्याएँ पहचानना"
+   },
+   "gen": "numread",
+   "p": {
+    "min": 1,
+    "max": 9
+   },
+   "prereqs": [],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 1,
+     "chapter": 2,
+     "title": "Numbers from One to Nine"
+    }
+   ]
+  },
+  {
+   "id": "N1.COUNT20",
+   "grade": 1,
+   "title": {
+    "en": "Count objects up to 20",
+    "hi": "20 तक चीज़ें गिनना"
+   },
+   "gen": "count",
+   "p": {
+    "min": 10,
+    "max": 20
+   },
+   "prereqs": [
+    "N1.COUNT9"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 1,
+     "chapter": 5,
+     "title": "Numbers from Ten to Twenty"
+    }
+   ]
+  },
+  {
+   "id": "N1.AFTER20",
+   "grade": 1,
+   "title": {
+    "en": "Numbers just before, after and between, up to 20",
+    "hi": "20 तक ठीक पहले, बाद और बीच की संख्याएँ"
+   },
+   "gen": "neighbour",
+   "p": {
+    "max": 20
+   },
+   "prereqs": [
+    "N1.COUNT20"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 1,
+     "chapter": 5,
+     "title": "Numbers from Ten to Twenty"
+    }
+   ]
+  },
+  {
+   "id": "N1.COMPARE20",
+   "grade": 1,
+   "title": {
+    "en": "Compare numbers up to 20",
+    "hi": "20 तक की संख्याओं की तुलना"
+   },
+   "gen": "compare",
+   "p": {
+    "min": 1,
+    "max": 20
+   },
+   "prereqs": [
+    "N1.COUNT20"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 1,
+     "chapter": 5,
+     "title": "Numbers from Ten to Twenty"
+    }
+   ]
+  },
+  {
+   "id": "N1.READ99",
+   "grade": 1,
+   "title": {
+    "en": "Read numbers from 11 to 99",
+    "hi": "11 से 99 तक की संख्याएँ पढ़ना"
+   },
+   "gen": "numread",
+   "p": {
+    "min": 11,
+    "max": 99
+   },
+   "prereqs": [
+    "N1.READ9",
+    "N1.COUNT20"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 1,
+     "chapter": 8,
+     "title": "Numbers from Twenty-one to Fifty"
+    },
+    {
+     "book": "Math-Magic",
+     "class": 1,
+     "chapter": 11,
+     "title": "Numbers"
+    }
+   ]
+  },
+  {
+   "id": "N2.TENS",
+   "grade": 2,
+   "title": {
+    "en": "Tens and ones in a 2-digit number",
+    "hi": "दो अंकों की संख्या में दहाई और इकाई"
+   },
+   "gen": "placevalue",
+   "p": {
+    "mode": "tens"
+   },
+   "prereqs": [
+    "N1.READ99"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 2,
+     "chapter": 4,
+     "title": "Counting in Tens"
+    },
+    {
+     "book": "Math-Magic",
+     "class": 2,
+     "chapter": 8,
+     "title": "Tens and Ones"
+    }
+   ]
+  },
+  {
+   "id": "N2.AFTER99",
+   "grade": 2,
+   "title": {
+    "en": "Numbers just before, after and between, up to 99",
+    "hi": "99 तक ठीक पहले, बाद और बीच की संख्याएँ"
+   },
+   "gen": "neighbour",
+   "p": {
+    "max": 99
+   },
+   "prereqs": [
+    "N2.TENS",
+    "N1.AFTER20"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 2,
+     "chapter": 4,
+     "title": "Counting in Tens"
+    }
+   ]
+  },
+  {
+   "id": "N2.COMPARE99",
+   "grade": 2,
+   "title": {
+    "en": "Compare 2-digit numbers",
+    "hi": "दो अंकों की संख्याओं की तुलना"
+   },
+   "gen": "compare",
+   "p": {
+    "min": 10,
+    "max": 99
+   },
+   "prereqs": [
+    "N2.TENS",
+    "N1.COMPARE20"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 2,
+     "chapter": 8,
+     "title": "Tens and Ones"
+    }
+   ]
+  },
+  {
+   "id": "N2.SKIP",
+   "grade": 2,
+   "title": {
+    "en": "Skip count in 2s, 5s and 10s",
+    "hi": "2-2, 5-5 और 10-10 करके गिनना"
+   },
+   "gen": "pattern",
+   "p": {
+    "steps": [
+     2,
+     5,
+     10
+    ],
+    "start": 30
+   },
+   "prereqs": [
+    "N1.READ99"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 2,
+     "chapter": 2,
+     "title": "Counting in Groups"
+    },
+    {
+     "book": "Math-Magic",
+     "class": 2,
+     "chapter": 5,
+     "title": "Patterns"
+    }
+   ]
+  },
+  {
+   "id": "N3.PV3",
+   "grade": 3,
+   "title": {
+    "en": "Place value in 3-digit numbers",
+    "hi": "तीन अंकों की संख्याओं में स्थानीय मान"
+   },
+   "gen": "placevalue",
+   "p": {
+    "digits": 3
+   },
+   "prereqs": [
+    "N2.TENS"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 3,
+     "chapter": 2,
+     "title": "Fun with Numbers"
+    }
+   ]
+  },
+  {
+   "id": "N3.EXPAND3",
+   "grade": 3,
+   "title": {
+    "en": "Build a 3-digit number from hundreds, tens and ones",
+    "hi": "सैकड़ा, दहाई और इकाई से तीन अंकों की संख्या बनाना"
+   },
+   "gen": "expand",
+   "p": {
+    "digits": 3
+   },
+   "prereqs": [
+    "N3.PV3"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 3,
+     "chapter": 2,
+     "title": "Fun with Numbers"
+    }
+   ]
+  },
+  {
+   "id": "N3.COMPARE999",
+   "grade": 3,
+   "title": {
+    "en": "Compare 3-digit numbers",
+    "hi": "तीन अंकों की संख्याओं की तुलना"
+   },
+   "gen": "compare",
+   "p": {
+    "min": 100,
+    "max": 999
+   },
+   "prereqs": [
+    "N3.PV3",
+    "N2.COMPARE99"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 3,
+     "chapter": 2,
+     "title": "Fun with Numbers"
+    }
+   ]
+  },
+  {
+   "id": "N3.EVENODD",
+   "grade": 3,
+   "title": {
+    "en": "Even and odd numbers",
+    "hi": "सम और विषम संख्याएँ"
+   },
+   "gen": "evenodd",
+   "p": {
+    "min": 10,
+    "max": 99
+   },
+   "prereqs": [
+    "N2.SKIP"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 3,
+     "chapter": 2,
+     "title": "Fun with Numbers"
+    }
+   ]
+  },
+  {
+   "id": "N3.PATTERN",
+   "grade": 3,
+   "title": {
+    "en": "Number patterns that go up or down",
+    "hi": "बढ़ते या घटते संख्या पैटर्न"
+   },
+   "gen": "pattern",
+   "p": {
+    "steps": [
+     3,
+     4,
+     5,
+     10,
+     25,
+     50,
+     100
+    ],
+    "start": 100,
+    "down": true,
+    "anywhere": true
+   },
+   "prereqs": [
+    "N2.SKIP"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 3,
+     "chapter": 10,
+     "title": "Play with Patterns"
+    }
+   ]
+  },
+  {
+   "id": "N4.PV4",
+   "grade": 4,
+   "title": {
+    "en": "Place value in 4-digit numbers",
+    "hi": "चार अंकों की संख्याओं में स्थानीय मान"
+   },
+   "gen": "placevalue",
+   "p": {
+    "digits": 4
+   },
+   "prereqs": [
+    "N3.PV3"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 3,
+     "title": "A Trip to Bhopal"
+    }
+   ]
+  },
+  {
+   "id": "N4.EXPAND4",
+   "grade": 4,
+   "title": {
+    "en": "Build a 4-digit number from its places",
+    "hi": "स्थानों से चार अंकों की संख्या बनाना"
+   },
+   "gen": "expand",
+   "p": {
+    "digits": 4
+   },
+   "prereqs": [
+    "N4.PV4",
+    "N3.EXPAND3"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 3,
+     "title": "A Trip to Bhopal"
+    }
+   ]
+  },
+  {
+   "id": "N4.COMPARE4",
+   "grade": 4,
+   "title": {
+    "en": "Compare 4-digit numbers",
+    "hi": "चार अंकों की संख्याओं की तुलना"
+   },
+   "gen": "compare",
+   "p": {
+    "min": 1000,
+    "max": 9999
+   },
+   "prereqs": [
+    "N4.PV4",
+    "N3.COMPARE999"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 3,
+     "title": "A Trip to Bhopal"
+    }
+   ]
+  },
+  {
+   "id": "N4.ROUND",
+   "grade": 4,
+   "title": {
+    "en": "Round to the nearest 10 or 100",
+    "hi": "निकटतम 10 या 100 तक पूर्णांकन"
+   },
+   "gen": "round",
+   "p": {
+    "to": [
+     10,
+     100
+    ],
+    "digits": 3
+   },
+   "prereqs": [
+    "N4.PV4"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 3,
+     "title": "A Trip to Bhopal"
+    }
+   ]
+  },
+  {
+   "id": "N5.LARGE",
+   "grade": 5,
+   "title": {
+    "en": "Place value up to lakhs",
+    "hi": "लाख तक स्थानीय मान"
+   },
+   "gen": "placevalue",
+   "p": {
+    "digits": 6
+   },
+   "prereqs": [
+    "N4.PV4"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 1,
+     "title": "The Fish Tale"
+    }
+   ]
+  },
+  {
+   "id": "N5.ROUND",
+   "grade": 5,
+   "title": {
+    "en": "Round to the nearest 100 or 1000",
+    "hi": "निकटतम 100 या 1000 तक पूर्णांकन"
+   },
+   "gen": "round",
+   "p": {
+    "to": [
+     100,
+     1000
+    ],
+    "digits": 5
+   },
+   "prereqs": [
+    "N4.ROUND",
+    "N5.LARGE"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 1,
+     "title": "The Fish Tale"
+    }
+   ]
+  },
+  {
+   "id": "N6.LARGE",
+   "grade": 6,
+   "title": {
+    "en": "Place value up to crores",
+    "hi": "करोड़ तक स्थानीय मान"
+   },
+   "gen": "placevalue",
+   "p": {
+    "digits": 8
+   },
+   "prereqs": [
+    "N5.LARGE"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 1,
+     "title": "Knowing Our Numbers"
+    }
+   ]
+  },
+  {
+   "id": "N6.INTL",
+   "grade": 6,
+   "title": {
+    "en": "Indian and international systems of numeration",
+    "hi": "भारतीय और अंतरराष्ट्रीय संख्या पद्धति"
+   },
+   "gen": "placevalue",
+   "p": {
+    "digits": 7,
+    "mode": "intl"
+   },
+   "prereqs": [
+    "N6.LARGE"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 1,
+     "title": "Knowing Our Numbers"
+    }
+   ]
+  },
+  {
+   "id": "N6.ESTIMATE",
+   "grade": 6,
+   "title": {
+    "en": "Estimate sums by rounding",
+    "hi": "पूर्णांकन से योग का अनुमान"
+   },
+   "gen": "estimate",
+   "prereqs": [
+    "N5.ROUND"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 1,
+     "title": "Knowing Our Numbers"
+    }
+   ]
+  }
+ ]
+}

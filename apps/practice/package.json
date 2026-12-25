@@ -1,0 +1,10 @@
+{
+  "name": "khoj-practice",
+  "private": true,
+  "type": "module",
+  "description": "Offline adaptive maths practice for Khoj OS. Tests run only in GitHub Actions.",
+  "scripts": {
+    "test": "node --test tests/unit/"
+  },
+  "devDependencies": { "playwright": "1.66.1" }
+}

@@ -1,0 +1,359 @@
+{
+ "licence": "CC BY-SA 4.0",
+ "about": "Khoj OS practice skill graph. Chapter names refer to NCERT textbooks (names only, no text).",
+ "strand": "L",
+ "name": {
+  "en": "Measurement, time and money",
+  "hi": "माप, समय और पैसा"
+ },
+ "home": {
+  "en": "Read the clock together at fixed times of the day: when school starts, at lunch, at bedtime. Weigh vegetables at the market, or read the weight on packets, in grams and kilograms.",
+  "hi": "दिन के तय समयों पर साथ में घड़ी पढ़ें: स्कूल शुरू होने पर, खाने के समय, सोते समय। बाज़ार में सब्ज़ियाँ तुलवाएँ, या पैकेट पर लिखा वज़न ग्राम और किलोग्राम में पढ़ें।"
+ },
+ "skills": [
+  {
+   "id": "L1.MONEY",
+   "grade": 1,
+   "title": {
+    "en": "Count coins and notes up to ₹20",
+    "hi": "₹20 तक सिक्के और नोट गिनना"
+   },
+   "gen": "money",
+   "p": {
+    "modes": [
+     "count"
+    ],
+    "max": 20
+   },
+   "prereqs": [
+    "A1.ADD9"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 1,
+     "chapter": 12,
+     "title": "Money"
+    }
+   ]
+  },
+  {
+   "id": "L2.UNITS",
+   "grade": 2,
+   "title": {
+    "en": "Choose a unit to measure length",
+    "hi": "लंबाई नापने की इकाई चुनना"
+   },
+   "gen": "unitchoice",
+   "p": {
+    "kinds": [
+     "length"
+    ]
+   },
+   "prereqs": [],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 2,
+     "chapter": 13,
+     "title": "The Longest Step"
+    }
+   ]
+  },
+  {
+   "id": "L3.MONEY",
+   "grade": 3,
+   "title": {
+    "en": "Add money and give change",
+    "hi": "पैसे जोड़ना और बाकी लौटाना"
+   },
+   "gen": "money",
+   "p": {
+    "modes": [
+     "add",
+     "change"
+    ],
+    "max": 100
+   },
+   "prereqs": [
+    "L1.MONEY",
+    "A2.ADD2D",
+    "A2.SUB2D"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 3,
+     "chapter": 14,
+     "title": "Rupees and Paise"
+    }
+   ]
+  },
+  {
+   "id": "L3.PAISE",
+   "grade": 3,
+   "title": {
+    "en": "Rupees and paise",
+    "hi": "रुपये और पैसे"
+   },
+   "gen": "money",
+   "p": {
+    "modes": [
+     "paise"
+    ]
+   },
+   "prereqs": [
+    "L3.MONEY",
+    "M3.TABLES6_10"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 3,
+     "chapter": 14,
+     "title": "Rupees and Paise"
+    }
+   ]
+  },
+  {
+   "id": "L3.CLOCKHALF",
+   "grade": 3,
+   "title": {
+    "en": "Tell the time to the hour and half hour",
+    "hi": "घंटे और आधे घंटे तक का समय बताना"
+   },
+   "gen": "clock",
+   "p": {
+    "step": 30
+   },
+   "prereqs": [
+    "N1.READ99"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 3,
+     "chapter": 7,
+     "title": "Time Goes On"
+    }
+   ]
+  },
+  {
+   "id": "L3.WEIGHTUNITS",
+   "grade": 3,
+   "title": {
+    "en": "Choose grams or kilograms",
+    "hi": "ग्राम या किलोग्राम चुनना"
+   },
+   "gen": "unitchoice",
+   "p": {
+    "kinds": [
+     "weight"
+    ]
+   },
+   "prereqs": [],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 3,
+     "chapter": 8,
+     "title": "Who is Heavier?"
+    }
+   ]
+  },
+  {
+   "id": "L4.LENGTH",
+   "grade": 4,
+   "title": {
+    "en": "Change metres and centimetres, kilometres and metres",
+    "hi": "मीटर-सेंटीमीटर और किलोमीटर-मीटर में बदलना"
+   },
+   "gen": "convert",
+   "p": {
+    "pairs": [
+     "m-cm",
+     "km-m"
+    ],
+    "modes": [
+     "toSmall",
+     "toBig"
+    ]
+   },
+   "prereqs": [
+    "N4.PV4",
+    "M4.MUL2X1",
+    "L2.UNITS"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 2,
+     "title": "Long and Short"
+    }
+   ]
+  },
+  {
+   "id": "L4.WEIGHT",
+   "grade": 4,
+   "title": {
+    "en": "Change kilograms and grams",
+    "hi": "किलोग्राम और ग्राम में बदलना"
+   },
+   "gen": "convert",
+   "p": {
+    "pairs": [
+     "kg-g"
+    ],
+    "modes": [
+     "toSmall",
+     "toBig"
+    ]
+   },
+   "prereqs": [
+    "N4.PV4",
+    "L3.WEIGHTUNITS"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 12,
+     "title": "How Heavy? How Light?"
+    }
+   ]
+  },
+  {
+   "id": "L4.VOLUME",
+   "grade": 4,
+   "title": {
+    "en": "Change litres and millilitres",
+    "hi": "लीटर और मिलीलीटर में बदलना"
+   },
+   "gen": "convert",
+   "p": {
+    "pairs": [
+     "l-ml"
+    ],
+    "modes": [
+     "toSmall",
+     "toBig"
+    ]
+   },
+   "prereqs": [
+    "N4.PV4"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 7,
+     "title": "Jugs and Mugs"
+    }
+   ]
+  },
+  {
+   "id": "L4.CLOCK5",
+   "grade": 4,
+   "title": {
+    "en": "Tell the time to 5 minutes",
+    "hi": "5 मिनट तक का समय बताना"
+   },
+   "gen": "clock",
+   "p": {
+    "step": 5
+   },
+   "prereqs": [
+    "L3.CLOCKHALF",
+    "M3.TABLES2_5"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 4,
+     "title": "Tick-Tick-Tick"
+    }
+   ]
+  },
+  {
+   "id": "L4.ELAPSED",
+   "grade": 4,
+   "title": {
+    "en": "Find start, end and time taken",
+    "hi": "शुरू, खत्म और लगा समय निकालना"
+   },
+   "gen": "elapsed",
+   "prereqs": [
+    "L4.CLOCK5",
+    "A2.ADD2D"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 4,
+     "title": "Tick-Tick-Tick"
+    }
+   ]
+  },
+  {
+   "id": "L4.BILL",
+   "grade": 4,
+   "title": {
+    "en": "Make a simple bill",
+    "hi": "सरल बिल बनाना"
+   },
+   "gen": "money",
+   "p": {
+    "modes": [
+     "bill"
+    ]
+   },
+   "prereqs": [
+    "L3.MONEY",
+    "M4.MUL2X1"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 6,
+     "title": "The Junk Seller"
+    }
+   ]
+  },
+  {
+   "id": "L5.MIXEDUNITS",
+   "grade": 5,
+   "title": {
+    "en": "Change mixed units (2 km 350 m to metres)",
+    "hi": "मिश्र इकाइयाँ बदलना (2 किमी 350 मी को मीटर में)"
+   },
+   "gen": "convert",
+   "p": {
+    "pairs": [
+     "km-m",
+     "kg-g",
+     "l-ml",
+     "m-cm"
+    ],
+    "modes": [
+     "mixed"
+    ]
+   },
+   "prereqs": [
+    "L4.LENGTH",
+    "L4.WEIGHT"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 14,
+     "title": "How Big? How Heavy?"
+    }
+   ]
+  }
+ ]
+}

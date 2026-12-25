@@ -1,0 +1,7 @@
+#!/bin/sh
+# Opens maths practice in the Khoj browser, as an app window (no address bar).
+URL=http://127.0.0.1:8730/practice/
+for b in /opt/khoj/khoj-browser /usr/bin/khoj-browser-stable /opt/khoj/chrome; do
+  [ -x "$b" ] && exec "$b" --app="$URL" "$@"
+done
+exec xdg-open "$URL"

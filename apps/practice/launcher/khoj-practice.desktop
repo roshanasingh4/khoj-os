@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Maths practice
+Name[hi]=गणित अभ्यास
+GenericName=Maths practice
+GenericName[hi]=गणित अभ्यास
+Comment=Daily maths practice from Class 1 to 8, at your own level
+Comment[hi]=कक्षा 1 से 8 तक रोज़ गणित का अभ्यास, आपके अपने स्तर पर
+Exec=/usr/lib/khoj-os/practice/khoj-practice-open
+Icon=khoj-practice
+Terminal=false
+Categories=Education;Math;
+Keywords=maths;math;practice;ganit;fractions;arithmetic;
+X-Khoj-App-Id=khoj-practice
+X-Khoj-Url=http://127.0.0.1:8730/practice/

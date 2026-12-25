@@ -1,0 +1,168 @@
+{
+ "licence": "CC BY-SA 4.0",
+ "about": "Khoj OS practice skill graph. Chapter names refer to NCERT textbooks (names only, no text).",
+ "strand": "I",
+ "name": {
+  "en": "Integers and rational numbers",
+  "hi": "पूर्णांक और परिमेय संख्याएँ"
+ },
+ "home": {
+  "en": "Use a lift, a staircase or a thermometer: going below the ground floor or below zero degrees is negative. Ask: from −2 °C, how much warmer is 5 °C?",
+  "hi": "लिफ़्ट, सीढ़ियों या थर्मामीटर का उदाहरण लें: भूतल से नीचे या शून्य डिग्री से नीचे ऋणात्मक होता है। पूछें: −2 °C से 5 °C कितना ज़्यादा गर्म है?"
+ },
+ "skills": [
+  {
+   "id": "I6.COMPARE",
+   "grade": 6,
+   "title": {
+    "en": "Compare integers",
+    "hi": "पूर्णांकों की तुलना"
+   },
+   "gen": "intcompare",
+   "prereqs": [
+    "N4.COMPARE4"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 6,
+     "title": "Integers"
+    },
+    {
+     "book": "Ganita Prakash",
+     "class": 6,
+     "chapter": 10,
+     "title": "The Other Side of Zero"
+    }
+   ]
+  },
+  {
+   "id": "I6.ADD",
+   "grade": 6,
+   "title": {
+    "en": "Add integers",
+    "hi": "पूर्णांकों का जोड़"
+   },
+   "gen": "intadd",
+   "p": {
+    "ops": [
+     "+"
+    ]
+   },
+   "prereqs": [
+    "I6.COMPARE",
+    "A3.SUB3D"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 6,
+     "title": "Integers"
+    },
+    {
+     "book": "Ganita Prakash",
+     "class": 6,
+     "chapter": 10,
+     "title": "The Other Side of Zero"
+    }
+   ]
+  },
+  {
+   "id": "I6.SUB",
+   "grade": 6,
+   "title": {
+    "en": "Subtract integers",
+    "hi": "पूर्णांकों का घटाव"
+   },
+   "gen": "intadd",
+   "p": {
+    "ops": [
+     "-"
+    ]
+   },
+   "prereqs": [
+    "I6.ADD"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 6,
+     "title": "Integers"
+    },
+    {
+     "book": "Ganita Prakash",
+     "class": 6,
+     "chapter": 10,
+     "title": "The Other Side of Zero"
+    }
+   ]
+  },
+  {
+   "id": "I7.MULDIV",
+   "grade": 7,
+   "title": {
+    "en": "Multiply and divide integers",
+    "hi": "पूर्णांकों का गुणा और भाग"
+   },
+   "gen": "intmul",
+   "prereqs": [
+    "I6.SUB",
+    "M4.DIVFACTS"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 1,
+     "title": "Integers"
+    }
+   ]
+  },
+  {
+   "id": "I7.RATIONAL",
+   "grade": 7,
+   "title": {
+    "en": "Rational numbers: standard form and comparing",
+    "hi": "परिमेय संख्याएँ: मानक रूप और तुलना"
+   },
+   "gen": "rational",
+   "prereqs": [
+    "I7.MULDIV",
+    "F6.SIMPLIFY"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 9,
+     "title": "Rational Numbers"
+    }
+   ]
+  },
+  {
+   "id": "I8.RATOPS",
+   "grade": 8,
+   "title": {
+    "en": "Add, subtract and multiply rational numbers",
+    "hi": "परिमेय संख्याओं का जोड़, घटाव और गुणा"
+   },
+   "gen": "ratops",
+   "prereqs": [
+    "I7.RATIONAL",
+    "F6.ADDUNLIKE",
+    "F7.MUL"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 1,
+     "title": "Rational Numbers"
+    }
+   ]
+  }
+ ]
+}

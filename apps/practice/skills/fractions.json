@@ -1,0 +1,468 @@
+{
+ "licence": "CC BY-SA 4.0",
+ "about": "Khoj OS practice skill graph. Chapter names refer to NCERT textbooks (names only, no text).",
+ "strand": "F",
+ "name": {
+  "en": "Fractions",
+  "hi": "भिन्न"
+ },
+ "home": {
+  "en": "Fold a roti, a paper or a chapati into halves, quarters and eighths. Ask which piece is bigger: one quarter or one eighth? Share a bunch of bananas and say what fraction each person gets.",
+  "hi": "रोटी या कागज़ को आधे, चौथाई और आठवें हिस्सों में मोड़ें। पूछें कि कौन-सा टुकड़ा बड़ा है: एक-चौथाई या एक-आठवाँ? केलों का गुच्छा बाँटें और बताएँ कि हर व्यक्ति को कौन-सी भिन्न मिली।"
+ },
+ "skills": [
+  {
+   "id": "F4.HALVES",
+   "grade": 4,
+   "title": {
+    "en": "Halves and quarters of a shape",
+    "hi": "आकृति का आधा और चौथाई"
+   },
+   "gen": "fracshape",
+   "p": {
+    "dens": [
+     2,
+     4
+    ]
+   },
+   "prereqs": [
+    "M3.SHARE"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 9,
+     "title": "Halves and Quarters"
+    }
+   ]
+  },
+  {
+   "id": "F4.UNIT",
+   "grade": 4,
+   "title": {
+    "en": "Unit fractions of a shape (1/2 to 1/8)",
+    "hi": "आकृति की इकाई भिन्न (1/2 से 1/8)"
+   },
+   "gen": "fracshape",
+   "p": {
+    "dens": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     8
+    ],
+    "unit": true
+   },
+   "prereqs": [
+    "F4.HALVES"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 9,
+     "title": "Halves and Quarters"
+    }
+   ]
+  },
+  {
+   "id": "F4.HALFOF",
+   "grade": 4,
+   "title": {
+    "en": "Half and a quarter of a number",
+    "hi": "किसी संख्या का आधा और चौथाई"
+   },
+   "gen": "fracof",
+   "p": {
+    "dens": [
+     2,
+     4
+    ],
+    "unit": true
+   },
+   "prereqs": [
+    "F4.HALVES",
+    "M3.SHARE"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 9,
+     "title": "Halves and Quarters"
+    }
+   ]
+  },
+  {
+   "id": "F5.SHAPE",
+   "grade": 5,
+   "title": {
+    "en": "Name the fraction of a shape that is shaded",
+    "hi": "आकृति के रंगे भाग की भिन्न बताना"
+   },
+   "gen": "fracshape",
+   "p": {
+    "dens": [
+     3,
+     4,
+     5,
+     6,
+     8,
+     10,
+     12
+    ]
+   },
+   "prereqs": [
+    "F4.UNIT"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 4,
+     "title": "Parts and Wholes"
+    }
+   ]
+  },
+  {
+   "id": "F5.EQUIV",
+   "grade": 5,
+   "title": {
+    "en": "Equivalent fractions",
+    "hi": "तुल्य भिन्न"
+   },
+   "gen": "fracequiv",
+   "prereqs": [
+    "F5.SHAPE",
+    "M3.TABLES6_10"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 4,
+     "title": "Parts and Wholes"
+    }
+   ]
+  },
+  {
+   "id": "F5.COMPARE_LIKE",
+   "grade": 5,
+   "title": {
+    "en": "Compare fractions with the same denominator",
+    "hi": "समान हर वाली भिन्नों की तुलना"
+   },
+   "gen": "fraccompare",
+   "p": {
+    "like": true
+   },
+   "prereqs": [
+    "F5.SHAPE"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 4,
+     "title": "Parts and Wholes"
+    }
+   ]
+  },
+  {
+   "id": "F5.OFNUM",
+   "grade": 5,
+   "title": {
+    "en": "A fraction of a number",
+    "hi": "किसी संख्या की भिन्न"
+   },
+   "gen": "fracof",
+   "p": {
+    "dens": [
+     3,
+     4,
+     5,
+     6,
+     8,
+     10
+    ]
+   },
+   "prereqs": [
+    "F4.HALFOF",
+    "M4.DIVFACTS"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 4,
+     "title": "Parts and Wholes"
+    }
+   ]
+  },
+  {
+   "id": "F5.LINE",
+   "grade": 5,
+   "title": {
+    "en": "Fractions on a number line",
+    "hi": "संख्या रेखा पर भिन्न"
+   },
+   "gen": "fracline",
+   "p": {
+    "dens": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     8
+    ]
+   },
+   "prereqs": [
+    "F5.SHAPE"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 4,
+     "title": "Parts and Wholes"
+    }
+   ]
+  },
+  {
+   "id": "F5.ADDLIKE",
+   "grade": 5,
+   "title": {
+    "en": "Add and subtract fractions with the same denominator",
+    "hi": "समान हर वाली भिन्नों का जोड़ और घटाव"
+   },
+   "gen": "fracadd",
+   "p": {
+    "like": true
+   },
+   "prereqs": [
+    "F5.COMPARE_LIKE"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 4,
+     "title": "Parts and Wholes"
+    }
+   ]
+  },
+  {
+   "id": "F6.SIMPLIFY",
+   "grade": 6,
+   "title": {
+    "en": "Write a fraction in simplest form",
+    "hi": "भिन्न को सरलतम रूप में लिखना"
+   },
+   "gen": "fracsimplify",
+   "prereqs": [
+    "F5.EQUIV",
+    "T6.HCF"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 7,
+     "title": "Fractions"
+    },
+    {
+     "book": "Ganita Prakash",
+     "class": 6,
+     "chapter": 7,
+     "title": "Fractions"
+    }
+   ]
+  },
+  {
+   "id": "F6.MIXED",
+   "grade": 6,
+   "title": {
+    "en": "Mixed fractions and improper fractions",
+    "hi": "मिश्र भिन्न और विषम भिन्न"
+   },
+   "gen": "mixed",
+   "prereqs": [
+    "F5.SHAPE",
+    "M4.DIV2BY1"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 7,
+     "title": "Fractions"
+    },
+    {
+     "book": "Ganita Prakash",
+     "class": 6,
+     "chapter": 7,
+     "title": "Fractions"
+    }
+   ]
+  },
+  {
+   "id": "F6.LINE2",
+   "grade": 6,
+   "title": {
+    "en": "Fractions beyond 1 on a number line",
+    "hi": "संख्या रेखा पर 1 से बड़ी भिन्न"
+   },
+   "gen": "fracline",
+   "p": {
+    "dens": [
+     2,
+     3,
+     4,
+     5
+    ],
+    "to": 2
+   },
+   "prereqs": [
+    "F5.LINE",
+    "F6.MIXED"
+   ],
+   "ncert": [
+    {
+     "book": "Ganita Prakash",
+     "class": 6,
+     "chapter": 7,
+     "title": "Fractions"
+    }
+   ]
+  },
+  {
+   "id": "F6.COMPARE_UNLIKE",
+   "grade": 6,
+   "title": {
+    "en": "Compare fractions with different denominators",
+    "hi": "अलग हर वाली भिन्नों की तुलना"
+   },
+   "gen": "fraccompare",
+   "p": {
+    "like": false
+   },
+   "prereqs": [
+    "F5.EQUIV",
+    "F5.COMPARE_LIKE"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 7,
+     "title": "Fractions"
+    },
+    {
+     "book": "Ganita Prakash",
+     "class": 6,
+     "chapter": 7,
+     "title": "Fractions"
+    }
+   ]
+  },
+  {
+   "id": "F6.ADDUNLIKE",
+   "grade": 6,
+   "title": {
+    "en": "Add and subtract fractions with different denominators",
+    "hi": "अलग हर वाली भिन्नों का जोड़ और घटाव"
+   },
+   "gen": "fracadd",
+   "p": {
+    "like": false
+   },
+   "prereqs": [
+    "F5.ADDLIKE",
+    "F5.EQUIV",
+    "T6.LCM"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 7,
+     "title": "Fractions"
+    },
+    {
+     "book": "Ganita Prakash",
+     "class": 6,
+     "chapter": 7,
+     "title": "Fractions"
+    }
+   ]
+  },
+  {
+   "id": "F7.MULWHOLE",
+   "grade": 7,
+   "title": {
+    "en": "Multiply a fraction by a whole number",
+    "hi": "भिन्न को पूर्ण संख्या से गुणा"
+   },
+   "gen": "fracmul",
+   "p": {
+    "whole": true
+   },
+   "prereqs": [
+    "F6.SIMPLIFY",
+    "F5.OFNUM"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 2,
+     "title": "Fractions and Decimals"
+    }
+   ]
+  },
+  {
+   "id": "F7.MUL",
+   "grade": 7,
+   "title": {
+    "en": "Multiply two fractions",
+    "hi": "दो भिन्नों का गुणा"
+   },
+   "gen": "fracmul",
+   "prereqs": [
+    "F7.MULWHOLE"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 2,
+     "title": "Fractions and Decimals"
+    }
+   ]
+  },
+  {
+   "id": "F7.DIV",
+   "grade": 7,
+   "title": {
+    "en": "Divide by a fraction",
+    "hi": "भिन्न से भाग"
+   },
+   "gen": "fracdiv",
+   "prereqs": [
+    "F7.MUL"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 2,
+     "title": "Fractions and Decimals"
+    }
+   ]
+  }
+ ]
+}

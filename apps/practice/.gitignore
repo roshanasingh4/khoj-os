@@ -1,0 +1,5 @@
+# Made by ci-prebuild.sh and by the CI test jobs. Never commit built or downloaded content.
+www/data/
+node_modules/
+package-lock.json
+tests/out/

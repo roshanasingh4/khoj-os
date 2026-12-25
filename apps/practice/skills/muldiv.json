@@ -1,0 +1,428 @@
+{
+ "licence": "CC BY-SA 4.0",
+ "about": "Khoj OS practice skill graph. Chapter names refer to NCERT textbooks (names only, no text).",
+ "strand": "M",
+ "name": {
+  "en": "Multiplication and division",
+  "hi": "गुणा और भाग"
+ },
+ "home": {
+  "en": "Share sweets, marbles or seeds equally between family members and say the division aloud. Say a times table together on the way to school, then ask a few out of order.",
+  "hi": "मिठाई, कंचे या बीज परिवार के लोगों में बराबर बाँटें और भाग ज़ोर से बोलें। स्कूल जाते समय साथ में पहाड़ा बोलें, फिर बीच-बीच से कुछ पूछें।"
+ },
+ "skills": [
+  {
+   "id": "M2.GROUPS",
+   "grade": 2,
+   "title": {
+    "en": "Equal groups and repeated addition",
+    "hi": "बराबर समूह और बार-बार जोड़"
+   },
+   "gen": "groups",
+   "p": {
+    "groups": [
+     2,
+     5
+    ],
+    "each": [
+     2,
+     5
+    ]
+   },
+   "prereqs": [
+    "A1.ADD20"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 2,
+     "chapter": 2,
+     "title": "Counting in Groups"
+    }
+   ]
+  },
+  {
+   "id": "M3.TABLES2_5",
+   "grade": 3,
+   "title": {
+    "en": "Times tables of 2, 3, 4 and 5",
+    "hi": "2, 3, 4 और 5 के पहाड़े"
+   },
+   "gen": "mul",
+   "p": {
+    "a": [
+     2,
+     5
+    ],
+    "b": [
+     1,
+     10
+    ]
+   },
+   "prereqs": [
+    "M2.GROUPS"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 3,
+     "chapter": 9,
+     "title": "How Many Times?"
+    }
+   ]
+  },
+  {
+   "id": "M3.TABLES6_10",
+   "grade": 3,
+   "title": {
+    "en": "Times tables of 6 to 10",
+    "hi": "6 से 10 तक के पहाड़े"
+   },
+   "gen": "mul",
+   "p": {
+    "a": [
+     6,
+     10
+    ],
+    "b": [
+     1,
+     10
+    ]
+   },
+   "prereqs": [
+    "M3.TABLES2_5"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 3,
+     "chapter": 9,
+     "title": "How Many Times?"
+    }
+   ]
+  },
+  {
+   "id": "M3.SHARE",
+   "grade": 3,
+   "title": {
+    "en": "Share equally (division facts up to 5)",
+    "hi": "बराबर बाँटना (5 तक के भाग)"
+   },
+   "gen": "div",
+   "p": {
+    "divisor": [
+     2,
+     5
+    ],
+    "quotient": [
+     1,
+     10
+    ]
+   },
+   "prereqs": [
+    "M3.TABLES2_5"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 3,
+     "chapter": 12,
+     "title": "Can We Share?"
+    }
+   ]
+  },
+  {
+   "id": "M4.DIVFACTS",
+   "grade": 4,
+   "title": {
+    "en": "Division facts up to 10",
+    "hi": "10 तक के भाग"
+   },
+   "gen": "div",
+   "p": {
+    "divisor": [
+     2,
+     10
+    ],
+    "quotient": [
+     2,
+     10
+    ]
+   },
+   "prereqs": [
+    "M3.SHARE",
+    "M3.TABLES6_10"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 11,
+     "title": "Tables and Shares"
+    }
+   ]
+  },
+  {
+   "id": "M4.MUL2X1",
+   "grade": 4,
+   "title": {
+    "en": "Multiply a 2-digit number by a 1-digit number",
+    "hi": "दो अंकों की संख्या को एक अंक से गुणा"
+   },
+   "gen": "mul",
+   "p": {
+    "aDigits": 2,
+    "bDigits": 1
+   },
+   "prereqs": [
+    "M3.TABLES6_10",
+    "A2.ADD2D"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 6,
+     "title": "The Junk Seller"
+    }
+   ]
+  },
+  {
+   "id": "M4.MUL3X1",
+   "grade": 4,
+   "title": {
+    "en": "Multiply a 3-digit number by a 1-digit number",
+    "hi": "तीन अंकों की संख्या को एक अंक से गुणा"
+   },
+   "gen": "mul",
+   "p": {
+    "aDigits": 3,
+    "bDigits": 1
+   },
+   "prereqs": [
+    "M4.MUL2X1",
+    "A3.ADD3D"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 6,
+     "title": "The Junk Seller"
+    }
+   ]
+  },
+  {
+   "id": "M4.MUL2X2",
+   "grade": 4,
+   "title": {
+    "en": "Multiply two 2-digit numbers",
+    "hi": "दो अंकों की दो संख्याओं का गुणा"
+   },
+   "gen": "mul",
+   "p": {
+    "aDigits": 2,
+    "bDigits": 2
+   },
+   "prereqs": [
+    "M4.MUL2X1"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 6,
+     "title": "The Junk Seller"
+    }
+   ]
+  },
+  {
+   "id": "M4.DIV2BY1",
+   "grade": 4,
+   "title": {
+    "en": "Divide a 2-digit number by a 1-digit number",
+    "hi": "दो अंकों की संख्या को एक अंक से भाग"
+   },
+   "gen": "div",
+   "p": {
+    "dividendDigits": 2,
+    "divisor": [
+     2,
+     9
+    ]
+   },
+   "prereqs": [
+    "M4.DIVFACTS"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 11,
+     "title": "Tables and Shares"
+    }
+   ]
+  },
+  {
+   "id": "M4.DIV3BY1",
+   "grade": 4,
+   "title": {
+    "en": "Divide a 3-digit number by a 1-digit number",
+    "hi": "तीन अंकों की संख्या को एक अंक से भाग"
+   },
+   "gen": "div",
+   "p": {
+    "dividendDigits": 3,
+    "divisor": [
+     2,
+     9
+    ]
+   },
+   "prereqs": [
+    "M4.DIV2BY1"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 11,
+     "title": "Tables and Shares"
+    }
+   ]
+  },
+  {
+   "id": "M4.WORD",
+   "grade": 4,
+   "title": {
+    "en": "Word problems: equal groups and sharing",
+    "hi": "इबारती सवाल: बराबर समूह और बाँटना"
+   },
+   "gen": "word",
+   "p": {
+    "ops": [
+     "*",
+     "/"
+    ],
+    "digits": 2
+   },
+   "prereqs": [
+    "M4.MUL2X1",
+    "M4.DIV2BY1"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 11,
+     "title": "Tables and Shares"
+    }
+   ]
+  },
+  {
+   "id": "M5.MUL3X2",
+   "grade": 5,
+   "title": {
+    "en": "Multiply a 3-digit number by a 2-digit number",
+    "hi": "तीन अंकों की संख्या को दो अंकों से गुणा"
+   },
+   "gen": "mul",
+   "p": {
+    "aDigits": 3,
+    "bDigits": 2
+   },
+   "prereqs": [
+    "M4.MUL2X2",
+    "M4.MUL3X1"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 13,
+     "title": "Ways to Multiply and Divide"
+    }
+   ]
+  },
+  {
+   "id": "M5.DIVREM",
+   "grade": 5,
+   "title": {
+    "en": "Division with a remainder",
+    "hi": "शेषफल वाला भाग"
+   },
+   "gen": "div",
+   "p": {
+    "dividendDigits": 3,
+    "divisor": [
+     3,
+     9
+    ],
+    "remainder": true
+   },
+   "prereqs": [
+    "M4.DIV3BY1"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 13,
+     "title": "Ways to Multiply and Divide"
+    }
+   ]
+  },
+  {
+   "id": "M5.DIV2D",
+   "grade": 5,
+   "title": {
+    "en": "Divide by a 2-digit number",
+    "hi": "दो अंकों की संख्या से भाग"
+   },
+   "gen": "div",
+   "p": {
+    "dividendDigits": 3,
+    "divisorDigits": 2
+   },
+   "prereqs": [
+    "M4.DIV3BY1",
+    "M4.MUL2X2"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 13,
+     "title": "Ways to Multiply and Divide"
+    }
+   ]
+  },
+  {
+   "id": "M5.WORD",
+   "grade": 5,
+   "title": {
+    "en": "Word problems with multiplication and division",
+    "hi": "गुणा और भाग के इबारती सवाल"
+   },
+   "gen": "word",
+   "p": {
+    "ops": [
+     "*",
+     "/"
+    ],
+    "digits": 3
+   },
+   "prereqs": [
+    "M5.MUL3X2",
+    "M4.WORD"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 13,
+     "title": "Ways to Multiply and Divide"
+    }
+   ]
+  }
+ ]
+}

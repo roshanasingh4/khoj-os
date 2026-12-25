@@ -52,6 +52,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `desktop/`, `.github/workflows/desktop.yml` | The desktop session (Abhrak): labwc with the Khoj window theme, `khoj-shell` (taskbar, Start, quick settings, notifications, lock screen), apps as windows |
 | `lab/`, `.github/workflows/lab.yml` | School-lab resilience: lab mode, power cuts and UPS, GRUB recovery entries, mass imaging (`lab/README.md`) |
 | `apps/reader-mode/`, `.github/workflows/reader-mode.yml` | The reading layer: read-aloud with word and syllable highlighting, line focus, spacing, reader view, Hindi-English word help, OS-wide high contrast and large text (JS module, eSpeak NG voice, contrast extension) |
+| `apps/practice/`, `.github/workflows/practice.yml` | Maths practice: adaptive daily practice for Classes 1 to 8 (skill graph, item generators, placement, mastery and spaced review), static pages served by `khoj-web` at `/practice/` |
 | `school/`, `.github/workflows/school.yml` | The school dashboard `khoj-school` (Go): staff, classes and rosters, labs and enrolment, policies, remote actions, exams and updates admin, reports |
 | `i18n/`, `web/www/shared/i18n/`, `.github/workflows/i18n.yml` | Translations: the shared catalog format (`<component>/i18n/<locale>.json`, ICU MessageFormat), the JS loader, the Go package and the catalog and overflow checks (see `docs/i18n.md`). Each component still owns its own `i18n/` folder |
 | `hardware/`, `.github/workflows/hardware.yml`, `.github/ISSUE_TEMPLATE/hardware-report.yml` | Real school PCs: firmware, microcode, Wi-Fi, audio, VA-API and printing packages, `khoj-hwreport`, the QEMU device matrix |
@@ -115,6 +116,7 @@ phone requests signed with a key from a one-time QR code.
 | `/blocked` | The "Computer time is over" screen |
 | `/safety/warn/`, `/safety/blocked/`, `/safety/check/`, `/safety/help/`, `/safety/calm/` | Safety screens, installed into the www folder by `safety/` (see "Child online safety") |
 | `/reader-mode/*` | The reading layer, installed into the www folder by `apps/reader-mode/` (see "Reading layer") |
+| `/practice/*` | Maths practice, installed into the www folder by `apps/practice/` (see "Maths practice") |
 | `/api/policyd/*` | Proxy to `http://127.0.0.1:8731/*` |
 | `/api/system/*` | System state and actions for the system bar (below) |
 | `/api/books/*` | Getting NCERT books onto the device, and storing the search index built on it (below) |
@@ -408,6 +410,38 @@ follows the khoj-web screen rules (shared design system, English and Hindi, CSP 
 - `desktop/`: list the app in `desktop/session/apps.json` (`"exec": ["@browser", "--app=http://127.0.0.1:8741/"]`,
   match `127.0.0.1_8741__`, icon `http://127.0.0.1:8741/img/app.svg`), or read `/usr/share/khoj-os/apps.d/*.json`.
   With `?khoj-session=desktop` (remembered for the tab) or inside a frame, the pages leave out their own system bar.
+
+## Maths practice (`apps/practice/`)
+
+**`http://127.0.0.1:8730/practice/`** (app id `khoj-practice`): static pages in `/usr/share/khoj-os/www/practice/`,
+served by `khoj-web` on the shell's origin, so the system bar, the language setting and `/api/policyd/*` work unchanged.
+It needs no service of its own and works with no network. Launcher entries: `/usr/share/khoj-os/apps.d/khoj-practice.json`
+(the format under "Life skills"), `/usr/share/applications/khoj-practice.desktop` with icon `khoj-practice` in hicolor,
+and `/usr/lib/khoj-os/practice/khoj-practice-open`, which opens the page as an app window in the Khoj browser.
+
+- **Content.** `apps/practice/skills/*.json`: the skill graph for Classes 1 to 8 (CC BY-SA 4.0), one file per strand.
+  Each skill: `{ "id": "F5.EQUIV", "grade", "title": { "en", "hi" }, "gen", "p"?, "prereqs": [ids], "ncert": [ { "book",
+  "class", "chapter", "title" } ] }`. `ncert` holds textbook chapter names only, never textbook text. Items are made on
+  the device by the generators in `www/js/engine/` (original, parametrised); `ci-prebuild.sh` checks the graph and writes
+  `www/data/skills.json`.
+- **Storage.** IndexedDB `khoj-practice` in the browser profile of whoever is signed in. Every answer is one transaction
+  with strict durability, so a power cut loses at most the answer being typed. Item-level attempts are kept on the
+  computer for 12 months and never leave it.
+- **Guardian view.** Behind the guardian PIN, checked with `POST /api/policyd/v1/pin/check` (no PIN is stored by the
+  app). It shows progress, settings (15 or 20 minutes a day, class, digits) and a printable report.
+- **Daily totals for the parent dashboard (new).** After each session and when it opens, the app sends
+  `POST /api/policyd/v1/practice/daily` (no PIN; same-origin only, through `khoj-web`'s proxy) with
+  `{ "days": [ { "date": "YYYY-MM-DD", "minutes": 0..1440, "skills_mastered": 0..500 } ] }`: the last 7 days that had
+  practice, summed over every student on the computer. Each day replaces what policyd holds for that date. Reply `204`;
+  `400` for unknown fields. The app ignores errors and `404` (policyd before this endpoint). Nothing else is sent: no
+  skill names, answers, scores or student names.
+
+**Asks of other components (not yet done):**
+- `policyd/`: add `POST /v1/practice/daily` as above, keep the days (31 at most) in its state, and add them to the next
+  usage report as each day's `practice` field (see "Dashboard device-policy endpoints"). Add `khoj-practice` to the known
+  apps (path `http://127.0.0.1:8730/practice`) and to the default `allowed_apps`.
+- `dashboard/`: accept and show `practice` in usage reports, as above.
+- `web/`: a home tile for `/practice/` (or list `apps.d` entries as tiles). `khoj-web` already serves it.
 
 ## khoj-policyd HTTP API (v1, JSON)
 
@@ -794,6 +828,11 @@ most 64 KiB; unknown fields are refused. Errors are `{ "error": "<code>" }` with
   ids (valid `allowed_apps` ids, plus `khoj-browser` for time in the browser and on the home screen) with whole minutes;
   a day with `apps` replaces that day's per-app minutes. A dashboard from before `apps` answers `400`: the device then
   sends the same report without `apps`, and does not send `apps` again until it restarts.
+  A day may also carry `"practice"?: { "minutes": 0..1440, "skills_mastered": 0..500 }`: maths practice totals for
+  that day, summed over everyone on the computer (see "Maths practice"). A dashboard from before `practice` answers
+  `400`: the device then sends the report without it, as for `apps`. The dashboard shows them on the device's page as
+  "Minutes of maths practice" / "गणित अभ्यास के मिनट" and "Skills learnt" / "सीखे कौशल". Asked of `dashboard/` and
+  `policyd/` (not built yet).
 - Instant commands, the per-app rules editor and per-app usage: see "Instant commands" below.
 - `POST /api/devices/events` (device) sends generic events for the guardian, each once:
   `{ "schema": 1, "events": [ { "kind": "clock_changed", "at": RFC3339 (UTC, whole minutes) } ] }`, 1 to 20 events. Reply
@@ -1650,4 +1689,5 @@ See `release/README.md` and `docs/releasing.md`. What other components can rely 
 - No browsing history, screenshots, keystrokes or questions are sent anywhere. Per-app usage is whole minutes per app id
   per day, nothing more: no addresses, window titles or screenshots.
 - Logs stay on the device. A guardian can erase them.
+- Learning apps keep item-level answers on the device. Only daily totals (minutes, skills learnt) may be reported.
 - Public repo: never commit personal names, emails, local paths, keys or unpublished project details.

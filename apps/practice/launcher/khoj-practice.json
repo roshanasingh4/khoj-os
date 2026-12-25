@@ -1,0 +1,14 @@
+{
+  "id": "khoj-practice",
+  "url": "http://127.0.0.1:8730/practice/",
+  "shell_path": "/practice/",
+  "icon": "/shared/icons.svg#check",
+  "app_icon": "http://127.0.0.1:8730/practice/icon.svg",
+  "name": { "en": "Maths practice", "hi": "गणित अभ्यास" },
+  "description": {
+    "en": "Daily maths practice from Class 1 to 8, at your own level",
+    "hi": "कक्षा 1 से 8 तक रोज़ गणित का अभ्यास, आपके अपने स्तर पर"
+  },
+  "category": "learn",
+  "offline": true
+}

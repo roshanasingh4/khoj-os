@@ -1,0 +1,342 @@
+{
+ "licence": "CC BY-SA 4.0",
+ "about": "Khoj OS practice skill graph. Chapter names refer to NCERT textbooks (names only, no text).",
+ "strand": "P",
+ "name": {
+  "en": "Ratio and percentage",
+  "hi": "अनुपात और प्रतिशत"
+ },
+ "home": {
+  "en": "Look at discount signs in shops or on packets together: what is 20% off ₹500? When cooking, double or halve a recipe and work out the new amounts.",
+  "hi": "दुकानों या पैकेटों पर लिखी छूट साथ में देखें: ₹500 पर 20% छूट कितनी है? खाना बनाते समय किसी नुस्खे को दुगुना या आधा करें और नई मात्राएँ निकालें।"
+ },
+ "skills": [
+  {
+   "id": "P6.RATIO",
+   "grade": 6,
+   "title": {
+    "en": "Write a ratio in simplest form",
+    "hi": "अनुपात को सरलतम रूप में लिखना"
+   },
+   "gen": "ratio",
+   "p": {
+    "modes": [
+     "simplify"
+    ]
+   },
+   "prereqs": [
+    "T6.HCF"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 12,
+     "title": "Ratio and Proportion"
+    }
+   ]
+  },
+  {
+   "id": "P6.SHARE",
+   "grade": 6,
+   "title": {
+    "en": "Share an amount in a given ratio",
+    "hi": "दिए गए अनुपात में राशि बाँटना"
+   },
+   "gen": "ratio",
+   "p": {
+    "modes": [
+     "share"
+    ]
+   },
+   "prereqs": [
+    "P6.RATIO",
+    "M5.DIV2D"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 12,
+     "title": "Ratio and Proportion"
+    }
+   ]
+  },
+  {
+   "id": "P6.UNITARY",
+   "grade": 6,
+   "title": {
+    "en": "The unitary method",
+    "hi": "ऐकिक नियम"
+   },
+   "gen": "unitary",
+   "prereqs": [
+    "M5.DIV2D",
+    "M5.MUL3X2"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 12,
+     "title": "Ratio and Proportion"
+    }
+   ]
+  },
+  {
+   "id": "P6.PROPORTION",
+   "grade": 6,
+   "title": {
+    "en": "Find the missing term in a proportion",
+    "hi": "समानुपात का छूटा पद ज्ञात करना"
+   },
+   "gen": "proportion",
+   "prereqs": [
+    "P6.RATIO"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 6,
+     "chapter": 12,
+     "title": "Ratio and Proportion"
+    }
+   ]
+  },
+  {
+   "id": "P7.PCT_FRAC",
+   "grade": 7,
+   "title": {
+    "en": "Change a percentage to a fraction",
+    "hi": "प्रतिशत को भिन्न में बदलना"
+   },
+   "gen": "pctconvert",
+   "p": {
+    "modes": [
+     "p2f"
+    ]
+   },
+   "prereqs": [
+    "F6.SIMPLIFY"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 8,
+     "title": "Comparing Quantities"
+    }
+   ]
+  },
+  {
+   "id": "P7.FRAC_PCT",
+   "grade": 7,
+   "title": {
+    "en": "Change fractions and decimals to percentages",
+    "hi": "भिन्न और दशमलव को प्रतिशत में बदलना"
+   },
+   "gen": "pctconvert",
+   "p": {
+    "modes": [
+     "f2p",
+     "d2p"
+    ]
+   },
+   "prereqs": [
+    "D6.FRAC2DEC",
+    "F5.EQUIV"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 8,
+     "title": "Comparing Quantities"
+    }
+   ]
+  },
+  {
+   "id": "P7.PCT_OF",
+   "grade": 7,
+   "title": {
+    "en": "Find a percentage of an amount",
+    "hi": "किसी राशि का प्रतिशत ज्ञात करना"
+   },
+   "gen": "pctof",
+   "prereqs": [
+    "P7.PCT_FRAC",
+    "F5.OFNUM"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 8,
+     "title": "Comparing Quantities"
+    }
+   ]
+  },
+  {
+   "id": "P7.FIND_PCT",
+   "grade": 7,
+   "title": {
+    "en": "What percentage one amount is of another",
+    "hi": "एक राशि दूसरी का कितना प्रतिशत है"
+   },
+   "gen": "pctfind",
+   "prereqs": [
+    "P7.FRAC_PCT"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 8,
+     "title": "Comparing Quantities"
+    }
+   ]
+  },
+  {
+   "id": "P7.PROFIT",
+   "grade": 7,
+   "title": {
+    "en": "Profit and loss",
+    "hi": "लाभ और हानि"
+   },
+   "gen": "profit",
+   "prereqs": [
+    "P7.PCT_OF",
+    "P7.FIND_PCT"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 8,
+     "title": "Comparing Quantities"
+    }
+   ]
+  },
+  {
+   "id": "P7.SI",
+   "grade": 7,
+   "title": {
+    "en": "Simple interest",
+    "hi": "साधारण ब्याज"
+   },
+   "gen": "si",
+   "prereqs": [
+    "P7.PCT_OF"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 8,
+     "title": "Comparing Quantities"
+    }
+   ]
+  },
+  {
+   "id": "P8.PCT_CHANGE",
+   "grade": 8,
+   "title": {
+    "en": "Percentage increase and decrease",
+    "hi": "प्रतिशत वृद्धि और कमी"
+   },
+   "gen": "pctchange",
+   "prereqs": [
+    "P7.FIND_PCT"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 8,
+     "title": "Comparing Quantities"
+    }
+   ]
+  },
+  {
+   "id": "P8.DISCOUNT",
+   "grade": 8,
+   "title": {
+    "en": "Discount and GST",
+    "hi": "छूट और GST"
+   },
+   "gen": "discount",
+   "prereqs": [
+    "P7.PROFIT"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 8,
+     "title": "Comparing Quantities"
+    }
+   ]
+  },
+  {
+   "id": "P8.CI",
+   "grade": 8,
+   "title": {
+    "en": "Compound interest",
+    "hi": "चक्रवृद्धि ब्याज"
+   },
+   "gen": "ci",
+   "prereqs": [
+    "P7.SI"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 8,
+     "title": "Comparing Quantities"
+    }
+   ]
+  },
+  {
+   "id": "P8.DIRECT",
+   "grade": 8,
+   "title": {
+    "en": "Direct proportion",
+    "hi": "अनुक्रमानुपात"
+   },
+   "gen": "direct",
+   "prereqs": [
+    "P6.UNITARY",
+    "P6.PROPORTION"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 13,
+     "title": "Direct and Inverse Proportions"
+    }
+   ]
+  },
+  {
+   "id": "P8.INVERSE",
+   "grade": 8,
+   "title": {
+    "en": "Inverse proportion",
+    "hi": "व्युत्क्रमानुपात"
+   },
+   "gen": "inverse",
+   "prereqs": [
+    "P8.DIRECT"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 13,
+     "title": "Direct and Inverse Proportions"
+    }
+   ]
+  }
+ ]
+}

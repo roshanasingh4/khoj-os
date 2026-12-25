@@ -1,0 +1,213 @@
+{
+ "licence": "CC BY-SA 4.0",
+ "about": "Khoj OS practice skill graph. Chapter names refer to NCERT textbooks (names only, no text).",
+ "strand": "S",
+ "name": {
+  "en": "Data handling",
+  "hi": "आँकड़ों का प्रबंधन"
+ },
+ "home": {
+  "en": "Make a tally together: how many people in the lane have a cycle, a scooter or neither? Draw a bar chart of it on paper and ask questions about it.",
+  "hi": "साथ मिलकर मिलान चिह्न (टैली) बनाएँ: गली में कितने लोगों के पास साइकिल, स्कूटर या कुछ नहीं है? कागज़ पर उसका बार चार्ट बनाएँ और उस पर सवाल पूछें।"
+ },
+ "skills": [
+  {
+   "id": "S2.CHART",
+   "grade": 2,
+   "title": {
+    "en": "Read a simple chart",
+    "hi": "सरल चार्ट पढ़ना"
+   },
+   "gen": "barchart",
+   "p": {
+    "max": 9
+   },
+   "prereqs": [
+    "N1.COMPARE20"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 2,
+     "chapter": 15,
+     "title": "How Many Ponytails?"
+    }
+   ]
+  },
+  {
+   "id": "S3.CHART",
+   "grade": 3,
+   "title": {
+    "en": "Read and compare a bar chart",
+    "hi": "बार चार्ट पढ़ना और तुलना करना"
+   },
+   "gen": "barchart",
+   "p": {
+    "max": 10,
+    "asks": [
+     "value",
+     "diff"
+    ]
+   },
+   "prereqs": [
+    "S2.CHART",
+    "A1.SUB20"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 3,
+     "chapter": 13,
+     "title": "Smart Charts"
+    }
+   ]
+  },
+  {
+   "id": "S4.CHART",
+   "grade": 4,
+   "title": {
+    "en": "Bar charts with a scale of 2 or 5",
+    "hi": "2 या 5 के पैमाने वाले बार चार्ट"
+   },
+   "gen": "barchart",
+   "p": {
+    "max": 10,
+    "scales": [
+     2,
+     5
+    ],
+    "asks": [
+     "value",
+     "diff",
+     "total"
+    ]
+   },
+   "prereqs": [
+    "S3.CHART",
+    "M3.TABLES2_5"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 4,
+     "chapter": 14,
+     "title": "Smart Charts"
+    }
+   ]
+  },
+  {
+   "id": "S5.CHART",
+   "grade": 5,
+   "title": {
+    "en": "Bar charts with larger scales",
+    "hi": "बड़े पैमाने वाले बार चार्ट"
+   },
+   "gen": "barchart",
+   "p": {
+    "max": 10,
+    "scales": [
+     10,
+     20
+    ],
+    "asks": [
+     "diff",
+     "total"
+    ]
+   },
+   "prereqs": [
+    "S4.CHART",
+    "A3.ADD3D"
+   ],
+   "ncert": [
+    {
+     "book": "Math-Magic",
+     "class": 5,
+     "chapter": 12,
+     "title": "Smart Charts"
+    }
+   ]
+  },
+  {
+   "id": "S7.MEAN",
+   "grade": 7,
+   "title": {
+    "en": "Find the mean",
+    "hi": "माध्य ज्ञात करना"
+   },
+   "gen": "mean",
+   "prereqs": [
+    "A3.ADD3D",
+    "M4.DIV3BY1"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 3,
+     "title": "Data Handling"
+    }
+   ]
+  },
+  {
+   "id": "S7.MEDIANMODE",
+   "grade": 7,
+   "title": {
+    "en": "Find the median and the mode",
+    "hi": "माध्यिका और बहुलक ज्ञात करना"
+   },
+   "gen": "medianmode",
+   "prereqs": [
+    "N3.COMPARE999"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 3,
+     "title": "Data Handling"
+    }
+   ]
+  },
+  {
+   "id": "S7.PROB",
+   "grade": 7,
+   "title": {
+    "en": "Chance and probability",
+    "hi": "संयोग और प्रायिकता"
+   },
+   "gen": "prob",
+   "prereqs": [
+    "F6.SIMPLIFY"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 7,
+     "chapter": 3,
+     "title": "Data Handling"
+    }
+   ]
+  },
+  {
+   "id": "S8.PIE",
+   "grade": 8,
+   "title": {
+    "en": "Central angles in a pie chart",
+    "hi": "पाई चार्ट में केंद्रीय कोण"
+   },
+   "gen": "pie",
+   "prereqs": [
+    "P7.PCT_OF",
+    "S7.MEAN"
+   ],
+   "ncert": [
+    {
+     "book": "Mathematics",
+     "class": 8,
+     "chapter": 5,
+     "title": "Data Handling"
+    }
+   ]
+  }
+ ]
+}
