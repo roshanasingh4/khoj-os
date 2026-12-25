@@ -40,6 +40,7 @@ still covers), **Low** (defence in depth).
 | P8 | Medium | policyd, web | App blocks name only `127.0.0.1`; the same apps answer on `localhost` | Fixed in `9cb29a5`; add `0.0.0.0` too (on Linux it reaches services bound to 127.0.0.1) |
 | S1 | Medium | image, browser | School labs share one browser profile: one child's sign-ins, history and saved passwords are left for the next | Partly fixed in `a9d991e` (password manager, autofill and sign-in off); per-session profile in school mode still open |
 | S2 | Low | policyd, docs | The family DNS filter sends every site name the child visits to Cloudflare; the README and setup don't say so | Open |
+| P9 | Medium | policyd, apps | The app block list is hard-coded, so new apps (Life skills on 8739) are never blocked | Open |
 | W1 | Medium | web | `khoj-web` must check `Host` and pass `Origin` through on `/api/policyd/*` | Fixed in `34a8905` (khoj-web landed with both) |
 | W2 | Low | web | Wi-Fi password is passed to `busctl` on the command line | Open |
 | W3 | Low | web | Book downloads: no size cap, any `source` URL (also `http://` and LAN), and the network now reaches the process that holds power and Wi-Fi rights | Open |
@@ -348,6 +349,18 @@ child's data.
 
 Fix: say it on the setup screen's privacy step and in the README ("site names are checked by Cloudflare for Families;
 turn the filter off or use your school's resolver"), and allow a school resolver address in the policy.
+
+### P9. Medium: new apps are not covered by the app blocks
+
+Reviewed at `554ee4f`. `AppPatterns` in `policyd/internal/enforce/chromium.go:35-40` lists four apps by hand. Life skills
+(`khoj-lifeskills`, `127.0.0.1:8739`, added in `554ee4f`) is not in it, so removing it from `allowed_apps` blocks nothing,
+and the same will happen with every app added later.
+
+Fix: build the patterns from the launcher entries every app already installs (`/usr/share/khoj-os/apps.d/<id>.json`,
+which has `id`, `url` and `shell_path`), at start and when the policy changes, for every loopback name (P8). Better
+still, in every mode put `http://127.0.0.1:*`, `http://localhost:*` (and the other loopback names) in the blocklist and
+allow only khoj-web and the allowed apps' origins, so an unknown local port is closed by default. Test: an `apps.d`
+entry that the policy does not allow ends up in `URLBlocklist`.
 
 ## Web, setup, guardian, blocked, apps, reviewed at `f6aae0a`
 
