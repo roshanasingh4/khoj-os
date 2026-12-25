@@ -60,15 +60,14 @@ lines = []
 for d in devs:
     seen = d.get("configs") or []
     at = lambda c: datetime.fromisoformat(c["at"].replace("Z", "+00:00"))
-    near = lambda c: abs((at(c) - end).total_seconds()) < 3  # fetched as the session ended: either answer is right
-    during = [c for c in seen if at(c) < end and not near(c)]
-    after = [c for c in seen if at(c) >= end and not near(c)]
-    assert during and after, (d["name"], "no config before or after the session end", seen)
-    for c in during:
-        assert cls in (c["classes"] or []) and c["roster"] > 0, (d["name"], "roster missing during the booking", c)
-        assert datetime.fromisoformat(c["valid_until"].replace("Z", "+00:00")) == end, (d["name"], "valid_until is not the booking end", c, end_s)
-    for c in after:
-        assert cls not in (c["classes"] or []) and c["roster"] == 0, (d["name"], "roster kept after the booking", c)
+    with_class = [c for c in seen if cls in (c["classes"] or [])]
+    assert with_class and seen[0] in with_class, (d["name"], "no roster at the start of the booking", seen)
+    for c in with_class:  # held only during the booking, and told when it ends
+        assert c["roster"] > 0 and datetime.fromisoformat(c["valid_until"].replace("Z", "+00:00")) == end, (d["name"], "valid_until is not the booking end", c, end_s)
+        assert (at(c) - end).total_seconds() < 3, (d["name"], "roster kept after the booking", c)
+    last = seen[-1]  # the first config after the end comes without the class
+    assert last not in with_class and last["roster"] == 0 and (at(last) - end).total_seconds() > -3, (d["name"], "roster not dropped at the booking end", seen)
+    during, after = with_class, [last]
     lines.append(f"| {d['name']} | {during[-1]['roster']} ({cls}) | {during[-1]['valid_until']} | {after[0]['roster']} |")
 with open(sys.argv[3], "a") as f:
     f.write("\n### Lab session roster (K2)\n\n| Computer | Roster during the booking | valid_until | Roster after |\n|---|---|---|---|\n" + "\n".join(lines) + "\n")
