@@ -108,7 +108,7 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/node_modules
         run: node ci/screenshots.mjs "$RUNNER_TEMP/demo.json" "$RUNNER_TEMP/shots"
-      - name: Notifications (mock push service, service worker, command channel)
+      - name: Notifications (mock push service, service worker, Requests)
         env:
           NODE_PATH: ${{ runner.temp }}/node_modules
         run: node ci/notify.mjs "$RUNNER_TEMP/demo.json" "$RUNNER_TEMP/shots/notify"
