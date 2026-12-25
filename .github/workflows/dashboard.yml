@@ -90,15 +90,16 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-shell
-      # Headless screenshots only need the headless shell; on a cache hit only the system libraries are installed.
-      - name: Chromium (headless shell)
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-full
+      # Screenshots use the headless shell; the notification test needs full Chromium (the shell has no
+      # notifications). On a cache hit only the system libraries are installed.
+      - name: Chromium (headless shell and full)
         working-directory: ${{ runner.temp }}
         env:
           PW_CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
         run: |
           if [ "$PW_CACHE_HIT" = true ]; then npx playwright install-deps chromium
-          else npx playwright install --with-deps --only-shell chromium; fi
+          else npx playwright install --with-deps chromium; fi
       - name: Take screenshots
         env:
           NODE_PATH: ${{ runner.temp }}/node_modules

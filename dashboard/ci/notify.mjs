@@ -170,7 +170,8 @@ const fakePush = ({ endpoint, p256dh, auth }) => {
   PushManager.prototype.getSubscription = async function () { return localStorage.getItem('fake-sub') ? sub : null; };
 };
 
-const browser = await chromium.launch();
+// Full Chromium in new headless mode: the headless shell has no notifications.
+const browser = await chromium.launch({ channel: 'chromium' });
 try {
   // ---------- the whole path, once ----------
   {
