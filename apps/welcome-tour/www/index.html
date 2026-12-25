@@ -2,35 +2,45 @@
 <html lang="en" data-khoj-no-bar>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Welcome tour</title>
-<style>html{background:#EDF1F7}@media (prefers-color-scheme:dark){html:not([data-theme=light]){background:#131826}}</style>
 <link rel="stylesheet" href="/shared/khoj-os.css">
 <link rel="stylesheet" href="./tour.css">
 <link rel="modulepreload" href="/shared/khoj-os.js">
+<link rel="modulepreload" href="/shared/i18n/i18n.js">
 <script type="module" src="./tour.js"></script>
 </head>
 <body>
 <div id="sprite"></div>
 
-<!-- The trail: every stop of the tour on the Sahyadri ridges -->
+<!-- Language first: every language named in its own script, each one speaks itself -->
+<main id="lang" class="lang" hidden aria-labelledby="lang-title">
+  <div class="map-wall" id="lang-wall"></div>
+  <section class="lang-card k-sheet">
+    <span class="lang-mark" id="lang-mark"></span>
+    <h1 class="lang-title" id="lang-title" tabindex="-1"></h1>
+    <div class="lang-grid" id="lang-grid" role="radiogroup"></div>
+  </section>
+</main>
+
+<!-- The day-1 trail on the Sahyadri ridges -->
 <main id="map" class="map" hidden aria-labelledby="map-title">
   <div class="map-wall" id="map-wall"></div>
   <svg class="map-trail" id="map-trail" viewBox="0 0 1366 768" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"></svg>
   <header class="map-top">
-    <div class="brand"><span id="brand-needle"></span><span class="brand-name" data-i18n="app.title"></span></div>
+    <div class="brand"><span id="brand-needle"></span><span class="brand-name" data-k="app.title"></span></div>
     <div class="map-tools" id="map-tools"></div>
   </header>
   <section class="map-hero k-sheet">
-    <h1 class="map-title" id="map-title" tabindex="-1" data-i18n="map.title"></h1>
-    <p class="map-lede" data-i18n="map.lede"></p>
+    <h1 class="map-title" id="map-title" tabindex="-1" data-k="map.title"></h1>
+    <p class="map-lede" data-k="map.lede"></p>
     <div class="map-actions">
       <button class="t-btn t-btn--go" id="map-go" type="button"></button>
       <button class="t-btn t-btn--quiet" id="map-leave" type="button"></button>
     </div>
     <p class="map-meta" id="map-meta"></p>
   </section>
-  <nav class="map-stops" id="map-stops" data-i18n-attr="aria-label:map.trail"></nav>
+  <nav class="map-stops" id="map-stops"></nav>
 </main>
 
 <!-- One step at a time -->
@@ -42,6 +52,7 @@
       <span class="play-mod" id="play-mod"></span>
       <ol class="play-dots" id="play-dots"></ol>
     </div>
+    <div class="play-dev" id="play-dev" role="group" hidden></div>
     <div class="play-tools" id="play-tools"></div>
   </header>
   <section class="play-say">
@@ -53,32 +64,85 @@
     <button class="t-icon t-icon--say" id="play-replay" type="button"></button>
   </section>
   <section class="stage-wrap">
-    <div class="stage" id="stage" role="group" data-i18n-attr="aria-label:ui.stage"></div>
+    <div class="stage" id="stage" role="group"></div>
     <div class="guide" id="guide" aria-hidden="true"><div class="guide-ring"></div><div class="guide-needle"></div></div>
+    <div class="ghost" id="ghost" aria-hidden="true"></div>
     <div class="cheer" id="cheer" aria-hidden="true"></div>
   </section>
   <footer class="play-foot">
     <button class="t-btn t-btn--quiet" id="play-back" type="button"></button>
+    <button class="t-btn t-btn--quiet" id="play-hand" type="button" hidden></button>
+    <span class="play-gap"></span>
     <button class="t-btn t-btn--quiet" id="play-skip" type="button"></button>
+    <button class="t-btn t-btn--show" id="play-show" type="button"></button>
     <button class="t-btn t-btn--go" id="play-next" type="button"></button>
   </footer>
 </main>
 
-<!-- The badge -->
-<main id="finish" class="finish" hidden aria-labelledby="finish-title">
-  <div class="map-wall" id="finish-wall"></div>
-  <section class="finish-card k-sheet">
-    <div class="finish-badge" id="finish-badge"></div>
-    <p class="finish-kicker" id="finish-kicker"></p>
-    <h1 class="finish-title" id="finish-title" tabindex="-1"></h1>
-    <p class="finish-line" id="finish-line"></p>
-    <p class="finish-meta" id="finish-meta"></p>
-    <div class="finish-actions">
-      <button class="t-btn t-btn--quiet" id="finish-again" type="button"></button>
-      <button class="t-btn t-btn--go" id="finish-home" type="button"></button>
+<!-- Lab: between stops when children share a computer -->
+<main id="swap" class="swap" hidden aria-labelledby="swap-title">
+  <section class="swap-card k-sheet">
+    <div class="swap-pic" id="swap-pic"></div>
+    <h1 class="swap-title" id="swap-title" tabindex="-1"></h1>
+    <p class="swap-who" id="swap-who"></p>
+    <button class="t-btn t-btn--go" id="swap-go" type="button"></button>
+  </section>
+</main>
+
+<!-- Lab: stop done, wait for the teacher -->
+<main id="wait" class="swap" hidden aria-labelledby="wait-title">
+  <section class="swap-card k-sheet">
+    <div class="swap-pic" id="wait-pic"></div>
+    <h1 class="swap-title" id="wait-title" tabindex="-1"></h1>
+    <p class="swap-who" id="wait-line"></p>
+    <button class="t-btn t-btn--quiet" id="wait-extra" type="button"></button>
+  </section>
+</main>
+
+<!-- The end of day 1: what the child can do now -->
+<main id="cando" class="cando" hidden aria-labelledby="cando-title">
+  <div class="map-wall" id="cando-wall"></div>
+  <section class="cando-card k-sheet">
+    <h1 class="cando-title" id="cando-title" tabindex="-1"></h1>
+    <ul class="cando-list" id="cando-list"></ul>
+    <section class="cando-family" id="cando-family" hidden>
+      <h2 class="cando-family-title" data-k="cando.family"></h2>
+      <ol class="cando-family-list" id="cando-family-list"></ol>
+    </section>
+    <p class="cando-meta" id="cando-meta"></p>
+    <div class="cando-actions">
+      <button class="t-btn t-btn--quiet" id="cando-print" type="button"></button>
+      <button class="t-btn t-btn--quiet" id="cando-hub" type="button"></button>
+      <button class="t-btn t-btn--go" id="cando-home" type="button"></button>
     </div>
   </section>
 </main>
+
+<!-- Explore Khoj: the help hub, re-openable any time -->
+<main id="hub" class="hub" hidden aria-labelledby="hub-title">
+  <header class="hub-top">
+    <button class="t-icon" id="hub-back" type="button"></button>
+    <div class="hub-head"><h1 class="hub-title" id="hub-title" tabindex="-1" data-k="hub.title"></h1><p class="hub-lede" data-k="hub.lede"></p></div>
+    <div class="play-tools" id="hub-tools"></div>
+  </header>
+  <div class="hub-body" id="hub-body"></div>
+</main>
+
+<!-- Lab mode, for the teacher -->
+<main id="lab" class="hub" hidden aria-labelledby="lab-title">
+  <header class="hub-top">
+    <button class="t-icon" id="lab-back" type="button"></button>
+    <div class="hub-head"><h1 class="hub-title" id="lab-title" tabindex="-1" data-k="lab.title"></h1><p class="hub-lede" data-k="lab.lede"></p></div>
+    <div class="play-tools" id="lab-tools"></div>
+  </header>
+  <div class="hub-body" id="lab-body"></div>
+</main>
+
+<!-- The language picker, from the language button on every screen -->
+<dialog class="lang-dialog k-sheet" id="lang-dialog" aria-labelledby="lang-dialog-title">
+  <div class="lang-dialog-head"><h2 id="lang-dialog-title" class="lang-dialog-title"></h2><button class="t-icon" id="lang-dialog-close" type="button"></button></div>
+  <div class="lang-grid" id="lang-dialog-grid" role="radiogroup"></div>
+</dialog>
 
 <p class="k-visually-hidden" aria-live="polite" id="live"></p>
 <p class="k-visually-hidden" aria-live="assertive" id="live-now"></p>

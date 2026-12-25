@@ -2,6 +2,7 @@
 // A picture of the keyboard lights the key to press and shows every key the child presses.
 import { toDevanagari, hasDevanagari } from './translit.js';
 import { TYPING_TRAINER_URL } from './links.js';
+export { frame };
 import { ic, tile } from './art.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -49,7 +50,7 @@ function frame(ctx, inner) {
   return { kb, keyEl, flash, want, onKey, card: ctx.stage.querySelector('.keys-card') };
 }
 
-function letters(ctx) {
+export function letters(ctx) {
   const seq = ['K', 'H', 'O', 'J'];
   let i = 0;
   const f = frame(ctx, `<div class="letter-row">${seq.map((l, n) => `<span class="letter${n === 0 ? ' is-now' : ''}">${l}</span>`).join('')}</div>`);
@@ -111,7 +112,7 @@ function backspace(ctx) {
   });
 }
 
-function shift(ctx) {
+export function shift(ctx) {
   const f = frame(ctx, `<div class="shift-show"><span class="glyph glyph--small">a</span><span class="shift-arrow">${ic('next')}</span><span class="glyph glyph--big" data-g="A"></span></div>`);
   const show = f.card.querySelector('.shift-show');
   f.want('ShiftLeft', 'ShiftRight'); ctx.point(f.keyEl('ShiftLeft'));
@@ -205,7 +206,7 @@ function nameHi(ctx) {
   ctx.on(inp, 'input', () => { ctx.sfx.tick(); paint(); });
 }
 
-function trainer(ctx) {
+export function trainer(ctx) {
   const { t } = ctx;
   ctx.stage.innerHTML = `<div class="ex ex-trainer">
     <div class="trainer-card">
@@ -219,12 +220,7 @@ function trainer(ctx) {
   </div>`;
   const open = ctx.stage.querySelector('#trainer-open');
   const later = ctx.stage.querySelector('#trainer-later');
-  ctx.on(open, 'click', () => {
-    // Count the stop as done before leaving the tour for the trainer.
-    const p = JSON.parse(localStorage.getItem('khoj.tour') || '{"done":[]}');
-    if (!p.done.includes('keyboard')) p.done.push('keyboard');
-    localStorage.setItem('khoj.tour', JSON.stringify(p));
-  });
+  ctx.on(open, 'click', () => ctx.markDone());   // leaving for the trainer counts as done
   ctx.on(later, 'click', () => ctx.done({ delay: 600 }));
   ctx.point(open);
 }

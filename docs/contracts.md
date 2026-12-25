@@ -46,7 +46,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `apps/`, `.github/workflows/apps.yml` | Offline Wikipedia (`apps/wiki/`, kiwix-serve) and offline coding (`apps/coding/`, Python and blocks) |
 | `apps/life-skills/`, `.github/workflows/life-skills.yml` | Real-life digital skills: practice missions and the My Documents folder (Go server plus static pages) |
 | `apps/reading-coach/`, `.github/workflows/reading-coach.yml` | Reading coach: the child reads a story aloud, on-device speech recognition follows along, gentle feedback and fluency over time (Go server, Vosk) |
-| `apps/welcome-tour/`, `.github/workflows/welcome-tour.yml` | The welcome tour: a hands-on first-computer tutorial (mouse, touchpad, keyboard, the OS, safety) |
+| `apps/welcome-tour/`, `.github/workflows/welcome-tour.yml` | The welcome tour: day-1 first steps, a lesson a day, tips, the Explore Khoj help hub, lab mode and teacher cards |
 | `tutor/`, `.github/workflows/tutor.yml` | `khoj-tutor`, the local tutor service (Go), supervising llama.cpp `llama-server` |
 | `apps/skills-typing/`, `.github/workflows/skills-typing.yml` | Typing tutor (English, Hindi InScript, Hindi phonetic) and LibreOffice practice for CBSE IT (402) |
 | `hub/`, `.github/workflows/hub.yml` | Classroom hub mode: hotspot, DHCP and DNS, the LAN proxy for phones, phone pages and the teacher view (Go) |
@@ -275,22 +275,124 @@ exits 0 without installing it, so the image still builds. `KHOJ_STRICT=1` makes 
 
 ## Welcome tour (`apps/welcome-tour/`)
 
-A hands-on tour for children who have never used a computer: six stops on a trail (mouse, touchpad, keyboard,
-using Khoj OS, staying safe, and a badge). Every step can be done without reading: a picture of the gesture, the
-Khoj needle pointing at the target, sound cues and narration. Every step also has a keyboard way through and a
-Skip button. English and Hindi.
+First steps for children who have never used a computer, built on the onboarding research. Every screen pairs a
+picture, a caption of a few words and the same words spoken (never voice alone). The Khoj needle points at the target.
+Every step has Back, Skip and "Show me", and works with the keyboard alone. There are no streaks, scores,
+leaderboards, forms or per-child records. All 8 languages (see "Indian languages").
 
+- **Day 1 (about 10 minutes, at most 12):** language first (each language named in its own script, each one speaks
+  itself), then seven stops on a trail. Single clicks only: no double-click, right-click or drag on day 1.
+  1. Hello: move the mouse to wake the guide.
+  2. Point and click: three circles.
+  3. Scroll: a tall picture story with a peacock at the bottom.
+  4. Type your name: in Hindi and Marathi, letters typed in English become Devanagari, with an abc/अ switch. A mic is
+     shown only when speech-to-text answers. Then rub out a mistake with Backspace.
+  5. Find a chapter: in the real Books app when `/api/books/status` reports downloaded books, otherwise in a practice
+     copy of the home.
+  6. Ask a doubt: pick a sample doubt and hear the answer with its book page.
+  7. Where help lives: open Help, then point at every job tile to hear what it does.
+
+  It ends with a "Now I can…" card. The card can be printed and has three things for the family to try. It is not a
+  badge.
+- **Days 2 to 9:** one lesson of about 2 minutes a day.
+  - day 2: "Where would you find your chapter?", find it, practise;
+  - day 3: staying safe;
+  - day 4: "Where would you ask a doubt?", look up a word;
+  - day 5: save a note, find it in Files ("your bag");
+  - day 6: hide a window and bring it back, switch windows;
+  - day 7: letters and the typing trainer;
+  - day 8: make with code;
+  - day 9: spot the trick (life skills).
+
+  Skills for later, taught when needed and listed in the hub: double-click, right-click, drag, two-finger scroll,
+  Shift, quick settings, time left.
 - **Where:** static files in `/usr/share/khoj-os/www/tour/`, served by `khoj-web` at `http://127.0.0.1:8730/tour/`,
   so it follows the khoj-web page rules (shared design system, no inline scripts, no remote resources).
-- **URL:** `/tour/` shows the trail. `?module=mouse|touchpad|keyboard|os|safety|finish` opens a stop. `?from=setup`
-  marks a run that setup started: "Skip for now" and the end go to `/`.
-- **State, on this computer only:** `localStorage['khoj.tour']` is `{ "v": 1, "done": [stop ids], "finished": bool,
-  "finishedAt": "YYYY-MM-DD"|null }`. The names the child types (for the badge) stay in `sessionStorage`, so the next
-  child on a shared lab computer doesn't see them. Nothing is sent anywhere.
-- **Narration:** `POST /api/tts/v1/speak` (`khoj-web`'s read-aloud proxy, see "Read-aloud API"), then
-  `http://127.0.0.1:8738/v1/speak`, with `{ "text", "lang": "en"|"hi", "rate": 0.92 }`. If neither answers the tour is
-  silent and still works. **Asked of `web/`:** proxy `/api/tts/*` to `http://127.0.0.1:8738/*`; khoj-web's CSP
-  (`connect-src 'self'`) blocks pages from calling port 8738 directly, so without the proxy every khoj-web page is silent.
+- **URL:**
+  - `/tour/` opens the language screen the first time, then the trail;
+  - `?lesson=<id>` opens a stop or a lesson (`hello` … `help`, `d2` … `d9`, `x.double` and the other later skills);
+    `?module=` is the same;
+  - `?view=hub|lab|map|cando`;
+  - `?from=setup|tip`;
+  - `?lab=1` turns on lab mode on this computer;
+  - `?real=0|1` forces the practice copy or the real Books app.
+- **Explore Khoj (`/tour/?view=hub`, the help hub; re-openable any time):** today's lesson, a "What's new" card
+  (`news.json`; only here, never a pop-up), every app by its job (`/api/apps`; jobs not on the computer say so), more
+  apps from Khoj Apps (`data/store.json`, written by the prebuild from `store/catalog.json`, linking to
+  `http://127.0.0.1:8747/app/<id>`), every lesson, the tips seen so far, and the teacher's corner.
+- **State, on this computer only (localStorage of whoever is signed in; nothing is sent anywhere):**
+  - `khoj.tour`: `{ "v": 2, "done": [ids], "day1": bool, "day1At": "YYYY-MM-DD"|null, "days": n, "lastDay": "YYYY-MM-DD" }`.
+    `days` counts days of use since day 1 and picks the next lesson. v1 records still read.
+  - `khoj.tour.count`: `{ "<name>": integer }`. Whole-number counters only: steps started, done, skipped, "Show me",
+    the time bucket (`fast` under 30 s, `mid` under 90 s, `slow`), tips shown and answered, the day-2 and day-4
+    checks (`check.chapter.right|helped`), and starter jobs done. There are no names, no free text, nothing finer
+    than a day and no timeline (DPDP Act s.9(3)).
+  - `khoj.tour.tips`: `{ "shown": [ids], "session": n, "quietUntil": n }`.
+  - `khoj.tour.news`: the ids of "What's new" items already seen.
+  - `khoj.tour.mode`: `"lab"`. `khoj.tour.shared`: `"1"`.
+  - The name a child types stays in `sessionStorage` (`khoj.tour.names`), so the next child on a lab computer doesn't
+    see it.
+- **For other components:**
+  - **Tips:** `import { watch, tip, helpOpened } from '/tour/tips.js'`.
+    - `watch()` covers any page. `watch({ home: true })` is for the home screen.
+    - `tip('t1' … 't14', { anchor })` is for moments only the app sees (T4 minimise, T5 typing in a box, T7 a blank
+      Ask, T8 search, T9 save, T10 the first answer, T11 Files, T14 what's new).
+    - Each tip shows once, at most one per session, and never in the session right after the tour. A tip is a voiced
+      card with "Show me" (the lesson) and "Got it".
+    - **Asked of `web/` (home) and `desktop/`:** call `watch({ home: true })` on the home, and `helpOpened()` when
+      Help opens.
+  - **Daily card:** `mountToday(el)` and `hasNews()` from `/tour/today.js`.
+    - The card shows "One new thing today" after day 1. It shows nothing on day 1, in lab mode, or once "Later" is
+      pressed that day.
+    - `hasNews()` puts a dot on Help.
+    - **Asked of `web/`:** mount it above the home tiles, and link Help to `/tour/?view=hub`.
+  - **Empty states that teach:** `emptyState('files'|'practice'|'ask'|'bookmarks', { href | onAction })` from
+    `/tour/empty.js` returns an element that says why the screen is empty and gives the one next action. **Asked of
+    `apps/life-skills/` (My Documents), `apps/practice/` and `web/` (Ask, Books bookmarks).**
+  - **Starter jobs:** `signal('chapter.open'|'chapter.read'|'chapter.close'|'ask.answered'|'practice.done'|…)` from
+    `/tour/signal.js` counts the job and, when the app runs inside the tour, moves the tour on.
+- **The real Books app, docked:** "Find a chapter" opens `/` in a same-origin frame (`frame-ancestors 'self'`), and
+  the tour stays beside it. Progress is read from the frame's address:
+  1. `/books/`;
+  2. `/books/page`;
+  3. scrolling in the reader (the wheel, arrow keys, or `?p=` changing);
+  4. leaving the reader.
+
+  The needle points at `a[href="/books/"]`, `.bk-chapter` (else `.bk-spine`) and `#rd-back`. **Asked of `web/`:**
+  keep those routes and selectors, or call `signal()` from books.js.
+- **Lab mode (school):**
+  - Voice is off by default. The teacher talks; pictures and captions stay.
+  - The teacher's page (`/tour/?view=lab`) shows each stop on the teacher's own screen, then starts it on every
+    computer.
+  - With two children per computer, a "Swap the mouse" screen comes between stops, naming the friend on the left,
+    then the right.
+  - A child who finishes sees "Done! Wait for your teacher", with a challenge to try.
+  - "I need help" counts a raised hand.
+  - Printable A4 teacher cards (`/tour/cards.html`, two per page) give, for each stop, the goal, a 60-second demo,
+    three common mistakes with what to say, and a check. Lesson plans for 35 to 40 minute periods are included.
+  - **Asked of `classroom/`:**
+    - add `tour: { stop, started } | null` to `GET /api/classroom/state`, set by
+      `POST /api/classroom/teacher/tour { stop }`;
+    - accept `POST /api/classroom/tour { stop, event: "done"|"help" }` from seats;
+    - serve `GET /api/classroom/teacher/tour` → `{ seats, stops: { <id>: { done, help } } }`.
+
+    These are counts only, with no seat or student names, and nothing is kept after the class. The tour hides counts
+    from fewer than 5 computers.
+- **Narration:**
+  - The tour calls `POST /api/tts/v1/speak` (`khoj-web`'s read-aloud proxy), then
+    `http://127.0.0.1:8738/v1/speak`, with `{ "text", "lang": "en"|"hi", "rate" }`. If neither answers, the tour is
+    silent and still works.
+  - A line is spoken in the child's language when khoj-tts has a voice for it. Marathi is read by the Hindi voice.
+    Other languages use the next language in their fallback chain that has a voice (Gujarati: Hindi; Bengali, Tamil,
+    Telugu, Kannada: English). The caption stays in the child's language.
+  - **Asked of `web/`:** proxy `/api/tts/*` to `http://127.0.0.1:8738/*` and `/api/stt/*` to the speech-to-text
+    service.
+  - **Asked of `lang/`:** voices for mr, bn, ta, te, gu, kn, and speech-to-text (`GET /api/stt/v1/status`) for the
+    name and Ask mics.
+- **Translations:** `apps/welcome-tour/www/i18n/<code>.json`. en and hi are complete. mr, gu, bn, ta, te and kn
+  cover day 1, the hub and the tips, and fall back for the rest. `ui.lang` is the label "Language" for the language
+  button. The button shows the current language in its own script and opens the 8-language picker; it never toggles
+  between two languages. The six newer languages need native review of the new keys.
 - **Setup hook:** at the end of first-boot setup ("Start using the computer"), setup imports `/tour/hook.js` and goes
   where it says:
 
@@ -299,22 +401,31 @@ Skip button. English and Hindi.
   location.assign(afterSetupURL({ mode }));   // mode: "home" | "school"
   ```
 
-  `afterSetupURL` returns `/tour/?from=setup` in home mode until the tour is finished, and `/` in school mode (the
-  teacher sets the computer up; students start the tour from Start). If the tour isn't installed the import fails and
-  setup goes to `/`. `web/www/setup/setup.js` does this.
-- **Launcher entry:** `/usr/share/khoj-os/apps.d/khoj-welcome-tour.json` (the shell's format, see "Life skills"
-  below; `shell_path` `/tour/`, `category` `help`), so the home lists it from `/api/apps`, and
-  `/usr/share/applications/khoj-welcome-tour.desktop` (`Icon=khoj-welcome-tour` in hicolor,
-  `X-Khoj-App-Id=khoj-welcome-tour`), whose `Exec` opens the tour in the Khoj browser as an app window, for `desktop/`.
-  It is one of Khoj's own pages (`khoj-web`), so it needs no `allowed_apps` entry.
-- **Typing trainer link:** the keyboard stop links to the typing trainer (`apps/skills-typing/`,
-  `http://127.0.0.1:8741/`), set in `apps/welcome-tour/www/lib/links.js`.
-- **Hooks:** `apps/welcome-tour/ci-prebuild.sh` checks the page rules (no inline scripts, no remote resources) and
-  builds nothing. `apps/welcome-tour/install-into-rootfs.sh` copies the files above. `apps/ci-prebuild.sh` and
-  `apps/install-into-rootfs.sh` call both.
-- **Tests:** `.github/workflows/welcome-tour.yml`. Playwright completes every stop with real mouse and keyboard events,
-  also keyboard only, in English and Hindi, with and without the read-aloud service, runs axe (WCAG 2.1 A and AA)
-  and uploads screenshots of every step (`welcome-tour-screenshots`).
+  - In home mode, `afterSetupURL` returns `/tour/?from=setup` until day 1 is done, then `/`.
+  - In school mode, it returns `/tour/?view=lab&lab=1&from=setup`, the teacher's lab page.
+  - If the tour isn't installed, the import fails and setup goes to `/`. `web/www/setup/setup.js` does this.
+  - **Asked of `web/www/setup/`:** adult setup should take 3 minutes or less. Ask only what the computer can't work
+    without (language, Wi-Fi if needed, home or school, a guardian PIN), and leave the rest for later. End with "Now
+    give the computer to your child" in home mode, or "Tour ready for students" in school mode.
+- **Launcher entry:**
+  - `/usr/share/khoj-os/apps.d/khoj-welcome-tour.json` (the shell's format, see "Life skills" below; `shell_path`
+    `/tour/`, `category` `help`), so the home lists it from `/api/apps`.
+  - `/usr/share/applications/khoj-welcome-tour.desktop` (`Icon=khoj-welcome-tour` in hicolor,
+    `X-Khoj-App-Id=khoj-welcome-tour`) for `desktop/`. Its `Exec` opens the tour in the Khoj browser as an app window.
+  - It is one of Khoj's own pages (`khoj-web`), so it needs no `allowed_apps` entry.
+- **Other apps' addresses** are kept in `apps/welcome-tour/www/lib/links.js`: the typing trainer (`apps/skills-typing/`,
+  `http://127.0.0.1:8741/`), coding (`/coding/`), life skills (`/life-skills/`) and Khoj Apps
+  (`http://127.0.0.1:8747/`).
+- **Hooks:**
+  - `apps/welcome-tour/ci-prebuild.sh` writes `www/data/store.json` and checks the page rules (no inline scripts,
+    no remote resources, valid JSON).
+  - `apps/welcome-tour/install-into-rootfs.sh` copies the files above.
+  - `apps/ci-prebuild.sh` and `apps/install-into-rootfs.sh` call both.
+- **Tests:** `.github/workflows/welcome-tour.yml`. Playwright does day 1 with real mouse and keyboard events in
+  English and Hindi; checks the other six languages and the language picker; does the docked Books app, "Show me",
+  keyboard-only use, every lesson and later skill, the hub, tips, empty states, the daily card, lab mode and the
+  teacher cards; runs with and without the read-aloud service; runs axe (WCAG 2.1 A and AA) in English, Hindi and
+  Tamil; and uploads screenshots (`welcome-tour-screenshots`).
 
 ## Indian languages (`lang/`)
 

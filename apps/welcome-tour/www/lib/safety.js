@@ -4,7 +4,7 @@ import { ic } from './art.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-function choice(ctx, { msg, secret, right, wrong, okKey, badKey, rightIcon, wrongIcon, from, flip = false }) {
+export function choice(ctx, { msg, secret, right, wrong, okKey, badKey, rightIcon, wrongIcon, from, flip = false }) {
   const { t, stage } = ctx;
   stage.innerHTML = `<div class="ex ex-safe">
     <div class="phone">

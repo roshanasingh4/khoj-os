@@ -22,7 +22,9 @@ const cache = new Map();    // `${lang}\n${text}` -> object URL (most recent 40)
 const listeners = new Set();
 let status = 'idle';        // idle | loading | speaking | silent | off
 
-export const voiceOn = () => localStorage.getItem(VOICE_KEY) !== 'off';
+let voiceDefault = true;  // lab computers start with the voice off (thirty computers talking at once is chaos)
+export const voiceOn = () => { const v = localStorage.getItem(VOICE_KEY); return v ? v !== 'off' : voiceDefault; };
+export function setVoiceDefault(on) { voiceDefault = !!on; setStatus(voiceOn() ? 'idle' : 'off'); }
 export const soundOn = () => localStorage.getItem(SOUND_KEY) !== 'off';
 export function setVoice(on) { localStorage.setItem(VOICE_KEY, on ? 'on' : 'off'); if (!on) stop(); setStatus(on ? 'idle' : 'off'); }
 export function setSound(on) { localStorage.setItem(SOUND_KEY, on ? 'on' : 'off'); }
@@ -64,7 +66,7 @@ async function fetchSpeech(text, lang) {
   return undefined;
 }
 
-/** Speak `text` in `lang` ('en' | 'hi'). Resolves when speech ends, is replaced, or can't be played. */
+/** Speak `text` with the voice for `lang` (a code khoj-tts knows: 'en' | 'hi'). Resolves when speech ends, is replaced, or can't be played. */
 export async function say(text, lang) {
   stop();
   if (!voiceOn() || !text) return;

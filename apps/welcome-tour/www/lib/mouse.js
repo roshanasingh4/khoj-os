@@ -69,7 +69,7 @@ function click(ctx) {
 }
 
 /* Double-click: open the folder. One click wiggles it and shows "two times". */
-function double(ctx) {
+export function double(ctx) {
   const { stage, t } = ctx;
   stage.innerHTML = `<div class="ex ex-folder">
     <button type="button" class="folder" aria-label="${esc(t('x.folder'))}" aria-expanded="false">
@@ -111,7 +111,7 @@ function flower(colour) {
   const petals = Array.from({ length: 8 }, (_, i) => `<ellipse cx="60" cy="34" rx="13" ry="24" transform="rotate(${i * 45} 60 60)"/>`).join('');
   return `<svg viewBox="0 0 120 150" aria-hidden="true" focusable="false"><path d="M60 92 C 58 112, 62 128, 60 148" class="fl-stem"/><path d="M60 122 c -18 -2 -26 -14 -28 -22 c 14 0 24 8 28 22z" class="fl-leaf"/><g class="fl-petals" style="fill:${colour}">${petals}</g><circle cx="60" cy="60" r="13" class="fl-heart"/></svg>`;
 }
-function right(ctx) {
+export function right(ctx) {
   const { stage, t } = ctx;
   stage.innerHTML = `<div class="ex ex-right">
     <button type="button" class="flower" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t('x.flower'))}">${flower('#C3CAD6')}</button>
@@ -168,7 +168,7 @@ const SHAPES = {
   triangle: '<path d="M40 9 L72 68 H8 Z"/>',
   square: '<rect x="11" y="11" width="58" height="58" rx="6"/>',
 };
-function drag(ctx) {
+export function drag(ctx) {
   const { stage, t } = ctx;
   const order = ['circle', 'triangle', 'square'];
   const slots = ['square', 'circle', 'triangle'];
@@ -248,7 +248,7 @@ function drag(ctx) {
 }
 
 /* Scroll: a long list with a star at the end. */
-function scroll(ctx) {
+export function scroll(ctx) {
   const { stage, t } = ctx;
   const apps = ['books', 'notes', 'wiki', 'python', 'typing', 'calc', 'files', 'settings', 'ask', 'books', 'notes', 'wiki'];
   stage.innerHTML = `<div class="ex ex-scroll">

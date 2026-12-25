@@ -1,0 +1,32 @@
+/* Teacher cards: readable on screen, two cards to an A4 page when printed. Shared tokens from /shared/khoj-os.css. */
+body { background: var(--k-bg); color: var(--k-ink); }
+.tile { display: block; flex: none; }
+.ic { width: 1.25rem; height: 1.25rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ic .fill { fill: currentColor; stroke: none; }
+.c-top { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 1rem; padding: .75rem clamp(1rem, 3vw, 2rem); background: var(--k-noise), var(--k-sheet-fill); -webkit-backdrop-filter: var(--k-blur-fill); backdrop-filter: var(--k-blur-fill); box-shadow: inset 0 -1px 0 var(--k-hairline); }
+.c-title { flex: 1; font-size: var(--k-t-xl); font-weight: var(--k-w-bold); }
+.c-back, .c-print { min-height: 3rem; padding: 0 1rem; border-radius: var(--k-r-l); display: inline-flex; align-items: center; gap: .5rem; font: var(--k-w-bold) 1rem/1 var(--k-font); text-decoration: none; cursor: pointer; border: 0; }
+.c-back { color: var(--k-ink-2); background: transparent; }
+.c-print { color: var(--k-on-primary); background: var(--k-primary); }
+.c-back:focus-visible, .c-print:focus-visible { outline: 3px solid var(--k-focus); outline-offset: 2px; }
+.c-sheets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 34rem), 1fr)); gap: 1rem; padding: 1rem clamp(1rem, 3vw, 2rem) 3rem; max-width: 76rem; margin: 0 auto; }
+.c-card { padding: 1.25rem 1.5rem; border-radius: var(--k-r-xl); background: var(--k-surface); box-shadow: inset 0 0 0 1px var(--k-hairline), var(--k-shadow-1); display: grid; align-content: start; gap: .875rem; line-height: 1.5; }
+.c-card-head { display: flex; align-items: center; gap: .875rem; }
+.c-tile { width: 3rem; height: 3rem; }
+.c-card h2 { font-size: var(--k-t-xl); font-weight: var(--k-w-bold); line-height: 1.25; }
+.c-step { color: var(--k-ink-2); font-size: var(--k-t-s); font-variant-numeric: tabular-nums; }
+.c-card h3 { display: flex; align-items: center; gap: .375rem; font-size: var(--k-t-m); font-weight: var(--k-w-bold); color: var(--k-ink-2); margin-bottom: .125rem; }
+.c-card ul, .c-plans { margin: 0; padding-inline-start: 1.25rem; display: grid; gap: .25rem; }
+.c-check { padding: .75rem 1rem; border-radius: var(--k-r-l); background: color-mix(in srgb, var(--k-needle) 10%, var(--k-surface)); }
+.c-check h3 { color: var(--k-needle-ink); }
+.c-note { color: var(--k-ink-2); font-size: var(--k-t-s); }
+html:not(.is-ready) main { visibility: hidden; }
+@page { size: A4; margin: 12mm; }
+@media print {
+  body { background: #fff; color: #000; }
+  .c-top { display: none; }
+  .c-sheets { display: block; padding: 0; max-width: none; }
+  .c-card { box-shadow: none; border: 1px solid #888; border-radius: 4mm; height: 132mm; margin: 0 0 6mm; break-inside: avoid; font-size: 10.5pt; gap: 2.5mm; padding: 5mm 6mm; overflow: hidden; }
+  .c-card:nth-child(2n) { break-after: page; }
+  .c-check { background: #eef7f5; }
+}

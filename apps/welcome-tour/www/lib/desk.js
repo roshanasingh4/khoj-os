@@ -59,7 +59,7 @@ export function createDesk(host, ctx, { timeText = '1 h 20 min', timePct = .6 } 
       </div>
       <div class="db-end">
         <button type="button" class="db-btn db-ring" aria-label="${esc(t('d.ring'))}: ${esc(timeText)}" aria-expanded="false">${ring(timePct)}<span class="db-ring-t">${esc(timeText)}</span></button>
-        <button type="button" class="db-btn db-tray" aria-label="${esc(t('d.tray'))}" aria-expanded="false">${ic('wifi')}${ic('volume')}<b class="db-lang">EN</b></button>
+        <button type="button" class="db-btn db-tray" aria-label="${esc(t('d.tray'))} EN" aria-expanded="false">${ic('wifi')}${ic('volume')}<b class="db-lang">EN</b></button>
         <span class="db-clock" aria-hidden="true"></span>
       </div>
     </nav>
@@ -73,7 +73,7 @@ export function createDesk(host, ctx, { timeText = '1 h 20 min', timePct = .6 } 
   const trayBtn = root.querySelector('.db-tray');
   const ringBtn = root.querySelector('.db-ring');
   const clock = root.querySelector('.db-clock');
-  const paintClock = () => { clock.textContent = new Date().toLocaleTimeString(ctx.lang() === 'hi' ? 'hi-IN' : 'en-IN', { hour: 'numeric', minute: '2-digit' }); };
+  const paintClock = () => { clock.textContent = new Date().toLocaleTimeString(ctx.locale(), { hour: 'numeric', minute: '2-digit' }); };
   paintClock();
   ctx.every(paintClock, 20000);
   const open = new Map();     // app -> window element

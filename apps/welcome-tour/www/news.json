@@ -1,0 +1,13 @@
+{
+  "items": [
+    {
+      "id": "tour-2",
+      "icon": "help",
+      "title": { "en": "Help has every app and lesson", "hi": "मदद में हर ऐप और सबक है" },
+      "line": {
+        "en": "Click Help on the home screen to see every app, and one new lesson each day.",
+        "hi": "होम स्क्रीन पर मदद पर क्लिक करो: हर ऐप, और रोज़ एक नया सबक।"
+      }
+    }
+  ]
+}

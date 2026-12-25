@@ -8,6 +8,7 @@ on:
     paths:
       - "apps/welcome-tour/**"
       - "web/www/shared/**"
+      - "store/catalog.json"
       - ".github/workflows/welcome-tour.yml"
   workflow_dispatch:
 
@@ -33,7 +34,9 @@ jobs:
           root=$(mktemp -d)
           ROOTDIR=$root sh -eu apps/welcome-tour/install-into-rootfs.sh
           test -f "$root/usr/share/khoj-os/www/tour/index.html"
-          test -f "$root/usr/share/khoj-os/www/tour/hook.js"
+          for f in hook.js tips.js tips.css empty.js signal.js today.js news.json cards.html i18n/en.json i18n/ta.json data/store.json; do
+            test -f "$root/usr/share/khoj-os/www/tour/$f" || { echo "missing in the image: tour/$f"; exit 1; }
+          done
           test -f "$root/usr/share/khoj-os/apps.d/khoj-welcome-tour.json"
           test -x "$root/usr/lib/khoj-os/welcome-tour/khoj-welcome-tour-open"
           test -f "$root/usr/share/applications/khoj-welcome-tour.desktop"
@@ -44,7 +47,7 @@ jobs:
 
   playwright:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: apps/welcome-tour/tests
@@ -55,6 +58,9 @@ jobs:
           node-version: 22
       - name: Fonts used on the device (Noto, Latin and Devanagari)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-ui-core
+      - name: Prebuild (writes the help hub's list of optional apps)
+        working-directory: .
+        run: sh -eu apps/welcome-tour/ci-prebuild.sh
       - name: Install test tools
         run: npm install --no-audit --no-fund
       - name: Playwright version
