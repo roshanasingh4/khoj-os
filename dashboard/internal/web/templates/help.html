@@ -31,7 +31,7 @@
       <p class="help-none-hint">{{$.T "help.search.hint"}}</p>
     </li>{{end}}{{end}}
   </ul>
-  <div class="help-sections" id="help-sections"{{if .Data.Searched}} hidden{{end}}>
+  <div class="help-sections" id="help-sections"{{if .Data.Results}} hidden{{end}}>
     {{range .Data.Sections}}
     <section class="help-section" aria-labelledby="sec-{{.ID}}">
       <div class="help-section-head">

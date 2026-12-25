@@ -12,7 +12,7 @@ package web
 //
 // Real screenshots: when KHOJ_HELP_SHOTS names a folder of <id>.<lang>.png
 // files (docs/guides/ci/pull-shots.sh makes one from CI artifacts), the
-// guides show them; otherwise each screenshot is a captioned placeholder.
+// guides show them; otherwise the step is shown without its picture.
 
 import (
 	"crypto/sha256"
@@ -23,6 +23,7 @@ import (
 	"net/http"
 	"os"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/roshanasingh4/khoj-os/docs/guides"
@@ -199,10 +200,10 @@ func (w *Web) helpIndex(rw http.ResponseWriter, r *http.Request, h *help) {
 			d.Results = append(d.Results, h.item(g, guides.SectionTitle(lang, g.Section)))
 		}
 	}
-	for _, sec := range guides.Sections {
+	for _, sec := range append(slices.Clone(guides.Sections), guides.Later) {
 		s := helpSection{ID: sec, Title: guides.SectionTitle(lang, sec), Intro: guides.SectionIntro(lang, sec)}
 		for _, g := range list {
-			if g.Section == sec {
+			if guides.IndexGroup(g) == sec {
 				s.Items = append(s.Items, h.item(g, guides.StepsLabel(lang, g.Steps())))
 			}
 		}

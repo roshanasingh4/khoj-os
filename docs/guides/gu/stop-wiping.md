@@ -1,8 +1,8 @@
 ---
 title: Khoj OS કોઈ ભૂંસી ન નાખે તે માટે
 summary: કમ્પ્યુટરનાં શરૂ થતી વખતનાં સેટિંગ્સ લૉક કરો, જેથી કોઈ તેને USB સ્ટિકથી શરૂ કરીને Khoj OS ભૂંસી ન શકે.
-section: parents
-order: 95
+section: admins
+order: 55
 status: ready
 where: both
 ---

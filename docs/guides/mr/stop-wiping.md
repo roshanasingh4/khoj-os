@@ -1,8 +1,8 @@
 ---
 title: Khoj OS कोणी पुसू नये म्हणून
 summary: कॉम्प्युटरच्या सुरू होतानाच्या सेटिंग्ज लॉक करा, म्हणजे कोणीही तो USB स्टिकवरून सुरू करून Khoj OS पुसू शकणार नाही.
-section: parents
-order: 95
+section: admins
+order: 55
 status: ready
 where: both
 ---

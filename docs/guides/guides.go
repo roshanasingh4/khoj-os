@@ -10,6 +10,7 @@ package guides
 import (
 	"bufio"
 	"embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -32,6 +33,18 @@ var Languages = []string{"en", "hi"}
 
 // Sections, in the order they are shown.
 var Sections = []string{"parents", "teachers", "admins", "troubleshooting", "students"}
+
+// Later is the index group for guides whose feature is not in Khoj OS yet (status planned). Indexes list them there,
+// after the sections, so they are not mixed in with what works today.
+const Later = "later"
+
+// IndexGroup is where an index lists g: Later for a planned guide, else its section.
+func IndexGroup(g *Guide) string {
+	if g.Status == "planned" {
+		return Later
+	}
+	return g.Section
+}
 
 // Statuses a guide can have: ready (the feature works), early (it works in development builds, with limits the
 // guide names) and planned (the feature is not in Khoj OS yet; the guide says what to do today).
@@ -361,22 +374,94 @@ func (g *Guide) Text() string {
 	return r.b.String()
 }
 
-// Score says how well the guide matches the query words: 0 when a word is missing. Title words count most, then
-// the summary, then the body. A word matches the start of a guide word, so "wif" finds "Wi-Fi".
-func (g *Guide) Score(words []string) int {
-	if len(words) == 0 {
+// searchWords are the words that mean the same and the words a search skips, read from assets/search.js (the
+// JSON between its /* search-words */ markers), so the server search and the browser's agree.
+var searchWords = func() (w struct {
+	Same [][]string `json:"same"`
+	Skip []string   `json:"skip"`
+}) {
+	b, err := Files.ReadFile("assets/search.js")
+	if err != nil {
+		panic(err)
+	}
+	src := string(b)
+	i, j := strings.Index(src, "/* search-words */"), strings.Index(src, "/* end search-words */")
+	if i < 0 || j < i {
+		panic("assets/search.js: no /* search-words */ block")
+	}
+	js := src[i+len("/* search-words */") : j]
+	js = js[strings.Index(js, "{") : strings.LastIndex(js, "}")+1]
+	if err := json.Unmarshal([]byte(js), &w); err != nil {
+		panic("assets/search.js: search words: " + err.Error())
+	}
+	return w
+}()
+
+// Query turns what was typed into its words, each with the words that mean the same ("bhool" also finds
+// "forgot"). Words like "kaise" or "how" are left out, unless nothing else was typed.
+func Query(q string) [][]string {
+	all := Tokens(q)
+	var kept []string
+	for _, w := range all {
+		if !slices.Contains(searchWords.Skip, w) {
+			kept = append(kept, w)
+		}
+	}
+	if len(kept) == 0 {
+		kept = all
+	}
+	out := make([][]string, 0, len(kept))
+	for _, w := range kept {
+		alts := []string{w}
+		for _, g := range searchWords.Same {
+			if slices.Contains(g, w) {
+				for _, x := range g {
+					if !slices.Contains(alts, x) {
+						alts = append(alts, x)
+					}
+				}
+			}
+		}
+		out = append(out, alts)
+	}
+	return out
+}
+
+// Score says how well the guide matches the query (from Query): 0 when a word is missing, unless some is true, when
+// it counts the words found first. Title words count most, then the summary, then the body. A word matches the start
+// of a guide word, so "wif" finds "Wi-Fi"; failing that, a word that means the same; failing that, a near spelling
+// ("pasword"), at half the weight.
+func (g *Guide) Score(q [][]string, some bool) int {
+	if len(q) == 0 {
 		return 0
 	}
 	title, summary, body := docTokens(g.Title), docTokens(g.Summary), docTokens(g.Text())
-	total := 0
-	for _, w := range words {
-		s := 6*count(title, w) + 3*count(summary, w) + min(count(body, w), 4)
-		if s == 0 {
-			return 0
+	total, found := 0, 0
+	for _, alts := range q {
+		s := 0
+		for _, w := range alts {
+			if s = 6*count(title, w) + 3*count(summary, w) + min(count(body, w), 4); s > 0 {
+				break
+			}
 		}
+		s *= 2
+		if s == 0 {
+			w := alts[0]
+			s = 6*countNear(title, w) + 3*countNear(summary, w) + min(countNear(body, w), 4)
+		}
+		if s == 0 {
+			if !some {
+				return 0
+			}
+			continue
+		}
+		found++
 		total += s
 	}
-	return total
+	if found == 0 {
+		return 0
+	}
+	return found*10000 + total
 }
 
 func count(words []string, prefix string) int {
@@ -389,17 +474,74 @@ func count(words []string, prefix string) int {
 	return n
 }
 
-// Search returns the guides in list that match q, best first.
+func countNear(words []string, w string) int {
+	n := 0
+	for _, x := range words {
+		if near(w, x) {
+			n++
+		}
+	}
+	return n
+}
+
+// near: a word of 4 letters or more may be one letter off (two from 7), against a guide word or its start.
+func near(a, b string) bool {
+	ra, rb := []rune(a), []rune(b)
+	if len(ra) < 4 {
+		return false
+	}
+	maxd := 1
+	if len(ra) >= 7 {
+		maxd = 2
+	}
+	if osa(ra, rb) <= maxd {
+		return true
+	}
+	return len(rb) > len(ra) && osa(ra, rb[:len(ra)]) <= maxd
+}
+
+// osa is the edit distance with swapped neighbours counting as one (optimal string alignment).
+func osa(a, b []rune) int {
+	d := make([][]int, len(a)+1)
+	for i := range d {
+		d[i] = make([]int, len(b)+1)
+		d[i][0] = i
+	}
+	for j := range d[0] {
+		d[0][j] = j
+	}
+	for i := 1; i <= len(a); i++ {
+		for j := 1; j <= len(b); j++ {
+			c := 1
+			if a[i-1] == b[j-1] {
+				c = 0
+			}
+			d[i][j] = min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+c)
+			if i > 1 && j > 1 && a[i-1] == b[j-2] && a[i-2] == b[j-1] {
+				d[i][j] = min(d[i][j], d[i-2][j-2]+1)
+			}
+		}
+	}
+	return d[len(a)][len(b)]
+}
+
+// Search returns the guides in list that match q, best first. When no guide has every word, it returns the guides
+// with the most of them.
 func Search(list []*Guide, q string) []*Guide {
-	words := Tokens(q)
+	words := Query(q)
 	type hit struct {
 		g *Guide
 		s int
 	}
 	var hits []hit
-	for _, g := range list {
-		if s := g.Score(words); s > 0 {
-			hits = append(hits, hit{g, s})
+	for pass := 0; pass < 2 && len(hits) == 0; pass++ {
+		for _, g := range list {
+			if s := g.Score(words, pass == 1); s > 0 {
+				hits = append(hits, hit{g, s})
+			}
+		}
+		if len(words) < 2 {
+			break
 		}
 	}
 	sort.SliceStable(hits, func(i, j int) bool {

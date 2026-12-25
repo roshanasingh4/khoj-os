@@ -1,8 +1,8 @@
 ---
 title: Stop someone from wiping Khoj OS
 summary: Lock the computer's start-up settings, so nobody can start it from a USB stick and erase Khoj OS.
-section: parents
-order: 95
+section: admins
+order: 55
 status: ready
 where: both
 ---

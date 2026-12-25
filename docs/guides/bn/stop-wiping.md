@@ -1,8 +1,8 @@
 ---
 title: কেউ যেন Khoj OS মুছে ফেলতে না পারে
 summary: কম্পিউটারের চালু হওয়ার সেটিংস লক করুন, যাতে কেউ USB স্টিক থেকে চালু করে Khoj OS মুছে ফেলতে না পারে।
-section: parents
-order: 95
+section: admins
+order: 55
 status: ready
 where: both
 ---

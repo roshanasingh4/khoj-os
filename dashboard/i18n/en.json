@@ -503,7 +503,7 @@
   "flash.os_cmd_resume_internet": "Resume internet sent. It reaches the computer within a few seconds when it is online.",
   "nav.help": "Help",
   "help.title": "Help",
-  "help.intro": "Short guides for parents, teachers and lab admins. Each one is a few steps, with a picture of the screen.",
+  "help.intro": "Short guides for parents, teachers and lab admins, a few steps each.",
   "help.search.label": "Search the guides",
   "help.search.placeholder": "Search, for example Wi-Fi or PIN",
   "help.search.button": "Search",

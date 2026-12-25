@@ -1,8 +1,8 @@
 ---
 title: Khoj OS-ஐ யாரும் அழிக்காமல் தடுக்கவும்
 summary: கணினியின் தொடக்க அமைப்புகளைப் பூட்டுங்கள், அப்போது USB ஸ்டிக்கிலிருந்து கணினியைத் தொடங்கி யாரும் Khoj OS-ஐ அழிக்க முடியாது.
-section: parents
-order: 95
+section: admins
+order: 55
 status: ready
 where: both
 ---

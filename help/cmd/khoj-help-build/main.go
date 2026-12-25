@@ -4,8 +4,8 @@
 //
 //	khoj-help-build -out dist/www/help [-shots dir]
 //
-// -shots is a folder of <id>.<lang>.png screenshots (docs/guides/ci/pull-shots.sh); without it every screenshot
-// is a captioned placeholder.
+// -shots is a folder of <id>.<lang>.png screenshots (docs/guides/ci/pull-shots.sh); a step whose picture is not
+// there is shown without it.
 package main
 
 import (
@@ -35,7 +35,7 @@ var templates embed.FS
 var ownAssets embed.FS
 
 // The OS shows the students' guides first, then the fixes.
-var sections = []string{"students", "troubleshooting", "parents", "teachers", "admins"}
+var sections = []string{"students", "troubleshooting", "parents", "teachers", "admins", guides.Later}
 
 var strs = map[string]map[string]string{
 	"en": {
@@ -59,7 +59,7 @@ var strs = map[string]map[string]string{
 		"search":      "मदद में खोजें",
 		"placeholder": "खोजें, जैसे किताबें या वाई-फ़ाई",
 		"none":        "\u201c{q}\u201d से कोई गाइड नहीं मिली।",
-		"hint":        "एक शब्द लिखकर देखें, जैसे किताबें, आवाज़ या PIN।",
+		"hint":        "एक शब्द लिखकर देखें, जैसे किताबें, आवाज़ या पिन।",
 		"count":       "{n} गाइड मिलीं",
 		"count1":      "1 गाइड मिली",
 		"results":     "खोज के नतीजे",
@@ -204,11 +204,11 @@ func build(out, shotsDir string) error {
 		var secs []section
 		for _, id := range sections {
 			s := section{ID: id, Title: guides.SectionTitle(lang, id)}
-			if id == "students" || id == "troubleshooting" {
+			if id == "students" || id == "troubleshooting" || id == guides.Later {
 				s.Intro = guides.SectionIntro(lang, id)
 			}
 			for _, g := range list {
-				if g.Section == id {
+				if guides.IndexGroup(g) == id {
 					s.Items = append(s.Items, item{
 						URL:         url(lang, g.Slug),
 						Title:       g.Title,

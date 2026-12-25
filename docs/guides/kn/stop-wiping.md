@@ -1,8 +1,8 @@
 ---
 title: Khoj OS ಅನ್ನು ಯಾರೂ ಅಳಿಸದಂತೆ ತಡೆಯಿರಿ
 summary: ಕಂಪ್ಯೂಟರ್‌ನ ಶುರುವಿನ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಲಾಕ್ ಮಾಡಿ, ಆಗ ಯಾರೂ ಅದನ್ನು USB ಸ್ಟಿಕ್‌ನಿಂದ ಶುರು ಮಾಡಿ Khoj OS ಅಳಿಸಲು ಆಗುವುದಿಲ್ಲ.
-section: parents
-order: 95
+section: admins
+order: 55
 status: ready
 where: both
 ---

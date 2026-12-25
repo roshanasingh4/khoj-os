@@ -11,31 +11,29 @@ You need the Khoj OS computer, your phone and an internet connection on both. Ke
 
 ## Link with a QR code
 
-1. On the computer, go to the step **Link a dashboard**. During setup it is the last step. After setup, open [[Settings]] on the home screen, type the parent or teacher PIN and choose [[Link with a dashboard]].
+On the computer, open the linking step. During setup it is the last step, **Link with a parent dashboard** (or **Link with your school dashboard**). After setup, open [[Settings]] on the home screen, type the parent or teacher PIN and choose [[Link with a dashboard]].
 
-   ![The Link a dashboard step on the computer](shot:os-setup-link-qr)
-
-2. Type the dashboard address your family or school gave you. It starts with `https://`.
+1. Type the dashboard address your family or school gave you. It starts with `https://`.
 
    ![The dashboard address box on the computer](shot:os-link-address)
 
-3. Choose [[Scan a QR code]], then [[Show QR code]]. A square code appears on the screen.
+2. Choose [[Scan a QR code]], then [[Show QR code]]. A square code appears on the screen.
 
    ![The QR code on the computer's screen](shot:os-link-qr-shown)
 
-4. Open the camera on your phone and point it at the code. Tap the link that appears.
+3. Open the camera on your phone and point it at the code. Tap the link that appears.
 
    ![A phone camera pointed at the QR code](shot:phone-scan)
 
-5. Sign in with your dashboard account and tap [[Sign in]].
+4. Sign in with your dashboard account and tap [[Sign in]].
 
    ![The sign-in page on the phone](shot:dash-link-signin)
 
-6. Check that the computer's name on your phone is the same as on the computer's screen. Give it a name you will recognise, then tap [[Approve and link]].
+5. Check that the computer's name on your phone is the same as on the computer's screen. Give it a name you will recognise, then tap [[Approve and link]].
 
    ![The approve page on the phone](shot:dash-link-approve)
 
-7. Wait a few seconds. The computer shows **Linked**, and your phone shows the computer's rules.
+6. Wait a few seconds. The computer shows **Linked to** and your dashboard's address, and your phone shows the computer's rules.
 
    ![The computer after linking](shot:os-setup-ready)
 

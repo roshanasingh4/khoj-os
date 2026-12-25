@@ -56,7 +56,7 @@ os-setup-name	setup-screenshots	desktop-1366x768/setup-{lang}-05-name.png
 os-setup-pin	setup-screenshots	desktop-1366x768/setup-{lang}-06-pin.png
 os-boot-menu-older	-	-
 os-link-address	setup-screenshots	desktop-1366x768/setup-{lang}-08-link.png
-os-link-qr-shown	-	-
+os-link-qr-shown	setup-screenshots	desktop-1366x768/setup-en-09-link-qr.png
 phone-scan	-	-
 dash-rules-hours-day	-	-
 dash-save-bar	-	-

@@ -81,7 +81,7 @@ func TestRender(t *testing.T) {
 	out := string(g.HTML(RenderOptions{ShotURL: func(string) string { return "" }}))
 	for _, want := range []string{
 		"<code>code</code>", "<strong>bold &lt;i&gt;</strong>", `<h2 id="s1">First</h2>`, `<ol class="steps">`,
-		`<span class="ui">Save rules</span>`, `class="shot shot-missing"`, "<ul>\n<li>one</li>", `callout-tip`,
+		`<span class="ui">Save rules</span>`, "<!-- shot-missing ", "<ul>\n<li>one</li>", `callout-tip`,
 		`<pre class="code"><code>echo &#39;&lt;x&gt;&#39;</code></pre>`, `href="https://example.org/a?b=1"`, `href="#s1"`,
 	} {
 		if !strings.Contains(out, want) {
@@ -108,6 +108,16 @@ func TestSearch(t *testing.T) {
 	}
 	if len(Search(l.List("en", nil), "zzzz")) != 0 {
 		t.Error("nonsense matches")
+	}
+	// Typos, Hinglish and words that mean the same.
+	for _, c := range []struct{ lang, q, want string }{
+		{"en", "pin bhool gaya", "forgotten-pin"}, {"en", "forgoten pin", "forgotten-pin"}, {"hi", "pin bhool gaya", "forgotten-pin"},
+		{"en", "kitab", "books"}, {"en", "how do i link", "link-a-computer"},
+	} {
+		hits := Search(l.List(c.lang, nil), c.q)
+		if len(hits) == 0 || hits[0].Slug != c.want {
+			t.Errorf("%s: %q finds %v first, want %s", c.lang, c.q, hits, c.want)
+		}
 	}
 }
 

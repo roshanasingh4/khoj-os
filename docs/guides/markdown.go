@@ -215,7 +215,7 @@ func parseList(lines []string, i int, ordered bool, depth int) ([][]block, int, 
 type RenderOptions struct {
 	// GuideURL returns the address of another guide in the same language.
 	GuideURL func(slug string) string
-	// ShotURL returns the address of a screenshot, or "" to show a placeholder.
+	// ShotURL returns the address of a screenshot, or "" when there is none yet (the step is shown without it).
 	ShotURL func(id string) string
 }
 
@@ -340,10 +340,8 @@ func (r *renderer) shot(b block) {
 			"<figcaption>", caption, "</figcaption></figure>\n")
 		return
 	}
-	r.write(`<figure class="shot shot-missing" data-shot="`, esc(b.id), `"><div class="shot-frame" role="img" aria-label="`, alt, `">`,
-		`<svg class="shot-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/></svg>`,
-		`<span class="shot-note">`, esc(Label(r.lang, "shot.missing")), "</span></div>",
-		"<figcaption>", caption, "</figcaption></figure>\n")
+	// No picture yet: show nothing, so the step reads on its own. The comment lets reviews count what is missing.
+	r.write("<!-- shot-missing ", esc(b.id), " -->\n")
 }
 
 // inline renders **bold**, `code`, [[Button]] and [links](target). In plain mode it returns the text only.
@@ -463,8 +461,10 @@ var labels = map[string]map[string]string{
 		"section.parents.intro":         "Link your child's computer, set its rules and see its time.",
 		"section.teachers":              "For teachers",
 		"section.teachers.intro":        "Use Khoj OS in a classroom: the hub for phones and exam mode.",
-		"section.admins":                "For lab admins",
-		"section.admins.intro":          "Install Khoj OS on lab computers, keep them updated and set them up again.",
+		"section.admins":                "For schools and advanced users",
+		"section.admins.intro":          "Install Khoj OS on lab computers, keep them updated, protect them and set them up again.",
+		"section.later":                 "Coming later",
+		"section.later.intro":           "These are not in Khoj OS yet. Each guide says what you can do today.",
 		"section.troubleshooting":       "Fix a problem",
 		"section.troubleshooting.intro": "Short checks for the most common problems. These guides are also on every Khoj OS computer, for when there is no internet.",
 		"section.students":              "For students",
@@ -487,8 +487,10 @@ var labels = map[string]map[string]string{
 		"section.parents.intro":         "बच्चे का कंप्यूटर जोड़ें, उसके नियम तय करें और उसका समय देखें।",
 		"section.teachers":              "शिक्षकों के लिए",
 		"section.teachers.intro":        "कक्षा में Khoj OS चलाएँ: फ़ोन के लिए हब और परीक्षा मोड।",
-		"section.admins":                "लैब एडमिन के लिए",
-		"section.admins.intro":          "लैब के कंप्यूटरों पर Khoj OS लगाएँ, उन्हें अपडेट रखें और फिर से सेट करें।",
+		"section.admins":                "स्कूलों और जानकार यूज़र के लिए",
+		"section.admins.intro":          "लैब के कंप्यूटरों पर Khoj OS लगाएँ, उन्हें अपडेट और सुरक्षित रखें, और फिर से सेट करें।",
+		"section.later":                 "बाद में आएगा",
+		"section.later.intro":           "ये अभी Khoj OS में नहीं हैं। हर गाइड बताती है कि आज आप क्या कर सकते हैं।",
 		"section.troubleshooting":       "कोई दिक्कत ठीक करें",
 		"section.troubleshooting.intro": "सबसे आम दिक्कतों के लिए छोटी जाँच। ये गाइड हर Khoj OS कंप्यूटर पर भी हैं, ताकि इंटरनेट न हो तब भी काम आएँ।",
 		"section.students":              "छात्रों के लिए",

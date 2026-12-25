@@ -10,7 +10,7 @@ where: both
 On the computer, this is called **Phones in class**. The hub works best with a USB Wi-Fi adapter on the teacher's computer. With the computer's own Wi-Fi, keep it to about 10 phones.
 
 > [!note]
-> The hub works in development builds. A button to open it from [[Settings]] is still being added. Until then, the person who set up the lab opens the teacher view for you.
+> The hub works in development builds. You turn it on and off yourself, with the parent or teacher PIN. A button to open the teacher view from [[Settings]] is still being added; until then, open `localhost:8736` in the browser on the teacher's computer. If the school set Phones in class to be always on, it starts by itself and cannot be turned off here.
 
 > [!warning]
 > The teacher view shows the hub's Wi-Fi password to anyone sitting at that computer. Close it when you have shared the password, and do not leave the computer alone with it open.

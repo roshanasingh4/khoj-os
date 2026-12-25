@@ -25,13 +25,7 @@ The parent or teacher PIN is set during setup. It opens [[Settings]] on the comp
 
    ![The rules on the dashboard](shot:dash-rules-hours)
 
-2. To set a new PIN, ask the person who installed Khoj OS. They can set one from an administrator terminal on the computer, with this command:
-
-   ```sh
-   sudo khoj-policyd ctl POST /v1/pin '{"new_pin":"<new PIN>"}'
-   ```
-
-   ![An administrator terminal](shot:os-admin-terminal)
+2. To set a new PIN, contact your school or the person who set up the computer. A way to reset it from a linked dashboard, or with a school's recovery code, is coming.
 
 > [!warning]
 > Choose a PIN that is hard to guess. Khoj OS refuses PINs like `1111`, `1234` or a year like `2015`. Keep it secret from children.

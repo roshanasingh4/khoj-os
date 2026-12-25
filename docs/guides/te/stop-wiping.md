@@ -1,8 +1,8 @@
 ---
 title: Khoj OSను ఎవరూ చెరిపివేయకుండా ఆపండి
 summary: కంప్యూటర్ స్టార్ట్-అప్ సెట్టింగ్‌లను లాక్ చేయండి, అప్పుడు USB స్టిక్ నుండి కంప్యూటర్‌ను మొదలుపెట్టి ఎవరూ Khoj OSను చెరిపివేయలేరు.
-section: parents
-order: 95
+section: admins
+order: 55
 status: ready
 where: both
 ---
