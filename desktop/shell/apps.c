@@ -11,7 +11,10 @@ static char **browser_flags;
 GPtrArray *apps_all(void) { return apps; }
 
 const char *app_name(const KApp *a) {
-  return (!strcmp(shell_lang(), "hi") && a->name_hi) ? a->name_hi : a->name_en;
+  /* apps.json has English and Hindi names; Marathi and Gujarati fall back to Hindi, as the catalogs do. */
+  const char *l = shell_lang();
+  gboolean deva = !strcmp(l, "hi") || !strcmp(l, "mr") || !strcmp(l, "gu");
+  return (deva && a->name_hi) ? a->name_hi : a->name_en;
 }
 
 KApp *apps_find(const char *id) {

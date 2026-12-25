@@ -2,7 +2,7 @@
  * session scripts can drive the running shell:
  *   khoj-shell                       run the shell
  *   khoj-shell --cmd <command>       start | quick | notify | power | lock | close | refresh | launch:<app-id> |
- *                                    volume:up|down|mute | lang:en|hi | theme:light|dark | toast:<text>
+ *                                    volume:up|down|mute | lang:<code> (en hi mr bn ta te gu kn) | theme:light|dark | toast:<text>
  * The socket is $XDG_RUNTIME_DIR/khoj-shell.sock (the runtime dir is private to the student). */
 #include "shell.h"
 #include <gtk4-layer-shell.h>
@@ -60,7 +60,8 @@ static guint changed_id;
 static gboolean changed_cb(gpointer d) {
   (void)d;
   changed_id = 0;
-  load_css();   /* Hindi has its own type sizes (the identity's :root:lang(hi)) */
+  load_css();   /* Indic scripts have their own type sizes (the identity's :root:lang(hi)) */
+  a11y_apply();
   bar_update();
   quick_update();
   lock_update();
@@ -78,7 +79,7 @@ static char *settings_path(void) {
 static char *css_loaded;
 static void load_css(void) {
   g_autofree char *file = g_strdup_printf("shell-%s%s.css", dark ? "dark" : "light",
-                                          !strcmp(shell_lang(), "hi") ? "-hi" : "");
+                                          shell_lang_indic() ? "-hi" : "");
   if (!g_strcmp0(file, css_loaded)) return;
   g_free(css_loaded);
   css_loaded = g_strdup(file);
@@ -263,6 +264,7 @@ static void activate(GtkApplication *app, gpointer d) {
   toplevels_init();
   nightlight_init();
   portal_init();
+  a11y_init();
   audio_init();
   system_init();
   policy_init();
@@ -287,7 +289,7 @@ int main(int argc, char **argv) {
   }
   if (argc > 1) {
     g_printerr("usage: khoj-shell [--cmd start|quick|notify|power|lock|close|refresh|launch:<id>|volume:up|down|mute|"
-               "lang:en|hi|theme:light|dark] | --setup | --version\n");
+               "lang:<code>|theme:light|dark] | --setup | --version\n");
     return 2;
   }
   data_dir = g_getenv("KHOJ_DESKTOP_DATA");

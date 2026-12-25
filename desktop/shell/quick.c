@@ -7,7 +7,9 @@
 
 static Panel *panel;
 static GtkWidget *stack, *t_wifi, *t_wifi_sub, *t_dark, *t_dark_sub, *t_lang, *t_lang_sub;
-static GtkWidget *t_bt, *t_bt_sub, *t_night, *t_night_sub, *t_sr, *t_sr_sub, *tile_grid;
+static GtkWidget *t_bt, *t_bt_sub, *t_night, *t_night_sub, *t_sr, *t_sr_sub, *t_hc, *t_hc_sub, *t_lt, *t_lt_sub, *tile_grid;
+static GtkWidget *lang_list, *lang_head;
+static char *lang_sig;
 static char *tiles_sig;
 static GtkWidget *row_bright, *s_bright, *v_bright, *row_vol, *s_vol, *v_vol, *vol_icon;
 static GtkWidget *time_card, *time_ring, *time_b, *time_s, *bat_box, *bat_icon, *bat_l;
@@ -68,7 +70,7 @@ static void set_tile(GtkWidget *qt, gboolean on, const char *name) {
 
 /* Three to a row, in a fixed order; a tile whose hardware is missing (Bluetooth) leaves no hole. */
 static void lay_tiles(void) {
-  GtkWidget *all[] = { t_wifi, t_bt, t_dark, t_night, t_lang, t_sr };
+  GtkWidget *all[] = { t_wifi, t_bt, t_dark, t_night, t_lang, t_sr, t_hc, t_lt };
   GString *sig = g_string_new(NULL);
   for (guint i = 0; i < G_N_ELEMENTS(all); i++) g_string_append_c(sig, gtk_widget_get_visible(all[i]) ? '1' : '0');
   if (!g_strcmp0(sig->str, tiles_sig)) { g_string_free(sig, TRUE); return; }
@@ -102,10 +104,48 @@ static void toggle_night(GtkButton *b, gpointer d) {
   (void)b; (void)d;
   if (nightlight_available()) nightlight_set(!nightlight_on());
 }
+/* ---- language page: the eight languages, each in its own script ---- */
+static void on_lang_row(GtkButton *b, gpointer d) {
+  (void)d;
+  shell_set_lang(g_object_get_data(G_OBJECT(b), "code"));
+}
+static void build_langs(void) {
+  if (!g_strcmp0(lang_sig, shell_lang())) return;
+  g_free(lang_sig);
+  lang_sig = g_strdup(shell_lang());
+  gtk_label_set_text(GTK_LABEL(lang_head), tr("language_page"));
+  GtkWidget *c;
+  while ((c = gtk_widget_get_first_child(lang_list))) gtk_box_remove(GTK_BOX(lang_list), c);
+  guint n;
+  const KLang *ls = shell_languages(&n);
+  for (guint i = 0; i < n; i++) {
+    GtkWidget *b = gtk_button_new();
+    gtk_widget_add_css_class(b, "net-row");
+    gboolean cur = !strcmp(ls[i].code, shell_lang());
+    if (cur) gtk_widget_add_css_class(b, "active");
+    GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+    GtkWidget *nl = gtk_label_new(ls[i].name);
+    gtk_label_set_xalign(GTK_LABEL(nl), 0);
+    gtk_widget_set_hexpand(nl, TRUE);
+    gtk_box_append(GTK_BOX(row), nl);
+    GtkWidget *ck = k_icon_new("right", 12);
+    gtk_widget_set_opacity(ck, cur ? 0 : 0.5);
+    gtk_box_append(GTK_BOX(row), ck);
+    gtk_button_set_child(GTK_BUTTON(b), row);
+    g_object_set_data(G_OBJECT(b), "code", (gpointer)ls[i].code);
+    gtk_accessible_update_state(GTK_ACCESSIBLE(b), GTK_ACCESSIBLE_STATE_SELECTED, cur, -1);
+    g_signal_connect(b, "clicked", G_CALLBACK(on_lang_row), NULL);
+    gtk_box_append(GTK_BOX(lang_list), b);
+  }
+}
 static void toggle_lang(GtkButton *b, gpointer d) {
   (void)b; (void)d;
-  shell_set_lang(!strcmp(shell_lang(), "hi") ? "en" : "hi");
+  g_clear_pointer(&lang_sig, g_free);
+  gtk_stack_set_visible_child_name(GTK_STACK(stack), "lang");
+  build_langs();
 }
+static void toggle_hc(GtkButton *b, gpointer d) { (void)b; (void)d; a11y_set(!a11y_contrast(), a11y_large()); }
+static void toggle_lt(GtkButton *b, gpointer d) { (void)b; (void)d; a11y_set(a11y_contrast(), !a11y_large()); }
 
 static void on_vol(GtkRange *r, gpointer d) {
   (void)d;
@@ -269,7 +309,7 @@ void quick_update(void) {
   gtk_label_set_text(GTK_LABEL(t_wifi_sub), wifi_on && s->ssid ? s->ssid : tr(s->nm ? s->net_state : "unavailable"));
   gtk_widget_set_visible(t_bt, s->bt_adapter != NULL);
   set_tile(t_bt, s->bt_powered, tr("bluetooth"));
-  g_autofree char *btc = s->bt_connected > 0 ? g_strdup_printf(tr("bt_connected"), s->bt_connected) : NULL;
+  g_autofree char *btc = s->bt_connected > 0 ? trn("bt_connected", s->bt_connected) : NULL;
   gtk_label_set_text(GTK_LABEL(t_bt_sub), btc ? btc : tr(s->bt_powered ? "on" : "off"));
   set_tile(t_dark, shell_dark(), tr("dark_theme"));
   gtk_label_set_text(GTK_LABEL(t_dark_sub), tr(shell_dark() ? "on" : "off"));
@@ -284,8 +324,13 @@ void quick_update(void) {
   gtk_label_set_text(GTK_LABEL(t_sr_sub), !sra ? tr("sr_none") : tr(screenreader_on() ? "on" : "off"));
   if (sra) gtk_widget_remove_css_class(t_sr, "off"); else gtk_widget_add_css_class(t_sr, "off");
   gtk_widget_set_sensitive(t_sr, sra);
+  set_tile(t_hc, a11y_contrast(), tr("high_contrast"));
+  gtk_label_set_text(GTK_LABEL(t_hc_sub), tr(a11y_contrast() ? "on" : "off"));
+  set_tile(t_lt, a11y_large(), tr("large_text"));
+  gtk_label_set_text(GTK_LABEL(t_lt_sub), tr(a11y_large() ? "on" : "off"));
   set_tile(t_lang, FALSE, tr("language"));
-  gtk_label_set_text(GTK_LABEL(t_lang_sub), tr("lang_name"));
+  gtk_label_set_text(GTK_LABEL(t_lang_sub), lang_display_name(shell_lang()));
+  if (!g_strcmp0(gtk_stack_get_visible_child_name(GTK_STACK(stack)), "lang")) build_langs();
   lay_tiles();
 
   gtk_widget_set_visible(row_bright, s->backlight >= 0);
@@ -307,11 +352,11 @@ void quick_update(void) {
   gtk_widget_set_visible(time_card, limit || p->known);
   if (limit) {
     g_autofree char *m = fmt_minutes(p->time_left);
-    g_autofree char *b = g_strdup_printf(tr("time_card"), m);
+    g_autofree char *b = trf("time_card", m, NULL);
     GDateTime *now = g_date_time_new_now_local();
     GDateTime *end = g_date_time_add_minutes(now, p->time_left);
     g_autofree char *e = fmt_clock(end);
-    g_autofree char *sline = g_strdup_printf(tr("time_ends"), e);
+    g_autofree char *sline = trf("time_ends", e, NULL);
     g_date_time_unref(now);
     g_date_time_unref(end);
     gtk_label_set_text(GTK_LABEL(time_b), b);
@@ -328,11 +373,12 @@ void quick_update(void) {
   if (s->battery) {
     k_icon_set_name(K_ICON(bat_icon), "battery");
     g_autofree char *l = NULL;
-    if (s->charging) l = g_strdup_printf(tr("battery_charging"), s->bat_percent);
-    else if (s->plugged || s->bat_minutes < 0) l = g_strdup_printf(tr("battery_full"), s->bat_percent);
+    g_autofree char *pc = g_strdup_printf("%d", s->bat_percent);
+    if (s->charging) l = trf("battery_charging", pc, NULL);
+    else if (s->plugged || s->bat_minutes < 0) l = trf("battery_full", pc, NULL);
     else {
       g_autofree char *m = fmt_minutes(s->bat_minutes);
-      l = g_strdup_printf(tr("battery_line"), s->bat_percent, m);
+      l = trf("battery_line", pc, m, NULL);
     }
     gtk_label_set_text(GTK_LABEL(bat_l), l);
   }
@@ -363,9 +409,11 @@ void quick_init(void) {
   tile("bluetooth", FALSE, &t_bt, &l, &t_bt_sub, G_CALLBACK(toggle_bt), NULL);
   tile("moon", FALSE, &t_dark, &l, &t_dark_sub, G_CALLBACK(toggle_dark), NULL);
   tile("night", FALSE, &t_night, &l, &t_night_sub, G_CALLBACK(toggle_night), NULL);
-  tile("globe", FALSE, &t_lang, &l, &t_lang_sub, G_CALLBACK(toggle_lang), NULL);
+  tile("globe", TRUE, &t_lang, &l, &t_lang_sub, G_CALLBACK(toggle_lang), G_CALLBACK(toggle_lang));
+  tile("palette", FALSE, &t_hc, &l, &t_hc_sub, G_CALLBACK(toggle_hc), NULL);
+  tile("textsize", FALSE, &t_lt, &l, &t_lt_sub, G_CALLBACK(toggle_lt), NULL);
   tile("access", FALSE, &t_sr, &l, &t_sr_sub, G_CALLBACK(toggle_sr), NULL);
-  GtkWidget *own[] = { t_wifi, t_bt, t_dark, t_night, t_lang, t_sr };
+  GtkWidget *own[] = { t_wifi, t_bt, t_dark, t_night, t_lang, t_sr, t_hc, t_lt };
   for (guint i = 0; i < G_N_ELEMENTS(own); i++) g_object_ref_sink(own[i]);
   gtk_widget_set_visible(t_bt, FALSE);
   gtk_widget_set_visible(t_sr, FALSE);
@@ -415,6 +463,22 @@ void quick_init(void) {
   net_list = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
   gtk_box_append(GTK_BOX(wp), net_list);
   gtk_stack_add_named(GTK_STACK(stack), wp, "wifi");
+
+  /* language page */
+  GtkWidget *lp = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+  GtkWidget *lhead = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+  GtkWidget *lb = gtk_button_new();
+  gtk_widget_add_css_class(lb, "icon-btn");
+  gtk_button_set_child(GTK_BUTTON(lb), k_icon_new("left", 14));
+  g_signal_connect(lb, "clicked", G_CALLBACK(back), NULL);
+  gtk_box_append(GTK_BOX(lhead), lb);
+  lang_head = gtk_label_new(NULL);
+  gtk_widget_add_css_class(lang_head, "qs-page-head");
+  gtk_box_append(GTK_BOX(lhead), lang_head);
+  gtk_box_append(GTK_BOX(lp), lhead);
+  lang_list = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+  gtk_box_append(GTK_BOX(lp), lang_list);
+  gtk_stack_add_named(GTK_STACK(stack), lp, "lang");
   gtk_box_append(GTK_BOX(card), stack);
 
   /* foot: battery, Settings, power */
@@ -466,6 +530,7 @@ void quick_show(gboolean show) {
     quick_update();
     system_refresh();
     screenreader_refresh();
+    a11y_refresh();
     panel_show(panel, TRUE);
   } else {
     panel_show(panel, FALSE);
@@ -475,6 +540,11 @@ void quick_show(gboolean show) {
 }
 
 void quick_toggle(void) { quick_show(!quick_visible()); }
+
+void quick_show_lang(void) {
+  quick_show(TRUE);
+  toggle_lang(NULL, NULL);
+}
 
 void quick_show_wifi(void) {
   quick_show(TRUE);

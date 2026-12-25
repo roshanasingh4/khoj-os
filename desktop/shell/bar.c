@@ -16,7 +16,7 @@ static void on_tray(GtkButton *b, gpointer d) { (void)b; (void)d; quick_toggle()
 static void on_clock(GtkButton *b, gpointer d) { (void)b; (void)d; notify_toggle(); }
 static void on_lang(GtkButton *b, gpointer d) {
   (void)b; (void)d;
-  shell_set_lang(!strcmp(shell_lang(), "hi") ? "en" : "hi");
+  quick_show_lang();   /* the list of the eight languages */
 }
 
 /* ---- app buttons ---- */
@@ -187,9 +187,16 @@ void bar_update(void) {
     gtk_label_set_text(GTK_LABEL(tl2), tr("left_today"));
     k_ring_set(K_RING(tl_ring), policy_time_fraction());
   }
-  gboolean hi = !strcmp(shell_lang(), "hi");
-  gtk_label_set_text(GTK_LABEL(lang1), hi ? "हि" : "EN");
-  gtk_label_set_text(GTK_LABEL(lang2), hi ? "EN" : "हिंदी");
+  /* The language in its own script, short, over its code: "हि" over "HI", "த" over "TA". */
+  static const char *const abbr[][2] = { { "en", "EN" }, { "hi", "हि" }, { "mr", "म" }, { "bn", "বা" },
+                                         { "ta", "த" }, { "te", "తె" }, { "gu", "ગુ" }, { "kn", "ಕ" } };
+  const char *a1 = "EN";
+  for (guint i = 0; i < G_N_ELEMENTS(abbr); i++)
+    if (!strcmp(abbr[i][0], shell_lang())) a1 = abbr[i][1];
+  g_autofree char *code = g_ascii_strup(shell_lang(), -1);
+  gtk_label_set_text(GTK_LABEL(lang1), a1);
+  gtk_label_set_text(GTK_LABEL(lang2), code);
+  gtk_widget_set_visible(lang2, strcmp(shell_lang(), "en") != 0);
   int n = notify_count();
   gtk_widget_set_visible(badge, n > 0);
   g_autofree char *ns = g_strdup_printf("%d", n);

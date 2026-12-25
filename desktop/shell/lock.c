@@ -61,7 +61,7 @@ void lock_update(void) {
   } else if (ps->shutdown_at) {
     GDateTime *local = g_date_time_to_local(ps->shutdown_at);
     g_autofree char *at = fmt_clock(local);
-    g_autofree char *m = g_strdup_printf(tr("shutdown_in"), at);
+    g_autofree char *m = trf("shutdown_in", at, NULL);
     g_autofree char *b = g_strdup_printf("%s %s", tr("time_over_body"), m);
     gtk_label_set_text(GTK_LABEL(msg_b), b);
     g_date_time_unref(local);
@@ -79,7 +79,7 @@ void lock_update(void) {
     gtk_label_set_markup(GTK_LABEL(pill_l), mk);
     k_ring_set(K_RING(pill_ring), policy_time_fraction());
   }
-  gtk_label_set_text(GTK_LABEL(lang_l), !strcmp(shell_lang(), "hi") ? "हि  EN" : "EN  हि");
+  gtk_label_set_text(GTK_LABEL(lang_l), lang_display_name(shell_lang()));
   const SysState *s = sys();
   gtk_widget_set_visible(bat_box, s->battery);
   if (s->battery) {
@@ -178,7 +178,10 @@ static void pin_answer(int status, const char *body, gpointer d) {
   JsonParser *p = json_parser_new();
   if (json_parser_load_from_data(p, body, -1, NULL) && JSON_NODE_HOLDS_OBJECT(json_parser_get_root(p))) {
     JsonObject *o = json_node_get_object(json_parser_get_root(p));
-    if (status == 429) msg = g_strdup_printf(tr("pin_wait"), (int)json_object_get_int_member_with_default(o, "retry_after", 30));
+    if (status == 429) {
+      g_autofree char *w = g_strdup_printf("%d", (int)json_object_get_int_member_with_default(o, "retry_after", 30));
+      msg = trf("pin_wait", w, NULL);
+    }
   }
   g_object_unref(p);
   if (!msg) msg = g_strdup(status == 0 ? tr("policy_down") : tr("pin_wrong"));
@@ -218,7 +221,12 @@ static void on_pin_go(GtkButton *b, gpointer d) { (void)b; (void)d; on_pin(); }
 static void on_power(GtkButton *b, gpointer d) { (void)b; (void)d; power_show(TRUE); }
 static void on_lang(GtkButton *b, gpointer d) {
   (void)b; (void)d;
-  shell_set_lang(!strcmp(shell_lang(), "hi") ? "en" : "hi");
+  /* The lock screen's language button steps through the eight languages. */
+  guint n;
+  const KLang *ls = shell_languages(&n);
+  guint i = 0;
+  while (i < n && strcmp(ls[i].code, shell_lang())) i++;
+  shell_set_lang(ls[(i + 1) % n].code);
   lock_update();
 }
 

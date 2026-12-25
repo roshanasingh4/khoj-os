@@ -34,7 +34,10 @@ static char *when(GDateTime *at) {
   g_date_time_unref(now);
   int min = (int)(d / G_TIME_SPAN_MINUTE);
   if (min < 1) return g_strdup(tr("now"));
-  if (min < 60) return g_strdup_printf(tr("min_ago"), min);
+  if (min < 60) {
+    g_autofree char *m = g_strdup_printf("%d", min);
+    return trf("min_ago", m, NULL);
+  }
   return fmt_clock(at);
 }
 

@@ -46,6 +46,8 @@ done
 
 cp theme/theme.ini session/apps.json session/fonts.conf dist/share/
 python3 -I theme/gen-desktop-entries.py session/apps.json dist/share/icons dist || fail "desktop entries failed"
+mkdir -p dist/i18n/shell
+cp shell/i18n/*.json dist/i18n/shell/
 mkdir -p dist/share/labwc
 cp labwc/rc.xml labwc/menu.xml labwc/autostart labwc/environment dist/share/labwc/
 

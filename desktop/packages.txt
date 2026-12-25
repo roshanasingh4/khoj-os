@@ -9,3 +9,6 @@ librsvg2-common
 libasound2t64
 adwaita-icon-theme
 dbus-user-session
+# Noto Sans for Latin and the six Indic scripts the shell is translated into (Devanagari, Bengali, Tamil, Telugu,
+# Gujarati, Kannada).
+fonts-noto-core

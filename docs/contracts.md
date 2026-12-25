@@ -1342,8 +1342,17 @@ for the local apps).
   allowed) as the interface; a lock that should last through a restart of the agent is the agent's to keep.
 - **Classroom teacher screen.** An app entry for `http://127.0.0.1:8745/classroom/display/`, shown only where
   `khoj-classroom-teacher.service` is enabled (its `multi-user.target.wants` link in `/etc` or `/run`).
-- **Fonts.** `FONTCONFIG_FILE=/usr/share/khoj-os/desktop/fonts.conf` for the whole session: Noto Sans and Noto Sans
-  Devanagari for every generic family, DejaVu rejected, greyscale antialiasing with slight hinting.
+- **Fonts.** `FONTCONFIG_FILE=/usr/share/khoj-os/desktop/fonts.conf` for the whole session: Noto Sans, then Noto Sans
+  Devanagari, Bengali, Tamil, Telugu, Gujarati and Kannada for every generic family (`fonts-noto-core`), DejaVu
+  rejected, greyscale antialiasing with slight hinting.
+- **Languages.** The shell reads `desktop/shell/i18n/<code>.json`, installed in `/usr/share/khoj-os/i18n/shell/`, with
+  the shared C loader (a copy in `desktop/shell/`), in all eight languages; the JSON is now the source (its line in
+  `i18n/sources.tsv` is gone). The quick setting and the taskbar's language button open a list of the eight, each in
+  its own script, in `i18n/languages.go`'s order. Counts may be `{0, plural, one {...} other {...}}` (`bt_connected`);
+  the shell picks the form (CLDR "one": 0 and 1 in hi, bn, gu, kn; 1 in en, mr, ta, te).
+- **High contrast and large text.** Quick settings tiles on khoj-web's `GET`/`PUT /api/system/a11y` (no `Origin`); the
+  shell follows them with a high-contrast layer and a 1.25 text scale. Until khoj-web answers, the choice is kept in
+  `~/.config/khoj-shell/a11y.json` and applies to the shell only.
 - **khoj-policyd.** Every app start asks `GET /v1/apps/allowed?app=<policy id>` first (ids: `khoj-browser`, `khoj-books`,
   `khoj-tutor`, `khoj-wiki`, `khoj-coding`). The shell polls `GET /v1/state` and shows its lock screen while
   `now_allowed` is false; the guardian PIN there calls `POST /v1/extend` (time over) or `POST /v1/pin/check`.

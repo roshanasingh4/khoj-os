@@ -57,7 +57,7 @@ static void got_state(int status, const char *body, gpointer d) {
     for (int i = 0; i < 3; i++)
       if (st.time_left <= marks[i] && last_warn > marks[i]) {
         g_autofree char *t = fmt_minutes(st.time_left);
-        g_autofree char *b = g_strdup_printf(tr("time_left"), t);
+        g_autofree char *b = trf("time_left", t, NULL);
         toast("clock", tr("minutes_warn"), b);
         break;
       }

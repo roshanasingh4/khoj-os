@@ -10,10 +10,16 @@
 
 /* ---- i18n (i18n.c) ---- */
 const char *tr(const char *key);           /* the string for the current language */
-const char *shell_lang(void);              /* "en" or "hi" */
+char *trf(const char *key, ...);
+char *trn(const char *key, int n);           /* a count: {0} is n, and may be {0, plural, one {...} other {...}} */           /* tr() with {0}, {1}, ... filled from strings; NULL ends the list */
+const char *shell_lang(void);              /* "en", "hi", "mr", "bn", "ta", "te", "gu" or "kn" */
+gboolean shell_lang_indic(void);           /* an Indic script: the stylesheets' -hi sizes (larger type, line height) */
+typedef struct { const char *code, *name; } KLang;   /* name in its own script, as every picker shows it */
+const KLang *shell_languages(guint *n);    /* the eight, in i18n/languages.go's order */
+const char *lang_display_name(const char *code);
 void shell_set_lang(const char *lang);     /* updates every surface */
 char *fmt_minutes(int minutes);            /* "1 h 20 min" / "1 घंटे 20 मिनट" */
-char *fmt_minutes_short(int minutes);      /* "1 h 20 min" / "1 घं 20 मि" */
+char *fmt_minutes_short(int minutes);      /* "1 h 20 min" / "1:20 घंटे" */
 char *fmt_clock(GDateTime *t);             /* "4:35 pm" / "शाम 4:35" */
 char *fmt_date_short(GDateTime *t);        /* "Tue, 14 Jul" */
 char *fmt_date_long(GDateTime *t);         /* "Tuesday, 14 July" */
@@ -145,6 +151,15 @@ void quick_show(gboolean show);
 gboolean quick_visible(void);
 void quick_update(void);
 void quick_show_wifi(void);
+void quick_show_lang(void);
+
+/* ---- high contrast and large text (a11y.c, khoj-web's /api/system/a11y) ---- */
+void a11y_init(void);
+void a11y_refresh(void);
+void a11y_apply(void);        /* after a change of the setting or the theme */
+gboolean a11y_contrast(void);
+gboolean a11y_large(void);
+void a11y_set(gboolean contrast, gboolean large);
 void notify_init(void);
 void notify_toggle(void);
 void notify_show(gboolean show);

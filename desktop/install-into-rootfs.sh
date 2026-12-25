@@ -94,6 +94,9 @@ for t in Khoj-Light Khoj-Dark; do
   rm -rf "$R/usr/share/themes/$t"
   cp -R "$DIST/themes/$t" "$R/usr/share/themes/$t"
 done
+# The shell's strings, one catalog per language (docs/i18n.md).
+install -d -m 0755 "$R/usr/share/khoj-os/i18n/shell"
+install -m 0644 "$DIST"/i18n/shell/*.json "$R/usr/share/khoj-os/i18n/shell/"
 # Title-bar icons: desktop entries per app window (StartupWMClass = the window's app id) and the tiles as icons.
 install -d -m 0755 "$R/usr/share/applications" "$R/usr/share/icons/hicolor/scalable/apps"
 rm -f "$R"/usr/share/applications/khoj-desktop-*.desktop

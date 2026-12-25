@@ -12,6 +12,10 @@ for q in sans-serif system-ui "Noto Sans:weight=600" "Segoe UI"; do
   got=$(fc "$q"); echo "font $q -> $got"
   case $got in Noto*) ;; *) echo "font $q is not Noto"; exit 1 ;; esac
 done
+for s in hi:Devanagari bn:Bengali ta:Tamil te:Telugu gu:Gujarati kn:Kannada; do
+  got=$(fc "sans-serif:lang=${s%%:*}"); echo "font ${s%%:*} -> $got"
+  case $got in "Noto Sans ${s#*:}"*) ;; *) echo "no Noto Sans ${s#*:} for ${s%%:*}"; exit 1 ;; esac
+done
 if FONTCONFIG_FILE=/usr/share/khoj-os/desktop/fonts.conf fc-list | grep -qi dejavu; then echo "DejaVu is visible to the session"; exit 1; fi
 python3 -I "$SRC/desktop/ci/mock-agents.py" > "$OUT/mock-agents.log" 2>&1 &
 /usr/lib/khoj-os/desktop/khoj-desktop-session > "$OUT/session.log" 2>&1 &
