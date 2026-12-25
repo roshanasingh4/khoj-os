@@ -80,8 +80,8 @@ jobs:
           test -f "$root/usr/share/khoj/extensions/khoj-safety.crx"
           test -f "$root/usr/share/khoj-os/www/safety/warn/index.html"
           test -f "$root/usr/lib/tmpfiles.d/khoj-safety.conf"
-          if find "$root" -name key.pem | grep -q .; then echo "signing key leaked into the image"; exit 1; fi
-          if find "$root" -path "$root/etc/*" | grep -q .; then echo "wrote to /etc"; exit 1; fi
+          if [ -n "$(find "$root" -name key.pem)" ]; then echo "signing key leaked into the image"; exit 1; fi
+          if [ -d "$root/etc" ]; then echo "wrote to /etc"; exit 1; fi
           if [ -d "$root/var" ]; then echo "wrote to /var"; exit 1; fi
           python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))' "$root/usr/share/khoj/safety/chromium-policy.json"
           cat "$root/usr/share/khoj/safety/chromium-policy.json"
@@ -180,7 +180,10 @@ jobs:
           dpkg -L "$(dpkg-deb -f "$RUNNER_TEMP/khoj.deb" Package)" | grep -E 'bin/|/opt/' | head -20
       - name: Where the browser looks for policies and external extensions
         run: |
-          b=$(ls /opt/khoj/khoj-browser /usr/bin/khoj-browser-stable /opt/khoj/chrome 2>/dev/null | head -1)
+          b=
+          for c in /opt/khoj/khoj-browser /usr/bin/khoj-browser-stable /opt/khoj/chrome; do
+            if [ -x "$c" ]; then b=$c; break; fi
+          done
           echo "browser: $b"
           dir=$(dirname "$(readlink -f "$b")")
           ls "$dir"
@@ -201,13 +204,17 @@ jobs:
         working-directory: safety/tests
         run: |
           npm install --no-audit --no-fund
-          b=$(ls /opt/khoj/khoj-browser /usr/bin/khoj-browser-stable /opt/khoj/chrome 2>/dev/null | head -1)
+          b=
+          for c in /opt/khoj/khoj-browser /usr/bin/khoj-browser-stable /opt/khoj/chrome; do
+            if [ -x "$c" ]; then b=$c; break; fi
+          done
           xvfb-run -a "$b" --no-first-run --user-data-dir="$RUNNER_TEMP/profile" --remote-debugging-port=9222 \
             --password-store=basic about:blank > "$RUNNER_TEMP/browser.log" 2>&1 &
           for _ in $(seq 30); do curl -fsS http://127.0.0.1:9222/json/version && break; sleep 1; done
           found=
           for _ in $(seq 45); do
-            if curl -fsS http://127.0.0.1:9222/json/list | grep -q "chrome-extension://$EXT_ID/"; then found=1; break; fi
+            list=$(curl -fsS http://127.0.0.1:9222/json/list || true)
+            if [[ "$list" == *"chrome-extension://$EXT_ID/"* ]]; then found=1; break; fi
             sleep 2
           done
           curl -fsS http://127.0.0.1:9222/json/list

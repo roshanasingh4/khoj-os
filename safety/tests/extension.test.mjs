@@ -33,7 +33,13 @@ const ctx = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'k
 });
 const page = ctx.pages()[0] || await ctx.newPage();
 const problems = [];
-page.on('console', m => { if (m.type() === 'error' && m.location().url.startsWith(khoj)) problems.push(`console: ${m.text()}`); });
+// The runner has no system API (khoj-web -no-system) and no favicon; any other failed load or error is a problem.
+const ignored = u => u.includes('/api/system/') || u.endsWith('/favicon.ico');
+page.on('console', m => {
+  if (m.type() === 'error' && m.location().url.startsWith(khoj) && !m.text().startsWith('Failed to load resource')) problems.push(`console: ${m.text()}`);
+});
+page.on('response', r => { if (r.url().startsWith(khoj) && r.status() >= 400 && !ignored(r.url())) problems.push(`${r.status()} ${r.url()}`); });
+page.on('pageerror', e => problems.push(`error: ${e.message}`));
 
 let failed = 0, passed = 0;
 function check(name, ok, detail = '') {
@@ -115,13 +121,14 @@ await page.screenshot({ path: join(out, 'e2e-blocked-gambling.png') });
 check('blocked page counted', (await counts()).blocked >= 1);
 
 // 9. "Something made me uncomfortable": the content is closed, a generic alert goes out, Back stays on the calm screen.
+const alertsBefore = (await counts()).alert;
 await page.goto(`${khoj}/safety/help/`);
 await page.click('[data-testid="uncomfortable"]');
 ok = await waitUrl(`${khoj}/safety/calm/#`);
 check('uncomfortable opens the calm screen', ok);
 await page.waitForFunction(() => document.body.dataset.ready, null, { timeout: 5000 }).catch(() => {});
 check('guardian told', await page.evaluate(() => document.body.dataset.ready) === 'sent');
-check('one alert counted', (await counts()).alert === 1);
+check('one alert counted', (await counts()).alert === alertsBefore + 1);
 await page.goBack().catch(() => {});
 await page.waitForTimeout(800);
 check('back stays on the calm screen', page.url().startsWith(`${khoj}/safety/calm/`), page.url());
