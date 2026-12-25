@@ -20,6 +20,10 @@ on:
         description: Include perf/install-into-rootfs.sh (off = measure without perf/'s tuning)
         type: boolean
         default: true
+      own_prebuild:
+        description: Run the component prebuilds here instead of reusing a recent integration.yml run's outputs
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -43,6 +47,7 @@ jobs:
     outputs:
       prebuild: ${{ steps.find.outputs.prebuild }}
       count: ${{ steps.find.outputs.count }}
+      reuse: ${{ steps.reuse.outputs.run }}
     steps:
       - uses: actions/checkout@v4
       - id: find
@@ -57,10 +62,27 @@ jobs:
           echo "prebuild=$json" >> "$GITHUB_OUTPUT"
           echo "count=$(echo "$json" | jq length)" >> "$GITHUB_OUTPUT"
           echo "$json" | jq .
+      - id: reuse
+        name: A recent integration.yml run with every component's prebuild output (saves about 10 runner jobs)
+        if: ${{ !inputs.own_prebuild }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANT: ${{ steps.find.outputs.prebuild }}
+        run: |
+          want=$(echo "$WANT" | jq -r '.[].name | "prebuild-" + .' | sort)
+          for id in $(gh run list -R "$GITHUB_REPOSITORY" --workflow integration.yml --branch main -L 8 \
+              --json databaseId -q '.[].databaseId'); do
+            have=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts?per_page=100" \
+              --jq '.artifacts[] | select(.expired | not) | .name' | sort || true)
+            if [ -n "$want" ] && [ -z "$(comm -23 <(echo "$want") <(echo "$have"))" ]; then
+              echo "reusing the prebuild outputs of integration run $id"
+              echo "run=$id" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+          done
+          echo "no integration run with all prebuild outputs; building them here"
 
   prebuild:
     needs: discover
-    if: needs.discover.outputs.count != '0'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -68,6 +90,8 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.discover.outputs.prebuild) }}
     name: prebuild (${{ matrix.dir }})
+    # Only when no recent integration run has the outputs.
+    if: needs.discover.outputs.count != '0' && needs.discover.outputs.reuse == ''
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -173,20 +197,34 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: actions/download-artifact@v4
-        if: needs.discover.outputs.count != '0'
+        if: needs.discover.outputs.count != '0' && needs.discover.outputs.reuse == ''
         with:
           pattern: prebuild-*
           path: prebuilt
           merge-multiple: true
       - uses: actions/download-artifact@v4
+        if: needs.discover.outputs.reuse == ''
         continue-on-error: true
         with:
           name: testonly-web-books
           path: prebuilt-test
+      - name: The prebuild outputs of integration run ${{ needs.discover.outputs.reuse }}
+        if: needs.discover.outputs.reuse != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RID: ${{ needs.discover.outputs.reuse }}
+        run: |
+          gh run download "$RID" -R "$GITHUB_REPOSITORY" -p 'prebuild-*' -D prebuilt
+          gh run download "$RID" -R "$GITHUB_REPOSITORY" -n testonly-web-books -D prebuilt-test \
+            || echo "::warning::no demo book in integration run $RID"
+          echo "prebuild outputs: integration run $RID" > prebuild-source.txt
       - name: Unpack the component prebuild outputs
         run: |
-          shopt -s nullglob
-          for t in prebuilt/*.tar prebuilt-test/*.tar; do echo "$t"; tar -xf "$t"; done
+          # Component outputs first, then the test-only demo book over web/dist/books.
+          for d in prebuilt prebuilt-test; do
+            [ -d "$d" ] || continue
+            find "$d" -name '*.tar' | sort | while read -r t; do echo "$t"; tar -xf "$t"; done
+          done
           rm -rf prebuilt prebuilt-test
       - name: TEST image only - NCERT books from the self-hosted web-prebuild artifact (they never leave this job)
         env:
@@ -243,6 +281,7 @@ jobs:
               if [ -f web/dist/books/.demo ] || grep -q demo web/dist/books/index/manifest.json; then echo "books: demo"
               else echo "books: ncert"; fi
             else echo "books: none"; fi
+            cat prebuild-source.txt 2>/dev/null || echo "prebuild outputs: this run"
             echo "perf tuning: $PERF_TUNING"
             echo "extra browser flags: ${EXTRA_FLAGS:-none}"
           } | tee components.txt
