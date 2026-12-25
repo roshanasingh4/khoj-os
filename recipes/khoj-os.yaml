@@ -58,14 +58,14 @@ actions:
     description: Install Khoj browser
     chroot: false
     command: >-
-      mkdir -p "$ROOTDIR/tmp/khoj-debs" && cp "$ARTIFACTDIR/debs/khoj.deb" "$ROOTDIR/tmp/khoj-debs/khoj.deb"
+      mkdir -p "$ROOTDIR/var/cache/khoj-debs" && cp "$ARTIFACTDIR/debs/khoj.deb" "$ROOTDIR/var/cache/khoj-debs/khoj.deb"
 
   - action: run
     description: Install Khoj browser (apt)
     chroot: true
     command: >-
-      apt-get install -y --no-install-recommends /tmp/khoj-debs/khoj.deb &&
-      rm -rf /tmp/khoj-debs &&
+      apt-get install -y --no-install-recommends /var/cache/khoj-debs/khoj.deb &&
+      rm -rf /var/cache/khoj-debs &&
       rm -f /etc/apt/sources.list.d/google-chrome.list /etc/apt/sources.list.d/khoj*.list /etc/cron.daily/khoj-browser* &&
       ls -l /opt/khoj
 

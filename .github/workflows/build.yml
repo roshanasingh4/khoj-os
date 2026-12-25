@@ -2,11 +2,18 @@ name: Build and boot-test image
 on:
   push:
     branches: [main]
-  pull_request:
+    paths:
+      - recipes/**
+      - scripts/**
+      - overlay/**
+      - .github/workflows/build.yml
+      - '*/install-into-rootfs.sh'
+      - '*/ci-prebuild.sh'
   workflow_dispatch:
 concurrency:
+  # One build at a time; a newer push waits for the running build instead of cancelling it.
   group: image-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   image:
     runs-on: ubuntu-24.04
