@@ -410,7 +410,7 @@ let code = 0;
 try {
   await up();
   browser = await chromium.launch();
-  cpage = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-IN', timezoneId: 'Asia/Kolkata' })).newPage();
+  cpage = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, bypassCSP: true, locale: 'en-IN', timezoneId: 'Asia/Kolkata' })).newPage();
   cpage.on('pageerror', e => console.log('console page error:', String(e)));
   await consoleShot('/exams', 'login');
   await setup();

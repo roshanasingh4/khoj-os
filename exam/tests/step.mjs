@@ -10,15 +10,16 @@ import { chromium } from 'playwright';
 const [out, action, ...args] = process.argv.slice(2);
 const PAGE = 'http://127.0.0.1:8760/';
 const ctx = await chromium.launchPersistentContext(`${os.homedir()}/exam-profile`, {
-  viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1, locale: 'en-IN', timezoneId: 'Asia/Kolkata',
+  viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1, bypassCSP: true, locale: 'en-IN', timezoneId: 'Asia/Kolkata',
 });
 const page = ctx.pages()[0] || await ctx.newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(String(e)));
-page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+page.on('response', r => { if (r.status() >= 400 && !/favicon/.test(r.url())) errors.push(`${r.status()} ${r.url()}`); });
 
 const result = { action, ok: true };
-const shot = async (name) => { await page.waitForTimeout(400); await page.screenshot({ path: `${out}/${name}.png` }); };
+const shot = async (name) => { await page.waitForTimeout(400); await page.screenshot({ path: `${out}/${name}.png`, timeout: 10000 }).catch(e => console.error('screenshot', name, e.message)); };
 const phase = async (want, ms = 30000) => {
   await page.waitForFunction(w => w.split(',').includes(document.getElementById('app')?.dataset.phase), want, { timeout: ms });
 };

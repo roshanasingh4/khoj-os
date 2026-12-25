@@ -202,6 +202,9 @@ func Ruleset(p model.Profile, uid int, sites4, sites6, resolvers []string) strin
 	if !p.Devices.Printing {
 		b.WriteString("\t\toifname != \"lo\" tcp dport { 515, 631, 9100 } counter reject with tcp reset comment \"no printing\"\n")
 	}
+	// Replies on loopback that the kernel sends without a socket (a closing connection to the exam page) carry no
+	// user, so they would fall through to the rejects below.
+	b.WriteString("\t\toifname \"lo\" ct state established,related accept\n")
 	fmt.Fprintf(&b, "\t\tmeta skuid != %d accept\n", uid)
 	fmt.Fprintf(&b, "\t\toifname \"lo\" tcp dport { %s } accept\n", strings.Join(ps, ", "))
 	if p.Internet.Mode == "allowlist" {
