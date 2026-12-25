@@ -177,7 +177,7 @@ func TestHostList(t *testing.T) {
 		"https://evilfcm.googleapis.com.example.net/x",
 		"https://notfcm.googleapis.com.attacker.example/x",
 		"https://169.254.169.254/latest",
-		"https://user@fcm.googleapis.com/x",
+		"https://@fcm.googleapis.com/x", // empty user info is still user info
 		"http://127.0.0.1:9124/push/1",
 		"file:///etc/passwd",
 		"",
