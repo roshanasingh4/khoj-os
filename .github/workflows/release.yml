@@ -257,12 +257,22 @@ jobs:
                 rm -f "$f.sha256"
               fi
             done
-          # The browser's build information (its Chromium version, for the Chromium source).
+          # The browser's build information (its Chromium version, for the Chromium source). The package version is the
+          # Chromium version (159.0.8154.113-1); the release tag (v0.3.0) is in the row's source link. The build info
+          # must name the same Chromium version as the package in the image.
           bv=$(awk -F'\t' '$1 == "khoj-browser" { print $3 }' dist/third-party.tsv)
-          if gh release download "v$bv" -R roshanasingh4/khoj-browser -p '*-linux-x64-build-info.json' -D /tmp/bi; then
-            mv /tmp/bi/*-linux-x64-build-info.json dist/khoj-browser-build-info.json
+          tag=$(awk -F'\t' '$1 == "khoj-browser" { print $6 }' dist/third-party.tsv | sed -n 's|.*/tree/\(v[^ /]*\).*|\1|p')
+          rm -rf /tmp/bi
+          if [ -n "$tag" ] && [ "$tag" != vHEAD ] && \
+             gh release download "$tag" -R roshanasingh4/khoj-browser -p '*-linux-x64-build-info.json' -D /tmp/bi; then
+            cv=$(jq -r .chromium_version /tmp/bi/*-linux-x64-build-info.json)
+            if [ "$cv" = "${bv%-*}" ]; then
+              mv /tmp/bi/*-linux-x64-build-info.json dist/khoj-browser-build-info.json
+            else
+              echo "::warning::khoj-browser $tag is Chromium $cv, but the image has $bv: no build info attached"
+            fi
           else
-            echo "::warning::no build info for khoj-browser $bv"
+            echo "::warning::no build info for khoj-browser ${tag:-?} ($bv)"
           fi
           ls -l dist/sources
       - name: Every Debian source package (attach_debian_sources)

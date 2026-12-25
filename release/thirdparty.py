@@ -116,6 +116,10 @@ def resolve(args):
             version = "unknown"
         url = row["licence_url"]
         licence_file = ""
+        # Only the browser's release is known before the image is built (its latest release, a tag like 0.3.0). Its
+        # package version is its Chromium version (159.0.8154.113-1), which is not a tag of the browser's repo.
+        known = args.browser_version if version.startswith("deb:") and args.browser_version and \
+            fnmatch.fnmatchcase("khoj", version[4:]) else ""
         if url and url != "-":
             dest = os.path.join(args.licences, row["id"] + ".txt")
             if url.startswith("local:"):
@@ -123,8 +127,6 @@ def resolve(args):
                 licence_file = row["id"] + ".txt"
             else:
                 if version.startswith("deb:"):
-                    # Only the browser's version is known before the image is built (its latest release).
-                    known = args.browser_version if args.browser_version and fnmatch.fnmatchcase("khoj", version[4:]) else ""
                     url = url.replace("{version}", known) if known else \
                         url.replace("v{version}", "HEAD").replace("{version}", "HEAD")
                 else:
@@ -134,8 +136,10 @@ def resolve(args):
                 else:
                     problems.append(f"{row['id']}: licence text {url} could not be fetched")
             row["licence_url"] = url
-        # deb: rows keep {version} in the source; the image hook fills it in.
-        source = row["source"] if version.startswith("deb:") else row["source"].replace("{version}", version)
+        # deb: rows keep {version} in the source and the image hook fills it in, except the browser's: its source is
+        # the release tag.
+        source = row["source"].replace("{version}", known) if known else \
+            row["source"] if version.startswith("deb:") else row["source"].replace("{version}", version)
         out.append([row["id"], row["name"], version, row["kind"], row["licence"], source, row["licence_url"],
                     row["terms"], row["notes"], licence_file])
     with open(args.out, "w", encoding="utf-8") as f:

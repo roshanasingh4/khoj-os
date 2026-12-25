@@ -97,6 +97,15 @@ for f in ime-relay.patch touchpad-tap.patch build-cage.sh; do
   if [ -f "lang/cage/$f" ] || [ -f "lang/ci/$f" ]; then [ -f "$T/rs/$f" ] || fail "--fill did not copy $f"; fi
 done
 
+echo "== thirdparty.py: the browser's source is its release tag, not its package version"
+R=$T/tp; mkdir -p "$R/release"; echo "BSD" > "$R/LICENSE"
+printf 'khoj-browser\tKhoj browser\tdeb:khoj*\tsoftware\tBSD-3-Clause\thttps://example.invalid/tree/v{version}\tlocal:LICENSE\tok\t-\n' \
+  > "$R/release/third-party.tsv"
+python3 release/thirdparty.py resolve --repo "$R" --out "$R/out.tsv" --licences "$R/lic" --version 2026.12.0-dev \
+  --browser-version 0.3.0
+awk -F'\t' '$1 == "khoj-browser" { print $3, $6 }' "$R/out.tsv" | grep -qx 'deb:khoj\* https://example.invalid/tree/v0.3.0' \
+  || fail "browser row: $(awk -F'\t' '$1 == "khoj-browser"' "$R/out.tsv")"
+
 echo "== notice.py"
 mkdir -p "$T/src" && : > "$T/src/piper_tts-1.9.2.tar.gz"
 python3 release/notice.py --repo . --third-party "$L/third-party.tsv" --version 2026.12.0 --tag v2026.12.0-beta \
