@@ -1609,8 +1609,9 @@ it. The extension needs no extension pages, so policyd's `chrome-extension://*` 
   `127.0.0.1:8730` or another Khoj port. The control is a small bar fixed at the top-left corner, in a closed shadow root
   so pages cannot restyle or hide it. It has two labelled buttons of at least 44 px, **Back** / **वापस**
   (`history.back()`, disabled when there is no history) and **Home** / **होम** (opens `http://127.0.0.1:8730/`). It uses the
-  shared tokens' colours, and its strings come from `safety/www/i18n` in all eight languages. It is not shown in the
-  desktop session, where the browser window has its own title bar and Back. Exam mode and allowed-sites-only mode keep it.
+  shared tokens' colours, and its strings come from `safety/www/i18n` in all eight languages. It shows in the desktop
+  session's app windows too (`desktop/`: labwc's title bars have only close, maximise and minimise, and Chromium `--app`
+  windows have no toolbar). Exam mode and allowed-sites-only mode keep it.
   Khoj's own pages need nothing, because they have the system bar.
 
 **Help is always reachable.** `/safety/help/` lists 1930 (cyber crime), 14416 (Tele-MANAS), 1098 (Childline) and 112,
