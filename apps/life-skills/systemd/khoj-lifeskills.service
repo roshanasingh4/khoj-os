@@ -1,8 +1,15 @@
 # Real-life digital skills practice app and the My Documents folder API, on 127.0.0.1:8739.
 # It runs as the student, because My Documents lives in the student's home. It can see only that folder.
+# Socket activated: khoj-lifeskills.socket holds the port and starts this on the first connection; it exits after
+# -idle-exit (10 minutes) without a request and starts again on the next one. Nothing runs for it at boot.
 [Unit]
 Description=Khoj real-life digital skills (practice missions and My Documents)
-After=network.target systemd-tmpfiles-setup.service
+Requires=khoj-lifeskills.socket
+After=network.target systemd-tmpfiles-setup.service khoj-lifeskills.socket
+# A unit that cannot start stops trying after 5 starts in a minute (it used to restart 57 to 240 times a boot).
+# Then the socket fails too; systemctl restart khoj-lifeskills.socket tries again.
+StartLimitIntervalSec=60
+StartLimitBurst=5
 
 [Service]
 Type=exec
@@ -10,7 +17,7 @@ User=student
 Group=student
 ExecStart=/usr/lib/khoj-os/life-skills/khoj-lifeskills -addr 127.0.0.1:8739 -root /usr/share/khoj-os/apps/life-skills -shared /usr/share/khoj-os/www/shared -docs "/var/home/student/Documents/My Documents"
 Restart=on-failure
-RestartSec=3
+RestartSec=5
 UMask=0077
 MemoryMax=96M
 TasksMax=32
@@ -50,4 +57,4 @@ SystemCallFilter=@system-service
 SystemCallFilter=~@privileged @resources
 
 [Install]
-WantedBy=multi-user.target
+Also=khoj-lifeskills.socket

@@ -25,6 +25,7 @@ func main() {
 	docs := flag.String("docs", "", "the My Documents folder (default: $HOME/Documents/My Documents)")
 	upstream := flag.String("upstream", "http://127.0.0.1:8730", "khoj-web, for the system bar's read-only state")
 	quotaMB := flag.Int64("quota-mb", 500, "most space My Documents may use, in MiB")
+	idleExit := flag.Duration("idle-exit", 10*time.Minute, "with socket activation, exit after this long without a request (0: never)")
 	flag.Parse()
 
 	if !loopbackAddr(*addr) {
@@ -50,8 +51,14 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 		MaxHeaderBytes:    16 << 10,
 	}
-	log.Printf("khoj-lifeskills on http://%s/ (documents in the home folder)", *addr)
-	log.Fatal(hs.ListenAndServe())
+	ln, activated, err := listen(*addr)
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("khoj-lifeskills on http://%s/ (documents in the home folder, socket activated: %v)", ln.Addr(), activated)
+	if err := serve(hs, ln, activated, *idleExit); err != nil {
+		log.Fatal(err)
+	}
 }
 
 func loopbackAddr(a string) bool {

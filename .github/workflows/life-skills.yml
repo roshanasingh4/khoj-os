@@ -46,7 +46,7 @@ jobs:
           cache-dependency-path: apps/life-skills/server/go.mod
       - name: Prebuild (server)
         run: apps/life-skills/ci-prebuild.sh
-      - name: Install into this runner (ROOTDIR=/) and start the hardened service
+      - name: Install into this runner (ROOTDIR=/); the first request starts the hardened service from its socket
         run: |
           set -eu
           # The image has the student user (overlay sysusers.d) and khoj-web's design system; make them here.
@@ -59,8 +59,10 @@ jobs:
           sudo -E ROOTDIR=/ apps/life-skills/install-into-rootfs.sh
           sudo systemd-tmpfiles --create /usr/lib/tmpfiles.d/khoj-lifeskills.conf
           sudo systemctl daemon-reload
-          sudo systemctl start khoj-lifeskills.service
+          sudo systemctl start khoj-lifeskills.socket
+          if systemctl is-active --quiet khoj-lifeskills.service; then echo "started before any request"; exit 1; fi
           for _ in $(seq 1 30); do curl -fs http://127.0.0.1:8739/healthz && break; sleep 1; done
+          # Active now: the request above started it from the socket.
           systemctl status --no-pager khoj-lifeskills.service ||
             { sudo journalctl -u khoj-lifeskills.service --no-pager | tail -40; exit 1; }
           test -f /usr/share/khoj-os/apps.d/khoj-lifeskills.json

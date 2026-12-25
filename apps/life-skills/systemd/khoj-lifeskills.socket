@@ -1,0 +1,13 @@
+# Real-life digital skills app on http://127.0.0.1:8739/. systemd listens here and starts khoj-lifeskills.service on
+# the first connection, so the server does not start (or take memory) at boot.
+[Unit]
+Description=Khoj real-life digital skills socket
+
+[Socket]
+ListenStream=127.0.0.1:8739
+NoDelay=true
+IPAddressAllow=localhost
+IPAddressDeny=any
+
+[Install]
+WantedBy=sockets.target

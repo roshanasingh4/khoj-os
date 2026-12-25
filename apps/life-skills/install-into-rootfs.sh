@@ -4,7 +4,8 @@
 #   /usr/share/khoj-os/apps/life-skills/              pages, missions, sample images
 #   /usr/share/khoj-os/apps.d/khoj-lifeskills.json    launcher entry for the shell
 #   /usr/lib/tmpfiles.d/khoj-lifeskills.conf          creates ~/Documents/My Documents for the student
-#   /usr/lib/systemd/system/khoj-lifeskills.service   enabled for multi-user.target
+#   /usr/lib/systemd/system/khoj-lifeskills.socket    enabled for sockets.target: starts the server on the first request
+#   /usr/lib/systemd/system/khoj-lifeskills.service   started by the socket, not at boot
 set -eu
 : "${ROOTDIR:?set ROOTDIR to the image root}"
 # Prebuild output missing: skip, so the image still builds. KHOJ_STRICT=1 makes it fatal.
@@ -18,6 +19,7 @@ install -d -m 0755 "$ROOTDIR/usr/lib/khoj-os/life-skills" "$ROOTDIR/usr/lib/syst
   "$ROOTDIR/usr/lib/tmpfiles.d" "$ROOTDIR/usr/share/khoj-os/apps.d"
 install -m 0755 "$HERE/bin/khoj-lifeskills" "$ROOTDIR/usr/lib/khoj-os/life-skills/khoj-lifeskills"
 install -m 0644 "$HERE/systemd/khoj-lifeskills.service" "$ROOTDIR/usr/lib/systemd/system/khoj-lifeskills.service"
+install -m 0644 "$HERE/systemd/khoj-lifeskills.socket" "$ROOTDIR/usr/lib/systemd/system/khoj-lifeskills.socket"
 install -m 0644 "$HERE/systemd/khoj-lifeskills.tmpfiles" "$ROOTDIR/usr/lib/tmpfiles.d/khoj-lifeskills.conf"
 install -m 0644 "$HERE/launcher/khoj-lifeskills.json" "$ROOTDIR/usr/share/khoj-os/apps.d/khoj-lifeskills.json"
 rm -rf "$SHARE"
@@ -27,11 +29,11 @@ find "$SHARE" -name '.*' -prune -exec rm -rf {} +
 find "$SHARE" -type d -exec chmod 0755 {} + && find "$SHARE" -type f -exec chmod 0644 {} +
 
 if [ "$ROOTDIR" = / ]; then
-  systemctl enable khoj-lifeskills.service
+  systemctl enable khoj-lifeskills.socket
 elif command -v systemctl >/dev/null 2>&1; then
-  systemctl --root="$ROOTDIR" enable khoj-lifeskills.service
+  systemctl --root="$ROOTDIR" enable khoj-lifeskills.socket
 else
-  install -d "$ROOTDIR/etc/systemd/system/multi-user.target.wants"
-  ln -sf /usr/lib/systemd/system/khoj-lifeskills.service "$ROOTDIR/etc/systemd/system/multi-user.target.wants/khoj-lifeskills.service"
+  install -d "$ROOTDIR/etc/systemd/system/sockets.target.wants"
+  ln -sf /usr/lib/systemd/system/khoj-lifeskills.socket "$ROOTDIR/etc/systemd/system/sockets.target.wants/khoj-lifeskills.socket"
 fi
 du -sh "$SHARE" "$ROOTDIR/usr/lib/khoj-os/life-skills"
