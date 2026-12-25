@@ -24,7 +24,7 @@ import (
 
 // Files are the guides, the screenshot list and the shared assets, embedded at build time.
 //
-//go:embed en/*.md hi/*.md shots.tsv assets
+//go:embed en/*.md hi/*.md shots.tsv assets mr gu bn ta te kn
 var Files embed.FS
 
 // Languages are the guide languages. English is the reference: every English guide must have a Hindi one.
@@ -110,7 +110,7 @@ var (
 // Default loads the embedded guides.
 func Default() (*Library, error) { return Load(Files) }
 
-// Load reads en/*.md, hi/*.md and shots.tsv from fsys and checks them (see Check). Any problem is an error, so a
+// Load reads en/*.md, hi/*.md, the locales' guides (locales.go) and shots.tsv from fsys and checks them (see Check). Any problem is an error, so a
 // broken guide fails the build instead of showing a broken page.
 func Load(fsys fs.FS) (*Library, error) {
 	l := &Library{guides: map[string]map[string]*Guide{}, Shots: map[string]Shot{}}
@@ -118,7 +118,7 @@ func Load(fsys fs.FS) (*Library, error) {
 	if err := l.loadShots(fsys); err != nil {
 		errs = append(errs, err)
 	}
-	for _, lang := range Languages {
+	for _, lang := range All() {
 		l.guides[lang] = map[string]*Guide{}
 		names, err := fs.Glob(fsys, lang+"/*.md")
 		if err != nil {
@@ -221,6 +221,7 @@ func (l *Library) Check() []error {
 			}
 		}
 	}
+	errs = append(errs, l.checkLocales()...)
 	sort.Slice(errs, func(i, j int) bool { return errs[i].Error() < errs[j].Error() })
 	return errs
 }
@@ -228,11 +229,12 @@ func (l *Library) Check() []error {
 // Guide returns the guide, or nil.
 func (l *Library) Guide(lang, slug string) *Guide { return l.guides[lang][slug] }
 
-// List returns the guides in lang that match keep (nil keeps all), by section and then order.
+// List returns the guides in lang that match keep (nil keeps all), by section and then order. A guide that is not
+// in lang yet comes from its fallback language (Resolve).
 func (l *Library) List(lang string, keep func(*Guide) bool) []*Guide {
 	var out []*Guide
-	for _, g := range l.guides[lang] {
-		if keep == nil || keep(g) {
+	for slug := range l.guides["en"] {
+		if g := l.Resolve(lang, slug); g != nil && (keep == nil || keep(g)) {
 			out = append(out, g)
 		}
 	}

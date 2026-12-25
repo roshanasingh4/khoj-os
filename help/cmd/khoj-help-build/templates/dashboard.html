@@ -9,7 +9,7 @@
 <ul class="help-list hp-card">
   {{range .Siblings}}<li class="help-row" id="{{.URL}}">
     <div class="help-link help-static">
-      <span class="help-main"><span class="help-title">{{.Title}}</span><span class="help-summary">{{.Summary}}</span></span>
+      <span class="help-main" lang="{{.Lang}}"><span class="help-title">{{.Title}}</span><span class="help-summary">{{.Summary}}</span></span>
     </div>
   </li>{{end}}
 </ul>

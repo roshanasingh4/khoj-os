@@ -1985,6 +1985,12 @@ One source, two builds. The guides are Markdown in `docs/guides/en/` and `docs/g
 the format is in `docs/guides/README.md`). The Go module `github.com/roshanasingh4/khoj-os/docs/guides` embeds them and
 renders them; modules use it with a `replace ... => ../docs/guides` line.
 
+**Languages.** English and Hindi have every guide (`guides.Languages`). Marathi, Gujarati, Bengali, Tamil, Telugu and
+Kannada (`guides.Locales`, folders `docs/guides/<lang>/` with a `labels.tsv`) get guides one at a time; a missing one
+is shown from the fallback (mr and gu: hi, then en; bn, ta, te and kn: en, then hi) with a note. The dashboard picks
+the language from its own `khoj_lang`; the Help app has every page in `/help/<lang>/` and follows `khoj.lang`.
+**Asked of `web/`:** `setLang` in `khoj-os.js` accepts only `en` and `hi` today, so the OS never opens the other folders.
+
 - **Dashboard:** `dashboard/` serves `GET /help` (index and search, `?q=`), `GET /help/{slug}`, `GET /help/index.json?lang=`
   (search as you type), `GET /help/assets/*` and `GET /help/shots/*`. Open without signing in. Guides with `where: os`
   are not shown. `KHOJ_HELP_SHOTS` names a folder of `<id>.<lang>.png` screenshots; without it, placeholders.

@@ -1,4 +1,4 @@
-// Command khoj-help-build renders the OS Help app: static pages, in English and Hindi, made from the guides in
+// Command khoj-help-build renders the OS Help app: static pages, in every guide language, made from the guides in
 // docs/guides that are marked for the OS (the student guides and the offline troubleshooting guides). khoj-web
 // serves the result from /usr/share/khoj-os/www/help/, so Help works with no network.
 //
@@ -21,6 +21,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/roshanasingh4/khoj-os/docs/guides"
 )
@@ -76,6 +77,7 @@ type item struct {
 	Status      string
 	StatusLabel string
 	Meta        string
+	Lang        string
 	Current     bool
 }
 
@@ -88,8 +90,8 @@ type section struct {
 
 type page struct {
 	Lang          string
-	Other         string
-	OtherURL      string
+	Page          string // this page's file name in every language folder ("" for the index)
+	Langs         string // the language folders, for help.js
 	Title         string
 	S             map[string]string
 	Sections      []section
@@ -106,6 +108,8 @@ type page struct {
 	Steps        string
 	Headings     []guides.Heading
 	Siblings     []item
+	GuideLang    string // the guide text's language: Lang, or its fallback (Fallback says so)
+	Fallback     string
 }
 
 func main() {
@@ -119,11 +123,24 @@ func main() {
 
 func url(lang, slug string) string { return "/help/" + lang + "/" + slug + ".html" }
 
-func other(lang string) string {
-	if lang == "hi" {
-		return "en"
+// chrome returns the app's own strings in lang: the locale's own "os." labels (docs/guides/<lang>/labels.tsv),
+// else the first language in its fallback chain that has them here.
+func chrome(lang string) map[string]string {
+	base := strs["en"]
+	for _, l := range guides.Chain(lang) {
+		if m, ok := strs[l]; ok {
+			base = m
+			break
+		}
 	}
-	return "hi"
+	out := map[string]string{}
+	for k, v := range base {
+		if own, ok := guides.OwnLabel(lang, "os."+k); ok {
+			v = own
+		}
+		out[k] = v
+	}
+	return out
 }
 
 func build(out, shotsDir string) error {
@@ -138,7 +155,7 @@ func build(out, shotsDir string) error {
 	if err := os.RemoveAll(out); err != nil {
 		return err
 	}
-	for _, d := range []string{"assets", "shots", "en", "hi"} {
+	for _, d := range append([]string{"assets", "shots"}, guides.All()...) {
 		if err := os.MkdirAll(filepath.Join(out, d), 0o755); err != nil {
 			return err
 		}
@@ -157,7 +174,8 @@ func build(out, shotsDir string) error {
 		}
 	}
 	usedShots := map[string]bool{}
-	for _, lang := range guides.Languages {
+	langs := strings.Join(guides.All(), " ")
+	for _, lang := range guides.All() {
 		list := lib.List(lang, (*guides.Guide).InOS)
 		if len(list) == 0 {
 			return errors.New("no guides are marked for the OS")
@@ -166,7 +184,7 @@ func build(out, shotsDir string) error {
 			if shotsDir == "" {
 				return ""
 			}
-			for _, l := range []string{lang, "en"} {
+			for _, l := range guides.Chain(lang) {
 				name := id + "." + l + ".png"
 				if _, err := os.Stat(filepath.Join(shotsDir, name)); err == nil {
 					usedShots[name] = true
@@ -177,8 +195,8 @@ func build(out, shotsDir string) error {
 		}
 		base := page{
 			Lang:          lang,
-			Other:         other(lang),
-			S:             strs[lang],
+			Langs:         langs,
+			S:             chrome(lang),
 			IndexURL:      "/help/assets/index-" + lang + ".json",
 			StatusEarly:   guides.Label(lang, "status.early"),
 			StatusPlanned: guides.Label(lang, "status.planned"),
@@ -198,6 +216,7 @@ func build(out, shotsDir string) error {
 						Status:      g.Status,
 						StatusLabel: guides.Label(lang, "status."+g.Status),
 						Meta:        guides.StepsLabel(lang, g.Steps()),
+						Lang:        g.Lang,
 					})
 				}
 			}
@@ -207,7 +226,7 @@ func build(out, shotsDir string) error {
 		}
 		// The index page.
 		p := base
-		p.Title, p.Sections, p.OtherURL = strs[lang]["title"], secs, "/help/"+other(lang)+"/"
+		p.Title, p.Sections = base.S["title"], secs
 		if err := write(t, "index.html", p, filepath.Join(out, lang, "index.html")); err != nil {
 			return err
 		}
@@ -220,7 +239,10 @@ func build(out, shotsDir string) error {
 		// Each guide.
 		for _, g := range list {
 			p := base
-			p.Title, p.Guide, p.OtherURL = g.Title, g, url(other(lang), g.Slug)
+			p.Title, p.Guide, p.Page, p.GuideLang = g.Title, g, g.Slug+".html", g.Lang
+			if g.Lang != lang {
+				p.Fallback = guides.FallbackNote(lang, g.Lang)
+			}
 			p.SectionTitle = guides.SectionTitle(lang, g.Section)
 			p.StatusLabel = guides.Label(lang, "status."+g.Status)
 			if g.Status != "ready" {
@@ -231,7 +253,7 @@ func build(out, shotsDir string) error {
 			p.Body = g.HTML(guides.RenderOptions{
 				// A guide that is only on the dashboard is not here: link to it there instead of to a missing page.
 				GuideURL: func(slug string) string {
-					if o := lib.Guide(lang, slug); o != nil && o.InOS() {
+					if o := lib.Resolve(lang, slug); o != nil && o.InOS() {
 						return url(lang, slug)
 					}
 					return "/help/" + lang + "/dashboard.html#" + slug
@@ -240,7 +262,7 @@ func build(out, shotsDir string) error {
 			})
 			for _, o := range list {
 				if o.Section == g.Section {
-					p.Siblings = append(p.Siblings, item{URL: url(lang, o.Slug), Title: o.Title, Current: o.Slug == g.Slug})
+					p.Siblings = append(p.Siblings, item{URL: url(lang, o.Slug), Title: o.Title, Lang: o.Lang, Current: o.Slug == g.Slug})
 				}
 			}
 			if err := write(t, "guide.html", p, filepath.Join(out, lang, g.Slug+".html")); err != nil {
@@ -250,10 +272,10 @@ func build(out, shotsDir string) error {
 		// Guides that are only on the dashboard, listed by name, for links from the offline guides.
 		var online []item
 		for _, g := range lib.List(lang, func(g *guides.Guide) bool { return !g.InOS() }) {
-			online = append(online, item{URL: g.Slug, Title: g.Title, Summary: g.Summary})
+			online = append(online, item{URL: g.Slug, Title: g.Title, Summary: g.Summary, Lang: g.Lang})
 		}
 		p = base
-		p.Title, p.OtherURL = strs[lang]["more"], "/help/"+other(lang)+"/dashboard.html"
+		p.Title, p.Page = base.S["more"], "dashboard.html"
 		p.Siblings = online
 		if err := write(t, "dashboard.html", p, filepath.Join(out, lang, "dashboard.html")); err != nil {
 			return err
@@ -277,8 +299,10 @@ func build(out, shotsDir string) error {
 			return err
 		}
 	}
-	log.Printf("help: %d guides in English, %d in Hindi, %d screenshots", len(lib.List("en", (*guides.Guide).InOS)),
-		len(lib.List("hi", (*guides.Guide).InOS)), len(names))
+	for _, lang := range guides.All() {
+		log.Printf("help: %s: %d guides, %d translated", lang, len(lib.List(lang, (*guides.Guide).InOS)), lib.Translated(lang))
+	}
+	log.Printf("help: %d screenshots", len(names))
 	return nil
 }
 

@@ -44,6 +44,7 @@ type helpItem struct {
 	Status      string
 	StatusLabel string
 	Meta        string
+	Lang        string // the guide's language (a guide not translated yet is in its fallback)
 	Current     bool
 }
 
@@ -84,6 +85,8 @@ type helpGuideData struct {
 	Siblings     []helpItem
 	Prev, Next   *helpItem
 	GuideCSS     string
+	Lang         string // the language of the text: lang, or its fallback (Fallback says so)
+	Fallback     string
 }
 
 func (w *Web) registerHelp(mux *http.ServeMux) {
@@ -164,7 +167,7 @@ func (h *help) shotURL(lang string) func(string) string {
 		if h.shots == nil {
 			return ""
 		}
-		for _, l := range []string{lang, "en"} {
+		for _, l := range guides.Chain(lang) {
 			name := id + "." + l + ".png"
 			if _, err := h.shots.Stat(name); err == nil {
 				return "/help/shots/" + name
@@ -176,7 +179,7 @@ func (h *help) shotURL(lang string) func(string) string {
 
 func (h *help) item(g *guides.Guide, meta string) helpItem {
 	return helpItem{Slug: g.Slug, URL: "/help/" + g.Slug, Title: g.Title, Summary: g.Summary, Status: g.Status,
-		StatusLabel: guides.Label(g.Lang, "status."+g.Status), Meta: meta}
+		StatusLabel: guides.Label(g.Lang, "status."+g.Status), Meta: meta, Lang: g.Lang}
 }
 
 func (h *help) list(lang string) []*guides.Guide {
@@ -225,7 +228,7 @@ func (w *Web) helpIndex(rw http.ResponseWriter, r *http.Request, h *help) {
 
 func (w *Web) helpGuide(rw http.ResponseWriter, r *http.Request, h *help) {
 	lang := w.lang(r)
-	g := h.lib.Guide(lang, r.PathValue("slug"))
+	g := h.lib.Resolve(lang, r.PathValue("slug"))
 	if g == nil || !g.OnDashboard() {
 		w.notFound(rw, r)
 		return
@@ -242,6 +245,10 @@ func (w *Web) helpGuide(rw http.ResponseWriter, r *http.Request, h *help) {
 		InOS:         g.InOS(),
 		Headings:     g.Headings(),
 		GuideCSS:     h.assetURL("guide.css"),
+		Lang:         g.Lang,
+	}
+	if g.Lang != lang {
+		d.Fallback = guides.FallbackNote(lang, g.Lang)
 	}
 	d.Body = g.HTML(guides.RenderOptions{
 		GuideURL: func(slug string) string { return "/help/" + slug },
@@ -277,7 +284,7 @@ func (w *Web) helpGuide(rw http.ResponseWriter, r *http.Request, h *help) {
 
 func (w *Web) helpJSON(rw http.ResponseWriter, r *http.Request, h *help) {
 	lang := r.URL.Query().Get("lang")
-	if lang != "en" && lang != "hi" {
+	if !guides.Supported(lang) {
 		lang = w.lang(r)
 	}
 	idx := guides.Index(h.list(lang), func(g *guides.Guide) string { return "/help/" + g.Slug })

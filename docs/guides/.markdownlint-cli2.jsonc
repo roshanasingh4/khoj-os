@@ -12,5 +12,5 @@
     "MD029": { "style": "ordered" },
     "MD046": { "style": "fenced" }
   },
-  "globs": ["en/*.md", "hi/*.md"]
+  "globs": ["en/*.md", "hi/*.md", "mr/*.md", "gu/*.md", "bn/*.md", "ta/*.md", "te/*.md", "kn/*.md"]
 }

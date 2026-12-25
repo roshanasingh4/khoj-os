@@ -111,6 +111,22 @@ for (const scheme of ['light', 'dark']) {
   }
 }
 
+// ---------- Languages whose guides are being translated: fallback with a note ----------
+for (const lang of ['ta', 'mr']) {
+  const ctx = await browser.newContext({ ...viewports.desktop });
+  await ctx.addCookies([{ name: 'khoj_lang', value: lang, url: dash }]);
+  const page = await ctx.newPage();
+  watch(page, `dashboard ${lang}`);
+  await page.goto(`${dash}/help`);
+  await page.screenshot({ path: path.join(outDir, `dashboard-help-${lang}-desktop-light.png`), fullPage: true });
+  await page.goto(`${dash}/help/hours-and-limits`);
+  if (!(await page.locator('.help-fallback').count()) && !(await page.locator(`article.guide[lang="${lang}"]`).count())) {
+    problems.push(`dashboard ${lang}: hours-and-limits is neither translated nor marked as a fallback`);
+  }
+  await page.screenshot({ path: path.join(outDir, `dashboard-guide-fallback-${lang}-desktop-light.png`), fullPage: true });
+  await ctx.close();
+}
+
 // ---------- The OS Help app (khoj-web) ----------
 const state = {
   onboarded: true, mode: 'school', language: 'en', linked: false, dashboard_url: null, device_id: 'lab-pc-3',

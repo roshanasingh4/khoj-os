@@ -5,15 +5,16 @@
   <a href="/help/{{.Lang}}/#sec-{{.Guide.Section}}">{{.SectionTitle}}</a>
 </nav>
 <header class="hp-head hp-guide-head">
-  <h1 class="hp-h1">{{.Guide.Title}}</h1>
-  <p class="hp-lede">{{.Guide.Summary}}</p>
+  <h1 class="hp-h1" lang="{{.GuideLang}}">{{.Guide.Title}}</h1>
+  <p class="hp-lede" lang="{{.GuideLang}}">{{.Guide.Summary}}</p>
   <p class="help-meta">
     {{if .StatusLabel}}<span class="help-badge help-badge-{{.Guide.Status}}">{{.StatusLabel}}</span>{{end}}
     <span>{{.Steps}}</span>
   </p>
 </header>
 <div class="hp-layout">
-  <article class="guide" lang="{{.Lang}}">
+  <article class="guide" lang="{{.GuideLang}}">
+    {{with .Fallback}}<p class="hp-note hp-fallback"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#globe"></use></svg><span>{{.}}</span></p>{{end}}
     {{with .StatusLong}}<p class="hp-note"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#info"></use></svg><span>{{.}}</span></p>{{end}}
     {{.Body}}
   </article>
@@ -23,7 +24,7 @@
     <ul class="hp-toc">{{range .Headings}}<li><a href="#{{.ID}}">{{.Text}}</a></li>{{end}}</ul>
     {{end}}
     <p class="hp-aside-h">{{.SectionTitle}}</p>
-    <ul class="hp-toc">{{range .Siblings}}<li><a href="{{.URL}}"{{if .Current}} aria-current="page"{{end}}>{{.Title}}</a></li>{{end}}</ul>
+    <ul class="hp-toc">{{range .Siblings}}<li><a href="{{.URL}}" lang="{{.Lang}}"{{if .Current}} aria-current="page"{{end}}>{{.Title}}</a></li>{{end}}</ul>
   </aside>
 </div>
 {{template "bottom" .}}

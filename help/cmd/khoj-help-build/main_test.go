@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/roshanasingh4/khoj-os/docs/guides"
 )
 
 // The built site is complete: every page in both languages, and every link, script, stylesheet and picture in it
@@ -59,9 +61,26 @@ func TestBuild(t *testing.T) {
 	if pages < 30 {
 		t.Fatalf("only %d pages", pages)
 	}
-	for _, f := range []string{"index.html", "en/index.html", "hi/index.html", "en/helplines.html", "hi/no-wifi.html", "assets/index-hi.json"} {
+	for _, f := range []string{"index.html", "en/index.html", "hi/index.html", "en/helplines.html", "hi/no-wifi.html", "assets/index-hi.json", "ta/no-wifi.html", "mr/index.html", "kn/dashboard.html", "assets/index-bn.json"} {
 		if _, err := os.Stat(filepath.Join(out, f)); err != nil {
 			t.Errorf("missing %s", f)
+		}
+	}
+	// A guide not translated yet is there in every language, from its fallback, with a note.
+	lib, err := guides.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, lang := range guides.Locales {
+		for _, g := range lib.List(lang, (*guides.Guide).InOS) {
+			if g.Lang == lang {
+				continue
+			}
+			b, err := os.ReadFile(filepath.Join(out, lang, g.Slug+".html"))
+			if err != nil || !strings.Contains(string(b), "hp-fallback") || !strings.Contains(string(b), `data-page="`+g.Slug+`.html"`) {
+				t.Errorf("%s/%s.html: no fallback note (%v)", lang, g.Slug, err)
+			}
+			break
 		}
 	}
 }

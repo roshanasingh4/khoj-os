@@ -478,8 +478,9 @@ var labels = map[string]map[string]string{
 		"callout.note":                  "Good to know",
 		"callout.warning":               "Careful",
 		"shot.missing":                  "Picture coming soon",
-		"steps":                         "%d steps",
+		"steps":                         "{n} steps",
 		"steps.1":                       "1 step",
+		"fallback":                      "This guide is not in {lang} yet, so it is shown in {shown}.",
 	},
 	"hi": {
 		"section.parents":               "अभिभावकों के लिए",
@@ -501,15 +502,18 @@ var labels = map[string]map[string]string{
 		"callout.note":                  "जानने की बात",
 		"callout.warning":               "ध्यान दें",
 		"shot.missing":                  "तस्वीर जल्द आएगी",
-		"steps":                         "%d चरण",
+		"steps":                         "{n} चरण",
 		"steps.1":                       "1 चरण",
+		"fallback":                      "यह गाइड अभी {lang} में नहीं है, इसलिए {shown} में दिखाई गई है।",
 	},
 }
 
-// Label returns one of the guides' own labels in lang (sections, statuses, callouts).
+// Label returns one of the guides' own labels in lang (sections, statuses, callouts), else in its fallback.
 func Label(lang, key string) string {
-	if v, ok := labels[lang][key]; ok {
-		return v
+	for _, l := range Chain(lang) {
+		if v, ok := labels[l][key]; ok && v != "" {
+			return v
+		}
 	}
 	return labels["en"][key]
 }
@@ -525,5 +529,5 @@ func StepsLabel(lang string, n int) string {
 	if n == 1 {
 		return Label(lang, "steps.1")
 	}
-	return fmt.Sprintf(Label(lang, "steps"), n)
+	return strings.ReplaceAll(Label(lang, "steps"), "{n}", strconv.Itoa(n))
 }

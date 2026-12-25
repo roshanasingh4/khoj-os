@@ -1,6 +1,7 @@
 # User guides
 
-The Khoj OS user guides, in English (`en/`) and Hindi (`hi/`). One source for two builds:
+The Khoj OS user guides, in English (`en/`) and Hindi (`hi/`), with Marathi (`mr/`), Gujarati (`gu/`), Bengali
+(`bn/`), Tamil (`ta/`), Telugu (`te/`) and Kannada (`kn/`) being translated. One source for two builds:
 
 - the parent dashboard shows them at `/help` (`dashboard/internal/web/handlers_help.go`), with search;
 - the OS Help app (`help/`) renders the guides marked for the OS to static pages at `/help/` on every computer, so the
@@ -46,6 +47,26 @@ A short first paragraph.
 - Allowed: `##` and `###` headings, paragraphs, numbered steps, `-` lists, callouts, `**bold**`, `` `code` ``, fenced
   code blocks. No HTML and no other pictures.
 - The Hindi file has the same name, front matter (except title and summary), steps, screenshots and links.
+
+## Translating into another language
+
+English and Hindi have every guide. The other languages get guides one at a time; until a guide is translated, the
+dashboard and the Help app show it in the fallback language with a note ("This guide is not in Tamil yet, so it is
+shown in English."). Marathi and Gujarati fall back to Hindi, then English; Bengali, Tamil, Telugu and Kannada to
+English, then Hindi (`locales.go`). The dashboard shows them in the language chosen in its header; the Help app on
+the computer follows the computer's language once the shell offers it.
+
+1. Copy `en/<slug>.md` (or `hi/<slug>.md`) to `<lang>/<slug>.md`, for example `ta/helplines.md`. Start with
+   `helplines.md` and `staying-safe.md`.
+2. Translate the title, the summary and the text. Keep the rest of the front matter, the numbered steps, the
+   screenshots (`shot:` ids) and the links exactly as in English: the checks compare them.
+3. Translate button labels in `[[...]]` to what the screen shows in that language. If the screen is not translated
+   yet, keep the English label.
+4. Translate the labels in `<lang>/labels.tsv`: remove the `# ` in front of a line and replace the English after the
+   tab. Keep `{n}`, `{q}`, `{lang}` and `{shown}`.
+
+`guides.yml` checks every file: an English guide with the same name, the same steps, screenshots and links, and the
+Markdown lint.
 
 ## Screenshots
 

@@ -110,3 +110,66 @@ func TestSearch(t *testing.T) {
 		t.Error("nonsense matches")
 	}
 }
+
+// A locale may have only some guides: the rest come from its fallback language, with a note in the language shown.
+func TestLocales(t *testing.T) {
+	ok := head + "1. Tap [[Save]].\n\n   ![The page](shot:a)\n"
+	mr := strings.Replace(ok, "title: T", "title: मराठी", 1)
+	l, err := lib(t, map[string]string{"en/x.md": ok, "hi/x.md": ok, "en/y.md": ok, "hi/y.md": ok, "mr/x.md": mr})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g := l.Resolve("mr", "x"); g == nil || g.Lang != "mr" {
+		t.Errorf("mr/x: %+v", g)
+	}
+	if g := l.Resolve("mr", "y"); g == nil || g.Lang != "hi" {
+		t.Errorf("mr/y should fall back to Hindi: %+v", g)
+	}
+	if g := l.Resolve("ta", "y"); g == nil || g.Lang != "en" {
+		t.Errorf("ta/y should fall back to English: %+v", g)
+	}
+	if n := len(l.List("ta", nil)); n != 2 {
+		t.Errorf("ta lists %d guides", n)
+	}
+	if g := l.Resolve("xx", "x"); g == nil || g.Lang != "en" {
+		t.Errorf("an unknown language is English: %+v", g)
+	}
+	if note := FallbackNote("mr", "hi"); !strings.Contains(note, "मराठी") || !strings.Contains(note, "हिंदी") {
+		t.Errorf("note %q", note)
+	}
+	if note := FallbackNote("ta", "en"); note != "This guide is not in Tamil yet, so it is shown in English." {
+		t.Errorf("note %q", note)
+	}
+	if Label("mr", "section.parents") != Label("hi", "section.parents") || Label("ta", "status.early") != Label("en", "status.early") {
+		t.Error("labels do not fall back")
+	}
+	if StepsLabel("en", 3) != "3 steps" {
+		t.Errorf("steps label %q", StepsLabel("en", 3))
+	}
+	for name, files := range map[string]map[string]string{
+		"no English":   {"en/x.md": ok, "hi/x.md": ok, "mr/z.md": ok},
+		"other steps":  {"en/x.md": ok, "hi/x.md": ok, "mr/x.md": head + "Text.\n"},
+		"other status": {"en/x.md": ok, "hi/x.md": ok, "mr/x.md": strings.Replace(ok, "ready", "early", 1)},
+		"broken link":  {"en/x.md": ok, "hi/x.md": ok, "mr/x.md": ok + "\n[y](y)\n"},
+	} {
+		if _, err := lib(t, files); err == nil {
+			t.Errorf("%s: no error", name)
+		}
+	}
+	if err := loadLabels(fstest.MapFS{"mr/labels.tsv": {Data: []byte("no tab here\n")}}, "mr"); err == nil {
+		t.Error("a label line without a tab loads")
+	}
+}
+
+// The embedded library lists every guide in every locale, translated or not.
+func TestEmbeddedLocales(t *testing.T) {
+	l, err := Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, lang := range Locales {
+		if a, b := len(l.List(lang, nil)), len(l.List("en", nil)); a != b {
+			t.Errorf("%s lists %d guides, English %d", lang, a, b)
+		}
+	}
+}

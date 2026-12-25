@@ -5,8 +5,8 @@
 <div class="pagehead help-guide-head">
   <div class="wrap">
     <nav class="crumbs" aria-label="{{.T "help.crumbs"}}"><a href="/help">{{.T "help.title"}}</a> <span class="crumb-sep" aria-hidden="true">/</span> <a href="/help#sec-{{.Data.Section}}">{{.Data.SectionTitle}}</a></nav>
-    <h1>{{.Data.Title}}</h1>
-    <p class="help-lede">{{.Data.Summary}}</p>
+    <h1 lang="{{.Data.Lang}}">{{.Data.Title}}</h1>
+    <p class="help-lede" lang="{{.Data.Lang}}">{{.Data.Summary}}</p>
     <p class="help-meta">
       {{if .Data.StatusLabel}}<span class="help-badge help-badge-{{.Data.Status}}">{{.Data.StatusLabel}}</span>{{end}}
       <span>{{template "ic-list"}}{{.Data.Steps}}</span>
@@ -16,7 +16,8 @@
 </div>
 <div class="wrap page">
   <div class="help-layout">
-    <article class="guide" lang="{{.Lang}}">
+    <article class="guide" lang="{{.Data.Lang}}">
+      {{if .Data.Fallback}}<div class="notice notice-info help-note help-fallback">{{template "ic-globe"}}<span>{{.Data.Fallback}}</span></div>{{end}}
       {{if .Data.StatusLong}}<div class="notice notice-info help-note">{{template "ic-clock"}}<span>{{.Data.StatusLong}}</span></div>{{end}}
       {{.Data.Body}}
     </article>
@@ -29,7 +30,7 @@
       {{end}}
       <p class="help-aside-h">{{.Data.SectionTitle}}</p>
       <ul class="help-toc">
-        {{range .Data.Siblings}}<li><a href="{{.URL}}"{{if .Current}} aria-current="page"{{end}}>{{.Title}}</a></li>{{end}}
+        {{range .Data.Siblings}}<li><a href="{{.URL}}" lang="{{.Lang}}"{{if .Current}} aria-current="page"{{end}}>{{.Title}}</a></li>{{end}}
       </ul>
     </aside>
   </div>
@@ -40,3 +41,4 @@
 </div>
 {{end}}
 {{define "ic-list"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6.5h10M9 12h10M9 17.5h10"/><circle class="fill" cx="5" cy="6.5" r="1.2"/><circle class="fill" cx="5" cy="12" r="1.2"/><circle class="fill" cx="5" cy="17.5" r="1.2"/></svg>{{end}}
+{{define "ic-globe"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg>{{end}}

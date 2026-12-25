@@ -47,7 +47,7 @@
 </div>
 {{end}}
 {{define "helprow"}}<li class="help-row">
-  <a class="help-link" href="{{.URL}}">
+  <a class="help-link" href="{{.URL}}" lang="{{.Lang}}">
     <span class="help-main">
       <span class="help-title">{{.Title}}{{if .StatusLabel}}<span class="help-badge help-badge-{{.Status}}">{{.StatusLabel}}</span>{{end}}</span>
       <span class="help-summary">{{.Summary}}</span>

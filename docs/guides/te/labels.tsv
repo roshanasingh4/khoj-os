@@ -1,0 +1,48 @@
+# Labels for the తెలుగు guides (te). One label per line: the key, a tab, the label. Lines starting with #
+# are comments: to translate a label, remove the # and the space, and replace the English after the tab.
+# A label that is not here comes from the fallback language (docs/guides/locales.go). No < or >.
+# {n}, {q}, {lang} and {shown} are filled in by the page: keep them as they are.
+#
+# The guides' own labels (sections, statuses, notes, steps).
+# section.parents	For parents
+# section.parents.intro	Link your child's computer, set its rules and see its time.
+# section.teachers	For teachers
+# section.teachers.intro	Use Khoj OS in a classroom: the hub for phones and exam mode.
+# section.admins	For lab admins
+# section.admins.intro	Install Khoj OS on lab computers, keep them updated and set them up again.
+# section.troubleshooting	Fix a problem
+# section.troubleshooting.intro	Short checks for the most common problems. These guides are also on every Khoj OS computer, for when there is no internet.
+# section.students	For students
+# section.students.intro	How to use your Khoj OS computer.
+# status.ready	
+# status.early	Early version
+# status.planned	Coming later
+# status.early.long	This works in the current development builds of Khoj OS. Some parts may change.
+# status.planned.long	This is not in Khoj OS yet. This guide says what you can do today.
+# callout.tip	Tip
+# callout.note	Good to know
+# callout.warning	Careful
+# shot.missing	Picture coming soon
+# steps	{n} steps
+# steps.1	1 step
+# fallback	This guide is not in {lang} yet, so it is shown in {shown}.
+#
+# Language names, for the note on guides not translated yet (lang.<code>).
+# lang.en	
+# lang.hi	
+# lang.te	
+#
+# The Help app on the computer (os.<key>).
+# os.title	Help
+# os.intro	Short guides for using this computer, and fixes for common problems. They work without internet.
+# os.search	Search help
+# os.placeholder	Search, for example books or Wi-Fi
+# os.none	No guides match “{q}”.
+# os.hint	Try one word, like books, sound or PIN.
+# os.count	{n} guides found
+# os.count1	1 guide found
+# os.results	Search results
+# os.all	All help
+# os.onpage	On this page
+# os.more	More guides
+# os.online	Parents and teachers can find more guides on their dashboard, under Help.

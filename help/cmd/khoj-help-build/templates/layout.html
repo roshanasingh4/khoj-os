@@ -9,12 +9,11 @@
 <link rel="stylesheet" href="/shared/khoj-os.css">
 <link rel="stylesheet" href="/help/assets/guide.css">
 <link rel="stylesheet" href="/help/assets/help.css">
-<link rel="alternate" hreflang="{{.Other}}" href="{{.OtherURL}}">
 <script type="module" src="/shared/khoj-os.js"></script>
 <script type="module" src="/help/assets/help.js"></script>
 <script src="/help/assets/search.js" defer></script>
 </head>
-<body data-other="{{.OtherURL}}">
+<body data-page="{{.Page}}" data-langs="{{.Langs}}">
 <main class="k-screen hp" id="main">
 <div class="hp-wrap">
 {{end}}
@@ -24,7 +23,7 @@
 </html>
 {{end}}
 {{define "row"}}<li class="help-row">
-  <a class="help-link" href="{{.URL}}">
+  <a class="help-link" href="{{.URL}}" lang="{{.Lang}}">
     <span class="help-main">
       <span class="help-title">{{.Title}}{{if .StatusLabel}}<span class="help-badge help-badge-{{.Status}}">{{.StatusLabel}}</span>{{end}}</span>
       <span class="help-summary">{{.Summary}}</span>

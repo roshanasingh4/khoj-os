@@ -5,7 +5,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 fail=0
-mapfile -t urls < <(grep -ohE '\]\(https://[^) ]+\)' en/*.md hi/*.md | sed -E 's/^\]\((.*)\)$/\1/' | sort -u)
+mapfile -t urls < <(grep -ohsE '\]\(https://[^) ]+\)' ./*/*.md | sed -E 's/^\]\((.*)\)$/\1/' | sort -u)
 for u in "${urls[@]}"; do
   code=$(curl -sS -o /dev/null -w '%{http_code}' -L --max-time 20 --retry 2 --retry-delay 3 -A 'Mozilla/5.0 (link check)' "$u" 2>/dev/null)
   case $code in

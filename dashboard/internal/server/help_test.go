@@ -11,6 +11,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/roshanasingh4/khoj-os/docs/guides"
 )
 
 func TestHelpPages(t *testing.T) {
@@ -67,4 +69,38 @@ func TestHelpPages(t *testing.T) {
 	e.want(e.do(nil, http.MethodGet, "/help/assets/guide.css", ""), http.StatusOK, "guide.css")
 	e.want(e.do(nil, http.MethodGet, "/help/assets/web.go", ""), http.StatusNotFound, "unknown asset")
 	e.want(e.do(nil, http.MethodGet, "/help/shots/x.png", ""), http.StatusNotFound, "no screenshots folder")
+}
+
+// Languages without their own guides yet show every guide from the fallback language, with a note that says so.
+func TestHelpLocales(t *testing.T) {
+	e := newEnv(t)
+	lib, err := guides.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for lang, note := range map[string]string{"ta": "not in Tamil yet", "kn": "not in Kannada yet", "mr": "मराठी"} {
+		hdr := []string{"Cookie", "khoj_lang=" + lang}
+		idx := e.do(nil, http.MethodGet, "/help", "", hdr...)
+		e.want(idx, http.StatusOK, lang+" help index")
+		if !strings.Contains(idx.body, `href="/help/no-wifi"`) {
+			t.Fatalf("%s: the index does not list the guides", lang)
+		}
+		// A guide not translated yet (the translators add them one by one).
+		for _, gd := range lib.List(lang, (*guides.Guide).OnDashboard) {
+			if gd.Lang == lang {
+				continue
+			}
+			g := e.do(nil, http.MethodGet, "/help/"+gd.Slug, "", hdr...)
+			e.want(g, http.StatusOK, lang+" "+gd.Slug)
+			if !strings.Contains(g.body, "help-fallback") || !strings.Contains(g.body, note) {
+				t.Errorf("%s %s: no fallback note (%q)", lang, gd.Slug, note)
+			}
+			break
+		}
+		j := e.do(nil, http.MethodGet, "/help/index.json?lang="+lang, "")
+		e.want(j, http.StatusOK, lang+" index.json")
+		if !strings.Contains(j.body, `"slug":"no-wifi"`) {
+			t.Errorf("%s: index.json has no no-wifi", lang)
+		}
+	}
 }
