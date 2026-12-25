@@ -241,6 +241,7 @@ html:not(.is-ready) main { visibility: hidden; }
   box-shadow: var(--k-shadow-1);
 }
 .guide[data-side^="b"] .guide-here { bottom: auto; top: calc(100% + .375rem); }
+.guide.is-big .guide-pin { display: none; }
 .guide.is-hint .guide-ring { animation: t-flash 600ms var(--k-ease) 2, t-breathe 2s var(--k-ease) 1.2s infinite; }
 
 .cheer {
@@ -924,7 +925,8 @@ kbd { font: var(--k-w-bold) var(--k-t-s)/1 var(--k-font); padding: .3125rem .5re
 .cando-card { position: relative; z-index: 1; width: min(40rem, 94vw); max-height: calc(100dvh - 2rem); padding: 0; border-radius: var(--k-r-xl); display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; animation: t-rise var(--k-window) var(--k-ease) both; }
 /* The words scroll if they must; the buttons stay on screen at every size and in every language. */
 .cando-body { display: grid; gap: 1rem; align-content: start; overflow-y: auto; padding: clamp(1.25rem, 4vh, 2.25rem) clamp(1.25rem, 4vw, 2.5rem) 1rem; }
-.cando-try { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; width: 100%; min-height: 2.75rem; display: flex; align-items: center; gap: .75rem; text-align: left; padding: 0; }
+.cando-try { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; width: 100%; min-height: 2.75rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; text-align: left; padding: 0; }
+.cando-try > span:not(.cando-try-go) { flex: 1 1 6rem; min-width: 0; }
 .cando-try-go { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: .25rem; padding: .375rem .75rem; border-radius: var(--k-r-pill); background: var(--k-primary-soft); color: var(--k-ink); font-size: var(--k-t-s); }
 .cando-try-go .ic { width: .875rem; height: .875rem; }
 .cando-list li.is-todo:has(.cando-try:hover) { box-shadow: inset 0 0 0 2px var(--k-primary); }

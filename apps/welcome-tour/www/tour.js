@@ -536,7 +536,12 @@ function point(el) {
     if (key !== last) {
       last = key;
       const pad = Math.max(6, Math.min(14, r.width * .08));
-      const x = r.left - wrap.left - pad, y = r.top - wrap.top - pad, w = r.width + pad * 2, h = r.height + pad * 2;
+      // Padded, then kept inside the stage (12px for the ring's glow), so it never runs over the buttons.
+      const x0 = Math.max(st.left - wrap.left + 12, r.left - wrap.left - pad), y0 = Math.max(st.top - wrap.top + 12, r.top - wrap.top - pad);
+      const x1 = Math.min(st.right - wrap.left - 12, r.left - wrap.left + r.width + pad), y1 = Math.min(st.bottom - wrap.top - 12, r.top - wrap.top + r.height + pad);
+      const x = x0, y = y0, w = Math.max(0, x1 - x0), h = Math.max(0, y1 - y0);
+      // A target as big as the stage needs no "Here" badge: the ring says enough.
+      g.classList.toggle('is-big', w * h > st.width * st.height * .45);
       g.style.setProperty('--gx', `${x}px`); g.style.setProperty('--gy', `${y}px`);
       g.style.setProperty('--gw', `${w}px`); g.style.setProperty('--gh', `${h}px`);
       g.style.setProperty('--gr', `${Math.min(w, h) / 2 > 40 ? 20 : Math.min(w, h) / 2}px`);
