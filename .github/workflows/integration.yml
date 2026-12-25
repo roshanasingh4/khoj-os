@@ -100,6 +100,19 @@ jobs:
           path: prebuild-${{ matrix.name }}.tar
           compression-level: 0
           retention-days: 2
+      - name: No NCERT books? A demo book for the TEST image only, so books search is still exercised
+        id: demo
+        if: ${{ !cancelled() && matrix.dir == 'web' }}
+        run: |
+          if jq -e 'length > 0' web/dist/books/index/manifest.json >/dev/null 2>&1; then echo "NCERT books built; no demo"; exit 0; fi
+          KHOJ_BOOKS_DEMO=1 KHOJ_WEB_REBUILD=1 bash -eu web/ci-prebuild.sh
+          tar -cf testonly-web-books.tar web/dist/books && echo "made=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.demo.outputs.made == 'true' }}
+        with:
+          name: testonly-web-books
+          path: testonly-web-books.tar
+          retention-days: 1
 
   rootfs:
     runs-on: ubuntu-24.04
@@ -162,11 +175,17 @@ jobs:
           pattern: prebuild-*
           path: prebuilt
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        if: matrix.flavor == 'test'
+        continue-on-error: true
+        with:
+          name: testonly-web-books
+          path: prebuilt-test
       - name: Unpack the component prebuild outputs
         run: |
           shopt -s nullglob
-          for t in prebuilt/*.tar; do echo "$t"; tar -xf "$t"; done
-          rm -rf prebuilt
+          for t in prebuilt/*.tar prebuilt-test/*.tar; do echo "$t"; tar -xf "$t"; done
+          rm -rf prebuilt prebuilt-test
       - name: Get the Khoj browser package
         env:
           GH_TOKEN: ${{ github.token }}
@@ -197,6 +216,9 @@ jobs:
               dirname "$s"
             done
             echo "khoj-browser $(sed -n 2p browser-version.txt | awk '{print $2}')"
+            if jq -e 'length > 0' web/dist/books/index/manifest.json >/dev/null 2>&1; then
+              if [ -f web/dist/books/.demo ] || grep -q demo web/dist/books/index/manifest.json; then echo "books: demo"; else echo "books: ncert"; fi
+            else echo "books: none"; fi
           } | tee components.txt
       - name: Build the image (recipes/khoj-os.yaml)
         run: |

@@ -18,6 +18,10 @@ names = {
     'kiosk_home': 'The kiosk shows the student home screen',
     'books_search': 'Offline NCERT books search returns results',
 }
+books = next((c.split(': ', 1)[1] for c in comps if c.startswith('books: ')), 'unknown')
+comps = [c for c in comps if not c.startswith('books: ')]
+if books != 'ncert':
+    names['books_search'] = 'Books search works (checked in the test build with a small made-up demo book)'
 ok = [c for c in r['checks'] if c['ok']]
 bad = [c for c in r['checks'] if not c['ok']]
 print(f"""Development pre-release of Khoj OS, built from `{sha[:12]}` and boot-tested in QEMU/KVM.
@@ -34,8 +38,9 @@ for c in ok:
 print("\n### What does not work yet")
 for c in bad:
     print(f"- {names.get(c['name'], c['name'])} (failed in the automatic check)")
+if books != 'ncert':
+    print("- **No NCERT books in this image**: the book download failed for this build, so the books screen says the books are not installed.")
 print("""- Hindi, Wi-Fi setup, parent linking, policies and the tutor are not verified end to end yet.
-- The books in this build cover only some classes.
 - Updates over OSTree are not published yet.
 
 ### Components in this image
