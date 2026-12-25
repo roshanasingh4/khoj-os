@@ -12,6 +12,7 @@ import (
 
 	"github.com/roshanasingh4/khoj-os/policyd/internal/dashboard"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/pin"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/school"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/state"
 )
 
