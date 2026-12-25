@@ -505,8 +505,9 @@ static void fit_window(void) { g_idle_add(fit_idle, NULL); }
 static void fit_cb(GObject *o, GParamSpec *ps, gpointer d) { (void)o; (void)ps; (void)d; fit_window(); }
 
 static void show_page(const char *id) {
+  char *copy = g_strdup(id);   /* id may be page_id itself */
   g_free(page_id);
-  page_id = g_strdup(id);
+  page_id = copy;
   gtk_stack_set_visible_child_name(GTK_STACK(keys_stack), id);
   gtk_stack_set_visible_child_name(GTK_STACK(pages), "keys");
   refresh();
@@ -1279,10 +1280,13 @@ void kbd_init(void) {
   build_bar();
   gtk_box_append(GTK_BOX(root), bar);
   pages = gtk_stack_new();
+  /* Each page takes only its own size: a hidden Settings page must not hold the keyboard wider than a small screen. */
   gtk_stack_set_vhomogeneous(GTK_STACK(pages), FALSE);
+  gtk_stack_set_hhomogeneous(GTK_STACK(pages), FALSE);
   gtk_stack_set_transition_type(GTK_STACK(pages), GTK_STACK_TRANSITION_TYPE_NONE);
   keys_stack = gtk_stack_new();
   gtk_stack_set_vhomogeneous(GTK_STACK(keys_stack), FALSE);
+  gtk_stack_set_hhomogeneous(GTK_STACK(keys_stack), FALSE);
   gtk_stack_add_named(GTK_STACK(pages), keys_stack, "keys");
   settings_page = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
   gtk_stack_add_named(GTK_STACK(pages), settings_page, "settings");

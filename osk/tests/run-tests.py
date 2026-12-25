@@ -710,6 +710,16 @@ def hint_suite(field, size):
     right = max(k["x"] + k["w"] for k in keys)
     record(f"fit:{w}", right <= w and state()["width"] <= w,
            f"keyboard {state()['width']} px wide, rightmost key ends at {right} on a {w} px screen")
+    # Settings and the language picker fit too.
+    for page in ("settings", "picker"):
+        osk(page)
+        time.sleep(0.8)
+        right = max(k["x"] + k["w"] for k in geometry()["keys"])
+        record(f"fit:{page}:{w}", right <= w and state()["width"] <= w,
+               f"{page}: {state()['width']} px wide, rightmost control ends at {right} on a {w} px screen")
+        shot(f"osk-{page}-{w}", 0.2)
+        osk("press:@done")
+        time.sleep(0.3)
     for code in UI_LANGS:
         osk(f"lang:{code}")
         lid = "hi-easy" if code == "en" else f"{code}-easy"
