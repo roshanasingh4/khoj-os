@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -338,7 +339,19 @@ func (s *Server) acceptKey(w http.ResponseWriter, r *http.Request, u *User) {
 		return
 	}
 	s.auditBy(u, "device.accept_key", d.ID, map[string]any{"old": sign.Fingerprint(d.Key), "new": sign.Fingerprint(d.PendingKey)})
+	old := d.Key
+	d.OldKeys = append(d.OldKeys, old)
 	d.Key, d.PendingKey = d.PendingKey, ""
+	// The PC's sittings carry on under its new key; what it signed before stays checkable with the old one.
+	for _, e := range s.exams {
+		for _, a := range e.attempts {
+			if a.Device == d.ID && a.Key == old {
+				a.Key = d.Key
+				s.event(a, "key_accepted", sign.Fingerprint(d.Key), u.Name, nil)
+				s.saveAttempt(e, a)
+			}
+		}
+	}
 	if s.save(w) {
 		writeJSON(w, 200, map[string]any{"ok": true})
 	}
@@ -1360,7 +1373,10 @@ func (s *Server) knownKey(a *Attempt, key string) bool {
 		return true
 	}
 	for _, d := range s.cfg.Devices {
-		if d.Key == key {
+		if d.ID != a.Device {
+			continue
+		}
+		if d.Key == key || slices.Contains(d.OldKeys, key) {
 			return true
 		}
 	}

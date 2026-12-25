@@ -54,6 +54,7 @@ type Device struct {
 	Host       string    `json:"host"`
 	Key        string    `json:"key"`
 	PendingKey string    `json:"pending_key,omitempty"` // a different key, waiting for the admin
+	OldKeys    []string  `json:"old_keys,omitempty"`    // keys replaced by the admin, to check earlier signatures
 	Addr       string    `json:"addr"`
 	Version    string    `json:"version,omitempty"`
 	FirstSeen  time.Time `json:"first_seen"`
