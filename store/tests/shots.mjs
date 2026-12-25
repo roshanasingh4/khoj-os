@@ -117,7 +117,12 @@ await run('approved installs', async () => {
   const p = await page();
   await p.goto(base + '/app/org.tuxpaint.Tuxpaint'); await ready(p);
   await p.waitForSelector('.st-progress', { timeout: 20000 });
-  await p.waitForFunction(() => +(document.querySelector('.st-progress [aria-valuenow]')?.getAttribute('aria-valuenow') || 0) > 25, null, { timeout: 20000 });
+  // Not waitForFunction: the page's CSP has no 'unsafe-eval'.
+  for (let i = 0; i < 80; i++) {
+    const v = await p.locator('.st-progress [aria-valuenow]').getAttribute('aria-valuenow').catch(() => '0');
+    if (+v > 25) break;
+    await p.waitForTimeout(250);
+  }
   await shot(p, 'installing-en');
   await p.goto(base + '/'); await ready(p);
   await shot(p, 'installing-tray-en');
