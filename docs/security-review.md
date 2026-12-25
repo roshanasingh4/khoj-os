@@ -44,6 +44,7 @@ still covers), **Low** (defence in depth).
 | T1 | Medium | CI | The test image opens remote debugging and LAN port forwards; nothing stops it reaching a real PC | Partly fixed in `f33e6ad` (TEST-ONLY artifact, release build refuses test hooks); in-image check and banner open |
 | D1 | Medium | dashboard | Re-linking takes over an existing computer by its self-reported id | Open |
 | D2 | Low | dashboard | Daily usage is kept for 400 days by default | Open |
+| D3 | Medium | dashboard, policyd | The dashboard accepts policies the device refuses, so a guardian's change can silently not apply | Open |
 
 ## Image (`recipes/`, `scripts/`, `overlay/`), reviewed at `c4dcbd7`
 
@@ -427,6 +428,24 @@ Fix:
 `dashboard/internal/store/store.go:44` sets `RetentionDays: 400`, and `PurgeOSDevices` uses it for daily usage. For
 children's data under DPDP, keep the default short (for example 90 days, enough for a term), show the period on the
 computer page, and let the guardian erase a computer's usage without unlinking it.
+
+### D3. Medium: the dashboard accepts policies the device refuses
+
+The two validators differ. `dashboard/internal/policy/policy.go` allows app ids with capitals and up to 128 characters
+(`appID`, `MaxAppIDLen`, for Flatpak ids such as `org.gnome.Calculator`) and policies up to 96 KiB (`MaxPolicyBytes`).
+policyd allows only lower-case app ids up to 64 characters (`policyd/internal/policy/policy.go:98`) and replies up to
+64 KiB (`policyd/internal/dashboard/client.go:28`). When the dashboard saves a policy the device refuses, the device keeps
+its last policy and only logs the error, while the dashboard shows the new rules as saved. So a guardian who turns on exam
+mode, or tightens the hours, in the same save as adding a Flatpak app gets none of it on the computer, and nobody is told.
+
+Fix:
+
+- One rule set, written in `docs/contracts.md`, and a CI test that feeds the dashboard's test policies through policyd's
+  `policy.Parse` (and the reverse).
+- On the device, refuse only the bad field, not the whole policy, where that is safe (an unknown app id can be dropped;
+  bad run hours cannot).
+- Have the device report the revision it applied (for example in the usage report or a header on the policy fetch), and
+  show "not applied yet" on the computer page when it lags.
 
 ## Still to review
 
