@@ -23,7 +23,6 @@ import (
 	"github.com/roshanasingh4/khoj-os/profiles/internal/policyd"
 	"github.com/roshanasingh4/khoj-os/profiles/internal/sched"
 	"github.com/roshanasingh4/khoj-os/profiles/internal/store"
-	"github.com/roshanasingh4/khoj-os/profiles/internal/system"
 )
 
 // apiError is an error answer.
