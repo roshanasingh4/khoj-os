@@ -303,7 +303,7 @@ func (d *Daemon) stateLocked() StateResponse {
 		Linked:           d.st.Linked,
 		DeviceID:         d.deviceID,
 		DeviceName:       d.st.DeviceName,
-		Policy:           eff.Policy,
+		Policy:           eff.Shown,
 		Ownership:        d.ownershipLocked(),
 		PolicyContext:    eff.Context,
 		NowAllowed:       s.Allowed,

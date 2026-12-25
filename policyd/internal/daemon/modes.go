@@ -49,7 +49,11 @@ type labSession struct {
 
 // effective is the policy that applies now, and the computer's status.
 type effective struct {
-	Policy  policy.Policy
+	Policy policy.Policy
+	// Shown is the policy /v1/state reports: Policy without the active
+	// profile's rules and the exam agent's exam (khoj-profiles builds its
+	// effective_policy from it, so it must not loop back).
+	Shown   policy.Policy
 	Status  policy.Status
 	Context string
 	// SignIn: a lab computer with no student signed in.
@@ -103,12 +107,12 @@ func (d *Daemon) parentSetLocked() bool { return d.st.PINHash != "" || d.st.Link
 //     overrides everything.
 func (d *Daemon) effectiveLocked(now time.Time) effective {
 	if d.broken {
-		return effective{Policy: d.st.Policy, Context: CtxFamily,
+		return effective{Policy: d.st.Policy, Shown: d.st.Policy, Context: CtxFamily,
 			Status: policy.Status{Reason: ReasonStateError, MinutesLeft: -1}}
 	}
 	own := d.ownershipLocked()
 	if !d.st.Onboarded {
-		return effective{Policy: d.st.Policy, Context: CtxFamily, Status: policy.Status{Allowed: true, MinutesLeft: -1}}
+		return effective{Policy: d.st.Policy, Shown: d.st.Policy, Context: CtxFamily, Status: policy.Status{Allowed: true, MinutesLeft: -1}}
 	}
 	today := policy.DateKey(now, d.loc.Load())
 	used := time.Duration(d.usedTodayLocked(today)) * time.Second
@@ -152,8 +156,11 @@ func (d *Daemon) effectiveLocked(now time.Time) effective {
 		// With family profiles, the active profile's own rules
 		// (profile_rules.go).
 		p := d.profilePolicyLocked()
-		e = effective{Policy: p, Context: CtxFamily,
+		e = effective{Policy: p, Shown: d.st.Policy, Context: CtxFamily,
 			Status: p.Evaluate(now, d.loc.Load(), policy.Usage{Used: used, ExtraUntil: d.st.ExtraUntil})}
+	}
+	if own == school.Lab || own == school.Issued {
+		e.Shown = e.Policy
 	}
 	// The lab exam agent's exam (exam.go) goes on top of whatever applies,
 	// and no time limit ends it.

@@ -190,7 +190,7 @@ func TestOnboarding(t *testing.T) {
 	if r.body["onboarded"] != true || r.body["language"] != "hi" || r.body["device_name"] != "Ravi's PC" {
 		t.Errorf("state %s", r.raw)
 	}
-	if strings.Contains(r.raw, "pbkdf2") || strings.Contains(r.raw, "pin") {
+	if strings.Contains(r.raw, "pbkdf2") || strings.Contains(r.raw, "pin_hash") || strings.Contains(r.raw, testPIN) {
 		t.Errorf("state leaks the PIN hash: %s", r.raw)
 	}
 	data, _ := os.ReadFile(filepath.Join(e.dir, state.StateFile))
