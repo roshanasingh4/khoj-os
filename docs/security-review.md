@@ -42,6 +42,7 @@ still covers), **Low** (defence in depth).
 | W1 | Medium | web | `khoj-web` must check `Host` and pass `Origin` through on `/api/policyd/*` | Fixed in `34a8905` (khoj-web landed with both) |
 | W2 | Low | web | Wi-Fi password is passed to `busctl` on the command line | Open |
 | W3 | Low | web | Book downloads: no size cap, any `source` URL (also `http://` and LAN), and the network now reaches the process that holds power and Wi-Fi rights | Open |
+| H1 | Medium | hub, image | Hub firewall is skipped when `nft` is missing, which it is in the image today | Open |
 | T1 | Medium | CI | The test image opens remote debugging and LAN port forwards; nothing stops it reaching a real PC | Partly fixed in `f33e6ad` (TEST-ONLY artifact, release build refuses test hooks); in-image check and banner open |
 | D1 | Medium | dashboard | Re-linking takes over an existing computer by its self-reported id | Open |
 | D2 | Low | dashboard | Daily usage is kept for 400 days by default | Open |
@@ -396,6 +397,26 @@ Fix:
   the PIN, not a request field). Refuse unpinned files from non-default sources.
 - Run the downloader as its own unit (DynamicUser, outbound network, no polkit rights) and keep khoj-web on
   `IPAddressAllow=localhost`.
+
+## Classroom hub (`hub/`), reviewed at `e8d35d2`
+
+What is right: phones only reach the proxy on the hub address, which has an explicit route table (no route at all to
+policyd, khoj-web's API, setup, guardian or the teacher view) and refuses `..`, encoded tricks, writes and foreign
+`Host` values; tutor passages are filled in on the PC so a phone can't feed the tutor its own text; forwarded requests
+lose cookies, `Origin` and forwarding headers. Starting and stopping need the guardian PIN, checked by policyd with its
+lockout. The teacher view checks `Host`, `Origin` and the content type. DHCP leases are in `/run` with quiet logging, and
+the proxy logs counts only. The units run as dynamic users with only `CAP_NET_BIND_SERVICE` for the proxy.
+
+### H1. Medium: the hub firewall fails open
+
+`hub/sbin/khoj-hub-net:99-100` logs "nft not found" and carries on, so the hotspot comes up with no input or forward
+rules. The image does not install `nftables` today (P4), so on a real build this is the path taken. Services bound to
+`127.0.0.1` stay out of reach, but anything listening on all addresses (and every future one) is open to every phone in
+the room, and the "drop all forwarding" promise depends on `ip_forward` happening to be off.
+
+Fix: if `nft` is missing or the ruleset fails to load, write the error to `/run/khoj-hub/error` and exit non-zero, so
+`khoj-hub.service` (which `Requires=` it) does not start. Add `nftables` to the image (P4). In `hub.yml`, test that the
+hub refuses to start without `nft`.
 
 ## Tutor, reviewed at `1c8f6a1`
 
