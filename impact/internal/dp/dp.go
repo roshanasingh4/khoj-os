@@ -46,7 +46,9 @@ func (s seeded) Uniform() float64 {
 }
 
 // Seeded is a repeatable source, for tests and simulations only.
-func Seeded(seed uint64) Source { return seeded{mrand.New(mrand.NewPCG(seed, seed^0x9e3779b97f4a7c15))} }
+func Seeded(seed uint64) Source {
+	return seeded{mrand.New(mrand.NewPCG(seed, seed^0x9e3779b97f4a7c15))}
+}
 
 // Alpha is exp(-eps/sens).
 func Alpha(eps, sens float64) float64 { return math.Exp(-eps / sens) }

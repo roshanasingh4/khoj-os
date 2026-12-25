@@ -81,7 +81,7 @@ body { margin: 0; color: var(--ir-ink); font: 400 15px/1.55 var(--ir-font); -web
 .ir-key-track::before { height: 0 !important; border-top: 2px dashed var(--ir-track); border-radius: 0 !important; }
 
 /* The ladders */
-.ir-ladders { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+.ir-ladders { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 16px; }
 .ir-class { margin: 0; background: var(--ir-surface); border-radius: var(--ir-r); padding: 14px 16px 12px; break-inside: avoid; }
 .ir-class figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
 .ir-class-name { font-size: 20px; font-weight: 600; }
@@ -92,6 +92,7 @@ body { margin: 0; color: var(--ir-ink); font: 400 15px/1.55 var(--ir-font); -web
 .ir-bar-start { fill: var(--ir-start); }
 .ir-bar-now { fill: var(--ir-now); }
 .ir-track { stroke: var(--ir-track); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.ir-small { margin: 6px 0 0; font-size: 12px; color: var(--ir-ink-2); padding-left: 10px; border-left: 2px solid var(--ir-start); }
 .ir-class-line { margin: 6px 0 0; font-size: 13px; color: var(--ir-ink-2); font-variant-numeric: tabular-nums; }
 
 /* Gains */
@@ -102,7 +103,7 @@ body { margin: 0; color: var(--ir-ink); font: 400 15px/1.55 var(--ir-font); -web
 .ir-gk1::before, .ir-g1 { background: var(--ir-g1); fill: var(--ir-g1); }
 .ir-gk2::before, .ir-g2 { background: var(--ir-g2); fill: var(--ir-g2); }
 .ir-gk3::before, .ir-g3 { background: var(--ir-g3); fill: var(--ir-g3); }
-.ir-gains { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px 28px; }
+.ir-gains { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 12px 28px; }
 .ir-gclass { break-inside: avoid; }
 .ir-gclass h3 { margin: 6px 0 8px; }
 .ir-gclass dl { display: grid; grid-template-columns: minmax(130px, 38%) 1fr; gap: 6px 12px; margin: 0; align-items: center; }
@@ -141,6 +142,7 @@ body { margin: 0; color: var(--ir-ink); font: 400 15px/1.55 var(--ir-font); -web
 /* Number tables */
 .ir-numbers { margin-top: 16px; }
 .ir-numbers summary { cursor: pointer; color: var(--ir-now); font-size: 14px; width: max-content; }
+.ir-numbers { max-width: 100%; overflow-x: auto; }
 .ir-numbers table { border-collapse: collapse; margin-top: 10px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .ir-numbers th, .ir-numbers td { padding: 4px 14px 4px 0; text-align: left; border-bottom: 1px solid var(--ir-line); }
 .ir-numbers thead th { color: var(--ir-ink-2); font-weight: 600; }
@@ -165,8 +167,10 @@ body { margin: 0; color: var(--ir-ink); font: 400 15px/1.55 var(--ir-font); -web
   [data-noprint] { display: none !important; }
   .ir { max-width: none; padding: 0; }
   .ir-class { border: 1px solid var(--ir-line); }
-  .ir-ladders { grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .ir-gains { grid-template-columns: repeat(2, 1fr); }
+  .ir-ladders { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .ir-gains { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ir-class { padding: 10px 12px; }
+  .ir-class-name { font-size: 16px; }
   .ir-sec { padding-top: 18px; }
   .ir-sec h2 { break-after: avoid; }
   .ir-numbers summary { display: none; }

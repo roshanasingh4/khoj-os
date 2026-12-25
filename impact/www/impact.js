@@ -71,6 +71,8 @@ const T = {
       ['Fingerprint', r.inputs.digest.slice(0, 16)],
     ],
     table: 'Show the numbers',
+    small: (m) => `Small class: each bar can be off by about ±${m} students, so most differences here are noise.`,
+    tooFew: 'too few to show',
     tLevel: 'Level',
     tMargin: 'Noise ±',
     tArea: 'Part of maths',
@@ -139,6 +141,8 @@ const T = {
       ['फ़िंगरप्रिंट', r.inputs.digest.slice(0, 16)],
     ],
     table: 'संख्याएँ दिखाएँ',
+    small: (m) => `छोटी कक्षा: हर पट्टी लगभग ±${m} छात्र गलत हो सकती है, इसलिए यहाँ ज़्यादातर अंतर शोर हैं।`,
+    tooFew: 'दिखाने के लिए बहुत कम',
     tLevel: 'स्तर',
     tMargin: 'शोर ±',
     tArea: 'गणित का भाग',
@@ -245,6 +249,11 @@ function gainBar(bins) {
   return svg;
 }
 
+// A class whose size is small next to the noise gets a plain warning under its chart.
+function smallNote(n, margin) {
+  return n < 4 * margin ? el('p', { class: 'ir-small', text: t().small(margin) }) : null;
+}
+
 function numbersTable(head, rows) {
   return el('details', { class: 'ir-numbers' }, el('summary', { text: t().table }),
     el('table', {}, el('thead', {}, el('tr', {}, head.map((h) => el('th', { scope: 'col', text: h })))),
@@ -285,10 +294,13 @@ function render(r, sig) {
         return el('figure', { class: 'ir-class' },
           el('figcaption', {}, el('span', { class: 'ir-class-name', text: tt.classN(g.grade) }), el('span', { class: 'ir-class-n', text: tt.students(g.paired.n) })),
           ladder(g, g.paired.baseline, g.paired.now, scale),
-          el('p', { class: 'ir-class-line', text: tt.onTrackLine(a, b) }));
+          el('p', { class: 'ir-class-line', text: tt.onTrackLine(a, b) }),
+          smallNote(g.paired.n, g.paired.level_margin));
       })),
-      numbersTable([tt.classN('').trim(), tt.tLevel, tt.startYear, tt.thisTerm, tt.tMargin],
-        paired.flatMap((g) => Array.from({ length: LEVELS }, (_, l) => [tt.classN(g.grade), tt.level(l), String(g.paired.baseline[l]), String(g.paired.now[l]), `${g.paired.level_margin}`])))));
+      numbersTable([tt.classN('').trim(), '', ...Array.from({ length: LEVELS }, (_, l) => tt.level(l)), tt.tMargin], paired.flatMap((g) => [
+        [tt.classN(g.grade), tt.startYear, ...g.paired.baseline.map(String), String(g.paired.level_margin)],
+        [tt.classN(g.grade), tt.thisTerm, ...g.paired.now.map(String), String(g.paired.level_margin)],
+      ]))));
   }
   if (fresh.length) {
     const scale = Math.max(1, ...fresh.flatMap((g) => g.new.bins));
@@ -298,9 +310,10 @@ function render(r, sig) {
       el('div', { class: 'ir-ladders' }, fresh.map((g) => el('figure', { class: 'ir-class' },
         el('figcaption', {}, el('span', { class: 'ir-class-name', text: tt.classN(g.grade) }), el('span', { class: 'ir-class-n', text: tt.students(g.new.n) })),
         ladder(g, new Array(LEVELS).fill(0), g.new.bins, scale),
-        el('p', { class: 'ir-class-line', text: `${tt.onTrack}: ${onTrack(g.grade, g.new.bins, g.new.bins)[1]}%` })))),
-      numbersTable([tt.classN('').trim(), tt.tLevel, tt.thisTerm, tt.tMargin],
-        fresh.flatMap((g) => g.new.bins.map((v, l) => [tt.classN(g.grade), tt.level(l), String(v), String(g.new.margin)])))));
+        el('p', { class: 'ir-class-line', text: `${tt.onTrack}: ${onTrack(g.grade, g.new.bins, g.new.bins)[1]}%` }),
+        smallNote(g.new.n, g.new.margin)))),
+      numbersTable([tt.classN('').trim(), '', ...Array.from({ length: LEVELS }, (_, l) => tt.level(l)), tt.tMargin],
+        fresh.map((g) => [tt.classN(g.grade), tt.thisTerm, ...g.new.bins.map(String), String(g.new.margin)]))));
   }
 
   // Gains per area.
@@ -314,7 +327,8 @@ function render(r, sig) {
         el('dl', {}, AREAS.flatMap((a) => {
           const bins = g.paired.gains[a];
           const up = pct(bins[2] + bins[3], sum(bins));
-          return [el('dt', { text: tt.area[a] }), el('dd', {}, gainBar(bins), el('span', { class: 'ir-gup', text: tt.gainUp(up) }))];
+          const label = sum(bins) > 0 ? tt.gainUp(up) : tt.tooFew;
+          return [el('dt', { text: tt.area[a] }), el('dd', {}, gainBar(bins), el('span', { class: 'ir-gup', text: label }))];
         }))))),
       numbersTable([tt.classN('').trim(), tt.tArea, ...tt.gainBins, tt.tMargin],
         paired.flatMap((g) => AREAS.map((a) => [tt.classN(g.grade), tt.area[a], ...g.paired.gains[a].map(String), String(g.paired.gain_margin)])))));
