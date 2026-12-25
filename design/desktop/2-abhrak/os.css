@@ -373,7 +373,7 @@ html[data-fx="low"] .pin { background: rgba(8, 20, 52, .62); -webkit-backdrop-fi
 .over { position: absolute; inset: 0; display: grid; place-items: center; }
 .over-card { width: 560px; padding: 40px; border-radius: 16px; text-align: center; color: #fff; background: rgba(8, 18, 48, .62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 30px 80px rgba(0, 0, 0, .45); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); }
 html[data-fx="low"] .over-card { background: #0D1838; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.over-card .tring { position: relative; width: 96px; height: 96px; margin: 0 auto 20px; }
+.over-card .tring { display: block; position: relative; width: 96px; height: 96px; margin: 0 auto 20px; }
 .over-card .tring svg { position: absolute; inset: 0; width: 96px; height: 96px; }
 .over-card .tring .ic { position: absolute; left: 32px; top: 32px; width: 32px; height: 32px; color: #F5B841; }
 .over-card h1 { margin: 0; font-size: var(--t-title); line-height: 36px; font-weight: 600; }
@@ -468,7 +468,7 @@ html[lang="hi"] .set-page h1 { line-height: 44px; letter-spacing: 0; }
 .day .lane i { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: var(--accent); }
 .day .lane i.weekend { background: var(--needle); }
 .day .txt { text-align: right; font-size: var(--t-cap); color: var(--ink-2); }
-.day.today b::after { content: ""; display: inline-block; width: 5px; height: 5px; margin-left: 6px; vertical-align: 2px; background: var(--needle); transform: rotate(45deg); }
+.day.is-today b::after { content: ""; display: inline-block; width: 5px; height: 5px; margin-left: 6px; vertical-align: 2px; background: var(--needle); transform: rotate(45deg); }
 .row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--hairline); font-size: var(--t-m); line-height: 20px; }
 .row > div:first-child { flex: 1; }
 .row small { display: block; font-size: var(--t-cap); color: var(--ink-2); line-height: 16px; }
@@ -506,9 +506,9 @@ html[lang="hi"] .lib-head h1 { line-height: 44px; letter-spacing: 0; }
 .hero-read .bar { margin-top: 12px; width: 320px; }
 .shelf-h { display: flex; align-items: center; gap: 8px; margin: 20px 0 12px; }
 .shelf-h h3 { margin: 0 8px 0 0; font-size: var(--t-m); font-weight: 600; }
-.shelf { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px 20px; }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, 124px); gap: 16px 24px; }
 .bk { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.bk .cover { width: 100%; aspect-ratio: 3 / 4; height: auto; border-radius: 4px; box-shadow: var(--shadow-2); }
+.bk .cover { width: 124px; height: 165px; border-radius: 4px; box-shadow: var(--shadow-2); }
 .bk b { display: block; font-size: var(--t-s); line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bk span { display: flex; align-items: center; gap: 4px; font-size: var(--t-cap); color: var(--ink-2); line-height: 16px; }
 html[lang="hi"] .bk b, html[lang="hi"] .bk span { line-height: 20px; }
@@ -576,3 +576,6 @@ body.board { height: auto; min-height: 100vh; overflow: visible; background: var
 h1, h2, h3, b, strong { font-synthesis: none; }
 html[lang="hi"] body, html[lang="hi"] body * { letter-spacing: 0 !important; }
 :lang(hi) { letter-spacing: 0 !important; }
+html[lang="hi"] .al { height: 36px; }
+html[lang="hi"] .row { padding-top: 8px; padding-bottom: 8px; }
+html[lang="hi"] .day { height: 30px; }
