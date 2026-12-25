@@ -116,9 +116,11 @@ done
 
 if [ "$EXPECT" = ime ]; then
   [ "$started_im" = hi ] || { echo "FAIL Ctrl+Space should select hi, got $started_im"; fail=1; }
-  # 3. InScript (keyboard-in): k = क, a sentence of keys, no suggestions.
+  # 3. InScript (keyboard-in): fcitx5 maps physical keys through the "in" layout, so press real keycodes
+  #    (wtype's own keymap would hide them). The K key (evdev 37) is क.
   fcitx5-remote -s keyboard-in; sleep 0.5
-  clear_field; type_text "k"
+  echo "after switch: $(im)"
+  clear_field; python3 -I "$HERE/vkbd.py" 37; sleep 1
   check "inscript:k" "$(value)" '^क$'
   # 4. Back to English: the letters arrive unchanged.
   fcitx5-remote -s keyboard-us; sleep 0.5

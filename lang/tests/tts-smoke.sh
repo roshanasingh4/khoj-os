@@ -52,6 +52,13 @@ refuse preflight 204 -X OPTIONS -H 'Origin: http://127.0.0.1:8730' -H 'Access-Co
 # speech-dispatcher: the khoj-piper module must be found and speak both languages.
 export KHOJ_TTS_SINK XDG_RUNTIME_DIR
 XDG_RUNTIME_DIR=$(mktemp -d)
+mkdir -p "$OUT/speechd-log"
+spd_start() { # start it ourselves (not autospawn) so its log says why, if it will not run
+  speech-dispatcher -d -t 120 -l 4 -L "$OUT/speechd-log" >>"$OUT/speechd-log/stdout.txt" 2>&1 || true
+  for _ in $(seq 1 50); do [ -S "$XDG_RUNTIME_DIR/speech-dispatcher/speechd.sock" ] && return 0; sleep 0.2; done
+  echo "speech-dispatcher did not start"; tail -n 40 "$OUT"/speechd-log/*; return 1
+}
+spd_start || fail=1
 spd-say -O 2>&1 | tee "$OUT/spd-modules.txt"
 grep -qx 'khoj-piper' <(sed 's/^[[:space:]]*//' "$OUT/spd-modules.txt") || { echo "FAIL speech-dispatcher: no khoj-piper module"; fail=1; }
 spd-say -o khoj-piper -L 2>&1 | tee "$OUT/spd-voices.txt" || true
@@ -59,11 +66,13 @@ pkill -f speech-dispatcher || true; sleep 1
 for l in hi en; do
   KHOJ_TTS_SINK="$PWD/$OUT/speechd-$l.wav"
   case $l in hi) text="नमस्ते, मैं खोज हूँ।" ;; en) text="Hello, I am Khoj." ;; esac
+  spd_start || fail=1
   spd-say -w -o khoj-piper -l "$l" "$text" || true
   pkill -f speech-dispatcher || true; sleep 1
   if [ -s "$KHOJ_TTS_SINK" ] && python3 "$HERE/wavcheck.py" "$KHOJ_TTS_SINK" 0.5 15; then echo "PASS speech-dispatcher $l"
   else echo "FAIL speech-dispatcher $l"; fail=1; fi
 done
 
+echo "--- speech-dispatcher logs (tail)"; tail -n 30 "$OUT"/speechd-log/* || true
 echo "--- khoj-tts log"; cat "$OUT/khoj-tts.log"
 exit "$fail"
