@@ -1,6 +1,7 @@
 {{define "title"}}{{.Data.Title}}{{end}}
 {{define "head"}}<link rel="stylesheet" href="{{.Data.GuideCSS}}">
 <link rel="stylesheet" href="{{asset "help.css"}}">{{end}}
+{{define "appbar"}}<a class="back" href="/help">{{template "i-back"}}<span>{{.T "help.title"}}</span></a>{{end}}
 {{define "content"}}
 <div class="pagehead help-guide-head">
   <div class="wrap">

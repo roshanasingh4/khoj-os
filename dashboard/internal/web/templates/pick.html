@@ -1,0 +1,11 @@
+{{define "appbar"}}<h1>{{.T .Title}}</h1><p class="sub">{{.T "pick.sub"}}</p>{{end}}
+{{define "content"}}
+<div class="stack">
+  {{range .Data.Cards}}<a class="kid {{.Tone}}" href="/computers/{{.Device.ID}}/{{$.Data.Tab}}">
+    <span class="mini">{{.Mini}}<span class="face" aria-hidden="true">{{.Initial}}</span></span>
+    <span class="txt"><span class="nm">{{.Device.Nickname}}</span><span class="st"><b>{{.Say}}</b></span></span>
+    <span class="chev">{{template "i-chev"}}</span>
+  </a>
+  {{end}}
+</div>
+{{end}}

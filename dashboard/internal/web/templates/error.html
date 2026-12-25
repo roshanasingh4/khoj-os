@@ -1,10 +1,9 @@
+{{define "appbar"}}{{end}}
 {{define "content"}}
-<div class="wrap auth">
   <section class="empty">
-    <span class="empty-icon">{{template "ic-alert"}}</span>
-    <h1 class="empty-title">{{.T .Title}}</h1>
-    <p class="empty-body">{{.T .Data}}</p>
-    <p><a class="btn btn-secondary" href="/">{{.T "err.home"}}</a></p>
+    <span class="art">{{template "i-alert"}}</span>
+    <h1>{{.T .Title}}</h1>
+    <p>{{.T .Data}}</p>
+    <a class="btn btn-primary btn-big" href="/">{{.T "err.home"}}</a>
   </section>
-</div>
 {{end}}

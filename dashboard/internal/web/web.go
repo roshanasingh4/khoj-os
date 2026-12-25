@@ -394,6 +394,19 @@ func (p *Page) Date(v any) string { return formatDate(p.Lang, v) }
 // DateTime formats a time in the server's time zone.
 func (p *Page) DateTime(t time.Time) string { return formatDateTime(p.Lang, t) }
 
+// Clock is t's wall-clock time, "15:04".
+func (p *Page) Clock(t time.Time) string { return t.Local().Format("15:04") }
+
+// pair hands a shared template the page and one item:
+// {{template "childcard" ($.Pair .)}}.
+type pair struct {
+	P *Page
+	V any
+}
+
+// Pair passes the page along with v to a shared template.
+func (p *Page) Pair(v any) pair { return pair{P: p, V: v} }
+
 // Minutes formats a number of minutes as hours and minutes.
 func (p *Page) Minutes(m int) string { return formatMinutes(p.Lang, m) }
 

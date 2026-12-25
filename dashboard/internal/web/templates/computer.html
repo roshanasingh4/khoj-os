@@ -1,40 +1,12 @@
 {{define "title"}}{{.Data.Device.Nickname}}{{end}}
 {{define "head"}}<link rel="stylesheet" href="{{asset "osdevices.css"}}">
 <script src="{{asset "osdevices.js"}}" defer></script>{{end}}
+{{define "appbar"}}<a class="back" href="/computers">{{template "i-back"}}<span>{{.T "nav.home"}}</span></a>{{end}}
 {{define "content"}}
-{{$d := .Data.Device}}{{$s := .Data.Status}}{{$f := .Data.Form}}
-<div class="pagehead">
-  <div class="wrap">
-    <nav class="crumbs" aria-label="{{.T "nav.crumbs"}}"><a href="/computers">{{.T "nav.computers"}}</a> <span aria-hidden="true">/</span> <span aria-current="page">{{$d.Nickname}}</span></nav>
-    <div class="pagehead-row">
-      <h1>{{$d.Nickname}}</h1>
-      <p class="pill">
-        <span class="dot {{if $s.ExamMode}}dot-exam{{else if $s.Allowed}}dot-on{{else}}dot-off{{end}}" aria-hidden="true"></span>
-        <span>{{- if $s.ExamMode}}{{.T "os.state.exam"}}{{else if $s.Allowed}}{{.T "os.state.on" $s.Until}}{{else if $s.From}}{{.T "os.state.later" $s.From}}{{else}}{{.T "os.state.off"}}{{end -}}</span>
-      </p>
-    </div>
-    <p class="pagehead-meta">{{$d.GroupName}}{{if ne $d.DeviceName $d.Nickname}} · <span class="mono">{{$d.DeviceName}}</span>{{end}}</p>
-    <p class="pagehead-meta os-seen">{{if $s.Waiting}}{{.T "os.seen.never.long"}}{{else}}{{.T "os.seen.long" ($.Ago $s.LastSeenAt)}}{{end}}</p>
-  </div>
-</div>
-<div class="wrap page settings">
-  <nav class="toc" aria-label="{{.T "os.sections"}}">
-    <ul>
-      {{if .Data.PinReset}}<li><a href="#sec-pin">{{.T "os.pin.h"}}</a></li>{{end}}
-      {{if .Data.Notices}}<li><a href="#sec-notices">{{.T "os.notice.h"}}</a></li>{{end}}
-      <li><a href="#sec-controls">{{.T "os.ctl.h"}}</a></li>
-      <li><a href="#sec-time">{{.T "os.time.h"}}</a></li>
-      <li><a href="#sec-limit">{{.T "os.limit.h"}}</a></li>
-      <li><a href="#sec-sites">{{.T "os.sites.h"}}</a></li>
-      <li><a href="#sec-apps">{{.T "os.apps.h"}}</a></li>
-      <li><a href="#sec-exam">{{.T "os.exam.h"}}</a></li>
-      <li><a href="#sec-use">{{.T "os.use.h"}}</a></li>
-      <li><a href="#sec-appuse">{{.T "os.appuse.h"}}</a></li>
-      <li><a href="#sec-unlink" class="toc-danger">{{.T "os.unlink.h"}}</a></li>
-    </ul>
-  </nav>
-  <div class="settings-main">
-  {{$r := .Data.Remote}}
+{{$d := .Data.Device}}{{$s := .Data.Status}}
+<div class="home-grid">
+  <div class="col">
+  {{template "childcard" ($.Pair .Data.Card)}}
   {{with .Data.PinReset}}
   <section class="card notices-card" id="sec-pin" aria-labelledby="pin-h">
     <div class="card-head"><h2 id="pin-h">{{$.T "os.pin.h"}}</h2></div>
@@ -68,312 +40,32 @@
   </section>
   {{end}}
   {{if .Data.Notices}}
-  <section class="card notices-card" id="sec-notices" aria-labelledby="notices-h">
-    <div class="card-head"><h2 id="notices-h">{{.T "os.notice.h"}}</h2></div>
-    <div class="card-body">
-      <ul class="notice-list">
-        {{range .Data.Notices}}<li class="notice {{if .Alert}}notice-warn{{else}}notice-info{{end}}">{{if .Alert}}{{template "ic-alert"}}{{else}}{{template "ic-clock"}}{{end}}<span>{{.Text}}</span></li>
-        {{end}}
-      </ul>
-      {{if .Data.HasAlert}}<p class="hint">{{.T "os.notice.help.hint"}}</p>{{end}}
-    </div>
+  <section class="list notices-card" id="sec-notices" aria-labelledby="notices-h">
+    <h2 class="sr-only" id="notices-h">{{.T "os.notice.h"}}</h2>
+    {{range .Data.Notices}}<div class="lrow{{if .Alert}} notice-warn{{end}}"><span class="disc {{if .Alert}}amber{{else}}blue{{end}}">{{if .Alert}}{{template "i-heart"}}{{else}}{{template "i-clock"}}{{end}}</span><span class="txt"><span class="t">{{.Text}}</span></span></div>
+    {{end}}
+    {{if .Data.HasAlert}}<p class="hint notices-hint">{{.T "os.notice.help.hint"}}</p>{{end}}
   </section>
   {{end}}
-  <section class="card controls" id="sec-controls" aria-labelledby="ctl-h" data-device="{{$d.ID}}" data-csrf="{{.CSRF}}"
-    data-sending="{{.T "os.ctl.sending"}}" data-done="{{.T "os.ctl.done"}}"
-    data-done-lock="{{.T "os.ctl.done.lock"}}" data-done-lock-warned="{{.T "os.ctl.done.lock_warned"}}" data-done-unlock="{{.T "os.ctl.done.unlock"}}"
-    data-done-add-time="{{.TN "os.ctl.done.add_time" "minutes" "{minutes}"}}" data-done-pause-internet="{{.T "os.ctl.done.pause_internet"}}"
-    data-done-resume-internet="{{.T "os.ctl.done.resume_internet"}}" data-waiting="{{.TN "os.ctl.waiting" "time" "{time}"}}"
-    data-expired="{{.T "os.ctl.expired"}}" data-failed="{{.T "os.ctl.failed"}}" data-limit="{{.T "os.ctl.failed.limit"}}"
-    data-error="{{.T "os.ctl.error"}}" data-lang="{{.Lang}}">
-    <div class="card-head">
-      <h2 id="ctl-h">{{.T "os.ctl.h"}}</h2>
-      <p class="ctl-state">
-        <span class="pill"><span class="dot {{if $r.Online}}dot-on{{else}}dot-off{{end}}" aria-hidden="true"></span><span>{{if $r.Online}}{{.T "os.ctl.online"}}{{else}}{{.T "os.ctl.offline"}}{{end}}</span></span>
-        <span class="pill pill-lock" data-show="locked"{{if not $r.Locked}} hidden{{end}}>{{template "ic-lock"}}<span>{{.T "os.ctl.locked"}}</span></span>
-        <span class="pill" data-show="paused"{{if not $r.Paused}} hidden{{end}}><span class="dot dot-off" aria-hidden="true"></span><span>{{.T "os.ctl.paused"}}</span></span>
-      </p>
-    </div>
-    <div class="card-body">
-      <div class="row ctl-row">
-        <div class="row-text"><p class="ctl-label">{{.T "os.ctl.lock.h"}}</p><p class="hint">{{.T "os.ctl.lock.hint"}}</p></div>
-        <details class="ctl-confirm" data-when="unlocked"{{if $r.Locked}} hidden{{end}}>
-          <summary class="btn btn-secondary">{{template "ic-lock"}}<span>{{.T "os.ctl.lock"}}</span></summary>
-          <form method="post" action="/computers/{{$d.ID}}/command" class="ctl-form ctl-lock">
-            <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="type" value="lock">
-            <p class="hint">{{.T "os.ctl.lock.ask"}}</p>
-            <button type="submit" name="warning_seconds" value="60" class="btn btn-primary">{{.T "os.ctl.lock.warn"}}</button>
-            <button type="submit" name="warning_seconds" value="0" class="btn btn-secondary">{{.T "os.ctl.lock.now"}}</button>
-          </form>
-        </details>
-        <form method="post" action="/computers/{{$d.ID}}/command" class="ctl-form" data-when="locked"{{if not $r.Locked}} hidden{{end}}>
-          <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="type" value="unlock">
-          <button type="submit" class="btn btn-primary">{{.T "os.ctl.unlock"}}</button>
-        </form>
-      </div>
-      <div class="row ctl-row">
-        <div class="row-text"><p class="ctl-label">{{.T "os.ctl.time.h"}}</p><p class="hint">{{.T "os.ctl.time.hint"}}</p></div>
-        <form method="post" action="/computers/{{$d.ID}}/command" class="ctl-form ctl-times">
-          <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="type" value="add_time">
-          <button type="submit" class="btn btn-secondary" name="minutes" value="15">{{.T "os.ctl.add" 15}}</button>
-          <button type="submit" class="btn btn-secondary" name="minutes" value="30">{{.T "os.ctl.add" 30}}</button>
-          <button type="submit" class="btn btn-secondary" name="minutes" value="60">{{.T "os.ctl.add" 60}}</button>
-        </form>
-      </div>
-      <div class="row ctl-row">
-        <div class="row-text"><p class="ctl-label">{{.T "os.ctl.net.h"}}</p><p class="hint">{{.T "os.ctl.net.hint"}}</p></div>
-        <form method="post" action="/computers/{{$d.ID}}/command" class="ctl-form" data-when="online"{{if $r.Paused}} hidden{{end}}>
-          <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="type" value="pause_internet">
-          <button type="submit" class="btn btn-secondary">{{.T "os.ctl.pause"}}</button>
-        </form>
-        <form method="post" action="/computers/{{$d.ID}}/command" class="ctl-form" data-when="paused"{{if not $r.Paused}} hidden{{end}}>
-          <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="type" value="resume_internet">
-          <button type="submit" class="btn btn-primary">{{.T "os.ctl.resume"}}</button>
-        </form>
-      </div>
-    </div>
-    <div class="card-foot">
-      <p class="hint ctl-progress" id="ctl-progress" role="status" aria-live="polite">{{if $r.Online}}{{.T "os.ctl.foot.online"}}{{else}}{{.T "os.ctl.foot.offline"}}{{end}}</p>
-    </div>
-  </section>
-
-  <form method="post" action="/computers/{{$d.ID}}/policy" class="rules" id="rules" novalidate>
-    <input type="hidden" name="csrf" value="{{.CSRF}}">
-    <input type="hidden" name="revision" value="{{$f.Revision}}">
-    <input type="hidden" name="hub" value="{{$f.Hub}}"><input type="hidden" name="blocked_apps" value="{{$f.BlockedApps}}">
-    <input type="hidden" name="update_channel" value="{{$f.UpdateChannel}}">{{if $f.UpdatesPaused}}<input type="hidden" name="updates_paused" value="on">{{end}}{{if $f.UpdateNightOnly}}<input type="hidden" name="update_night_only" value="on">{{end}}{{if $f.HealthReports}}<input type="hidden" name="health_reports" value="on">{{end}}
-
-    <section class="card rules-sec" id="sec-time" aria-labelledby="time-h">
-      <div class="card-head">
-        <h2 id="time-h">{{.T "os.time.h"}}</h2>
-        <p class="muted">{{.T "os.time.intro"}}</p>
-        {{if $f.MultiRange}}<p class="notice notice-info">{{template "ic-alert"}}<span>{{.T "os.time.multi"}}</span></p>{{end}}
-      </div>
-      <div class="days">
-        {{range $f.Days}}
-        <fieldset class="day" data-day="{{.Key}}" data-mode="{{.Mode}}"{{if .Error}} aria-describedby="err-day-{{.Key}}"{{end}}>
-          <legend class="day-name">{{$.T (printf "os.day.%s" .Key)}}</legend>
-          <div class="seg" role="radiogroup" aria-label="{{$.T (printf "os.day.%s" .Key)}}">
-            <label><input type="radio" name="day_{{.Key}}" value="off"{{if eq .Mode "off"}} checked{{end}}><span>{{$.T "os.day.off"}}</span></label>
-            <label><input type="radio" name="day_{{.Key}}" value="hours"{{if eq .Mode "hours"}} checked{{end}}><span>{{$.T "os.day.hours"}}</span></label>
-            <label><input type="radio" name="day_{{.Key}}" value="all"{{if eq .Mode "all"}} checked{{end}}><span>{{$.T "os.day.all"}}</span></label>
-          </div>
-          <div class="times">
-            <label for="start_{{.Key}}">{{$.T "os.from"}}</label>
-            <input type="time" id="start_{{.Key}}" name="start_{{.Key}}" value="{{.Start}}" step="300"{{with .Error}} aria-invalid="true"{{end}}>
-            <label for="end_{{.Key}}">{{$.T "os.to"}}</label>
-            <input type="time" id="end_{{.Key}}" name="end_{{.Key}}" value="{{.End}}" step="300">
-          </div>
-          <div class="day-ribbon">{{.Ribbon}}</div>
-          {{if .Error}}<p class="field-error" id="err-day-{{.Key}}" role="alert">{{$.T .Error}}</p>{{end}}
-        </fieldset>
-        {{end}}
-      </div>
-      {{with $f.Err "days"}}<p class="field-error" id="err-days" role="alert">{{$.T .}}</p>{{end}}
-      <div class="day-scale" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
-      <div class="card-foot">
-        <p class="hint">{{.T "os.time.midnight"}}</p>
-        <button type="button" class="btn btn-secondary btn-small js-only-block" data-copy-monday data-copied="{{.T "os.time.copied"}}">{{template "ic-copy"}}<span>{{.T "os.time.copy"}}</span></button>
-      </div>
-    </section>
-
-    <section class="card rules-sec" id="sec-limit">
-      <fieldset class="limit"{{with $f.Err "limit"}} aria-describedby="err-limit"{{end}}>
-        <legend class="card-head"><h2>{{.T "os.limit.h"}}</h2><span class="muted" id="limit-hint">{{.T "os.limit.hint"}}</span></legend>
-        <div class="card-body">
-        <div class="chips">
-          <label class="chip"><input type="radio" name="limit" value="none"{{if eq $f.Limit "none"}} checked{{end}}><span>{{.T "os.limit.none"}}</span></label>
-          {{range $f.LimitPresets}}
-          <label class="chip"><input type="radio" name="limit" value="{{.}}"{{if eq $f.Limit (printf "%d" .)}} checked{{end}}><span>{{$.Minutes .}}</span></label>
-          {{end}}
-          <label class="chip"><input type="radio" name="limit" value="custom"{{if eq $f.Limit "custom"}} checked{{end}}><span>{{.T "os.limit.custom"}}</span></label>
-        </div>
-        <div class="field limit-custom">
-          <label for="limit_custom">{{.T "os.limit.minutes"}}</label>
-          <input id="limit_custom" name="limit_custom" type="number" inputmode="numeric" min="1" max="1440" step="1" value="{{$f.LimitCustom}}">
-        </div>
-        {{with $f.Err "limit"}}<p class="field-error" id="err-limit" role="alert">{{$.T .}}</p>{{end}}
-        </div>
-      </fieldset>
-    </section>
-
-    <section class="card rules-sec" id="sec-sites" aria-labelledby="sites-h">
-      <div class="card-head"><h2 id="sites-h">{{.T "os.sites.h"}}</h2></div>
-      <div class="card-body">
-      <div class="row">
-        <div class="row-text"><label for="safe_search">{{.T "os.safesearch"}}</label><p class="hint" id="safe_search-hint">{{.T "os.safesearch.hint"}}</p></div>
-        <input class="switch" type="checkbox" role="switch" id="safe_search" name="safe_search" aria-describedby="safe_search-hint"{{if $f.SafeSearch}} checked{{end}}>
-      </div>
-      <div class="row">
-        <div class="row-text"><label for="family_filter">{{.T "os.filter"}}</label><p class="hint" id="family_filter-hint">{{.T "os.filter.hint"}}</p></div>
-        <input class="switch" type="checkbox" role="switch" id="family_filter" name="family_filter" aria-describedby="family_filter-hint"{{if $f.FamilyFilter}} checked{{end}}>
-      </div>
-      <div class="row">
-        <div class="row-text"><label for="allowed_sites_only">{{.T "os.sitesonly"}}</label><p class="hint" id="allowed_sites_only-hint">{{.T "os.sitesonly.hint"}}</p></div>
-        <input class="switch" type="checkbox" role="switch" id="allowed_sites_only" name="allowed_sites_only" aria-describedby="allowed_sites_only-hint"{{if $f.AllowedSitesOnly}} checked{{end}}>
-      </div>
-      <div class="field row-sub" id="allowed-box">
-        <label for="allowed_sites">{{.T "os.allowedsites"}}</label>
-        <p class="hint" id="allowed-hint">{{.T "os.allowedsites.hint"}}</p>
-        <textarea id="allowed_sites" name="allowed_sites" rows="3" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="allowed-hint{{with $f.Err "allowed_sites"}} err-allowed{{end}}"{{with $f.Err "allowed_sites"}} aria-invalid="true"{{end}}>{{$f.AllowedSites}}</textarea>
-        {{with $f.Err "allowed_sites"}}<p class="field-error" id="err-allowed" role="alert">{{$.T .}}{{range $f.Bad "allowed_sites"}} <span class="mono">{{.}}</span>{{end}}</p>{{end}}
-      </div>
-      <div class="field row-block">
-        <label for="blocked_sites">{{.T "os.blocked"}}</label>
-        <p class="hint" id="blocked-hint">{{.T "os.blocked.hint"}}</p>
-        <textarea id="blocked_sites" name="blocked_sites" rows="4" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="blocked-hint{{with $f.Err "blocked_sites"}} err-sites{{end}}"{{with $f.Err "blocked_sites"}} aria-invalid="true"{{end}}>{{$f.BlockedSites}}</textarea>
-        {{with $f.Err "blocked_sites"}}<p class="field-error" id="err-sites" role="alert">{{$.T .}}{{range $f.Bad "blocked_sites"}} <span class="mono">{{.}}</span>{{end}}</p>{{end}}
-      </div>
-      </div>
-    </section>
-
-    <section class="card rules-sec" id="sec-apps" aria-labelledby="apps-h">
-      <div class="card-head"><h2 id="apps-h">{{.T "os.apps.h"}}</h2></div>
-      <div class="card-body">
-      <div class="row">
-        <div class="row-text"><label for="install_allowed">{{.T "os.install"}}</label><p class="hint" id="install-hint">{{.T "os.install.hint"}}</p></div>
-        <input class="switch" type="checkbox" role="switch" id="install_allowed" name="install_allowed" aria-describedby="install-hint"{{if $f.InstallAllowed}} checked{{end}}>
-      </div>
-      <fieldset class="apps">
-        <legend class="sublabel">{{.T "os.apps.allowed"}}</legend>
-        {{range $f.Apps}}
-        <div class="row">
-          <div class="row-text"><label for="app_{{.ID}}">{{$.T .NameKey}}</label>{{if .Locked}}<p class="hint" id="app_{{.ID}}-hint">{{$.T "os.app.locked"}}</p>{{end}}</div>
-          <input class="switch" type="checkbox" role="switch" id="app_{{.ID}}" name="app_{{.ID}}"{{if .On}} checked{{end}}{{if .Locked}} disabled aria-describedby="app_{{.ID}}-hint"{{end}}>
-        </div>
-        {{end}}
-      </fieldset>
-      <details class="more"{{if or $f.OtherApps ($f.Err "other_apps")}} open{{end}}>
-        <summary>{{.T "os.apps.other"}}</summary>
-        <div class="field">
-          <label for="other_apps">{{.T "os.apps.other.label"}}</label>
-          <p class="hint" id="other-hint">{{.T "os.apps.other.hint"}}</p>
-          <textarea id="other_apps" name="other_apps" rows="3" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="other-hint{{with $f.Err "other_apps"}} err-apps{{end}}">{{$f.OtherApps}}</textarea>
-          {{with $f.Err "other_apps"}}<p class="field-error" id="err-apps" role="alert">{{$.T .}}</p>{{end}}
-        </div>
-      </details>
-      <fieldset class="apprules" id="sec-apprules">
-        <legend class="sublabel">{{.T "os.apprules.h"}}</legend>
-        <p class="hint">{{.T "os.apprules.hint"}}</p>
-        {{range $ar := $f.AppRules}}
-        <div class="apprule"{{with $ar.Error}} aria-describedby="err-apprule-{{$ar.ID}}"{{end}}>
-          <input type="hidden" name="apprule" value="{{$ar.ID}}">
-          <p class="apprule-name">{{if $ar.NameKey}}{{$.T $ar.NameKey}}{{else}}<span class="mono">{{$ar.ID}}</span>{{end}}</p>
-          <div class="apprule-limit">
-            <label for="applimit_{{$ar.ID}}">{{$.T "os.apprules.limit"}}</label>
-            <select id="applimit_{{$ar.ID}}" name="applimit_{{$ar.ID}}">
-              <option value="none"{{if eq $ar.Limit "none"}} selected{{end}}>{{$.T "os.limit.none"}}</option>
-              {{range $ar.Options}}<option value="{{.}}"{{if eq $ar.Limit (printf "%d" .)}} selected{{end}}>{{$.Minutes .}}</option>{{end}}
-            </select>
-          </div>
-          {{if $ar.Complex}}
-          <input type="hidden" name="apphours_{{$ar.ID}}" value="{{$ar.HoursJSON}}">
-          <p class="hint apprule-hours">{{$.T "os.apprules.complex"}}</p>
-          {{else}}
-          <div class="times apprule-hours">
-            <label for="appfrom_{{$ar.ID}}">{{$.T "os.from"}}</label>
-            <input type="time" id="appfrom_{{$ar.ID}}" name="appfrom_{{$ar.ID}}" value="{{$ar.From}}" step="300"{{with $ar.Error}} aria-invalid="true"{{end}}>
-            <label for="appto_{{$ar.ID}}">{{$.T "os.to"}}</label>
-            <input type="time" id="appto_{{$ar.ID}}" name="appto_{{$ar.ID}}" value="{{$ar.To}}" step="300">
-          </div>
-          {{end}}
-          {{with $ar.Error}}<p class="field-error" id="err-apprule-{{$ar.ID}}" role="alert">{{$.T .}}</p>{{end}}
-        </div>
-        {{end}}
-      </fieldset>
-      </div>
-    </section>
-
-    <section class="card rules-sec rules-exam" id="sec-exam" aria-labelledby="exam-h">
-      <div class="card-head"><h2 id="exam-h">{{.T "os.exam.h"}}</h2></div>
-      <div class="card-body">
-      <div class="row">
-        <div class="row-text"><label for="exam_mode">{{.T "os.exam"}}</label><p class="hint" id="exam-hint">{{.T "os.exam.hint"}}</p></div>
-        <input class="switch" type="checkbox" role="switch" id="exam_mode" name="exam_mode" aria-describedby="exam-hint"{{if $f.ExamMode}} checked{{end}}>
-      </div>
-      <div class="field row-sub">
-        <label for="exam_sites">{{.T "os.examsites"}}</label>
-        <p class="hint" id="exam-sites-hint">{{.T "os.examsites.hint"}}</p>
-        <textarea id="exam_sites" name="exam_sites" rows="2" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="exam-sites-hint{{with $f.Err "exam_sites"}} err-exam{{end}}"{{with $f.Err "exam_sites"}} aria-invalid="true"{{end}}>{{$f.ExamSites}}</textarea>
-        {{with $f.Err "exam_sites"}}<p class="field-error" id="err-exam" role="alert">{{$.T .}}{{range $f.Bad "exam_sites"}} <span class="mono">{{.}}</span>{{end}}</p>{{end}}
-      </div>
-      </div>
-    </section>
-
-    <div class="savebar">
-      <p class="savebar-note" id="savebar-note" aria-live="polite" data-dirty="{{.T "os.save.dirty"}}"><span class="savebar-dot" aria-hidden="true"></span><span class="savebar-text">{{.T "os.save.note"}}</span></p>
-      <button type="submit" class="btn btn-primary">{{.T "os.save"}}</button>
-    </div>
-  </form>
-
-  <section class="card" id="sec-use" aria-labelledby="use-h">
-    <div class="card-head">
-      <h2 id="use-h">{{.T "os.use.h"}}</h2>
-      <p class="muted">{{.T "os.use.intro"}}</p>
-    </div>
-    <div class="card-body">
-    {{if .Data.Days}}<p class="use-total num">{{.T "os.use.total" (.Minutes .Data.Total) .Data.Days}}</p>{{end}}
-    <ol class="usage" role="list">
-      {{range .Data.Usage}}
-      <li class="use{{if .Today}} use-today{{end}}{{if .Over}} use-over{{end}}">
-        <span class="use-date">{{if .Today}}{{$.T "os.use.today"}}{{else}}{{$.Date .Date}}{{end}}</span>
-        <span class="use-bar">{{.Bar}}</span>
-        <span class="use-min">{{if lt .Minutes 0}}<span class="muted">{{$.T "os.use.none"}}</span>{{else}}{{$.Minutes .Minutes}}{{if .Over}}<span class="sr-only"> {{$.T "os.use.over"}}</span>{{end}}{{end}}</span>
-      </li>
-      {{end}}
-    </ol>
-    </div>
-    {{if .Data.Limit}}<div class="card-foot"><p class="hint"><span class="use-key" aria-hidden="true"></span> {{.T "os.use.limitline" (.Minutes .Data.Limit)}}</p></div>{{end}}
-  </section>
-
-  <section class="card" id="sec-appuse" aria-labelledby="appuse-h">
-    <div class="card-head">
-      <h2 id="appuse-h">{{.T "os.appuse.h"}}</h2>
-      <p class="muted">{{.T "os.appuse.intro"}}</p>
-    </div>
-    <div class="card-body appuse">
-      {{if .Data.AppWeek}}
-      <h3 class="sublabel">{{.T "os.use.today"}}</h3>
-      {{if .Data.AppToday}}
-      <ol class="usage" role="list">
-        {{range .Data.AppToday}}
-        <li class="use use-app{{if .Over}} use-over{{end}}">
-          <span class="use-date">{{if .NameKey}}{{$.T .NameKey}}{{else}}<span class="mono">{{.ID}}</span>{{end}}</span>
-          <span class="use-bar">{{.Bar}}</span>
-          <span class="use-min">{{$.Minutes .Minutes}}{{if .Over}}<span class="sr-only"> {{$.T "os.use.over"}}</span>{{end}}</span>
-        </li>
-        {{end}}
-      </ol>
-      {{else}}<p class="muted">{{.T "os.appuse.none.today"}}</p>{{end}}
-      <h3 class="sublabel">{{.T "os.appuse.week"}}</h3>
-      <ol class="usage" role="list">
-        {{range .Data.AppWeek}}
-        <li class="use use-app">
-          <span class="use-date">{{if .NameKey}}{{$.T .NameKey}}{{else}}<span class="mono">{{.ID}}</span>{{end}}</span>
-          <span class="use-bar">{{.Bar}}</span>
-          <span class="use-min">{{$.Minutes .Minutes}}</span>
-        </li>
-        {{end}}
-      </ol>
-      {{else}}<p class="muted">{{.T "os.appuse.none"}}</p>{{end}}
-    </div>
-  </section>
-
-  <section class="card card-danger" id="sec-unlink" aria-labelledby="unlink-h">
-    <div class="card-head">
-      <h2 id="unlink-h">{{.T "os.unlink.h"}}</h2>
-      <p class="muted">{{.T "os.unlink.body"}}</p>
-      <p class="muted os-consent">{{if $d.ConsentBy}}{{.T "os.consent.line" $d.ConsentBy ($.Date $d.ConsentAt)}}{{else}}{{.T "os.consent.none"}}{{end}}</p>
-    </div>
-    <form method="post" action="/computers/{{$d.ID}}/unlink" class="card-foot unlink">
-      <input type="hidden" name="csrf" value="{{.CSRF}}">
-      <div class="check">
-        <input type="checkbox" id="confirm-unlink" name="confirm" value="yes" required>
-        <label for="confirm-unlink">{{.T "os.unlink.confirm" $d.Nickname}}</label>
-      </div>
-      <button type="submit" class="btn btn-danger">{{.T "os.unlink"}}</button>
-    </form>
-  </section>
+  </div>
+  <div class="col">
+  <div class="section-h"><h2 id="today-h">{{.T "os.today.apps"}}</h2><a href="/computers/{{$d.ID}}/report">{{.T "nav.report"}}</a></div>
+  {{if .Data.AppToday}}
+  <ul class="list" aria-labelledby="today-h">
+    {{range .Data.AppToday}}<li><div class="lrow"><span class="disc blue">{{template "i-monitor"}}</span><span class="txt"><span class="t">{{if .NameKey}}{{$.T .NameKey}}{{else}}<span class="mono">{{.ID}}</span>{{end}}</span>{{if .Limit}}<span class="d">{{$.T "os.today.applimit" ($.Minutes .Limit)}}</span>{{end}}</span><span class="end">{{$.Minutes .Minutes}}</span></div></li>
+    {{end}}
+  </ul>
+  {{else}}<p class="notice">{{template "i-info"}}<span class="txt"><span class="d">{{.T "os.appuse.none.today"}}</span></span></p>{{end}}
+  <div class="section-h"><h2 id="hours-h">{{.T "os.today.hours"}}</h2><a href="/computers/{{$d.ID}}/rules">{{.T "nav.rules"}}</a></div>
+  <div class="card card-pad hours-today" aria-labelledby="hours-h">
+    {{$s.Ribbon}}
+    <div class="lane-scale" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+    <p class="hint">{{if $s.Waiting}}{{.T "os.seen.never.long"}}{{else}}{{.T "os.seen.long" ($.Ago $s.LastSeenAt)}}{{end}}</p>
+  </div>
+  <ul class="list">
+    <li><a class="lrow" href="/computers/{{$d.ID}}/rules"><span class="disc blue">{{template "i-rules"}}</span><span class="txt"><span class="t">{{.T "nav.rules"}}</span><span class="d">{{.T "os.go.rules"}}</span></span><span class="end">{{template "i-chev"}}</span></a></li>
+    <li><a class="lrow" href="/computers/{{$d.ID}}/report"><span class="disc amber">{{template "i-report"}}</span><span class="txt"><span class="t">{{.T "nav.report"}}</span><span class="d">{{.T "os.go.report"}}</span></span><span class="end">{{template "i-chev"}}</span></a></li>
+  </ul>
   </div>
 </div>
 {{end}}

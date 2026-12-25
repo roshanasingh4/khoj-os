@@ -1,0 +1,75 @@
+{{define "title"}}{{.T "nav.report"}}: {{.Data.Device.Nickname}}{{end}}
+{{define "head"}}<link rel="stylesheet" href="{{asset "osdevices.css"}}">
+<script src="{{asset "osdevices.js"}}" defer></script>{{end}}
+{{define "appbar"}}<a class="back" href="/computers/{{.Data.Device.ID}}">{{template "i-back"}}<span>{{.Data.Device.Nickname}}</span></a><h1>{{.T "nav.report"}}</h1>{{end}}
+{{define "content"}}
+{{$d := .Data.Device}}
+<div class="home-grid">
+  <div class="col">
+  {{$w := .Data.Week}}
+  <section class="card week-card" aria-labelledby="week-h">
+    <h2 id="week-h" class="sublabel">{{.T "rp.week"}}</h2>
+    <p class="big-num">{{.Minutes $w.Total}}<small>{{.T "rp.total"}}</small></p>
+    {{if $w.HasPrevious}}<p class="trend{{if gt $w.Trend 0}} up{{else if lt $w.Trend 0}} down{{end}}">{{if gt $w.Trend 0}}{{.T "rp.more" (.Minutes $w.TrendAbs)}}{{else if lt $w.Trend 0}}{{.T "rp.less" (.Minutes $w.TrendAbs)}}{{else}}{{.T "rp.same"}}{{end}}</p>{{end}}
+    <div class="bars">{{$w.Bars (.T "rp.bars" (.Minutes $w.Total))}}</div>
+    <div class="wdays" aria-hidden="true">{{range $w.Days}}<span{{if .Today}} class="today"{{end}}>{{.Label}}</span>{{end}}</div>
+    <p class="legend"><span>{{.T "rp.legend.day"}}</span>{{if $w.Limit}}<span class="lim">{{.T "rp.legend.limit" (.Minutes $w.Limit)}}</span>{{end}}<span class="over">{{.T "rp.legend.over"}}</span></p>
+  </section>
+  </div>
+  <div class="col">
+  <section class="card" id="sec-use" aria-labelledby="use-h">
+    <div class="card-head">
+      <h2 id="use-h">{{.T "os.use.h"}}</h2>
+      <p class="muted">{{.T "os.use.intro"}}</p>
+    </div>
+    <div class="card-body">
+    {{if .Data.Days}}<p class="use-total num">{{.T "os.use.total" (.Minutes .Data.Total) .Data.Days}}</p>{{end}}
+    <ol class="usage" role="list">
+      {{range .Data.Usage}}
+      <li class="use{{if .Today}} use-today{{end}}{{if .Over}} use-over{{end}}">
+        <span class="use-date">{{if .Today}}{{$.T "os.use.today"}}{{else}}{{$.Date .Date}}{{end}}</span>
+        <span class="use-bar">{{.Bar}}</span>
+        <span class="use-min">{{if lt .Minutes 0}}<span class="muted">{{$.T "os.use.none"}}</span>{{else}}{{$.Minutes .Minutes}}{{if .Over}}<span class="sr-only"> {{$.T "os.use.over"}}</span>{{end}}{{end}}</span>
+      </li>
+      {{end}}
+    </ol>
+    </div>
+    {{if .Data.Limit}}<div class="card-foot"><p class="hint"><span class="use-key" aria-hidden="true"></span> {{.T "os.use.limitline" (.Minutes .Data.Limit)}}</p></div>{{end}}
+  </section>
+
+  <section class="card" id="sec-appuse" aria-labelledby="appuse-h">
+    <div class="card-head">
+      <h2 id="appuse-h">{{.T "os.appuse.h"}}</h2>
+      <p class="muted">{{.T "os.appuse.intro"}}</p>
+    </div>
+    <div class="card-body appuse">
+      {{if .Data.AppWeek}}
+      <h3 class="sublabel">{{.T "os.use.today"}}</h3>
+      {{if .Data.AppToday}}
+      <ol class="usage" role="list">
+        {{range .Data.AppToday}}
+        <li class="use use-app{{if .Over}} use-over{{end}}">
+          <span class="use-date">{{if .NameKey}}{{$.T .NameKey}}{{else}}<span class="mono">{{.ID}}</span>{{end}}</span>
+          <span class="use-bar">{{.Bar}}</span>
+          <span class="use-min">{{$.Minutes .Minutes}}{{if .Over}}<span class="sr-only"> {{$.T "os.use.over"}}</span>{{end}}</span>
+        </li>
+        {{end}}
+      </ol>
+      {{else}}<p class="muted">{{.T "os.appuse.none.today"}}</p>{{end}}
+      <h3 class="sublabel">{{.T "os.appuse.week"}}</h3>
+      <ol class="usage" role="list">
+        {{range .Data.AppWeek}}
+        <li class="use use-app">
+          <span class="use-date">{{if .NameKey}}{{$.T .NameKey}}{{else}}<span class="mono">{{.ID}}</span>{{end}}</span>
+          <span class="use-bar">{{.Bar}}</span>
+          <span class="use-min">{{$.Minutes .Minutes}}</span>
+        </li>
+        {{end}}
+      </ol>
+      {{else}}<p class="muted">{{.T "os.appuse.none"}}</p>{{end}}
+    </div>
+  </section>
+
+  </div>
+</div>
+{{end}}

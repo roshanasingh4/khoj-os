@@ -1,46 +1,47 @@
-{{define "head"}}<link rel="stylesheet" href="{{asset "osdevices.css"}}">{{end}}
+{{define "appbar"}}<h1>{{.T "home.hello"}}</h1>{{with .Data.Cards}}<p class="sub">{{(index . 0).Device.GroupName}}</p>{{end}}{{end}}
 {{define "content"}}
-<div class="pagehead">
-  <div class="wrap">
-    <h1>{{.T "os.list.h"}}</h1>
-    <p class="muted">{{.T "os.list.intro"}}</p>
+{{if .Data.Cards}}
+<div class="home-grid">
+  <div class="col">
+    {{range $i, $c := .Data.Cards}}{{if eq $i 0}}{{template "childcard" ($.Pair $c)}}{{end}}{{end}}
+    {{with .Data.Report}}
+    <a class="notice" href="/computers/{{(index $.Data.Cards 0).Device.ID}}/report">
+      <span class="disc amber">{{template "i-report"}}</span>
+      <span class="txt">
+        <span class="t">{{$.T "home.report.t"}}</span>
+        <span class="d">{{$name := (index $.Data.Cards 0).Device.Nickname}}{{if not .HasPrevious}}{{$.T "home.report.total" $name ($.Minutes .Total)}}{{else if gt .Trend 0}}{{$.T "home.report.more" $name ($.Minutes .TrendAbs)}}{{else if lt .Trend 0}}{{$.T "home.report.less" $name ($.Minutes .TrendAbs)}}{{else}}{{$.T "home.report.same" $name}}{{end}}</span>
+      </span>
+      <span class="chev">{{template "i-chev"}}</span>
+    </a>
+    {{end}}
+  </div>
+  <div class="col">
+    {{range $i, $c := .Data.Cards}}{{if gt $i 0}}{{template "kidrow" ($.Pair $c)}}{{end}}{{end}}
+    <a class="notice" href="/requests">
+      <span class="disc blue">{{template "i-family"}}</span>
+      <span class="txt"><span class="t">{{.T "home.requests.t"}}</span><span class="d">{{.T "home.requests.d"}}</span></span>
+      <span class="chev">{{template "i-chev"}}</span>
+    </a>
+    <a class="notice" href="/help/link-a-computer">
+      <span class="disc">{{template "i-qr"}}</span>
+      <span class="txt"><span class="t">{{.T "home.link.t"}}</span><span class="d">{{.T "home.link.d"}}</span></span>
+      <span class="chev">{{template "i-chev"}}</span>
+    </a>
+    <p class="promise">{{template "i-shield"}}<span>{{.T "os.footer"}}</span></p>
   </div>
 </div>
-<div class="wrap page">
-  {{if .Data.Items}}
-  <ul class="pcs card" role="list">
-    {{range .Data.Items}}{{$s := .Status}}
-    <li class="pc">
-      <a class="pc-link" href="/computers/{{.Device.ID}}">
-        <span class="pc-main">
-          <span class="pc-name">{{.Device.Nickname}}</span>
-          <span class="pc-sub">{{.Device.GroupName}}{{if ne .Device.DeviceName .Device.Nickname}} · <span class="mono">{{.Device.DeviceName}}</span>{{end}}</span>
-        </span>
-        <span class="pc-state">
-          <span class="dot {{if $s.Bad}}dot-bad{{else if $s.ExamMode}}dot-exam{{else if $s.Allowed}}dot-on{{else}}dot-off{{end}}" aria-hidden="true"></span>
-          <span>{{- if $s.Bad}}{{$.T "os.state.bad"}}{{else if $s.ExamMode}}{{$.T "os.state.exam"}}{{else if $s.Allowed}}{{$.T "os.state.on" $s.Until}}{{else if $s.From}}{{$.T "os.state.later" $s.From}}{{else}}{{$.T "os.state.off"}}{{end -}}</span>
-        </span>
-        <span class="pc-use">
-          <span class="num">{{if lt $s.TodayUsed 0}}<span class="muted">{{$.T "os.today.none"}}</span>{{else if $s.Limit}}{{$.T "os.today.limit" ($.Minutes $s.TodayUsed) ($.Minutes $s.Limit)}}{{else}}{{$.T "os.today" ($.Minutes $s.TodayUsed)}}{{end}}</span>
-          {{$s.Meter}}
-        </span>
-        <span class="pc-seen">{{if $s.Waiting}}{{$.T "os.seen.never"}}{{else}}{{$.T "os.seen" ($.Ago $s.LastSeenAt)}}{{end}}</span>
-        <span class="pc-go" aria-hidden="true">{{template "ic-right"}}</span>
-      </a>
-    </li>
-    {{end}}
-  </ul>
-  {{else}}
-  <section class="empty empty-boxed" aria-labelledby="empty-h">
-    <span class="empty-icon">{{template "ic-monitor"}}</span>
-    <h2 class="empty-title" id="empty-h">{{.T "os.list.empty.h"}}</h2>
-    <p class="empty-body">{{.T "os.list.empty.body"}}</p>
-    <ol class="steps">
-      <li>{{.T "os.list.empty.1"}}</li>
-      <li>{{.T "os.list.empty.2"}}</li>
-      <li>{{.T "os.list.empty.3"}}</li>
-    </ol>
-  </section>
-  {{end}}
-</div>
+{{else}}
+<section class="empty" aria-labelledby="empty-h">
+  <span class="art">{{template "i-monitor"}}</span>
+  <h2 id="empty-h">{{.T "os.list.empty.h"}}</h2>
+  <p>{{.T "os.list.empty.body"}}</p>
+</section>
+<ol class="steps list">
+  <li>{{.T "os.list.empty.1"}}</li>
+  <li>{{.T "os.list.empty.2"}}</li>
+  <li>{{.T "os.list.empty.3"}}</li>
+</ol>
+<a class="btn btn-primary btn-big" href="/help/link-a-computer">{{template "i-qr"}}<span>{{.T "home.link.how"}}</span></a>
+<p class="promise">{{template "i-shield"}}<span>{{.T "os.footer"}}</span></p>
+{{end}}
 {{end}}

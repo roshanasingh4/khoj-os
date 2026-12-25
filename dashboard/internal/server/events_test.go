@@ -198,7 +198,7 @@ func TestPolicyHubAndApps(t *testing.T) {
 	// The editor shows a newer app the old list did not have as on (the
 	// computer allows it), a blocked one as off, and keeps hub and
 	// blocked_apps when the form is saved.
-	page := e.do(c, http.MethodGet, "/computers/"+id, "")
+	page := e.do(c, http.MethodGet, "/computers/"+id+"/rules", "")
 	for _, s := range []string{`name="hub" value="off"`, `name="blocked_apps" value="khoj-skills org.example.Game"`} {
 		if !strings.Contains(page.body, s) {
 			t.Errorf("editor lacks %s", s)

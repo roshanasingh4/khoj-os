@@ -4,7 +4,6 @@
 {{define "content"}}
 <div class="pagehead help-head">
   <div class="wrap">
-    <h1>{{.T "help.title"}}</h1>
     <p class="muted">{{.T "help.intro"}}</p>
     <form class="help-search" method="get" action="/help" role="search"
       data-index="{{.Data.IndexURL}}"
@@ -24,6 +23,22 @@
   </div>
 </div>
 <div class="wrap page help-page">
+  <section aria-labelledby="hl-h">
+    <div class="section-h"><h2 id="hl-h">{{.T "hl.h"}}</h2></div>
+    <div class="list">
+      <a class="helpline" href="tel:1930"><span class="disc red">{{template "i-phone"}}</span><span class="txt"><span class="num">1930</span><span class="d">{{.T "hl.1930"}}</span></span></a>
+      <a class="helpline" href="tel:14416"><span class="disc green">{{template "i-heart"}}</span><span class="txt"><span class="num">14416</span><span class="d">{{.T "hl.14416"}}</span></span></a>
+    </div>
+    <p class="hint hl-note">{{.T "hl.note"}}</p>
+  </section>
+  {{if .User}}<section class="list help-settings" aria-labelledby="hs-h">
+    <h2 class="sr-only" id="hs-h">{{.T "nav.settings"}}</h2>
+    <div class="row"><span class="disc blue">{{template "i-globe"}}</span><span class="row-text"><span class="t">{{.T "nav.language"}}</span><span class="d">{{.LangName}}</span></span>{{template "langpill" .}}</div>
+    <div class="row"><span class="disc">{{template "i-moon"}}</span><span class="row-text"><span class="t">{{.T "theme.label"}}</span></span>{{template "themeswitch" .}}</div>
+    <a class="row" href="/notifications"><span class="disc amber">{{template "i-bell"}}</span><span class="row-text"><span class="t">{{.T "nav.notifications"}}</span></span><span class="end">{{template "i-chev"}}</span></a>
+    <a class="row" href="/requests"><span class="disc green">{{template "i-family"}}</span><span class="row-text"><span class="t">{{.T "nav.requests"}}</span></span><span class="end">{{template "i-chev"}}</span></a>
+    <form method="post" action="/logout" class="row"><input type="hidden" name="csrf" value="{{.CSRF}}"><span class="disc">{{template "i-back"}}</span><span class="row-text"><span class="t">{{.T "nav.signout"}}</span></span><button type="submit" class="btn btn-quiet btn-small">{{.T "nav.signout"}}</button></form>
+  </section>{{end}}
   <ul class="help-list card" id="help-results" aria-label="{{.T "help.search.results"}}"{{if not .Data.Searched}} hidden{{end}}>
     {{range .Data.Results}}{{template "helprow" .}}{{else}}{{if $.Data.Searched}}
     <li class="help-none">

@@ -47,6 +47,7 @@ func (w *Web) registerOSDevices(mux *http.ServeMux) {
 	mux.HandleFunc("POST /computers/{id}/unlink", w.withUser(w.computerUnlink))
 	mux.HandleFunc("POST /computers/{id}/command", w.withUser(w.computerCommand))
 	mux.HandleFunc("POST /computers/{id}/pin", w.withUser(w.computerPin))
+	w.registerFamily(mux)
 }
 
 // SessionUser returns the signed-in account of r and its CSRF token, for
@@ -507,15 +508,6 @@ func ribbonSVG(ranges [][2]int, now int, label string) template.HTML {
 
 // --- the list of computers ---
 
-type computerItem struct {
-	Device store.OSDevice
-	Status computerStatus
-}
-
-type computersData struct {
-	Items []computerItem
-}
-
 func (w *Web) computersPage(rw http.ResponseWriter, r *http.Request, st *reqState) {
 	var uid int64
 	if st.user.Role != store.RoleAdmin {
@@ -526,14 +518,25 @@ func (w *Web) computersPage(rw http.ResponseWriter, r *http.Request, st *reqStat
 		w.internal(rw, r, "computers", err)
 		return
 	}
-	var data computersData
+	var data homeData
 	for _, d := range ds {
-		s, err := w.statusOf(r, st.lang, d)
+		c, err := w.cardOf(r, st.lang, d)
 		if err != nil {
 			w.internal(rw, r, "computer status", err)
 			return
 		}
-		data.Items = append(data.Items, computerItem{Device: d, Status: s})
+		data.Cards = append(data.Cards, c)
+	}
+	if len(data.Cards) > 0 {
+		c := data.Cards[0]
+		wk, err := w.weekOf(r, st.lang, c.Device, c.Status.Limit)
+		if err != nil {
+			w.internal(rw, r, "usage", err)
+			return
+		}
+		if wk.Reported > 0 {
+			data.Report = &wk
+		}
 	}
 	w.render(rw, r, http.StatusOK, "computers", &Page{Title: "os.list.title", Nav: "computers", Data: data})
 }
@@ -896,6 +899,9 @@ type computerData struct {
 	AppWeek  []appUseRow
 	Notices  []notice
 	PinReset *pinResetView // the computer's waiting forgotten-PIN request, if any
+	Card     childCard
+	Week     weekView
+	Routines []routineView
 }
 
 // pinResetView is the forgotten-PIN card: the form, or that the new PIN
@@ -1004,12 +1010,21 @@ func usageBar(m, limit, top int) template.HTML {
 	return template.HTML(b.String())
 }
 
+// renderComputer renders the computer's own page (its today).
 func (w *Web) renderComputer(rw http.ResponseWriter, r *http.Request, st *reqState, d store.OSDevice, f *policyForm, status int, errKey string) {
-	s, err := w.statusOf(r, st.lang, d)
+	w.renderDevice(rw, r, st, d, f, status, errKey, "computer")
+}
+
+// renderDevice renders one of the computer's pages: "computer" (today),
+// "rules" or "report".
+func (w *Web) renderDevice(rw http.ResponseWriter, r *http.Request, st *reqState, d store.OSDevice, f *policyForm, status int, errKey, page string) {
+	card, err := w.cardOf(r, st.lang, d)
 	if err != nil {
 		w.internal(rw, r, "computer status", err)
 		return
 	}
+	s := card.Status
+	var routines []routineView
 	if f == nil {
 		p, err := policy.Parse(d.Policy)
 		if err != nil {
@@ -1018,15 +1033,19 @@ func (w *Web) renderComputer(rw http.ResponseWriter, r *http.Request, st *reqSta
 		}
 		ff := formFromPolicy(p, d.Revision, st.lang)
 		f = &ff
+		routines = routinesOf(p)
+	} else if p, err := policy.Parse(d.Policy); err == nil {
+		routines = routinesOf(p)
 	}
 	rows, total, n, err := w.usageRows(r, d, s.Limit)
 	if err != nil {
 		w.internal(rw, r, "usage", err)
 		return
 	}
-	rv, err := w.remoteOf(r, d)
+	rv := card.Remote
+	wk, err := w.weekOf(r, st.lang, d, s.Limit)
 	if err != nil {
-		w.internal(rw, r, "remote state", err)
+		w.internal(rw, r, "usage", err)
 		return
 	}
 	today, week, err := w.appUseRows(r, d)
@@ -1044,9 +1063,10 @@ func (w *Web) renderComputer(rw http.ResponseWriter, r *http.Request, st *reqSta
 		w.internal(rw, r, "pin reset", err)
 		return
 	}
-	w.render(rw, r, status, "computer", &Page{Nav: "computers", Error: errKey,
+	nav := map[string]string{"computer": "computer", "rules": "rules", "report": "report"}[page]
+	w.render(rw, r, status, page, &Page{Nav: nav, Error: errKey,
 		Data: computerData{Device: d, Status: s, Remote: rv, Form: *f, Usage: rows, Limit: s.Limit, Total: total, Days: n,
-			AppToday: today, AppWeek: week, Notices: notices, PinReset: pin}})
+			AppToday: today, AppWeek: week, Notices: notices, PinReset: pin, Card: card, Week: wk, Routines: routines}})
 }
 
 func (w *Web) computerPage(rw http.ResponseWriter, r *http.Request, st *reqState) {
@@ -1068,7 +1088,7 @@ func (w *Web) computerPolicySave(rw http.ResponseWriter, r *http.Request, st *re
 		if k := f.Errors["policy"]; k != "" {
 			key = k
 		}
-		w.renderComputer(rw, r, st, d, &f, http.StatusBadRequest, key)
+		w.renderDevice(rw, r, st, d, &f, http.StatusBadRequest, key, "rules")
 		return
 	}
 	_, err := w.st.SaveDevicePolicy(r.Context(), d.ID, p.JSON(), f.Revision, st.user.Email, w.Now())
@@ -1080,7 +1100,7 @@ func (w *Web) computerPolicySave(rw http.ResponseWriter, r *http.Request, st *re
 			w.internal(rw, r, "computer", err)
 			return
 		}
-		w.renderComputer(rw, r, st, fresh, nil, http.StatusConflict, "os.err.conflict")
+		w.renderDevice(rw, r, st, fresh, nil, http.StatusConflict, "os.err.conflict", "rules")
 		return
 	case errors.Is(err, store.ErrNotFound):
 		w.notFound(rw, r)
@@ -1090,7 +1110,7 @@ func (w *Web) computerPolicySave(rw http.ResponseWriter, r *http.Request, st *re
 		return
 	}
 	w.audit(r, "device.policy", fmt.Sprintf("%s (%s)", d.Nickname, d.GroupName))
-	redirect(rw, r, "/computers/"+d.ID, "os_saved")
+	redirect(rw, r, "/computers/"+d.ID+"/rules", "os_saved")
 }
 
 func (w *Web) computerUnlink(rw http.ResponseWriter, r *http.Request, st *reqState) {
@@ -1099,7 +1119,7 @@ func (w *Web) computerUnlink(rw http.ResponseWriter, r *http.Request, st *reqSta
 		return
 	}
 	if r.PostFormValue("confirm") != "yes" {
-		w.renderComputer(rw, r, st, d, nil, http.StatusBadRequest, "err.confirm")
+		w.renderDevice(rw, r, st, d, nil, http.StatusBadRequest, "err.confirm", "rules")
 		return
 	}
 	// "Delete this child's data": unlink and erase everything held about
@@ -1126,6 +1146,12 @@ type appRuleForm struct {
 	Complex   bool   // hours the form cannot show; kept as they are
 	HoursJSON string // the kept hours, for Complex
 	Error     string // i18n key
+}
+
+// LimitMin is the chosen daily limit in minutes, 0 for none.
+func (a appRuleForm) LimitMin() int {
+	n, _ := strconv.Atoi(a.Limit)
+	return n
 }
 
 // appRuleIDs lists the apps the editor offers rules for: Khoj's own apps
@@ -1367,9 +1393,9 @@ func (w *Web) computerCommand(rw http.ResponseWriter, r *http.Request, st *reqSt
 	}
 	// A lock warns the child for a minute unless the guardian chose
 	// "Lock now without warning" (warning_seconds=0).
-	warning, flash := 0, "os_cmd_"+typ
+	warning := 0
 	if typ == store.CommandLock && r.PostFormValue("warning_seconds") != "0" {
-		warning, flash = 60, "os_cmd_lock_warned"
+		warning = 60
 	}
 	if w.Commands == nil {
 		w.internal(rw, r, "command", errors.New("no command channel"))
@@ -1379,7 +1405,8 @@ func (w *Web) computerCommand(rw http.ResponseWriter, r *http.Request, st *reqSt
 		w.renderComputer(rw, r, st, d, nil, http.StatusTooManyRequests, "err.toomany")
 		return
 	}
-	if _, _, err := w.Commands.IssueCommand(r.Context(), *st.user, d, typ, minutes, warning, ""); err != nil {
+	c, _, err := w.Commands.IssueCommand(r.Context(), *st.user, d, typ, minutes, warning, "")
+	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			w.notFound(rw, r)
 			return
@@ -1387,7 +1414,9 @@ func (w *Web) computerCommand(rw http.ResponseWriter, r *http.Request, st *reqSt
 		w.internal(rw, r, "command", err)
 		return
 	}
-	redirect(rw, r, "/computers/"+d.ID, flash)
+	// The receipt: what was sent and, as soon as it comes, the computer's
+	// own answer.
+	redirect(rw, r, "/computers/"+d.ID+"/sent/"+c.ID, "")
 }
 
 // pinResetOf returns the forgotten-PIN card, or nil when the computer has

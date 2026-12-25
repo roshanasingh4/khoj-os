@@ -10,6 +10,7 @@ on:
       - 'docs/policy-cases/**'
       - 'i18n/go.mod'
       - 'requests/**'
+      - 'web/www/shared/khoj-os.css'
       - '.github/workflows/dashboard.yml'
   workflow_dispatch:
 
@@ -37,6 +38,8 @@ jobs:
         with:
           go-version-file: dashboard/go.mod
           cache-dependency-path: dashboard/go.sum
+      - name: Abhrak tokens match web/www/shared/khoj-os.css
+        run: python3 ci/sync-tokens.py --check
       - name: gofmt
         run: |
           unformatted="$(gofmt -l .)"

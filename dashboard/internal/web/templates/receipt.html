@@ -1,0 +1,32 @@
+{{define "head"}}{{if .Data.Refresh}}<meta http-equiv="refresh" content="3">{{end}}{{end}}
+{{define "appbar"}}<a class="back" href="/computers/{{.Data.Device.ID}}">{{template "i-back"}}<span>{{.Data.Device.Nickname}}</span></a>{{end}}
+{{define "content"}}
+{{$d := .Data.Device}}{{$c := .Data.Command}}{{$k := .Data.Kind}}
+<section class="receipt {{$k}}" aria-labelledby="rc-h" aria-live="polite">
+  <span class="mark-big" aria-hidden="true"><span class="inner">{{if eq $k "done"}}{{template "i-check"}}{{else if eq $k "wait"}}{{template "i-hourglass"}}{{else}}{{template "i-x"}}{{end}}</span></span>
+  {{if eq $k "done"}}
+  <h1 id="rc-h">{{if eq $c.Type "add_time"}}{{.TN "os.ctl.done.add_time" "minutes" $c.Minutes}}{{else if and (eq $c.Type "lock") $c.WarningSeconds}}{{.T "os.ctl.done.lock_warned"}}{{else}}{{.T (printf "os.ctl.done.%s" $c.Type)}}{{end}}</h1>
+  <p class="when">{{.T "os.rc.said" $d.Nickname}}</p>
+  {{else if eq $k "wait"}}
+  <h1 id="rc-h">{{if .Data.Online}}{{.T "os.rc.wait.on"}}{{else}}{{.T "os.rc.wait.off"}}{{end}}</h1>
+  <p class="when">{{if .Data.Online}}{{.T "os.rc.wait.on.d"}}{{else}}{{.TN "os.ctl.waiting" "time" (.Clock .Data.Until)}}{{end}}</p>
+  {{else if eq $k "failed"}}
+  <h1 id="rc-h">{{if eq $c.Error "limit"}}{{.T "os.ctl.failed.limit"}}{{else}}{{.T "os.ctl.failed"}}{{end}}</h1>
+  <p class="when">{{.T "os.rc.failed.d"}}</p>
+  {{else}}
+  <h1 id="rc-h">{{.T "os.ctl.expired"}}</h1>
+  <p class="when">{{.T "os.rc.expired.d"}}</p>
+  {{end}}
+  <div class="slip">
+    <div class="ln"><span class="k">{{.T "os.rc.what"}}</span><span class="v">{{.T (printf "os.rc.type.%s" $c.Type)}}{{if eq $c.Type "add_time"}} (+{{.Minutes $c.Minutes}}){{end}}</span></div>
+    <div class="ln"><span class="k">{{.T "os.rc.sent"}}</span><span class="v">{{.Clock .Data.SentAt}}</span></div>
+    <div class="ln"><span class="k">{{.T "os.rc.computer"}}</span><span class="v">{{if .Data.Online}}{{.T "os.ctl.online"}}{{else}}{{.T "os.ctl.offline"}}{{end}}</span></div>
+  </div>
+</section>
+<div class="receipt-foot">
+  {{if eq $k "done"}}{{if eq $c.Type "lock"}}<a class="btn btn-quiet btn-big" href="/computers/{{$d.ID}}/do/unlock">{{template "i-unlock"}}<span>{{.T "os.rc.undo.lock"}}</span></a>
+  {{else if eq $c.Type "pause_internet"}}<a class="btn btn-quiet btn-big" href="/computers/{{$d.ID}}/do/resume">{{template "i-wifi"}}<span>{{.T "os.ctl.resume"}}</span></a>{{end}}
+  {{else if or (eq $k "failed") (eq $k "expired")}}<a class="btn btn-quiet btn-big" href="/computers/{{$d.ID}}">{{template "i-refresh"}}<span>{{.T "os.rc.again"}}</span></a>{{end}}
+  <a class="btn btn-primary btn-big" href="/computers/{{$d.ID}}">{{.T "os.rc.back" $d.Nickname}}</a>
+</div>
+{{end}}

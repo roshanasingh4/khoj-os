@@ -1,0 +1,88 @@
+{{define "title"}}{{.T .Title .Data.Card.Device.Nickname}}{{end}}
+{{define "appbar"}}<a class="back" href="/computers/{{.Data.Card.Device.ID}}">{{template "i-back"}}<span>{{.Data.Card.Device.Nickname}}</span></a>{{end}}
+{{define "content"}}
+{{$c := .Data.Card}}{{$d := $c.Device}}{{$a := .Data.Action}}
+<div class="sheet-page">
+  <div class="behind" aria-hidden="true" inert>{{template "childcard" ($.Pair $c)}}</div>
+  <a class="scrim" href="/computers/{{$d.ID}}" tabindex="-1" aria-hidden="true"></a>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="cf-h" aria-describedby="cf-lede">
+    <div class="grip" aria-hidden="true"></div>
+    {{if eq $a "lock"}}
+    <span class="hero disc red">{{template "i-lock"}}</span>
+    <h2 id="cf-h">{{.T "os.cf.lock.h" $d.Nickname}}</h2>
+    <p class="lede" id="cf-lede">{{.T "os.ctl.lock.ask"}}</p>
+    <div class="preview"><span class="scr">{{template "i-lock"}}</span><span><span class="cap">{{.T "os.cf.sees"}}</span><br><span class="msg">{{.T "os.cf.lock.sees"}}</span></span></div>
+    <ul class="facts">
+      <li><span class="disc">{{template "i-check"}}</span><span>{{.T "os.cf.lock.kept"}}</span></li>
+      <li><span class="disc">{{template "i-unlock"}}</span><span>{{.T "os.cf.lock.undo"}}</span></li>
+    </ul>
+    <form method="post" action="/computers/{{$d.ID}}/command" class="stack">
+      <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="type" value="lock">
+      <button type="submit" name="warning_seconds" value="60" class="btn btn-stop btn-big">{{template "i-lock"}}<span>{{.T "os.ctl.lock.warn"}}</span></button>
+      <button type="submit" name="warning_seconds" value="0" class="btn btn-quiet btn-big">{{.T "os.ctl.lock.now"}}</button>
+      <a class="btn btn-ghost btn-big" href="/computers/{{$d.ID}}">{{.T "os.cf.not"}}</a>
+    </form>
+    {{else if eq $a "unlock"}}
+    <span class="hero disc green">{{template "i-unlock"}}</span>
+    <h2 id="cf-h">{{.T "os.cf.unlock.h" $d.Nickname}}</h2>
+    <p class="lede" id="cf-lede">{{.T "os.cf.unlock.lede"}}</p>
+    <ul class="facts">
+      <li><span class="disc">{{template "i-clock"}}</span><span>{{.T "os.cf.unlock.rules"}}</span></li>
+      <li><span class="disc">{{template "i-lock"}}</span><span>{{.T "os.cf.unlock.undo"}}</span></li>
+    </ul>
+    <form method="post" action="/computers/{{$d.ID}}/command" class="stack">
+      <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="type" value="unlock">
+      <button type="submit" class="btn btn-go btn-big">{{template "i-unlock"}}<span>{{.T "os.cf.unlock.yes"}}</span></button>
+      <a class="btn btn-ghost btn-big" href="/computers/{{$d.ID}}">{{.T "os.cf.not"}}</a>
+    </form>
+    {{else if eq $a "time"}}
+    <span class="hero disc green">{{template "i-addtime"}}</span>
+    <h2 id="cf-h">{{.T "os.cf.time.h" $d.Nickname}}</h2>
+    <p class="lede" id="cf-lede">{{.T "os.ctl.time.hint"}}</p>
+    <form method="post" action="/computers/{{$d.ID}}/command">
+      <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="type" value="add_time">
+      <fieldset>
+        <legend class="sr-only">{{.T "os.ctl.time.h"}}</legend>
+        <div class="timechoice">
+          <label class="tc"><input type="radio" name="minutes" value="15"><span><b>15</b><small>{{.T "os.cf.min"}}</small></span></label>
+          <label class="tc"><input type="radio" name="minutes" value="30" checked><span><b>30</b><small>{{.T "os.cf.min"}}</small></span></label>
+          <label class="tc"><input type="radio" name="minutes" value="60"><span><b>60</b><small>{{.T "os.cf.min"}}</small></span></label>
+        </div>
+      </fieldset>
+      <p class="after">{{if ge $c.Left 0}}{{.T "os.cf.time.now" (.Minutes $c.Left)}}{{else}}{{.T "os.cf.time.nolimit"}}{{end}}</p>
+      <ul class="facts">
+        <li><span class="disc">{{template "i-calendar"}}</span><span>{{.T "os.cf.time.today"}}</span></li>
+      </ul>
+      <div class="stack">
+        <button type="submit" class="btn btn-go btn-big">{{template "i-addtime"}}<span>{{.T "os.cf.time.yes"}}</span></button>
+        <a class="btn btn-ghost btn-big" href="/computers/{{$d.ID}}">{{.T "os.cf.not"}}</a>
+      </div>
+    </form>
+    {{else if eq $a "pause"}}
+    <span class="hero disc blue">{{template "i-wifioff"}}</span>
+    <h2 id="cf-h">{{.T "os.cf.pause.h" $d.Nickname}}</h2>
+    <p class="lede" id="cf-lede">{{.T "os.cf.pause.lede"}}</p>
+    <div class="preview"><span class="scr">{{template "i-wifioff"}}</span><span><span class="cap">{{.T "os.cf.sees"}}</span><br><span class="msg">{{.T "os.cf.pause.sees"}}</span></span></div>
+    <ul class="facts">
+      <li><span class="disc">{{template "i-book"}}</span><span>{{.T "os.ctl.net.hint"}}</span></li>
+      <li><span class="disc">{{template "i-wifi"}}</span><span>{{.T "os.cf.pause.undo"}}</span></li>
+    </ul>
+    <form method="post" action="/computers/{{$d.ID}}/command" class="stack">
+      <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="type" value="pause_internet">
+      <button type="submit" class="btn btn-primary btn-big">{{template "i-wifioff"}}<span>{{.T "os.cf.pause.yes"}}</span></button>
+      <a class="btn btn-ghost btn-big" href="/computers/{{$d.ID}}">{{.T "os.cf.not"}}</a>
+    </form>
+    {{else}}
+    <span class="hero disc amber">{{template "i-wifi"}}</span>
+    <h2 id="cf-h">{{.T "os.cf.resume.h" $d.Nickname}}</h2>
+    <p class="lede" id="cf-lede">{{.T "os.cf.resume.lede"}}</p>
+    <form method="post" action="/computers/{{$d.ID}}/command" class="stack">
+      <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="type" value="resume_internet">
+      <button type="submit" class="btn btn-primary btn-big">{{template "i-wifi"}}<span>{{.T "os.ctl.resume"}}</span></button>
+      <a class="btn btn-ghost btn-big" href="/computers/{{$d.ID}}">{{.T "os.cf.not"}}</a>
+    </form>
+    {{end}}
+    {{if not $c.Remote.Online}}<p class="hint cf-offline">{{template "i-cloudoff"}}<span>{{.T "os.ctl.foot.offline"}}</span></p>{{end}}
+  </section>
+</div>
+{{end}}

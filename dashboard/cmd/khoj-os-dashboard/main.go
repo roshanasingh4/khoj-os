@@ -133,7 +133,7 @@ func seedDemo(ctx context.Context, st *sqlite.DB, cfg server.Config, out string)
 	if err := st.CreateDeviceClaim(ctx, auth.HashToken(claim), auth.HashToken(link), "demo-machine-0001", "khoj-pc-7f3a", now, now.Add(api.ClaimTTL)); err != nil {
 		return err
 	}
-	if err := st.ApproveDeviceClaim(ctx, auth.HashToken(link), gid, "Asha's computer", email, now, now.Add(api.ClaimCollectTTL)); err != nil {
+	if err := st.ApproveDeviceClaim(ctx, auth.HashToken(link), gid, "Asha", email, now, now.Add(api.ClaimCollectTTL)); err != nil {
 		return err
 	}
 	devToken := auth.NewToken()
@@ -213,7 +213,7 @@ func seedDemo(ctx context.Context, st *sqlite.DB, cfg server.Config, out string)
 	if err := st.CreateDeviceClaim(ctx, auth.HashToken(claim3), auth.HashToken(link3), "demo-machine-0003", "khoj-pc-9c04", now, now.Add(api.ClaimTTL)); err != nil {
 		return err
 	}
-	if err := st.ApproveDeviceClaim(ctx, auth.HashToken(link3), gid, "Ravi's computer", email, now, now.Add(api.ClaimCollectTTL)); err != nil {
+	if err := st.ApproveDeviceClaim(ctx, auth.HashToken(link3), gid, "Ravi", email, now, now.Add(api.ClaimCollectTTL)); err != nil {
 		return err
 	}
 	d3, err := st.CollectDeviceClaim(ctx, auth.HashToken(claim3), auth.HashToken(auth.NewToken()), auth.NewUUID(), policy.Default().JSON(), now)

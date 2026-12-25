@@ -206,8 +206,8 @@ func TestCommandDeliveryAndAck(t *testing.T) {
 		t.Fatalf("remote state %s", rem.body)
 	}
 	page := e.do(c, http.MethodGet, "/computers/"+id, "")
-	if !strings.Contains(page.body, `id="sec-controls"`) || !strings.Contains(page.body, "Internet paused") || !strings.Contains(page.body, "Resume internet") {
-		t.Fatalf("controls card does not show the state: %.400s", page.body)
+	if !strings.Contains(page.body, `class="child `) || !strings.Contains(page.body, "Internet paused") || !strings.Contains(page.body, "/do/resume") {
+		t.Fatalf("the card does not show the state: %.400s", page.body)
 	}
 	e.advance(2 * time.Minute)
 	if strings.Contains(e.do(c, http.MethodGet, "/api/devices/"+id+"/remote", "").body, `"online":true`) {
@@ -351,16 +351,37 @@ func TestCommandForm(t *testing.T) {
 	c, csrf, id, tok := e.guardianComputer("g@example.com", "machine-0001")
 	r := e.form(c, "/computers/"+id+"/command", url.Values{"csrf": {csrf}, "type": {"add_time"}, "minutes": {"15"}})
 	e.want(r, http.StatusSeeOther, "form command")
-	if loc := r.h.Get("Location"); loc != "/computers/"+id+"?ok=os_cmd_add_time" {
-		t.Fatalf("redirect to %q", loc)
-	}
-	if p := e.poll(tok, 0); len(p.Commands) != 1 || p.Commands[0].Type != "add_time" || p.Commands[0].Minutes != 15 {
+	p := e.poll(tok, 0)
+	if len(p.Commands) != 1 || p.Commands[0].Type != "add_time" || p.Commands[0].Minutes != 15 {
 		t.Fatalf("form command not delivered: %+v", p)
 	}
-	page := e.do(c, http.MethodGet, "/computers/"+id+"?ok=os_cmd_add_time", "")
-	if !strings.Contains(page.body, "Extra time sent.") {
-		t.Fatal("no flash after the form command")
+	// The receipt: sent and waiting, then the computer's own answer.
+	receipt := "/computers/" + id + "/sent/" + p.Commands[0].ID
+	if loc := r.h.Get("Location"); loc != receipt {
+		t.Fatalf("redirect to %q, want %q", loc, receipt)
 	}
+	page := e.do(c, http.MethodGet, receipt, "")
+	for _, want := range []string{"Sent. Waiting for the computer", `http-equiv="refresh"`, "Extra time"} {
+		if !strings.Contains(page.body, want) {
+			t.Errorf("receipt while waiting has no %q", want)
+		}
+	}
+	e.want(e.ack(tok, p.Commands[0].ID, `{"result":"done"}`), 200, "ack")
+	page = e.do(c, http.MethodGet, receipt, "")
+	if !strings.Contains(page.body, "15 minutes added.") || strings.Contains(page.body, `http-equiv="refresh"`) {
+		t.Errorf("receipt after the answer: %.600s", page.body)
+	}
+	e.want(e.do(c, http.MethodGet, "/computers/"+id+"/sent/no-such-command", ""), http.StatusNotFound, "unknown command")
+	// Every action asks first, with how to undo it.
+	for action, want := range map[string]string{"lock": "Lock in 1 minute", "unlock": "Unlock now", "time": `name="minutes" value="60"`,
+		"pause": "To undo, tap Resume internet here.", "resume": "Turn the internet back on for"} {
+		cf := e.do(c, http.MethodGet, "/computers/"+id+"/do/"+action, "")
+		e.want(cf, 200, "confirm "+action)
+		if !strings.Contains(html.UnescapeString(cf.body), want) || !strings.Contains(cf.body, `action="/computers/`+id+`/command"`) {
+			t.Errorf("confirm %s has no %q", action, want)
+		}
+	}
+	e.want(e.do(c, http.MethodGet, "/computers/"+id+"/do/reboot", ""), http.StatusNotFound, "unknown action")
 	e.want(e.form(c, "/computers/"+id+"/command", url.Values{"csrf": {csrf}, "type": {"add_time"}, "minutes": {"45"}}), http.StatusBadRequest, "45 minutes")
 	e.want(e.form(c, "/computers/"+id+"/command", url.Values{"csrf": {csrf}, "type": {"reboot"}}), http.StatusBadRequest, "unknown")
 	e.want(e.form(c, "/computers/"+id+"/command", url.Values{"type": {"lock"}}), http.StatusForbidden, "no csrf")
@@ -399,21 +420,26 @@ func TestCommandLockWarning(t *testing.T) {
 	// The form: the default button warns, the other locks at once.
 	r := e.form(c, "/computers/"+id+"/command", url.Values{"csrf": {csrf}, "type": {"lock"}, "warning_seconds": {"60"}})
 	e.want(r, http.StatusSeeOther, "form lock")
-	if loc := r.h.Get("Location"); loc != "/computers/"+id+"?ok=os_cmd_lock_warned" {
-		t.Fatalf("redirect to %q", loc)
-	}
-	if p := e.poll(tok, 0); len(p.Commands) != 1 || p.Commands[0].Warning != 60 {
+	p = e.poll(tok, 0)
+	if len(p.Commands) != 1 || p.Commands[0].Warning != 60 {
 		t.Fatalf("form lock: %+v", p)
 	}
-	page := e.do(c, http.MethodGet, "/computers/"+id+"?ok=os_cmd_lock_warned", "")
-	for _, want := range []string{"The computer warns your child", "Lock in 1 minute", "Lock now without warning", `name="warning_seconds" value="0"`,
-		`data-done-lock="Locked."`, `data-done-add-time="{minutes} minutes added."`, `data-done-pause-internet="Internet paused."`} {
+	if loc := r.h.Get("Location"); loc != "/computers/"+id+"/sent/"+p.Commands[0].ID {
+		t.Fatalf("redirect to %q", loc)
+	}
+	e.want(e.ack(tok, p.Commands[0].ID, `{"result":"done","state":{"locked":false,"lock_at":"2026-12-25T05:01:00Z"}}`), 200, "ack form lock")
+	if rc := e.do(c, http.MethodGet, r.h.Get("Location"), ""); !strings.Contains(rc.body, "Locks in 1 minute. Your child was asked to save their work.") {
+		t.Errorf("receipt of a warned lock: %.600s", rc.body)
+	}
+	page := e.do(c, http.MethodGet, "/computers/"+id+"/do/lock", "")
+	for _, want := range []string{"Your child sees a countdown", "Lock in 1 minute", "Lock now without warning", `name="warning_seconds" value="0"`,
+		`name="warning_seconds" value="60"`, "To undo, tap Unlock here"} {
 		if !strings.Contains(page.body, want) {
-			t.Errorf("computer page has no %q", want)
+			t.Errorf("lock confirm has no %q", want)
 		}
 	}
 	r = e.form(c, "/computers/"+id+"/command", url.Values{"csrf": {csrf}, "type": {"lock"}, "warning_seconds": {"0"}})
-	if loc := r.h.Get("Location"); loc != "/computers/"+id+"?ok=os_cmd_lock" {
+	if loc := r.h.Get("Location"); !strings.HasPrefix(loc, "/computers/"+id+"/sent/") {
 		t.Fatalf("redirect to %q", loc)
 	}
 }
@@ -435,7 +461,7 @@ func TestUsageApps(t *testing.T) {
 	if len(got) != 2 || got[0].Date != "2026-12-17" || got[0].Minutes != 60 || got[1].App != "khoj-wiki" || got[1].Minutes != 45 {
 		t.Fatalf("after replace %+v", got)
 	}
-	page := e.do(c, http.MethodGet, "/computers/"+id, "")
+	page := e.do(c, http.MethodGet, "/computers/"+id+"/report", "")
 	for _, s := range []string{`id="sec-appuse"`, "Time per app", "Wikipedia", "Last 7 days", "1 h 45 min"} {
 		if !strings.Contains(html.UnescapeString(page.body), s) {
 			t.Errorf("computer page does not show %q", s)
@@ -476,7 +502,7 @@ func TestPolicyFormKeepsAppRules(t *testing.T) {
 	}
 	e.want(e.do(c, http.MethodPut, "/api/devices/"+id+"/policy", string(p.JSON()), "X-CSRF-Token", csrf), 200, "put rules")
 
-	page := e.do(c, http.MethodGet, "/computers/"+id, "")
+	page := e.do(c, http.MethodGet, "/computers/"+id+"/rules", "")
 	body := html.UnescapeString(page.body)
 	for _, s := range []string{`name="applimit_khoj-wiki"`, `<option value="30" selected>`, `id="appfrom_khoj-wiki" name="appfrom_khoj-wiki" value="10:00"`,
 		`value="00:00"`, "Different hours are set on different days"} {

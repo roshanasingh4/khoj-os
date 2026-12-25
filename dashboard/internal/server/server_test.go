@@ -726,7 +726,7 @@ func TestUsage(t *testing.T) {
 	if err != nil || len(days) != 2 || days[1].Minutes != 125 {
 		t.Fatalf("stored usage %+v %v", days, err)
 	}
-	page := e.do(phone, http.MethodGet, "/computers/"+id, "")
+	page := e.do(phone, http.MethodGet, "/computers/"+id+"/report", "")
 	if !strings.Contains(page.body, "2 h 05 min") {
 		t.Fatalf("computer page does not show today's time: %.600s", page.body)
 	}
@@ -887,7 +887,7 @@ func TestPolicyForm(t *testing.T) {
 	}
 
 	// The editor shows the saved rules again.
-	page = e.do(phone, http.MethodGet, "/computers/"+id+"?ok=os_saved", "")
+	page = e.do(phone, http.MethodGet, "/computers/"+id+"/rules?ok=os_saved", "")
 	for _, s := range []string{`value="07:00"`, `value="20:30"`, "youtube.com", "org.gnome.Calculator", `value="150"`, "Saved."} {
 		if !strings.Contains(page.body, s) {
 			t.Errorf("editor does not show %q", s)
@@ -971,7 +971,8 @@ func TestPagesRenderInBothLanguages(t *testing.T) {
 	_, link := e.startClaim("machine-0002", "khoj-pc-2")
 	rawKey := regexp.MustCompile(`>\s*(os|link)\.[a-z.]+\s*<`)
 	for _, lang := range []string{"en", "hi", "mr", "bn", "ta", "te", "gu", "kn"} {
-		for _, path := range []string{"/computers", "/computers/" + id, "/link?c=" + link} {
+		for _, path := range []string{"/computers", "/computers/" + id, "/computers/" + id + "/rules", "/computers/" + id + "/report",
+			"/computers/" + id + "/do/lock", "/rules", "/report", "/link?c=" + link} {
 			for _, c := range []*http.Client{phone, e.client()} {
 				r := e.do(c, http.MethodGet, path, "", "Cookie", "khoj_lang="+lang)
 				if r.code != 200 && !(r.code == http.StatusSeeOther && !strings.HasPrefix(path, "/link")) {
@@ -1052,7 +1053,7 @@ func TestConsentRecorded(t *testing.T) {
 	if d.ConsentBy != "guardian@example.com" || !d.ConsentAt.Equal(start.Truncate(time.Second)) || d.ConsentNotice != store.ConsentNotice {
 		t.Fatalf("consent record: by %q at %v notice %q", d.ConsentBy, d.ConsentAt, d.ConsentNotice)
 	}
-	page := e.do(phone, http.MethodGet, "/computers/"+id, "")
+	page := e.do(phone, http.MethodGet, "/computers/"+id+"/rules", "")
 	if !strings.Contains(page.body, "Consent given by guardian@example.com") {
 		t.Fatalf("computer page does not show the consent: %.600s", page.body)
 	}
@@ -1086,7 +1087,7 @@ func TestDeleteChildDataOnDashboard(t *testing.T) {
 	s := e.status(claim)
 	id, tok := s.DeviceID, s.DeviceToken
 	e.want(e.do(nil, http.MethodPost, "/api/devices/usage", `{"days":[{"date":"2026-12-18","minutes":30}]}`, bearer(tok)...), 200, "usage")
-	page := e.do(phone, http.MethodGet, "/computers/"+id, "")
+	page := e.do(phone, http.MethodGet, "/computers/"+id+"/rules", "")
 	if !strings.Contains(page.body, "Delete this child&#39;s data") {
 		t.Fatalf("no delete control: %.600s", page.body)
 	}

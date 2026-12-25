@@ -1,11 +1,15 @@
+{{define "appbar"}}{{end}}
 {{define "content"}}
-<div class="wrap auth">
-  <div class="auth-head">
-    {{template "mark"}}
-    <h1>{{.T "login.title"}}</h1>
-    <p class="muted">{{.T "os.login.intro"}}</p>
+<div class="welcome">
+  <div class="langs" role="group" aria-label="{{.T "nav.language"}}">
+    <a href="/lang/hi?next={{.Path}}" lang="hi" hreflang="hi"{{if eq .Lang "hi"}} aria-current="true"{{end}}>हिंदी</a>
+    <a href="/lang/en?next={{.Path}}" lang="en" hreflang="en"{{if eq .Lang "en"}} aria-current="true"{{end}}>English</a>
   </div>
-  <form method="post" action="/login" class="card card-pad form">
+  <div>
+    <h1>{{.T "login.title"}}</h1>
+    <p class="lede">{{.T "os.login.intro"}}</p>
+  </div>
+  <form method="post" action="/login" class="card auth-card form">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <input type="hidden" name="next" value="{{.Data.Next}}">
     <div class="field">
@@ -16,8 +20,9 @@
       <label for="password">{{.T "field.password"}}</label>
       <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256">
     </div>
-    <button class="btn btn-primary btn-block" type="submit">{{.T "login.submit"}}</button>
+    <button class="btn btn-primary btn-big" type="submit">{{.T "login.submit"}}</button>
   </form>
-  <p class="muted small auth-foot">{{.T "login.forgot"}}</p>
+  <p class="hint">{{.T "login.forgot"}}</p>
+  <p class="promise">{{template "i-shield"}}<span>{{.T "os.footer"}}</span></p>
 </div>
 {{end}}
