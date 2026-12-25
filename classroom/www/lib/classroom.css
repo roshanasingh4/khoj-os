@@ -102,6 +102,8 @@
 }
 .c-mark[data-present="true"] { background: var(--k-ok); border-color: var(--k-ok); color: var(--k-on-primary); }
 .c-mark[data-present="false"] { color: var(--k-danger); border-color: color-mix(in srgb, var(--k-danger) 40%, var(--k-line)); }
+.c-reg-all { margin: var(--k-s2) 0 var(--k-s4); }
+.k-toasts [data-undo] { min-height: 2.75rem; padding: 0 var(--k-s4); }
 .c-count { font-size: var(--k-t-2xl); font-weight: var(--k-w-bold); font-variant-numeric: tabular-nums; line-height: 1; }
 
 /* Quiz results */

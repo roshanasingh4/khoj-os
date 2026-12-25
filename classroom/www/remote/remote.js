@@ -43,6 +43,7 @@ addStrings({
     'reg.empty.body': 'Type one student on each line, with the roll number first: "1, Asha Kumari". Students pick their name when they sit at a computer.',
     'reg.edit': 'Edit class list', 'reg.save': 'Save class list', 'reg.csv': 'Download this month (CSV)', 'reg.saved': 'Class list saved',
     'reg.prev': 'Day before', 'reg.next': 'Next day', 'reg.list': 'Class list',
+    'reg.all': 'Mark everyone else present', 'reg.all.done': 'Everyone is marked present', 'reg.undo': 'Undo', 'reg.undone': 'Marks put back as they were',
     'wk.title': 'Week of {d}', 'wk.met': 'Days the class met', 'wk.present': 'Average attendance', 'wk.shows': 'Pages shown',
     'wk.quizzes': 'Quizzes', 'wk.score': 'Average quiz score', 'wk.lessons': 'Chapters shown', 'wk.none': 'None this week.',
     'wk.note': 'Class totals only, for the head teacher. No student or teacher is named.', 'wk.csv': 'Download (CSV)', 'wk.print': 'Print',
@@ -85,6 +86,7 @@ addStrings({
     'reg.empty.body': 'हर पंक्ति में एक छात्र लिखें, पहले रोल नंबर: "1, आशा कुमारी"। कंप्यूटर पर बैठते समय छात्र अपना नाम चुनते हैं।',
     'reg.edit': 'कक्षा की सूची बदलें', 'reg.save': 'सूची सहेजें', 'reg.csv': 'इस महीने की हाज़िरी (CSV)', 'reg.saved': 'सूची सहेजी गई',
     'reg.prev': 'पिछला दिन', 'reg.next': 'अगला दिन', 'reg.list': 'कक्षा की सूची',
+    'reg.all': 'बाकी सबको हाज़िर करें', 'reg.all.done': 'सबको हाज़िर लगा दिया', 'reg.undo': 'वापस लें', 'reg.undone': 'हाज़िरी पहले जैसी कर दी',
     'wk.title': '{d} वाला हफ़्ता', 'wk.met': 'कक्षा कितने दिन लगी', 'wk.present': 'औसत हाज़िरी', 'wk.shows': 'दिखाए गए पेज',
     'wk.quizzes': 'क्विज़', 'wk.score': 'क्विज़ का औसत स्कोर', 'wk.lessons': 'दिखाए गए अध्याय', 'wk.none': 'इस हफ़्ते कोई नहीं।',
     'wk.note': 'प्रधानाध्यापक के लिए सिर्फ़ कक्षा के कुल आँकड़े। किसी छात्र या शिक्षक का नाम नहीं है।', 'wk.csv': 'डाउनलोड (CSV)', 'wk.print': 'छापें',
@@ -543,6 +545,7 @@ async function renderRegister() {
       <h2 class="c-h" style="margin:0;flex:1;text-align:center">${esc(isToday ? t('reg.today') : formatDate(day))}</h2>
       <button class="k-btn k-btn--icon" type="button" data-day="1" ${isToday ? 'disabled' : ''} aria-label="${esc(t('reg.next'))}"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#chevron-right"></use></svg></button></div>
     <p><span class="c-count" id="reg-count">${R.present}</span> ${esc(t('reg.of', { n: R.total }))} ${esc(t('reg.present'))}</p>
+    ${R.present < R.total ? `<button class="k-btn c-big c-reg-all" type="button" data-all>${cicon('register')}${esc(t('reg.all'))}</button>` : ''}
     <ul class="c-list">${R.students.map(s => `<li class="c-reg-row"><span class="c-reg-roll">${esc(s.roll)}</span>
       <span class="c-reg-name">${esc(s.name)}<span class="c-reg-how">${s.mark ? esc(t('reg.yours')) : s.seen ? esc(t('reg.seen')) : ''}</span></span>
       <button class="c-mark" type="button" data-mark="${esc(s.id)}" data-present="${s.present}" aria-pressed="${s.present}">${esc(s.present ? t('reg.p') : t('reg.a'))}</button></li>`).join('')}</ul>
@@ -559,6 +562,23 @@ function renderRosterEditor() {
       <textarea class="k-input" id="roster" rows="12" spellcheck="false">${esc(list)}</textarea></label>
     <div class="c-split">${S.reg?.total ? `<button class="k-btn" type="button" data-roster-cancel>${esc(t('ed.cancel'))}</button>` : '<span></span>'}
       <button class="k-btn k-btn--primary" type="button" data-roster-save>${esc(t('reg.save'))}</button></div></div>`;
+}
+
+/** A toast with an Undo button (the shared toast only links to pages, so the button is added here). */
+function undoToast(title, undo) {
+  const remove = toast({ title, timeout: 10000 });
+  const box = document.querySelector('.k-toasts')?.lastElementChild?.querySelector('div');
+  if (!box) return;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'k-btn k-toast-action';
+  b.dataset.undo = '';
+  b.textContent = t('reg.undo');
+  b.addEventListener('click', async () => {
+    b.disabled = true;
+    try { await undo(); remove(); } catch (err) { b.disabled = false; fail(err); }
+  });
+  box.append(b);
 }
 
 main.addEventListener('click', async e => {
@@ -579,6 +599,16 @@ main.addEventListener('click', async e => {
       el.textContent = r.present ? t('reg.p') : t('reg.a');
       el.closest('li').querySelector('.c-reg-how').textContent = t('reg.yours');
       if (r.present !== now) { const c = $('reg-count'); c.textContent = +c.textContent + (r.present ? 1 : -1); }
+    } else if ('all' in d) {
+      const date = S.reg.date;
+      const r = await call('POST', '/classroom/api/remote/register/all', { date });
+      await renderRegister();
+      const marks = r.previous || {};
+      if (Object.keys(marks).length) undoToast(t('reg.all.done'), async () => {
+        await call('POST', '/classroom/api/remote/register/restore', { date, marks });
+        toast({ title: t('reg.undone'), timeout: 2500 });
+        if (S.tab === 'register') renderRegister();
+      });
     } else if ('csv' in d) {
       const f = await download('/classroom/api/remote/register.csv?month=' + S.reg.date.slice(0, 7), 'register.csv');
       toast({ title: t('downloaded', { f }), timeout: 3000 });

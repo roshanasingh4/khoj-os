@@ -165,6 +165,15 @@ await step('register', async () => {
   await until(async () => (await esha.getAttribute('data-present')) === 'true', 5000);
   check('teacher marks a student present by hand', (await phone.locator('#reg-count').textContent()).trim() === '5');
   await shot(phone, '07-remote-register');
+  // One tap marks the rest present; Undo in the toast puts the marks back.
+  await phone.click('[data-all]');
+  check('"Mark everyone else present" marks all 6 present', await until(async () => (await phone.locator('#reg-count').textContent()).trim() === '6', 5000));
+  check('the button goes once everyone is present', (await phone.locator('[data-all]').count()) === 0);
+  await phone.click('.k-toasts [data-undo]');
+  check('Undo puts the marks back (5 present)', await until(async () => {
+    await phone.click('[data-tab="register"]');
+    return (await phone.locator('#reg-count').textContent()).trim() === '5';
+  }, 8000, 1000));
   const [dl] = await Promise.all([phone.waitForEvent('download'), phone.click('[data-csv]')]);
   const csvPath = join(OUT, 'register.csv');
   await dl.saveAs(csvPath);

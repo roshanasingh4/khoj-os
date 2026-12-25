@@ -133,6 +133,76 @@ func (s *Server) rRegisterMark(w http.ResponseWriter, r *http.Request, body []by
 	httpx.JSON(w, 200, map[string]any{"id": req.ID, "present": p, "seen": seen, "mark": mark})
 }
 
+// POST /classroom/api/remote/register/all {date}: everyone not present that day is marked present, in one call.
+// The answer lists the marks it replaced (id -> "" or "A") so the phone can undo it with register/restore.
+func (s *Server) rRegisterAll(w http.ResponseWriter, r *http.Request, body []byte) {
+	var req struct{ Date string }
+	if !decodeBody(body, &req) || !validDate(req.Date) {
+		httpx.Error(w, 400, "bad_request")
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.st.Register[req.Date] == nil {
+		s.st.Register[req.Date] = map[string]string{}
+	}
+	prev := map[string]string{}
+	present := 0
+	for _, st := range s.st.Roster {
+		if p, _, mark := s.presentLocked(req.Date, st.ID); !p {
+			prev[st.ID] = mark
+			s.st.Register[req.Date][st.ID] = "P"
+		}
+		present++
+	}
+	if len(prev) > 0 {
+		s.dayLocked(req.Date).Active = true
+		s.dirty()
+	}
+	httpx.JSON(w, 200, map[string]any{"date": req.Date, "previous": prev, "present": present, "total": len(s.st.Roster)})
+}
+
+// POST /classroom/api/remote/register/restore {date, marks: {id: "P"|"A"|""}} puts marks back (the undo of register/all).
+func (s *Server) rRegisterRestore(w http.ResponseWriter, r *http.Request, body []byte) {
+	var req struct {
+		Date  string
+		Marks map[string]string
+	}
+	if !decodeBody(body, &req) || !validDate(req.Date) || len(req.Marks) > 200 {
+		httpx.Error(w, 400, "bad_request")
+		return
+	}
+	for _, m := range req.Marks {
+		if m != "P" && m != "A" && m != "" {
+			httpx.Error(w, 400, "bad_request")
+			return
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.st.Register[req.Date] == nil {
+		s.st.Register[req.Date] = map[string]string{}
+	}
+	for id, m := range req.Marks {
+		if s.rosterName(id) == "" {
+			continue
+		}
+		if m == "" {
+			delete(s.st.Register[req.Date], id)
+		} else {
+			s.st.Register[req.Date][id] = m
+		}
+	}
+	s.dirty()
+	present := 0
+	for _, st := range s.st.Roster {
+		if p, _, _ := s.presentLocked(req.Date, st.ID); p {
+			present++
+		}
+	}
+	httpx.JSON(w, 200, map[string]any{"date": req.Date, "present": present, "total": len(s.st.Roster)})
+}
+
 // classDaysLocked lists the days in [from, to] when the class met (the PCs were used, or the register was marked).
 func (s *Server) classDaysLocked(from, to time.Time) []string {
 	var out []string

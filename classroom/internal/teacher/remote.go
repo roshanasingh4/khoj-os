@@ -57,6 +57,8 @@ func (s *Server) LANHandler() http.Handler {
 	ra("POST /classroom/api/remote/roster", s.rRosterSet)
 	ra("GET /classroom/api/remote/register", s.rRegister)
 	ra("POST /classroom/api/remote/register", s.rRegisterMark)
+	ra("POST /classroom/api/remote/register/all", s.rRegisterAll)
+	ra("POST /classroom/api/remote/register/restore", s.rRegisterRestore)
 	ra("GET /classroom/api/remote/register.csv", s.rRegisterCSV)
 	ra("GET /classroom/api/remote/summary", s.rSummary)
 	ra("GET /classroom/api/remote/summary.csv", s.rSummaryCSV)
