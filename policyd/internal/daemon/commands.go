@@ -139,14 +139,40 @@ func (d *Daemon) commandLoop(ctx context.Context) {
 		st := d.remoteStateLocked()
 		d.mu.Unlock()
 		if !linked || token == "" {
-			if !sleepCtx(ctx, min(unlinkedRecheck, first)) {
+			// Linking signals restate, so the first poll starts at once.
+			t := time.NewTimer(min(unlinkedRecheck, first))
+			select {
+			case <-ctx.Done():
+				t.Stop()
 				return
+			case <-d.restate:
+			case <-t.C:
 			}
+			t.Stop()
 			continue
 		}
-		cmds, err := d.cfg.Dashboard.PollCommands(ctx, base, token, CommandWait, st)
+		pollCtx, cancel := context.WithCancel(ctx)
+		stopWatch := make(chan struct{})
+		restated := make(chan struct{})
+		go func() {
+			select {
+			case <-d.restate:
+				close(restated)
+				cancel()
+			case <-stopWatch:
+			}
+		}()
+		cmds, err := d.cfg.Dashboard.PollCommands(pollCtx, base, token, CommandWait, st)
+		close(stopWatch)
+		cancel()
 		if ctx.Err() != nil {
 			return
+		}
+		select {
+		case <-restated:
+			// The computer's state changed: poll again with it now.
+			continue
+		default:
 		}
 		if errors.Is(err, dashboard.ErrUnauthorized) {
 			d.forgetLink(token, "dashboard revoked the device token")
@@ -290,6 +316,7 @@ func (d *Daemon) postUnlock(_ http.ResponseWriter, r *http.Request, admin bool) 
 		}
 		d.cfg.Log.Info("unlocked with the guardian PIN")
 		signal(d.kick)
+		signal(d.restate)
 	}
 	return d.stateLocked(), nil
 }

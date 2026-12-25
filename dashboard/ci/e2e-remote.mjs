@@ -117,7 +117,15 @@ try {
   const after = Date.now() - warned;
   console.log(`warned lock took effect after ${after} ms`);
   if (after < 50000) problems.push(`the warned lock took effect after only ${after} ms`);
-  await page.reload();
+  // The computer tells the dashboard at once (it cuts its waiting poll short).
+  const seen = Date.now();
+  for (;;) {
+    await page.reload();
+    if (await page.locator('#sec-controls form:has(input[name=type][value=unlock])').isVisible()) break;
+    if (Date.now() - seen > LIMIT_MS) { problems.push('the dashboard did not show the warned lock within 5 s'); break; }
+    await page.waitForTimeout(250);
+  }
+  timings.push(['dashboard shows the warned lock', Date.now() - seen]);
   await shot('controls-4-locked-reloaded');
   await press('form:has(input[name=type][value=unlock]) button[type=submit]', 'unlock', (s) => !s.locked && s.blocked_reason !== 'locked',
     'Unlocked.', 'controls-5-unlocked');

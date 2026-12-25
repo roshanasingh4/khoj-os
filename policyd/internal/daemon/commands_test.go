@@ -424,6 +424,20 @@ func TestCommandLockWarnsFirst(t *testing.T) {
 	if d, _ := e.fake.Last(); !d.Blocked {
 		t.Error("lock did not block the kiosk")
 	}
+	// The waiting poll is cut short so the dashboard hears of the lock.
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		c.mu.Lock()
+		last := c.polls[len(c.polls)-1]
+		c.mu.Unlock()
+		if st, _ := last["state"].(map[string]any); st["locked"] == true {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the dashboard was not told of the lock: %v", last)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
 }
 
 func TestCommandLockWarningCancelledOrSkipped(t *testing.T) {

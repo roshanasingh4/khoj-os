@@ -121,7 +121,11 @@ type Daemon struct {
 	pinMu   sync.Mutex
 	eraseMu sync.Mutex // one flushErases at a time
 
-	kick    chan struct{}
+	kick chan struct{}
+	// restate ends the waiting command poll, so the dashboard hears at
+	// once of a change made on the computer (a warned lock taking
+	// effect, the PIN unlocking it).
+	restate chan struct{}
 	pollNow chan struct{}
 
 	// Dashboard commands and the app in front (commands.go, apps.go).
@@ -199,6 +203,7 @@ func New(cfg Config) (*Daemon, error) {
 		readOnly:  readOnly,
 		broken:    broken,
 		kick:      make(chan struct{}, 1),
+		restate:   make(chan struct{}, 1),
 		pollNow:   make(chan struct{}, 1),
 
 		checkClock: make(chan struct{}, 1),
@@ -298,6 +303,7 @@ func (d *Daemon) Tick(ctx context.Context) {
 	if d.lockDueLocked(now) {
 		d.cfg.Log.Info("locked after the warning")
 		d.saveLocked()
+		signal(d.restate)
 	}
 	// Usage is counted on the boot clock, so changing the wall clock
 	// neither adds nor removes used time.
@@ -606,6 +612,7 @@ func (d *Daemon) completeLink(base, token, dashDeviceID, serverName string) erro
 	}
 	d.cfg.Log.Info("linked to dashboard", "dashboard", base)
 	signal(d.pollNow)
+	signal(d.restate) // start the command poll now
 	return nil
 }
 
