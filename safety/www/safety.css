@@ -20,7 +20,8 @@ html:has(.s-stop) { background: var(--k-lock-bg); }
   display: flex; align-items: center; justify-content: space-between;
   padding: var(--k-s4) var(--k-s5);
 }
-.s-mark { font-weight: var(--k-w-bold); font-size: var(--k-t-l); letter-spacing: .01em; }
+/* The Khoj lockup from branding/logo/ (khoj-os-lockup-on-dark.svg), never retyped in a font. */
+.s-mark { display: block; height: 2.25rem; width: auto; }
 .s-lang {
   appearance: none; border: 1px solid var(--s-line); background: transparent; color: inherit;
   min-height: var(--k-target); padding: 0 var(--k-s4); border-radius: var(--k-r-pill); font-weight: var(--k-w-bold); cursor: pointer;
@@ -195,6 +196,10 @@ html:has(.s-stop) { background: var(--k-lock-bg); }
 @keyframes s-breathe { 0%, 100% { transform: scale(.72); } 50% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .s-breath { animation: none; transform: scale(.86); } }
 .s-calm .s-title { max-width: none; }
+/* The calm screen is read by an upset child: every line 16px or more, and the secondary ink close to full contrast. */
+.s-calm { --s-ink-2: color-mix(in srgb, var(--k-lock-ink) 92%, var(--k-lock-bg)); }
+.s-calm .s-where, .s-calm .s-note { font-size: 1rem; line-height: 1.5; }
+html:lang(hi) .s-calm .s-where, html:lang(hi) .s-calm .s-note { font-size: 1.0625rem; }
 .s-calm .s-body { margin-inline: auto; }
 .s-status { min-height: 1.5em; }
 
