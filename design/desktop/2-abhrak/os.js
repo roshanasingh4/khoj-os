@@ -1,428 +1,416 @@
-// Abhrak mockup shell. Each page sets <html data-screen="..." lang="..."> and this
-// script draws the wallpaper, icons, taskbar, windows and flyouts for it.
-(function () {
+// Abhrak mockup shell. Each page sets <html data-screen lang data-theme [data-wallpaper] [data-fx]>.
+// Icons, app tiles, the Khoj logo and wallpapers come from web/www/shared (linked here as ./shared),
+// the same files the OS ships.
+(async function () {
   const html = document.documentElement;
   const screen = html.dataset.screen || 'desktop';
-  const lang = html.lang === 'hi' ? 'hi' : 'en';
-  if (html.dataset.fx === 'low') html.classList.add('lowfx');
+  const hi = html.lang === 'hi';
+  const theme = html.dataset.theme === 'dark' ? 'dark' : 'light';
+  const t = (en, h) => (hi ? h : en);
+  const small = innerWidth < 1200;
+
+  const [apps, icons] = await Promise.all(['shared/apps.svg', 'shared/icons.svg'].map((u) => fetch(u).then((r) => r.text())));
+  const sprites = `<div style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">${apps}${icons.replace('<svg ', '<svg width="0" height="0" ')}</div>`;
+
+  const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><use href="#${n}"/></svg>`;
+  const tile = (k, px = 28) => `<svg class="tile" style="width:${px}px;height:${px}px" aria-hidden="true"><use href="#app-${k}${px <= 24 ? '-s' : ''}"/></svg>`;
+  const wp = (name) => `<img class="wallpaper" alt="" src="shared/wallpapers/${name || html.dataset.wallpaper || 'sahyadri'}-${theme}.svg">`;
+  const ring = (pct, sz, sw, track = 'currentColor', col = 'var(--needle)') => {
+    const r = (sz - sw) / 2, c = 2 * Math.PI * r;
+    return `<svg class="ring" viewBox="0 0 ${sz} ${sz}" width="${sz}" height="${sz}" aria-hidden="true"><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke="${track}" stroke-opacity=".16" stroke-width="${sw}"/><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${(c * pct).toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 ${sz / 2} ${sz / 2})"/></svg>`;
+  };
+  const tring = (pct, sz, sw, col) => `<span class="tring">${ring(pct, sz, sw, 'currentColor', col)}${ic('hourglass')}</span>`;
+
+  // Book covers, drawn like NCERT covers: a colour field, a motif and the title.
+  const COV = {
+    sci: ['#FFB45E', '#E06A2C', t('Science', 'विज्ञान'), 'atom'], math: ['#5B8DEF', '#2547A8', t('Mathematics', 'गणित'), 'tri'],
+    honey: ['#FFD45C', '#E39B12', 'Honeycomb', 'hex'], alien: ['#7ED7C1', '#1F8A78', 'An Alien Hand', 'star'],
+    vasant: ['#FF8A8A', '#C93A52', 'वसंत भाग 2', 'leaf'], mbh: ['#C9A06B', '#80552B', 'बाल महाभारत कथा', 'wheel'],
+    past: ['#B99CF2', '#6A44C2', t('Our Pasts II', 'हमारे अतीत II'), 'arch'], spl: ['#8FC5F2', '#2D74B8', t('Social and Political Life II', 'सामाजिक एवं राजनैतिक जीवन II'), 'people'],
+    env: ['#8EDB8A', '#2E8B3E', t('Our Environment', 'हमारा पर्यावरण'), 'hill'], durva: ['#F7A6C8', '#B84378', 'दूर्वा भाग 2', 'leaf'],
+  };
+  let covN = 0;
+  function cover(k, cls = 'cover') {
+    const [a, b, title, motif] = COV[k]; const id = `cv${covN++}`;
+    const words = title.split(' '); const lines = []; let cur = '';
+    for (const w of words) { if ((cur + ' ' + w).trim().length > 11 && cur) { lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }
+    lines.push(cur);
+    const m = {
+      atom: '<ellipse cx="60" cy="98" rx="30" ry="11" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2.4"/><ellipse cx="60" cy="98" rx="30" ry="11" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2.4" transform="rotate(60 60 98)"/><ellipse cx="60" cy="98" rx="30" ry="11" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2.4" transform="rotate(-60 60 98)"/><circle cx="60" cy="98" r="5" fill="#fff"/>',
+      tri: '<path d="M30 124 60 70 90 124z" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2.6"/><circle cx="60" cy="106" r="12" fill="#fff" fill-opacity=".35"/>',
+      hex: '<path d="M60 70l20 11.5v23L60 116l-20-11.5v-23z" fill="#fff" fill-opacity=".35"/><path d="M38 108l14 8v16l-14 8-14-8v-16z M82 108l14 8v16l-14 8-14-8v-16z" fill="#fff" fill-opacity=".22"/>',
+      star: '<path d="M60 70l7 18 19 1-15 12 5 19-16-10-16 10 5-19-15-12 19-1z" fill="#fff" fill-opacity=".55"/>',
+      leaf: '<path d="M60 128C36 110 38 82 60 68c22 14 24 42 0 60z" fill="#fff" fill-opacity=".45"/><path d="M60 72v54" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>',
+      wheel: '<circle cx="60" cy="100" r="26" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2.6"/><path d="M60 74v52M34 100h52M42 82l36 36M78 82l-36 36" stroke="#fff" stroke-opacity=".5" stroke-width="1.8"/>',
+      arch: '<path d="M34 128V96a26 26 0 0 1 52 0v32" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3"/><path d="M46 128V100a14 14 0 0 1 28 0v28" fill="#fff" fill-opacity=".28"/>',
+      people: '<circle cx="46" cy="90" r="8" fill="#fff" fill-opacity=".6"/><circle cx="74" cy="90" r="8" fill="#fff" fill-opacity=".6"/><path d="M30 124c2-14 8-22 16-22s14 8 16 22M58 124c2-14 8-22 16-22s14 8 16 22" fill="#fff" fill-opacity=".4"/>',
+      hill: '<path d="M14 130 44 92l18 18 16-24 28 44z" fill="#fff" fill-opacity=".45"/><circle cx="84" cy="80" r="8" fill="#fff" fill-opacity=".7"/>',
+    }[motif];
+    return `<svg class="${cls}" viewBox="0 0 120 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="120" height="160" fill="url(#${id})"/><rect width="7" height="160" fill="#000" fill-opacity=".14"/><rect x="7" width="1.5" height="160" fill="#fff" fill-opacity=".25"/>${m}${lines.map((l, i) => `<text x="64" y="${26 + i * 15}" text-anchor="middle" font-family="Noto Sans, Noto Sans Devanagari" font-size="${lines.length > 2 ? 11.5 : 13.5}" font-weight="600" fill="#fff">${l}</text>`).join('')}<text x="64" y="150" text-anchor="middle" font-family="Noto Sans, Noto Sans Devanagari" font-size="10" fill="#fff" fill-opacity=".85">${t('Class 7', 'कक्षा 7')}</text></svg>`;
+  }
 
   // ---------- strings ----------
-  const S = {
-    en: {
-      apps: { browser: 'Browser', books: 'Books', ask: 'Ask', wiki: 'Wikipedia', python: 'Python', blocks: 'Blocks', files: 'Files', settings: 'Settings', calc: 'Calculator', notes: 'Notes', atlas: 'Atlas', typing: 'Typing' },
-      left: '1 h 20 min', leftSub: 'left today', lang: 'EN', langSub: 'हिंदी', time: '4:35 pm', date: 'Tue, 14 Jul<span class="yr"> 2026</span>',
-    },
-    hi: {
-      apps: { browser: 'ब्राउज़र', books: 'किताबें', ask: 'पूछें', wiki: 'विकिपीडिया', python: 'पाइथन', blocks: 'ब्लॉक्स', files: 'फ़ाइलें', settings: 'सेटिंग्स', calc: 'कैलकुलेटर', notes: 'नोट्स', atlas: 'एटलस', typing: 'टाइपिंग' },
-      left: '1 घं 20 मि', leftSub: 'आज बाकी', lang: 'हि', langSub: 'EN', time: 'शाम 4:35', date: 'मंगल, 14 जुलाई',
-    },
-  }[lang];
-
-  // ---------- seeded random ----------
-  const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-
-  // ---------- wallpaper: Sahyadri, layered basalt ridges with flat tops ----------
-  function ridge(base, amp, seed, flat) {
-    const r = rng(seed);
-    const p = [r(), r(), r(), r(), r()].map((v) => v * 6.283);
-    let d = 'M-20 800';
-    for (let x = -20; x <= 1390; x += 5) {
-      const n = 0.52 * Math.sin(x / 236 + p[0]) + 0.27 * Math.sin(x / 113 + p[1]) + 0.13 * Math.sin(x / 51 + p[2]) + 0.055 * Math.sin(x / 21 + p[3]) + 0.025 * Math.sin(x / 8.5 + p[4]);
-      let h = (n + 0.97) / 1.94;
-      if (h > flat) h = flat + (h - flat) * 0.12; // Deccan trap mesas
-      d += ` L${x} ${(base - amp * h).toFixed(1)}`;
-    }
-    return d + ' L1390 800 Z';
-  }
-  function wallpaper() {
-    const layers = [[452, 92, 11, 0.8], [494, 96, 23, 0.74], [540, 104, 37, 0.86], [592, 112, 41, 0.7], [650, 118, 53, 0.82], [716, 124, 67, 0.76]];
-    const L = { sky: [['0', '#9DBEEB'], ['.42', '#CADBF3'], ['.66', '#EDE6DC'], ['.8', '#F6E2C6']], ridge: [['#B9CAE6', '#CCD8EC'], ['#98B1DC', '#B3C5E4'], ['#7393CD', '#90A9D8'], ['#4D73B8', '#6C8AC8'], ['#2C559F', '#4366AC'], ['#163A80', '#1C3F86']], haze: '#EEF2FA', ring: '#FFFFFF' };
-    const D = { sky: [['0', '#050A1A'], ['.45', '#0D1838'], ['.7', '#1A2A5E'], ['.85', '#28397A']], ridge: [['#2A3A76', '#2B3B72'], ['#213068', '#22305F'], ['#1A2757', '#1A254F'], ['#141F48', '#131C40'], ['#0E1737', '#0E1532'], ['#090F27', '#070B1E']], haze: '#2A3B7C', ring: '#A9C0FF' };
-    const sun = { x: 1012, y: 300 };
-    const grad = (id, stops, x2 = 0, y2 = 1) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
-    function scene(T, k) {
-      let s = `<g class="wp-${k}">`;
-      s += `<rect width="1366" height="800" fill="url(#${k}-sky)"/>`;
-      s += `<circle cx="${sun.x}" cy="${sun.y}" r="330" fill="url(#${k}-glow)"/>`;
-      // compass rings around the sun or moon
-      [[96, 0.34], [146, 0.24], [206, 0.15], [282, 0.09]].forEach(([r, o]) => { s += `<circle cx="${sun.x}" cy="${sun.y}" r="${r}" fill="none" stroke="${T.ring}" stroke-opacity="${k === 'dark' ? o * 0.7 : o}" stroke-width="1.2"/>`; });
-      [0, 90, 180, 270].forEach((a) => { s += `<rect x="${sun.x - 1.6}" y="${sun.y - 214}" width="3.2" height="16" rx="1.6" fill="${T.ring}" fill-opacity="${k === 'dark' ? 0.22 : 0.4}" transform="rotate(${a} ${sun.x} ${sun.y})"/>`; });
-      if (k === 'light') {
-        s += `<circle cx="${sun.x}" cy="${sun.y}" r="56" fill="url(#light-sun)"/>`;
-        const birds = [[880, 250, 1], [902, 236, 0.8], [925, 258, 0.9], [858, 268, 0.7], [946, 242, 0.65]];
-        birds.forEach(([x, y, sc]) => { s += `<path d="M${x} ${y}q${5 * sc} ${-4 * sc} ${10 * sc} 0q${5 * sc} ${-4 * sc} ${10 * sc} 0" fill="none" stroke="#2E4A82" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/>`; });
-      } else {
-        const r = rng(5);
-        for (let i = 0; i < 190; i++) { const x = r() * 1366, y = r() * 470; const rr = 0.35 + r() * r() * 1.25; s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr.toFixed(2)}" fill="#fff" fill-opacity="${(0.25 + r() * 0.7).toFixed(2)}"/>`; }
-        s += `<circle cx="${sun.x}" cy="${sun.y}" r="40" fill="url(#dark-moon)"/>`;
-        s += `<circle cx="${sun.x - 12}" cy="${sun.y - 8}" r="7" fill="#9FB0D6" fill-opacity=".18"/><circle cx="${sun.x + 10}" cy="${sun.y + 12}" r="4.5" fill="#9FB0D6" fill-opacity=".16"/>`;
-      }
-      layers.forEach(([base, amp, seed, flat], i) => {
-        const d = ridge(base, amp, seed + (k === 'dark' ? 0 : 0), flat);
-        s += `<path d="${d}" fill="url(#${k}-r${i})"/>`;
-        if (k === 'dark' && i > 0 && i < 5) s += `<path d="${d}" fill="none" stroke="#86A6FF" stroke-opacity="${0.22 - i * 0.03}" stroke-width="1.1"/>`;
-        if (i < layers.length - 1) {
-          const y0 = base - amp * 0.32, y1 = layers[i + 1][0] - layers[i + 1][1] * 0.1;
-          s += `<rect x="-20" y="${y0}" width="1410" height="${y1 - y0}" fill="url(#${k}-haze)"/>`;
-        }
-        if (k === 'dark' && i >= 3) {
-          const r = rng(100 + i);
-          for (let c = 0; c < 7; c++) {
-            const cx = 60 + r() * 1250, cy = base - amp * 0.18 + r() * 40;
-            for (let j = 0; j < 3 + Math.floor(r() * 5); j++) s += `<circle cx="${(cx + (r() - 0.5) * 34).toFixed(1)}" cy="${(cy + (r() - 0.5) * 10).toFixed(1)}" r="${(0.7 + r() * 0.9).toFixed(2)}" fill="#FFC861" fill-opacity="${(0.45 + r() * 0.5).toFixed(2)}"/>`;
-          }
-        }
-      });
-      return s + '</g>';
-    }
-    let defs = '<defs>';
-    for (const [k, T] of [['light', L], ['dark', D]]) {
-      defs += grad(`${k}-sky`, T.sky);
-      T.ridge.forEach(([a, b], i) => { defs += grad(`${k}-r${i}`, [['0', a], ['1', b]]); });
-      defs += `<linearGradient id="${k}-haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${T.haze}" stop-opacity="0"/><stop offset="1" stop-color="${T.haze}" stop-opacity="${k === 'dark' ? 0.42 : 0.62}"/></linearGradient>`;
-    }
-    defs += `<radialGradient id="light-glow"><stop offset="0" stop-color="#FFF3D2" stop-opacity=".95"/><stop offset=".35" stop-color="#FCE7C0" stop-opacity=".45"/><stop offset="1" stop-color="#FCE7C0" stop-opacity="0"/></radialGradient>`;
-    defs += `<radialGradient id="light-sun"><stop offset="0" stop-color="#FFFDF5"/><stop offset=".7" stop-color="#FFF1C9"/><stop offset="1" stop-color="#FFDFA0"/></radialGradient>`;
-    defs += `<radialGradient id="dark-glow"><stop offset="0" stop-color="#7F9BFF" stop-opacity=".40"/><stop offset=".4" stop-color="#4C66C8" stop-opacity=".16"/><stop offset="1" stop-color="#4C66C8" stop-opacity="0"/></radialGradient>`;
-    defs += `<radialGradient id="dark-moon" cx=".42" cy=".4"><stop offset="0" stop-color="#FAFBFF"/><stop offset=".8" stop-color="#DCE4F7"/><stop offset="1" stop-color="#C3CFEC"/></radialGradient>`;
-    defs += '</defs>';
-    return `<svg class="wallpaper" viewBox="0 0 1366 768" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${defs}${scene(L, 'light')}${scene(D, 'dark')}</svg>`;
-  }
-
-  // ---------- UI icons (24 grid, stroked) ----------
-  const I = {
-    wifi: '<path d="M2.8 9.2a13.6 13.6 0 0 1 18.4 0"/><path d="M5.8 12.5a9.2 9.2 0 0 1 12.4 0"/><path d="M8.8 15.8a4.8 4.8 0 0 1 6.4 0"/><circle cx="12" cy="19" r="1.2" class="fill"/>',
-    volume: '<path d="M4 9.5h3.2L11.5 6v12l-4.3-3.5H4z"/><path d="M15 9.2a4 4 0 0 1 0 5.6"/><path d="M17.6 6.6a7.7 7.7 0 0 1 0 10.8"/>',
-    battery: '<rect x="2.5" y="7.2" width="17" height="9.6" rx="2.4"/><path d="M21.5 10.5v3"/><rect x="4.6" y="9.3" width="10.4" height="5.4" rx="1.1" class="fill"/>',
-    bell: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z"/><path d="M10 20.5h4"/>',
-    search: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
-    right: '<path d="M9.5 6l6 6-6 6"/>', left: '<path d="M14.5 6l-6 6 6 6"/>', down: '<path d="M6 9.5l6 6 6-6"/>', up: '<path d="M6 14.5l6-6 6 6"/>',
-    back: '<path d="M19 12H5.5"/><path d="M11 6l-6 6 6 6"/>', fwd: '<path d="M5 12h13.5"/><path d="M13 6l6 6-6 6"/>',
-    x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
-    power: '<path d="M12 3.5v8"/><path d="M7 6.5a7.5 7.5 0 1 0 10 0"/>',
-    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.4-2.3 1a7.6 7.6 0 0 0-2.6-1.5L14.2 2.6h-4l-.3 2.5a7.6 7.6 0 0 0-2.6 1.5l-2.3-1-2 3.4 2 1.5a7.6 7.6 0 0 0 0 3l-2 1.5 2 3.4 2.3-1a7.6 7.6 0 0 0 2.6 1.5l.3 2.5h4l.3-2.5a7.6 7.6 0 0 0 2.6-1.5l2.3 1 2-3.4z"/>',
-    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
-    moon: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',
-    night: '<path d="M12 3.5v1.5M4.5 12H3M21 12h-1.5M6.6 6.6l-1-1M18.4 5.6l-1 1"/><path d="M7.5 15a4.5 4.5 0 1 1 9 0"/><path d="M4 18.5h16"/>',
-    focus: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" class="fill"/>',
-    keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 9.5h1M9.5 9.5h1M13 9.5h1M16.5 9.5h1M6 12.5h1M17 12.5h1M8.5 15h7"/><path d="M10 12.5h4"/>',
-    textsize: '<path d="M3.5 18L8 6.5 12.5 18M5 14.5h6"/><path d="M14 18l3.3-8 3.2 8M15 15.5h4.6"/>',
-    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><circle cx="12" cy="15.5" r="1.3" class="fill"/>',
-    unlock: '<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V7.8a4 4 0 0 1 7.6-1.7"/><circle cx="12" cy="15.5" r="1.3" class="fill"/>',
-    shield: '<path d="M12 3l7.5 3v5.5c0 4.6-3.1 8.2-7.5 9.5-4.4-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/>',
-    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-    hourglass: '<path d="M7 3.5h10M7 20.5h10"/><path d="M8 3.5c0 4.5 8 4.5 8 8.5s-8 4-8 8.5M16 3.5c0 4.5-8 4.5-8 8.5s8 4 8 8.5"/>',
-    copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
-    speaker: '<path d="M4 9.5h3.2L11.5 6v12l-4.3-3.5H4z"/><path d="M15 9.2a4 4 0 0 1 0 5.6"/><path d="M17.6 6.6a7.7 7.7 0 0 1 0 10.8"/>',
-    save: '<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 3.5V8h5.5"/><path d="M9 13h6M9 16.5h6"/>',
-    send: '<path d="M5 12h13"/><path d="M12.5 6l6 6-6 6"/>',
-    offline: '<path d="M12 3l7.5 3v5.5c0 4.6-3.1 8.2-7.5 9.5-4.4-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/>',
-    plus: '<path d="M12 5.5v13M5.5 12h13"/>', minus: '<path d="M5.5 12h13"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-    monitor: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/>',
-    palette: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 1.8-1 1.3-2-.6-1.2.1-2.5 1.5-2.5H17a3.5 3.5 0 0 0 3.5-3.5c0-5-3.8-9-8.5-9z"/><circle cx="7.8" cy="11" r="1.2" class="fill"/><circle cx="10.5" cy="7.2" r="1.2" class="fill"/><circle cx="15" cy="7.6" r="1.2" class="fill"/>',
-    grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>',
-    user: '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.8-3.8 3.8-6 7.5-6s6.7 2.2 7.5 6"/>',
-    globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.4 2.5 3.5 5.3 3.5 8.5s-1.1 6-3.5 8.5c-2.4-2.5-3.5-5.3-3.5-8.5s1.1-6 3.5-8.5z"/>',
-    access: '<circle cx="12" cy="5" r="1.8"/><path d="M5 8.5c2.3.7 4.6 1 7 1s4.7-.3 7-1"/><path d="M12 9.5v5l-3 6M12 14.5l3 6"/>',
-    update: '<path d="M19.5 12a7.5 7.5 0 0 1-13.4 4.6"/><path d="M4.5 12a7.5 7.5 0 0 1 13.4-4.6"/><path d="M18.5 3.5v4.2h-4.2M5.5 20.5v-4.2h4.2"/>',
-    edit: '<path d="M14.5 5.5l4 4L8.5 19.5H4.5v-4z"/>',
-    bookmark: '<path d="M7 3.5h10v17l-5-3.5-5 3.5z"/>',
-    zoomout: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8 10.5h5"/>',
-    more: '<circle cx="6" cy="12" r="1.3" class="fill"/><circle cx="12" cy="12" r="1.3" class="fill"/><circle cx="18" cy="12" r="1.3" class="fill"/>',
-    book: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/>',
-    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
-  };
-  const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
-
-  // ---------- app tiles (48 grid): a rounded square with a dog-eared corner ----------
-  const P = 'M13 3H32a3 3 0 0 1 2.1.9l10 10A3 3 0 0 1 45 16V35a10 10 0 0 1-10 10H13A10 10 0 0 1 3 35V13A10 10 0 0 1 13 3z';
-  const FOLD = 'M33.2 3.3V11.2a3.6 3.6 0 0 0 3.6 3.6h7.9z';
-  const tileGrad = {
-    books: ['#FFA94D', '#E8652A'], ask: ['#2CCDB8', '#0B8378'], wiki: ['#FBFCFE', '#D5DBE5'], python: ['#3D7BEA', '#1A3F9E'],
-    blocks: ['#A774F2', '#6A36C9'], files: ['#4CC6F7', '#0D7FC4'], settings: ['#8A95A8', '#4B5569'], calc: ['#424B60', '#1B2030'],
-    notes: ['#4FD583', '#139B4C'], atlas: ['#FF7A86', '#D23A55'], typing: ['#FFD45C', '#EBA614'], guard: ['#3D72D6', '#123D8F'], update: ['#4E8EF0', '#1E58C2'],
-  };
-  const W = 'fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
-  const glyph = {
-    books: `<path d="M23.5 17c-3-2.3-7-2.9-10.5-2.3v17.5c3.5-.6 7.5 0 10.5 2.3 3-2.3 7-2.9 10.5-2.3V14.7c-3.5-.6-7.5 0-10.5 2.3z" fill="#fff" fill-opacity=".22" ${W.slice(12)}/><path d="M23.5 17v17.5" ${W}/>`,
-    ask: `<path d="M12.5 16.5a3.5 3.5 0 0 1 3.5-3.5h14a3.5 3.5 0 0 1 3.5 3.5v9.5a3.5 3.5 0 0 1-3.5 3.5h-7l-5.8 4.6v-4.6H16a3.5 3.5 0 0 1-3.5-3.5z" fill="#fff"/><path d="M23 15.6l1.5 3.9 3.9 1.5-3.9 1.5-1.5 3.9-1.5-3.9-3.9-1.5 3.9-1.5z" fill="#0B8378"/>`,
-    wiki: `<g fill="none" stroke="#2B3242" stroke-width="2.2" stroke-linecap="round"><circle cx="23.5" cy="25" r="10.5"/><ellipse cx="23.5" cy="25" rx="4.6" ry="10.5"/><path d="M13.5 21.5h20M13.5 28.5h20"/></g>`,
-    python: `<path d="M15 33c0-3.6 2.6-5.6 6.2-5.6h4.6c3.6 0 6.2-2 6.2-5.4s-2.6-5.4-6.2-5.4h-3.6" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="20.4" cy="16.6" r="4" fill="#FFD45C"/><circle cx="19.6" cy="15.9" r="1" fill="#1A3F9E"/>`,
-    blocks: `<path d="M12 16a2 2 0 0 1 2-2h4l1.5 1.5h3L24 14h4a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2z" fill="#fff"/><path d="M12 25a2 2 0 0 1 2-2h4l1.5 1.5h3L24 23h10a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2z" fill="#fff" fill-opacity=".85"/><path d="M12 34a2 2 0 0 1 2-2h4l1.5 1.5h3L24 32h1a2 2 0 0 1 2 2v1.5a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2z" fill="#fff" fill-opacity=".65"/>`,
-    files: `<path d="M11.5 18a2.8 2.8 0 0 1 2.8-2.8h5.4l2.8 2.8h9.2a2.8 2.8 0 0 1 2.8 2.8V33a2.8 2.8 0 0 1-2.8 2.8H14.3A2.8 2.8 0 0 1 11.5 33z" fill="#fff" fill-opacity=".55"/><path d="M11.5 22.5h23V33a2.8 2.8 0 0 1-2.8 2.8H14.3A2.8 2.8 0 0 1 11.5 33z" fill="#fff"/>`,
-    settings: `<circle cx="23.5" cy="25" r="8.7" fill="none" stroke="#fff" stroke-width="4.6" stroke-dasharray="3.42 3.41"/><circle cx="23.5" cy="25" r="6.6" fill="none" stroke="#fff" stroke-width="3"/>`,
-    calc: `<rect x="13" y="13" width="21" height="7" rx="1.8" fill="#8FE3D6"/><g fill="#fff" fill-opacity=".9"><rect x="13" y="23.5" width="5.6" height="5.2" rx="1.3"/><rect x="20.7" y="23.5" width="5.6" height="5.2" rx="1.3"/><rect x="13" y="30.8" width="5.6" height="5.2" rx="1.3"/><rect x="20.7" y="30.8" width="5.6" height="5.2" rx="1.3"/></g><rect x="28.4" y="23.5" width="5.6" height="12.5" rx="1.3" fill="#FFC23D"/>`,
-    notes: `<rect x="13" y="12" width="18" height="23.5" rx="2.4" fill="#fff"/><path d="M17 18.5h10M17 23h10M17 27.5h6" stroke="#139B4C" stroke-opacity=".55" stroke-width="1.8" stroke-linecap="round"/><path d="M25.5 34.5l9-9" stroke="#FFD45C" stroke-width="3.6" stroke-linecap="round"/><path d="M24.6 35.4l.9-.9" stroke="#3A2A0A" stroke-width="3.6" stroke-linecap="round"/>`,
-    atlas: `<path d="M12.5 16.5l7-2.5 8 2.5 7-2.5v18.5l-7 2.5-8-2.5-7 2.5z" fill="#fff" fill-opacity=".9"/><path d="M19.5 14v18.5M27.5 16.5V35" stroke="#D23A55" stroke-opacity=".5" stroke-width="1.6"/><circle cx="23.5" cy="23" r="2.2" fill="#D23A55"/>`,
-    typing: `<rect x="10.5" y="17" width="26" height="16.5" rx="3" fill="#3A2A0A" fill-opacity=".85"/><g fill="#FFD45C"><rect x="14" y="20.5" width="3" height="3" rx=".8"/><rect x="19" y="20.5" width="3" height="3" rx=".8"/><rect x="24" y="20.5" width="3" height="3" rx=".8"/><rect x="29" y="20.5" width="3" height="3" rx=".8"/><rect x="16.5" y="27" width="13" height="3" rx=".8"/></g>`,
-    guard: `<path d="M23.5 12.5l9 3.6v6.6c0 5.5-3.7 9.7-9 11.3-5.3-1.6-9-5.8-9-11.3v-6.6z" fill="#fff"/><path d="M19.6 23.6l2.7 2.7 5.4-5.6" fill="none" stroke="#123D8F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`,
-    update: `<path d="M32 24.5a8.5 8.5 0 0 1-15.2 5.2M15 24.5a8.5 8.5 0 0 1 15.2-5.2" ${W}/><path d="M31 14.8v5h-5M16 34.2v-5h5" ${W}/>`,
-  };
-  let sprite = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>';
-  sprite += '<linearGradient id="g-sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".08"/></linearGradient>';
-  for (const [k, [a, b]] of Object.entries(tileGrad)) sprite += `<linearGradient id="g-${k}" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
-  sprite += '<linearGradient id="g-khoj" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1F56B8"/><stop offset="1" stop-color="#0B2A66"/></linearGradient>';
-  sprite += '<linearGradient id="g-north" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5EEAD4"/><stop offset="1" stop-color="#0D9488"/></linearGradient>';
-  sprite += '<linearGradient id="g-cover" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#FFB45E"/><stop offset="1" stop-color="#E06A2C"/></linearGradient>';
-  sprite += '</defs>';
-  for (const k of Object.keys(glyph)) {
-    sprite += `<symbol id="t-${k}" viewBox="0 0 48 48"><path d="${P}" transform="translate(0 1)" fill="#0A1430" fill-opacity=".16"/><path d="${P}" fill="url(#g-${k})"/><path d="${P}" fill="url(#g-sheen)"/>${glyph[k]}<path d="M33.2 3.3V11.2a3.6 3.6 0 0 0 3.6 3.6h7.9z" transform="translate(-.6 .8)" fill="#0A1430" fill-opacity=".18"/><path d="${FOLD}" fill="${k === 'wiki' ? '#C3CAD6' : '#fff'}" fill-opacity="${k === 'wiki' ? 1 : 0.5}"/></symbol>`;
-  }
-  // Browser keeps the Khoj browser's own round compass mark.
-  sprite += `<symbol id="t-browser" viewBox="0 0 48 48"><circle cx="24" cy="25" r="21" fill="#0A1430" fill-opacity=".16"/><circle cx="24" cy="24" r="21" fill="url(#g-khoj)"/><circle cx="24" cy="24" r="15.6" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="2"/><g fill="#fff" fill-opacity=".9"><rect x="23" y="5.5" width="2" height="4" rx="1"/><rect x="23" y="38.5" width="2" height="4" rx="1"/><rect x="5.5" y="23" width="4" height="2" rx="1"/><rect x="38.5" y="23" width="4" height="2" rx="1"/></g><g transform="rotate(35 24 24)"><path d="M24 11l4 13h-8z" fill="url(#g-north)"/><path d="M24 37l4-13h-8z" fill="#E6EEF9"/></g><circle cx="24" cy="24" r="2.3" fill="#0B2A66" stroke="#fff" stroke-width="1"/></symbol>`;
-  // Book cover for citations
-  sprite += `<symbol id="cover-sci" viewBox="0 0 38 50"><rect width="38" height="50" rx="3" fill="url(#g-cover)"/><rect width="5" height="50" rx="2" fill="#B44A17" fill-opacity=".55"/><text x="21.5" y="15" text-anchor="middle" font-family="Noto Sans Devanagari" font-size="7.6" font-weight="600" fill="#fff">विज्ञान</text><text x="21.5" y="38" text-anchor="middle" font-family="Noto Sans Devanagari" font-size="17" font-weight="600" fill="#fff">7</text><circle cx="21.5" cy="23.5" r="2" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1"/></symbol>`;
-  sprite += '</svg>';
-  const tile = (k, cls = '') => `<svg class="tile ${cls}" viewBox="0 0 48 48" aria-hidden="true"><use href="#t-${k}"/></svg>`;
-
-  // Launcher: the Khoj needle
-  const needle = `<svg viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(35 16 16)"><path d="M16 2.5l5.2 13.5H10.8z" fill="url(#g-north)"/><path d="M16 29.5l5.2-13.5H10.8z" style="fill:var(--accent)"/></g><circle cx="16" cy="16" r="2.4" style="fill:var(--surface)"/></svg>`;
-
-  const ring = (pct, sz = 26, sw = 3) => {
-    const r = (sz - sw) / 2, c = 2 * Math.PI * r;
-    return `<svg class="ring" viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="${sw}"/><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" fill="none" stroke="var(--needle)" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${(c * pct).toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 ${sz / 2} ${sz / 2})"/></svg>`;
-  };
+  const N = { browser: t('Browser', 'ब्राउज़र'), books: t('Books', 'किताबें'), ask: t('Ask', 'पूछें'), wiki: t('Wikipedia', 'विकिपीडिया'), python: t('Python', 'पाइथन'), blocks: t('Blocks', 'ब्लॉक्स'), files: t('Files', 'फ़ाइलें'), settings: t('Settings', 'सेटिंग्स'), calc: t('Calculator', 'कैलकुलेटर'), notes: t('Notes', 'नोट्स'), atlas: t('Atlas', 'एटलस'), typing: t('Typing', 'टाइपिंग') };
+  const NAME = t('Meera Sharma', 'मीरा शर्मा');
+  const CLASS = t('Class 7', 'कक्षा 7');
 
   // ---------- taskbar ----------
   const pinned = ['browser', 'books', 'ask', 'wiki', 'python', 'blocks', 'files', 'settings', 'calc', 'notes'];
   function taskbar(o = {}) {
     const running = o.running || [];
-    let c = `<button class="tb-btn launcher ${o.start ? 'open-start' : ''}" title="Launcher">${needle}</button>`;
+    let c = `<button class="tb-btn launcher ${o.start ? 'pressed' : ''}">${tile('khoj', 26)}</button>`;
     for (const k of pinned) {
       const f = o.focused === k, r = f || running.includes(k);
-      c += `<button class="tb-btn ${f ? 'focused' : ''}" title="${S.apps[k]}">${tile(k)}${r ? '<i class="run"></i>' : ''}</button>`;
+      c += `<button class="tb-btn ${f ? 'focused' : ''}">${tile(k, 28)}${r ? '<i class="run"></i>' : ''}</button>`;
     }
-    return `<nav class="taskbar">
-      <div class="tb-left"><button class="timeleft">${ring(0.53)}<span><b class="num">${S.left}</b><span>${S.leftSub}</span></span></button></div>
-      <div class="tb-center">${c}</div>
-      <div class="tb-right">
-        <button class="lang-btn">${S.lang}<small>${S.langSub}</small></button>
-        <button class="tray-pill ${o.qs ? 'active' : ''}">${ic('wifi')}${ic('volume')}${ic('battery')}</button>
-        <button class="clock num ${o.nc ? 'active' : ''}"><span>${S.time}</span><span>${S.date}</span></button>
-        <button class="bell">${ic('bell')}<i>3</i></button>
-      </div></nav>`;
+    return `<nav class="taskbar"><div class="tb-center">${c}</div><div class="tb-right">
+      <button class="tray-btn timer num">${tring(0.53, 24, 2.5)}1:20</button>
+      <button class="tray-btn"><span class="lang-pill">${t('EN', 'हि')}</span></button>
+      <button class="tray-btn tray-group ${o.qs ? 'active' : ''}">${ic('wifi')}${ic('volume')}${ic('battery-70')}</button>
+      <button class="clock num ${o.nc ? 'active' : ''}"><span>${t('4:35 pm', 'शाम 4:35')}</span><span>${t('Tue, 14 Jul<span class="yr"> 2026</span>', 'मंगल, 14 जुलाई')}</span></button>
+      <button class="bell">${ic('bell')}<i>3</i></button></div></nav>`;
   }
+  const caps = (hov) => `<div class="caps"><button class="${hov === 'min' ? 'hover' : ''}">${ic('minimize')}</button><button class="${hov === 'max' ? 'hover' : ''}">${ic('maximize')}</button><button class="close ${hov === 'close' ? 'hover' : ''}">${ic('close')}</button></div>`;
+  const win = (k, title, body, st, cls = '', extra = '') => `<section class="win ${cls}" style="${st}"><header class="titlebar">${tile(k, 16)}<span class="t">${title}</span>${extra}${caps()}</header><div class="win-body">${body}</div></section>`;
 
-  const caps = `<div class="caps"><button><svg viewBox="0 0 10 10"><path d="M0 5.5h10"/></svg></button><button><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" rx="1.6"/></svg></button><button><svg viewBox="0 0 10 10"><path d="M.5.5l9 9M9.5.5l-9 9"/></svg></button></div>`;
-  const win = (k, title, body, st, cls = '', extra = '') => `<section class="win ${cls}" style="${st}"><header class="titlebar">${tile(k)}<span class="t">${title}</span>${extra}${caps}</header><div class="win-body">${body}</div></section>`;
-
-  // ---------- Books ----------
-  const T = {
-    en: {
-      crumb: ['Science, Class 7', 'Chapter 4: Heat'], q: 'conduct', of: '2 of 5',
-      resHead: '5 results', resSub: 'in this book',
-      res: [['4.1 Hot and cold', 'p. 41', 'A spoon in hot milk shows how heat moves by <mark>conduct</mark>ion.'], ['4.3 Transfer of heat', 'p. 45', 'This way of moving heat through a solid is called <mark>conduct</mark>ion.'], ['4.3 Transfer of heat', 'p. 46', 'Steel and copper are good <mark>conduct</mark>ors of heat.'], ['4.4 Convection', 'p. 48', 'Unlike <mark>conduct</mark>ion, in convection the water itself moves.'], ['Exercises', 'p. 55', 'Name two good <mark>conduct</mark>ors and two poor <mark>conduct</mark>ors.']],
-      head: ['Science', 'Heat'], h: '4.3 Transfer of heat',
-      p1: 'Leave a steel spoon in a cup of hot tea and, after a while, the handle feels warm too. Heat has moved from the hot end of the spoon to the cold end. This way of moving heat through a solid, from one particle to the next, is called <mark class="now">conduct</mark>ion.',
-      act: 'Activity 4.4', actP: 'Stick a few pins to a metal strip with wax and heat one end over a candle. Watch what happens to the pins.',
-      fig: 'Fig. 4.6 The pins fall one by one as heat travels along the strip.', heat: 'heat travels this way',
-      p2: 'Materials that let heat pass through them easily, such as steel, copper and aluminium, are good <mark>conduct</mark>ors of heat. Wood, plastic and air are poor <mark>conduct</mark>ors. They are called insulators.',
-      page: '45', title: 'Books',
-    },
-    hi: {
-      crumb: ['विज्ञान, कक्षा 7', 'अध्याय 4: ऊष्मा'], q: 'चालन', of: '5 में से 2',
-      resHead: '5 परिणाम', resSub: 'इस किताब में',
-      res: [['4.1 गरम और ठंडा', 'पृ. 41', 'गरम दूध में रखी चम्मच से पता चलता है कि <mark>चालन</mark> कैसे होता है।'], ['4.3 ऊष्मा का स्थानांतरण', 'पृ. 45', 'ठोस में ऊष्मा का इस तरह जाना <mark>चालन</mark> कहलाता है।'], ['4.3 ऊष्मा का स्थानांतरण', 'पृ. 46', 'स्टील और ताँबे में <mark>चालन</mark> जल्दी होता है।'], ['4.4 संवहन', 'पृ. 48', '<mark>चालन</mark> के उलट, संवहन में पानी खुद ऊपर-नीचे होता है।'], ['अभ्यास', 'पृ. 55', '<mark>चालन</mark> के दो उदाहरण अपने घर से लिखिए।']],
-      head: ['विज्ञान', 'ऊष्मा'], h: '4.3 ऊष्मा का स्थानांतरण',
-      p1: 'गरम चाय के कप में स्टील की चम्मच छोड़ दें, तो थोड़ी देर में उसका हत्था भी गरम लगने लगता है। ऊष्मा चम्मच के गरम सिरे से ठंडे सिरे तक पहुँच गई है। ठोस में ऊष्मा का एक कण से अगले कण तक इस तरह जाना <mark class="now">चालन</mark> कहलाता है।',
-      act: 'क्रियाकलाप 4.4', actP: 'धातु की एक पट्टी पर मोम से कुछ पिनें चिपकाइए और उसका एक सिरा मोमबत्ती पर गरम कीजिए। देखिए पिनों का क्या होता है।',
-      fig: 'चित्र 4.6 ऊष्मा पट्टी में आगे बढ़ती है, तो पिनें एक-एक करके गिरती हैं।', heat: 'ऊष्मा इस ओर जाती है',
-      p2: 'जिन पदार्थों से ऊष्मा आसानी से गुज़रती है, जैसे स्टील, ताँबा और ऐलुमिनियम, वे ऊष्मा के सुचालक हैं। इनमें <mark>चालन</mark> जल्दी होता है। लकड़ी, प्लास्टिक और हवा ऊष्मा के कुचालक हैं।',
-      page: '45', title: 'किताबें',
-    },
-  }[lang];
-
-  const figure = `<svg viewBox="0 0 384 92" width="100%" aria-hidden="true">
+  // ---------- Books (reading view) ----------
+  const B = {
+    crumb: [t('Science, Class 7', 'विज्ञान, कक्षा 7'), t('Chapter 4: Heat', 'अध्याय 4: ऊष्मा')], q: t('conduct', 'चालन'), of: t('2 of 5', '5 में से 2'),
+    resHead: t('5 results', '5 परिणाम'), resSub: t('in this book', 'इस किताब में'),
+    res: hi
+      ? [['4.1 गरम और ठंडा', 'पृ. 41', 'गरम दूध में रखे चम्मच से पता चलता है कि <mark>चालन</mark> कैसे होता है।'], ['4.4 ऊष्मा का स्थानांतरण', 'पृ. 45', 'ठोस में ऊष्मा का इस तरह जाना <mark>चालन</mark> कहलाता है।'], ['4.4 ऊष्मा का स्थानांतरण', 'पृ. 46', 'स्टील और ताँबे में <mark>चालन</mark> जल्दी होता है।'], ['4.4 ऊष्मा का स्थानांतरण', 'पृ. 47', '<mark>चालन</mark> के उलट, संवहन में पानी खुद ऊपर-नीचे होता है।'], ['अभ्यास', 'पृ. 55', '<mark>चालन</mark> के दो उदाहरण अपने घर से लिखिए।']]
+      : [['4.1 Hot and cold', 'p. 41', 'A spoon in hot milk shows how heat moves by <mark>conduct</mark>ion.'], ['4.4 Transfer of heat', 'p. 45', 'This way of moving heat through a solid is called <mark>conduct</mark>ion.'], ['4.4 Transfer of heat', 'p. 46', 'Steel and copper are good <mark>conduct</mark>ors of heat.'], ['4.4 Transfer of heat', 'p. 47', 'Unlike <mark>conduct</mark>ion, in convection the water itself moves.'], ['Exercises', 'p. 55', 'Name two good <mark>conduct</mark>ors and two poor <mark>conduct</mark>ors.']],
+    head: [t('Science', 'विज्ञान'), t('Heat', 'ऊष्मा')], h: t('4.4 Transfer of heat', '4.4 ऊष्मा का स्थानांतरण'),
+    p1: t('Leave a steel spoon in a cup of hot tea and, after a while, the handle feels warm too. Heat has moved from the hot end of the spoon to the cold end. This way of moving heat through a solid, from one particle to the next, is called <mark class="now">conduct</mark>ion.',
+      'गरम चाय के कप में स्टील का चम्मच छोड़ दें, तो थोड़ी देर में उसका हत्था भी गरम लगने लगता है। ऊष्मा चम्मच के गरम सिरे से ठंडे सिरे तक पहुँच गई है। ठोस में ऊष्मा का एक कण से अगले कण तक इस तरह जाना <mark class="now">चालन</mark> कहलाता है।'),
+    act: t('Activity 4.6', 'क्रियाकलाप 4.6'), actP: t('Stick a few pins to a metal strip with wax and heat one end over a candle. Watch what happens to the pins.', 'धातु की एक पट्टी पर मोम से कुछ पिनें चिपकाइए और उसका एक सिरा मोमबत्ती पर गरम कीजिए। देखिए पिनों का क्या होता है।'),
+    fig: t('Fig. 4.8 The pins fall one by one as heat travels along the strip.', 'चित्र 4.8 ऊष्मा पट्टी में आगे बढ़ती है, तो पिनें एक-एक करके गिरती हैं।'), heat: t('heat travels this way', 'ऊष्मा इस ओर जाती है'),
+    p2: t('Materials that let heat pass through them easily, such as steel, copper and aluminium, are good <mark>conduct</mark>ors of heat. Wood, plastic and air are poor <mark>conduct</mark>ors. They are called insulators.',
+      'जिन पदार्थों से ऊष्मा आसानी से गुज़रती है, जैसे स्टील, ताँबा और ऐलुमिनियम, वे ऊष्मा के सुचालक हैं। इनमें <mark>चालन</mark> जल्दी होता है। लकड़ी, प्लास्टिक और हवा ऊष्मा के कुचालक हैं।'),
+  };
+  const figure = `<svg viewBox="0 0 384 100" width="100%" aria-hidden="true">
     <defs><linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D3DAE5"/><stop offset="1" stop-color="#8590A3"/></linearGradient>
     <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE38A"/><stop offset="1" stop-color="#F28A1E"/></linearGradient></defs>
-    <path d="M96 9h196" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="3 3"/><path d="M288 5l6 4-6 4" fill="none" stroke="#D9822B" stroke-width="1.4"/>
-    <text x="194" y="6" text-anchor="middle" font-family="Noto Sans Devanagari" font-size="9.5" fill="#B4581A">${T.heat}</text>
-    <rect x="336" y="18" width="6" height="68" rx="1" fill="#9AA3B2"/><rect x="318" y="84" width="42" height="6" rx="2" fill="#7D8798"/>
-    <rect x="44" y="20" width="298" height="6" rx="1.5" fill="url(#metal)"/>
-    ${[0, 1, 2, 3, 4, 5].map((i) => { const x = 116 + i * 38; return `<ellipse cx="${x}" cy="28.5" rx="4.2" ry="3" fill="#F1DFAE"/><path d="M${x} 30v18" stroke="#525A69" stroke-width="1.4"/><circle cx="${x}" cy="49" r="1.6" fill="#525A69"/>`; }).join('')}
-    <path d="M84 88l14-5" stroke="#525A69" stroke-width="1.4"/><circle cx="98" cy="83" r="1.6" fill="#525A69"/>
-    <path d="M64 33c-6 7-7 12-3 16 4 4 9 1 9-4 0-5-4-6-6-12z" fill="url(#flame)"/><path d="M64.5 49v6" stroke="#3A3A3A" stroke-width="1.2"/>
-    <rect x="57" y="55" width="15" height="31" rx="2" fill="#F6F3EE" stroke="#D8D1C5"/>
+    <text x="194" y="13" text-anchor="middle" font-family="Noto Sans, Noto Sans Devanagari" font-size="10.5" fill="#B4581A">${B.heat}</text>
+    <path d="M96 20h196" stroke="#D9822B" stroke-width="1.4" stroke-dasharray="3 3"/><path d="M288 16l6 4-6 4" fill="none" stroke="#D9822B" stroke-width="1.4"/>
+    <rect x="336" y="26" width="6" height="64" rx="1" fill="#9AA3B2"/><rect x="318" y="88" width="42" height="6" rx="2" fill="#7D8798"/>
+    <rect x="44" y="28" width="298" height="6" rx="1.5" fill="url(#metal)"/>
+    ${[0, 1, 2, 3, 4, 5].map((i) => { const x = 116 + i * 38; return `<ellipse cx="${x}" cy="36.5" rx="4.2" ry="3" fill="#F1DFAE"/><path d="M${x} 38v18" stroke="#525A69" stroke-width="1.4"/><circle cx="${x}" cy="57" r="1.6" fill="#525A69"/>`; }).join('')}
+    <path d="M86 92l13-4" stroke="#525A69" stroke-width="1.4"/><circle cx="99" cy="88" r="1.6" fill="#525A69"/>
+    <path d="M64 41c-6 7-7 12-3 16 4 4 9 1 9-4 0-5-4-6-6-12z" fill="url(#flame)"/><path d="M64.5 57v6" stroke="#3A3A3A" stroke-width="1.2"/>
+    <rect x="57" y="63" width="15" height="31" rx="2" fill="#F6F3EE" stroke="#D8D1C5"/>
   </svg>`;
-
   function books(st, cls) {
-    const res = T.res.map(([h, p, s], i) => `<div class="res ${i === 1 ? 'sel' : ''}"><b>${h}<small>${p}</small></b>${s}</div>`).join('');
+    const res = B.res.map(([h, p, s], i) => `<div class="res ${i === 1 ? 'sel' : ''}"><b>${h}<small>${p}</small></b>${s}</div>`).join('');
     const body = `<div class="books-tools">
-        <button class="icon-btn">${ic('back')}</button><button class="icon-btn">${ic('fwd')}</button>
-        <button class="icon-btn">${ic('book')}</button>
-        <div class="field focus">${ic('search')}<span class="q">${T.q}</span><span class="count num">${T.of}</span><button class="icon-btn" style="width:24px;height:24px">${ic('up')}</button><button class="icon-btn" style="width:24px;height:24px">${ic('down')}</button></div>
-        <button class="icon-btn">${ic('textsize')}</button><button class="icon-btn">${ic('bookmark')}</button>
-      </div>
-      <div class="books-main">
-        <div class="results"><h3>${T.resHead} <span>${T.resSub}</span></h3>${res}</div>
-        <div class="desk"><article class="paper" lang="${lang}">
-          <div class="run-head"><span>${T.head[0]}</span><span>${T.head[1]}</span></div>
-          <h2>${T.h}</h2><p>${T.p1}</p>
-          <div class="activity"><strong>${T.act}</strong><p style="margin:2px 0 4px">${T.actP}</p><figure>${figure}<figcaption>${T.fig}</figcaption></figure></div>
-          <p>${T.p2}</p>
-        </article></div>
-      </div>`;
-    const crumb = `<span class="crumb">${ic('right')}${T.crumb[0]}${ic('right')}${T.crumb[1]}</span>`;
-    return win('books', T.title, body, st, cls, crumb);
+        <button class="icon-btn">${ic('back')}</button><button class="icon-btn">${ic('forward')}</button><button class="icon-btn">${ic('book')}</button>
+        <div class="field focus">${ic('search')}<span class="q">${B.q}</span><span class="count num">${B.of}</span><button class="icon-btn" style="width:24px;height:24px">${ic('chevron-up')}</button><button class="icon-btn" style="width:24px;height:24px">${ic('chevron-down')}</button></div>
+        <button class="icon-btn">${ic('textsize')}</button><button class="icon-btn">${ic('bookmark')}</button></div>
+      <div class="books-main"><div class="results"><h3>${B.resHead} <span>${B.resSub}</span></h3>${res}</div>
+        <div class="desk"><article class="paper"><div class="run-head"><span>${B.head[0]}</span><span>${B.head[1]}</span></div>
+          <h2>${B.h}</h2><p>${B.p1}</p>
+          <div class="activity"><strong>${B.act}</strong><p style="margin:2px 0 4px">${B.actP}</p><figure>${figure}<figcaption>${B.fig}</figcaption></figure></div>
+          <p>${B.p2}</p></article></div></div>`;
+    return win('books', N.books, body, st, cls, `<span class="crumb">${ic('chevron-right')}${B.crumb[0]}${ic('chevron-right')}${B.crumb[1]}</span>`);
   }
 
-  // ---------- Ask ----------
-  const A = {
-    en: {
-      title: 'Ask', cls: 'Class 7', subj: 'Science', newq: 'New question',
-      q: 'Why does a steel spoon get hot when I leave it in tea?',
-      a1: 'Heat travels up the spoon by <strong>conduction</strong>. The part in the tea gets hot first. Its particles pass the heat to the particles next to them, and so on, all the way to the handle.',
-      a2: 'Steel is a good conductor, so this happens quickly. A wooden or plastic spoon stays cool for longer, because wood and plastic are poor conductors.',
-      from: 'From your book', book: 'Science, Class 7', where: 'Chapter 4, Heat, page 45', open: 'Open in Books',
-      acts: ['Read aloud', 'Copy', 'Save to Notes'], ph: 'Ask a follow-up question', note: 'Answers come from the NCERT books on this computer. No internet needed.',
-    },
-    hi: {
-      title: 'पूछें', cls: 'कक्षा 7', subj: 'विज्ञान', newq: 'नया सवाल',
-      q: 'चाय में रखी स्टील की चम्मच गरम क्यों हो जाती है?',
-      a1: 'ऊष्मा चम्मच में <strong>चालन</strong> से ऊपर तक जाती है। चाय में डूबा भाग पहले गरम होता है। उसके कण पास वाले कणों को ऊष्मा देते हैं, और इसी तरह ऊष्मा हत्थे तक पहुँच जाती है।',
-      a2: 'स्टील ऊष्मा का सुचालक है, इसलिए ऐसा जल्दी होता है। लकड़ी या प्लास्टिक की चम्मच देर तक ठंडी रहती है, क्योंकि ये कुचालक हैं।',
-      from: 'आपकी किताब से', book: 'विज्ञान, कक्षा 7', where: 'अध्याय 4, ऊष्मा, पृष्ठ 45', open: 'किताब में खोलें',
-      acts: ['सुनें', 'कॉपी करें', 'नोट्स में रखें'], ph: 'आगे का सवाल पूछें', note: 'जवाब इसी कंप्यूटर पर रखी NCERT किताबों से आते हैं। इंटरनेट नहीं चाहिए।',
-    },
-  }[lang];
+  // ---------- Ask (desktop window) ----------
   function ask(st, cls) {
-    const body = `<div class="ask-top"><span class="chip">${A.cls}${ic('down')}</span><span class="chip">${A.subj}${ic('down')}</span><button class="btn sm">${ic('plus')}${A.newq}</button></div>
-      <div class="convo">
-        <div class="q-bubble">${A.q}</div>
-        <div class="answer">${tile('ask')}<div>
-          <p>${A.a1}</p><p>${A.a2}</p>
-          <div class="cite"><svg class="cover" viewBox="0 0 38 50"><use href="#cover-sci"/></svg><div><small>${A.from}</small><b>${A.book}</b><span>${A.where}</span></div><button class="btn sm">${A.open}</button></div>
-          <div class="ans-actions"><button>${ic('speaker')}${A.acts[0]}</button><button>${ic('copy')}${A.acts[1]}</button><button>${ic('save')}${A.acts[2]}</button></div>
-        </div></div>
-      </div>
-      <div class="composer"><div class="row"><div class="field">${A.ph}</div><button class="send">${ic('send')}</button></div><p>${ic('offline')}${A.note}</p></div>`;
-    return win('ask', A.title, body, st, cls);
+    const body = `<div class="ask-top"><span class="chip">${CLASS}${ic('chevron-down')}</span><span class="chip">${t('Science', 'विज्ञान')}${ic('chevron-down')}</span><button class="btn sm">${ic('plus')}${t('New question', 'नया सवाल')}</button></div>
+      <div class="convo"><div class="q-bubble">${t('Why does a steel spoon get hot when I leave it in tea?', 'चाय में रखा स्टील का चम्मच गरम क्यों हो जाता है?')}</div>
+        <div class="answer">${tile('ask', 28)}<div>
+          <p>${t('Heat travels up the spoon by <strong>conduction</strong>. The part in the tea gets hot first. Its particles pass the heat to the particles next to them, and so on, all the way to the handle.', 'ऊष्मा चम्मच में <strong>चालन</strong> से ऊपर तक जाती है। चाय में डूबा भाग पहले गरम होता है। उसके कण पास वाले कणों को ऊष्मा देते हैं, और इसी तरह ऊष्मा हत्थे तक पहुँच जाती है।')}</p>
+          <p>${t('Steel is a good conductor, so this happens quickly. A wooden or plastic spoon stays cool for longer, because wood and plastic are poor conductors.', 'स्टील ऊष्मा का सुचालक है, इसलिए ऐसा जल्दी होता है। लकड़ी या प्लास्टिक का चम्मच देर तक ठंडा रहता है, क्योंकि ये कुचालक हैं।')}</p>
+          <div class="cite">${cover('sci')}<div><small>${t('From your book', 'आपकी किताब से')}</small><b>${t('Science, Class 7', 'विज्ञान, कक्षा 7')}</b><span>${t('Chapter 4, Heat, page 45', 'अध्याय 4, ऊष्मा, पृष्ठ 45')}</span></div><button class="btn sm">${t('Open in Books', 'किताब में खोलें')}</button></div>
+          <div class="ans-actions"><button>${ic('volume')}${t('Read aloud', 'सुनें')}</button><button>${ic('copy')}${t('Copy', 'कॉपी करें')}</button><button>${ic('save')}${t('Save to Notes', 'नोट्स में रखें')}</button></div>
+        </div></div></div>
+      <div class="composer"><div class="row1"><div class="field">${t('Ask a follow-up question', 'आगे का सवाल पूछें')}</div><button class="send">${ic('send')}</button></div><p>${ic('shield')}${t('Answers come from the NCERT books on this computer. No internet needed.', 'जवाब इसी कंप्यूटर पर रखी NCERT किताबों से आते हैं। इंटरनेट नहीं चाहिए।')}</p></div>`;
+    return win('ask', N.ask, body, st, cls);
   }
 
-  // ---------- flyouts ----------
+  // ---------- Start ----------
   function start() {
-    const apps = ['browser', 'books', 'ask', 'wiki', 'python', 'blocks', 'files', 'notes', 'calc', 'atlas', 'typing', 'settings'];
-    const names = { ...S.apps };
-    const recent = [['books', 'Heat', 'Science, Class 7, page 45'], ['ask', 'Why does a steel spoon get hot?', 'Asked 5 min ago'], ['books', 'कठपुतली', 'वसंत, कक्षा 7, पाठ 3'], ['python', 'star_pattern.py', 'Yesterday, 7:40 pm'], ['notes', 'Photosynthesis notes', 'Monday'], ['blocks', 'Maze runner', 'Sunday']];
+    const order = ['browser', 'books', 'ask', 'wiki', 'python', 'blocks', 'files', 'notes', 'calc', 'atlas', 'typing', 'settings'];
+    const hw = [[true, t('Maths: Exercise 4.2, questions 1 to 5', 'गणित: प्रश्नावली 4.2, प्रश्न 1 से 5')], [false, t('Hindi: Lesson 3, कठपुतली, questions 1 to 4', 'हिंदी: पाठ 3, कठपुतली, प्रश्न 1 से 4')], [false, t('Science: read 4.4 Transfer of heat', 'विज्ञान: 4.4 ऊष्मा का स्थानांतरण पढ़ें')]];
+    const recent = [['python', 'star_pattern.py', t('Yesterday, 7:40 pm', 'कल, शाम 7:40')], ['notes', t('Photosynthesis notes', 'प्रकाश संश्लेषण के नोट्स'), t('Monday', 'सोमवार')]];
     return `<div class="fly sheet start">
-      <div class="start-search"><div class="field">${ic('search')}Search apps, books and answers</div></div>
-      <div class="start-sec"><div class="sec-head"><h3>Pinned</h3><button class="btn">All apps${ic('right')}</button></div>
-        <div class="apps">${apps.map((k, i) => `<div class="app ${i === 1 ? 'hover' : ''}">${tile(k)}<span>${names[k]}</span></div>`).join('')}</div></div>
-      <div class="start-sec"><div class="sec-head"><h3>Pick up where you left off</h3><button class="btn">More${ic('right')}</button></div>
-        <div class="recent">${recent.map(([k, b, s]) => `<div class="rec">${tile(k)}<div><b>${b}</b><span>${s}</span></div></div>`).join('')}</div></div>
-      <div class="start-foot"><div class="avatar">M</div><div class="who"><b>Meera Sharma</b><span>Class 7</span></div><div class="spacer"></div>
-        <div class="meter"><span><b style="color:var(--ink);font-weight:600">1 h 20 min</b> left today</span><span class="bar"><i style="width:53%"></i></span></div>
-        <button class="icon-btn" style="margin-left:14px">${ic('power')}</button></div>
+      <div class="start-search"><div class="field">${ic('search')}${t('Search apps, books and answers', 'ऐप, किताबें और जवाब खोजें')}</div></div>
+      <div class="start-panes">
+        <div class="today layer">
+          <div class="pane-h"><h3>${t('Today', 'आज')}</h3><span>${t('Tuesday, 14 July', 'मंगलवार, 14 जुलाई')}</span></div>
+          <div class="hero"><div class="arc">${ring(0.53, 88, 7)}<b class="num">1:20<small>${t('hours left', 'घंटे बाकी')}</small></b></div><div><strong>${t('Computer time', 'कंप्यूटर का समय')}</strong><span>${t('Ends at 5:55 pm. Set by your guardian.', 'शाम 5:55 पर खत्म। अभिभावक ने तय किया।')}</span></div></div>
+          <div class="cont">${cover('sci')}<div><span>${t('Continue reading', 'पढ़ना जारी रखें')}</span><b>${t('Heat, page 45', 'ऊष्मा, पृष्ठ 45')}</b><div class="bar"><i style="width:40%"></i></div><span style="margin-top:4px">${t('6 of 15 pages in chapter 4', 'अध्याय 4 के 15 में से 6 पृष्ठ')}</span></div></div>
+          <div class="pane-h" style="margin-top:4px"><h3>${t('Homework', 'गृहकार्य')}</h3><span>${t('From Notes', 'नोट्स से')}</span></div>
+          <div class="hw">${hw.map(([d, s]) => `<div class="hw-i ${d ? 'done' : ''}"><span class="check ${d ? '' : 'off'}">${d ? ic('check') : ''}</span><span>${s}</span></div>`).join('')}</div>
+        </div>
+        <div class="apps-pane">
+          <div class="pane-h"><h3>${t('Apps', 'ऐप')}</h3><span class="link">${t('All apps', 'सभी ऐप')}</span></div>
+          <div class="apps">${order.map((k, i) => `<div class="app ${i === 1 ? 'hover' : ''}">${tile(k, 40)}<span>${N[k]}</span></div>`).join('')}</div>
+          <div class="pane-h" style="padding:0 8px;margin:16px 0 4px"><h3>${t('Recent', 'हाल की फ़ाइलें')}</h3></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">${recent.map(([k, b, s]) => `<div class="hw-i" style="padding:8px;gap:12px;align-items:center">${tile(k, 24)}<div><b style="display:block;font-size:var(--t-s)">${b}</b><small style="display:block;color:var(--ink-2);font-size:var(--t-cap);line-height:16px">${s}</small></div></div>`).join('')}</div>
+        </div>
+      </div>
+      <div class="start-foot"><div class="avatar">${t('M', 'मी')}</div><div class="who"><b>${NAME}</b><span>${CLASS}</span></div><div class="spacer"></div><button class="icon-btn">${ic('lock')}</button><button class="icon-btn">${ic('power')}</button></div>
     </div>`;
   }
+
+  // ---------- Quick settings ----------
   function quick() {
-    const t = (cls, icon, label, sub, split) => `<div class="qt ${cls}"><div class="face"><span>${ic(icon)}</span>${split ? `<span>${ic('right')}</span>` : ''}</div><span>${label}${sub ? `<small>${sub}</small>` : ''}</span></div>`;
+    const tl = (on, icon, name, status, more) => `<div class="qt ${on ? 'on' : ''}">${ic(icon)}<div class="lbl"><b>${name}</b><small>${status}</small></div>${more ? `<span class="more">${ic('chevron-right')}</span>` : ''}</div>`;
+    const dark = theme === 'dark';
     return `<div class="fly sheet qs">
+      <div class="qs-time">${tring(0.53, 44, 4)}<div><b class="num">${t('1 h 20 min left today', 'आज 1 घंटा 20 मिनट बाकी')}</b><span>${t('Ends at 5:55 pm, set by your guardian', 'शाम 5:55 पर खत्म, अभिभावक ने तय किया')}</span></div><span class="bat num">${ic('battery-70')}72%</span></div>
       <div class="tiles">
-        ${t('on', 'wifi', 'Wi-Fi', 'Home Wi-Fi', true)}
-        ${t('', 'night', 'Night light', 'Off', false)}
-        ${t('', 'focus', 'Study mode', 'Off', false)}
-        ${t('dark-on', 'moon', 'Dark theme', '<span class="only-dark">On</span><span class="only-light">Off</span>', false)}
-        ${t('', 'keyboard', 'हिंदी typing', 'Off', true)}
-        ${t('', 'textsize', 'Large text', 'Off', false)}
+        ${tl(true, 'wifi', t('Wi-Fi', 'वाई-फ़ाई'), t('Home Wi-Fi', 'घर का वाई-फ़ाई'), true)}
+        ${tl(false, 'bluetooth', t('Bluetooth', 'ब्लूटूथ'), t('Off', 'बंद'), true)}
+        <div class="qt">${ic('language')}<div class="lbl"><b>${t('Language', 'भाषा')}</b><small>${t('English', 'हिंदी')}</small></div><span class="seg2"><span class="${hi ? '' : 'sel'}">EN</span><span class="${hi ? 'sel' : ''}">हि</span></span></div>
+        ${tl(false, 'night', t('Night light', 'रात की रोशनी'), t('Off', 'बंद'), false)}
+        ${tl(dark, 'moon', t('Dark theme', 'डार्क थीम'), dark ? t('On', 'चालू') : t('Off', 'बंद'), false)}
+        ${tl(false, 'focus', t('Study mode', 'पढ़ाई मोड'), t('Off', 'बंद'), false)}
       </div>
-      <div class="slider">${ic('sun')}<span class="track"><i style="width:70%"></i><b style="left:70%"></b></span><span class="v num">70</span></div>
-      <div class="slider">${ic('volume')}<span class="track"><i style="width:45%"></i><b style="left:45%"></b></span><span class="v num">45</span></div>
-      <div class="qs-time">${ring(0.53, 40, 4)}<div><b>1 h 20 min of computer time left</b><span>Today ends at 5:55 pm. Set by your guardian.</span></div></div>
-      <div class="qs-foot"><span class="bat">${ic('battery')}<span>72%, about 3 h left</span></span><button class="icon-btn">${ic('edit')}</button><button class="icon-btn">${ic('gear')}</button><button class="icon-btn">${ic('power')}</button></div>
+      <div class="sliders"><div class="slider">${ic('sun')}<span class="track"><i style="width:70%"></i><b style="left:70%"></b></span><span class="v num">70%</span></div>
+        <div class="slider">${ic('volume')}<span class="track"><i style="width:45%"></i><b style="left:45%"></b></span><span class="v num">45%</span></div></div>
+      <div class="qs-power"><button>${ic('lock')}${t('Lock', 'लॉक')}</button><button>${ic('restart')}${t('Restart', 'रीस्टार्ट')}</button><button>${ic('power')}${t('Shut down', 'बंद करें')}</button></div>
     </div>`;
   }
-  function notif() {
-    const days = [];
-    for (let d = 28; d <= 30; d++) days.push(`<span class="d mute">${d}</span>`);
-    for (let d = 1; d <= 31; d++) {
-      const dow = (d + 2) % 7; // 1 July 2026 is a Wednesday; Sunday = 0
-      const c = [d === 14 ? 'today' : '', d === 17 ? 'ev' : '', d === 24 ? 'ev' : '', dow === 0 ? 'hol' : ''].join(' ');
-      days.push(`<span class="d ${c}">${d}</span>`);
-    }
-    days.push('<span class="d mute">1</span>');
-    return `<div class="fly nc">
-      <div class="panel sheet notes">
-        <div class="nc-head"><h3>Notifications</h3><button class="btn">Clear all</button></div>
-        <div class="toast now"><div class="from">${tile('guard')}Guardian<time>Now</time></div><b>Computer time ends at 5:55 pm</b><p>1 h 20 min left today. Save your work before then.</p></div>
-        <div class="toast"><div class="from">${tile('update')}Khoj OS update<time>10 min ago</time></div><b>Version 1.3 is ready</b><p>Installs tonight at 9:00 pm, in about 10 min.</p><div class="acts"><button class="btn primary">Keep 9:00 pm</button><button class="btn">Install now</button></div></div>
-        <div class="toast"><div class="from">${tile('notes')}Notes<time>4:00 pm</time></div><b>Hindi homework</b><p lang="hi">पाठ 3, कठपुतली: प्रश्न 1 से 4 कॉपी में लिखने हैं।</p></div>
+
+  // ---------- Today panel ----------
+  function today() {
+    const dl = hi ? ['र', 'सो', 'मं', 'बु', 'गु', 'शु', 'श'] : ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+    const week = [12, 13, 14, 15, 16, 17, 18].map((d, i) => `<div class="wd ${d === 14 ? 'today' : ''} ${i === 0 ? 'hol' : ''}">${dl[i]}<b class="num">${d}</b>${d === 17 || d === 14 ? '<i class="ev"></i>' : '<i class="noev"></i>'}</div>`).join('');
+    return `<div class="fly sheet nc">
+      <div class="nc-top"><h2>${t('Today, Tuesday 14 July', 'आज, मंगलवार 14 जुलाई')}</h2><div class="sub">${t('Ashadha month. School week 29.', 'आषाढ़ मास। स्कूल का 29वाँ हफ़्ता।')}</div><div class="week">${week}</div></div>
+      <div class="agenda">
+        <div class="ag"><div class="when">${t('Fri', 'शुक्र')}<b class="num">17</b></div><div class="what"><b>${t('Hindi test', 'हिंदी की परीक्षा')}</b><span>${t('Lessons 3 and 4: कठपुतली, मिठाईवाला', 'पाठ 3 और 4: कठपुतली, मिठाईवाला')}</span></div><button class="btn sm">${ic('hourglass')}${t('Study 25 min', '25 मिनट पढ़ें')}</button></div>
+        <div class="ag fest"><div class="when">${t('Wed', 'बुध')}<b class="num">29</b></div><div class="what"><b>${t('Guru Purnima', 'गुरु पूर्णिमा')}</b><span>${t('Festival', 'त्योहार')}</span></div><span></span></div>
       </div>
-      <div class="panel sheet cal">
-        <div class="cal-head"><b>Tuesday, 14 July</b><span><button class="icon-btn">${ic('up')}</button><button class="icon-btn">${ic('down')}</button></span></div>
-        <div class="grid7 num">${['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d) => `<span class="dow">${d}</span>`).join('')}${days.join('')}</div>
-        <div class="focus-row"><span class="dot"></span><div class="ev-line"><b>Hindi test on Friday</b><span lang="hi">पाठ 3 और 4, कठपुतली और मिठाईवाला</span></div><button class="btn sm">${ic('hourglass')}Study 25 min</button></div>
-      </div>
-    </div>`;
+      <div class="nc-sec"><h3>${t('Notifications', 'सूचनाएँ')}</h3><span class="link">${t('Clear all', 'सब हटाएँ')}</span></div>
+      <div class="nc-list">
+        <div class="toast"><div class="from">${tile('guard', 16)}${t('Guardian', 'अभिभावक')}<time>${t('Now', 'अभी')}</time></div><b>${t('Computer time ends at 5:55 pm', 'कंप्यूटर का समय शाम 5:55 पर खत्म होगा')}</b><p>${t('1 h 20 min left today. Save your work before then.', 'आज 1 घंटा 20 मिनट बाकी है। उससे पहले अपना काम सेव कर लें।')}</p></div>
+        <div class="toast"><div class="from">${tile('update', 16)}${t('Khoj OS update', 'खोज OS अपडेट')}<time>${t('10 min ago', '10 मिनट पहले')}</time></div><b>${t('Version 1.3 is ready', 'वर्ज़न 1.3 तैयार है')}</b><p>${t('Installs tonight at 9:00 pm, in about 10 min.', 'आज रात 9:00 बजे इंस्टॉल होगा, लगभग 10 मिनट में।')}</p><div class="acts"><button class="btn primary">${t('Keep 9:00 pm', 'रात 9:00 ठीक है')}</button><button class="btn">${t('Install now', 'अभी इंस्टॉल करें')}</button></div></div>
+        <div class="toast"><div class="from">${tile('notes', 16)}${N.notes}<time>${t('4:00 pm', 'शाम 4:00')}</time></div><b>${t('Hindi homework', 'हिंदी का गृहकार्य')}</b><p lang="hi">पाठ 3, कठपुतली: प्रश्न 1 से 4 कॉपी में लिखने हैं।</p></div>
+      </div></div>`;
   }
 
   // ---------- Settings: parental controls ----------
   function parental() {
     const pos = (h) => `${((h - 6) / 16 * 100).toFixed(2)}%`;
     const seg = (a, b, w) => `<i class="${w ? 'weekend' : ''}" style="left:${pos(a)};width:calc(${pos(b)} - ${pos(a)})"></i>`;
-    const days = [['Mon', [[16, 18], [19, 20.5]], '4–6, 7–8:30 pm'], ['Tue', [[16, 18], [19, 20.5]], '4–6, 7–8:30 pm', 'today'], ['Wed', [[15, 18]], '3–6 pm'], ['Thu', [[16, 18], [19, 20.5]], '4–6, 7–8:30 pm'], ['Fri', [[16, 18], [19, 21]], '4–6, 7–9 pm'], ['Sat', [[9, 12], [16, 19]], '9–12, 4–7 pm', 'w'], ['Sun', [[9, 12], [16, 19]], '9–12, 4–7 pm', 'w']];
-    const ticks = [[6, '6 am'], [10, '10'], [14, '2 pm'], [18, '6'], [22, '10 pm']];
-    const nav = [['monitor', 'System'], ['wifi', 'Network'], ['palette', 'Personalise'], ['grid', 'Apps'], ['user', 'Accounts'], ['shield', 'Parental controls', 'sel'], ['globe', 'Time and language'], ['access', 'Accessibility'], ['update', 'Khoj OS update']];
-    const allowed = [['browser', 'Browser', 'School sites only'], ['books', 'Books', ''], ['ask', 'Ask', ''], ['wiki', 'Wikipedia', 'Offline copy'], ['python', 'Python', ''], ['blocks', 'Blocks', ''], ['files', 'Files', 'No USB drives'], ['notes', 'Notes', ''], ['calc', 'Calculator', ''], ['atlas', 'Atlas', '', 'off']];
+    const D = hi ? ['सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि', 'रवि'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const R = { sd: t('4–6, 7–8:30 pm', 'शाम 4–6, 7–8:30'), wed: t('3–6 pm', 'दोपहर 3–शाम 6'), fri: t('4–6, 7–9 pm', 'शाम 4–6, 7–9'), we: t('9–12, 4–7 pm', 'सुबह 9–12, शाम 4–7') };
+    const days = [[D[0], [[16, 18], [19, 20.5]], R.sd], [D[1], [[16, 18], [19, 20.5]], R.sd, 'today'], [D[2], [[15, 18]], R.wed], [D[3], [[16, 18], [19, 20.5]], R.sd], [D[4], [[16, 18], [19, 21]], R.fri], [D[5], [[9, 12], [16, 19]], R.we, 'w'], [D[6], [[9, 12], [16, 19]], R.we, 'w']];
+    const ticks = hi ? [[6, 'सुबह 6'], [10, '10'], [14, 'दोपहर 2'], [18, 'शाम 6'], [22, 'रात 10']] : [[6, '6 am'], [10, '10'], [14, '2 pm'], [18, '6'], [22, '10 pm']];
+    const nav = [['monitor', t('System', 'सिस्टम')], ['wifi', t('Network', 'नेटवर्क')], ['palette', t('Personalise', 'रूप-रंग')], ['grid', t('Apps', 'ऐप')], ['user', t('Accounts', 'खाते')], ['shield', t('Parental controls', 'अभिभावक नियंत्रण'), 'sel'], ['globe', t('Time and language', 'समय और भाषा')], ['access', t('Accessibility', 'सुगमता')], ['update', t('Khoj OS update', 'खोज OS अपडेट')]];
+    const allowed = [['browser', N.browser, t('School sites only', 'सिर्फ़ स्कूल की साइटें')], ['books', N.books, ''], ['ask', N.ask, ''], ['wiki', N.wiki, t('Offline copy', 'ऑफ़लाइन कॉपी')], ['python', N.python, ''], ['blocks', N.blocks, ''], ['files', N.files, t('No USB drives', 'USB ड्राइव नहीं')], ['notes', N.notes, ''], ['calc', N.calc, ''], ['atlas', N.atlas, '', 'off']];
+    const wk = [1.9, 2.3, 1.2, 2.1, 2.4, 3.6, 0];
     const body = `<div class="set">
       <aside class="set-nav">
-        <div class="set-user"><div class="avatar">G</div><div><b>Guardian</b><span>Manages Meera’s account</span></div></div>
-        <div class="field">${ic('search')}Find a setting</div>
+        <div class="gmode"><div class="r1">${ic('shield')}${t('Guardian mode', 'अभिभावक मोड')}</div><p>${t('Unlocked with your PIN. Locks again by itself in 4 minutes.', 'आपके PIN से खुला है। 4 मिनट में अपने-आप फिर लॉक होगा।')}</p><div class="r2"><button class="btn sm">${ic('lock')}${t('Lock now', 'अभी लॉक करें')}</button><span class="bar teal" style="width:72px"><i style="width:80%"></i></span></div></div>
+        <div class="field">${ic('search')}${t('Find a setting', 'सेटिंग खोजें')}</div>
         ${nav.map(([i, l, s]) => `<div class="nav-i ${s || ''}">${ic(i)}${l}</div>`).join('')}
       </aside>
       <main class="set-page">
-        <div class="set-crumb">Accounts${ic('right')}Meera Sharma</div>
-        <h1>Parental controls</h1>
-        <div class="pinbar">${ic('unlock')}<span>Unlocked with the guardian PIN. <small>Locks again by itself in 4 minutes.</small></span><button class="btn sm">${ic('lock')}Lock now</button></div>
-        <div class="cols">
+        <div class="set-crumb">${t('Accounts', 'खाते')}${ic('chevron-right')}${NAME}</div>
+        <h1>${t('Parental controls', 'अभिभावक नियंत्रण')}</h1>
+        <div class="cols"><div>
+          <section class="card"><div class="card-h">${ic('clock')}<div><b>${t('Run hours', 'चलाने के घंटे')}</b><span>${t('Meera can use the computer only in these hours.', 'मीरा सिर्फ़ इन घंटों में कंप्यूटर चला सकती है।')}</span></div><button class="btn sm">${ic('edit')}${t('Edit', 'बदलें')}</button></div>
+            <div class="hours"><div class="scale"><span></span><span class="ticks">${ticks.map(([h, l]) => `<span style="left:${pos(h)}">${l}</span>`).join('')}</span><span></span></div>
+              ${days.map(([d, segs, txt, f]) => `<div class="day ${f === 'today' ? 'today' : ''}"><b>${d}</b><span class="lane">${segs.map(([a, b]) => seg(a, b, f === 'w')).join('')}</span><span class="txt num">${txt}</span></div>`).join('')}</div></section>
+          <section class="card"><div class="card-h">${ic('lock')}<div><b>${t('Install lock and safety', 'इंस्टॉल लॉक और सुरक्षा')}</b><span>${t('These need the guardian PIN to change.', 'इन्हें बदलने के लिए अभिभावक PIN चाहिए।')}</span></div></div>
+            <div class="row"><div>${t('Install lock', 'इंस्टॉल लॉक')}<small>${t('Apps can be added or removed only with the PIN', 'ऐप सिर्फ़ PIN से जोड़े या हटाए जा सकते हैं')}</small></div><span class="toggle on"></span></div>
+            <div class="row"><div>${t('SafeSearch', 'सेफ़सर्च')}<small>${t('Always on in Browser and Wikipedia', 'ब्राउज़र और विकिपीडिया में हमेशा चालू')}</small></div><span class="toggle on"></span></div>
+            <div class="row"><div>${t('Exam mode', 'परीक्षा मोड')}<small>${t('Turns off Ask during exams. Next: 17 to 24 July', 'परीक्षा में पूछें बंद रहता है। अगली: 17 से 24 जुलाई')}</small></div><span class="toggle on"></span></div>
+          </section></div>
           <div>
-            <section class="card"><div class="card-h">${ic('clock')}<div><b>Run hours</b><span>Meera can use the computer only in these hours.</span></div><button class="btn sm">${ic('edit')}Edit</button></div>
-              <div class="hours">
-                <div class="scale"><span></span><span class="ticks">${ticks.map(([h, l]) => `<span style="left:${pos(h)}">${l}</span>`).join('')}</span><span></span></div>
-                ${days.map(([d, segs, txt, f]) => `<div class="day ${f === 'today' ? 'today' : ''}"><b>${d}</b><span class="lane">${segs.map(([a, b]) => seg(a, b, f === 'w')).join('')}</span><span class="txt num">${txt}</span></div>`).join('')}
-              </div></section>
-            <section class="card"><div class="card-h">${ic('lock')}<div><b>Install lock</b><span>Apps can be added or removed only with the PIN.</span></div><span class="toggle on"></span></div>
-              <div class="row"><div>Khoj OS updates<small>Install on their own, even when locked</small></div><span class="toggle on"></span></div>
-            </section>
-          </div>
-          <div>
-            <section class="card"><div class="card-h">${ic('hourglass')}<div><b>Daily limit</b><span>Counts time on any app. Books and Ask count too.</span></div></div>
-              <div class="row"><div>School days<small>Monday to Friday</small></div><div class="step"><button>${ic('minus')}</button><span class="num">2 h 30 min</span><button>${ic('plus')}</button></div></div>
-              <div class="row"><div>Weekends<small>Saturday and Sunday</small></div><div class="step"><button>${ic('minus')}</button><span class="num">4 h</span><button>${ic('plus')}</button></div></div>
-              <div class="used"><div class="bar"><i style="width:47%"></i><i style="width:53%"></i></div><span class="num">Today: 1 h 10 min used, 1 h 20 min left</span></div>
-            </section>
-            <section class="card"><div class="card-h">${ic('grid')}<div><b>Allowed apps</b><span>9 of 10 apps allowed</span></div></div>
-              <div class="allowed">${allowed.map(([k, n, s, off]) => `<div class="al">${tile(k)}<span class="nm">${n}${s ? `<small>${s}</small>` : ''}</span><span class="check ${off ? 'off' : ''}">${off ? '' : ic('check')}</span></div>`).join('')}</div>
-            </section>
-          </div>
-        </div>
+            <section class="card"><div class="card-h">${ic('hourglass')}<div><b>${t('Daily limit', 'रोज़ की सीमा')}</b><span>${t('Counts time in every app, Books and Ask too.', 'हर ऐप का समय गिना जाता है, किताबें और पूछें भी।')}</span></div></div>
+              <div class="row"><div>${t('School days', 'स्कूल के दिन')}<small>${t('Monday to Friday', 'सोमवार से शुक्रवार')}</small></div><div class="stepper"><button>${ic('minus')}</button><span class="num">${t('2 h 30 min', '2 घंटे 30 मि')}</span><button>${ic('plus')}</button></div></div>
+              <div class="row"><div>${t('Weekends', 'छुट्टी के दिन')}<small>${t('Saturday and Sunday', 'शनिवार और रविवार')}</small></div><div class="stepper"><button>${ic('minus')}</button><span class="num">${t('4 h', '4 घंटे')}</span><button>${ic('plus')}</button></div></div>
+              <div class="used"><div class="bar2"><i style="width:47%"></i><i style="width:53%"></i></div><span class="num">${t('Today: 1 h 10 min used, 1 h 20 min left', 'आज: 1 घंटा 10 मिनट चला, 1 घंटा 20 मिनट बाकी')}</span></div></section>
+            <section class="card"><div class="card-h">${ic('grid')}<div><b>${t('Allowed apps', 'चालू ऐप')}</b><span>${t('9 of 10 apps allowed', '10 में से 9 ऐप चालू')}</span></div></div>
+              <div class="allowed">${allowed.map(([k, n, s, off]) => `<div class="al">${tile(k, 24)}<span class="nm">${n}${s ? `<small>${s}</small>` : ''}</span><span class="check ${off ? 'off' : ''}">${off ? '' : ic('check')}</span></div>`).join('')}</div></section>
+            <section class="card"><div class="card-h">${ic('history')}<div><b>${t('This week', 'इस हफ़्ते')}</b><span class="num">${t('13 h 30 min in all. Most used: Books', 'कुल 13 घंटे 30 मिनट। सबसे ज़्यादा: किताबें')}</span></div>
+              <svg width="120" height="36" viewBox="0 0 120 36" aria-hidden="true">${wk.map((h, i) => `<rect x="${i * 17 + 2}" y="${30 - h * 7}" width="11" height="${Math.max(h * 7, 1.5)}" rx="2" fill="${i === 1 ? 'var(--accent)' : 'var(--accent-soft-2)'}"/>`).join('')}<path d="M0 30.5h120" stroke="var(--line)"/></svg></div></section>
+          </div></div>
       </main></div>`;
-    return win('settings', 'Settings', body, 'left:0;top:0;width:1366px;height:720px', 'max');
+    return win('settings', N.settings, body, 'left:0;top:0;width:100%;height:calc(100% - 47px)', 'max');
   }
 
-  // ---------- lock ----------
-  function lock() {
-    return `<div class="lock-shade"></div>
-      <div class="lock-clock"><div class="t num">4:35</div><div class="dt">Tuesday, 14 July</div></div>
-      <div class="lock-user"><div class="avatar">M</div><div class="name">Meera Sharma</div><div class="cls">Class 7</div>
-        <div class="pin">${ic('lock')}<span class="ph">Enter your PIN</span><span class="go">${ic('send')}</span></div>
-        <div class="lock-time">${ring(0.53, 28, 3)}<span>Computer time left today: <b class="num">1 h 20 min</b></span></div>
+  // ---------- Books (library, full window) ----------
+  function library() {
+    const subj = [['books', t('Class 7', 'कक्षा 7'), 'sel'], ['grid', t('All classes', 'सभी कक्षाएँ')], ['bookmark', t('Saved pages', 'सहेजे पन्ने')], ['download', t('Downloads', 'डाउनलोड')]];
+    const subs = [t('Science', 'विज्ञान'), t('Mathematics', 'गणित'), t('English', 'अंग्रेज़ी'), t('Hindi', 'हिंदी'), t('Social science', 'सामाजिक विज्ञान')];
+    const shelf = ['sci', 'math', 'honey', 'vasant', 'past', 'spl', 'env', 'alien', 'mbh', 'durva'];
+    const names = { sci: t('Science', 'विज्ञान'), math: t('Mathematics', 'गणित'), honey: 'Honeycomb', alien: 'An Alien Hand', vasant: 'वसंत भाग 2', mbh: 'बाल महाभारत कथा', past: t('Our Pasts II', 'हमारे अतीत II'), spl: t('Social and Political Life II', 'सामाजिक एवं राजनैतिक जीवन II'), env: t('Our Environment', 'हमारा पर्यावरण'), durva: 'दूर्वा भाग 2' };
+    const subjOf = { sci: t('Science', 'विज्ञान'), math: t('Maths', 'गणित'), honey: t('English', 'अंग्रेज़ी'), alien: t('English', 'अंग्रेज़ी'), vasant: t('Hindi', 'हिंदी'), mbh: t('Hindi', 'हिंदी'), past: t('History', 'इतिहास'), spl: t('Civics', 'नागरिक शास्त्र'), env: t('Geography', 'भूगोल'), durva: t('Hindi', 'हिंदी') };
+    const items = shelf.map((k) => `<div class="bk">${cover(k)}<b>${names[k]}</b>${k === 'env' ? `<div class="bar teal"><i style="width:64%"></i></div><span class="num">${t('Downloading, 64%', 'डाउनलोड हो रही है, 64%')}</span>` : `<span>${ic('check')}${subjOf[k]}</span>`}</div>`).join('');
+    const body = `<div class="lib"><aside class="lib-nav">
+        ${subj.map(([i, l, s]) => `<div class="nav-i ${s || ''}">${ic(i)}${l}</div>`).join('')}
+        <h4>${t('Subjects', 'विषय')}</h4>${subs.map((s) => `<div class="nav-i" style="padding-left:16px">${s}</div>`).join('')}
+        <div style="margin-top:auto;padding:12px;font-size:var(--t-cap);line-height:16px;color:var(--ink-2)"><div class="bar" style="margin-bottom:8px"><i style="width:31%"></i></div><span class="num">${t('On this computer: 10 books, 412 MB', 'इस कंप्यूटर पर: 10 किताबें, 412 MB')}</span></div>
+      </aside><main class="lib-main">
+        <div class="lib-head"><h1>${t('Class 7', 'कक्षा 7')}</h1><div class="field">${ic('search')}${t('Search all your books', 'अपनी सभी किताबों में खोजें')}</div></div>
+        <div class="hero-read">${cover('sci')}<div><small>${t('Continue reading', 'पढ़ना जारी रखें')}</small><b>${t('Chapter 4: Heat', 'अध्याय 4: ऊष्मा')}</b><span>${t('Science, Class 7. You stopped at page 45, 4.4 Transfer of heat.', 'विज्ञान, कक्षा 7। आप पृष्ठ 45 पर रुके थे, 4.4 ऊष्मा का स्थानांतरण।')}</span><div class="bar"><i style="width:40%"></i></div></div><button class="btn primary" style="height:40px;padding:0 20px">${ic('book')}${t('Continue', 'जारी रखें')}</button></div>
+        <div class="shelf-h"><h3>${t('Your books', 'आपकी किताबें')}</h3><span class="chip on">${t('All 10', 'सभी 10')}</span><span class="chip">${t('Science and maths', 'विज्ञान और गणित')}</span><span class="chip">${t('Languages', 'भाषाएँ')}</span><span class="chip">${t('Social science', 'सामाजिक विज्ञान')}</span></div>
+        <div class="shelf">${items}</div>
+      </main></div>`;
+    return win('books', N.books, body, 'left:0;top:0;width:100%;height:calc(100% - 47px)', 'max');
+  }
+
+  // ---------- Ask (full window) ----------
+  function askApp() {
+    const H = [[t('Today', 'आज'), [[t('Ratio of 12 to 18 in simplest form', '12 और 18 का सरलतम अनुपात'), 'sel'], [t('Why does a steel spoon get hot?', 'चाय में रखा चम्मच गरम क्यों होता है?')]]], [t('Yesterday', 'कल'), [[t('How do plants make their food?', 'पौधे अपना भोजन कैसे बनाते हैं?')], [t('What does कठपुतली mean?', 'कठपुतली का अर्थ क्या है?')]]], [t('This week', 'इस हफ़्ते'), [[t('What is a ratio?', 'अनुपात क्या है?')], [t('Weather and climate, the difference', 'मौसम और जलवायु में अंतर')], [t('Why is the sky blue?', 'आसमान नीला क्यों दिखता है?')]]]];
+    const body = `<div class="askapp"><aside class="hist"><button class="btn">${ic('plus')}${t('New question', 'नया सवाल')}</button>
+        ${H.map(([h, items]) => `<h4>${h}</h4>${items.map(([s, sel]) => `<div class="hi-i ${sel || ''}">${s}</div>`).join('')}`).join('')}</aside>
+      <div class="askmain">
+        <div class="ask-top" style="padding:0"><span class="chip">${CLASS}${ic('chevron-down')}</span><span class="chip">${t('Mathematics', 'गणित')}${ic('chevron-down')}</span></div>
+        <div class="convo"><div class="q-bubble">${t('Ravi has 12 mangoes and Sita has 18. What is the ratio of Ravi’s mangoes to Sita’s, in simplest form?', 'रवि के पास 12 आम हैं और सीता के पास 18। रवि और सीता के आमों का अनुपात सरलतम रूप में क्या है?')}</div>
+          <div class="answer">${tile('ask', 28)}<div>
+            <p>${t('The ratio is <strong>2 : 3</strong>. Here is how to get it:', 'अनुपात <strong>2 : 3</strong> है। इसे ऐसे निकालें:')}</p>
+            <ol class="steps-list">
+              <li><i>1</i><span>${t('Write the ratio in order: <span class="math">12 : 18</span>', 'अनुपात क्रम से लिखें: <span class="math">12 : 18</span>')}</span></li>
+              <li><i>2</i><span>${t('Find the largest number that divides both. That is <span class="math">6</span>, the HCF of 12 and 18.', 'वह सबसे बड़ी संख्या खोजें जिससे दोनों पूरे बँट जाएँ। वह <span class="math">6</span> है, यानी 12 और 18 का म.स.प.।')}</span></li>
+              <li><i>3</i><span>${t('Divide both by 6: <span class="math">12 ÷ 6 = 2</span> and <span class="math">18 ÷ 6 = 3</span>', 'दोनों को 6 से भाग दें: <span class="math">12 ÷ 6 = 2</span> और <span class="math">18 ÷ 6 = 3</span>')}</span></li>
+            </ol>
+            <p>${t('So for every 2 mangoes Ravi has, Sita has 3.', 'यानी रवि के हर 2 आमों पर सीता के पास 3 आम हैं।')}</p>
+            <div class="cite">${cover('math')}<div><small>${t('From your book', 'आपकी किताब से')}</small><b>${t('Mathematics, Class 7', 'गणित, कक्षा 7')}</b><span>${t('Chapter 8, Comparing Quantities, page 154', 'अध्याय 8, राशियों की तुलना, पृष्ठ 154')}</span></div><button class="btn sm">${t('Open in Books', 'किताब में खोलें')}</button></div>
+            <div style="display:flex;gap:8px;margin-top:4px"><span class="chip">${t('Try one yourself', 'खुद करके देखें')}</span><span class="chip">${t('Explain with a picture', 'चित्र से समझाएँ')}</span><span class="chip">${ic('volume')}${t('Read aloud', 'सुनें')}</span></div>
+          </div></div></div>
+        <div class="composer"><div class="row1"><div class="field">${t('Ask about any chapter', 'किसी भी पाठ के बारे में पूछें')}</div><button class="send">${ic('send')}</button></div><p>${ic('shield')}${t('Answers come from the NCERT books on this computer. No internet needed.', 'जवाब इसी कंप्यूटर पर रखी NCERT किताबों से आते हैं। इंटरनेट नहीं चाहिए।')}</p></div>
       </div>
-      <div class="lock-other"><button><span class="avatar">G</span>Guardian</button></div>
-      <div class="lock-tray"><button>EN<span style="opacity:.7">हि</span></button><button>${ic('wifi')}</button><button>${ic('battery')}<span>72%</span></button><button>${ic('access')}</button><button>${ic('power')}</button></div>`;
+      <aside class="src"><h4>${t('From your book', 'आपकी किताब से')}</h4>
+        <div class="src-page"><div class="run-head"><span>${t('Mathematics', 'गणित')}</span><span>${t('Comparing Quantities', 'राशियों की तुलना')}</span></div>
+          <h5>${t('8.2 Equivalent ratios', '8.2 तुल्य अनुपात')}</h5>
+          <p>${t('Two ratios can be compared by writing them as like fractions. If the fractions are equal, the ratios are equivalent.', 'दो अनुपातों की तुलना उन्हें समान भिन्नों के रूप में लिखकर की जा सकती है। अगर भिन्न बराबर हों, तो अनुपात तुल्य होते हैं।')}</p>
+          <p>${t('<span class="hl">To write a ratio in its simplest form, divide both terms by their HCF.</span> So 12 : 18 and 2 : 3 are equivalent.', '<span class="hl">किसी अनुपात को सरलतम रूप में लिखने के लिए दोनों पदों को उनके म.स.प. से भाग दीजिए।</span> इसलिए 12 : 18 और 2 : 3 तुल्य हैं।')}</p>
+          <p style="color:#5F6878">${t('Example 3. Are the ratios 1 : 2 and 2 : 3 equivalent?', 'उदाहरण 3. क्या अनुपात 1 : 2 और 2 : 3 तुल्य हैं?')}</p></div>
+        <div class="meta num">${t('Page 154. Ask used the highlighted line.', 'पृष्ठ 154। पूछें ने पीली पंक्ति से जवाब दिया।')}</div>
+        <button class="btn" style="align-self:flex-start">${ic('book')}${t('Open page 154', 'पृष्ठ 154 खोलें')}</button>
+        <h4 style="margin-top:8px">${t('Also in this chapter', 'इस अध्याय में और')}</h4>
+        <div class="hw"><div class="hw-i">${tile('books', 16)}<span>${t('8.3 Percentage, another way of comparing', '8.3 प्रतिशत, तुलना का एक और तरीका')}</span></div><div class="hw-i">${tile('books', 16)}<span>${t('8.4 Use of percentages', '8.4 प्रतिशत का उपयोग')}</span></div></div>
+      </aside></div>`;
+    return win('ask', N.ask, body, 'left:0;top:0;width:100%;height:calc(100% - 47px)', 'max');
+  }
+
+  // ---------- Lock, time over, setup ----------
+  const rings = `<svg class="lock-rings" viewBox="0 0 1366 768" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${[96, 146, 206, 282].map((r) => `<circle cx="1012" cy="300" r="${r}" fill="none" stroke="#fff" stroke-width="1.2"/>`).join('')}</svg>`;
+  const lockTray = `<div class="lock-tray"><button><span class="lang-pill" style="box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)">${t('EN', 'हि')}</span></button><button>${ic('wifi')}</button><button class="num">${ic('battery-70')}72%</button><button>${ic('access')}</button><button>${ic('power')}</button></div>`;
+  function lock() {
+    return `${rings}<div class="lock-shade"></div>
+      <div class="lock-clock"><div class="t num">4:35</div><div class="dt">${t('Tuesday, 14 July', 'मंगलवार, 14 जुलाई')}</div></div>
+      <div class="lock-user"><div class="avatar">${t('M', 'मी')}</div><div class="name">${NAME}</div><div class="cls">${CLASS}</div>
+        <div class="pin">${ic('lock')}<span class="ph">${t('Enter your PIN', 'अपना PIN डालें')}</span><span class="go">${ic('send')}</span></div>
+        <div class="lock-time">${tring(0.53, 28, 3)}<span>${t('Computer time left today:', 'आज कंप्यूटर का बाकी समय:')} <b class="num">${t('1 h 20 min', '1 घंटा 20 मिनट')}</b></span></div></div>
+      <div class="lock-other"><button><span class="avatar">${t('G', 'अ')}</span>${t('Guardian', 'अभिभावक')}</button></div>${lockTray}`;
+  }
+  function timeover() {
+    return `<div class="lock-shade" style="background:rgba(6,14,38,.55)"></div>
+      <div class="lock-clock" style="top:32px"><div class="dt num" style="font-size:var(--t-m);opacity:.9">${t('5:55 pm, Tuesday 14 July', 'शाम 5:55, मंगलवार 14 जुलाई')}</div></div>
+      <div class="over"><div class="over-card">${tring(1, 96, 6, '#F5B841')}
+        <h1>${t('Computer time is over for today', 'आज का कंप्यूटर समय खत्म हुआ')}</h1>
+        <p>${t('You used 2 h 30 min today. Khoj OS opens again tomorrow, Wednesday, at 3:00 pm.', 'आज आपने 2 घंटे 30 मिनट कंप्यूटर चलाया। खोज OS कल, बुधवार, दोपहर 3:00 बजे फिर खुलेगा।')}</p>
+        <div class="saved"><h3>${t('Your work is saved', 'आपका काम सेव हो गया')}</h3>
+          <div>${tile('notes', 20)}${t('Photosynthesis notes', 'प्रकाश संश्लेषण के नोट्स')}<span>${ic('check')}${t('Saved', 'सेव हुआ')}</span></div>
+          <div>${tile('python', 20)}star_pattern.py<span>${ic('check')}${t('Saved', 'सेव हुआ')}</span></div>
+          <div>${tile('books', 20)}${t('Science, Class 7, page 45', 'विज्ञान, कक्षा 7, पृष्ठ 45')}<span>${ic('bookmark')}${t('Bookmarked', 'निशान लगा')}</span></div></div>
+        <div class="over-acts"><button class="btn ghost">${ic('shield')}${t('Ask guardian for 15 minutes', 'अभिभावक से 15 मिनट माँगें')}</button><button class="btn light">${ic('power')}${t('Shut down', 'बंद करें')}</button></div>
+      </div></div>${lockTray}`;
+  }
+  function setup() {
+    const steps = [t('Language', 'भाषा'), t('Wi-Fi', 'वाई-फ़ाई'), t('Who uses this computer', 'कौन चलाएगा'), t('Guardian PIN', 'अभिभावक PIN'), t('Books', 'किताबें')];
+    return `<div class="setup"><div class="setup-card">
+      <div class="setup-side">${tile('khoj', 48).replace('class="tile"', 'class="tile mark"')}
+        <h2>${t('Welcome to Khoj OS', 'खोज OS में आपका स्वागत है')}</h2><p>${t('Let’s get this computer ready for study. It takes about 3 minutes.', 'चलिए यह कंप्यूटर पढ़ाई के लिए तैयार करें। इसमें लगभग 3 मिनट लगेंगे।')}</p>
+        <div class="steps">${steps.map((s, i) => `<div class="stp ${i === 0 ? 'cur' : ''}"><i class="num">${i + 1}</i>${s}</div>`).join('')}</div>
+        <svg class="ridge" viewBox="0 0 280 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70C30 64 50 52 80 52L110 52C130 52 140 66 170 68C200 70 220 50 250 48L280 46V120H0Z" fill="#fff" fill-opacity=".08"/><path d="M0 92C40 94 60 80 90 78L130 77C160 77 170 92 200 94C230 96 250 84 280 82V120H0Z" fill="#fff" fill-opacity=".1"/></svg>
+      </div>
+      <div class="setup-main"><div class="kicker num">${t('Step 1 of 5', 'चरण 1 / 5')}</div>
+        <h1>${t('Choose your language', 'अपनी भाषा चुनें')}</h1>
+        <p class="lede">${t('Khoj OS works fully in English and Hindi. You can change this later in Settings.', 'खोज OS अंग्रेज़ी और हिंदी, दोनों में पूरा चलता है। इसे बाद में सेटिंग्स में बदल सकते हैं।')}</p>
+        <div class="langs"><div class="lang ${hi ? '' : 'sel focusring'}"><span class="radio"></span><div class="big">English</div><span>${t('Books, Ask and menus in English', 'किताबें, पूछें और मेन्यू अंग्रेज़ी में')}</span></div>
+          <div class="lang ${hi ? 'sel focusring' : ''}"><span class="radio"></span><div class="big" lang="hi">हिंदी</div><span>${t('Books, Ask and menus in Hindi', 'किताबें, पूछें और मेन्यू हिंदी में')}</span></div></div>
+        <div class="kb">${ic('keyboard')}<div>${t('Keyboard: English (India) and Hindi (Inscript)', 'कीबोर्ड: अंग्रेज़ी (भारत) और हिंदी (इनस्क्रिप्ट)')}<small>${t('Switch with the EN/हि button on the taskbar', 'टास्कबार के EN/हि बटन से बदलें')}</small></div><span class="link">${t('Change', 'बदलें')}</span></div>
+        <div class="setup-foot"><span class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></span><button class="btn">${ic('access')}${t('Accessibility', 'सुगमता')}</button><button class="btn primary">${t('Next', 'आगे')}${ic('chevron-right')}</button></div>
+      </div></div></div>
+      <div class="lock-tray"><button>${ic('wifi-0')}</button><button class="num">${ic('battery-70')}72%</button></div>`;
+  }
+
+  // ---------- Boards ----------
+  function components() {
+    const sw = [['Khoj Neel', '#1446A0 / #8DB2FF', 'var(--accent)'], ['Sui teal', '#0D9488 / #2DD4BF', 'var(--needle)'], ['Haldi', '#E9A21F / #F5B841', 'var(--haldi)'], ['Sindoor', '#C4314B / #FF8A9B', 'var(--sindoor)'], ['Abhrak', '#EDF1F7 / #1B2132', 'var(--mica)'], ['Surface', '#FFFFFF / #232A3A', 'var(--surface)'], ['Ink', '#141820 / #EEF1F6', 'var(--ink)'], ['Ink 2', '#465063 / #B5BDCB', 'var(--ink-2)']];
+    const allApps = ['khoj', 'browser', 'books', 'ask', 'wiki', 'python', 'blocks', 'files', 'settings', 'calc', 'notes', 'atlas', 'typing', 'guard', 'update'];
+    const glyphs = ['wifi', 'wifi-2', 'wifi-off', 'bluetooth', 'volume', 'volume-low', 'volume-mute', 'battery-70', 'bolt', 'bell', 'language', 'sun', 'moon', 'night', 'focus', 'hourglass', 'clock', 'lock', 'unlock', 'shield', 'exam', 'power', 'restart', 'update', 'search', 'gear', 'grid', 'user', 'access', 'keyboard', 'textsize', 'book', 'ask', 'globe', 'code', 'home', 'copy', 'save', 'edit', 'bookmark', 'download', 'history', 'filter', 'send', 'back', 'forward', 'chevron-left', 'chevron-right', 'chevron-down', 'chevron-up', 'close', 'minimize', 'maximize', 'check', 'plus', 'minus', 'info', 'alert', 'eye', 'more', 'khoj'];
+    const st = (lbl, h) => `<div class="cell">${h}<small>${lbl}</small></div>`;
+    const tb = (inner) => `<div style="position:relative;height:48px;width:48px;background:var(--task-solid);border-radius:8px;display:grid;place-items:center">${inner}</div>`;
+    return `<h1>Abhrak components, ${theme}</h1><p>Every control at rest, hover, pressed, focus and selected. Grid 4 px. Noto Sans and Noto Sans Devanagari.</p>
+      <section><h2>Colour</h2><div class="bgrid">${sw.map(([n, v, c]) => `<div class="swatch"><i style="background:${c}"></i><div><b>${n}</b>${v}</div></div>`).join('')}</div></section>
+      <section class="ramp"><h2>Type ramp</h2>
+        <div><small>Display 40, Light 300</small><span style="font-size:40px;line-height:48px;font-weight:300;letter-spacing:var(--ls-disp)" class="num">4:35</span><span lang="hi" style="font-size:40px;line-height:56px;font-weight:300">मंगलवार</span></div>
+        <div><small>Title 28, Semibold</small><span style="font-size:28px;line-height:36px;font-weight:600;letter-spacing:var(--ls-title)">Parental controls</span><span lang="hi" style="font-size:28px;line-height:44px;font-weight:600">अभिभावक नियंत्रण</span></div>
+        <div><small>Subtitle 20, Semibold</small><span style="font-size:20px;line-height:28px;font-weight:600;letter-spacing:var(--ls-sub)">Chapter 4: Heat</span><span lang="hi" style="font-size:20px;line-height:32px;font-weight:600">अध्याय 4: ऊष्मा</span></div>
+        <div><small>Body 14 / Hindi 15</small><span style="font-size:14px;line-height:20px">Heat travels up the spoon by conduction.</span><span lang="hi" style="font-size:15px;line-height:24px">ऊष्मा चम्मच में चालन से ऊपर तक जाती है।</span></div>
+        <div><small>Caption 12 / Hindi 13</small><span style="font-size:12px;line-height:16px;color:var(--ink-2);letter-spacing:var(--ls-cap)">Ends at 5:55 pm, set by your guardian</span><span lang="hi" style="font-size:13px;line-height:20px;color:var(--ink-2)">शाम 5:55 पर खत्म, अभिभावक ने तय किया</span></div></section>
+      <section><h2>Buttons</h2><div class="bgrid">
+        ${st('Primary', '<button class="btn primary">Continue</button>')}${st('Hover', '<button class="btn primary hover">Continue</button>')}${st('Pressed', '<button class="btn primary press">Continue</button>')}${st('Focus', '<button class="btn primary focusring">Continue</button>')}${st('Disabled', '<button class="btn primary" disabled>Continue</button>')}
+        ${st('Standard', '<button class="btn">Open in Books</button>')}${st('Hover', '<button class="btn hover">Open in Books</button>')}${st('Pressed', '<button class="btn press">Open in Books</button>')}${st('Focus', '<button class="btn focusring">Open in Books</button>')}${st('Disabled', '<button class="btn" disabled>Open in Books</button>')}</div></section>
+      <section><h2>Inputs</h2><div class="bgrid">
+        ${st('Field', `<div class="field" style="width:240px">${ic('search')}Search your books</div>`)}${st('Field, focus', `<div class="field focus" style="width:240px">${ic('search')}conduct</div>`)}
+        ${st('Toggle off', '<span class="toggle"></span>')}${st('Toggle on', '<span class="toggle on"></span>')}${st('Check off', '<span class="check off"></span>')}${st('Check on', `<span class="check">${ic('check')}</span>`)}
+        ${st('Chip', '<span class="chip">Languages</span>')}${st('Chip on', '<span class="chip on">All 10</span>')}${st('Language switch', '<span class="seg2"><span class="sel">EN</span><span>हि</span></span>')}${st('Stepper', `<div class="stepper"><button>${ic('minus')}</button><span class="num">2 h 30 min</span><button>${ic('plus')}</button></div>`)}</div></section>
+      <section><h2>Taskbar and window controls</h2><div class="bgrid" style="align-items:center">
+        ${st('Rest', tb(`<button class="tb-btn">${tile('books', 28)}</button>`))}
+        ${st('Running', tb(`<button class="tb-btn">${tile('books', 28)}<i class="run"></i></button>`))}
+        ${st('Hover', tb(`<button class="tb-btn" style="background:var(--hover)">${tile('books', 28)}<i class="run"></i></button>`))}
+        ${st('Focused app', tb(`<button class="tb-btn focused">${tile('ask', 28)}<i class="run"></i></button>`))}
+        ${st('Launcher pressed', tb(`<button class="tb-btn pressed">${tile('khoj', 26)}</button>`))}
+        ${st('Caption buttons', `<div style="background:var(--mica);border-radius:8px;padding:4px">${caps()}</div>`)}${st('Hover', `<div style="background:var(--mica);border-radius:8px;padding:4px">${caps('max')}</div>`)}${st('Close hover (sindoor)', `<div style="background:var(--mica);border-radius:8px;padding:4px">${caps('close')}</div>`)}</div></section>
+      <section><h2>Tiles and navigation</h2><div class="bgrid">
+        ${st('Quick tile on (dog-ear)', `<div class="qt on" style="width:168px">${ic('wifi')}<div class="lbl"><b>Wi-Fi</b><small>Home Wi-Fi</small></div><span class="more">${ic('chevron-right')}</span></div>`)}
+        ${st('Quick tile off', `<div class="qt" style="width:168px">${ic('bluetooth')}<div class="lbl"><b>Bluetooth</b><small>Off</small></div><span class="more">${ic('chevron-right')}</span></div>`)}
+        ${st('Quick tile hover', `<div class="qt" style="width:168px;background:var(--surface-2)">${ic('night')}<div class="lbl"><b>Night light</b><small>Off</small></div></div>`)}
+        ${st('Nav item', `<div class="nav-i" style="width:240px">${ic('grid')}Apps</div>`)}${st('Nav hover', `<div class="nav-i" style="width:240px;background:var(--hover)">${ic('user')}Accounts</div>`)}${st('Nav selected (dog-ear)', `<div class="nav-i sel" style="width:240px">${ic('shield')}Parental controls</div>`)}</div></section>
+      <section><h2>The Khoj logo, from the Khoj browser brand</h2><div class="bgrid" style="align-items:flex-end">${[16, 24, 32, 48, 96].map((s) => `<div class="cell">${tile('khoj', s)}<small>${s} px</small></div>`).join('')}<div class="cell"><div class="sizes" style="color:var(--ink)">${[16, 24, 32].map((s) => `<svg class="ic" style="width:${s}px;height:${s}px"><use href="#khoj"/></svg>`).join('')}</div><small>Mono, for the tray and the lock screen</small></div></div></section>
+      <section><h2>App icons at 16, 24, 32 and 48 px</h2><div class="bgrid">${allApps.filter((k) => k !== 'khoj').map((k) => `<div class="cell"><div class="sizes">${tile(k, 16)}${tile(k, 24)}${tile(k, 32)}${tile(k, 48)}</div><small>${k}</small></div>`).join('')}</div></section>
+      <section><h2>System glyphs, monoline 1.6 px, at 16 and 24 px</h2><div class="sizes" style="flex-wrap:wrap;gap:12px 18px;align-items:center">${glyphs.map((g) => `<span style="display:inline-flex;gap:6px;align-items:center;color:var(--ink)"><svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px"><use href="#${g}"/></svg><svg class="ic" viewBox="0 0 24 24" style="width:24px;height:24px"><use href="#${g}"/></svg></span>`).join('')}</div></section>
+      <section><h2>Wallpapers</h2><div class="bgrid">${['sahyadri', 'abhrak'].flatMap((n) => ['light', 'dark'].map((m) => `<div class="wp-thumb"><img alt="" src="shared/wallpapers/${n}-${m}.svg"><div>${n === 'sahyadri' ? 'Sahyadri' : 'Abhrak'}, ${m === 'light' ? (n === 'sahyadri' ? 'dawn' : 'day') : 'night'}</div></div>`)).join('')}</div></section>`;
+  }
+  function states() {
+    const panel = (title, inner) => `<div class="cell"><div class="state sheet">${inner}</div><small>${title}</small></div>`;
+    const skel = '<div style="display:flex;flex-direction:column;gap:12px;padding:8px 0">' + [80, 60, 90, 70].map((w) => `<div style="display:flex;gap:12px;align-items:center"><span class="skel" style="width:28px;height:28px;border-radius:8px"></span><div style="flex:1;display:flex;flex-direction:column;gap:6px"><span class="skel" style="width:${w}%"></span><span class="skel" style="width:${w - 30}%;height:10px"></span></div></div>`).join('') + '</div>';
+    return `<h1>Abhrak flyout states, ${theme}</h1><p>Empty, loading and error for the launcher, quick settings and the Today panel. The words say what happened and what to do next.</p>
+      <section><h2>Launcher search</h2><div class="bgrid">
+        ${panel('Empty: no results', `<div class="field focus">${ic('search')}photosynthsis</div><div class="empty">${ic('search')}<b>No results for “photosynthsis”</b>Did you mean <span class="link">photosynthesis</span>? It is in Science, Class 7, chapter 1.</div>`)}
+        ${panel('Loading', `<div class="field focus">${ic('search')}conduction</div><div style="display:flex;align-items:center;gap:8px;margin-top:16px;font-size:var(--t-s);color:var(--ink-2)"><span class="spin"></span>Searching 10 books</div>${skel}`)}
+        ${panel('Error', `<div class="field">${ic('search')}Search apps, books and answers</div><div class="err" style="margin-top:16px">${ic('alert')}<div><b>Book search is getting ready</b><span>Khoj OS is indexing the books you added. Apps still open. Search works again in about 2 minutes.</span></div></div>`)}</div></section>
+      <section><h2>Quick settings, Wi-Fi</h2><div class="bgrid">
+        ${panel('Empty: no networks', `<div class="empty">${ic('wifi-off')}<b>No Wi-Fi networks found</b>Move closer to the router, or plug in a network cable. Books and Ask work without the internet.</div>`)}
+        ${panel('Loading', `<div style="display:flex;align-items:center;gap:8px;font-size:var(--t-s);color:var(--ink-2)"><span class="spin"></span>Looking for networks</div>${skel}`)}
+        ${panel('Error', `<div class="qt" style="margin-bottom:12px">${ic('wifi-off')}<div class="lbl"><b>Wi-Fi</b><small>Not connected</small></div></div><div class="err">${ic('alert')}<div><b>Could not join Home Wi-Fi</b><span>The password did not match. Check it with your guardian and try again.</span><div style="margin-top:8px"><button class="btn sm">Try again</button></div></div></div>`)}</div></section>
+      <section><h2>Today panel</h2><div class="bgrid">
+        ${panel('Empty: all caught up', `<div class="empty">${ic('bell')}<b>You are all caught up</b>New messages from your guardian, Books and updates will show here.</div>`)}
+        ${panel('Loading', `<div style="display:flex;align-items:center;gap:8px;font-size:var(--t-s);color:var(--ink-2)"><span class="spin"></span>Loading the school calendar</div>${skel}`)}
+        ${panel('Error', `<div class="err">${ic('alert')}<div><b>School calendar not updated</b><span>It updates when this computer is online. Showing the copy from Monday.</span></div></div>`)}</div></section>`;
   }
 
   // ---------- compose ----------
-  let out = sprite + wallpaper();
-  const small = innerWidth < 1200;
-  const winsDesk = () => small
+  let out = sprites;
+  const desk = () => small
     ? books('left:10px;top:10px;width:690px;height:500px', 'back') + ask('left:446px;top:52px;width:566px;height:490px', '')
     : books('left:40px;top:28px;width:820px;height:582px', 'back') + ask('left:772px;top:160px;width:556px;height:532px', '');
-  if (screen === 'desktop') out += winsDesk() + taskbar({ focused: 'ask', running: ['books', 'notes'] });
-  if (screen === 'start') out += winsDesk() + start() + taskbar({ start: true, running: ['books', 'ask', 'notes'] });
-  if (screen === 'quick') out += winsDesk() + quick() + taskbar({ focused: 'ask', running: ['books', 'notes'], qs: true });
-  if (screen === 'notif') out += winsDesk() + notif() + taskbar({ focused: 'ask', running: ['books', 'notes'], nc: true });
+  if (screen === 'components' || screen === 'states') {
+    document.body.classList.add('board');
+    document.body.innerHTML = out + (screen === 'components' ? components() : states());
+    return;
+  }
+  out += wp(screen === 'setup' ? 'abhrak' : undefined);
+  if (screen === 'desktop') out += desk() + taskbar({ focused: 'ask', running: ['books', 'notes'] });
+  if (screen === 'start') out += desk() + start() + taskbar({ start: true, running: ['books', 'ask', 'notes'] });
+  if (screen === 'quick') out += desk() + quick() + taskbar({ focused: 'ask', running: ['books', 'notes'], qs: true });
+  if (screen === 'notif') out += desk() + today() + taskbar({ focused: 'ask', running: ['books', 'notes'], nc: true });
   if (screen === 'parental') out += parental() + taskbar({ focused: 'settings', running: ['books', 'ask', 'notes'] });
+  if (screen === 'books') out += library() + taskbar({ focused: 'books', running: ['ask', 'notes'] });
+  if (screen === 'ask') out += askApp() + taskbar({ focused: 'ask', running: ['books', 'notes'] });
   if (screen === 'lock') out += lock();
+  if (screen === 'timeover') out += timeover();
+  if (screen === 'setup') out += setup();
   document.body.innerHTML = out;
 })();

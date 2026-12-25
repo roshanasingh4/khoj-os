@@ -76,6 +76,14 @@
   --k-w-bold: 600;
   --k-w-light: 300;      /* lock clock only */
   --k-num: tabular-nums; /* font-variant-numeric for clocks, timers, percentages */
+  /* Tracking. Noto Sans is drawn for text sizes: open a hair when small, close when large.
+     Devanagari is never tracked: letter-spacing breaks the shirorekha and conjuncts. */
+  --k-ls-xs: .01em;      /* 12 caption */
+  --k-ls-m: 0;           /* 13-15 body */
+  --k-ls-l: -.006em;     /* 20 subtitle */
+  --k-ls-xl: -.014em;    /* 28-32 title */
+  --k-ls-display: -.02em;/* 40 display */
+  --k-ls-huge: -.03em;   /* lock clock */
 
   /* Space (4px grid) */
   --k-s1: .25rem; --k-s2: .5rem; --k-s3: .75rem; --k-s4: 1rem; --k-s5: 1.5rem; --k-s6: 2rem; --k-s7: 3rem;
@@ -181,6 +189,9 @@ html {
   color: var(--k-ink);
   font: var(--k-w-regular) var(--k-t-m)/var(--k-lh) var(--k-font);
   -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility; font-kerning: normal;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1; font-synthesis: none;
   overscroll-behavior: none;
   height: 100%;
 }
@@ -283,7 +294,7 @@ h1, h2, h3, p { margin: 0; }
 .k-menu-item:active { background: var(--k-bar-press); }
 .k-kbd { margin-inline-start: auto; font: inherit; font-size: var(--k-t-xs); color: var(--k-ink-2); }
 .k-menu-item .k-menu-end { margin-left: auto; color: var(--k-ink-2); display: inline-flex; gap: var(--k-s1); align-items: center; }
-.k-menu-item[aria-current="true"] { font-weight: var(--k-w-bold); background: var(--k-bar-hover); box-shadow: inset 3px 0 0 var(--k-primary); }
+.k-menu-item[aria-current="true"] { font-weight: var(--k-w-bold); background: var(--k-bar-hover); color: var(--k-primary); background: var(--k-primary-soft); }
 .k-menu-sep { height: 1px; background: var(--k-line); margin: var(--k-s2) 0; }
 
 /* ---------- Buttons ---------- */
@@ -386,11 +397,12 @@ h1, h2, h3, p { margin: 0; }
   padding: var(--k-s3) var(--k-s3) var(--k-s3) var(--k-s4);
   background: var(--k-surface); border: 0;
   border-radius: var(--k-r-l);
-  box-shadow: inset 0 0 0 1px var(--k-hairline), inset 3px 0 0 var(--k-needle), var(--k-shadow-3);
+  box-shadow: inset 0 0 0 1px var(--k-hairline), var(--k-shadow-3);
   animation: k-toast-in var(--k-flyout) var(--k-ease);
 }
-.k-toast--warn { box-shadow: inset 0 0 0 1px var(--k-hairline), inset 3px 0 0 var(--k-accent), var(--k-shadow-3); }
-.k-toast--error { box-shadow: inset 0 0 0 1px var(--k-hairline), inset 3px 0 0 var(--k-danger), var(--k-shadow-3); }
+/* Tone is carried by a tinted fill and the icon, never by a side stripe. */
+.k-toast--warn { background: color-mix(in srgb, var(--k-accent) 12%, var(--k-surface)); }
+.k-toast--error { background: color-mix(in srgb, var(--k-danger) 10%, var(--k-surface)); }
 .k-toast-title { font-weight: var(--k-w-bold); }
 .k-toast-body { font-size: var(--k-t-s); color: var(--k-ink-2); }
 .k-toast .k-btn--icon { width: 2.25rem; min-height: 2.25rem; margin: -.25rem -.25rem 0 0; }
@@ -408,8 +420,8 @@ h1, h2, h3, p { margin: 0; }
 }
 .k-lock-inner { max-width: 36rem; display: grid; gap: var(--k-s4); justify-items: center; }
 .k-lock-icon { width: 4rem; height: 4rem; color: var(--k-accent); }
-.k-lock-clock { font-size: calc(var(--k-t-3xl) * 2.4); font-weight: var(--k-w-light); line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.k-lock-title { font-size: var(--k-t-2xl); font-weight: var(--k-w-bold); line-height: var(--k-lh-tight); }
+.k-lock-clock { font-size: calc(var(--k-t-3xl) * 2.4); font-weight: var(--k-w-light); line-height: 1; letter-spacing: var(--k-ls-huge); font-variant-numeric: tabular-nums; }
+.k-lock-title { font-size: var(--k-t-2xl); font-weight: var(--k-w-bold); line-height: var(--k-lh-tight); letter-spacing: var(--k-ls-xl); }
 .k-lock-body { font-size: var(--k-t-l); color: color-mix(in srgb, var(--k-lock-ink) 85%, var(--k-lock-bg)); }
 .k-lock .k-btn { margin-top: var(--k-s3); }
 @keyframes k-fade { from { opacity: 0; } }
@@ -421,7 +433,7 @@ h1, h2, h3, p { margin: 0; }
 /* ---------- Page scaffolding for screens other than the shell ---------- */
 .k-screen { min-height: calc(100vh - var(--k-bar-h)); }
 .k-page { max-width: 64rem; margin: 0 auto; padding: var(--k-s6) var(--k-s5); }
-.k-h1 { font-size: var(--k-t-2xl); font-weight: var(--k-w-bold); line-height: var(--k-lh-tight); }
+.k-h1 { font-size: var(--k-t-2xl); font-weight: var(--k-w-bold); line-height: var(--k-lh-tight); letter-spacing: var(--k-ls-xl); }
 .k-h2 { font-size: var(--k-t-l); font-weight: var(--k-w-bold); line-height: var(--k-lh-tight); }
 .k-lede { font-size: var(--k-t-l); color: var(--k-ink-2); margin-top: var(--k-s2); max-width: 40em; }
 .k-card { background: var(--k-surface); border: 0; border-radius: var(--k-r-l); padding: var(--k-s5); box-shadow: inset 0 0 0 1px var(--k-hairline), var(--k-shadow-2); }
@@ -445,3 +457,7 @@ h1, h2, h3, p { margin: 0; }
   .k-btn, .k-chip, .k-seg button, .k-pop, .k-dialog, .k-toast, .k-card, .k-context { border: 1px solid CanvasText; }
   :focus-visible { outline: 2px solid Highlight; }
 }
+
+/* ---------- Tracking and Devanagari ---------- */
+.k-caption, small { letter-spacing: var(--k-ls-xs); }
+:lang(hi), :lang(mr), :lang(ne) { letter-spacing: 0 !important; }
