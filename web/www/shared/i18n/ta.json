@@ -62,5 +62,6 @@
   "time.afternoon": "மதியம் {t}",
   "time.evening": "மாலை {t}",
   "time.night": "இரவு {t}",
-  "time.lateNight": "இரவு {t}"
+  "time.lateNight": "இரவு {t}",
+  "bar.lang.pick": "மொழி"
 }

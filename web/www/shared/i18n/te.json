@@ -62,5 +62,6 @@
   "time.afternoon": "మధ్యాహ్నం {t}",
   "time.evening": "సాయంత్రం {t}",
   "time.night": "రాత్రి {t}",
-  "time.lateNight": "రాత్రి {t}"
+  "time.lateNight": "రాత్రి {t}",
+  "bar.lang.pick": "భాష"
 }
