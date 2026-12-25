@@ -2,7 +2,7 @@
 // pdf.js reads the chapter's text, it is split into ~140-word passages (the same rules as books-pipeline/chunk.py),
 // bge-small embeds each passage, and the chapter is sent to khoj-web, which merges it into the class index.
 // Each finished chapter is saved, so a power cut only loses the chapter being worked on.
-const DATA = '/books/data/';
+const DATA = new URL('/books/data/', location.href).href;   // absolute: pdf.js in a worker has no page URL to resolve against
 let pdfjs = null, embed = null, stopped = false;
 
 const NOISE = /^(Reprint\s*20\d\d[-–]\d\d|Rationalised.*|\d{4}-\d{2})$/i;

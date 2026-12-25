@@ -134,7 +134,7 @@ type ClassStatus struct {
 	Files      int      `json:"files"`
 	Downloaded int      `json:"downloaded"`
 	Indexed    int      `json:"indexed"`
-	Bytes      int64    `json:"bytes"` // download size, when known
+	Bytes      int64    `json:"bytes"` // download size, when every file's size is known
 	Subjects   []string `json:"subjects"`
 }
 
@@ -174,6 +174,7 @@ func (s *Store) Status() Status {
 	defer s.mu.Unlock()
 	by := map[int]*ClassStatus{}
 	subj := map[int]map[string]bool{}
+	unsized := map[int]bool{}
 	for _, b := range s.M.Books {
 		c := by[b.Class]
 		if c == nil {
@@ -186,6 +187,7 @@ func (s *Store) Status() Status {
 		for _, f := range b.Files {
 			c.Files++
 			c.Bytes += f.Size
+			unsized[b.Class] = unsized[b.Class] || f.Size == 0
 			if s.have(f.Name) {
 				c.Downloaded++
 				if s.indexed(f.Name) {
@@ -196,6 +198,9 @@ func (s *Store) Status() Status {
 	}
 	st := Status{Job: s.job, Classes: []ClassStatus{}}
 	for cls, c := range by {
+		if unsized[cls] {
+			c.Bytes = 0 // only some sizes are known: a total would mislead
+		}
 		for x := range subj[cls] {
 			c.Subjects = append(c.Subjects, x)
 		}
