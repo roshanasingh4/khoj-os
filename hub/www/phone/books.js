@@ -30,6 +30,9 @@ function navigate(path, { replace = false } = {}) {
   return true;
 }
 
+// The books UI loads its own catalog (which says "on this computer") after strings.js has run, so the phone's line
+// goes in again here, once everything is loaded, and after every language change below.
+phoneBooksCopy();
 books.init({ books: views.books, reader: views.reader, navigate });
 setRouter(p => navigate(p));
 addEventListener('popstate', () => render(true));
