@@ -326,13 +326,14 @@ jobs:
           t=$RUNNER_TEMP/ui; mkdir -p "$t"
           python3 -I "$APP/tests/make-script.py" "$APP/content" "$t"
           python3 -I "$APP/tests/seed-progress.py" "$t/state" "$(id -un)" student
+          cp -R "$t/state" "$t/seed"
           "$APP/bin/khoj-reading" serve -addr 127.0.0.1:8749 -root "$APP/www" -content "$APP/content" -shared web/www/shared \
             -reader apps/reader-mode/www -state "$t/state" -script-engine "$t/script.json" \
             -web http://127.0.0.1:9 -tts http://127.0.0.1:9 \
             > "$t/server.log" 2>&1 &
           echo $! > "$t/pid"
           for _ in $(seq 1 20); do curl -fsS http://127.0.0.1:8749/healthz >/dev/null 2>&1 && break; sleep 0.5; done
-          cd "$APP/tests" && node ui.mjs shots http://127.0.0.1:8749 out/shots "$t/meta.json"
+          cd "$APP/tests" && node ui.mjs shots http://127.0.0.1:8749 out/shots "$t/meta.json" "$t/state" "$t/seed"
       - name: The real microphone path (Vosk, Chromium's fake microphone playing a Piper reading)
         run: |
           t=$RUNNER_TEMP/ui
@@ -348,6 +349,7 @@ jobs:
           for _ in $(seq 1 20); do curl -fsS http://127.0.0.1:8749/healthz >/dev/null 2>&1 && break; sleep 0.5; done
           wav=$PWD/$wav
           cd "$APP/tests"
+          set -o pipefail
           node ui.mjs real http://127.0.0.1:8749 out/shots "$wav" "$item" "$page" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Server logs
         if: always()

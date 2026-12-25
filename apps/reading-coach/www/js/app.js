@@ -110,10 +110,16 @@ async function home() {
   booksShelf(lang);
 }
 
+/** The first letter of a title as the reader sees it (a whole akshara: क्ष, not क). */
+function firstLetter(s) {
+  const t = String(s || '').replace(/^[^\p{L}]+/u, '');
+  try { return [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(t)][0]?.segment || ''; } catch { return t[0] || ''; }
+}
+
 function card(it) {
   const pages = it.pages.length;
   const words = it.pages.reduce((a, p) => a + p.text.split(/\s+/).filter(Boolean).length, 0);
-  const glyph = levelGlyph(it.level, it.lang) || [...(it.title || '')].slice(0, 2).join('');
+  const glyph = levelGlyph(it.level, it.lang) || firstLetter(it.title);
   const meta = it.level === 'story' || it.level === 'sentences'
     ? t('card.pages', { n: pages }) : t('card.words', { n: words });
   return `<a class="rc-card rc-card--${it.level}" href="#/read/${encodeURIComponent(it.id)}">
@@ -258,7 +264,9 @@ function paint() {
   const needle = page.querySelector('.rc-needle');
   const cur = ws[R.current];
   if (cur && R.state !== 'idle') {
-    needle.style.transform = `translate(${cur.offsetLeft + cur.offsetWidth / 2}px, ${cur.offsetTop + cur.offsetHeight}px)`;
+    // Rects, not offsets: a word is an inline box, and its offsetTop can belong to the wrong line.
+    const pr = page.getBoundingClientRect(), wr = cur.getClientRects()[0] || cur.getBoundingClientRect();
+    needle.style.transform = `translate(${wr.left - pr.left + wr.width / 2}px, ${wr.bottom - pr.top + 4}px)`;
     needle.classList.add('is-on');
     const r = cur.getBoundingClientRect();
     if (r.bottom > innerHeight - 180 || r.top < 80) cur.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -419,6 +427,7 @@ function showResult(s) {
     </div>`;
   box.hidden = false;
   app.querySelector('.rc-read').classList.add('has-result');
+  box.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   box.querySelectorAll('[data-word]').forEach(b => b.addEventListener('click', async () => {
     try { await say(b.dataset.word, R.item.lang, { rate: 0.8 }); } catch { announce(t('voice.none')); }
   }));

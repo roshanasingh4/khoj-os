@@ -46,7 +46,7 @@ async function shot(page, name) {
   console.log('screenshot', name);
 }
 
-async function shots([metaFile]) {
+async function shots([metaFile, stateDir, seedFrom]) {
   const meta = JSON.parse(fs.readFileSync(metaFile, 'utf8'));
   const browser = await chromium.launch({
     args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'],
@@ -80,6 +80,8 @@ async function shots([metaFile]) {
         }
         await shot(page, `done-${tag}`);
 
+        // The scripted readings above were saved too (at the script's speed): put back the seeded month first.
+        if (seedFrom) for (const f of fs.readdirSync(seedFrom)) fs.copyFileSync(path.join(seedFrom, f), path.join(stateDir, f));
         await page.goto(`${base}/?lang=${lang}#/progress`);
         await ready(page);
         await page.waitForSelector('.rc-chart svg, .rc-empty-big');
@@ -88,6 +90,7 @@ async function shots([metaFile]) {
         if (theme === 'light' && sz.tag === '1366') {
           await page.evaluate(l => { localStorage.setItem('khoj.reading.v1', JSON.stringify({ lang: l, level: 'words' })); }, lang);
           await page.goto(`${base}/?lang=${lang}#/`);
+          await page.reload();
           await ready(page);
           await shot(page, `home-words-${tag}`);
           await page.locator('.rc-card').first().click();
@@ -95,6 +98,7 @@ async function shots([metaFile]) {
           await shot(page, `read-words-${tag}`);
           await page.evaluate(() => { localStorage.setItem('khoj.reading.v1', JSON.stringify({ lang: 'ta', level: 'story' })); });
           await page.goto(`${base}/?lang=${lang}#/`);
+          await page.reload();
           await ready(page);
           await shot(page, `home-tamil-${tag}`);
           await page.locator('.rc-card').first().click();
@@ -132,6 +136,19 @@ async function real([wav, item, pageNo]) {
   await page.goto(`${base}/?lang=en#/read/${item}/${pageNo}`);
   await ready(page);
   await page.waitForSelector('.rc-w');
+  // What the page sends and gets back: if nothing is heard, this says whether the audio was silent or never sent.
+  const sent = { posts: 0, bytes: 0, peak: 0, sumsq: 0, n: 0, heard: '', errors: [] };
+  page.on('request', rq => {
+    if (!rq.url().includes('/audio') || rq.method() !== 'POST') return;
+    const b = rq.postDataBuffer(); if (!b) return;
+    sent.posts++; sent.bytes += b.length;
+    for (let i = 0; i + 1 < b.length; i += 2) { const v = b.readInt16LE(i); sent.peak = Math.max(sent.peak, Math.abs(v)); sent.sumsq += v * v; sent.n++; }
+  });
+  page.on('response', async rs => {
+    if (!rs.url().includes('/audio')) return;
+    if (!rs.ok()) { sent.errors.push(rs.status()); return; }
+    try { const j = await rs.json(); if (j.heard) sent.heard = Array.isArray(j.heard) ? j.heard.map(h => h.word ?? h).join(' ') : String(j.heard); } catch { /* not json */ }
+  });
   const t0 = Date.now();
   await page.locator('[data-act=go]').click();
   await page.waitForFunction(() => document.querySelector('.rc-read')?.dataset.state === 'listening', null, { timeout: 30000 });
@@ -151,8 +168,9 @@ async function real([wav, item, pageNo]) {
   await page.waitForTimeout(300);
   const marks = await page.$$eval('.rc-w', ws => ws.map(w => w.dataset.m).join(''));
   const right = (marks.match(/[cu]/g) || []).length / marks.length;
-  console.log(JSON.stringify({ wav: path.basename(wav), audio_seconds: audioMs / 1000, marks, right, live: live.slice(0, 40) }));
-  fs.writeFileSync(path.join(out, 'real.json'), JSON.stringify({ marks, right, audioMs, live }, null, 1));
+  const audio = { posts: sent.posts, seconds: sent.bytes / 32000, peak: sent.peak, rms: Math.round(Math.sqrt(sent.sumsq / Math.max(1, sent.n))), heard: sent.heard, errors: sent.errors };
+  console.log(JSON.stringify({ wav: path.basename(wav), audio_seconds: audioMs / 1000, marks, right, audio, live: live.slice(0, 12) }));
+  fs.writeFileSync(path.join(out, 'real.json'), JSON.stringify({ marks, right, audioMs, audio, live }, null, 1));
   await shot(page, 'real-reading-en-light-1366');
   if (right < 0.85) problems.push(`real microphone path: only ${(right * 100).toFixed(0)}% of words marked read (${marks})`);
   await ctx.close();
