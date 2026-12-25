@@ -559,7 +559,6 @@ void quick_init(void) {
   GtkWidget *acts = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
   gtk_box_set_homogeneous(GTK_BOX(acts), TRUE);
   gtk_widget_add_css_class(acts, "qs-acts");
-  GtkWidget *l;
   act_lock = act_button("lock", "lock", &l);
   act_reboot = act_button("restart", "reboot", &l);
   act_off = act_button("power", "poweroff", &l);

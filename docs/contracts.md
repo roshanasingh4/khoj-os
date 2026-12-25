@@ -1105,6 +1105,10 @@ socket takes the same API without a PIN (`khoj-profiles ctl METHOD PATH [JSON]`)
     "प्रोफ़ाइल बदलें"). It posts `{}` to `http://127.0.0.1:8740/v1/session/end` (no PIN, `Content-Type:
     application/json`, no `Origin`), which opens the picker. Show it when `/run/khoj/profile.json` names a profile.
   - Show the profile's name and time left from `/run/khoj/profile.json` next to the clock (`time_left_minutes`).
+  - Done in khoj-shell (`desktop/shell/profile.c`): it watches `/run/khoj/profile.json`; the tray's one time item shows
+    the profile's name, the hourglass ring and the time left (the smaller of the profile's and the computer's), Start's
+    foot shows the name, and the power menu has "Switch profile" while a profile is active. Not yet on the lock
+    screen. `desktop.yml` checks the name is read and that the item posts `{}` with no `Origin`.
   - The `DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus` line in `khoj-desktop.service` can stay (the
     drop-in overrides it), but `khoj-desktop-session` could better derive it from `XDG_RUNTIME_DIR`.
   - Keep `kiosk-default-desktop.conf` and `kiosk-manual.conf`: they still decide the session before onboarding.

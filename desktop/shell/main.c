@@ -266,6 +266,7 @@ static void run_command(const char *cmd) {
   else if (!strcmp(cmd, "quick:wifi")) quick_show_wifi();
   else if (!strcmp(cmd, "notify")) notify_toggle();
   else if (!strcmp(cmd, "power")) { shell_close_panels(); power_show(TRUE); }
+  else if (!strcmp(cmd, "switch-profile")) { shell_close_panels(); profile_switch(); }   /* the power menu's item */
   else if (!strcmp(cmd, "lock")) lock_show(FALSE);
   else if (!strcmp(cmd, "unlock")) lock_unlock();   /* as the Unlock button: never while computer time is over */
   else if (!strcmp(cmd, "close")) shell_close_panels();
@@ -438,6 +439,7 @@ static void activate(GtkApplication *app, gpointer d) {
   policy_init();
   classroom_init();
   focus_init();
+  profile_init();
   screenreader_init();
   labwc_theme();
   g_autofree char *saved_lang = ini_get("lang");   /* the student's language (Settings), over policyd's */

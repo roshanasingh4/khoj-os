@@ -6,7 +6,7 @@
 #include <string.h>
 
 static GtkWindow *win;
-static GtkWidget *apps_box, *launcher_btn, *launcher_icon, *timeleft, *tl_ring, *tl1, *tl2;
+static GtkWidget *apps_box, *launcher_btn, *launcher_icon, *timeleft, *tl_ring, *tl1, *tl2, *tl_name;
 static GtkWidget *lang_btn, *lang1, *lang2, *tray_btn, *net_icon, *vol_icon, *bat_icon;
 static GtkWidget *clock_btn, *clock_time, *clock_date, *bell_btn, *badge, *osk_btn;
 static GtkWidget *paused_btn, *paused_l;   /* "Internet paused" while the guardian or school paused it */
@@ -200,17 +200,26 @@ void bar_update(void) {
   gtk_widget_set_visible(paused_btn, p->internet_paused);
   gtk_label_set_text(GTK_LABEL(paused_l), tr("internet_paused_pill"));
   gtk_widget_set_tooltip_text(paused_btn, tr("internet_paused_body"));
-  gboolean limit = p->known && p->time_left >= 0;
-  gtk_widget_set_visible(timeleft, limit);
-  if (limit) {   /* in the tray: the ring with an hourglass and "1:20"; the words in the tooltip */
-    g_autofree char *hm = g_strdup_printf("%d:%02d", p->time_left / 60, p->time_left % 60);
+  /* One tray item: the profile's name (family profiles), the ring with an hourglass and "1:20"; the words in the
+   * tooltip. The time is the profile's own when it has a limit (khoj-profiles), else the computer's. */
+  int pl = profile_time_left();
+  int tleft = pl >= 0 ? (p->known && p->time_left >= 0 ? MIN(pl, p->time_left) : pl) : (p->known ? p->time_left : -1);
+  gboolean limit = tleft >= 0;
+  const char *who = profile_active() ? profile_name() : NULL;
+  gtk_widget_set_visible(tl_name, who != NULL);
+  if (who) gtk_label_set_text(GTK_LABEL(tl_name), who);
+  gtk_widget_set_visible(tl1, limit);
+  gtk_widget_set_visible(gtk_widget_get_parent(tl_ring), limit);
+  gtk_widget_set_visible(timeleft, limit || who);
+  if (limit) {
+    g_autofree char *hm = g_strdup_printf("%d:%02d", tleft / 60, tleft % 60);
     gtk_label_set_text(GTK_LABEL(tl1), hm);
-    g_autofree char *m = fmt_minutes(p->time_left);
-    g_autofree char *tip = g_strdup_printf("%s %s", m, tr("left_today"));
+    g_autofree char *m = fmt_minutes(tleft);
+    g_autofree char *tip = who ? g_strdup_printf("%s: %s %s", who, m, tr("left_today")) : g_strdup_printf("%s %s", m, tr("left_today"));
     gtk_widget_set_tooltip_text(timeleft, tip);
-    k_ring_set(K_RING(tl_ring), policy_time_fraction());
+    k_ring_set(K_RING(tl_ring), policy_time_fraction());   /* profile.json has no daily total: the computer's share */
   } else {
-    gtk_widget_set_tooltip_text(timeleft, NULL);
+    gtk_widget_set_tooltip_text(timeleft, who);
   }
   /* Only the language it switches to, in that language's own script. */
   /* a bordered pill with the language now in use; clicking switches to English, or from English to the computer's
@@ -289,6 +298,12 @@ void bar_init(void) {
   gtk_widget_set_valign(hg, GTK_ALIGN_CENTER);
   gtk_overlay_add_overlay(GTK_OVERLAY(ring_ov), hg);
   gtk_widget_set_valign(ring_ov, GTK_ALIGN_CENTER);
+  tl_name = gtk_label_new(NULL);   /* family profiles: whose time it is */
+  gtk_widget_add_css_class(tl_name, "who");
+  gtk_label_set_ellipsize(GTK_LABEL(tl_name), PANGO_ELLIPSIZE_END);
+  gtk_label_set_max_width_chars(GTK_LABEL(tl_name), 12);
+  gtk_widget_set_visible(tl_name, FALSE);
+  gtk_box_append(GTK_BOX(tlb), tl_name);
   gtk_box_append(GTK_BOX(tlb), ring_ov);
   tl1 = gtk_label_new(NULL);
   gtk_widget_add_css_class(tl1, "t1");

@@ -237,6 +237,12 @@ void osd_volume(void);
 
 /* notifications: a popup above the tray, kept in the notification centre */
 void toast(const char *icon, const char *title, const char *body);
+/* family profiles (profile.c): /run/khoj/profile.json, and the switch back to the picker */
+void profile_init(void);
+gboolean profile_active(void);
+const char *profile_name(void);
+int profile_time_left(void);               /* minutes, or -1 */
+void profile_switch(void);
 void lockwarn_update(int seconds);   /* the "Save your work" countdown above everything; < 0 hides it */
 void toast_for(const char *icon, const char *title, const char *body, int seconds);   /* shown for longer */
 void notify_full(const char *from_icon, const char *from, const char *title, const char *body, gboolean urgent);

@@ -314,10 +314,11 @@ static void update_recent(void) {
 }
 
 static void update_foot(void) {
-  gtk_label_set_text(GTK_LABEL(who_n), tr("student"));
+  const char *who = profile_active() ? profile_name() : tr("student");
+  gtk_label_set_text(GTK_LABEL(who_n), who);
   /* No subtitle: the computer's name is not the student's (and stays in English); a profile's class would go here. */
   gtk_widget_set_visible(who_s, FALSE);
-  g_autofree char *initial = first_grapheme(tr("student"));
+  g_autofree char *initial = first_grapheme(who);
   gtk_label_set_text(GTK_LABEL(avatar_l), initial);
 }
 

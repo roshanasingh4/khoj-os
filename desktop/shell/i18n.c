@@ -172,7 +172,7 @@ char *fmt_minutes_short(int m) {
 static const char *nth(const char *base, int i) {
   char key[24];
   g_snprintf(key, sizeof key, "%s.%d", base, i);
-  return tr(key);
+  return tr(g_intern_string(key));   /* tr() hands back the key when it is missing: never a stack buffer */
 }
 static int dow0(GDateTime *t) { return g_date_time_get_day_of_week(t) % 7; } /* 0 = Sunday */
 

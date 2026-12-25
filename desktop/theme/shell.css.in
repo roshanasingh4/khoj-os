@@ -36,6 +36,7 @@ flowboxchild:hover, flowboxchild:selected { background: none; }
 .tb-center { margin: 0; }
 .timeleft { min-height: 40px; padding: 0 10px 0 6px; }
 .timeleft .hg { color: {{needle-ink}}; }
+.timeleft .who { font-size: 12.5px; color: {{ink-2}}; margin-right: 2px; }
 .timeleft label { line-height: 1.15; }
 .clock label { line-height: 1.3; }
 .lang-btn label { line-height: 1.1; }

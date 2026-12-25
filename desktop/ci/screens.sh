@@ -32,6 +32,7 @@ for n in ("default", "left_ptr", "text", "xterm", "pointer", "hand2", "grabbing"
 open(os.path.join(sys.argv[1], "index.theme"), "w").write("[Icon Theme]\nName=khoj-ci-blank\n")
 PY
 export KHOJ_DESKTOP_CURSOR_THEME=khoj-ci-blank
+export KHOJ_PROFILE_FILE=/tmp/khoj-profile.json KHOJ_PROFILES_PORT=8731 KHOJ_PROFILES_PATH=/mock/session/end   # family profiles
 export KHOJ_START_FEED=8731/mock/start   # Start's and the Today panel's feed from the mock instead of khoj-web
 export KHOJ_FOCUS_HEARTBEAT=2   # the foreground app reports every 2 s instead of 15 for the focus test
 /usr/lib/khoj-os/desktop/khoj-desktop-session > "$OUT/session.log" 2>&1 &
@@ -150,6 +151,20 @@ sleep 2
 for want in "lockwarn: shown, 45 s" "lockwarn: gone" "lock: locked by the guardian" "lock: the guardian's lock lifted"; do
   grep -q "$want" "$OUT/session.log" || { echo "remote commands: no \"$want\" in the log"; fails=$((fails + 1)); }
 done
+# Family profiles ("Family profiles", desktop/): the profile's name and time left in the tray's time item, its name in
+# Start, and "Switch profile" in the power menu posting {} to khoj-profiles (the mock), which opens the picker.
+printf '{"schema":1,"profile":"meera","user":"kp-meera","kind":"student","name":"Meera","time_left_minutes":50,"next_change":null}\n' > /tmp/khoj-profile.json.new
+mv /tmp/khoj-profile.json.new /tmp/khoj-profile.json
+sleep 2
+shot desktop-profile-light 1
+cmd start; shot start-profile-light; cmd close
+cmd power; shot power-profile-light; cmd close
+cmd switch-profile
+sleep 2
+[ "$(curl -fsS http://127.0.0.1:8731/mock/switches)" = '{"count": 1}' ] || { echo "profiles: Switch profile did not post to /v1/session/end"; fails=$((fails + 1)); }
+grep -q "profile: meera" "$OUT/session.log" || { echo "profiles: the shell did not read profile.json"; fails=$((fails + 1)); }
+rm -f /tmp/khoj-profile.json
+sleep 2
 round dark
 cmd theme:light
 cmd lang:hi
@@ -158,7 +173,7 @@ cmd start; shot start-hi-light; cmd close
 cmd quick; shot quick-settings-hi-light; cmd close
 cmd lang:en
 alive
-grep -E 'window: |policyd: |focus: |khoj-url: |lock: |lockwarn: |portal: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
+grep -E 'window: |policyd: |focus: |khoj-url: |lock: |lockwarn: |profile: |portal: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
 ls /usr/share/applications/khoj-desktop-*.desktop
 kill $session 2>/dev/null
 sleep 1

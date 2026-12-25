@@ -2,11 +2,12 @@
 #include "panel.h"
 
 static Panel *panel;
-static GtkWidget *title, *body, *b_off, *b_reboot, *b_lock, *b_cancel;
+static GtkWidget *title, *body, *b_off, *b_reboot, *b_lock, *b_switch, *b_cancel;
 
 static void on_off(GtkButton *b, gpointer d) { (void)b; (void)d; power_show(FALSE); system_power("poweroff"); }
 static void on_reboot(GtkButton *b, gpointer d) { (void)b; (void)d; power_show(FALSE); system_power("reboot"); }
 static void on_lock(GtkButton *b, gpointer d) { (void)b; (void)d; power_show(FALSE); lock_show(FALSE); }
+static void on_switch(GtkButton *b, gpointer d) { (void)b; (void)d; power_show(FALSE); profile_switch(); }
 static void on_cancel(GtkButton *b, gpointer d) { (void)b; (void)d; power_show(FALSE); }
 
 /* One of three labelled round buttons in a row: the icon on a neutral disc, the action's name under it. */
@@ -50,6 +51,8 @@ void power_init(void) {
   g_object_set_data(G_OBJECT(b_reboot), "l", l);
   b_lock = choice("lock", &l, G_CALLBACK(on_lock));
   g_object_set_data(G_OBJECT(b_lock), "l", l);
+  b_switch = choice("user", &l, G_CALLBACK(on_switch));   /* family profiles: back to the profile picker */
+  g_object_set_data(G_OBJECT(b_switch), "l", l);
   b_cancel = gtk_button_new_with_label("");
   gtk_widget_add_css_class(b_cancel, "btn");
   gtk_widget_add_css_class(b_cancel, "big");
@@ -62,6 +65,7 @@ void power_init(void) {
   gtk_box_append(GTK_BOX(row), b_off);
   gtk_box_append(GTK_BOX(row), b_reboot);
   gtk_box_append(GTK_BOX(row), b_lock);
+  gtk_box_append(GTK_BOX(row), b_switch);
   gtk_box_append(GTK_BOX(card), row);
   gtk_box_append(GTK_BOX(card), b_cancel);
   panel = panel_new("khoj-power", card, GTK_ALIGN_CENTER, GTK_ALIGN_CENTER, TRUE);
@@ -80,6 +84,8 @@ void power_show(gboolean show) {
     gtk_button_set_label(GTK_BUTTON(b_cancel), tr("cancel"));
     gtk_widget_set_visible(b_off, sys()->can_poweroff);
     gtk_widget_set_visible(b_reboot, sys()->can_reboot);
+    gtk_label_set_text(GTK_LABEL(g_object_get_data(G_OBJECT(b_switch), "l")), tr("switch_profile"));
+    gtk_widget_set_visible(b_switch, profile_active());
     panel_show(panel, TRUE);
     gtk_widget_grab_focus(b_cancel);
   } else {

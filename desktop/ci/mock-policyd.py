@@ -18,6 +18,7 @@ from urllib.parse import parse_qs, urlparse
 
 STATE = sys.argv[1]
 APP_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]{0,127}$")
+switches = []
 lock = threading.Lock()
 reports = {}      # source -> (app, monotonic time)
 seconds = {}      # app -> seconds in front
@@ -58,6 +59,8 @@ class H(BaseHTTPRequestHandler):
             with lock:
                 count(time.monotonic())
                 return self.send(200, {"seconds": seconds, "front": front(time.monotonic()), "reports": log[-20:]})
+        if u.path == "/mock/switches":
+            return self.send(200, {"count": len(switches)})
         if u.path == "/mock/start":   # khoj-web's Start feed, for khoj-shell's Start and Today panel (KHOJ_START_FEED)
             return self.send(200, st.get("start_feed", {}))
         if u.path == "/v1/state":
@@ -74,6 +77,12 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         n = int(self.headers.get("Content-Length") or 0)
         body = json.loads(self.rfile.read(n) or b"{}")
+        if self.path == "/mock/session/end":   # khoj-profiles' POST /v1/session/end (KHOJ_PROFILES_PORT/_PATH)
+            if body != {} or self.headers.get("Origin") or self.headers.get("Content-Type") != "application/json":
+                return self.send(400, {"error": "bad_switch"})
+            with lock:
+                switches.append(time.time())
+            return self.send(202, {})
         if self.path == "/v1/focus":
             src, app = body.get("source"), body.get("app")
             if src not in ("shell", "session"):
