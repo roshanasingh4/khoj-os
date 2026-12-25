@@ -104,16 +104,33 @@ When policyd's `policy.Parse` rejects a fetched policy, the device keeps its old
 - LibreOffice Writer, Calc and Impress add several hundred MB to the image, and starting it takes most of the RAM a 4 GB
   PC has left with the browser open. Measure start time and memory on the boot-test VM, and consider Writer and Calc only.
 
+### Updates (OSTree)
+
+grub.cfg is now rebuilt after each deploy and at boot by `updates/device/khoj-grub-cfg`, with boot counting and
+rollback, so the earlier static grub.cfg note is closed.
+
+- `updates/device/khoj-update:357-401`: no free-space check before download or deploy. With the rollback deployment still
+  on disk a pull can need room for three versions, on a disk that `/var` (student files) shares. Compare free space with
+  the delta size plus kernel and initramfs first; undeploy the oldest and `ostree admin cleanup`, or refuse. Set
+  `min-free-space-size` in the repo config.
+- `updates/device/khoj-grub-cfg:75-84`: the countdown handles only 2 and 1 tries. With `BOOT_TRIES=3`
+  (`updates/device/update.conf:37`) the counter never goes down and the device never rolls back. Generate one branch per
+  value, or clamp `BOOT_TRIES`.
+- No watchdog: a hang that does not panic waits for someone to power-cycle the PC. Add `RuntimeWatchdogSec=30` and load
+  `iTCO_wdt` or `softdog`.
+- `khoj-update:462,547`: after an update from a stick on another channel, rollback deletes this computer's own channel ref
+  instead of the staged one. Record the staged ref in `$STATE`.
+- `updates/publish/publish.sh:128-133`: dropping the largest deltas when over the Pages budget leaves devices with
+  `INTERNET_REQUIRE_DELTAS=1` unable to update. Fail the publish instead, or record which versions lost their delta.
+- `khoj-update-apply.timer` runs every 5 minutes even with nothing staged (each run asks policyd and `ostree admin status`);
+  skip unless `$STATE/staged-source` exists. Add `MemoryHigh=1G` to `khoj-update.service` for delta apply on 4 GB.
+
 ## Correctness
 
 - `web/internal/system/system.go` (Wi-Fi join, around `AddAndActivateConnection`): the Wi-Fi password is passed on
   `busctl`'s command line (readable in `/proc/<pid>/cmdline`), every attempt adds a new saved profile (wrong passwords pile
   up and NetworkManager keeps retrying them), and only WPA-PSK is handled. Reuse or update the saved connection for the
   SSID, delete it when activation fails, and keep the secret off the command line.
-- `scripts/install-bootloader.sh`: `grub.cfg` is written once at build time from the BLS entries. After an OSTree update
-  (M7) `ostree admin deploy` will not rewrite it, so the new deployment never boots and rollback does not work. Use GRUB's
-  `blscfg` or ostree's grub2 integration before M7.
-
 ## Performance (4 GB, 2-core PCs)
 
 - **Font cache rebuilt on every boot.** `scripts/ostree-prepare-tree.sh` empties `/var`, which removes
