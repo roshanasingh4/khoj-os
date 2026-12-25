@@ -100,7 +100,10 @@ function toBase64(bytes) {
 }
 
 async function indexOne(f) {
-  const doc = await pdfjs.getDocument({ url: `${DATA}pdf/${f.name}`, isEvalSupported: false,
+  // The bytes, not a URL: pdf.js resolves URLs against window.location, which a worker doesn't have.
+  const res = await fetch(`${DATA}pdf/${f.name}`);
+  if (!res.ok) throw new Error(`read ${f.name}: ${res.status}`);
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(await res.arrayBuffer()), isEvalSupported: false,
     cMapUrl: DATA + 'vendor/pdfjs/cmaps/', cMapPacked: true, standardFontDataUrl: DATA + 'vendor/pdfjs/standard_fonts/' }).promise;
   const pages = []; let title = null;
   try {
