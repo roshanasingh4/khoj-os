@@ -20,6 +20,8 @@
 #   --keys DIR|FILE   Trusted public key(s). Default: the ones Khoj OS ships (/usr/share/khoj-os/updates/keys),
 #                     else ../keys next to this script (the repo's updates/keys/).
 #   --channel NAME    stable (default), beta or canary.
+#   --voices DIR      Also put the on-demand voices in DIR/khoj-voices (from `khoj-tts export-voices DIR`) on the
+#                     stick. Default: export them from this computer when it has khoj-tts. --no-voices: leave out.
 #   --flatpak APP_ID  Also put this Flatpak app on the stick (repeatable; needs flatpak, and the app installed).
 #   --cache DIR       Default: ~/.cache/khoj-update-stick
 #
@@ -36,6 +38,7 @@ CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/khoj-update-stick
 FROM=""
 KEYS=""
 FLATPAKS=()
+VOICES=auto
 PORT=8750
 
 say() { echo "$PROG: $*" >&2; }
@@ -117,6 +120,24 @@ fetch() {
   ostree rev-parse --repo="$repo" "khoj:$CHANNEL_REF"
 }
 
+# khoj-voices/ at the top of the stick: khoj-tts on each computer looks for it there and checks every file's sha256.
+stick_voices() { # STICK
+  local stick=$1 src=$VOICES tmp=""
+  if [ "$src" = auto ]; then
+    command -v khoj-tts >/dev/null 2>&1 || return 0
+    tmp=$(mktemp -d); src=$tmp
+    khoj-tts export-voices "$tmp" >&2 || { say "could not export the voices; the stick has none"; rm -rf "$tmp"; return 0; }
+  fi
+  [ -n "$src" ] || return 0
+  [ -f "$src/khoj-voices/SHA256SUMS" ] || die "no khoj-voices/SHA256SUMS in $src (make it with: khoj-tts export-voices $src)"
+  (cd "$src/khoj-voices" && sha256sum -c --quiet SHA256SUMS) || die "the voices in $src do not match their SHA256SUMS"
+  rm -rf "$stick/khoj-voices"
+  cp -R "$src/khoj-voices" "$stick/khoj-voices"
+  (cd "$stick/khoj-voices" && sha256sum -c --quiet SHA256SUMS) || die "the voices were not copied correctly"
+  say "voices: $(grep -c . "$stick/khoj-voices/SHA256SUMS") files on the stick"
+  if [ -n "$tmp" ]; then rm -rf "$tmp"; fi
+}
+
 make_stick() {
   local stick=$1 repo csum src_repo
   [ -d "$stick" ] || die "$stick is not a folder (mount the stick first)"
@@ -146,6 +167,7 @@ make_stick() {
       [ -n "$remote" ] && echo "$remote $app" >> "$stick/khoj-update/flatpaks.list"
     done
   fi
+  stick_voices "$stick"
   cat > "$stick/khoj-update/README.txt" <<TXT
 Khoj OS update stick
 Version: ${version:-unknown}
@@ -197,6 +219,8 @@ main() {
         case $2 in canary|beta|stable) CHANNEL_REF=khoj-os/amd64/$2 ;; *) die "--channel is canary, beta or stable" ;; esac
         shift 2 ;;
       --flatpak) FLATPAKS+=("$2"); shift 2 ;;
+      --voices) VOICES=$2; shift 2 ;;
+      --no-voices) VOICES=""; shift ;;
       --cache) CACHE=$2; shift 2 ;;
       --port) PORT=$2; shift 2 ;;
       -h|--help) usage ;;

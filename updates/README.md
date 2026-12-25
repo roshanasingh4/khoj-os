@@ -64,6 +64,10 @@ guardian approves (`khoj-update approve-reboot`). In exam mode it never restarts
 
 ## For teachers: making an update stick
 
+On a Khoj OS computer or hub, the stick also gets the reading voices that computer has (`khoj-voices/`), so the
+computers it updates can install Hindi and other voices without internet. Elsewhere, add `--voices DIR` with a folder
+made by `khoj-tts export-voices DIR`. Hubs serve the same voices to the classroom at `http://<hub>:8750/khoj-voices/`.
+
 You need a Linux PC with `ostree` (`sudo apt install ostree`) and curl, or a Khoj OS hub. Plug in a stick with about 4 GB
 free (FAT32 is fine; files already on it are kept), then:
 

@@ -1,12 +1,15 @@
-# Hubs only (off by default): serve the LAN mirror at http://<hub>:8750/khoj-update/repo/. Devices check every
-# update's signature themselves; this server only hands out files.
+# Hubs only (off by default): serve the LAN mirror at http://<hub>:8750/khoj-update/repo/, and the hub's voices
+# (khoj-tts export-voices, refreshed by khoj-update-mirror) at http://<hub>:8750/khoj-voices/. Computers check every
+# update's signature and every voice's sha256 themselves; this server only hands out files.
 [Unit]
 Description=Khoj OS updates: LAN mirror server
 After=network.target
-ConditionPathExists=/var/lib/khoj-update/mirror/config
+ConditionPathExists=|/var/lib/khoj-update/mirror/config
+ConditionPathExists=|/var/lib/khoj-update/voices/khoj-voices/SHA256SUMS
 
 [Service]
-ExecStart=/usr/bin/khoj-update-serve -addr :8750 -root /var/lib/khoj-update/mirror -prefix /khoj-update/repo/
+ExecStart=/usr/bin/khoj-update-serve -addr :8750 -root /var/lib/khoj-update/mirror -prefix /khoj-update/repo/ \
+  -voices /var/lib/khoj-update/voices
 DynamicUser=yes
 ProtectSystem=strict
 ProtectHome=yes

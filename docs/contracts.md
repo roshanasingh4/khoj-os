@@ -1926,7 +1926,11 @@ See `updates/README.md`. What other components can rely on, and what they are as
   `<halted>` is 1. Rollout commits older than the one a computer has are refused. Sticks ignore the percent.
 - **LAN mirror on a hub:** `khoj-update-serve.service` (off by default) serves `/var/lib/khoj-update/mirror` read-only on
   **TCP 8750 on all interfaces**, an exception to "127.0.0.1 only": it hands out signed, public files and nothing else.
-  `khoj-update-mirror.timer` keeps it up to date (the hub's own channel and the rollout). **Asked of `hub/`:** enable both
+  `khoj-update-mirror.timer` keeps it up to date (the hub's own channel and the rollout). The same server serves
+  `http://<hub>:8750/khoj-voices/` from `/var/lib/khoj-update/voices/khoj-voices/`, which `khoj-update mirror-sync`
+  refreshes with `khoj-tts export-voices` (replaced in one rename, only when `SHA256SUMS` changed); no folder listings.
+  `khoj-update-stick` also puts `khoj-voices/` on update sticks (`--voices DIR`; by default exported from the computer
+  making the stick when it has khoj-tts; `--no-voices` to leave out), checked against its `SHA256SUMS`. **Asked of `hub/`:** enable both
   in hub mode and let 8750 through the hub firewall (on the classroom network and the school LAN).
 - **Bootloader:** khoj-update sets `sysroot.bootloader=none` in `/ostree/repo/config`, so OSTree never runs grub-mkconfig.
   `/usr/lib/khoj-os/updates/khoj-grub-cfg` rewrites `/boot/grub/grub.cfg` after every deploy (and from

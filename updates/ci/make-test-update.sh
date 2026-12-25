@@ -39,7 +39,14 @@ mkfs.vfat -F 32 -n KHOJUPDATE "$OUT/stick.img" >/dev/null
 mnt=$OUT/stick-mnt
 mkdir -p "$mnt"
 sudo mount -o loop,uid="$(id -u)",gid="$(id -g)" "$OUT/stick.img" "$mnt"
-"$HERE/../stick/khoj-update-stick" --from "$pub" --channel stable --keys "$KEY" --cache "$OUT/stick-cache" "$mnt"
+# Stand-in voices in the layout of `khoj-tts export-voices` (lang/), to check that they reach the stick.
+mkdir -p "$OUT/voices/khoj-voices"
+echo "stand-in voice" > "$OUT/voices/khoj-voices/hi_IN-ci-test-medium.onnx"
+echo '{"ci": true}' > "$OUT/voices/khoj-voices/hi_IN-ci-test-medium.onnx.json"
+(cd "$OUT/voices/khoj-voices" && sha256sum ./*.onnx ./*.onnx.json | sed 's| \./| |' > SHA256SUMS)
+"$HERE/../stick/khoj-update-stick" --from "$pub" --channel stable --keys "$KEY" --cache "$OUT/stick-cache" \
+  --voices "$OUT/voices" "$mnt"
+(cd "$mnt/khoj-voices" && sha256sum -c SHA256SUMS) || { echo "voices missing or damaged on the stick" >&2; exit 1; }
 find "$mnt/.ostree/repo/refs" -type f -print -exec cat {} \;
 cat "$mnt/khoj-update/README.txt"
 df -h "$mnt"
@@ -63,4 +70,4 @@ echo "stable $v4 100 0" > "$OUT/rollout.conf"
 
 du -sh "$OUT/internet" "$OUT/lan" "$pub"
 echo "$v1" > "$OUT/v1"; echo "$v2" > "$OUT/v2"; echo "$v3" > "$OUT/v3"; echo "$v4" > "$OUT/v4"
-rm -rf "$pub" "$OUT"/ov? "$mnt" "$OUT/rollout.conf"
+rm -rf "$pub" "$OUT"/ov? "$mnt" "$OUT/rollout.conf" "$OUT/voices"

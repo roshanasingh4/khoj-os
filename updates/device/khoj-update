@@ -19,7 +19,8 @@
 #                           confirmed. Never writes firmware variables.
 #   khoj-update idle-watch  Note when the keyboard, mouse or touch screen was last used (khoj-update-idle.service).
 #                           Only the time of the last event is kept; never what was typed.
-#   khoj-update mirror-sync Keep /var/lib/khoj-update/mirror, a LAN mirror served by khoj-update-serve (hubs).
+#   khoj-update mirror-sync Keep /var/lib/khoj-update/mirror, a LAN mirror served by khoj-update-serve (hubs), and
+#                           /var/lib/khoj-update/voices/khoj-voices (khoj-tts export-voices) for the classroom.
 #   khoj-update wait-boot-ok [SECONDS]
 #                           Wait until this boot is marked good (used before handling a USB stick at boot).
 set -euo pipefail
@@ -704,8 +705,33 @@ cmd_idle_watch() {
 
 # ---------------------------------------------------------------- LAN mirror (hubs)
 
+# The hub's on-demand voices for the classroom (lang/: khoj-tts export-voices writes <dir>/khoj-voices/ with
+# SHA256SUMS). The new folder replaces the old one in one rename; khoj-update-serve serves its parent.
+mirror_voices() {
+  command -v khoj-tts >/dev/null 2>&1 || return 0
+  local v=$STATE/voices
+  mkdir -p "$v"
+  rm -rf "$v/.new" "$v/.old"
+  mkdir -p "$v/.new"
+  if timeout 1800 khoj-tts export-voices "$v/.new" >"$RUN/voices.log" 2>&1 && [ -f "$v/.new/khoj-voices/SHA256SUMS" ]; then
+    if [ -d "$v/khoj-voices" ] && diff -q "$v/khoj-voices/SHA256SUMS" "$v/.new/khoj-voices/SHA256SUMS" >/dev/null 2>&1; then
+      rm -rf "$v/.new"; log "mirror: voices up to date"; return 0
+    fi
+    chmod -R a+rX "$v/.new"
+    if [ -d "$v/khoj-voices" ]; then mv "$v/khoj-voices" "$v/.old"; fi
+    mv "$v/.new/khoj-voices" "$v/khoj-voices"
+    rm -rf "$v/.new" "$v/.old"
+    chmod 0755 "$v"
+    say "mirror: now offering $(grep -c . "$v/khoj-voices/SHA256SUMS") voice files"
+  else
+    log "mirror: could not export the voices: $(tail -1 "$RUN/voices.log")"
+    rm -rf "$v/.new"
+  fi
+}
+
 cmd_mirror_sync() {
   lock
+  mirror_voices
   local mirror=$STATE/mirror new old
   new=$(ostree rev-parse --repo="$SYSREPO" "$REMOTE:$CHANNEL_REF" 2>/dev/null || true)
   read_deployments || true
