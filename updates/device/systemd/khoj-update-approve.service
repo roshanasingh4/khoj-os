@@ -1,0 +1,9 @@
+# A guardian approved restarting into the staged version. Started only by khoj-beta (polkit rule
+# 50-khoj-beta.rules), after it checked the guardian PIN; docs/contracts.md, "Beta programme".
+[Unit]
+Description=Khoj OS updates: a guardian approved the restart into the new version
+ConditionPathExists=/run/ostree-booted
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/khoj-update approve-reboot

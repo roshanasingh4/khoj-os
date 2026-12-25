@@ -8,7 +8,8 @@
 #      GRUB falls back to v3, v3 removes v4 and never takes it again
 #   6. the EFI partition (secureboot/install-esp.sh, with a stand-in chain) is updated from each version after its
 #      boot is confirmed (v1, v2, v3), never from the broken v4, and with firmware variables read-only; afterwards the
-#      disk's ESP holds v3's chain and no fbx64.efi
+#      disk's ESP holds v3's chain and no fbx64.efi; /var/lib/khoj-update/boot-log records the trial, the rollback and
+#      the good boots
 # Usage: test-update.sh DATA MODE    (DATA from make-test-update.sh plus khoj-os.img; MODE uefi|bios)
 set -uo pipefail
 DATA=$1 MODE=$2
@@ -158,6 +159,19 @@ if [ -n "$esp" ] && sudo mount -o ro "$esp" "$OUT/esp"; then
   sudo umount "$OUT/esp"
 else
   echo "FAIL no EFI system partition on the disk"; FAILED=1
+fi
+root=$(sudo blkid -L khoj-root 2>/dev/null | grep "^$loop" || true)
+mkdir -p "$OUT/root"
+if [ -n "$root" ] && sudo mount -o ro,noload "$root" "$OUT/root"; then
+  bl=$OUT/root/ostree/deploy/khoj/var/lib/khoj-update/boot-log
+  sudo cat "$bl" | tee "$OUT/boot-log" || true
+  for want in " trial 4.0-ci-broken stable" " rollback 4.0-ci-broken stable" " good 3.0-ci stable" " good 2.0-ci stable"; do
+    if grep -q -- "$want" "$OUT/boot-log"; then echo "OK   boot-log has '$want'"; else echo "FAIL boot-log lacks '$want'"; FAILED=1; fi
+  done
+  sudo cat "$OUT/root/ostree/deploy/khoj/var/lib/khoj-update/last-check-result" || true
+  sudo umount "$OUT/root"
+else
+  echo "FAIL could not mount the root partition"; FAILED=1
 fi
 sudo losetup -d "$loop"
 grep -hE '" (404|500) ' "$OUT"/*-http.log | head -20 || true

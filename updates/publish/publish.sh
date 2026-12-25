@@ -207,6 +207,10 @@ cmd_release() {
       sudo ostree pull-local --repo="$repo" "$mnt/ostree/repo" "$base"
       sudo umount "$mnt"; sudo losetup -d "$loop"; rm -f "$img/khoj-os.img"
       sudo chown -R "$(id -u):$(id -g)" "$repo"
+      # The same version string as the image's os-release IMAGE_VERSION (release/), when it has one.
+      local iv
+      iv=$(ostree cat --repo="$repo" "$base" /usr/lib/os-release 2>/dev/null | sed -n 's/^IMAGE_VERSION=//p' | tr -d '"' | head -1 || true)
+      if [ -n "$iv" ]; then version=$iv; fi
       # Keep the last two image commits: PCs installed from those images get deltas from them.
       local prev_image; prev_image=$(rev "$repo" khoj-publish/image/current)
       ostree refs --repo="$repo" --delete khoj-publish/image/previous 2>/dev/null || true

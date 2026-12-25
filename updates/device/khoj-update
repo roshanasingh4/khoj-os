@@ -58,6 +58,7 @@ load_config() {
     if [ -f "$f" ]; then . "$f"; fi
   done
   apply_policy
+  if [ "$CHANNEL" = dev ]; then CHANNEL=canary; fi   # the old name
   case $CHANNEL in canary|beta|stable) ;; *) log "unknown channel '$CHANNEL'; using stable"; CHANNEL=stable ;; esac
   CHANNEL_REF=khoj-os/amd64/$CHANNEL
   ROLLOUT_REF=khoj-os/amd64/rollout
@@ -95,7 +96,12 @@ say() {
   echo "$PROG: $*" >&2
   serial "$@"
 }
-die() { say "error: $*"; set_status error "$*"; exit 1; }
+die() {
+  say "error: $*"
+  if [ "${IN_CHECK:-0}" = 1 ]; then check_done error; fi
+  set_status error "$*"
+  exit 1
+}
 
 now_rfc3339() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 json_str() { # a JSON string, or null when empty
@@ -117,6 +123,9 @@ set_status() { # STATE [MESSAGE]
     printf '  "booted": %s, "booted_version": %s, "staged": %s, "staged_version": %s,\n' \
       "$(json_str "${BOOTED:-}")" "$(json_str "$(commit_version "${BOOTED:-}")")" "$(json_str "$staged")" \
       "$(json_str "$staged_version")"
+    local checked="" result=""
+    if read -r checked result < "$STATE/last-check-result" 2>/dev/null; then checked=$(date -u -d "@$checked" +%Y-%m-%dT%H:%M:%SZ); fi
+    printf '  "checked_at": %s, "check_result": %s,\n' "$(json_str "$checked")" "$(json_str "$result")"
     printf '  "source": %s, "reboot_approved": %s, "channel": %s, "paused": %s }\n' \
       "$(json_str "$(cat "$STATE/staged-source" 2>/dev/null || true)")" \
       "$(if [ -f "$RUN/approved" ]; then echo true; else echo false; fi)" "$(json_str "${CHANNEL:-stable}")" \
@@ -233,6 +242,20 @@ esp_refresh() { # [force]
   else
     say "warning: could not update the EFI partition: $(tail -1 "$RUN/esp.log")"
   fi
+}
+
+# The outcome of a finished check, for Settings ("Last checked 20 minutes ago: up to date"):
+# up_to_date | staged | no_source | metered | paused | error
+check_done() { echo "$(date -u +%s) $1" > "$STATE/last-check-result.new" && mv "$STATE/last-check-result.new" "$STATE/last-check-result"; }
+
+# /var/lib/khoj-update/boot-log: "<RFC3339> <boot|good|trial|rollback> <version> <channel>", the last 400 lines.
+boot_log() { # EVENT CHECKSUM
+  local f=$STATE/boot-log v
+  v=$(commit_version "$2"); [ -n "$v" ] || v=${2:0:12}
+  [ -n "$v" ] || v=unknown
+  printf '%s %s %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" "$v" "$CHANNEL" >> "$f"
+  if [ "$(wc -l < "$f")" -gt 400 ]; then tail -n 400 "$f" > "$f.new" && mv "$f.new" "$f"; fi
+  chmod 0644 "$f"
 }
 
 is_bad() { [ -n "${1:-}" ] && grep -qx "$1" "$STATE/bad-commits" 2>/dev/null; }
@@ -387,7 +410,7 @@ try_source() {
   local kind=$1 url=$2 offer=${3:-} spec=$CHANNEL_REF
   [ -n "$offer" ] && spec="$CHANNEL_REF@$offer"
   if [ -n "$offer" ] && { [ "$offer" = "$BOOTED" ] || [ "$offer" = "$DEFAULT" ]; }; then
-    log "$kind $url: offers the version we already have"; return 1
+    : > "$RUN/source-seen"; log "$kind $url: offers the version we already have"; return 1
   fi
   if [ -n "$offer" ] && is_bad "$offer"; then
     say "skipping bad update $offer ($kind): it failed to boot here before"; return 1
@@ -398,8 +421,11 @@ try_source() {
   if ! RW_TIMEOUT=180 in_rw ostree pull --repo="$SYSREPO" --commit-metadata-only --network-retries=1 --url="$url" \
       --timestamp-check-from-rev="$BOOTED" "$REMOTE" "$spec" >"$RUN/pull.log" 2>&1; then
     log "$kind $url: $(tail -3 "$RUN/pull.log" | tr '\n' ' ')"
+    # An older version than ours is an answer too.
+    if grep -q -i 'timestamp\|older' "$RUN/pull.log"; then : > "$RUN/source-seen"; fi
     return 1
   fi
+  : > "$RUN/source-seen"
   local new
   new=$(ostree rev-parse --repo="$SYSREPO" "$REMOTE:$CHANNEL_REF" 2>/dev/null || true)
   [ ${#new} = 64 ] || { log "$kind $url: no $CHANNEL_REF"; return 1; }
@@ -482,18 +508,22 @@ cmd_check() {
   read_deployments || die "this is not a booted OSTree system"
   if ! keys_ok; then
     log "no trusted update key in $KEYS_DIR: updates are refused"
+    check_done error
     set_status error "this computer has no update key, so it cannot take updates"
     exit 0
   fi
   if trial_pending; then log "this boot is not confirmed yet; checking later"; exit 0; fi
+  IN_CHECK=1
+  rm -f "$RUN/source-seen"
   if [ "$PAUSED" = 1 ]; then
     say "updates are paused by the guardian; not checking"
+    check_done paused
     set_status paused "a guardian paused updates"
     exit 0
   fi
   ensure_remote
   date -u +%s > "$STATE/last-check"
-  local staged=0 dev m offer u
+  local staged=0 dev m offer u net_skipped=""
   if [ $no_usb = 0 ]; then
     [ ${#usb[@]} -gt 0 ] || mapfile -t usb < <(usb_devices)
     for dev in "${usb[@]}"; do
@@ -516,6 +546,7 @@ cmd_check() {
   if [ $staged = 0 ] && [ $no_net = 0 ] && [ -n "$INTERNET_URL" ]; then
     if [ "$ALLOW_METERED" != 1 ] && metered; then
       say "skipping the internet: the connection is metered"
+      net_skipped=metered
     elif [ "$NIGHT_ONLY" = 1 ] && ! night_now; then
       say "skipping the internet until night (${NIGHT_START}:00-${NIGHT_END}:00): the guardian chose night-time downloads"
     elif try_source internet "$INTERNET_URL"; then
@@ -523,10 +554,18 @@ cmd_check() {
     fi
   fi
   if [ $staged = 1 ]; then
+    check_done staged
     flock -u 9
     cmd_apply
-  else
+  elif [ -f "$RUN/source-seen" ]; then
+    check_done up_to_date
     set_status idle "no newer version found"
+  elif [ -n "$net_skipped" ]; then
+    check_done "$net_skipped"
+    set_status idle "the connection is metered, so no update was downloaded"
+  else
+    check_done no_source
+    set_status idle "no update source could be reached"
   fi
 }
 
@@ -580,6 +619,7 @@ kiosk_running() {
 rollback() { # BAD_CHECKSUM: GRUB started the previous version because BAD did not boot
   local bad=$1
   lock 120
+  boot_log rollback "$bad"
   say "rolled back: $bad did not boot; running $BOOTED"
   echo "$bad" >> "$STATE/bad-commits"
   if [ "$DEFAULT" = "$bad" ]; then
@@ -607,6 +647,7 @@ cmd_boot() {
     fi
   fi
   grub_refresh   # also adds boot counting to the grub.cfg the image was built with
+  if [ -n "$trial" ] && [ "$BOOTED" = "$DEFAULT" ]; then boot_log trial "$BOOTED"; else boot_log boot "$BOOTED"; fi
   set_status booting ""
   # The boot is good once the kiosk and the browser have run for 20 seconds.
   while :; do
@@ -629,6 +670,7 @@ cmd_boot() {
     rm -f "$STATE/staged-source"
   fi
   : > "$RUN/boot-ok"
+  boot_log good "$BOOTED"
   say "boot ok $BOOTED version=$(commit_version "$BOOTED")"
   esp_refresh
   set_status idle ""

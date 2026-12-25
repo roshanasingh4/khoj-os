@@ -1945,9 +1945,16 @@ See `updates/README.md`. What other components can rely on, and what they are as
   `{ "state": "idle"|"paused"|"checking"|"downloading"|"staging"|"staged"|"rebooting"|"booting"|"rolled_back"|"error",
   "message": string|null, "updated_at": RFC3339, "booted": string, "booted_version": string|null, "staged": string|null,
   "staged_version": string|null, "source": "usb"|"lan"|"internet"|null, "reboot_approved": bool,
-  "channel": "canary"|"beta"|"stable", "paused": bool }`; `khoj-update status` prints it. The channel is the policy's
+  "channel": "canary"|"beta"|"stable", "paused": bool, "checked_at": RFC3339|null, "check_result":
+  "up_to_date"|"staged"|"no_source"|"metered"|"paused"|"error"|null }`; `khoj-update status` prints it. The channel is the policy's
   `update_channel` (or `stable`).
-- **State:** `/var/lib/khoj-update/` (`bad-commits`, `staged-source`, `mirror/`), `/run/khoj-update/` (`status.json`,
+- **Boot log:** `/var/lib/khoj-update/boot-log` (0644, the last 400 lines), one line per event:
+  `<RFC3339> <boot|good|trial|rollback> <version> <channel>`. `boot`: a boot started; `trial`: a boot of a new version
+  on trial; `good`: the boot was confirmed; `rollback`: the version given failed and was removed. `<version>` is the
+  commit's `version`, which is the image's os-release `IMAGE_VERSION` when it has one.
+- **Approving a restart:** `khoj-update-approve.service` (oneshot, `khoj-update approve-reboot`), started only by a
+  caller that checked the guardian PIN (khoj-beta, through its polkit rule).
+- **State:** `/var/lib/khoj-update/` (`bad-commits`, `staged-source`, `last-check-result`, `boot-log`, `esp-commit`, `mirror/`), `/run/khoj-update/` (`status.json`,
   `last-input`: only the time of the last input event, never what was typed).
 
 **Policy fields for updates** (optional, added to the Policy above; set on the dashboard or locally behind the PIN):
