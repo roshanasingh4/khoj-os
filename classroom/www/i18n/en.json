@@ -110,6 +110,7 @@
   "p.false": "False",
   "p.missing": "This quiz was not found.",
   "p.tick": "Tick one answer for each question.",
+  "p.withkey": "Print answer key",
   "tab.show": "Show",
   "tab.lock": "Lock",
   "tab.quiz": "Quiz",

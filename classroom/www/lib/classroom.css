@@ -229,7 +229,9 @@
 .c-paper .c-opts li { margin: 0; }
 .c-paper .c-opts li::before { content: "○"; margin-right: var(--k-s2); }
 .c-paper .c-box { display: inline-block; width: 8rem; height: 2rem; border: 1px solid var(--k-ink); vertical-align: middle; margin-left: var(--k-s2); }
-.c-key { break-before: page; margin-top: var(--k-s7); padding-top: var(--k-s5); border-top: 2px dashed var(--k-line); }
+.c-check { display: inline-flex; align-items: center; gap: var(--k-s2); min-height: 2.75rem; padding: 0 var(--k-s2); cursor: pointer; }
+.c-check input { width: 1.375rem; height: 1.375rem; accent-color: var(--k-primary); margin: 0; }
+.c-key { break-before: page; page-break-before: always; margin-top: var(--k-s7); padding-top: var(--k-s5); border-top: 2px dashed var(--k-line); }
 .c-noprint { margin-bottom: var(--k-s4); }
 @media print {
   html, body { background: #fff; }

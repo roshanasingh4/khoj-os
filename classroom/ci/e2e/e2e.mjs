@@ -338,8 +338,12 @@ await step('quiz round trip', async () => {
   // The paper version, from the teacher screen.
   const paper = await desk.newPage();
   await paper.goto(`${DISPLAY}/classroom/print/?id=bank-sci6-food`);
+  await paper.locator('#withkey').waitFor();
+  check('the paper quiz has no answer key until the teacher asks for it', (await paper.locator('.c-key').count()) === 0 && (await paper.locator('.c-paper > ol > li').count()) === 5);
+  await paper.check('#withkey');
   await paper.locator('.c-key').waitFor();
-  check('paper quiz has the questions and the answer key', /Answer key/.test(await paper.textContent('body')) && (await paper.locator('.c-paper > ol > li').count()) === 5);
+  check('ticking "Print answer key" adds the key on its own page', /Answer key/.test(await paper.textContent('.c-key')) &&
+    await paper.locator('.c-key').evaluate(e => getComputedStyle(e).breakBefore === 'page'));
   await shot(paper, '21-paper-quiz', { fullPage: true });
   await paper.emulateMedia({ media: 'print' });
   await paper.pdf?.({ path: join(OUT, 'paper-quiz.pdf'), format: 'A4' }).catch(() => {});
