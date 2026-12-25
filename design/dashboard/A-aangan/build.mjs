@@ -502,7 +502,7 @@ S.approve = () => `<div class="phone">${statusbar()}${appbarBack(t('Link this co
   <div class="pc-card">
     <div class="pc">${ic('monitor', 's40')}</div>
     <p class="nm">${pcName()}</p>
-    <p class="d">${t('Khoj OS, found just now', 'खोज OS, अभी मिला')}</p>
+    <p class="d">${t('Khoj OS, found just now', 'Khoj OS, अभी मिला')}</p>
     <div class="match"><span class="ic green" style="width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none">${ic('check')}</span>
       <div><div class="k">${t('The computer screen shows the same name. Check it before you link.', 'कंप्यूटर की स्क्रीन पर भी यही नाम दिख रहा है? जोड़ने से पहले देख लें।')}</div></div></div>
   </div>
