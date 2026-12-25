@@ -15,6 +15,8 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 - **Adults** (setup, guardian, dashboard, anything a parent reads) are addressed with `আপনি` and polite imperatives:
   `দেখে নিয়ে আবার চেষ্টা করুন`. **Children** (time over, blocked page, Books, typing lessons, the tutor) are addressed
   with `তুমি`, as WBBSE textbooks address students: `যা করছ, শেষ করে নাও`. Never use `তুই`.
+  This is a deliberate exception: the other languages use their polite plural on child screens (as Hindi uses
+  `आप`), but in Bengali `আপনি` to a child sounds cold, and `তুমি` is the warm, respectful school register (review U4).
 - Buttons are short polite imperatives (`সেভ করুন`, `বাতিল করুন`, `এগিয়ে যান`) on adult screens. On child screens a
   noun or `-ও` form (`শুরু করো`, `আবার চেষ্টা করো`).
 - Numbers stay in Latin digits (0-9), as the catalog format requires by default. Bengali digits (০-৯) are not used.

@@ -1,0 +1,65 @@
+# Strings that need native speaker review
+
+The catalogs for `mr`, `gu`, `bn`, `kn`, `ta` and `te` were written and reviewed without a native speaker. The strings
+below carry legal or safety weight, or the reviewer was not sure of the wording. Each one should be checked by a
+native speaker (ideally a parent or teacher from that state) before the language is marked stable.
+
+How to use this list: check the string in the catalog as it is now, not the wording quoted here (fixes may have
+landed). Tick the box and add your name or initials and the date in the commit message when a string is confirmed.
+
+Priority: **P1** legal or safety meaning (consent, privacy, deletion, helpline, distress words); **P2** grammar or
+agreement a reader will notice; **P3** word choice and tone.
+
+## All languages
+
+- [ ] **P1** `tutor/i18n/<l>.json` `tutor.helpline`: meaning, warmth and the two numbers (14416, 1-800-891-4416).
+- [ ] **P1** `tutor/i18n/<l>.json` `tutor.distress`: does the list cover how children in that language actually
+      type distress (script and Latin, common idioms, keyboard variants such as `:` for visarga)? Recall matters more
+      than precision; a false positive only shows the helpline.
+- [ ] **P1** `web/www/setup/i18n/<l>.json` `privacy.*`, `g.data.*`: the privacy notice and the delete-data screens,
+      read as a whole by a parent who reads a little.
+- [ ] **P1** `privacy.consent`: must say "parent OR legal guardian OR school setter", in forms that fit a mother, a
+      father and a guardian of any gender.
+- [ ] **P2** `b.weekday`, `b.date`, `g.data.consent`: the postposition after a `{day}` or `{date}` placeholder.
+
+## Marathi (mr)
+
+- [ ] **P1** setup `privacy.consent`: "आई, वडील किंवा कायदेशीर पालक" with मुलाची (agreement with a coordinated subject).
+- [ ] **P1** setup `g.data.erase` and the glossary's "तुमच्या मुलाची": neuter मूल read as "boy"? Alternative पाल्य.
+- [ ] **P1** tutor `tutor.distress`: the idiom "जीव द्याय…" and its variants.
+- [ ] **P3** setup `g.link.unlink`: "डॅशबोर्डपासून वेगळा करा" for unlink.
+- [ ] **P2** setup `b.weekday`: "{day} रोजी".
+
+## Gujarati (gu)
+
+- [ ] **P1** setup `privacy.consent`: "હું આ બાળકની માતા, પિતા કે કાયદેસર વાલી છું".
+- [ ] **P1** tutor `tutor.distress`: આપઘાત (and aapghat) added? Other common phrasings.
+- [ ] **P2** setup `b.weekday`, `b.date`, `g.data.consent`: "{day}ના રોજ", "{date}ના રોજ" without a space.
+- [ ] **P3** glossary: practice is now પ્રેક્ટિસ (was મહાવરો); check that it reads right on Books and Practice.
+
+## Tamil (ta)
+
+- [ ] **P1** setup `privacy.consent`: "சட்டப்படியான பாதுகாவலர்" (or காப்பாளர்) for legal guardian.
+- [ ] **P1** setup `privacy.stays1`: the PIN is scrambled (hashed), so not "மறைகுறியாக்கப்பட்டது" (encrypted).
+- [ ] **P3** glossary: exam mode "தேர்வு பயன்முறை"; tutor "பயிற்றுநர்" (never ஆசிரியர், the word for a real teacher).
+- [ ] **P3** `time.am` / `time.pm`: முற்பகல் / பிற்பகல் as a pair.
+- [ ] **P3** `குழந்தை` for a teenager (Class 9 to 12); `பிள்ளை`?
+
+## Telugu (te)
+
+- [ ] **P1** setup `privacy.consent`: "సంరక్షకుడిని/సంరక్షకురాలిని" (gender of the guardian).
+- [ ] **P1** setup privacy and data text: no "we" voice (ఉంచుతాం, పంపము, అడుగుతాం); there is no Khoj company.
+- [ ] **P1** setup `privacy.stays1`: not "గుప్తీకరించి" (encrypted) for a hashed PIN.
+- [ ] **P2** glossary "your child = మీ పిల్లలు" (plural form for one child); పిల్ల can mean "girl", బిడ్డ "daughter"
+      in Telangana.
+- [ ] **P2** state vs event: "లింక్ అయి ఉంది" (is linked) against "లింక్ అయింది" (got linked).
+- [ ] **P3** Next = "తదుపరి".
+
+## Bengali (bn)
+
+- [ ] **P2** tutor uses তুমি (warm) for the child while the other languages use the polite plural. Confirm that this is
+      right for Bengali.
+
+## Kannada (kn)
+
+- [ ] **P1** tutor `tutor.distress`: colloquial forms (ಸಾಯ್ಬೇಕು) and Latin spellings.
