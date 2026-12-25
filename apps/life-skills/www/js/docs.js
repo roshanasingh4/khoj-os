@@ -1,7 +1,7 @@
 // My Documents: keep scans of marksheets and certificates, named well and small enough to upload.
 // It never asks for an Aadhaar or other ID number, refuses names that look like one, and says why.
 import { addStrings, t, confirm, dialog, formatDate, getLang } from '/shared/khoj-os.js';
-import { h, tx, ic, kb, blobURL, looksLikeID, note } from './ui.js';
+import { h, tx, ic, kb, blobURL, looksLikeID, note, noteWithAction } from './ui.js';
 import * as docs from './docsapi.js';
 import { loadBitmap, canvas, fit, fitJpeg, toBlob, scanLook, rotate, sampleScan } from './imagetools.js';
 import { canvasesToPdf } from './pdf.js';
@@ -45,8 +45,8 @@ addStrings({
     'docs.empty.folder': 'Nothing in this folder yet.',
     'docs.f.marksheets': 'Marksheets', 'docs.f.certificates': 'Certificates', 'docs.f.photos': 'Photos and signatures', 'docs.f.other': 'Other',
     'docs.open': 'Open', 'docs.rename': 'Rename', 'docs.delete': 'Delete', 'docs.close': 'Close',
-    'docs.delete.q': 'Delete {name}?', 'docs.delete.body': 'It will be removed from this computer. This cannot be undone.',
-    'docs.deleted': 'Deleted {name}',
+    'docs.delete.q': 'Delete {name}?', 'docs.delete.body': 'It will be removed from My Documents. For a few seconds after, you can press "Undo" to bring it back.',
+    'docs.deleted': 'Deleted {name}.', 'docs.undo': 'Undo', 'docs.restored': 'Brought back {name}',
     'docs.rename.h': 'Rename {name}', 'docs.rename.new': 'New name', 'docs.renamed': 'Renamed to {name}',
     'docs.back': 'Life skills',
     'docs.t.marksheet10': 'Class 10 marksheet', 'docs.t.marksheet12': 'Class 12 marksheet', 'docs.t.marksheet': 'Other marksheet',
@@ -95,8 +95,8 @@ addStrings({
     'docs.empty.folder': 'इस फ़ोल्डर में अभी कुछ नहीं।',
     'docs.f.marksheets': 'मार्कशीट', 'docs.f.certificates': 'प्रमाणपत्र', 'docs.f.photos': 'फ़ोटो और हस्ताक्षर', 'docs.f.other': 'अन्य',
     'docs.open': 'खोलें', 'docs.rename': 'नाम बदलें', 'docs.delete': 'हटाएँ', 'docs.close': 'बंद करें',
-    'docs.delete.q': '{name} हटाएँ?', 'docs.delete.body': 'यह इस कंप्यूटर से हट जाएगा। इसे वापस नहीं लाया जा सकता।',
-    'docs.deleted': '{name} हटाया',
+    'docs.delete.q': '{name} हटाएँ?', 'docs.delete.body': 'यह मेरे दस्तावेज़ से हट जाएगी। उसके बाद कुछ सेकंड तक "वापस लाएँ" दबाकर आप इसे वापस ला सकते हैं।',
+    'docs.deleted': '{name} हटाई गई।', 'docs.undo': 'वापस लाएँ', 'docs.restored': '{name} वापस आ गई',
     'docs.rename.h': '{name} का नाम बदलें', 'docs.rename.new': 'नया नाम', 'docs.renamed': 'नया नाम: {name}',
     'docs.back': 'जीवन कौशल',
     'docs.t.marksheet10': 'कक्षा 10 की मार्कशीट', 'docs.t.marksheet12': 'कक्षा 12 की मार्कशीट', 'docs.t.marksheet': 'कोई और मार्कशीट',
@@ -332,7 +332,16 @@ export function renderDocs(view) {
     if (!ok) return;
     try {
       await docs.remove(f.folder, f.name);
-      note({ title: t('docs.deleted', { name: f.name }), iconName: 'check' });
+      noteWithAction({ title: t('docs.deleted', { name: f.name }), iconName: 'check', timeout: 10000,
+        actionLabel: t('docs.undo'), actionTest: 'doc-undo', onAction: () => undoDelete(f) });
+      await refresh();
+    } catch (e) { note({ kind: 'error', title: errText(e) }); }
+  }
+
+  async function undoDelete(f) {
+    try {
+      await docs.restore(f.folder, f.name);
+      note({ title: t('docs.restored', { name: f.name }), iconName: 'check' });
       await refresh();
     } catch (e) { note({ kind: 'error', title: errText(e) }); }
   }

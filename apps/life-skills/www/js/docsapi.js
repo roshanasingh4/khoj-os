@@ -109,14 +109,39 @@ export async function read(folder, name) {
   return (await d.getFileHandle(name)).getFile();
 }
 
-export async function remove(folder, name) {
+// In a chosen folder there is no trash: a deleted file is kept in memory for a minute, so restore() can write it back.
+const undoable = new Map();
+
+/** Delete a document. The server moves it to a hidden trash; restore() brings it back. */
+export async function remove(folder, name, { undo = true } = {}) {
   if (mode === 'server') {
     const r = await fetch(`${API}files/${folder}/${encodeURIComponent(name)}`, { method: 'DELETE' });
     if (!r.ok && r.status !== 404) throw await errorOf(r);
     return;
   }
   const d = await dirHandle.getDirectoryHandle(folder);
+  const key = `${folder}/${name}`;
+  if (undo) {
+    undoable.set(key, await (await d.getFileHandle(name)).getFile());
+    setTimeout(() => undoable.delete(key), 60000);
+  }
   await d.removeEntry(name);
+}
+
+/** Bring back a document deleted a moment ago. Throws DocsError('not_found') when it is gone for good. */
+export async function restore(folder, name) {
+  if (mode === 'server') {
+    const r = await fetch(`${API}restore`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ folder, name }),
+    });
+    if (!r.ok) throw await errorOf(r);
+    return;
+  }
+  const key = `${folder}/${name}`;
+  const blob = undoable.get(key);
+  if (!blob) throw new DocsError('not_found');
+  await save(folder, name, blob);
+  undoable.delete(key);
 }
 
 export async function rename(folder, name, toFolder, toName) {
@@ -132,5 +157,5 @@ export async function rename(folder, name, toFolder, toName) {
   }
   const blob = await read(folder, name);
   await save(toFolder, toName, blob);
-  await remove(folder, name);
+  await remove(folder, name, { undo: false });
 }

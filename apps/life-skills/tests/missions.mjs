@@ -316,8 +316,20 @@ check(api.location === "Documents/My Documents" && api.count === 3, `server list
 await page.locator('[data-test="doc-item"][data-name="Marksheet_Class10_2026_copy.pdf"] [data-test="doc-delete"]').click();
 await shot("docs-delete-confirm-en");
 await page.locator("dialog[open] .k-btn--danger").click();
-await page.locator('[data-test="doc-item"][data-name="Marksheet_Class10_2026_copy.pdf"]').waitFor({ state: "detached" });
+const copy = page.locator('[data-test="doc-item"][data-name="Marksheet_Class10_2026_copy.pdf"]');
+await copy.waitFor({ state: "detached" });
 check(true, "document deleted after confirming");
+// Deleting can be undone for a few seconds: the file comes back from the hidden trash.
+await T("doc-undo").waitFor();
+await shot("docs-deleted-undo-en");
+await T("doc-undo").click();
+await copy.waitFor();
+check(+(await copy.getAttribute("data-size")) === saved, "Undo brings the deleted document back, unchanged");
+await copy.locator('[data-test="doc-delete"]').click();
+await page.locator("dialog[open] .k-btn--danger").click();
+await copy.waitFor({ state: "detached" });
+const gone = await page.evaluate(async () => (await (await fetch("api/docs/v1/files")).json()).files.map((f) => f.name));
+check(!gone.includes("Marksheet_Class10_2026_copy.pdf") && gone.length === 2, "a deleted document is not listed");
 
 // ---------- Hindi ----------
 await open("", "hi");

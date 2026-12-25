@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func newTest(t *testing.T) (*Server, string) {
@@ -128,6 +129,91 @@ func TestDocsLifecycle(t *testing.T) {
 	}
 	if w := do(s, "DELETE", "/api/docs/v1/files/certificates/Certificate_2026.jpg", nil, same); w.Code != 204 {
 		t.Fatalf("delete: %d", w.Code)
+	}
+	if n := countFiles(t, s); n != 0 {
+		t.Fatalf("deleted document still listed (%d files)", n)
+	}
+	if w := do(s, "GET", "/api/docs/v1/files/certificates/Certificate_2026.jpg", nil, nil); w.Code != 404 {
+		t.Fatalf("deleted document still served: %d", w.Code)
+	}
+}
+
+func countFiles(t *testing.T, s *Server) int {
+	t.Helper()
+	var l struct {
+		Files []FileInfo `json:"files"`
+	}
+	if err := json.Unmarshal(do(s, "GET", "/api/docs/v1/files", nil, nil).Body.Bytes(), &l); err != nil {
+		t.Fatal(err)
+	}
+	return len(l.Files)
+}
+
+func TestDeleteAndUndo(t *testing.T) {
+	s, docs := newTest(t)
+	same := map[string]string{"Origin": "http://127.0.0.1:8739"}
+	js := map[string]string{"Origin": "http://127.0.0.1:8739", "Content-Type": "application/json"}
+	restore := []byte(`{"folder":"photos","name":"Photo.jpg"}`)
+	if w := do(s, "PUT", "/api/docs/v1/files/photos/Photo.jpg", jpeg, same); w.Code != 201 {
+		t.Fatalf("put: %d", w.Code)
+	}
+	if w := do(s, "POST", "/api/docs/v1/restore", restore, js); w.Code != 404 {
+		t.Fatalf("restore before delete: %d", w.Code)
+	}
+	if w := do(s, "DELETE", "/api/docs/v1/files/photos/Photo.jpg", nil, same); w.Code != 204 {
+		t.Fatalf("delete: %d", w.Code)
+	}
+	if _, err := os.Stat(filepath.Join(docs, "photos", "Photo.jpg")); err == nil {
+		t.Fatal("deleted file still in its folder")
+	}
+	if countFiles(t, s) != 0 {
+		t.Fatal("trash is listed")
+	}
+	// The trash cannot be reached as a folder.
+	if w := do(s, "GET", "/api/docs/v1/files/.trash/Photo.jpg", nil, nil); w.Code != 404 {
+		t.Fatalf("trash served: %d", w.Code)
+	}
+	if w := do(s, "POST", "/api/docs/v1/restore", restore, map[string]string{"Origin": "http://evil.example",
+		"Content-Type": "application/json"}); w.Code != 403 {
+		t.Fatalf("cross-origin restore: %d", w.Code)
+	}
+	if w := do(s, "POST", "/api/docs/v1/restore", []byte(`{"folder":"photos","name":"../x.jpg"}`), js); w.Code != 400 {
+		t.Fatalf("bad name restore: %d", w.Code)
+	}
+	if w := do(s, "POST", "/api/docs/v1/restore", restore, js); w.Code != 200 {
+		t.Fatalf("restore: %d %s", w.Code, w.Body)
+	}
+	if b, err := os.ReadFile(filepath.Join(docs, "photos", "Photo.jpg")); err != nil || !bytes.Equal(b, jpeg) {
+		t.Fatal("restored file is not the same")
+	}
+	if countFiles(t, s) != 1 {
+		t.Fatal("restored file not listed")
+	}
+	// A new document with the same name is not overwritten by an undo.
+	_ = do(s, "DELETE", "/api/docs/v1/files/photos/Photo.jpg", nil, same)
+	_ = do(s, "PUT", "/api/docs/v1/files/photos/Photo.jpg", jpeg, same)
+	if w := do(s, "POST", "/api/docs/v1/restore", restore, js); w.Code != 409 {
+		t.Fatalf("restore over a new file: %d", w.Code)
+	}
+	// Old trash is emptied: by age, and when the service starts again.
+	_ = do(s, "DELETE", "/api/docs/v1/files/photos/Photo.jpg", nil, same)
+	bin := filepath.Join(docs, ".trash", "photos", "Photo.jpg")
+	if _, err := os.Stat(bin); err != nil {
+		t.Fatal("not in the trash")
+	}
+	old := time.Now().Add(-2 * trashKeep)
+	_ = os.Chtimes(bin, old, old)
+	s.purgeTrash(trashKeep)
+	if _, err := os.Stat(bin); err == nil {
+		t.Fatal("old trash kept")
+	}
+	_ = do(s, "PUT", "/api/docs/v1/files/photos/Photo.jpg", jpeg, same)
+	_ = do(s, "DELETE", "/api/docs/v1/files/photos/Photo.jpg", nil, same)
+	if _, err := New(s.cfg); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(docs, ".trash")); err == nil {
+		t.Fatal("trash kept after a restart")
 	}
 }
 

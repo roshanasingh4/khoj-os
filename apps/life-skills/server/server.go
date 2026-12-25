@@ -42,6 +42,13 @@ var Folders = []string{"marksheets", "certificates", "photos", "other"}
 
 const maxUpload = 10 << 20
 
+// Deleted documents go to a hidden trash folder first, so the page can offer "Undo". The trash is never listed or
+// served, is emptied when the service starts, and keeps nothing longer than trashKeep.
+const (
+	trashDir  = ".trash"
+	trashKeep = 24 * time.Hour
+)
+
 // Pages may be framed only by the khoj-web shell. Images are drawn into canvases from blob: URLs.
 const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
 	"font-src 'self'; connect-src 'self' blob:; media-src 'self' blob:; frame-src 'self' blob:; object-src 'self' blob:; " +
@@ -71,6 +78,8 @@ func New(cfg Config) (*Server, error) {
 			return nil, fmt.Errorf("documents folder %s: %w", f, err)
 		}
 	}
+	// Undo is offered for a few seconds only; what is left from before a restart is gone for good.
+	_ = s.docs.RemoveAll(trashDir)
 	return s, nil
 }
 
@@ -364,6 +373,14 @@ func (s *Server) serveDocs(w http.ResponseWriter, r *http.Request, rest string) 
 			"files": files, "used": used, "quota": s.cfg.Quota})
 		return
 	}
+	if rest == "restore" {
+		if r.Method != http.MethodPost {
+			fail(w, http.StatusMethodNotAllowed, "invalid")
+			return
+		}
+		s.restore(w, r)
+		return
+	}
 	if rest == "rename" {
 		if r.Method != http.MethodPost {
 			fail(w, http.StatusMethodNotAllowed, "invalid")
@@ -413,11 +430,7 @@ func (s *Server) serveDocs(w http.ResponseWriter, r *http.Request, rest string) 
 	case http.MethodPut:
 		s.put(w, r, folder, name)
 	case http.MethodDelete:
-		if err := s.docs.Remove(rel); err != nil {
-			fail(w, http.StatusNotFound, "not_found")
-			return
-		}
-		w.WriteHeader(http.StatusNoContent)
+		s.remove(w, folder, name)
 	default:
 		fail(w, http.StatusMethodNotAllowed, "invalid")
 	}
@@ -451,7 +464,12 @@ func (s *Server) put(w http.ResponseWriter, r *http.Request, folder, name string
 		}
 		old = fi.Size()
 	}
-	if _, used := s.list(); used-old+int64(len(body)) > s.cfg.Quota {
+	_, used := s.list()
+	if used+s.trashSize()-old+int64(len(body)) > s.cfg.Quota {
+		// Deleted documents waiting for "Undo" never stop a save: the oldest go first.
+		s.purgeTrash(time.Minute)
+	}
+	if used-old+int64(len(body)) > s.cfg.Quota {
 		fail(w, http.StatusInsufficientStorage, "quota")
 		return
 	}
@@ -521,4 +539,108 @@ func (s *Server) rename(w http.ResponseWriter, r *http.Request) {
 	}
 	fi, _ := s.info(req.ToFolder, req.ToName)
 	writeJSON(w, http.StatusOK, fi)
+}
+
+// remove moves a document to the trash, so POST restore can bring it back.
+func (s *Server) remove(w http.ResponseWriter, folder, name string) {
+	rel := folder + "/" + name
+	fi, err := s.docs.Lstat(rel)
+	if err != nil || !fi.Mode().IsRegular() {
+		fail(w, http.StatusNotFound, "not_found")
+		return
+	}
+	s.purgeTrash(trashKeep)
+	bin := trashDir + "/" + rel
+	if err := s.docs.MkdirAll(trashDir+"/"+folder, 0o700); err != nil {
+		fail(w, http.StatusInternalServerError, "failed")
+		return
+	}
+	if err := s.docs.Rename(rel, bin); err != nil {
+		fail(w, http.StatusInternalServerError, "failed")
+		return
+	}
+	// The trash keeps a document for trashKeep from when it was deleted, not from when it was saved.
+	now := time.Now()
+	_ = s.docs.Chtimes(bin, now, now)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// restore brings a deleted document back from the trash: POST {"folder", "name"}.
+func (s *Server) restore(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Folder string `json:"folder"`
+		Name   string `json:"name"`
+	}
+	if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+		fail(w, http.StatusUnsupportedMediaType, "bad_request")
+		return
+	}
+	dec := json.NewDecoder(io.LimitReader(r.Body, 4096))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
+		fail(w, http.StatusBadRequest, "bad_request")
+		return
+	}
+	if !folderOK(req.Folder) {
+		fail(w, http.StatusNotFound, "not_found")
+		return
+	}
+	if code := CheckName(req.Name); code != "" {
+		fail(w, http.StatusBadRequest, code)
+		return
+	}
+	rel := req.Folder + "/" + req.Name
+	bin := trashDir + "/" + rel
+	fi, err := s.docs.Lstat(bin)
+	if err != nil || !fi.Mode().IsRegular() {
+		fail(w, http.StatusNotFound, "not_found")
+		return
+	}
+	if _, err := s.docs.Lstat(rel); err == nil {
+		fail(w, http.StatusConflict, "exists")
+		return
+	}
+	if _, used := s.list(); used+fi.Size() > s.cfg.Quota {
+		fail(w, http.StatusInsufficientStorage, "quota")
+		return
+	}
+	if err := s.docs.Rename(bin, rel); err != nil {
+		fail(w, http.StatusInternalServerError, "failed")
+		return
+	}
+	info, _ := s.info(req.Folder, req.Name)
+	writeJSON(w, http.StatusOK, info)
+}
+
+// trashFiles calls fn for each document in the trash.
+func (s *Server) trashFiles(fn func(rel string, fi fs.FileInfo)) {
+	for _, folder := range Folders {
+		d, err := s.docs.Open(trashDir + "/" + folder)
+		if err != nil {
+			continue
+		}
+		ents, _ := d.ReadDir(-1)
+		d.Close()
+		for _, e := range ents {
+			if fi, err := e.Info(); err == nil {
+				fn(trashDir+"/"+folder+"/"+e.Name(), fi)
+			}
+		}
+	}
+}
+
+func (s *Server) trashSize() int64 {
+	var n int64
+	s.trashFiles(func(_ string, fi fs.FileInfo) { n += fi.Size() })
+	return n
+}
+
+// purgeTrash deletes for good what was deleted more than age ago.
+func (s *Server) purgeTrash(age time.Duration) {
+	cut := time.Now().Add(-age)
+	s.trashFiles(func(rel string, fi fs.FileInfo) {
+		if fi.ModTime().Before(cut) {
+			_ = s.docs.RemoveAll(rel)
+		}
+	})
 }

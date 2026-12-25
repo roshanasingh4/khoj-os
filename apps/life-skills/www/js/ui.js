@@ -76,6 +76,15 @@ export function note(opts) {
   return lastNote;
 }
 
+/** A note with one button in it, such as "Undo". The shared toast only links to pages, so the button is added here. */
+export function noteWithAction({ actionLabel, onAction, actionTest, ...opts }) {
+  const close = note(opts);
+  const el = document.querySelector('.k-toasts > .k-toast:last-child');
+  el?.querySelector(':scope > div')?.append(h('button', { class: 'k-btn k-toast-action', type: 'button', 'data-test': actionTest,
+    onclick: () => { close(); onAction(); } }, actionLabel));
+  return close;
+}
+
 export function blobURL(blob) {
   const u = URL.createObjectURL(blob);
   setTimeout(() => URL.revokeObjectURL(u), 10 * 60 * 1000);

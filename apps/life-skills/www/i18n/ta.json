@@ -81,7 +81,6 @@
   "docs.delete": "நீக்கு",
   "docs.close": "மூடு",
   "docs.delete.q": "{name}-ஐ நீக்கவா?",
-  "docs.delete.body": "இது இந்தக் கணினியில் இருந்து நீக்கப்படும். இதைத் திரும்பப் பெற முடியாது.",
   "docs.deleted": "{name} நீக்கப்பட்டது",
   "docs.rename.h": "{name}-இன் பெயரை மாற்றவும்",
   "docs.rename.new": "புதிய பெயர்",

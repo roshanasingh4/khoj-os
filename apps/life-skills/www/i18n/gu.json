@@ -85,7 +85,6 @@
   "docs.delete": "કાઢી નાખો",
   "docs.close": "બંધ કરો",
   "docs.delete.q": "{name} કાઢી નાખવું છે?",
-  "docs.delete.body": "તે આ કમ્પ્યુટર પરથી કાઢી નખાશે. આ પાછું લાવી શકાશે નહીં.",
   "docs.deleted": "{name} કાઢી નાખ્યું",
   "docs.rename.h": "{name} નું નામ બદલો",
   "docs.rename.new": "નવું નામ",
