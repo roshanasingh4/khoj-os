@@ -4,7 +4,10 @@ on:
     branches: [main]
     paths:
       - "beta/**"
-      - "web/www/shared/**"
+      # Only the shared files the pages load (the rest of shared/ changes with every translation push).
+      - "web/www/shared/khoj-os.js"
+      - "web/www/shared/khoj-os.css"
+      - "web/www/shared/icons.svg"
       - ".github/workflows/beta.yml"
   workflow_dispatch:
 concurrency:
