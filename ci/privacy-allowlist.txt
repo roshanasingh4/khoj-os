@@ -2,3 +2,7 @@
 # Checks: local-path, email, phone, denylist, file-size, file-type, book-data.
 # The ai-credit and identity checks cannot be allowlisted. Globs use fnmatch: * also matches "/".
 # Keep this short. Every entry needs a comment saying why the matches are not private data.
+
+# Third-party font licenses (SIL OFL) must keep the font authors' copyright line verbatim, which includes the
+# foundry's public contact address. These are published font credits, not private data.
+email */fonts/OFL*.txt
