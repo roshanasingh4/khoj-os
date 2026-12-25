@@ -134,6 +134,9 @@ vm_ok 'for i in $(seq 60); do f=/boot/grub/grub.cfg; [ -f $f ] || f=/sysroot/boo
   grep -q "^menuentry .Khoj recovery. --unrestricted" "$f" && grep -q "khoj_next}\" = \"rollback\"" "$f" && exit 0; sleep 2; done
   cat "$f"; exit 1' 150
 check "GRUB has the Khoj recovery entries and the rollback choice" 1 $?
+vm 'journalctl -b --no-pager | grep -i "ordering cycle" | head; systemctl --failed --no-legend | grep khoj-lab' 30 > "$OUT/boot-units.txt"
+if grep -qi 'ordering cycle\|khoj-lab' "$OUT/boot-units.txt"; then ok=1; else ok=0; fi
+check "first start: no ordering cycle and no failed khoj-lab unit" 1 $ok
 kiosk_up; check "kiosk starts" 0 $?
 shot start-1
 

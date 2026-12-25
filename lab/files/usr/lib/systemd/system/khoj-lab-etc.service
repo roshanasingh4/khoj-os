@@ -3,7 +3,7 @@
 Description=Khoj lab: reset /etc in lab mode
 DefaultDependencies=no
 After=local-fs.target ostree-remount.service khoj-lab-factory-reset.service
-Before=systemd-sysusers.service systemd-tmpfiles-setup.service sysinit.target shutdown.target
+Before=systemd-tmpfiles-setup.service sysinit.target shutdown.target
 Conflicts=shutdown.target
 
 [Service]

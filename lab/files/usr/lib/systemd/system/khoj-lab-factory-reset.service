@@ -5,7 +5,7 @@ Description=Khoj lab: factory reset of /var
 DefaultDependencies=no
 ConditionPathExists=/var/lib/khoj-lab/factory-reset
 After=local-fs.target ostree-remount.service
-Before=khoj-lab-etc.service systemd-journal-flush.service systemd-tmpfiles-setup.service systemd-sysusers.service sysinit.target shutdown.target
+Before=khoj-lab-etc.service systemd-journal-flush.service systemd-tmpfiles-setup.service sysinit.target shutdown.target
 Conflicts=shutdown.target
 
 [Service]
