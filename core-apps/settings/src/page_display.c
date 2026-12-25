@@ -347,6 +347,24 @@ static void zoom(GtkButton *b, gpointer d) {
   ks_spawn(argv);
 }
 
+/* The on-screen keyboard (osk/, khoj-osk): whether it opens by itself when a text field gets focus (its state file,
+ * $XDG_RUNTIME_DIR/khoj-osk.state, says "auto=1"), and its own settings (key size, look, resting and switches). */
+static GtkWidget *a_osk;
+static gboolean osk_auto(void) {
+  g_autofree char *path = g_build_filename(g_get_user_runtime_dir(), "khoj-osk.state", NULL);
+  g_autofree char *s = NULL;
+  return g_file_get_contents(path, &s, NULL, NULL) && strstr(s, "auto=1") != NULL;
+}
+static void set_osk(gboolean on) {
+  const char *argv[] = { "khoj-osk", "--cmd", on ? "set:auto_show=always" : "set:auto_show=never", NULL };
+  ks_spawn(argv);
+}
+static void osk_settings(GtkButton *b, gpointer d) {
+  (void)b; (void)d;
+  const char *argv[] = { "khoj-osk", "--cmd", "settings", NULL };
+  ks_spawn(argv);
+}
+
 GtkWidget *access_build(void) {
   KsPage *p = ks_page_new("nav.access", NULL);
   GtkWidget *see = ks_group(p->box, "access.seeing", NULL);
@@ -362,6 +380,16 @@ GtkWidget *access_build(void) {
   g_signal_connect(in, "clicked", G_CALLBACK(zoom), (gpointer)"equal");
   adw_action_row_add_suffix(ADW_ACTION_ROW(r), out);
   adw_action_row_add_suffix(ADW_ACTION_ROW(r), in);
+  g_autofree char *osk = g_find_program_in_path("khoj-osk");
+  a_osk = NULL;
+  if (osk) {
+    GtkWidget *ty = ks_group(p->box, "access.typing", NULL);
+    a_osk = switch_row(ty, "keyboard", "access.osk", "access.osk_sub", set_osk);
+    GtkWidget *kr = ks_row(ty, "keyboard", T("access.osk_settings"), T("access.osk_settings_sub"));
+    GtkWidget *open = ks_button(T("access.osk_open"), FALSE);
+    g_signal_connect(open, "clicked", G_CALLBACK(osk_settings), NULL);
+    adw_action_row_add_suffix(ADW_ACTION_ROW(kr), open);
+  }
   return p->root;
 }
 
@@ -380,4 +408,5 @@ void access_refresh(void) {
   sync_switch(a_contrast, is_contrast());
   sync_switch(a_large, is_large());
   sync_switch(a_calm, is_calm());
+  sync_switch(a_osk, osk_auto());
 }

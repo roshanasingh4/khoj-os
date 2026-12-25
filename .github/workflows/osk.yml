@@ -1,0 +1,100 @@
+name: On-screen keyboard (khoj-osk)
+# osk/: the on-screen keyboard. Builds it and its Fcitx5 module with osk/ci-prebuild.sh (debian:trixie), installs it
+# with the desktop into a debian:trixie container (ROOTDIR=/), runs the desktop session on labwc's headless backend
+# with Fcitx5, and types a test string in every layout into a GTK text field and a field in the Khoj browser,
+# checking the exact Unicode each one received; also showing and hiding on focus, the exclusive zone, pointer taps,
+# dwell, switch scanning, the input method and language sync, and the screen reader's view. Uploads screenshots of
+# every layout in light and dark (artifact "osk-shots").
+on:
+  push:
+    branches: [main]
+    paths:
+      - "osk/**"
+      - ".github/workflows/osk.yml"
+      - "desktop/shell/**"
+      - "desktop/session/**"
+      - "desktop/theme/**"
+      - "web/www/shared/khoj-os.css"
+      - "apps/reader-mode/www/theme/tokens.css"
+      - "design/desktop/2-abhrak/shared/icons.svg"
+      - "lang/ime/**"
+  workflow_dispatch:
+concurrency:
+  # One run per workflow per branch: a running job finishes; only the newest push waits, older waiting runs are dropped.
+  group: osk-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  keyboard:
+    name: Build, type in every language, screenshots (headless)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      KHOJ_STRICT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Syntax
+        run: |
+          bash -n osk/ci-prebuild.sh osk/ci/trixie-build.sh osk/ci/headless-test.sh osk/ci/session-test.sh
+          sh -n osk/install-into-rootfs.sh osk/session/khoj-osk-autostart desktop/session/khoj-desktop-autostart
+          python3 -m py_compile osk/layouts/gen-layouts.py osk/theme/gen-css.py osk/tests/run-tests.py \
+            osk/tests/gtk-field.py osk/tests/vpointer.py osk/ci/summary.py
+          python3 -I -c 'import json,sys; [json.load(open(f)) for f in sys.argv[1:]]' osk/i18n/*.json
+          python3 -I -c '
+          import json, sys
+          en, hi = (json.load(open(f"osk/i18n/{l}.json")) for l in ("en", "hi"))
+          keys = lambda d: {k for k in d if not k.startswith("@")}
+          d = keys(en) ^ keys(hi)
+          sys.exit(f"osk/i18n: en and hi differ in {sorted(d)}" if d else 0)'
+          python3 -I -c 'import sys, xml.etree.ElementTree as E; [E.parse(f) for f in sys.argv[1:]]' \
+            osk/src/protocol/*.xml osk/theme/icons/*.svg
+      - uses: actions/cache@v4
+        with:
+          path: desktop/.work/debs-cache
+          key: desktop-debs-${{ hashFiles('desktop/packages.txt') }}
+          restore-keys: desktop-debs-
+      - name: Desktop prebuild (khoj-shell, theme, Debian packages)
+        run: bash -eu desktop/ci-prebuild.sh
+      - name: Keyboard prebuild (layouts, theme, khoj-osk, the Fcitx5 module)
+        run: bash -eu osk/ci-prebuild.sh
+      - name: Keyboard outputs
+        run: |
+          find osk/dist -maxdepth 3 | sort
+          python3 -I -c '
+          import json
+          idx = json.load(open("osk/dist/share/layouts/index.json"))
+          for l in idx["languages"]:
+              print(l["code"], l["name"], l["layouts"])
+          print("input methods:", idx["im"])'
+          head -c 1200 osk/dist/share/theme/osk-light.css; echo
+      - name: The Khoj browser (latest release, sha256 checked)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=https://github.com/roshanasingh4/khoj-browser/releases/latest/download
+          mkdir -p osk/.work
+          if curl -fsSL --retry 3 -o osk/.work/khoj-browser.deb "$base/khoj-linux-x64.deb" &&
+             curl -fsSL --retry 3 -o osk/.work/SHA256SUMS.txt "$base/SHA256SUMS.txt"; then
+            want=$(awk '$2 == "khoj-linux-x64.deb" {print $1}' osk/.work/SHA256SUMS.txt)
+            echo "$want  osk/.work/khoj-browser.deb" | sha256sum -c -
+          else
+            echo "::warning::no Khoj browser release; the test uses Chromium"
+            rm -f osk/.work/khoj-browser.deb
+          fi
+      - name: Type in every language (desktop session on labwc's headless backend)
+        run: docker run --rm --shm-size=1g -v "$PWD:/src" -w /src debian:trixie bash osk/ci/headless-test.sh
+      - name: Results
+        if: always()
+        run: |
+          [ -f osk/.work/shots/results.json ] || exit 0
+          python3 -I osk/ci/summary.py osk/.work/shots/results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: osk-shots
+          path: osk/.work/shots/
+          retention-days: 14

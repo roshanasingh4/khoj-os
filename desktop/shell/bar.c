@@ -1,6 +1,6 @@
 /* The taskbar (Abhrak): time left on the left; the launcher needle, pinned apps and open windows in the centre;
- * language, the tray (network, volume, battery), the clock and notifications on the right. A 48 px bottom layer
- * surface with an exclusive zone, so windows never cover it. */
+ * the on-screen keyboard, language, the tray (network, volume, battery), the clock and notifications on the right.
+ * A 48 px bottom layer surface with an exclusive zone, so windows never cover it. */
 #include "shell.h"
 #include <gtk4-layer-shell.h>
 #include <string.h>
@@ -8,7 +8,7 @@
 static GtkWindow *win;
 static GtkWidget *apps_box, *launcher_btn, *launcher_icon, *timeleft, *tl_ring, *tl1, *tl2;
 static GtkWidget *lang_btn, *lang1, *lang2, *tray_btn, *net_icon, *vol_icon, *bat_icon;
-static GtkWidget *clock_btn, *clock_time, *clock_date, *bell_btn, *badge;
+static GtkWidget *clock_btn, *clock_time, *clock_date, *bell_btn, *badge, *osk_btn;
 static char *signature;
 
 static void on_launcher(GtkButton *b, gpointer d) { (void)b; (void)d; launcher_toggle(); }
@@ -21,6 +21,7 @@ static const char *lang_target(void) {
   const char *own = policy()->lang;
   return own[0] && strcmp(own, "en") ? own : "hi";
 }
+static void on_osk(GtkButton *b, gpointer d) { (void)b; (void)d; osk_command("toggle"); }
 static void on_lang(GtkButton *b, gpointer d) {
   (void)b; (void)d;
   shell_set_lang(lang_target());
@@ -205,6 +206,12 @@ void bar_update(void) {
   set_class(launcher_btn, "open", launcher_visible());
   set_class(tray_btn, "open", quick_visible());
   set_class(clock_btn, "open", notify_visible());
+  gtk_widget_set_visible(osk_btn, osk_installed());
+  set_class(osk_btn, "open", osk_visible());
+  gtk_widget_set_tooltip_text(osk_btn, tr(osk_visible() ? "osk_hide" : "osk_show"));
+  gtk_accessible_update_property(GTK_ACCESSIBLE(osk_btn), GTK_ACCESSIBLE_PROPERTY_LABEL, tr("osk"), -1);
+  gtk_accessible_update_state(GTK_ACCESSIBLE(osk_btn), GTK_ACCESSIBLE_STATE_PRESSED,
+                              osk_visible() ? GTK_ACCESSIBLE_TRISTATE_TRUE : GTK_ACCESSIBLE_TRISTATE_FALSE, -1);
   gtk_widget_set_tooltip_text(launcher_btn, tr("open_launcher"));
   gtk_widget_set_tooltip_text(tray_btn, tr("quick"));
   gtk_widget_set_tooltip_text(lang_btn, tr("language"));
@@ -275,6 +282,10 @@ void bar_init(void) {
   /* right: language, tray, clock, notifications */
   GtkWidget *end = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
   gtk_widget_set_halign(end, GTK_ALIGN_END);
+  /* The on-screen keyboard (osk/): opens and closes it; lit while it is open. */
+  osk_btn = flat_button("osk-btn", k_icon_new("osk", ti + 3), G_CALLBACK(on_osk));
+  gtk_widget_set_visible(osk_btn, FALSE);
+  gtk_box_append(GTK_BOX(end), osk_btn);
   lang_btn = flat_button("lang-btn", two_lines(&lang1, &lang2, "l1", "l2", 0.5), G_CALLBACK(on_lang));
   gtk_box_append(GTK_BOX(end), lang_btn);
 

@@ -16,6 +16,9 @@ fi
     sleep 1
   done
 ) &
+# The on-screen keyboard (osk/), when the image has it: it keeps itself running.
+osk=${KHOJ_OSK_AUTOSTART:-/usr/lib/khoj-os/osk/khoj-osk-autostart}
+[ -x "$osk" ] && "$osk"
 # The browser's home (books, Ask, the apps), through policyd's check like every other start.
 if [ -n "${KHOJ_DESKTOP_FIRST_APP-browser}" ]; then
   "$shell" --cmd "launch:${KHOJ_DESKTOP_FIRST_APP-browser}"

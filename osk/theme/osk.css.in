@@ -1,0 +1,89 @@
+/* Khoj on-screen keyboard stylesheet template (Abhrak identity). Every colour is a role in double braces, filled from
+   the design tokens by gen-css.py (ROLES). Sizes that follow the key-size setting (key heights, glyph sizes) are set
+   by khoj-osk at run time; the rest follow the identity: Noto fonts, Regular and Semibold, 6 px controls, 8 px
+   tiles, no coloured edges on anything. */
+
+* { font-family: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu",
+    "Noto Sans Gujarati", "Noto Sans Kannada", sans-serif;
+  -gtk-icon-shadow: none; outline: none; }
+window.osk-win, window.osk-win.background { background: transparent; color: {{ink}}; }
+button { background: none; border: none; box-shadow: none; padding: 0; margin: 0; min-height: 0; min-width: 0;
+  border-radius: 6px; color: inherit; text-shadow: none; font-weight: 400;
+  transition: background-color 90ms ease-out, box-shadow 90ms ease-out; }
+label { color: inherit; }
+
+/* ---------- the slab ---------- */
+.osk { background: {{deck}}; box-shadow: inset 0 1px {{deck-edge}}; padding: 4px 12px 10px; }
+.osk.top { box-shadow: inset 0 -1px {{deck-edge}}; padding: 8px 12px 8px; }
+.osk-keys { margin-top: 2px; }
+
+/* ---------- toolbar: language, what you are typing, and the keyboard's own controls ---------- */
+.osk-bar { min-height: 44px; margin-bottom: 2px; }
+.bar-btn { min-height: 40px; min-width: 44px; color: {{ink-2}}; }
+.bar-btn:hover { background-color: {{fn}}; }
+.bar-btn:active, .bar-btn.pressed { background-color: {{press}}; }
+.bar-lang { padding: 0 12px 0 10px; }
+.bar-lang .name { color: {{ink}}; font-weight: 600; font-size: 15px; }
+.bar-lang .style { color: {{ink-2}}; font-size: 12px; }
+.bar-lang .chev { color: {{ink-2}}; }
+.preview { color: {{ink}}; }
+.hint { color: {{ink-2}}; font-size: 13px; }
+.bar-title { color: {{ink}}; font-weight: 600; font-size: 15px; margin-left: 6px; }
+.bar-done { min-height: 36px; padding: 0 18px; background-color: {{accent}}; color: {{on-accent}}; font-weight: 600;
+  font-size: 14px; }
+.bar-done:hover { background-color: mix({{accent}}, {{ink}}, 0.12); }
+
+/* ---------- keys ---------- */
+.key { background-color: {{cap}}; color: {{ink}};
+  box-shadow: inset 0 0 0 1px {{cap-edge}}, inset 0 -2px 0 {{cap-lip}}; }
+.key:hover { background-color: {{cap-hover}}; }
+.key:active, .key.pressed { background-color: {{press}}; box-shadow: inset 0 0 0 2px {{accent}}; }
+.key.fn { background-color: {{fn}}; color: {{ink}}; }
+.key.fn:hover { background-color: {{fn-hover}}; }
+.key.fn:active, .key.fn.pressed { background-color: {{press}}; }
+.key.vowel { background-color: {{shelf}}; color: {{shelf-ink}}; box-shadow: inset 0 0 0 1px {{cap-edge}}; }
+.key.vowel.sign { color: {{ink}}; }
+.key.enter { background-color: {{accent}}; color: {{on-accent}}; box-shadow: none; }
+.key.enter:hover { background-color: mix({{accent}}, {{ink}}, 0.14); }
+.key.join { background-color: {{join}}; color: {{ink}}; }
+.key.join:hover { background-color: mix({{join}}, {{ink}}, 0.06); }
+.key.join.armed { background-color: {{haldi}}; color: {{on-haldi}}; }
+.key.cons.preview { color: {{accent}}; }
+.key.latched { background-color: {{press}}; color: {{accent}}; box-shadow: inset 0 0 0 2px {{accent}}; }
+.key.locked { background-color: {{accent}}; color: {{on-accent}}; box-shadow: none; }
+.key.blank { background-color: transparent; box-shadow: inset 0 0 0 1px {{cap-edge}}; }
+.key .corner { color: {{ink-2}}; }
+.key .legend { color: {{ink-2}}; }
+.key.enter .corner, .key.enter .legend, .key.locked .corner { color: {{on-accent}}; }
+.key .fnlabel { font-weight: 600; }
+.key .caption { color: {{ink-2}}; }
+.key.space .caption { font-size: 13px; }
+
+/* the scripts on the keys, each in its own Noto face */
+.latn .glyph { font-family: "Noto Sans"; }
+.deva .glyph, .deva.name, .deva .name { font-family: "Noto Sans Devanagari", "Noto Sans"; }
+.beng .glyph, .beng.name, .beng .name { font-family: "Noto Sans Bengali", "Noto Sans"; }
+.taml .glyph, .taml.name, .taml .name { font-family: "Noto Sans Tamil", "Noto Sans"; }
+.telu .glyph, .telu.name, .telu .name { font-family: "Noto Sans Telugu", "Noto Sans"; }
+.gujr .glyph, .gujr.name, .gujr .name { font-family: "Noto Sans Gujarati", "Noto Sans"; }
+.knda .glyph, .knda.name, .knda .name { font-family: "Noto Sans Kannada", "Noto Sans"; }
+
+/* ---------- pressing without a click: resting the pointer (dwell) and switches (scanning) ---------- */
+.dwell-fill { color: {{accent}}; }
+button.scan-group { box-shadow: inset 0 0 0 3px {{focus}}; }
+button.scan-on { background-color: {{press}}; box-shadow: inset 0 0 0 5px {{focus}}; }
+
+/* ---------- settings and the language picker (pages of the keyboard) ---------- */
+.set-label { color: {{ink-2}}; font-size: 13px; font-weight: 600; margin: 0 0 6px 2px; }
+.seg { background-color: {{fn}}; border-radius: 8px; padding: 3px; }
+.seg > button { min-height: 44px; padding: 0 14px; color: {{ink}}; font-size: 14px; }
+.seg > button:hover { background-color: {{fn-hover}}; }
+.seg > button.on { background-color: {{accent}}; color: {{on-accent}}; font-weight: 600; }
+.seg > button:disabled { color: {{ink-2}}; }
+.lang-tile { min-height: 64px; background-color: {{cap}}; border-radius: 8px;
+  box-shadow: inset 0 0 0 1px {{cap-edge}}, inset 0 -2px 0 {{cap-lip}}; }
+.lang-tile:hover { background-color: {{cap-hover}}; }
+.lang-tile .name { font-size: 21px; color: {{ink}}; }
+.lang-tile .sample { font-size: 13px; color: {{ink-2}}; }
+.lang-tile.on { background-color: {{accent}}; box-shadow: none; }
+.lang-tile.on .name, .lang-tile.on .sample { color: {{on-accent}}; }

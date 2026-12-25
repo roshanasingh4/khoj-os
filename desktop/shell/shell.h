@@ -166,6 +166,14 @@ void quick_update(void);
 void quick_show_wifi(void);
 void quick_show_lang(void);
 
+/* ---- the on-screen keyboard (osk.c; osk/, khoj-osk) ---- */
+gboolean osk_installed(void);
+gboolean osk_visible(void);
+gboolean osk_auto(void);      /* opens by itself when a text field gets focus */
+void osk_reload(void);        /* "khoj-shell --cmd osk": khoj-osk's state file changed */
+void osk_command(const char *cmd);
+void osk_set_lang(const char *lang);
+
 /* ---- high contrast and large text (a11y.c, khoj-web's /api/system/a11y) ---- */
 void a11y_init(void);
 void a11y_refresh(void);

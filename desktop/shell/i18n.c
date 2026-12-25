@@ -48,6 +48,7 @@ void shell_set_lang(const char *l) {
   if (cat) khoj_i18n_free(cat);
   cat = c;
   g_strlcpy(lang, want, sizeof lang);
+  osk_set_lang(lang);   /* the on-screen keyboard follows: its strings, and a layout for the language */
   shell_changed();
 }
 

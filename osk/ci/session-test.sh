@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Runs as "student" inside dbus-run-session, started by headless-test.sh: the desktop session on labwc's headless
+# backend at 1366x768 (khoj-shell, and khoj-osk started by the session's autostart), Fcitx5 with the khojosk
+# module, a GTK test field; then osk/tests/run-tests.py (which opens the browser later).
+set -uo pipefail
+: "${OUT:?}" "${SRC:?}"
+export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 WLR_HEADLESS_OUTPUTS=1
+export KHOJ_DESKTOP_FIRST_APP= XDG_CONFIG_HOME=$HOME/.config
+# The test's screen is a touch screen (there is no input hardware): the keyboard opens when a field gets focus.
+export KHOJ_OSK_TOUCH=1
+export NO_AT_BRIDGE=0 GTK_A11Y=atspi
+/usr/lib/khoj-os/desktop/khoj-desktop-session > "$OUT/session.log" 2>&1 &
+session=$!
+for _ in $(seq 60); do [ -S "$XDG_RUNTIME_DIR/khoj-shell.sock" ] && [ -S "$XDG_RUNTIME_DIR/khoj-osk.sock" ] && break; sleep 0.5; done
+export WAYLAND_DISPLAY=wayland-0
+if [ ! -S "$XDG_RUNTIME_DIR/khoj-osk.sock" ]; then
+  echo "khoj-osk did not start"; cat "$OUT/session.log"; exit 1
+fi
+out=$(wlr-randr | awk 'NR==1{print $1}')
+wlr-randr --output "$out" --custom-mode 1366x768 || echo "wlr-randr failed"
+sleep 1
+
+# Fcitx5 as lang/ime/khoj-ime starts it (Khoj's defaults under the student's settings).
+XDG_CONFIG_DIRS=/usr/share/khoj-os/lang/xdg:/etc/xdg \
+  fcitx5 --replace --disable=clipboard,xim,xcb,kimpanel,notificationitem --verbose='*=3' > "$OUT/fcitx5.log" 2>&1 &
+for _ in $(seq 60); do fcitx5-remote >/dev/null 2>&1 && break; sleep 0.25; done
+sleep 1
+grep -i "khojosk" "$OUT/fcitx5.log" || echo "fcitx5 log has no khojosk line"
+
+python3 /tmp/osk-test/gtk-field.py > "$OUT/gtk-field.log" 2>&1 &
+gtk=$!
+# The browser is started by run-tests.py when the GTK field is done, so the two never fight over focus.
+sleep 3
+
+status=0
+python3 -I "$SRC/osk/tests/run-tests.py" "$OUT" /usr/share/khoj-os/osk/layouts 9222 2>&1 | tee "$OUT/tests.log"
+status=${PIPESTATUS[0]}
+kill $gtk 2>/dev/null; pkill -u "$(id -u)" -f khoj-test-browser 2>/dev/null
+grep -E 'khoj-osk|backend|command: (lang|layout|set)|CRITICAL|WARNING|error' "$OUT/session.log" | head -120
+kill $session 2>/dev/null
+sleep 1
+exit $status

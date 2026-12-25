@@ -8,7 +8,7 @@
 static Panel *panel;
 static GtkWidget *stack, *t_wifi, *t_wifi_sub, *t_dark, *t_dark_sub, *t_lang, *t_lang_sub;
 static GtkWidget *t_bt, *t_bt_sub, *t_night, *t_night_sub, *t_sr, *t_sr_sub, *t_hc, *t_hc_sub, *t_lt, *t_lt_sub, *t_vol, *t_vol_sub, *tile_grid;
-static GtkWidget *t_ty, *t_ty_sub;
+static GtkWidget *t_ty, *t_ty_sub, *t_osk, *t_osk_sub;
 static GtkWidget *lang_list, *lang_head;
 static char *lang_sig;
 static char *tiles_sig;
@@ -71,7 +71,7 @@ static void set_tile(GtkWidget *qt, gboolean on, const char *name) {
 
 /* Three to a row, in a fixed order; a tile whose hardware is missing (Bluetooth) leaves no hole. */
 static void lay_tiles(void) {
-  GtkWidget *all[] = { t_wifi, t_bt, t_vol, t_dark, t_night, t_lang, t_ty, t_sr, t_hc, t_lt };
+  GtkWidget *all[] = { t_wifi, t_bt, t_vol, t_dark, t_night, t_lang, t_ty, t_osk, t_sr, t_hc, t_lt };
   GString *sig = g_string_new(NULL);
   for (guint i = 0; i < G_N_ELEMENTS(all); i++) g_string_append_c(sig, gtk_widget_get_visible(all[i]) ? '1' : '0');
   if (!g_strcmp0(sig->str, tiles_sig)) { g_string_free(sig, TRUE); return; }
@@ -113,6 +113,17 @@ static void typing_settings(GtkButton *b, gpointer d) {
   quick_show(FALSE);
   KApp *a = apps_find("settings");
   if (a) apps_launch_arg(a, "--page=language");
+}
+/* The on-screen keyboard (osk/): the tile turns "opens by itself when a field gets focus" on and off; its arrow opens
+ * the keyboard with its own settings. */
+static void toggle_osk(GtkButton *b, gpointer d) {
+  (void)b; (void)d;
+  osk_command(osk_auto() ? "set:auto_show=never" : "set:auto_show=always");
+}
+static void osk_settings(GtkButton *b, gpointer d) {
+  (void)b; (void)d;
+  quick_show(FALSE);
+  osk_command("settings");
 }
 static void toggle_bt(GtkButton *b, gpointer d) { (void)b; (void)d; system_set_bluetooth(!sys()->bt_powered); }
 static void toggle_sr(GtkButton *b, gpointer d) {
@@ -358,6 +369,9 @@ void quick_update(void) {
     gtk_label_set_text(GTK_LABEL(t_ty_sub), hindi ? tr(!strcmp(im, "keyboard-in") ? "typing_inscript" : "typing_phonetic")
                                                   : tr("off"));
   }
+  gtk_widget_set_visible(t_osk, osk_installed());
+  set_tile(t_osk, osk_auto(), tr("osk"));
+  gtk_label_set_text(GTK_LABEL(t_osk_sub), tr(osk_auto() ? "osk_auto" : "osk_manual"));
   set_tile(t_lang, FALSE, tr("language"));
   gtk_label_set_text(GTK_LABEL(t_lang_sub), lang_display_name(shell_lang()));
   if (!g_strcmp0(gtk_stack_get_visible_child_name(GTK_STACK(stack)), "lang")) build_langs();
@@ -445,12 +459,14 @@ void quick_init(void) {
   tile("textsize", FALSE, &t_lt, &l, &t_lt_sub, G_CALLBACK(toggle_lt), NULL);
   tile("access", FALSE, &t_sr, &l, &t_sr_sub, G_CALLBACK(toggle_sr), NULL);
   tile("keyboard", TRUE, &t_ty, &l, &t_ty_sub, G_CALLBACK(toggle_typing), G_CALLBACK(typing_settings));
-  GtkWidget *own[] = { t_wifi, t_bt, t_vol, t_dark, t_night, t_lang, t_ty, t_sr, t_hc, t_lt };
+  tile("osk", TRUE, &t_osk, &l, &t_osk_sub, G_CALLBACK(toggle_osk), G_CALLBACK(osk_settings));
+  GtkWidget *own[] = { t_wifi, t_bt, t_vol, t_dark, t_night, t_lang, t_ty, t_osk, t_sr, t_hc, t_lt };
   for (guint i = 0; i < G_N_ELEMENTS(own); i++) g_object_ref_sink(own[i]);
   gtk_widget_set_visible(t_bt, FALSE);
   gtk_widget_set_visible(t_sr, FALSE);
   gtk_widget_set_visible(t_ty, FALSE);
   gtk_widget_set_visible(t_vol, FALSE);
+  gtk_widget_set_visible(t_osk, FALSE);
   lay_tiles();
   gtk_box_append(GTK_BOX(page), tile_grid);
   gtk_box_append(GTK_BOX(page), slider("sun", &row_bright, &s_bright, &v_bright, G_CALLBACK(on_bright), NULL, NULL));

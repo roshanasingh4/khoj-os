@@ -5,7 +5,8 @@
  *                                    volume:up|down|mute | lang:<code> (en hi mr bn ta te gu kn) | theme:light|dark|toggle |
  *                                    toast:<title>|<body> | settings:<page> | open:<app-id>|<file> |
  *                                    night:on|off|toggle | contrast:on|off|toggle | text:large|normal|toggle |
- *                                    bt:on|off|toggle | reader:on|off|toggle | typing:<fcitx5 method>|toggle
+ *                                    bt:on|off|toggle | reader:on|off|toggle | typing:<fcitx5 method>|toggle |
+ *                                    osk (the on-screen keyboard's state changed: osk.c)
  * The socket is $XDG_RUNTIME_DIR/khoj-shell.sock (the runtime dir is private to the student). */
 #include "shell.h"
 #include <gtk4-layer-shell.h>
@@ -203,6 +204,9 @@ static void run_command(const char *cmd) {
     else if (!strcmp(v, "down")) audio_step(-5);
     else if (!strcmp(v, "mute")) audio_set_muted(!audio_muted());
     osd_volume();
+  } else if (!strcmp(cmd, "osk")) {
+    osk_reload();
+    shell_changed();
   } else if (g_str_has_prefix(cmd, "lang:")) {
     shell_set_lang(cmd + 5);
     ini_set("lang", shell_lang());   /* the student's choice, kept over policyd's from now on */
@@ -337,6 +341,7 @@ static void activate(GtkApplication *app, gpointer d) {
   nightlight_init();
   portal_init();
   a11y_init();
+  osk_reload();
   audio_init();
   system_init();
   policy_init();
@@ -364,7 +369,7 @@ int main(int argc, char **argv) {
   if (argc > 1) {
     g_printerr("usage: khoj-shell [--cmd start|quick|notify|power|lock|close|refresh|launch:<id>|volume:up|down|mute|"
                "lang:<code>|theme:light|dark|toggle|toast:|settings:<page>|open:<id>|<file>|night:|contrast:|text:|bt:|"
-               "reader:|typing:] | --setup | --version\n");
+               "reader:|typing:|osk] | --setup | --version\n");
     return 2;
   }
   data_dir = g_getenv("KHOJ_DESKTOP_DATA");

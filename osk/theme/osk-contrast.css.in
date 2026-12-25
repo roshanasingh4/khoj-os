@@ -1,0 +1,11 @@
+/* High contrast additions: every key has a 2 px white edge, the scanning ring is thicker, and nothing relies on a
+   tint alone (reader-mode's contrast tokens: white, yellow and cyan on black). */
+.osk { box-shadow: inset 0 2px {{line}}; }
+.osk.top { box-shadow: inset 0 -2px {{line}}; }
+.key, .key.fn, .key.vowel, .key.join, .key.blank, .lang-tile { box-shadow: inset 0 0 0 2px {{line}}; }
+.key:active, .key.pressed { box-shadow: inset 0 0 0 4px {{accent}}; }
+.key.enter, .key.locked, .lang-tile.on { box-shadow: inset 0 0 0 2px {{accent}}; }
+.key.join.armed { box-shadow: inset 0 0 0 2px {{haldi}}; }
+.seg { box-shadow: inset 0 0 0 2px {{line}}; }
+button.scan-group { box-shadow: inset 0 0 0 4px {{focus}}; }
+button.scan-on { box-shadow: inset 0 0 0 7px {{focus}}; }

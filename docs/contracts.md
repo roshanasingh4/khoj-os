@@ -62,6 +62,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `desktop/`, `.github/workflows/desktop.yml` | The desktop session (Abhrak): labwc with the Khoj window theme, `khoj-shell` (taskbar, Start, quick settings, notifications, lock screen), apps as windows |
 | `core-apps/`, `.github/workflows/core-apps.yml` | The everyday desktop apps: Debian's GTK 4 apps restyled for Khoj OS (Files, Calculator, Notes, Documents, Photos, Camera, Music, Videos, Screenshot), the Khoj icon theme, and Khoj Settings (`khoj-settings`, GTK 4 + libadwaita, C) |
 | `a11y/`, `.github/workflows/a11y.yml` | The screen reader: Orca with eSpeak NG (English and Hindi), labwc rebuilt with `org.freedesktop.a11y.KeyboardMonitor`, the on/off keys and switch, the key list (`a11y/README.md`) |
+| `osk/`, `.github/workflows/osk.yml` | The on-screen keyboard (`khoj-osk`, GTK 4 + gtk4-layer-shell): easy and InScript layouts for the eight languages, dwell and switch scanning, the `khojosk` Fcitx5 module that types its text (`osk/README.md`) |
 | `lab/`, `.github/workflows/lab.yml` | School-lab resilience: lab mode, power cuts and UPS, GRUB recovery entries, mass imaging (`lab/README.md`) |
 | `apps/reader-mode/`, `.github/workflows/reader-mode.yml` | The reading layer: read-aloud with word and syllable highlighting, line focus, spacing, reader view, Hindi-English word help, OS-wide high contrast and large text (JS module, eSpeak NG voice, contrast extension) |
 | `apps/practice/`, `.github/workflows/practice.yml` | Maths practice: adaptive daily practice for Classes 1 to 8 (skill graph, item generators, placement, mastery and spaced review), static pages served by `khoj-web` at `/practice/` |
@@ -1778,6 +1779,53 @@ Orca 48 (Debian trixie) with speech-dispatcher and eSpeak NG, in English and Hin
   - Serve `/usr/share/khoj-os/a11y/www/` at `/a11y/` (the key list is `/a11y/keys/`).
 - **Asked of `policyd/` and `safety/`:** keep `AccessibilityImageLabelsEnabled` false (it sends images to Google), and
   never block Insert, Ctrl+Alt+N or Super+Alt+S in the browser's key handling.
+
+## On-screen keyboard (`osk/`)
+
+`khoj-osk`, one GTK 4 process with a wlr-layer-shell surface docked at the bottom (or top) of the screen, above the
+taskbar, with an exclusive zone: maximized windows are made smaller, so it never covers the field being typed in. It
+never takes keyboard focus. Design, layouts and limits: `osk/README.md`.
+
+- **Typing path.** Text goes into the focused field through Fcitx5 (`lang/`), with the `khojosk` module
+  (`/usr/lib/<multiarch>/fcitx5/libkhojosk.so`, `/usr/share/fcitx5/addon/khojosk.conf`, loaded with Fcitx5's
+  `dbus` module) on the session bus: name `in.khoj.Osk`, object `/in/khoj/Osk`, interface `in.khoj.Osk1`.
+  - `Commit(s text) -> b`: commits to the focused input context (false: no focused field).
+  - `Key(s keysym name) -> b`: `BackSpace` deletes one character before the cursor through the surrounding text;
+    other keys (and BackSpace without surrounding text, or with a phonetic word in progress) go to the field through
+    Fcitx5's own virtual keyboard or its engine.
+  - `SetInputMethod(s name) -> b`, `CurrentInputMethod() -> s`, `Focus() -> u`, `GrabSwitchKeys(as keys)`: while
+    switch scanning is on, Fcitx5 keeps those keys (Fcitx5 key names, `space`, `Return`) from the field and sends
+    `SwitchPressed(s key)` instead.
+  - Signals: `FocusChanged(u flags)` (bit 0 a field has focus, 1 password, 2 email, 3 URL, 4 number, 5 the field
+    reports surrounding text, 6 the app asked for no on-screen keyboard), `InputMethodChanged(s name)`,
+    `SwitchPressed(s key)`.
+  Without Fcitx5, khoj-osk types through its own `zwp_virtual_keyboard_v1`.
+- **Shows itself** when a field gets focus if `auto_show` is `always`, or `touch` (the default) and the seat has a touch
+  screen; it hides 0.4 s after focus leaves, unless the student opened it. Email and web address fields get English
+  letters while they have focus; number fields open on the numbers page.
+- **Control:** `khoj-osk --cmd <command>` over `$XDG_RUNTIME_DIR/khoj-osk.sock` (one line in, one line out):
+  `show`, `hide`, `toggle`, `settings`, `picker`, `lang:<code>` (the UI language; the keyboard switches to that
+  language's layout), `layout:<id>` (`en`, `<code>-easy`, `<code>-inscript`), `set:<key>=<value>`, `select` and `next`
+  (the scanning switches), `press:<key id>`, `state` and `geometry` (JSON), `reload`. Errors start with `error`.
+- **State file** `$XDG_RUNTIME_DIR/khoj-osk.state`: `visible=0|1`, `auto=0|1`, `layout=<id>`, `language=<code>`. When
+  it changes khoj-osk runs `khoj-shell --cmd osk`.
+- **Settings** `~/.config/khoj-osk/settings.ini`, group `[osk]`: `auto_show` (`touch` `always` `never`), `key_size`
+  (48-96 px), `theme` (`auto` follows `~/.config/khoj-desktop/settings.ini` and high contrast from
+  `/api/system/a11y`; `light` `dark` `contrast`), `mode` (`touch` `dwell` `scan`), `dwell_ms`, `scan` (`one` `two`),
+  `scan_ms`, `switch_keys`, `sound`, `haptic`, `number_row`, `native_digits`, `position` (`bottom` `top`), `layout`,
+  `prev_layout`, `styles` (`hi=inscript,...`).
+- **Language.** At start, `language` from khoj-policyd's `/v1/state`; then `lang:<code>` from the shell. The layout's
+  input method follows: `en` selects `keyboard-us`, `<code>-easy` the GoVarnam method `<code>`, `<code>-inscript`
+  `keyboard-in` and its variants (`lang/ime/fcitx5/profile`); when the student changes the input method, the layout
+  follows.
+- **Screen reader.** Every key is a labelled button (the character, with its Unicode name as description), and
+  presses are announced; in password fields only "key".
+- **Asked of `desktop/` (done):** start `/usr/lib/khoj-os/osk/khoj-osk-autostart` from `khoj-desktop-autostart`; a
+  taskbar button (`khoj-osk --cmd toggle`, lit while it is open) and a quick-settings tile (opens by itself on/off;
+  the arrow opens the keyboard's settings), icon `osk` from `desktop.d/icons/`; `khoj-shell --cmd osk` reloads the
+  state file; `shell_set_lang` sends `lang:<code>`.
+- **Asked of `core-apps/` (done):** Settings, Accessibility: "Screen keyboard opens by itself" and a button to the
+  keyboard's own settings.
 
 ## Core apps and Settings (`core-apps/`)
 

@@ -43,8 +43,9 @@ flowboxchild:hover, flowboxchild:selected { background: none; }
 .lang-btn .l1 { font-size: 13px; font-weight: {{w-bold}}; }
 .lang-btn { min-width: 44px; min-height: 44px; }
 .lang-btn .l2 { font-size: 11px; color: {{ink-2}}; }
+.osk-btn { min-height: 40px; min-width: 40px; padding: 0 6px; }
 .tray-pill { min-height: 40px; padding: 0 10px; }
-.tray-pill.open, .clock.open { background-color: {{hover}}; box-shadow: inset 0 0 0 1px {{line-2}}; }
+.tray-pill.open, .clock.open, .osk-btn.open { background-color: {{hover}}; box-shadow: inset 0 0 0 1px {{line-2}}; }
 .clock { min-height: 40px; padding: 0 10px; font-size: 12.5px; }
 .bell { min-width: 36px; min-height: 40px; }
 .badge { background: {{accent}}; color: {{on-accent}}; border-radius: 8px; min-width: 15px; min-height: 15px;

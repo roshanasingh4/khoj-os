@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Text field (browser)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #f6f3ee; color: #1d2230;
+    font: 18px "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu",
+          "Noto Sans Gujarati", "Noto Sans Kannada", sans-serif; }
+  main { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; justify-content: flex-end;
+    gap: 14px; padding: 28px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 auto; }
+  input { font: inherit; font-size: 30px; height: 64px; padding: 0 16px; border: 1px solid #c9c3b8;
+    border-radius: 12px; background: #fff; color: inherit; }
+  input:focus { outline: 2px solid #2b59c3; outline-offset: 1px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Type here</h1>
+  <!-- The field sits at the bottom of the page: covered first if the keyboard covered anything. -->
+  <input id="t" autocomplete="off" spellcheck="false" autofocus>
+</main>
+<script>
+  // run-tests.py reads this over DevTools: the text, whether the field has focus, and where its bottom edge is.
+  window.oskState = () => {
+    const t = document.getElementById('t');
+    const r = t.getBoundingClientRect();
+    return { text: t.value, focus: document.hasFocus() && document.activeElement === t,
+             bottom: r.bottom, inner: window.innerHeight, type: t.type };
+  };
+  window.oskClear = (type) => {
+    const t = document.getElementById('t');
+    t.blur();
+    t.type = type || 'text';
+    t.value = '';
+    setTimeout(() => t.focus(), 100);
+    return true;
+  };
+</script>
+</body>
+</html>
