@@ -298,7 +298,11 @@ func TestConfigCascade(t *testing.T) {
 	}
 	// The device page shows each rule's source.
 	if _, body := admin.get("/devices/" + itoa(f.device)); !strings.Contains(body, "Lab: Lab 1") || !strings.Contains(body, "Computer: PC 01") {
-		t.Fatal("sources missing on the device page")
+		i := strings.Index(body, "<tbody>")
+		if i < 0 {
+			i = 0
+		}
+		t.Fatalf("sources missing on the device page: %.3000s", stripTags(body[i:]))
 	}
 	// Updates: a lab in ring 2 waits until ring 2 opens; pause holds it.
 	admin.post("/updates/labs/"+itoa(f.lab), url.Values{"channel": {"beta"}, "ring": {"2"}})

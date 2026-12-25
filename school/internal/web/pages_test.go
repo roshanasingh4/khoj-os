@@ -16,6 +16,7 @@ import (
 
 	"github.com/roshanasingh4/khoj-os/school/internal/auth"
 	"github.com/roshanasingh4/khoj-os/school/internal/policy"
+	"github.com/roshanasingh4/khoj-os/school/internal/store"
 )
 
 // TestPagesRender opens every page as each role, in English and Hindi,
@@ -24,10 +25,15 @@ func TestPagesRender(t *testing.T) {
 	e := newEnv(t)
 	f := e.fixture("North School")
 	tok := auth.Token(18)
-	e.st.SetParentLink(f.org, f.device, parentHash(tok))
+	home, err := e.st.EnrolDevice(f.org, 0, "hw-take-home-1", "Take-home 1", store.OwnIssued, auth.HashToken(auth.Token(24)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.st.UpdateDevice(f.org, home, "Take-home 1", 0, f.student)
+	e.st.SetParentLink(f.org, home, parentHash(tok))
 	pages := []string{"/", "/school", "/people", "/account", "/classes", "/classes/" + itoa(f.class), "/students/" + itoa(f.student),
 		"/labs", "/labs/" + itoa(f.lab), "/enrolment", "/devices", "/devices/" + itoa(f.device), "/rules", "/rules/school/0",
-		"/rules/lab/" + itoa(f.lab), "/rules/class/" + itoa(f.class) + "?period=" + itoa(f.period), "/rules/device/" + itoa(f.device),
+		"/rules/lab/" + itoa(f.lab), "/rules/class/" + itoa(f.class) + "?period=" + itoa(f.period), "/rules/device/" + itoa(f.device), "/devices/" + itoa(home),
 		"/timetable", "/exams", "/updates", "/reports", "/teach"}
 	leak := regexp.MustCompile(`\b(nav|err|ok|f|field|role|level|own|cmd|rules?|dev|enrol|labs?|day|app|teach|reports|exams|updates|school|people|roster|student|classes|login)\.[a-z_.]+\b`)
 	for _, lang := range []string{"en", "hi"} {
@@ -39,8 +45,8 @@ func TestPagesRender(t *testing.T) {
 			for _, p := range pages {
 				req, _ := http.NewRequest("GET", e.ts.URL+p, nil)
 				code, body, _ := b.do(req)
-				if code == 404 {
-					continue // not for this role (TestRolePermissions)
+				if code == 404 || (code == 303 && role == "teacher" && p == "/") {
+					continue // not for this role (TestRolePermissions); a teacher's overview is /teach
 				}
 				if code != 200 {
 					t.Errorf("%s %s %s: %d", lang, role, p, code)

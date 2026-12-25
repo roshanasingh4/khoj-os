@@ -88,7 +88,20 @@ for (const view of Object.keys(views)) {
         const html = await page.content();
         if (html.includes('&lt;no value&gt;') || html.includes('<no value>')) problems.push(`${role} ${name} ${lang} ${view}: <no value>`);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-        if (overflow > 1) problems.push(`${role} ${name} ${lang} ${view}: ${overflow}px wider than the screen`);
+        if (overflow > 1) {
+          // Name the outermost elements that stick out, to find the cause from the log.
+          const wide = await page.evaluate(() => {
+            const w = window.innerWidth, out = [];
+            for (const el of document.querySelectorAll('body *')) {
+              const r = el.getBoundingClientRect();
+              if (r.right > w + 1 && !(el.parentElement && el.parentElement.getBoundingClientRect().right > w + 1)) {
+                out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} (${Math.round(r.right)}px)`);
+              }
+            }
+            return out.slice(0, 5).join(', ');
+          });
+          problems.push(`${role} ${name} ${lang} ${view}: ${overflow}px wider than the screen: ${wide}`);
+        }
         await page.screenshot({ path: path.join(out, `${view}-${lang}-${role}-${name}.png`), fullPage: true });
       }
       await ctx.close();
