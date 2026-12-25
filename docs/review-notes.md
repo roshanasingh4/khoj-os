@@ -24,16 +24,11 @@ in the image build and Pyodide/Blockly caching across updates (review).
 
 When policyd's `policy.Parse` rejects a fetched policy, the device keeps its old one and the parent is never told.
 
-- App ids: `dashboard/internal/policy/policy.go:223` allows upper case and up to `MaxAppIDLen`; policyd allows only
-  `^[a-z0-9][a-z0-9._-]{0,63}$` (`policyd/internal/policy/policy.go:98`). A Flatpak id like `org.gnome.Calculator` breaks
-  the whole policy on the device. Use one rule (Flatpak ids are case-sensitive, so policyd probably needs to widen).
 - Size: dashboard `MaxPolicyBytes` is 96 KiB (`dashboard/internal/policy/policy.go:37`), policyd 64 KiB
   (`policyd/internal/policy/policy.go:27`). Enforce the smaller limit in the dashboard's `Validate`.
 - Run-hour ranges with start equal to end: rejected by policyd, accepted by the dashboard's `Validate` (only the web form
-  blocks them, `dashboard/internal/web/handlers_osdevices.go:677`; `PUT /api/devices/{id}/policy` does not). Say in
-  `docs/contracts.md` which meaning is right.
-- Device names: the dashboard requires `unicode.IsPrint` (`dashboard/internal/api/devicepolicy.go:176-186`), policyd only
-  rejects control characters (`policyd/internal/daemon/api.go`, `validName`), so some names fail at claim start.
+  blocks them, `dashboard/internal/web/handlers_osdevices.go:677`; `PUT /api/devices/{id}/policy` does not).
+  `docs/contracts.md` now says they are refused; the dashboard's `Validate` should refuse them.
 - Pairing-code devices: `authOSDevice` (`dashboard/internal/api/devicepolicy.go:293-300`) accepts only `khoj-os` platform
   devices with an `os_devices` row, but the contract says the token from `POST /api/v1/enroll` works for the policy
   endpoints. policyd forgets the link on 401 (`policyd/internal/daemon/daemon.go`, `forgetLink`), so code-linked devices
@@ -59,8 +54,8 @@ When policyd's `policy.Parse` rejects a fetched policy, the device keeps its old
   (`tutor/internal/tutor/server.go:82`) on one model slot, so the PC's own student gets `busy` and extra phone questions
   only get 429. On 2 cores each answer takes 30 to 60 s. Set `AskInFlight` to 2 or 3, keep a place for the local student,
   and show the wait on the phone page.
-- **`hub` policy field.** Nothing in `policyd/`, `dashboard/` or `web/www/guardian` handles it yet, so the hub can't be
-  turned off or on from the policy. Land it or mark it pending in `docs/contracts.md`.
+- **`hub` policy field.** policyd keeps it (and exam mode keeps the hub off); `dashboard/` and `web/www/guardian` do
+  not handle it yet, so the hub can't be turned off or on from the policy.
 - Wiki and coding are proxied to phones even when the guardian turned those apps off (`proxy.go`, around 291-294); only
   the tutor checks policyd. Check `GET /v1/apps/allowed` (cached a few seconds).
 - Memory: `proxy.go` (around 529-554) keeps every class's index JSON forever under `MemoryMax=320M`, loaded under one

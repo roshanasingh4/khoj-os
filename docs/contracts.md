@@ -588,8 +588,8 @@ Pages are in `/usr/share/khoj-os/apps/life-skills/`. It works with no network.
 - Launcher entries: each app may install `/usr/share/khoj-os/apps.d/<app id>.json`:
   `{ "id", "url", "shell_path"?, "icon", "app_icon"?, "name": { "en", "hi" }, "description": { "en", "hi" },
   "category", "offline": bool }`. `apps/life-skills/` installs `khoj-lifeskills.json`. The shell can list these as tiles.
-- `policyd/`: add `khoj-lifeskills` to the known apps (`http://127.0.0.1:8739` and `http://127.0.0.1:8730/life-skills`)
-  and to the default `allowed_apps`.
+- ~~`policyd/`: add `khoj-lifeskills` to the known apps and to the default `allowed_apps`.~~ Done: its addresses
+  (`http://127.0.0.1:8739`, `http://127.0.0.1:8730/life-skills`) are blocked when the policy leaves it out.
 - Image build: the hooks loops run only top-level `*/ci-prebuild.sh` and `*/install-into-rootfs.sh`; `apps/*/`
   (wiki, coding, life-skills) also need to run.
 
@@ -855,7 +855,8 @@ Optional fields, with their defaults when missing:
 - `"family_filter": true`: the family DNS filter (Cloudflare for Families, as the browser's ADR 0005).
 - `"hub": "teacher"`: classroom hub mode. `"off"`: the hub never runs on this computer. `"teacher"`: a teacher may start
   and stop it with the guardian PIN (teacher view). `"on"`: it runs whenever the computer is on (the teacher can't stop
-  it). Exam mode keeps it off in every case. khoj-policyd keeps this field and returns it in `/v1/state`'s `policy`;
+  it). Exam mode keeps it off in every case. khoj-policyd keeps this field and returns it in `/v1/state`'s `policy`
+  (as set; exam mode does not rewrite it), and stops `khoj-hub.service` while the hub must be off;
   the dashboard accepts it and offers it for school devices. Other values count as `"teacher"`.
 
 - `"app_rules": {}`: per-app limits and hours, keyed by app id (`khoj-*` names or Flatpak ids such as
@@ -874,7 +875,8 @@ Optional fields, with their defaults when missing:
 Rules: site patterns are `example.com` (that host only) or `*.example.com` (the host and its subdomains), lower-case ASCII
 (punycode). `run_hours` times are wall-clock times in the device's zone (Asia/Kolkata), read from khoj-policyd's own time
 (see "Time" below); `end` may be `24:00`, and an `end`
-at or before `start` runs past midnight into the next day. An empty `run_hours` allows any time. `daily_limit_minutes` is
+before `start` runs past midnight into the next day; a range whose `start` equals its `end` is refused (`400 bad_policy`
+on the device; the dashboard must refuse it too, in `PUT /api/devices/{id}/policy` as in its form). An empty `run_hours` allows any time. `daily_limit_minutes` is
 1 to 1440 or `null`; time counts only while the kiosk session runs and the computer is allowed, and starts again at local
 midnight. Unknown fields are ignored and missing fields take the defaults.
 
@@ -1048,8 +1050,7 @@ socket takes the same API without a PIN (`khoj-profiles ctl METHOD PATH [JSON]`)
     the apps a child may not use with nftables for that child's user (`inet khoj_profiles`, ports 8733, 8734, 8735 and
     8739). A device `daily_limit_minutes` then also counts the Parent corner's time, so guardians should set limits per
     profile.
-  - Treat `http://127.0.0.1:8740` as one of Khoj's own pages in the browser policy (the picker, the Parent corner and
-    the manager).
+  - ~~Treat `http://127.0.0.1:8740` as one of Khoj's own pages in the browser policy.~~ Done.
 - `dashboard/`:
   - Show each profile of a computer separately, with minutes per day from the usage report's `profiles`.
   - Let the guardian add, rename and remove child profiles and set each one's rules and the rota, by editing the
@@ -1484,6 +1485,11 @@ remove it. Plain http on the LAN means a phone's requests can be read on the net
   extension shows `/safety/blocked/`.
 - `GET /v1/safety/lookup?host=<name>` (no PIN, loopback only) returns
   `{ "blocked": bool, "category": "phishing"|"malware"|"gambling"|"adult"|null, "lists_version": string|null }`.
+  `category` is the list the name is on; `blocked` is true when the DNS filter blocks it now (the family filter is on).
+  `400 bad_request` without `host`.
+- The filter is khoj-policyd's own forwarder on `127.0.0.153:53`, systemd-resolved's only server while it runs; only
+  root may then send DNS to the family servers (nftables), so nothing can go around the lists. If it cannot start,
+  resolved asks the family servers directly. It logs no names.
 - `POST /v1/safety/event` with `{ "kind": "warning"|"blocked"|"alert" }` (no PIN, like onboarding; the same Host,
   Origin and Content-Type checks as every write) returns `200 { "counted": bool, "notified": bool }`. Nothing but the
   kind is accepted (`400 bad_request` for any other field). policyd keeps per-day counts in its state (`warning` and
@@ -1696,10 +1702,11 @@ for the local apps).
   shell follows them with a high-contrast layer and a 1.25 text scale. Until khoj-web answers, the choice is kept in
   `~/.config/khoj-shell/a11y.json` and applies to the shell only.
 - **khoj-policyd.** Every app start asks `GET /v1/apps/allowed?app=<policy id>` first (ids: `khoj-browser`, `khoj-books`,
-  `khoj-tutor`, `khoj-wiki`, `khoj-coding`). The shell polls `GET /v1/state` and shows its lock screen while
+  `khoj-tutor`, `khoj-wiki`, `khoj-coding`, `khoj-lifeskills`, `khoj-skills`, or a Flatpak id). The shell polls `GET /v1/state` and shows its lock screen while
   `now_allowed` is false; the guardian PIN there calls `POST /v1/extend` (time over) or `POST /v1/pin/check`.
-  **Request to policyd:** treat `khoj-desktop.service` like `khoj-kiosk.service` (restart it on a block, count it as
-  the active session); today only the kiosk unit is known, and the desktop relies on its own lock screen.
+  khoj-policyd treats `khoj-desktop.service` (and per-user `khoj-desktop@`/`khoj-kiosk@` instances) like
+  `khoj-kiosk.service`: time counts while it runs, and a block or unblock try-restarts it (its unit reads
+  `/run/khoj/kiosk.env`).
 - **khoj-web.** Joining Wi-Fi and power off or restart go through `POST /api/system/wifi/connect` and
   `POST /api/system/power` (no `Origin`), with NetworkManager and logind directly as the fallback. App windows open
   `http://127.0.0.1:8730/<app>/?khoj-session=desktop`. **Request to web:** with `khoj-session=desktop`, a page
