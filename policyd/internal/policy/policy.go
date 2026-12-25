@@ -67,7 +67,7 @@ const (
 )
 
 // DefaultApps are the apps allowed by the default policy.
-var DefaultApps = []string{"khoj-browser", "khoj-books", "khoj-tutor", "khoj-coding", "khoj-wiki", "khoj-lifeskills", "khoj-skills"}
+var DefaultApps = []string{"khoj-browser", "khoj-books", "khoj-tutor", "khoj-coding", "khoj-wiki", "khoj-lifeskills", "khoj-skills", "khoj-reading"}
 
 // Default is the policy of a new device: any time, no daily limit, no new
 // apps, SafeSearch and the family DNS filter on.

@@ -45,6 +45,15 @@ var AppPatterns = map[string][]string{
 	"khoj-lifeskills": {"http://127.0.0.1:8739", "http://127.0.0.1:8730/life-skills"},
 	// Typing and office skills (apps/skills-typing/).
 	"khoj-skills": {"http://127.0.0.1:8741"},
+	// Reading coach (apps/reading-coach/).
+	"khoj-reading": {"http://127.0.0.1:8749"},
+}
+
+// MicrophoneApps are the apps that may use the microphone without a prompt,
+// while the policy allows them: the reading coach listens to the child read
+// (recognised on this computer, never stored).
+var MicrophoneApps = map[string][]string{
+	"khoj-reading": {"http://127.0.0.1:8749"},
 }
 
 // ChromiumPolicy builds the Chromium policy file for p. When blocked (the
@@ -89,6 +98,29 @@ func ChromiumPolicy(p policy.Policy, blocked bool) map[string]any {
 	}
 	out["URLBlocklist"] = block
 	out["URLAllowlist"] = allow
+	if !blocked {
+		if mic := microphonePatterns(p); len(mic) > 0 {
+			out["AudioCaptureAllowedUrls"] = mic
+		}
+	}
+	return out
+}
+
+// microphonePatterns lists the addresses of the MicrophoneApps that p allows.
+func microphonePatterns(p policy.Policy) []string {
+	ids := make([]string, 0, len(MicrophoneApps))
+	for id := range MicrophoneApps {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	var out []string
+	for _, id := range ids {
+		if ok, _ := p.AppAllowed(id); ok {
+			for _, pat := range MicrophoneApps[id] {
+				out = append(out, loopbackNames(pat)...)
+			}
+		}
+	}
 	return out
 }
 

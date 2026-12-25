@@ -18,7 +18,8 @@ func TestNewAppsBlockedUnlessAllowed(t *testing.T) {
 	ports := map[string][]string{
 		"khoj-lifeskills": {"http://127.0.0.1:8739", "http://localhost:8739", "http://[::1]:8739",
 			"http://127.0.0.1:8730/life-skills", "http://localhost:8730/life-skills"},
-		"khoj-skills": {"http://127.0.0.1:8741", "http://localhost:8741", "http://localhost.:8741", "http://[::1]:8741"},
+		"khoj-skills":  {"http://127.0.0.1:8741", "http://localhost:8741", "http://localhost.:8741", "http://[::1]:8741"},
+		"khoj-reading": {"http://127.0.0.1:8749", "http://localhost:8749", "http://[::1]:8749"},
 	}
 	for name, p := range modes() {
 		p.AllowedApps = []string{"khoj-browser", "khoj-books"}
@@ -30,7 +31,7 @@ func TestNewAppsBlockedUnlessAllowed(t *testing.T) {
 				}
 			}
 		}
-		p.AllowedApps = []string{"khoj-browser", "khoj-lifeskills", "khoj-skills"}
+		p.AllowedApps = []string{"khoj-browser", "khoj-lifeskills", "khoj-skills", "khoj-reading"}
 		bl, al = list(t, ChromiumPolicy(p, false), "URLBlocklist"), list(t, ChromiumPolicy(p, false), "URLAllowlist")
 		for app, pats := range ports {
 			for _, pat := range pats {
@@ -40,7 +41,7 @@ func TestNewAppsBlockedUnlessAllowed(t *testing.T) {
 			}
 		}
 		if name != "normal" {
-			for _, want := range []string{"http://127.0.0.1:8739", "http://127.0.0.1:8741"} {
+			for _, want := range []string{"http://127.0.0.1:8739", "http://127.0.0.1:8741", "http://127.0.0.1:8749"} {
 				if !slices.Contains(al, want) {
 					t.Errorf("%s: %s not on the allowlist %v", name, want, al)
 				}
@@ -51,16 +52,33 @@ func TestNewAppsBlockedUnlessAllowed(t *testing.T) {
 
 func TestDefaultPolicyAllowsNewApps(t *testing.T) {
 	p := policy.Default()
-	for _, app := range []string{"khoj-lifeskills", "khoj-skills"} {
+	for _, app := range []string{"khoj-lifeskills", "khoj-skills", "khoj-reading"} {
 		if ok, _ := p.AppAllowed(app); !ok {
 			t.Errorf("%s not allowed by default", app)
 		}
 	}
 	bl := list(t, ChromiumPolicy(p, false), "URLBlocklist")
-	for _, pat := range []string{"http://127.0.0.1:8739", "http://127.0.0.1:8741"} {
+	for _, pat := range []string{"http://127.0.0.1:8739", "http://127.0.0.1:8741", "http://127.0.0.1:8749"} {
 		if slices.Contains(bl, pat) {
 			t.Errorf("default policy blocks %s", pat)
 		}
+	}
+}
+
+// The reading coach gets the microphone without a prompt while it is
+// allowed, and not when it is left out or the computer's time is over.
+func TestReadingCoachMicrophone(t *testing.T) {
+	p := policy.Default()
+	if mic := list(t, ChromiumPolicy(p, false), "AudioCaptureAllowedUrls"); !slices.Contains(mic, "http://127.0.0.1:8749") ||
+		!slices.Contains(mic, "http://localhost:8749") {
+		t.Errorf("default policy: microphone list %v", mic)
+	}
+	if _, ok := ChromiumPolicy(p, true)["AudioCaptureAllowedUrls"]; ok {
+		t.Error("time over: the microphone is still allowed")
+	}
+	p.AllowedApps = []string{"khoj-browser", "khoj-books"}
+	if _, ok := ChromiumPolicy(p, false)["AudioCaptureAllowedUrls"]; ok {
+		t.Error("coach not allowed: the microphone is still allowed")
 	}
 }
 
