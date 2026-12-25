@@ -270,6 +270,24 @@ func TestCommandsUnlockAddTimePause(t *testing.T) {
 	if r := e.state(); r.body["internet_paused"] != false {
 		t.Errorf("paused after unlink: %s", r.raw)
 	}
+	// Unlinking tells the dashboard to erase in the background; let that
+	// finish before the test's directory is removed.
+	waitErases(t, e)
+}
+
+// waitErases waits until the erase requests queued by an unlink are done.
+func waitErases(t *testing.T, e *env) {
+	t.Helper()
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		e.d.mu.Lock()
+		n := len(e.d.st.PendingErase)
+		e.d.mu.Unlock()
+		if n == 0 {
+			break
+		}
+	}
+	e.d.eraseMu.Lock()
+	e.d.eraseMu.Unlock() //nolint:staticcheck // waits for a running flushErases
 }
 
 func TestCommandCarriedOutOnce(t *testing.T) {
