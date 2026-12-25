@@ -33,6 +33,24 @@ jobs:
           cache-dependency-path: |
             **/go.mod
             **/go.sum
+      # Prebuild download and build caches. The paths match tutor.yml and web.yml exactly (the path list is part of the
+      # cache version), so the image build starts from what those workflows already saved.
+      - name: Cache the tutor's llama.cpp builds and models
+        uses: actions/cache@v4
+        with:
+          path: |
+            tutor/bin/llama-server-*
+            tutor/bin/llama.stamp
+            tutor/models
+          key: image-tutor-${{ hashFiles('tutor/models.json', 'tutor/ci/build-llama.sh') }}
+          restore-keys: tutor-${{ hashFiles('tutor/models.json', 'tutor/ci/build-llama.sh') }}
+      - name: Cache the books search model and JS packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            web/.work/models
+            web/.work/*.tgz
+          key: web-models-${{ hashFiles('web/ci-prebuild.sh') }}
       - name: Component prebuild hooks (*/ci-prebuild.sh)
         run: |
           found=0
