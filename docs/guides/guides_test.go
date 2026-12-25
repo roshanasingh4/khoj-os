@@ -113,6 +113,10 @@ func TestSearch(t *testing.T) {
 
 // A locale may have only some guides: the rest come from its fallback language, with a note in the language shown.
 func TestLocales(t *testing.T) {
+	// Only the built-in English and Hindi labels: the translators' labels.tsv files change as they work.
+	saved := labels
+	labels = map[string]map[string]string{"en": saved["en"], "hi": saved["hi"]}
+	defer func() { labels = saved }()
 	ok := head + "1. Tap [[Save]].\n\n   ![The page](shot:a)\n"
 	mr := strings.Replace(ok, "title: T", "title: मराठी", 1)
 	l, err := lib(t, map[string]string{"en/x.md": ok, "hi/x.md": ok, "en/y.md": ok, "hi/y.md": ok, "mr/x.md": mr})
@@ -158,6 +162,12 @@ func TestLocales(t *testing.T) {
 	}
 	if err := loadLabels(fstest.MapFS{"mr/labels.tsv": {Data: []byte("no tab here\n")}}, "mr"); err == nil {
 		t.Error("a label line without a tab loads")
+	}
+	if err := loadLabels(fstest.MapFS{"ta/labels.tsv": {Data: []byte("fallback\t{lang} {shown}\n")}}, "ta"); err != nil {
+		t.Fatal(err)
+	}
+	if note := FallbackNote("ta", "en"); note != "தமிழ் English" {
+		t.Errorf("a locale's own note: %q", note)
 	}
 }
 

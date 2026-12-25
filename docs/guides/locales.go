@@ -89,8 +89,15 @@ func langName(in, lang string) string {
 	if n, ok := names[in][lang]; ok {
 		return n
 	}
+	if in == lang {
+		return native[lang] // a locale names itself in its own script
+	}
 	return names["en"][lang]
 }
+
+// native is each language's name in its own script.
+var native = map[string]string{"en": "English", "hi": "हिंदी", "mr": "मराठी", "gu": "ગુજરાતી", "bn": "বাংলা", "ta": "தமிழ்",
+	"te": "తెలుగు", "kn": "ಕನ್ನಡ"}
 
 func ownLabel(lang, key string) (string, bool) {
 	v, ok := labels[lang][key]
