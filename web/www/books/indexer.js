@@ -134,8 +134,8 @@ async function indexOne(f) {
   // A chapter with no readable text keeps one placeholder passage (its title), so it isn't tried again and again.
   const vec = emb.length === chunks.length * 384 ? new Uint8Array(emb.buffer) : new Uint8Array(chunks.length * 384);
   const body = { name: f.name, chunks, emb: toBase64(vec) };
-  const res = await fetch('/api/books/indexed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  if (!res.ok) throw new Error(`save ${f.name}: ${res.status}`);
+  const saved = await fetch('/api/books/indexed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!saved.ok) throw new Error(`save ${f.name}: ${saved.status}`);
 }
 
 async function run() {
