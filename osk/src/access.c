@@ -55,7 +55,7 @@ static GtkWidget *fill_of(GtkWidget *btn) { return g_object_get_data(G_OBJECT(bt
 static void stop(void) {
   if (tick_id) { g_source_remove(tick_id); tick_id = 0; }
   GtkWidget *t = target;
-  target = NULL;
+  g_clear_weak_pointer(&target);
   if (t && fill_of(t)) gtk_widget_queue_draw(fill_of(t));
 }
 
@@ -67,7 +67,7 @@ static gboolean tick(gpointer d) {
     GtkWidget *b = target;
     gboolean repeat = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(b), "osk-repeat"));
     if (repeat) start_us = g_get_monotonic_time();
-    else { used = b; stop(); }
+    else { g_set_weak_pointer(&used, b); stop(); }
     press_flash(b);
     g_signal_emit_by_name(b, "clicked");
     return repeat ? G_SOURCE_CONTINUE : G_SOURCE_REMOVE;
@@ -78,7 +78,7 @@ static gboolean tick(gpointer d) {
 static void begin(GtkWidget *btn) {
   stop();
   if (!gtk_widget_is_sensitive(btn)) return;
-  target = btn;
+  g_set_weak_pointer(&target, btn);   /* weak: a rebuild may drop the key */
   start_us = g_get_monotonic_time();
   tick_id = g_timeout_add(33, tick, NULL);
 }
@@ -91,14 +91,14 @@ static void on_enter(GtkEventControllerMotion *m, double x, double y, gpointer b
 
 static void on_leave(GtkEventControllerMotion *m, gpointer btn) {
   (void)m;
-  if (used == btn) used = NULL;
+  if (used == btn) g_clear_weak_pointer(&used);
   if (target == btn) stop();
 }
 
 static void on_destroy(GtkWidget *btn, gpointer d) {
   (void)d;
   if (target == btn) stop();
-  if (used == btn) used = NULL;
+  if (used == btn) g_clear_weak_pointer(&used);
 }
 
 void access_attach(GtkWidget *btn) {
@@ -142,7 +142,7 @@ static void collect_buttons(GtkWidget *w, GPtrArray *out) {
   for (GtkWidget *c = gtk_widget_get_first_child(w); c; c = gtk_widget_get_next_sibling(c)) {
     if (!gtk_widget_get_mapped(c)) continue;
     if (GTK_IS_BUTTON(c) && g_object_get_data(G_OBJECT(c), "osk-btn")) {
-      if (gtk_widget_is_sensitive(c) && !gtk_widget_has_css_class(c, "blank")) g_ptr_array_add(out, c);
+      if (gtk_widget_is_sensitive(c) && !gtk_widget_has_css_class(c, "blank")) g_ptr_array_add(out, g_object_ref(c));
       continue;
     }
     collect_buttons(c, out);
@@ -153,7 +153,8 @@ static void collect_groups(GtkWidget *w, GPtrArray *out) {
   for (GtkWidget *c = gtk_widget_get_first_child(w); c; c = gtk_widget_get_next_sibling(c)) {
     if (!gtk_widget_get_mapped(c)) continue;
     if (g_object_get_data(G_OBJECT(c), "scan-row")) {
-      GPtrArray *g = g_ptr_array_new();
+      /* The groups keep their buttons alive: a rebuild can drop the page while the marks are still on it. */
+      GPtrArray *g = g_ptr_array_new_with_free_func(g_object_unref);
       collect_buttons(c, g);
       if (g->len) g_ptr_array_add(out, g); else g_ptr_array_unref(g);
       continue;
@@ -238,7 +239,7 @@ void access_page_changed(void) {
 
 void access_mode_changed(void) {
   stop();
-  used = NULL;
+  g_clear_weak_pointer(&used);
   regroup(FALSE);
   backend_grab_switches(scanning() ? settings()->switch_keys : NULL);
 }

@@ -20,9 +20,12 @@ out=$(wlr-randr | awk 'NR==1{print $1}')
 wlr-randr --output "$out" --custom-mode 1366x768 || echo "wlr-randr failed"
 sleep 1
 
+wayland-info 2>/dev/null | grep -E "input_method|text_input|virtual_keyboard|virtual_pointer" > "$OUT/wayland-globals.txt" || true
+cat "$OUT/wayland-globals.txt"
+
 # Fcitx5 as lang/ime/khoj-ime starts it (Khoj's defaults under the student's settings).
 XDG_CONFIG_DIRS=/usr/share/khoj-os/lang/xdg:/etc/xdg \
-  fcitx5 --replace --disable=clipboard,xim,xcb,kimpanel,notificationitem --verbose='*=3' > "$OUT/fcitx5.log" 2>&1 &
+  fcitx5 --replace --disable=clipboard,xim,xcb,kimpanel,notificationitem --verbose='*=4,wayland=5,waylandim=5,khojosk=5' > "$OUT/fcitx5.log" 2>&1 &
 for _ in $(seq 60); do fcitx5-remote >/dev/null 2>&1 && break; sleep 0.25; done
 sleep 1
 grep -i "khojosk" "$OUT/fcitx5.log" || echo "fcitx5 log has no khojosk line"
@@ -31,9 +34,15 @@ python3 /tmp/osk-test/gtk-field.py > "$OUT/gtk-field.log" 2>&1 &
 gtk=$!
 # The browser is started by run-tests.py when the GTK field is done, so the two never fight over focus.
 sleep 3
+fcitx_debug() {
+  echo "== $1"
+  gdbus call --session -d org.fcitx.Fcitx5 -o /controller -m org.fcitx.Fcitx.Controller1.DebugInfo 2>&1 | sed 's/\\n/\n/g'
+}
+fcitx_debug "after the GTK field started" > "$OUT/fcitx-debug.txt"
 
 python3 -I "$SRC/osk/tests/run-tests.py" "$OUT" /usr/share/khoj-os/osk/layouts 9222 2>&1 | tee "$OUT/tests.log"
 status=${PIPESTATUS[0]}
+fcitx_debug "after the tests" >> "$OUT/fcitx-debug.txt"
 kill "$gtk" 2>/dev/null; pkill -u "$(id -u)" -f khoj-test-browser 2>/dev/null
 grep -E 'khoj-osk|backend|command: (lang|layout|set)|CRITICAL|WARNING|error' "$OUT/session.log" | head -120
 kill "$session" 2>/dev/null

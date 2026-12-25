@@ -16,7 +16,7 @@ apt-get update -qq
 apt-get install -y -qq --no-install-recommends ca-certificates curl dbus dbus-daemon python3 python3-gi \
   python3-websocket gir1.2-gtk-4.0 gir1.2-atspi-2.0 at-spi2-core grim wlr-randr fonts-noto-core fonts-noto-ui-core \
   fcitx5 fcitx5-modules fcitx5-varnam libgovarnam1 varnam-schemes-hi varnam-schemes-ta xkb-data libxkbcommon0 \
-  procps psmisc >/dev/null
+  procps psmisc libglib2.0-bin wayland-utils >/dev/null
 KHOJ_STRICT=1 ROOTDIR=/ sh -eu desktop/install-into-rootfs.sh
 KHOJ_STRICT=1 ROOTDIR=/ sh -eu osk/install-into-rootfs.sh
 if [ -s osk/.work/khoj-browser.deb ]; then
