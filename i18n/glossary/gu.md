@@ -16,6 +16,7 @@ every catalog that uses it.
 - **Postpositions attach to a placeholder** with no space: {date}ના રોજ, {name}માં, {b}માંથી {a}, {from}થી {to}.
   After a Latin product name keep a space (Khoj નાં). સાથે, માટે, સુધી are separate words.
 - A weekday from a placeholder takes ના રોજ: "{day}ના રોજ {time} વાગ્યે".
+- Quote an app or button name inside a sentence with ‘ ’: ‘પ્રશ્ન પૂછો’ જલદી આવી રહ્યું છે, ‘શોધો’ દબાવો.
 - Write digits as 0-9. Keep PIN, QR, NCERT, SafeSearch, NGO, Khoj and Khoj OS in Latin.
 - Keep helpline numbers exactly as they are (1098, 112, 1930, 14416). Translate only the text around them.
 
