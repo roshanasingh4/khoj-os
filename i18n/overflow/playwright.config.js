@@ -14,10 +14,20 @@ module.exports = defineConfig({
     { name: "1024x600", use: { viewport: { width: 1024, height: 600 } } },
     { name: "390x844", use: { viewport: { width: 390, height: 844 }, isMobile: false } },
   ],
-  webServer: {
-    command: "node ../../web/tests-setup/mock-server.js",
-    url: "http://127.0.0.1:8730/__mock/state",
-    reuseExistingServer: false,
-    stdout: "pipe",
-  },
+  webServer: [
+    {
+      // policyd mock and the setup, guardian and time-over screens
+      command: "node ../../web/tests-setup/mock-server.js",
+      url: "http://127.0.0.1:8730/__mock/state",
+      reuseExistingServer: false,
+      stdout: "pipe",
+    },
+    {
+      // the real khoj-web, for the home and Books screens (khoj-web.sh)
+      command: "./khoj-web.sh",
+      url: "http://127.0.0.1:8750/shared/i18n/en.json",
+      reuseExistingServer: false,
+      stdout: "pipe",
+    },
+  ],
 });

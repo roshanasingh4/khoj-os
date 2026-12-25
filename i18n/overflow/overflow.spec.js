@@ -13,14 +13,16 @@ const ALL = ["en", "hi", "mr", "bn", "ta", "te", "gu", "kn"];
 const LOCALES = process.env.KHOJ_LOCALE ? [process.env.KHOJ_LOCALE] : ALL;
 const CATALOGS = ["/shared/i18n/", "/setup/i18n/", "/i18n/", "/books/i18n/"];
 const PIN = "4826";
+const WEB = "http://127.0.0.1:8750";
 const soon = s => new Date(Date.now() + s * 1000).toISOString();
 
 const SCREENS = [
   { name: "setup-language", path: "/setup/", state: { onboarded: false } },
   { name: "guardian-pin", path: "/guardian/", state: { onboarded: true, pin: PIN } },
   { name: "time-over", path: "/blocked/", state: { onboarded: true, pin: PIN, now_allowed: false, shutdown_at: soon(272), next_change: soon(20 * 3600) } },
-  { name: "home", path: "/", state: { onboarded: true, pin: PIN } },
-  { name: "books", path: "/books/", state: { onboarded: true, pin: PIN } },
+  // The real khoj-web (khoj-web.sh), not the mock server's static files: the mock has no home page and no Books data.
+  { name: "home", path: "/", base: WEB, state: { onboarded: true, pin: PIN } },
+  { name: "books", path: "/books/", base: WEB, state: { onboarded: true, pin: PIN } },
 ];
 
 async function swapToLocale(page, loc) {
@@ -109,7 +111,8 @@ for (const loc of LOCALES) {
         const native = loc === "en" || loc === "hi";
         await request.post("/__mock/reset", { data: { ...s.state, language: native ? loc : "en" } });
         await page.addInitScript(l => { try { localStorage.setItem("khoj.lang", l); localStorage.setItem("khoj.effects", "solid"); } catch { /* */ } }, native ? loc : "en");
-        await page.goto(s.path);
+        const res = await page.goto(s.base ? new URL(s.path, s.base).href : s.path);
+        expect(res?.status(), `${s.name} answered`).toBeLessThan(400);
         await page.waitForLoadState("networkidle").catch(() => {});
         await page.evaluate(() => document.fonts.ready);
         if (!native) await swapToLocale(page, loc);
@@ -117,6 +120,10 @@ for (const loc of LOCALES) {
         const dir = path.join(__dirname, "out", loc);
         fs.mkdirSync(dir, { recursive: true });
         await page.screenshot({ path: path.join(dir, `${s.name}-${info.project.name}.png`), fullPage: true });
+        // Real content: not a stub, not an error page, and some text on the screen.
+        const body = (await page.locator("body").innerText()).trim();
+        expect(body, `${s.name} in ${loc} is a stub or an error page`).not.toMatch(/test stub|^not found$|^404/i);
+        expect(body.length, `${s.name} in ${loc} shows almost no text`).toBeGreaterThan(20);
         const found = await findOverflow(page);
         for (const f of found) console.log(`::warning title=Overflow ${loc} ${s.name} ${info.project.name}::${f.el}: ${f.why}${f.text ? ` ("${f.text}")` : ""}`);
         fs.appendFileSync(path.join(__dirname, "out", `overflow-${loc}.tsv`), found.map(f => [loc, s.name, info.project.name, f.el, f.why, f.text || ""].join("\t") + "\n").join(""));

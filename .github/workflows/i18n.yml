@@ -10,6 +10,8 @@ on:
       # Screens the overflow pass renders
       - 'web/www/**'
       - 'web/tests-setup/mock-server.js'
+      - 'web/cmd/**'
+      - 'web/internal/**'
       - 'desktop/shell/i18n.c'
       - 'dashboard/internal/web/messages*.go'
   workflow_dispatch:
@@ -98,6 +100,11 @@ jobs:
           cache-dependency-path: i18n/overflow/package.json
       - name: Noto fonts for every script (as on the device)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-ui-core
+      - uses: actions/setup-go@v5
+        with: {go-version-file: web/go.mod, cache-dependency-path: web/go.mod}
+      - name: Build khoj-web (the home and Books screens are rendered by the real server, khoj-web.sh)
+        working-directory: web
+        run: CGO_ENABLED=0 go build -trimpath -o bin/khoj-web ./cmd/khoj-web
       - name: Install test tools
         run: npm install --no-audit --no-fund
       - name: Playwright version
