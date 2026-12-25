@@ -185,7 +185,7 @@ find "$L" -type f -exec chmod 0644 {} +
 A=$ROOTDIR/usr/share/khoj-os/www/about
 rm -rf "$A"
 install -d "$A"
-for f in "$HERE"/about/*; do install -m 0644 "$f" "$A/"; done
+cp -R "$HERE"/about/. "$A/"; chmod -R u=rwX,go=rX "$A"
 cp -R "$L" "$A/licences"
 install -m 0644 "$ROOTDIR/usr/lib/os-release" "$A/os-release"
 find "$A" -type d -exec chmod 0755 {} +

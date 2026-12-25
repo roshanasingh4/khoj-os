@@ -53,7 +53,7 @@ done
 [ "$(wc -l < "$L/debian-packages.tsv")" -gt 100 ] || fail "too few Debian packages listed"
 [ -s "$L/third-party/llama-cpp.txt" ] || fail "no llama.cpp licence text"
 grep -q 'Written offer' "$L/README.txt" || fail "no written offer"
-for f in index.html about.js about.css os-release licences/third-party.tsv; do
+for f in index.html about.js about.css os-release licences/third-party.tsv i18n/en.json; do
   [ -s "$R/usr/share/khoj-os/www/about/$f" ] || fail "About page file $f missing"
 done
 
