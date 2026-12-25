@@ -279,15 +279,15 @@ func (u *UI) deviceName(ctx context.Context, id string) string {
 func (u *UI) when(q *uiReq, t time.Time) string {
 	l := t.In(u.S.o.Location)
 	now := u.S.o.Now().In(u.S.o.Location)
-	hm := clock(q.loc, l)
+	hm := clockText(q.loc, l)
 	if l.Format(time.DateOnly) == now.Format(time.DateOnly) {
 		return q.loc.T("inbox.today", i18n.Args{"time": hm})
 	}
 	return q.loc.T("inbox.on", i18n.Args{"date": u.date(q, l), "time": hm})
 }
 
-// clock is a time of day the one way the locale writes it (2:31 pm).
-func clock(loc *i18n.Localizer, t time.Time) string {
+// clockText is a time of day the one way the locale writes it (2:31 pm).
+func clockText(loc *i18n.Localizer, t time.Time) string {
 	ap := "time.am"
 	if t.Hour() >= 12 {
 		ap = "time.pm"
