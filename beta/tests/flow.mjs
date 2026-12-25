@@ -450,6 +450,20 @@ async function main() {
     ok((await page.locator('.k-toast:visible').count()) === 1, 'messages do not stack up');
     await page.context().close();
   }
+  // Where sharing fails (the kiosk has no portal), the button goes away and Choose a picture stays.
+  {
+    const page = await newPage();
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getDisplayMedia = async () => { throw new DOMException('no portal', 'NotReadableError'); };
+    });
+    await page.goto('http://127.0.0.1:8756/feedback/');
+    await page.click('[data-cat="books"]');
+    await page.click('#next');
+    await page.click('#take');
+    await page.waitForSelector('#take', { state: 'detached' });
+    ok((await page.locator('#pick').count()) === 1, 'no screen sharing: the button is hidden and Choose a picture stays');
+    await page.context().close();
+  }
 
   // ---------- Catalogs: the screens read beta/www/i18n/<code>.json, with the fallback chain ----------
   {

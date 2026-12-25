@@ -16,7 +16,8 @@
     "fb.words.note": "{lang}: as in cat.typing.",
     "pin.label": "Label of every PIN field on these screens (feedback consent, channel switch, restart). One word for both parents and teachers, as the rest of Khoj OS says it.",
     "fb.sum.system": "Short summary on the last step of Send feedback; the full list is behind \"Show details\". {version} is like 2026.12.24.3; {channel} is ch.stable, ch.beta or ch.canary.",
-    "ch.plain.stable": "Channel buttons on Software updates. Plain words first, the channel name in brackets."
+    "ch.plain.stable": "Channel buttons on Software updates. Plain words first, the channel name in brackets.",
+    "fb.shot.take.whole": "Under the Take a picture button. There is no picker: the whole screen is pictured once, then sharing stops."
   },
   "fb.title": "Send feedback",
   "fb.lede": "Tell the Khoj OS team what went wrong, or what would make the computer better. You will see everything before it is sent.",
@@ -277,9 +278,9 @@
   "fb.details": "Show details",
   "fb.sum.system": "Khoj OS {version} on {channel}, the kind of computer and its memory, and {n, plural, =0 {no error messages} one {# error message} other {# error messages}} from the last day.",
   "fb.shot.take": "Take a picture of the screen",
-  "fb.shot.take.note": "Choose the screen or window with the problem. One picture is taken, then the sharing stops.",
   "fb.shot.take.bad": "The picture could not be taken. Press Print Screen instead, then choose the picture.",
   "ch.plain.stable": "Stable (recommended)",
   "ch.plain.beta": "Try new things early (beta)",
-  "ch.plain.canary": "Newest, may break (canary)"
+  "ch.plain.canary": "Newest, may break (canary)",
+  "fb.shot.take.whole": "This takes one picture of the whole screen, this window too. You can cover parts of it before sending."
 }

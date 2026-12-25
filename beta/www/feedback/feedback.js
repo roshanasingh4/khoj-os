@@ -128,7 +128,8 @@ function renderWords() {
 function renderPicture() {
   setStep(3);
   const has = !!S.shot;
-  const canTake = !!navigator.mediaDevices?.getDisplayMedia;
+  // Hidden where screen sharing does not work (the kiosk has no portal); Print Screen and Choose a picture stay.
+  const canTake = !!navigator.mediaDevices?.getDisplayMedia && sessionStorage.getItem('khoj.beta.noTake') !== '1';
   view.innerHTML = `
     <section class="b-section">
       <h2 class="k-h2">${esc(t('fb.shot'))}</h2>
@@ -151,7 +152,7 @@ function renderPicture() {
           ${ic('picture')}
           <p class="b-note"><strong>${esc(t('fb.shot.warn'))}</strong></p>
           ${canTake ? `<button type="button" class="k-btn k-btn--primary" id="take">${ic('picture', 'b-icon-sm')} ${esc(t('fb.shot.take'))}</button>
-          <p class="b-note">${esc(t('fb.shot.take.note'))}</p>` : ''}
+          <p class="b-note">${esc(t('fb.shot.take.whole'))}</p>` : ''}
           <p class="b-note">${esc(t('fb.shot.how'))}</p>
           <label class="k-btn"><input type="file" id="pick" accept="image/png,image/jpeg" class="k-visually-hidden">
             ${esc(t('fb.shot.choose'))}</label>
@@ -201,7 +202,10 @@ async function takePicture() {
     stream = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'monitor' }, audio: false,
       selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude' });
   } catch (e) {
-    if (e?.name !== 'NotAllowedError' && e?.name !== 'AbortError') toast({ title: t('fb.shot.take.bad'), kind: 'error' });
+    // The desktop shares the whole screen with no picker, so a failure means sharing is not available here.
+    try { sessionStorage.setItem('khoj.beta.noTake', '1'); } catch { /* storage off */ }
+    toast({ title: t('fb.shot.take.bad'), kind: 'error' });
+    if (!S.shot) render();
     return;
   }
   try {
