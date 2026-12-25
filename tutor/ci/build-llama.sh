@@ -22,20 +22,27 @@ for v in avx2 baseline; do
   # shellcheck disable=SC2086
   cmake -S /src -B "/build-$v" "${common[@]}" ${isa[$v]} >/dev/null
   cmake --build "/build-$v" --target llama-server -j"$(nproc)" >/dev/null
-  install -m0755 "/build-$v/bin/llama-server" "/tutor/bin/llama-server-$v"
+  bin="/build-$v/bin/llama-server"
+  install -m0755 "$bin" "/tutor/bin/llama-server-$v"
   strip "/tutor/bin/llama-server-$v"
   echo "-- llama-server-$v: $(du -h "/tutor/bin/llama-server-$v" | cut -f1)"
-  needed=$(readelf -d "/tutor/bin/llama-server-$v" | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p' | sort | tr '\n' ' ')
+  needed=$(readelf -d "$bin" | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p' | sort | tr '\n' ' ')
   echo "   needs: $needed"
   for lib in $needed; do
     case "$lib" in libc.so.6|libm.so.6|ld-linux-x86-64.so.2|libpthread.so.0|libdl.so.2|librt.so.1) ;;
       *) echo "unexpected shared library $lib" >&2; exit 1 ;;
     esac
   done
-  echo "   newest glibc symbol: $(objdump -T "/tutor/bin/llama-server-$v" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)"
-  ymm=$(objdump -d --no-show-raw-insn "/tutor/bin/llama-server-$v" | grep -c '%[yz]mm' || true)
-  echo "   instructions using ymm/zmm registers: $ymm"
-  if [ "$v" = baseline ] && [ "$ymm" -gt 0 ]; then echo "baseline build has AVX code" >&2; exit 1; fi
-  if [ "$v" = avx2 ] && [ "$ymm" -eq 0 ]; then echo "avx2 build has no AVX code" >&2; exit 1; fi
+  echo "   newest glibc symbol: $(objdump -T "$bin" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)"
+  # Functions (from the unstripped binary) that use AVX registers, with instruction counts.
+  objdump -d --no-show-raw-insn -C "$bin" | awk '/^[0-9a-f]+ <.*>:$/ {fn=$0; sub(/^[0-9a-f]+ </,"",fn); sub(/>:$/,"",fn)} /%[yz]mm/ {n[fn]++} END {for (f in n) print n[f] "\t" f}' | sort -rn > "/tmp/avx-$v.txt"
+  echo "   instructions using ymm/zmm: $(awk '{s+=$1} END {print s+0}' "/tmp/avx-$v.txt") in $(wc -l < "/tmp/avx-$v.txt") functions"
+  head -n 15 "/tmp/avx-$v.txt" | sed 's/^/     /'
+  if [ "$v" = baseline ]; then
+    # Vendored libraries may carry AVX paths behind runtime CPU checks; ggml and llama code must not.
+    if grep -E -i 'ggml|llama|gguf' "/tmp/avx-$v.txt"; then echo "baseline build has AVX code in ggml/llama" >&2; exit 1; fi
+  elif [ ! -s "/tmp/avx-$v.txt" ]; then
+    echo "avx2 build has no AVX code" >&2; exit 1
+  fi
 done
 chown -R "$OWNER" /tutor/bin

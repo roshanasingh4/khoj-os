@@ -11,6 +11,8 @@ import json, sys, time, urllib.request, urllib.error
 URL, EXAM_FILE, LABEL, OUT = sys.argv[1:5]
 QUICK = "--quick" in sys.argv
 
+# The passages below are short original sentences written for these tests. They are not
+# taken from NCERT books: no book text, chunks or indexes are kept in this repo.
 PHOTO = [
     {"id": "sci7-1-2", "book": "Science", "chapter": 1, "page": 2,
      "text": "Green plants make their own food by a process called photosynthesis. Leaves have a green pigment called chlorophyll, which helps them capture the energy of sunlight. Using this energy, plants make food from carbon dioxide and water. Oxygen is released during photosynthesis."},

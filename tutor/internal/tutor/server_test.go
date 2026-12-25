@@ -87,6 +87,7 @@ func (h *harness) reply(text string) {
 	}
 }
 
+// Test passages are original sentences, not NCERT book text.
 var photosynthesis = []Passage{
 	{ID: "sci7-1-3", Book: "Science", Chapter: "1", Page: "3", Text: "Green plants make their own food by photosynthesis. They use sunlight, water and carbon dioxide. The green pigment chlorophyll in leaves captures sunlight."},
 	{ID: "sci7-2-9", Book: "Science", Chapter: "2", Page: "9", Text: "Animals cannot make their own food. They depend on plants directly or indirectly."},
