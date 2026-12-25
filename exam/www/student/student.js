@@ -1,7 +1,7 @@
 // Khoj OS exam page, served by the exam agent on this lab PC (127.0.0.1:8760). It polls the agent every second,
 // saves every answer to the agent at once (the agent writes it to disk, then sends it to the exam server), and
 // reports focus loss and idle time when the exam profile asks for them. There is no camera and no microphone.
-import { addCatalog, t, getLang, setLang, onLang, applyI18n, esc, icon, confirm } from '/shared/khoj-os.js';
+import { addCatalog, t, getLang, setLang, onLang, applyI18n, esc, icon, confirm, LANGUAGES } from '/shared/khoj-os.js';
 import { mount as mountCalc } from './calc.js';
 
 // Strings: exam/i18n/<locale>.json, served at /i18n/ by the exam agent and the exam server.
@@ -28,6 +28,36 @@ async function call(path, body, method = 'POST') {
 }
 const event = (kind, detail = '') => call('/api/v1/event', { kind, detail }).catch(() => {});
 
+// The language picker: the eight languages, each in its own script (as setup and the system bar show them).
+let langPop = null;
+function closeLangs() { langPop?.btn.setAttribute('aria-expanded', 'false'); langPop?.el.remove(); langPop = null; }
+function openLangs(btn, done) {
+  if (langPop?.btn === btn) { closeLangs(); return; }
+  closeLangs();
+  const el = document.createElement('div');
+  el.className = 'k-pop';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', t('ex.lang.pick'));
+  el.innerHTML = `<p class="k-pop-title">${esc(t('ex.lang.pick'))}</p><ul class="k-menu" role="listbox">${LANGUAGES.map(l =>
+    `<li><button class="k-menu-item" type="button" role="option" lang="${l.code}" data-lang="${l.code}" aria-selected="${l.code === getLang()}">
+      <span>${esc(l.name)}</span>${l.code === getLang() ? icon('check', 'k-menu-end') : ''}</button></li>`).join('')}</ul>`;
+  document.body.append(el);
+  langPop = { el, btn };
+  btn.setAttribute('aria-expanded', 'true');
+  const r = btn.getBoundingClientRect();
+  el.style.position = 'fixed';
+  el.style.top = `${r.bottom + 6}px`;
+  el.style.right = `${Math.max(8, innerWidth - r.right)}px`;
+  el.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', async () => { closeLangs(); await setLang(b.dataset.lang); done?.(b.dataset.lang); }));
+  (el.querySelector('[aria-selected="true"]') || el.querySelector('button')).focus();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && langPop) { const b = langPop.btn; closeLangs(); b.focus(); } });
+document.addEventListener('pointerdown', e => { if (langPop && !langPop.el.contains(e.target) && !langPop.btn.contains(e.target)) closeLangs(); });
+function langLabel() {
+  const cur = LANGUAGES.find(l => l.code === getLang()) || LANGUAGES[0];
+  return `${icon('language')}<span lang="${cur.code}">${esc(cur.name)}</span>`;
+}
+
 // Both languages side by side, or one, as the paper says.
 function langs() {
   const l = paper?.profile?.language || 'both';
@@ -39,7 +69,8 @@ function bi(text, cls = 'ex-text') {
   if (!parts.length) { const any = text?.en || text?.hi || ''; return `<div class="${cls}">${esc(any)}</div>`; }
   return parts.length > 1 ? `<div class="ex-pair">${parts.join('')}</div>` : parts[0];
 }
-const title = (x) => (getLang() === 'hi' ? (x?.hi || x?.en) : (x?.en || x?.hi)) || '';
+// Hindi-belt readers (hi, mr, gu) see a Hindi title first, everyone else English (docs/i18n.md, fallback chain).
+const title = (x) => (['hi', 'mr', 'gu'].includes(getLang()) ? (x?.hi || x?.en) : (x?.en || x?.hi)) || '';
 
 function fmtTime(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -49,7 +80,7 @@ function fmtTime(ms) {
 }
 
 function langButton() {
-  return `<button class="k-btn k-btn--quiet" type="button" data-act="lang" aria-label="${esc(t('ex.lang.label'))}">${esc(t('ex.lang'))}</button>`;
+  return `<button class="k-btn k-btn--quiet ex-lang" type="button" data-act="lang" aria-haspopup="dialog" aria-expanded="false" title="${esc(t('ex.lang.pick'))}">${langLabel()}</button>`;
 }
 
 // ---------- Full-page states ----------
@@ -347,7 +378,7 @@ app.addEventListener('click', async e => {
   const btn = e.target.closest('[data-act]');
   if (!btn) return;
   switch (btn.dataset.act) {
-    case 'lang': setLang(getLang() === 'hi' ? 'en' : 'hi'); event('language', getLang()); screen = ''; render(); break;
+    case 'lang': openLangs(btn, code => event('language', code)); break;
     case 'prev': await move(cur - 1); break;
     case 'next': await move(cur + 1); break;
     case 'review': await flush(); reviewing = true; drawPaper(); scrollTo(0, 0); break;
@@ -464,7 +495,7 @@ async function poll() {
   if (polling) return;
   polling = true;
   try {
-    const res = await fetch('/api/v1/state?have=' + encodeURIComponent(paper?.hash || ''), { cache: 'no-store' });
+    const res = await fetch('/api/v1/state?have=' + encodeURIComponent(paper?.hash || '') + '&lang=' + getLang(), { cache: 'no-store' });
     const next = await res.json();
     if (next.paper) {
       paper = next.paper;

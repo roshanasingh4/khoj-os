@@ -220,6 +220,8 @@ async function profileA() {
   const { id } = await api('/api/v1/exams', { method: 'POST', body: { id: 'board-it', paper_id: 'it-practical', seat_plan_id: 'lab-a', grading: 'cbse' } });
   step('lab-01', 'shot', 'student-idle-en', 'en');
   step('lab-02', 'shot', 'student-idle-hi', 'hi');
+  const pick = step('lab-03', 'langs', 'ta', 'student-langs');
+  check('The language button lists the eight languages, and Tamil shows the page in Tamil', pick.count === 8 && pick.lang === 'ta' && pick.changed, pick);
   await api(`/api/v1/exams/${id}/start`, { method: 'POST', body: {} });
   for (const pc of PCS) await waitFor(`${pc} at login`, async () => (await agentState(pc)).phase === 'login');
   await sleep(2000);

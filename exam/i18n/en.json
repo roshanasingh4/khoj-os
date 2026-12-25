@@ -3,8 +3,6 @@
     "component": "exam",
     "locale": "en"
   },
-  "ex.lang": "हिन्दी",
-  "ex.lang.label": "Show the page in Hindi",
   "ex.idle.title": "No exam on this computer right now",
   "ex.idle.body": "When the invigilator starts the exam, it opens here.",
   "ex.noserver.title": "This computer is not set up for exams",
@@ -103,7 +101,6 @@
   "ex.paste": "Pasting from outside the exam is turned off.",
   "ex.locked": "You have moved past this question.",
   "c.brand": "Exams",
-  "c.lang": "हिन्दी",
   "c.signout": "Sign out",
   "c.as": "Signed in as",
   "role.admin": "School admin",
@@ -503,5 +500,7 @@
   "app.libreoffice-calc": "LibreOffice Calc",
   "closed.title": "This site is closed during the exam.",
   "closed.body": "Only the exam page and the apps your teacher chose work until the exam ends. Your answers are safe.",
-  "closed.back": "Back to the exam"
+  "closed.back": "Back to the exam",
+  "ex.lang.pick": "Choose a language",
+  "c.lang.pick": "Choose a language"
 }

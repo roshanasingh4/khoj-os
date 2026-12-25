@@ -76,6 +76,9 @@ type Local struct {
 
 // Agent is the running agent.
 type Agent struct {
+	// pageLang is the exam page's language, for the "closed" page.
+	pageLang string
+
 	opt  Options
 	key  ed25519.PrivateKey
 	hc   *http.Client

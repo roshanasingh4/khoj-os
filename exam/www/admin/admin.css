@@ -195,3 +195,6 @@ details.c-more summary { cursor: pointer; font-weight: 600; min-height: 2.75rem;
 .c-checks-list li { display: flex; gap: .5rem; align-items: center; }
 .c-checks-list svg { width: 1.125rem; height: 1.125rem; flex: none; color: var(--needle); }
 .c-checks-list li[data-ok="0"] svg { color: var(--danger); }
+[data-act="lang"] { display: inline-flex; align-items: center; gap: .5rem; }
+[data-act="lang"] svg { width: 1.125rem; height: 1.125rem; flex: none; }
+.k-pop { z-index: 50; }

@@ -1,6 +1,6 @@
 // Khoj OS exam console: school admin and invigilator. Served by the exam server (port 8761) on the teacher's PC or
 // the hub. One page, hash routes, no remote resources, no inline scripts.
-import { addCatalog, t, getLang, setLang, onLang, esc, icon, dialog, confirm, toast } from '/shared/khoj-os.js';
+import { addCatalog, t, getLang, setLang, onLang, esc, icon, dialog, confirm, toast, LANGUAGES } from '/shared/khoj-os.js';
 
 // Strings: exam/i18n/<locale>.json, served at /i18n/ by the exam agent and the exam server.
 await addCatalog('/i18n/');
@@ -48,11 +48,41 @@ function shell(section, head, body) {
     <nav class="c-nav" aria-label="Sections"><div class="c-brand"><img src="/shared/khoj-logo.svg" alt="" width="28" height="28"><div>${esc(t('c.brand'))}<small>${esc(school)}</small></div></div>
       ${nav}<div class="c-grow"></div>
       <div class="c-me"><div>${esc(t('c.as'))} <b>${esc(me.display || me.name)}</b><br>${esc(t('role.' + me.role))}</div>
-        <div class="c-btns"><button class="k-btn k-btn--quiet" data-act="lang" type="button">${esc(t('c.lang'))}</button>
+        <div class="c-btns"><button class="k-btn k-btn--quiet" data-act="lang" type="button" aria-haspopup="dialog" aria-expanded="false" title="${esc(t('c.lang.pick'))}">${langLabel()}</button>
         <button class="k-btn k-btn--quiet" data-act="signout" type="button">${esc(t('c.signout'))}</button></div></div></nav>
     <main class="c-main"><header class="c-head"><div class="c-head-in"><div class="c-grow"><h1>${head.title}</h1>${head.sub ? `<p>${head.sub}</p>` : ''}</div>
       ${head.actions ? `<div class="c-btns">${head.actions}</div>` : ''}</div></header>
       <div class="c-page">${body}</div></main></div>`;
+}
+
+// The language picker: the eight languages, each in its own script (as setup and the system bar show them).
+let langPop = null;
+function closeLangs() { langPop?.btn.setAttribute('aria-expanded', 'false'); langPop?.el.remove(); langPop = null; }
+function openLangs(btn, done) {
+  if (langPop?.btn === btn) { closeLangs(); return; }
+  closeLangs();
+  const el = document.createElement('div');
+  el.className = 'k-pop';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', t('c.lang.pick'));
+  el.innerHTML = `<p class="k-pop-title">${esc(t('c.lang.pick'))}</p><ul class="k-menu" role="listbox">${LANGUAGES.map(l =>
+    `<li><button class="k-menu-item" type="button" role="option" lang="${l.code}" data-lang="${l.code}" aria-selected="${l.code === getLang()}">
+      <span>${esc(l.name)}</span>${l.code === getLang() ? icon('check', 'k-menu-end') : ''}</button></li>`).join('')}</ul>`;
+  document.body.append(el);
+  langPop = { el, btn };
+  btn.setAttribute('aria-expanded', 'true');
+  const r = btn.getBoundingClientRect();
+  el.style.position = 'fixed';
+  el.style.top = `${r.bottom + 6}px`;
+  el.style.right = `${Math.max(8, innerWidth - r.right)}px`;
+  el.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', async () => { closeLangs(); await setLang(b.dataset.lang); done?.(b.dataset.lang); }));
+  (el.querySelector('[aria-selected="true"]') || el.querySelector('button')).focus();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && langPop) { const b = langPop.btn; closeLangs(); b.focus(); } });
+document.addEventListener('pointerdown', e => { if (langPop && !langPop.el.contains(e.target) && !langPop.btn.contains(e.target)) closeLangs(); });
+function langLabel() {
+  const cur = LANGUAGES.find(l => l.code === getLang()) || LANGUAGES[0];
+  return `${icon('language')}<span lang="${cur.code}">${esc(cur.name)}</span>`;
 }
 
 function empty(ic, title, body, action = '') {
@@ -61,7 +91,7 @@ function empty(ic, title, body, action = '') {
 
 app.addEventListener('click', async e => {
   const a = e.target.closest('[data-act]');
-  if (a?.dataset.act === 'lang') { setLang(getLang() === 'hi' ? 'en' : 'hi'); route(); }
+  if (a?.dataset.act === 'lang') openLangs(a, () => route());
   if (a?.dataset.act === 'signout') { await api('/api/v1/logout', { method: 'POST', body: {} }).catch(() => {}); me = null; route(); }
   const row = e.target.closest('tr[data-href]');
   if (row && !e.target.closest('button, a, input')) location.hash = row.dataset.href;
@@ -77,7 +107,7 @@ function loginPage(setup) {
       <label class="c-field"><span>${esc(t('login.name'))}</span><input name="name" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
       <label class="c-field"><span>${esc(t('login.pw'))}</span><input name="password" type="password" autocomplete="${setup ? 'new-password' : 'current-password'}" required></label>
       <p class="c-error" role="alert"></p></div>
-    <div class="c-foot"><span class="c-grow"></span><button class="k-btn" type="button" data-act="lang">${esc(t('c.lang'))}</button>
+    <div class="c-foot"><span class="c-grow"></span><button class="k-btn" type="button" data-act="lang" aria-haspopup="dialog" aria-expanded="false" title="${esc(t('c.lang.pick'))}">${langLabel()}</button>
       <button class="k-btn k-btn--primary" type="submit">${esc(t(setup ? 'setup.go' : 'login.go'))}</button></div></form></div>`;
   const f = $('form');
   f.name.focus();

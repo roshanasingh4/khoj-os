@@ -179,3 +179,5 @@ body { background: var(--k-bg); }
 /* The rules sit above Start; Start stays in view on short lab screens. */
 .ex-roll button[type="submit"] { position: sticky; bottom: var(--k-s4); box-shadow: 0 0 0 var(--k-s2) var(--k-surface); }
 .ex-panel { max-width: 38rem; }
+.ex-lang { display: inline-flex; align-items: center; gap: var(--k-s2); }
+.ex-lang svg { width: 1.25rem; height: 1.25rem; flex: none; }

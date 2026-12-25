@@ -48,7 +48,7 @@ func (a *Agent) Handler() http.Handler {
 	m.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFile(w, r, filepath.Join(a.opt.WWW, "student", "index.html"))
 	})
-	return guard(m)
+	return a.guard(m)
 }
 
 func static(dir string) http.Handler {
@@ -65,7 +65,7 @@ func static(dir string) http.Handler {
 
 // guard: loopback Host only, same-origin JSON writes, and the khoj-web
 // security headers.
-func guard(next http.Handler) http.Handler {
+func (a *Agent) guard(next http.Handler) http.Handler {
 	origin := map[string]bool{}
 	for _, h := range []string{"127.0.0.1", "localhost"} {
 		origin["http://"+h+":8760"] = true
@@ -73,7 +73,10 @@ func guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !origin["http://"+r.Host] {
 			// The lockdown sends the student's other web traffic here: say calmly that the site is closed.
-			closedPage(w)
+			a.mu.Lock()
+			l := a.pageLang
+			a.mu.Unlock()
+			closedPage(w, l)
 			return
 		}
 		h := w.Header()
@@ -158,6 +161,9 @@ func (a *Agent) view(have string) View {
 func (a *Agent) getState(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if l := r.URL.Query().Get("lang"); i18n.Has(l) {
+		a.pageLang = l
+	}
 	writeJSON(w, 200, a.view(r.URL.Query().Get("have")))
 }
 
@@ -336,39 +342,46 @@ func emptyScript(w http.ResponseWriter, r *http.Request) {
 // closedPage is what the student sees for any other site during the exam.
 // It stands alone (inline style, system Noto fonts), because it shows under
 // the other site's name.
-func closedPage(w http.ResponseWriter) {
+func closedPage(w http.ResponseWriter, lang string) {
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'")
 	h.Set("Cache-Control", "no-store")
 	h.Set("X-Khoj-Exam", "closed")
 	w.WriteHeader(http.StatusForbidden)
-	_, _ = w.Write([]byte(closedHTML()))
+	_, _ = w.Write([]byte(closedHTML(lang)))
 }
 
-func closedHTML() string {
-	e := func(key string) string { return html.EscapeString(i18n.T("en", key)) }
-	h := func(key string) string { return html.EscapeString(i18n.T("hi", key)) }
+// closedHTML says it in the exam page's language and in English (in English and Hindi when the page is in
+// English), so a student who reads either one understands.
+func closedHTML(lang string) string {
+	second := "en"
+	if lang == "" || lang == "en" {
+		lang, second = "en", "hi"
+	}
+	in := func(l, key string) string { return html.EscapeString(i18n.T(l, key)) }
+	block := func(l string) string {
+		return `<section lang="` + l + `"><h1>` + in(l, "closed.title") + `</h1><p>` + in(l, "closed.body") + `</p></section>`
+	}
 	return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>` + e("closed.title") + `</title>
+<html lang="` + lang + `"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>` + in(lang, "closed.title") + `</title>
 <style>
-html { background: #eef1f8; color: #1a2233; font: 400 1.125rem/1.6 "Noto Sans", "Noto Sans Devanagari", sans-serif; }
+html { background: #eef1f8; color: #1a2233; font: 400 1.125rem/1.6 "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil",
+  "Noto Sans Telugu", "Noto Sans Bengali", "Noto Sans Gujarati", "Noto Sans Kannada", sans-serif; }
 body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; box-sizing: border-box; }
 main { background: #fff; border-radius: 12px; padding: 2.5rem; max-width: 34rem; box-shadow: 0 1px 2px rgba(26,34,51,.08); }
 h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 .5rem; }
 p { margin: 0 0 1rem; color: #414b5e; }
-.hi { margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid #dde2ec; }
+section + section { margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid #dde2ec; }
 a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.25rem; border-radius: 8px; background: #1546a0;
   color: #fff; font-weight: 700; text-decoration: none; }
 a:focus-visible { outline: 3px solid #1a2233; outline-offset: 2px; }
 </style></head>
 <body><main>
-<h1>` + e("closed.title") + `</h1>
-<p>` + e("closed.body") + `</p>
-<div class="hi" lang="hi"><h1>` + h("closed.title") + `</h1>
-<p>` + h("closed.body") + `</p></div>
-<p><a href="http://127.0.0.1:8760/">` + e("closed.back") + ` / <span lang="hi">` + h("closed.back") + `</span></a></p>
+` + block(lang) + `
+` + block(second) + `
+<p><a href="http://127.0.0.1:8760/">` + in(lang, "closed.back") + ` / <span lang="` + second + `">` + in(second, "closed.back") + `</span></a></p>
 </main></body></html>
 `
 }

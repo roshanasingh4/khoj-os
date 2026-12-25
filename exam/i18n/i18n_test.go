@@ -33,7 +33,16 @@ func TestCatalogsMatch(t *testing.T) {
 			t.Errorf("en.json lacks %q", k)
 		}
 	}
-	if T("hi", "closed.title") == "closed.title" || T("ta", "closed.title") != T("en", "closed.title") {
-		t.Error("closed page strings: lookup or fallback is wrong")
+	if T("hi", "closed.title") == "closed.title" || T("hi", "closed.title") == T("en", "closed.title") {
+		t.Error("closed page: no Hindi")
+	}
+	if T("xx", "closed.title") != T("en", "closed.title") || T("en", "no.such.key") != "no.such.key" {
+		t.Error("fallback to English is wrong")
+	}
+	if got := Chain("mr"); len(got) != 3 || got[1] != "hi" || got[2] != "en" {
+		t.Errorf("Chain(mr) = %v", got)
+	}
+	if got := Chain("en"); len(got) != 1 {
+		t.Errorf("Chain(en) = %v", got)
 	}
 }

@@ -116,6 +116,21 @@ try {
       result.phase = await page.evaluate(() => document.getElementById('app').dataset.phase);
       break;
     }
+    case 'langs': { // langs CODE NAME : open the language picker, then choose CODE
+      await open('en');
+      const before = await page.locator('#app').innerText();
+      await page.locator('[data-act="lang"]').first().click();
+      await page.locator('.k-pop [data-lang]').first().waitFor();
+      result.count = await page.locator('.k-pop [data-lang]').count();
+      await shot(args[1] + '-open');
+      await page.locator(`.k-pop [data-lang="${args[0]}"]`).click();
+      await page.waitForTimeout(800);
+      result.lang = await page.evaluate(() => document.documentElement.lang);
+      result.changed = (await page.locator('#app').innerText()) !== before;
+      await shot(args[1] + '-' + args[0]);
+      await page.evaluate(() => localStorage.setItem('khoj.lang', 'en'));
+      break;
+    }
     case 'answer': { // answer N NAME : answer up to N questions, moving on as the profile allows
       await open();
       await phase('answering');
