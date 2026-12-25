@@ -480,5 +480,22 @@
   "flash.os_cmd_unlock": "Unlock sent. It reaches the computer within a few seconds when it is online.",
   "flash.os_cmd_add_time": "Extra time sent. It reaches the computer within a few seconds when it is online.",
   "flash.os_cmd_pause_internet": "Pause internet sent. It reaches the computer within a few seconds when it is online.",
-  "flash.os_cmd_resume_internet": "Resume internet sent. It reaches the computer within a few seconds when it is online."
+  "flash.os_cmd_resume_internet": "Resume internet sent. It reaches the computer within a few seconds when it is online.",
+  "nav.help": "Help",
+  "help.title": "Help",
+  "help.intro": "Short guides for parents, teachers and lab admins. Each one is a few steps, with a picture of the screen.",
+  "help.search.label": "Search the guides",
+  "help.search.placeholder": "Search, for example Wi-Fi or PIN",
+  "help.search.button": "Search",
+  "help.search.none": "No guides match “{q}”.",
+  "help.search.hint": "Try one word, like hours, exam or books. Or look through the sections below.",
+  "help.search.count": "{n} guides found",
+  "help.search.count1": "1 guide found",
+  "help.search.results": "Search results",
+  "help.crumbs": "You are here",
+  "help.onpage": "On this page",
+  "help.inos": "Also on every Khoj OS computer, without internet",
+  "help.prev": "Previous",
+  "help.next": "Next",
+  "help.all": "All guides"
 }
