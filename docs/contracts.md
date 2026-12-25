@@ -28,12 +28,16 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `apps/`, `.github/workflows/apps.yml` | Offline Wikipedia (`apps/wiki/`, kiwix-serve) and offline coding (`apps/coding/`, Python and blocks) |
 | `tutor/`, `.github/workflows/tutor.yml` | `khoj-tutor`, the local tutor service (Go), supervising llama.cpp `llama-server` |
 | `hub/`, `.github/workflows/hub.yml` | Classroom hub mode: hotspot, DHCP and DNS, the LAN proxy for phones, phone pages and the teacher view (Go) |
+| `lang/`, `.github/workflows/lang.yml` | Indian languages: Hindi typing (Fcitx5, GoVarnam, InScript), read-aloud (`khoj-tts`, Piper), Noto Indic fonts, `hi_IN`/`en_IN` locales |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
 To get into the image, each component provides `<folder>/install-into-rootfs.sh`. The image build runs it with `ROOTDIR` set
 to the image root, before the OSTree commit. The script may only copy files into `$ROOTDIR/usr/...` and enable systemd units.
-It may not write to `/etc` or `/var`; use `/usr/lib/...`, tmpfiles.d and sysusers.d instead. Before debos runs, the image
+It may not write to `/etc` or `/var`; use `/usr/lib/...`, tmpfiles.d and sysusers.d instead. One exception: `lang/`
+installs Debian trixie packages with apt inside `$ROOTDIR`, offline, from a local repository its prebuild made (see
+"Indian languages" below). Those packages put their own files where Debian does, as `recipes/rootfs.yaml` does; the
+component's own files still go only into `/usr`. Before debos runs, the image
 workflow runs `<folder>/ci-prebuild.sh` if it exists (from the repo root, on the Ubuntu runner, with Go installed). Use it to build
 Go binaries (`CGO_ENABLED=0 GOOS=linux GOARCH=amd64`) into `<folder>/bin/`, or to fetch and prepare data. The image build then
 copies the repo into the build, and the install script uses those outputs. Nothing is built or tested on developer machines:
@@ -51,6 +55,7 @@ only in GitHub Actions.
 | Offline coding (`khoj-coding.service`, static files) | `http://127.0.0.1:8735/` | `apps/coding/` |
 | Classroom hub switch and teacher view (`khoj-hub-ctl.service`) | `http://127.0.0.1:8736/` | `hub/` |
 | Wikipedia for phones (`khoj-hub-wiki.service`, kiwix-serve rooted at `/wiki`) | `http://127.0.0.1:8737/wiki/` | `hub/` |
+| Read-aloud (`khoj-tts.socket`, Piper voices) | `http://127.0.0.1:8738/` | `lang/` |
 
 The one exception to loopback-only is hub mode's proxy (`khoj-hub.service`), which listens on the classroom network's
 own address (`10.42.0.1:80`) while the hub is on. See "Classroom hub mode" below.
@@ -162,6 +167,57 @@ files is picked up.
 
 **If a download fails at build time,** `ci-prebuild.sh` warns and leaves that app out, and `install-into-rootfs.sh`
 exits 0 without installing it, so the image still builds. `KHOJ_STRICT=1` makes these failures fatal (used by `apps.yml`).
+
+## Indian languages (`lang/`)
+
+**What gets into the image.** `lang/ci-prebuild.sh` fetches the Debian trixie packages in `lang/packages.txt` with their
+whole dependency closure into a local apt repository (`lang/out/debs/`), and builds **cage `<debian version>+khoj1`**:
+Debian's cage with `lang/cage/ime-relay.patch`, a text-input-v3 and input-method-v2 relay. Debian's cage 0.2.0 has
+no input method support, so without the patch no input method reaches the browser. `lang/install-into-rootfs.sh`
+installs these packages with apt, offline, and replaces the image's cage with the patched one. The packages are Fcitx5
+with GoVarnam (`fcitx5`, `fcitx5-modules`, `fcitx5-varnam`, `libgovarnam1`, `varnam-schemes-hi`), the read-aloud
+runtime (`python3`, `python3-numpy`, `python3-onnxruntime`, `speech-dispatcher`, `alsa-utils`), `fonts-noto-core`,
+`fonts-noto-ui-core` and `locales`. `recipes/` may move them into `rootfs.yaml`; the install then has nothing left to
+do. If `recipes/` trims `fonts-noto-core`, keep the Noto Sans and Serif Devanagari fonts. The `hi_IN.UTF-8` and
+`en_IN.UTF-8` locales are made by `scripts/configure-rootfs.sh`, and by `lang/` if they are missing. Licences:
+`lang/LICENSES.md`, installed as `/usr/share/doc/khoj-os-lang/LICENSES.md`.
+
+**Hindi typing.** The input method is **Fcitx5** with three input methods: `keyboard-us` (English, the starting state),
+`hi` (phonetic Hindi with GoVarnam: type `namaste`, then Space, to get नमस्ते) and `keyboard-in` (InScript).
+**Ctrl+Space** switches between English and Hindi, and **Ctrl+Shift+Space** moves to the next input method. Fcitx5 talks
+to the compositor over **input-method-v2**, and the browser talks to the compositor over **text-input-v3** (on by default in
+Chromium 159, no browser flags needed). This path works the same under Cage (with the patch) and labwc 0.8 (natively).
+- `khoj-ime.service` (user `student`) is wanted by `khoj-kiosk.service`, and stops and restarts with it. It runs
+  `/usr/lib/khoj-os/lang/khoj-ime`, which waits for the session's Wayland socket in `/run/user/<uid>/` and starts
+  `fcitx5`. Nothing in `khoj-kiosk.service` or `khoj-session` needs to change, including after the move to labwc.
+- Khoj's defaults are in `/usr/share/khoj-os/lang/xdg/fcitx5/`, placed in `XDG_CONFIG_DIRS` after the student's own
+  `~/.config/fcitx5`. The clipboard history and the X11 frontends are off. Varnam's word learning is off, because labs
+  share one account.
+- The system bar can show and set the input method over the session D-Bus with `fcitx5-remote -n` (current name) and
+  `fcitx5-remote -s hi|keyboard-us|keyboard-in`, or with Fcitx5's `org.fcitx.Fcitx5` interface.
+
+**Read-aloud API, `http://127.0.0.1:8738/` (v1).** `khoj-tts`, Piper voices on this computer only, started by
+`khoj-tts.socket` on the first request. It exits after 10 minutes without requests and unloads a voice after 5 minutes
+unused. It runs as a hardened `DynamicUser` service with loopback-only IP access. Text is never logged or stored.
+- `POST /v1/speak` with `{ "text": string, "lang": "hi"|"en"|"auto", "rate"?: 0.5-2.0, "voice"?: string }` returns
+  `200 audio/wav` (16-bit mono PCM, 22,050 Hz), with headers `X-Khoj-Voice` (the voice id) and `X-Khoj-Audio-Seconds`.
+  `text` is 1 to 5,000 characters after spaces are tidied (send a paragraph or a page at a time); `auto` picks Hindi
+  when the text has Devanagari. Newlines and sentence ends become pauses.
+- `GET /v1/status` returns
+  `{ "version": "1", "languages": ["en","hi"], "voices": [ { "id", "lang", "default": bool, "loaded": bool } ], "max_text": 5000 }`.
+  `GET /healthz` returns `ok`.
+- Errors are `{ "error": code }`: `400 bad_request`, `400 empty_text`, `400 unsupported_lang`, `404 not_found`,
+  `413 text_too_long`, `415 unsupported_media_type`, `429 busy` (with `Retry-After`; one sentence is spoken at a time
+  and at most 4 requests wait), `503 no_voice`, `500 synthesis_failed`.
+- Requests must have a loopback `Host` (others get `421 forbidden_host`). A browser `Origin`, if sent, must be
+  `http://127.0.0.1:8730` or `http://localhost:8730` (others get `403 forbidden_origin`). The response then carries CORS
+  headers for that origin, and `OPTIONS` preflights are answered, so the books and Ask screens can call it directly with
+  `fetch()`. `khoj-web` may also proxy `/api/tts/*` to `http://127.0.0.1:8738/*`. Writes must be `Content-Type: application/json`.
+- Voices in the image: `hi_IN-rohan-medium` (Hindi, the default) and `en_GB-cori-medium` (English). Both are pinned by
+  revision and sha256 in `lang/voices.tsv`. The two other Hindi voices are non-commercial and are left out unless
+  `KHOJ_LANG_VOICES=all`.
+- **Screen reader.** speech-dispatcher has a `khoj-piper` output module, `sd_khoj-piper` in its module directory, which
+  speaks through `khoj-tts say`. Orca (when the image gets it) can choose it as its synthesizer, in Hindi and English.
 
 ## khoj-policyd HTTP API (v1, JSON)
 

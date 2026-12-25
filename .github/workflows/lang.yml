@@ -1,0 +1,165 @@
+name: Languages (Hindi typing, read-aloud)
+# lang/: Fcitx5 + GoVarnam (phonetic Hindi) and InScript for the Khoj browser on Wayland, Piper read-aloud on
+# 127.0.0.1:8738, speech-dispatcher voices, Noto Indic fonts and hi_IN/en_IN locales. Everything is installed into
+# debian:trixie containers with lang/install-into-rootfs.sh (ROOTDIR=/), the same script the image build runs.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lang/**"
+      - ".github/workflows/lang.yml"
+  workflow_dispatch:
+concurrency:
+  # Keyed on the commit, so pushes to main never cancel each other's runs.
+  group: lang-${{ github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  prebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      KHOJ_STRICT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell syntax
+        run: |
+          bash -n lang/ci-prebuild.sh lang/ci/trixie-prebuild.sh lang/tests/ime-test.sh lang/tests/tts-smoke.sh
+          sh -n lang/install-into-rootfs.sh lang/ime/khoj-ime
+          python3 -m py_compile lang/tts/khoj-tts lang/tests/cdp.py lang/tests/wavcheck.py
+      - uses: actions/cache@v4
+        with:
+          path: lang/.work
+          key: >-
+            lang-work-${{ hashFiles('lang/voices.tsv', 'lang/packages.txt', 'lang/ci-prebuild.sh', 'lang/ci/**',
+            'lang/cage/**') }}
+          restore-keys: lang-work-
+      - name: Prebuild (Debian packages, cage with the input method relay, piper-tts, voices; all checked)
+        run: lang/ci-prebuild.sh
+      - name: Pack the outputs
+        run: tar -C lang -cf lang-out.tar out && ls -lh lang-out.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lang-out
+          path: lang-out.tar
+          compression-level: 0
+          retention-days: 3
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### lang/ prebuild"; echo '```'
+            du -sh lang/out/* 2>/dev/null
+            echo; grep -E '^(cage|fcitx5|fcitx5-varnam|libgovarnam1|varnam-schemes-hi|python3-onnxruntime|speech-dispatcher)\b' \
+              lang/out/debs/manifest.tsv 2>/dev/null
+            echo; cut -f1,2,6 lang/out/voices/voices.tsv 2>/dev/null
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  skip-cleanly:
+    # Without prebuild outputs the install script must exit 0 and install nothing, so the image still builds.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          root=$(mktemp -d)
+          ROOTDIR=$root sh lang/install-into-rootfs.sh
+          test -z "$(ls -A "$root")"
+          if KHOJ_STRICT=1 ROOTDIR=$root sh lang/install-into-rootfs.sh; then echo "KHOJ_STRICT=1 must fail"; exit 1; fi
+
+  tts:
+    needs: prebuild
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: lang-out
+      - name: Install into this container (ROOTDIR=/)
+        run: |
+          tar -C lang -xf lang-out.tar
+          apt-get update -qq && apt-get install -y -qq --no-install-recommends curl ca-certificates procps >/dev/null
+          ROOTDIR=/ KHOJ_STRICT=1 sh lang/install-into-rootfs.sh
+          cat /usr/share/khoj-os/lang/voices/voices.json
+      - name: TTS smoke test (Hindi and English over 127.0.0.1:8738, speech-dispatcher)
+        run: bash lang/tests/tts-smoke.sh tts-out
+      - name: Units (offline security score)
+        if: always()
+        run: |
+          apt-get install -y -qq --no-install-recommends systemd >/dev/null 2>&1 || true
+          systemd-analyze security --offline=true --no-pager /usr/lib/systemd/system/khoj-tts.service | tail -3 || true
+          systemd-analyze security --offline=true --no-pager /usr/lib/systemd/system/khoj-ime.service | tail -3 || true
+      - name: Locales and fonts
+        run: |
+          locale -a | grep -Ei '^(hi_IN|en_IN)\.utf-?8$'
+          test "$(locale -a | grep -Eci '^(hi_IN|en_IN)\.utf-?8$')" = 2
+          apt-get install -y -qq --no-install-recommends fontconfig >/dev/null
+          fc-match -s 'sans-serif:lang=hi' | head -3
+          fc-match 'sans-serif:lang=hi' | grep -q 'Devanagari'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tts-audio
+          path: tts-out/
+
+  ime:
+    needs: prebuild
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: debian:trixie
+      options: --shm-size=1g
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: cage-khoj
+            compositor: cage
+            expect: ime
+          - name: labwc
+            compositor: labwc
+            expect: ime
+          - name: cage-debian
+            compositor: cage
+            expect: none
+    name: ime (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: lang-out
+      - name: Install into this container (ROOTDIR=/)
+        run: |
+          tar -C lang -xf lang-out.tar
+          ROOTDIR=/ KHOJ_STRICT=1 sh lang/install-into-rootfs.sh
+      - name: Test tools and the Khoj browser (latest release, sha256 checked)
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends curl ca-certificates wtype grim labwc python3-websocket \
+            dbus dbus-user-session procps >/dev/null
+          base=https://github.com/roshanasingh4/khoj-browser/releases/latest/download
+          curl -fsSL --retry 3 -o /tmp/khoj.deb "$base/khoj-linux-x64.deb"
+          curl -fsSL --retry 3 -o /tmp/SHA256SUMS.txt "$base/SHA256SUMS.txt"
+          want=$(awk '$2 == "khoj-linux-x64.deb" {print $1}' /tmp/SHA256SUMS.txt)
+          echo "$want  /tmp/khoj.deb" | sha256sum -c -
+          apt-get install -y -qq --no-install-recommends /tmp/khoj.deb >/dev/null
+          dpkg-query -W khoj-browser-stable cage labwc fcitx5 fcitx5-varnam libgovarnam1
+      - name: Use Debian's own cage (no input method support), to show the gap the patch closes
+        if: matrix.expect == 'none'
+        run: |
+          v=$(apt-cache madison cage | awk '$3 !~ /khoj/ {print $3; exit}')
+          apt-get install -y -qq --allow-downgrades "cage=$v" >/dev/null
+          dpkg-query -W cage
+      - name: Type phonetic Hindi into the browser (${{ matrix.name }}, expect ${{ matrix.expect }})
+        run: dbus-run-session -- bash lang/tests/ime-test.sh "${{ matrix.compositor }}" "${{ matrix.expect }}" ime-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ime-${{ matrix.name }}
+          path: ime-out/

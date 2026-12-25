@@ -1,0 +1,30 @@
+#!/bin/sh
+# Starts Fcitx5 inside the running Wayland session (Cage today, labwc later): waits for the compositor's socket,
+# then runs fcitx5 with Khoj's defaults (/usr/share/khoj-os/lang/xdg/fcitx5) under the student's own settings.
+# Run by khoj-ime.service; the IME CI test (.github/workflows/lang.yml) runs this same script.
+set -eu
+: "${XDG_RUNTIME_DIR:=/run/user/$(id -u)}"
+export XDG_RUNTIME_DIR
+# Khoj's defaults come after the user's own ~/.config/fcitx5 and before the system's.
+export XDG_CONFIG_DIRS="/usr/share/khoj-os/lang/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "$XDG_RUNTIME_DIR/bus" ]; then
+  export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+fi
+
+if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+  i=0
+  while [ -z "${WAYLAND_DISPLAY:-}" ]; do
+    for s in "$XDG_RUNTIME_DIR"/wayland-[0-9]*; do
+      case $s in *.lock) continue ;; esac
+      if [ -S "$s" ]; then WAYLAND_DISPLAY=${s##*/}; break; fi
+    done
+    [ -n "${WAYLAND_DISPLAY:-}" ] && break
+    i=$((i + 1))
+    if [ "$i" -gt 240 ]; then echo "khoj-ime: no Wayland compositor in $XDG_RUNTIME_DIR" >&2; exit 1; fi
+    sleep 0.5
+  done
+fi
+export WAYLAND_DISPLAY
+echo "khoj-ime: starting fcitx5 on $WAYLAND_DISPLAY"
+# No X11, and nothing that keeps typed text: clipboard history is off.
+exec fcitx5 --replace --disable=clipboard,xim,xcb,kimpanel,notificationitem "$@"

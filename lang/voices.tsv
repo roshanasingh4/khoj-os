@@ -1,0 +1,10 @@
+# Piper voices for read-aloud. Downloaded by ci-prebuild.sh from Hugging Face rhasspy/piper-voices at the revision
+# below, checked by sha256, never committed. Licences: see LICENSES.md (read it before changing "default").
+# default=yes voices go into every image. default=no voices need KHOJ_LANG_VOICES=all (or their ids), because
+# their dataset licence forbids commercial use.
+# revision	6f75de497640247e030d7607ac2a5fe335b6f8e9
+#id	lang	default	path	onnx_sha256	json_sha256	licence
+hi_IN-rohan-medium	hi	yes	hi/hi_IN/rohan/medium	e82106e40596a508ee0fabea75cdcd0386cb2a7df87a26e81aef9b08d79eb592	1432f8a0649ffdd1ef43a78f2289028a5e2a9eecb9e4d3cb0071da26badc90ec	IITM-IndicTTS-EULA
+en_GB-cori-medium	en	yes	en/en_GB/cori/medium	2e0a55e140de672aa19b182602b407607bd2e6c35fc6020c0b1516053c02e995	7204f5ead17759278419129290e51ebb414f09f7ac6cd0e567532592956bbbac	CC-BY-4.0
+hi_IN-pratham-medium	hi	no	hi/hi_IN/pratham/medium	169964b0871667f6793416d4b35e97357a68ba1ad01df8580c28048989ee7693	b68edd2cd7950dd436314013b7cd12e9699e5a3f6fe5af5af94294cf6aa7b9fd	CC-BY-NC-SA-4.0
+hi_IN-priyamvada-medium	hi	no	hi/hi_IN/priyamvada/medium	aa63bcf2cd493b55a450f280e23cf77f03afc9af7015e6e5acd43b652f166c88	5efc0ccf7529f3528996d46e0fac1f969f681d44a8e55bfa6236ff8841b5d52d	CC-BY-NC-SA-4.0

@@ -1,0 +1,39 @@
+# The input method for the kiosk session: Fcitx5 with phonetic Hindi (GoVarnam, "hi"), InScript (keyboard-in) and
+# English (keyboard-us). It connects to the session's Wayland compositor (input-method-v2); the browser reaches it
+# through text-input-v3. Ctrl+Space switches English <-> Hinglish. Started and stopped with khoj-kiosk.service.
+[Unit]
+Description=Khoj input method (Hindi typing)
+After=khoj-kiosk.service
+BindsTo=khoj-kiosk.service
+PartOf=khoj-kiosk.service
+
+[Service]
+Type=simple
+User=student
+ExecStart=/usr/lib/khoj-os/lang/khoj-ime
+Restart=on-failure
+RestartSec=2
+# Only the Wayland and D-Bus sockets of the session and the student's own settings (Varnam word list) are needed.
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+ReadWritePaths=%h
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=khoj-kiosk.service

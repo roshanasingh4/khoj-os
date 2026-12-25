@@ -1,0 +1,13 @@
+# Read-aloud API (docs/contracts.md): POST http://127.0.0.1:8738/v1/speak. The service starts on the first request.
+[Unit]
+Description=Khoj read-aloud (text to speech) socket
+
+[Socket]
+ListenStream=127.0.0.1:8738
+BindIPv6Only=default
+NoDelay=true
+IPAddressAllow=localhost
+IPAddressDeny=any
+
+[Install]
+WantedBy=sockets.target

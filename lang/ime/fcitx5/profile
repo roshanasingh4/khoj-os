@@ -1,0 +1,21 @@
+# Khoj OS default input methods (Fcitx5 profile). Item 0 is the "off" state (English); Ctrl+Space turns on the
+# default input method, phonetic Hindi ("hi": GoVarnam, type "namaste" to get नमस्ते). InScript is "keyboard-in".
+[Groups/0]
+Name=Default
+Default Layout=us
+DefaultIM=hi
+
+[Groups/0/Items/0]
+Name=keyboard-us
+Layout=
+
+[Groups/0/Items/1]
+Name=hi
+Layout=
+
+[Groups/0/Items/2]
+Name=keyboard-in
+Layout=
+
+[GroupOrder]
+0=Default

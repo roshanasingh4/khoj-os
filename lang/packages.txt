@@ -1,0 +1,23 @@
+# Debian trixie packages lang/ adds to the image (with their dependencies), fetched by ci-prebuild.sh into a local
+# apt repository and installed by install-into-rootfs.sh. cage is not listed: it is built from Debian's source with
+# cage/ime-relay.patch (version <debian version>+khoj1) and installed from the same repository.
+
+# Hindi typing: Fcitx5 (Wayland input-method-v2) with GoVarnam phonetic Hindi, and XKB InScript (keyboard-in)
+fcitx5
+fcitx5-modules
+fcitx5-varnam
+libgovarnam1
+varnam-schemes-hi
+xkb-data
+
+# Read-aloud: Python runtime for piper-tts, speech-dispatcher for Orca, aplay
+python3
+python3-numpy
+python3-onnxruntime
+speech-dispatcher
+alsa-utils
+
+# Fonts and locales (the image already has these; listed so the Devanagari fonts and hi_IN/en_IN never go missing)
+fonts-noto-core
+fonts-noto-ui-core
+locales
