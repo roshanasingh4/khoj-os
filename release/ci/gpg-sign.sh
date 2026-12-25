@@ -24,7 +24,7 @@ fpr=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }
 found=false
 for k in "$here"/updates/keys/*.asc; do
   [ -f "$k" ] || continue
-  if gpg --show-keys --with-colons "$k" | awk -F: '/^fpr/ { print $10 }' | grep -qx "$fpr"; then found=true; fi
+  if grep -qx "$fpr" <<<"$(gpg --show-keys --with-colons "$k" | awk -F: '/^fpr/ { print $10 }')"; then found=true; fi
   gpg --dearmor < "$k" >> "$g/trusted.gpg"
 done
 if [ "$found" != true ]; then

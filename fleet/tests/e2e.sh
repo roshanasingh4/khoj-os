@@ -107,7 +107,7 @@ sleep 4
 active=$(curl -fsS http://127.0.0.1:18731/v1/today | python3 -c 'import json,sys; print(json.load(sys.stdin)["active_minutes"])')
 [ "$active" -ge 1 ] || fail "today's active minutes are not counted"
 ok "posts accepted only from khoj-web's origin; today counts $active active minutes"
-khoj-fleet-agent id -dir "$WORK/pc1" | grep -Eq '^[0-9a-f]{4}(-[0-9a-f]{4}){3}$' || fail "id"
+grep -Eq '^[0-9a-f]{4}(-[0-9a-f]{4}){3}$' <<<"$(khoj-fleet-agent id -dir "$WORK/pc1")" || fail "id"
 ok "fingerprint printed"
 
 step "a hub that refuses edits and rewrites"

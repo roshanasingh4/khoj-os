@@ -151,10 +151,10 @@ rollout_line() { # FILE CHANNEL COMMIT PERCENT HALT: replace the channel's line
 
 cmd_release() {
   : "${PAGES_URL:?}" "${GITHUB_REPOSITORY:?}" "${WORK:?}"
-  local mode=${MODE:-image} channel=${CHANNEL:-canary}
+  local mode=${MODE:-image} channel=${CHANNEL:-canary} out=${GITHUB_OUTPUT:-/dev/null}
   # The releases call the first channel "dev" (os-release KHOJ_CHANNEL); its update channel is canary.
   if [ "$channel" = dev ]; then channel=canary; fi
-  if [ "${FROM_CHANNEL:-}" = dev ]; then FROM_CHANNEL=canary; fi out=${GITHUB_OUTPUT:-/dev/null}
+  if [ "${FROM_CHANNEL:-}" = dev ]; then FROM_CHANNEL=canary; fi
   local img=$WORK/image repo=$WORK/repo site=$WORK/site prev_tag="" image_sum=""
   local percent=${PERCENT:-100} halt=0
   [ "${HALT:-false}" = true ] && halt=1

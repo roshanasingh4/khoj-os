@@ -6,3 +6,13 @@
 # Third-party font licenses (SIL OFL) must keep the font authors' copyright line verbatim, which includes the
 # foundry's public contact address. These are published font credits, not private data.
 email */fonts/OFL*.txt
+
+# beta/ scrubs phone numbers and home folders out of beta reports. Its tests and sample journal must contain made-up
+# ones (phone numbers and home folders) to prove they are removed. None is a real person's.
+phone beta/scrub/*_test.go
+local-path beta/scrub/*_test.go
+phone beta/scrub/testdata/*
+local-path beta/scrub/testdata/*
+phone beta/report/*_test.go
+phone beta/server/*_test.go
+phone beta/tests/flow.mjs

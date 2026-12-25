@@ -72,7 +72,8 @@ jobs:
           outside=$(find "$root" -path "$root/usr" -prune -o -type f -print)
           if [ -n "$outside" ]; then echo "::error::wrote outside /usr: $outside"; exit 1; fi
           test -L "$root/usr/lib/systemd/system/paths.target.wants/khoj-school-impact.path"
-          systemd-analyze verify --root="$root" khoj-school.service khoj-school-impact.path khoj-school-impact-reload.service || true
+          systemd-analyze verify --root="$root" \
+            khoj-school.service khoj-school-impact.path khoj-school-impact-reload.service || true
       - name: Systemd hardening score
         run: |
           sudo cp school/systemd/khoj-school.service /etc/systemd/system/
@@ -87,13 +88,15 @@ jobs:
           sudo systemd-tmpfiles --create "$PWD/school/systemd/khoj-school.tmpfiles"
           test -L /etc/khoj/impact.json
           # A stand-in for impact/'s report server, with its condition.
-          printf '[Unit]\nConditionPathExists=/etc/khoj/impact.json\n[Service]\nExecStart=/bin/sleep infinity\n' | sudo tee /etc/systemd/system/khoj-impact.service
+          printf '[Unit]\nConditionPathExists=/etc/khoj/impact.json\n[Service]\nExecStart=/bin/sleep infinity\n' |
+            sudo tee /etc/systemd/system/khoj-impact.service
           sudo systemctl daemon-reload
           sudo systemctl start khoj-school-impact.path
           sudo systemctl start khoj-impact.service
           if systemctl is-active -q khoj-impact.service; then echo '::error::started without an opt-in'; exit 1; fi
           # The school opts in: khoj-school (its user) writes the file by rename.
-          sudo -u khoj-school sh -c 'echo "{}" > /var/lib/khoj-school-impact/impact.json.tmp && mv /var/lib/khoj-school-impact/impact.json.tmp /var/lib/khoj-school-impact/impact.json'
+          sudo -u khoj-school sh -c 'd=/var/lib/khoj-school-impact
+          echo "{}" > $d/impact.json.tmp && mv $d/impact.json.tmp $d/impact.json'
           for _ in $(seq 1 20); do systemctl is-active -q khoj-impact.service && break; sleep 0.5; done
           systemctl is-active khoj-impact.service
           # The school opts out: the report server stops.

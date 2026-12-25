@@ -146,7 +146,7 @@ jobs:
           tar -C lang -xf lang-out.tar
           ROOTDIR=/ KHOJ_STRICT=1 sh lang/install-into-rootfs.sh
           dpkg-query -W pipewire pipewire-pulse pipewire-alsa wireplumber
-          ls /etc/systemd/user/*.wants/ /usr/lib/systemd/user/*.wants/ 2>/dev/null | grep -E 'pipewire|wireplumber'
+          find /etc/systemd/user/*.wants/ /usr/lib/systemd/user/*.wants/ -maxdepth 1 2>/dev/null | grep -E 'pipewire|wireplumber'
       - name: Test tools and the Khoj browser (latest release, sha256 checked)
         run: |
           apt-get update -qq

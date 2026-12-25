@@ -20,6 +20,7 @@ export KHOJ_TTS_STATE=$XDG_RUNTIME_DIR/khoj-tts
 API=http://127.0.0.1:8738
 fail=0
 pids=()
+# shellcheck disable=SC2329 # run by the EXIT trap
 cleanup() {
   for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; done
   pkill -u "$(id -u)" -f speech-dispatcher 2>/dev/null || true
@@ -76,6 +77,7 @@ record() { # name seconds command...: records the speakers while the command pla
 }
 
 # 1. aplay through ALSA's default device (pipewire-alsa), as khoj-tts say --play does for speech-dispatcher.
+# shellcheck disable=SC2329 # run by record
 play_say() {
   printf 'नमस्ते! आज हम विज्ञान पढ़ेंगे।' |
     python3 -I -B /usr/lib/khoj-os/lang/khoj-tts say --lang hi --play
