@@ -431,7 +431,12 @@ case ${1:-help} in
   factory-reset-run) cmd_factory_reset_run ;;
   grub-update)
     cmd_grub_update "${2:-}"; rc=$?
-    [ "${2:-}" = --boot ] && grub_after_boot
+    if [ "${2:-}" = --boot ]; then
+      grub_after_boot
+      # The extra menu entries are a help, not a reason to mark the start as failed.
+      if [ $rc != 0 ]; then say "grub: warning: the Khoj recovery entries could not be added this time"; fi
+      exit 0
+    fi
     exit $rc ;;
   boot-once) cmd_boot_once "${2:-}" ;;
   fs-health) cmd_fs_health ;;

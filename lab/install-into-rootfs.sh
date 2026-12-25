@@ -11,10 +11,11 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 U=$ROOTDIR/usr/lib/systemd/system
 
-# 1. Files, root-owned; executables keep their mode.
+# 1. Files, root-owned.
 (cd "$HERE/files" && find usr -type d) | while read -r d; do install -d -m 0755 "$ROOTDIR/$d"; done
+# Executables are the files that start with "#!" (whatever mode git checked them out with); the rest are 0644.
 (cd "$HERE/files" && find usr -type f) | while read -r f; do
-  if [ -x "$HERE/files/$f" ]; then m=0755; else m=0644; fi
+  if [ "$(head -c 2 "$HERE/files/$f")" = '#!' ]; then m=0755; else m=0644; fi
   install -m "$m" -o root -g root "$HERE/files/$f" "$ROOTDIR/$f"
 done
 install -d -m 0755 "$ROOTDIR/usr/lib/khoj-lab/home-template"

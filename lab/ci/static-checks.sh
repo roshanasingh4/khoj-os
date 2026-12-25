@@ -51,4 +51,8 @@ grep -q '/usr/bin/khoj-update check --wait --no-usb --no-internet' lab/files/usr
 check "L2: the network install runs khoj-update check" $?
 refused grep -n 'ostree admin deploy\|ostree pull ' lab/files/usr/sbin/khoj-lab; check "L2: khoj-lab itself never pulls or deploys" $?
 grep -q 'verify_signed "$dir/SHA256SUMS" "$sig"' lab/files/usr/lib/khoj-lab/reimage; check "L3: reimage checks the signature" $?
+# Every script under lab/files and lab/imaging is executable in git (a 0644 /usr/sbin/khoj-lab once failed every unit).
+bad=$(git ls-files -s lab/files lab/imaging | while read -r mode _ _ f; do
+  if [ "$(head -c 2 "$f")" = '#!' ] && [ "$mode" != 100755 ]; then echo "$f"; fi; done)
+[ -z "$bad" ]; check "scripts are executable in git${bad:+: $bad}" $?
 exit $fail
