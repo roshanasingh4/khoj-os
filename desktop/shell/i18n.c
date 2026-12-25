@@ -90,6 +90,12 @@ static const Str strings[] = {
   { "back", "Back", "वापस" },
   { "networks", "Wi-Fi networks", "वाई-फ़ाई नेटवर्क" },
   { "khoj_os", "Khoj OS", "खोज OS" },
+  /* The clock, one key per part of the day, so each language words it its own way. */
+  { "time.morning", "%s am", "सुबह %s" },
+  { "time.afternoon", "%s pm", "दोपहर %s" },
+  { "time.evening", "%s pm", "शाम %s" },
+  { "time.night", "%s pm", "रात %s" },
+  { "time.lateNight", "%s am", "रात %s" },
   { NULL, NULL, NULL }
 };
 
@@ -143,9 +149,10 @@ const char *weekday_short2(int d) { return (is_hi() ? d2_hi : d2_en)[d % 7]; }
 
 char *fmt_clock(GDateTime *t) {
   int h = g_date_time_get_hour(t), m = g_date_time_get_minute(t), h12 = h % 12 ? h % 12 : 12;
-  if (!is_hi()) return g_strdup_printf("%d:%02d %s", h12, m, h < 12 ? "am" : "pm");
-  const char *part = h >= 4 && h < 12 ? "सुबह" : h >= 12 && h < 16 ? "दोपहर" : h >= 16 && h < 20 ? "शाम" : "रात";
-  return g_strdup_printf("%s %d:%02d", part, h12, m);
+  const char *key = h < 4 ? "time.lateNight" : h < 12 ? "time.morning" : h < 16 ? "time.afternoon"
+                  : h < 20 ? "time.evening" : "time.night";
+  g_autofree char *hm = g_strdup_printf("%d:%02d", h12, m);
+  return g_strdup_printf(tr(key), hm);
 }
 
 char *fmt_date_short(GDateTime *t) {

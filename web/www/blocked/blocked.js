@@ -48,9 +48,19 @@ function tick() {
   if (left <= 0) {
     $("#count").textContent = mmss(0);
     $("#grace-label").textContent = t("b.off");
+    $("#grace-after").hidden = true;
+    $("#grace-sentence").textContent = t("b.off");
     $("#grace-note").hidden = true;
   } else {
-    $("#count").textContent = mmss(left);
+    // One message, "This computer will turn off in {time}", so every language puts the time where its grammar
+    // needs it; the time is shown large between the words before and after it.
+    const time = mmss(left);
+    const [before, after = ""] = t("b.graceIn", { time: "\u0000" }).split("\u0000");
+    $("#grace-label").textContent = before.trim();
+    $("#count").textContent = time;
+    $("#grace-after").textContent = after.trim();
+    $("#grace-after").hidden = !after.trim();
+    $("#grace-sentence").textContent = t("b.graceIn", { time });
     $("#grace-note").hidden = false;
   }
 }

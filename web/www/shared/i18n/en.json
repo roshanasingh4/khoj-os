@@ -1,4 +1,11 @@
 {
+  "@staged": [
+    "time.morning",
+    "time.afternoon",
+    "time.evening",
+    "time.night",
+    "time.lateNight"
+  ],
   "bar.home": "Home",
   "bar.lang": "हिन्दी",
   "bar.lang.label": "Switch to Hindi",
@@ -53,5 +60,10 @@
   "ctx.copy": "Copy",
   "ctx.all": "Select all",
   "hours": "{h} h {m} min",
-  "minutes": "{m} min"
+  "minutes": "{m} min",
+  "time.morning": "{t} AM",
+  "time.afternoon": "{t} PM",
+  "time.evening": "{t} PM",
+  "time.night": "{t} PM",
+  "time.lateNight": "{t} AM"
 }

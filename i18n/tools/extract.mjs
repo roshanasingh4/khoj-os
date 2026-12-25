@@ -5,6 +5,8 @@
 // The object must be a plain literal (no function calls inside). A .c source is read as the shell's C table, a .go
 // source as NAME = map[string]map[string]string{...} (printf verbs become positional ICU arguments {0}, {1}).
 // Several sources merge into one catalog (later sources win on a repeated key).
+// Keys listed in en.json's "@staged" array are new keys not in the code yet (a fixed sentence the owner switches to):
+// they are kept as they are in every locale file and never overwritten.
 // Used while a component still keeps its strings in code: CI runs --check so the JSON never drifts.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -94,8 +96,21 @@ export function catalogs(specs) {
       }
     }
   }
+  return merged;
+}
+
+/** Text of <outdir>/<loc>.json: "@staged" keys (listed in en.json, not yet in the code) are kept from the file. */
+export function render(outdir, merged) {
+  const read = loc => { try { return JSON.parse(readFileSync(join(outdir, `${loc}.json`), 'utf8')); } catch { return {}; } };
+  const staged = read('en')['@staged'] || [];
   const out = {};
-  for (const [loc, d] of Object.entries(merged)) out[loc] = JSON.stringify(d, null, 2) + '\n';
+  for (const [loc, d] of Object.entries(merged)) {
+    const old = read(loc), o = {};
+    if (staged.length && loc === 'en') o['@staged'] = staged;
+    Object.assign(o, d);
+    for (const k of staged) if (old[k] != null) o[k] = old[k];
+    out[loc] = JSON.stringify(o, null, 2) + '\n';
+  }
   return out;
 }
 
@@ -116,7 +131,7 @@ if (isMain) {
 
 function run(outdir, specs) {
   const check = process.argv.includes('--check');
-  const out = catalogs(specs);
+  const out = render(outdir, catalogs(specs));
   let bad = 0;
   for (const [loc, text] of Object.entries(out)) {
     const p = join(outdir, `${loc}.json`);

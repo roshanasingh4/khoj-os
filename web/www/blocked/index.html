@@ -24,8 +24,10 @@
     <p class="b-next" id="next" data-testid="next-change"></p>
     <p class="b-rest" data-i18n="b.rest"></p>
     <div class="b-grace" id="grace" hidden data-testid="grace">
-      <p class="b-grace-label" id="grace-label" data-i18n="b.grace"></p>
-      <p class="b-count" id="count" role="timer" aria-labelledby="grace-label" data-testid="countdown"></p>
+      <p class="b-grace-label" id="grace-label" aria-hidden="true"></p>
+      <p class="b-count" id="count" role="timer" aria-hidden="true" data-testid="countdown"></p>
+      <p class="b-grace-label" id="grace-after" aria-hidden="true"></p>
+      <p class="k-visually-hidden" id="grace-sentence" aria-live="off"></p>
       <p class="b-grace-note" id="grace-note" data-i18n="b.graceNote"></p>
     </div>
     <p class="msg msg-ok" role="status" id="added" data-testid="added"></p>

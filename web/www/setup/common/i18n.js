@@ -179,6 +179,11 @@ export const STRINGS = {
 
     "time.am": "{t} AM",
     "time.pm": "{t} PM",
+    "time.morning": "{t} AM",
+    "time.afternoon": "{t} PM",
+    "time.evening": "{t} PM",
+    "time.night": "{t} PM",
+    "time.lateNight": "{t} AM",
 
     "g.title": "Guardian settings",
     "g.lock.title": "Enter the guardian PIN",
@@ -247,6 +252,7 @@ export const STRINGS = {
     "b.date": "on {date} at {time}",
     "b.rest": "Time to rest your eyes, play outside or read a book.",
     "b.grace": "This computer will turn off in",
+    "b.graceIn": "This computer will turn off in {time}",
     "b.graceNote": "Finish what you are doing.",
     "b.off": "Turning off now…",
     "b.extend": "Guardian: add 30 minutes",
@@ -431,6 +437,11 @@ export const STRINGS = {
 
     "time.am": "सुबह {t}",
     "time.pm": "{t} PM",
+    "time.morning": "सुबह {t}",
+    "time.afternoon": "दोपहर {t}",
+    "time.evening": "शाम {t}",
+    "time.night": "रात {t}",
+    "time.lateNight": "रात {t}",
 
     "g.title": "अभिभावक सेटिंग्स",
     "g.lock.title": "अभिभावक PIN डालें",
@@ -499,6 +510,7 @@ export const STRINGS = {
     "b.date": "{date} को {time} बजे",
     "b.rest": "अब आँखों को आराम दें, बाहर खेलें या कोई किताब पढ़ें।",
     "b.grace": "यह कंप्यूटर इतनी देर में बंद होगा",
+    "b.graceIn": "यह कंप्यूटर {time} में बंद हो जाएगा",
     "b.graceNote": "जो कर रहे हैं, उसे पूरा कर लें।",
     "b.off": "अभी बंद हो रहा है…",
     "b.extend": "अभिभावक: 30 मिनट और दें",
@@ -559,16 +571,14 @@ export function mmss(totalSeconds) {
   return t("common.minSec", { m, ss: String(s % 60).padStart(2, "0") });
 }
 
-// "06:00" -> "6:00 AM" / "सुबह 6:00"
+// "06:00" -> "6:00 AM" / "सुबह 6:00" (time.morning, time.afternoon, time.evening, time.night, time.lateNight)
 export function clock(hhmm) {
   const [h, m] = hhmm.split(":").map(Number);
   const h12 = ((h + 11) % 12) + 1;
   const tt = `${h12}:${String(m).padStart(2, "0")}`;
-  if (K.getLang() === "hi") {
-    const part = h < 4 ? "रात" : h < 12 ? "सुबह" : h < 16 ? "दोपहर" : h < 20 ? "शाम" : "रात";
-    return `${part} ${tt}`;
-  }
-  return t(h < 12 ? "time.am" : "time.pm", { t: tt });
+  // One key per part of the day, so each language words it its own way ("सुबह 6:00", "6:00 AM").
+  const part = h < 4 ? "lateNight" : h < 12 ? "morning" : h < 16 ? "afternoon" : h < 20 ? "evening" : "night";
+  return t("time." + part, { t: tt });
 }
 
 export const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
