@@ -473,11 +473,14 @@ async function main() {
       await page.waitForSelector('#view h2');
       ok((await page.locator('#view').innerText()).includes(text), `feedback screen shows its ${lang} catalog`);
       if (lang === 'mr') await shot(page, 'feedback-mr');
+      // The title in this language if a translator has added it, else Hindi (mr and gu fall back to hi).
+      const cat = l => JSON.parse(fs.readFileSync(path.join(WWW, 'i18n', l + '.json'), 'utf8'));
+      const want = cat(lang)['up.title'] || cat('hi')['up.title'];
       await page.goto('http://127.0.0.1:8756/updates/');
-      await page.waitForFunction(() => document.body.innerText.includes('सॉफ़्टवेयर अपडेट'), null, { timeout: 10000 })
+      await page.waitForFunction(w => document.querySelector('h1')?.textContent.includes(w), want, { timeout: 10000 })
         .catch(() => {});
-      ok((await page.locator('body').innerText()).includes('सॉफ़्टवेयर अपडेट'),
-        `updates screen in ${lang} falls back to Hindi for keys not yet translated`);
+      ok((await page.locator('h1').innerText()).includes(want),
+        `updates screen in ${lang} shows its catalog, falling back to Hindi`);
       await page.context().close();
     }
   }
