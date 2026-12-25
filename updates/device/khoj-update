@@ -405,13 +405,30 @@ policyd_state() { # the JSON of khoj-policyd's /v1/state, or nothing
 
 # ---------------------------------------------------------------- sources
 
+# Sticks this khoj-update mounted (never one someone else had mounted). Each is released as soon as it has been looked
+# at, and on any exit, including systemctl stop (SIGTERM), so a stick is not held read-only for the rest of a run.
 USB_MOUNTS=()
+release_usb() { # MOUNT: unmount it if this process mounted it
+  local m=$1 keep=() x
+  for x in "${USB_MOUNTS[@]}"; do
+    if [ "$x" = "$m" ]; then
+      umount "$m" 2>/dev/null || umount -l "$m" 2>/dev/null || true
+      rmdir "$m" 2>/dev/null || true
+    else
+      keep+=("$x")
+    fi
+  done
+  USB_MOUNTS=("${keep[@]}")
+}
 cleanup_usb() {
   local m
   for m in "${USB_MOUNTS[@]}"; do umount "$m" 2>/dev/null || umount -l "$m" 2>/dev/null || true; rmdir "$m" 2>/dev/null || true; done
   USB_MOUNTS=()
 }
 trap cleanup_usb EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 
 usb_devices() { # USB block devices that carry a file system
   local d props
@@ -423,14 +440,16 @@ usb_devices() { # USB block devices that carry a file system
   done
 }
 
-mount_usb() { # DEV -> prints the mount point (read-only)
+mount_usb() { # DEV: sets USB_M to its mount point (read-only); an existing mount is used as it is
+  # Not called in $(...): USB_MOUNTS must be this shell's, or the stick is never unmounted.
   local dev=$1 m existing
+  USB_M=""
   existing=$(findmnt -rno TARGET --source "$dev" 2>/dev/null | head -1 || true)
-  if [ -n "$existing" ]; then echo "$existing"; return 0; fi
+  if [ -n "$existing" ]; then USB_M=$existing; return 0; fi
   m=$RUN/usb/${dev##*/}
   mkdir -p "$m"
   if mount -o ro,nosuid,nodev,noexec "$dev" "$m" 2>/dev/null; then
-    USB_MOUNTS+=("$m"); echo "$m"; return 0
+    USB_MOUNTS+=("$m"); USB_M=$m; return 0
   fi
   rmdir "$m" 2>/dev/null || true
   return 1
@@ -669,12 +688,14 @@ cmd_check() {
   if [ $no_usb = 0 ]; then
     [ ${#usb[@]} -gt 0 ] || mapfile -t usb < <(usb_devices)
     for dev in "${usb[@]}"; do
-      m=$(mount_usb "$dev") || continue
+      mount_usb "$dev" || continue
+      m=$USB_M
       if [ -d "$m/.ostree/repo" ] && offer=$(repo_offer "$m/.ostree/repo"); then
         say "update stick found on $dev (${offer%% *})"
         if (CHANNEL_REF=${offer%% *}; try_source usb "file://$m/.ostree/repo" "${offer#* }"); then staged=1; fi
       fi
       flatpak_sideload "$m"
+      release_usb "$m"
       [ $staged = 1 ] && break
     done
     cleanup_usb

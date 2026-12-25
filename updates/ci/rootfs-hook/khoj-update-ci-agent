@@ -4,8 +4,9 @@
 #   metered=yes|no   NetworkManager's connection.metered on the wired connection
 #   paused=yes|no    PAUSED in /etc/khoj-update/update.conf (what the guardian's "pause updates" does)
 #   diag=N           a new N prints the update units' state and journal on the serial console (for failures)
-# and prints "units idle=<state> boot=<state>" whenever the idle watch or the boot unit starts or stops, so the test
-# can check that neither stays resident (docs/review-notes.md).
+# and prints "units idle=<state> boot=<state> usb=<n>" whenever the idle watch or the boot unit starts or stops or
+# khoj-update mounts or releases a stick, so the test can check that nothing stays resident (docs/review-notes.md)
+# and that a checked stick is not held mounted.
 set -u
 S=/run/khoj-update-ci
 mkdir -p "$S"
@@ -50,7 +51,8 @@ while :; do
       lsblk -o NAME,PARTTYPE,FSTYPE,MOUNTPOINTS
     } 2>&1 | sed 's/^/khoj-update-ci: | /' > /dev/ttyS0
   fi
-  units="idle=$(systemctl is-active khoj-update-idle.service 2>/dev/null) boot=$(systemctl is-active khoj-update-boot.service 2>/dev/null)"
+  usbm=$(findmnt -rn -o TARGET 2>/dev/null | grep -c '^/run/khoj-update/usb/' || true)
+  units="idle=$(systemctl is-active khoj-update-idle.service 2>/dev/null) boot=$(systemctl is-active khoj-update-boot.service 2>/dev/null) usb=$usbm"
   if [ "$units" != "$(cat "$S/units" 2>/dev/null)" ]; then echo "$units" > "$S/units"; serial "units $units"; fi
   sleep 5
 done

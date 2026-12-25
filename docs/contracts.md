@@ -2582,6 +2582,11 @@ See `updates/README.md`. What other components can rely on, and what they are as
 - **When:** every 6 hours with up to 1 hour of random delay, at idle CPU and disk priority. Nothing while the policy has
   `updates_paused`. The internet is skipped while NetworkManager reports the connection as metered (`Metered` 1 or 3), and
   outside 22:00 to 06:00 local time when the policy has `update_night_only`.
+- **USB sticks:** khoj-update mounts a stick read-only at `/run/khoj-update/usb/<dev>` (or reads an existing mount of
+  it, never mounting it twice) and unmounts it as soon as it has looked at it: right away for a stick with no update or
+  app repo, after the pull and the app updates for one with. It also unmounts on any exit, `systemctl stop
+  khoj-update-usb@<dev>` included, and the unit's `ExecStopPost` releases a mount a killed run left (only while no
+  other khoj-update holds the lock). It never mounts a stick read-write.
 - **Nothing resident at idle** (docs/review-notes.md): `khoj-update-boot.service` exits once the boot is confirmed
   (the session, `khoj-kiosk`, `khoj-desktop` or `khoj-desktop-setup`, and the browser of `student` or of the
   sign-in screen's `khoj-greeter` up for 20 s). A boot that is not

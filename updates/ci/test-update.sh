@@ -132,6 +132,17 @@ wait_for "khoj-update: boot files: this boot is confirmed, removed the previous 
 wait_for "khoj-update: esp updated from $V3" 120 "$AT" || report
 wait_for "khoj-update: grub theme updated from $V3" 60 "$AT" || report
 shot 3-v3
+# The stick is still in after the restart, and khoj-update-usb@ has looked at it again: it must not stay mounted.
+t=0
+while [ $t -lt 180 ]; do
+  last=$(clean_log | grep -a -o 'khoj-update-ci: units .* usb=[0-9]*' | tail -1)
+  case $last in *usb=0) break ;; esac
+  sleep 5; t=$((t + 5))
+done
+case $last in
+  *usb=0) echo "OK   the checked stick is not held mounted (${t}s)" ;;
+  *) echo "FAIL khoj-update still holds the stick mounted: ${last:-no units line}"; FAILED=1; report ;;
+esac
 qmp '{"execute":"device_del","arguments":{"id":"stick0"}}'
 # 5. The LAN mirror offers the broken v4.
 ln -sfn "$(cd "$DATA/lan/repo" && pwd)" "$OUT/lan/khoj-update/repo"

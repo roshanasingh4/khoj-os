@@ -10,6 +10,9 @@ Type=oneshot
 ExecStartPre=-/usr/bin/khoj-update wait-boot-ok 600
 ExecStart=/usr/bin/khoj-update check --wait --usb /dev/%I --no-lan --no-internet
 TimeoutStartSec=4h
+# khoj-update releases the stick once it has looked at it, and on stop; this catches a run that was killed. Only while
+# no other khoj-update holds the lock (a later check may have mounted the same stick at the same place).
+ExecStopPost=-/usr/bin/flock -n /run/khoj-update/lock /bin/sh -c 'm=/run/khoj-update/usb/%I; if mountpoint -q "$$m"; then umount "$$m" || umount -l "$$m"; fi; rmdir "$$m" 2>/dev/null || true'
 Nice=10
 IOSchedulingClass=idle
 CPUWeight=20
