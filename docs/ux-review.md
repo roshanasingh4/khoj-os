@@ -624,3 +624,28 @@ Round 3 used the CI screenshots from 25 December, about 09:00 UTC. Logo items fo
 
 `dashboard/internal/web/i18n_test.go:81` fails any Hindi string containing माता-पिता ("use अभिभावक"). This contradicts
 the decision to use "माता-पिता या टीचर का पिन" and must be changed first.
+
+### on-screen keyboard (`osk/`)
+
+Every screenshot is 1366x768; the 1024x600 sizes are worked out from `key_h()`. 8 of the 76 OSK checks fail in CI.
+
+1. **[S1] At the largest key size the keyboard covers about 74% of the screen.**
+   - **Problem:** It hides the text box, so the child can't see what they type.
+   - **Fix:** Apply the 55% limit in `key_h()` when the keyboard is shown, not only when it is built.
+2. **[S1] Backspace does nothing in the browser.** The CI check `browser:backspace` fails.
+3. **[S1] The keyboard doesn't open when a GTK text box is tapped.** The CI check `gtk:auto-show` fails.
+4. **[S1] Email boxes keep the Hindi layout, and switch users can't send Space or Enter.**
+5. **[S2] The Move, Settings and Hide buttons are icon-only and 40 px tall.**
+   - **Problem:** Their names are tooltips, which never show on touch.
+   - **Fix:** 44 px, with a word under Hide: "Close" / "बंद करें".
+6. **[S2] The language key shows an 11 px caption that changes from screen to screen.**
+   - **Fix:** Always show what it switches to, at 13 px or more: "ABC" or "अ आ".
+7. **[S2] The join (halant) key has no word on it.**
+   - **Problem:** Pressed, it turns the same blue as Enter. The hint shows a bare "्".
+   - **Fix:** Label the key "Join" / "जोड़ें", and keep its haldi (turmeric yellow) colour when pressed.
+8. **[S2] Settings labels are cut off.**
+   - **Problem:** For example "Like the ...". Greyed-out selected options are dark text on dark blue.
+   - **Fix:** Shorter copy and taller rows.
+9. **[S2] The English layout leaves a band about 130 px high empty.** Size the panel by the number of rows.
+10. **[S3] The nukta key is in the main rows, and the space bar caption is 13 px grey.**
+    - The settings copy is stiff: use "Open when I tap a box", "Strong colours" / "गहरे रंग".
