@@ -113,7 +113,7 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | device | ডিভাইস | |
 | privacy | গোপনীয়তা | |
 | privacy notice | গোপনীয়তা বিজ্ঞপ্তি | |
-| consent | সম্মতি | "I agree" = `আমি রাজি`. |
+| consent | সম্মতি | "I agree" (legal tick) = `আমি সম্মতি দিচ্ছি`; `রাজি` is too casual for consent. |
 | data, information | তথ্য | |
 | delete | মুছে ফেলা | "Deleting…" = `মোছা হচ্ছে…`. |
 | save | সেভ করা | "Saving…" = `সেভ হচ্ছে…`. `সংরক্ষণ` is formal. |
@@ -136,7 +136,7 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | time is over | সময় শেষ | |
 | break | বিরতি | |
 | minute(s), hour(s) | মিনিট, ঘণ্টা | `{m} মিনিট`, `{h} ঘণ্টা`. |
-| today, tomorrow | আজ, কাল | |
+| today, tomorrow | আজ, আগামীকাল | Not `কাল` alone: it also means yesterday. |
 | AM / PM | সকাল / PM | The catalog has one AM key and one PM key. `{t} AM` = `সকাল {t}`; `{t} PM` stays `{t} PM`, because Bengali splits PM into `দুপুর`, `বিকেল`, `সন্ধ্যা` and `রাত`, and a single word would be wrong for most of the day. Same choice as Hindi. |
 | Mon ... Sun | সোম, মঙ্গল, বুধ, বৃহস্পতি, শুক্র, শনি, রবি | Long: `সোমবার` ... `রবিবার`. Short Thursday: `বৃহঃ`. |
 | every day, weekdays, weekend | রোজ, সোম থেকে শুক্র, শনি আর রবি | |
