@@ -38,6 +38,7 @@ still covers), **Low** (defence in depth).
 | P6 | Low | policyd | Claim token can end up in the journal through HTTP client errors | Fixed in `dbd06ff` |
 | P7 | Low | policyd | PIN rules: 4 digits accepted server-side, weak PINs only refused in the UI | Fixed in `dbd06ff` (`weak_pin`) |
 | P8 | Medium | policyd, web | App blocks name only `127.0.0.1`; the same apps answer on `localhost` | Open |
+| S1 | Medium | image, browser | School labs share one browser profile: one child's sign-ins, history and saved passwords are left for the next | Open |
 | W1 | Medium | web | `khoj-web` must check `Host` and pass `Origin` through on `/api/policyd/*` | Fixed in `34a8905` (khoj-web landed with both) |
 | W2 | Low | web | Wi-Fi password is passed to `busctl` on the command line | Open |
 | T1 | Medium | CI | The test image opens remote debugging and LAN port forwards; nothing stops it reaching a real PC | Partly fixed in `f33e6ad` (TEST-ONLY artifact, release build refuses test hooks); in-image check and banner open |
@@ -311,6 +312,27 @@ Fix, either or both:
   host wildcard with the port (`*:8734`, `*:8735`, `*:8733`). Test: with `khoj-wiki` not allowed, the policy blocks
   `http://localhost:8734`.
 - In khoj-web, answer only `Host: 127.0.0.1:8730` (redirect `localhost` to it), so there is one name to block.
+
+## Privacy
+
+### S1. Medium: school labs share one browser profile
+
+Every session runs as the one `student` account with a persistent profile under `/var/home/student`
+(`overlay/rootfs/usr/lib/sysusers.d/khoj-os.conf`, `scripts/configure-rootfs.sh:13`), and the browser stores passwords
+with `--password-store=basic`, that is in plain text in the profile (`overlay/rootfs/usr/local/bin/khoj-session`). In a
+school lab, where many children use the same PC, the next child sees the previous child's history, autofill, cookies
+(still signed in to mail or a school portal) and saved passwords. That is children's personal data shared between
+children, which the school, as the data fiduciary under DPDP, has to prevent.
+
+Fix:
+
+- In `school` mode, start the browser with a throwaway profile (for example `--user-data-dir` in a fresh directory under
+  `/run/user/1000` or a tmpfs, removed when the kiosk restarts), and have a visible "finish" button that restarts the
+  kiosk.
+- In every mode, set `PasswordManagerEnabled` `false`, `AutofillAddressEnabled` `false`, `AutofillCreditCardEnabled`
+  `false` and `BrowserSignin` `0` in the kiosk policy.
+- At home, give the guardian a way to erase the history and the device's usage records (the contract says "A guardian
+  can erase them"; there is no endpoint for it yet).
 
 ## Web, setup, guardian, blocked, apps, reviewed at `f6aae0a`
 
