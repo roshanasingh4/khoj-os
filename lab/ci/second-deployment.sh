@@ -48,7 +48,13 @@ old_mfs=$(ostree --repo="$REPO" config get core.min-free-space-percent 2>/dev/nu
 ostree --repo="$REPO" config set core.min-free-space-percent 0
 ostree --repo="$REPO" commit --branch=khoj-lab-ci/b --tree=ref="$A" --tree=dir="$T" \
   --owner-uid=0 --owner-gid=0 --subject="lab CI: second deployment (B)"
+# OSTree would otherwise run the runner's grub-mkconfig; the device sets sysroot.bootloader=none itself (khoj-update),
+# and install-bootloader.sh below writes grub.cfg from the boot entries, as in the image build.
+old_bl=$(ostree --repo="$REPO" config get sysroot.bootloader 2>/dev/null || true)
+ostree --repo="$REPO" config set sysroot.bootloader none
 ostree admin deploy --sysroot="$M" --os=khoj khoj-lab-ci/b
+if [ -n "$old_bl" ]; then ostree --repo="$REPO" config set sysroot.bootloader "$old_bl"
+else ostree --repo="$REPO" config unset sysroot.bootloader; fi
 if [ -n "$old_mfs" ]; then ostree --repo="$REPO" config set core.min-free-space-percent "$old_mfs"
 else ostree --repo="$REPO" config unset core.min-free-space-percent; fi
 ostree admin status --sysroot="$M"
