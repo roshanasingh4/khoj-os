@@ -520,6 +520,12 @@ unused. It runs as a hardened `DynamicUser` service with loopback-only IP access
   computer has into `<dir>/khoj-voices/` (with `SHA256SUMS`), the layout of a stick or a mirror. **Asked of `hub/`
   (or `updates/`, whose `khoj-update-serve` already serves port 8750):** serve a `khoj-voices/` folder at
   `http://<hub>:8750/khoj-voices/`, filled with `khoj-tts export-voices`.
+- **policyd and the voice download.** The safety DNS filter never blocks `huggingface.co` or `hf.co` (and their
+  subdomains). While the internet is paused (a dashboard command), the LAN stays reachable on TCP 8750 (private and
+  link-local ranges, IPv4 and IPv6), and HTTPS stays open for the units in the pause table's `fetch_units` set.
+  **Asked of `lang/`:** add `NFTSet=cgroup:inet:khoj_policyd_pause:fetch_units` to `khoj-tts-fetch.service`, so
+  systemd puts its cgroup in that set when it starts (a download started before a pause began is cut and retried).
+  Port 8738 is on the browser allowlist in exam and allowed-sites-only mode.
 - **Screen reader.** speech-dispatcher has a `khoj-piper` output module, `sd_khoj-piper` in its module directory, which
   speaks through `khoj-tts say` (the default module). Orca (when the image gets it) can use it in all eight
   languages.
@@ -2228,11 +2234,17 @@ switch it. **Asked of `policyd/`:**
   `update_channel`, `updates_paused` and `update_night_only` in the policy. Unknown values are `400 invalid_update`.
 - The student can never change these. The Settings page shows "Updates: Stable (recommended) / Beta / Canary" behind the
   PIN, with a note that moving to a slower channel waits until that channel catches up (no downgrade).
+- policyd: done. `PUT /v1/update` takes `{ "guardian_pin", "channel"?, "paused"?, "night_only"? }` and answers like
+  `GET`; in school mode the PIN is the school admin PIN (`admin_pin_hash` in `state.json`; the guardian PIN only while
+  none is stored), at home the guardian PIN; no PIN on the admin socket. `"dev"` is read as `"canary"`; any other value
+  or field is `400 invalid_update`; `409 linked` while linked (the dashboard sets them in the policy). The PIN rules and
+  wrong-PIN waits are those of the guardian PIN. `status` is `null` when the file is missing or not a JSON object.
+  `POST /v1/update/check` is not built yet.
 
 **Asked of `dashboard/`:** a per-lab (device group) `update_channel` for school admins, applied to every device in the lab
 unless set on the device itself; guardians set it per device.
 
-**Asked of `policyd/`:** keep these three fields and return them inside `policy` in `GET /v1/state` (khoj-update reads them
+**Asked of `policyd/` (done):** keep these three fields and return them inside `policy` in `GET /v1/state` (khoj-update reads them
 there); accept them in `PUT /v1/policy`. **Asked of `dashboard/`:** validate them in `PUT /api/devices/{id}/policy` (unknown
 values are `400 invalid_policy`), and show them as "Updates: channel", "Pause updates" and "Download updates only at night"
 for a guardian or an admin.
@@ -3057,10 +3069,13 @@ no id, no time of day. The receiver keeps totals per day, channel and version on
   - write `/var/lib/khoj-update/boot-log` (0644, at most 400 lines): `<RFC3339> <boot|good|trial|rollback> <version>
     <channel>`;
   - use the same version string as os-release `IMAGE_VERSION` (already asked by `release/`).
-- `policyd/`: implement `GET` and `PUT /v1/update` as above (with `{ "guardian_pin" }`; khoj-beta falls back to
+- ~~`policyd/`: implement `GET` and `PUT /v1/update` as above (with `{ "guardian_pin" }`; khoj-beta falls back to
   `PUT /v1/policy` until then, and says so if the channel is not kept); accept `"dev"` as `"canary"`; keep a
   `health_reports` bool in the policy (default false) and return it in `/v1/state`; add `khoj-feedback`
-  (`http://127.0.0.1:8756`) to the known apps, always allowed, like the guardian screen.
+  (`http://127.0.0.1:8756`) to the known apps, always allowed, like the guardian screen.~~ Done. `khoj-feedback` is
+  allowed whatever `allowed_apps` says and cannot be in `blocked_apps`; `/v1/apps/allowed` refuses it in exam mode
+  (`exam_mode`). `http://127.0.0.1:8756` is on the browser allowlist in allowed-sites-only mode, not in exam mode.
+  An unknown `update_channel` in a policy is `400 bad_policy`.
 - `dashboard/` and `school/`: the `health_reports` switch ("Help test Khoj OS: send daily health counts") per device
   for a guardian and per lab for a school admin, next to the update channel.
 - `web/www/guardian/` (Settings): a **Software updates** row linking to `http://127.0.0.1:8756/updates/` that shows

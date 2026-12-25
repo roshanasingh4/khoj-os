@@ -64,6 +64,15 @@ type Policy struct {
 	// BlockedApps are apps the guardian turned off on purpose, including
 	// apps newer than AllowedAppsVersion.
 	BlockedApps []string `json:"blocked_apps,omitempty"`
+	// Updates (docs/contracts.md, "Policy fields for updates"): the channel
+	// (UpdateStable by default; "dev" is read as UpdateCanary), a pause and
+	// night-only downloads, read by khoj-update from /v1/state.
+	UpdateChannel   string `json:"update_channel"`
+	UpdatesPaused   bool   `json:"updates_paused"`
+	UpdateNightOnly bool   `json:"update_night_only"`
+	// HealthReports turns on the beta programme's daily health counts
+	// (docs/contracts.md, "Beta programme"). Off by default.
+	HealthReports bool `json:"health_reports"`
 }
 
 // Classroom hub settings (docs/contracts.md, "Classroom hub mode").
@@ -89,6 +98,8 @@ func Default() Policy {
 		FamilyFilter: true,
 		ExamSites:    []string{},
 		Hub:          HubTeacher,
+
+		UpdateChannel: UpdateStable,
 	}
 }
 
@@ -191,7 +202,7 @@ func (p *Policy) Normalize() error {
 	}
 	var blocked []string
 	for _, a := range p.BlockedApps {
-		if !ValidApp(a) || a == "khoj-browser" {
+		if !ValidApp(a) || a == "khoj-browser" || a == FeedbackApp {
 			return fmt.Errorf("policy: bad blocked app id %q", a)
 		}
 		if !slices.Contains(blocked, a) {
@@ -199,6 +210,11 @@ func (p *Policy) Normalize() error {
 		}
 	}
 	p.BlockedApps = blocked
+	ch, ok := NormalizeChannel(p.UpdateChannel)
+	if !ok {
+		return errors.New("policy: bad update_channel")
+	}
+	p.UpdateChannel = ch
 	var err error
 	if p.BlockedSites, err = normalizeSites("blocked_sites", p.BlockedSites); err != nil {
 		return err
@@ -295,6 +311,12 @@ func ParseClock(s string) (int, error) {
 // AppAllowed reports whether app may start under p. Exam mode turns the
 // tutor off (PLAN.md, M5); other apps follow the list.
 func (p *Policy) AppAllowed(app string) (bool, string) {
+	if app == FeedbackApp {
+		if p.ExamMode {
+			return false, "exam_mode"
+		}
+		return true, ""
+	}
 	if !slices.Contains(p.AllowedApps, app) && !p.newAppAllowed(app) {
 		return false, "not_listed"
 	}

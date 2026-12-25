@@ -21,6 +21,13 @@ const (
 	HubPages = "http://127.0.0.1:8736"
 	// ProfilesPages is khoj-profiles: the profile picker, the Parent corner and the manager (docs/contracts.md).
 	ProfilesPages = "http://127.0.0.1:8740"
+	// ReadAloudPages is lang/'s read-aloud service, needed by every page
+	// that reads text out, so it stays open in every mode.
+	ReadAloudPages = "http://127.0.0.1:8738"
+	// BetaPages is khoj-beta: Send feedback and Software updates. Open
+	// where only listed sites open; not in exam mode (feedback is refused
+	// there).
+	BetaPages = "http://127.0.0.1:8756"
 	// ClassroomPages is the classroom teacher screen (classroom/, docs/contracts.md).
 	ClassroomPages = "http://127.0.0.1:8745"
 )
@@ -102,11 +109,11 @@ func chromiumPolicy(p policy.Policy, blocked bool, apps map[string][]string) map
 		allow = []string{BlockedPage, LocalAPI}
 	case p.ExamMode:
 		block = append(append(block, "*"), blockedApps...)
-		allow = append(append(append(allow, LocalPages, HubPages, ProfilesPages, ClassroomPages), allowedApps...), chromiumPatterns(p.ExamSites)...)
+		allow = append(append(append(allow, LocalPages, HubPages, ProfilesPages, ClassroomPages, ReadAloudPages), allowedApps...), chromiumPatterns(p.ExamSites)...)
 		out["DownloadRestrictions"] = 3
 	case p.AllowedSitesOnly:
 		block = append(append(block, "*"), blockedApps...)
-		allow = append(append(append(allow, LocalPages, HubPages, ProfilesPages, ClassroomPages), allowedApps...), chromiumPatterns(p.AllowedSites)...)
+		allow = append(append(append(allow, LocalPages, HubPages, ProfilesPages, ClassroomPages, ReadAloudPages, BetaPages), allowedApps...), chromiumPatterns(p.AllowedSites)...)
 		allow = append(allow, BookSources...)
 	default:
 		block = append(append(block, blockedApps...), chromiumPatterns(p.BlockedSites)...)

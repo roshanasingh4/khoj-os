@@ -129,9 +129,10 @@ func (l *Lists) Lookup(name string) string {
 }
 
 // AlwaysAllowedSites are names the safety filter never blocks, whatever the
-// lists say: the NCERT books download and its manual fallback need them.
-// They and their subdomains are covered.
-var AlwaysAllowedSites = []string{"ncert.nic.in"}
+// lists say: the NCERT books download and its manual fallback, and the
+// read-aloud voice download from Hugging Face (pinned files, checked by
+// sha256). They and their subdomains are covered.
+var AlwaysAllowedSites = []string{"ncert.nic.in", "huggingface.co", "hf.co"}
 
 // AlwaysAllowed reports whether name is, or is under, an AlwaysAllowedSites
 // entry (case and a trailing dot ignored).

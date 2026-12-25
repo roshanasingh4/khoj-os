@@ -20,7 +20,10 @@ func TestPauseRules(t *testing.T) {
 	r := PauseRules()
 	for _, want := range []string{"table inet khoj_policyd_pause {", "delete table inet khoj_policyd_pause",
 		"hook output priority 10", `oifname "lo" accept`, "ct direction reply accept", "meta mark 0x4b484a accept",
-		"ip daddr 10.42.0.0/24 accept", "th dport { 53, 853 } accept", "meta l4proto ipv6-icmp accept"} {
+		"ip daddr 10.42.0.0/24 accept", "th dport { 53, 853 } accept", "meta l4proto ipv6-icmp accept",
+		"set fetch_units {", "type cgroupsv2", "socket cgroupv2 level 2 @fetch_units tcp dport 443 accept",
+		"ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16 } tcp dport 8750 accept",
+		"ip6 daddr { fe80::/10, fc00::/7 } tcp dport 8750 accept"} {
 		if !strings.Contains(r, want) {
 			t.Errorf("pause rules missing %q:\n%s", want, r)
 		}
@@ -35,7 +38,9 @@ func TestPauseRules(t *testing.T) {
 	}
 	// CI checks the syntax with "sudo nft -c -f" (policyd.yml).
 	if dir := os.Getenv("KHOJ_NFT_DIR"); dir != "" {
-		for name, rules := range map[string]string{"pause.nft": PauseRules(), "dns.nft": NftRules()} {
+		for name, rules := range map[string]string{"pause.nft": PauseRules(), "dns.nft": NftRules(),
+			"dns-filter.nft": NftRulesFor(true), "classroom-home.nft": ClassroomNftRules(false),
+			"classroom-school.nft": ClassroomNftRules(true)} {
 			if err := os.WriteFile(filepath.Join(dir, name), []byte(rules), 0o644); err != nil {
 				t.Fatal(err)
 			}

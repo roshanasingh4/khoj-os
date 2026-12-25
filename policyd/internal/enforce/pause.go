@@ -25,23 +25,38 @@ const (
 	HubNet = "10.42.0.0/24"
 	// StudentUser runs the session and its Flatpak apps.
 	StudentUser = "student"
+	// FetchSet is the pause table's set of units that may still download
+	// over HTTPS while the internet is paused (khoj-tts-fetch.service, the
+	// voice download: pinned files, checked by sha256). A unit joins it with
+	// NFTSet=cgroup:inet:khoj_policyd_pause:fetch_units.
+	FetchSet = "fetch_units"
+	// UpdatePort is the school hub's and LAN mirrors' file server (signed,
+	// public files: updates, voices); reachable on the LAN while paused.
+	UpdatePort = "8750"
 )
 
 // PauseRules replaces the khoj_policyd_pause table. Outgoing connections
 // are rejected except loopback, answers to connections made to this
 // computer (classroom hub phones), the hub network, DNS (still limited by
 // the khoj_policyd table when the family filter is on), DHCP, ICMPv6
-// (neighbour discovery) and khoj-policyd's own marked sockets.
+// (neighbour discovery), khoj-policyd's own marked sockets, the LAN file
+// server on UpdatePort and HTTPS from the units in FetchSet.
 func PauseRules() string {
 	return "table inet " + PauseTable + "\n" +
 		"delete table inet " + PauseTable + "\n" +
 		"table inet " + PauseTable + " {\n" +
+		"\tset " + FetchSet + " {\n" +
+		"\t\ttype cgroupsv2\n" +
+		"\t}\n" +
 		"\tchain output {\n" +
 		"\t\ttype filter hook output priority 10; policy accept;\n" +
 		"\t\toifname \"lo\" accept\n" +
 		"\t\tct direction reply accept\n" +
 		fmt.Sprintf("\t\tmeta mark 0x%x accept\n", SocketMark) +
 		"\t\tip daddr " + HubNet + " accept\n" +
+		"\t\tip daddr { " + join(labNets4) + " } tcp dport " + UpdatePort + " accept\n" +
+		"\t\tip6 daddr { " + join(labNets6) + " } tcp dport " + UpdatePort + " accept\n" +
+		"\t\tsocket cgroupv2 level 2 @" + FetchSet + " tcp dport 443 accept\n" +
 		"\t\tmeta l4proto { tcp, udp } th dport { 53, 853 } accept\n" +
 		"\t\tudp dport { 67, 68, 546, 547 } accept\n" +
 		"\t\tmeta l4proto ipv6-icmp accept\n" +

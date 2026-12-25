@@ -28,7 +28,7 @@ const AppsDir = "/usr/share/khoj-os/apps.d"
 // Pages no launcher entry may claim: Khoj's own pages and APIs, which
 // must stay open whatever the policy says.
 var (
-	protectedPorts = []string{"8730", "8731", "8736", "8740", "8745"}
+	protectedPorts = []string{"8730", "8731", "8736", "8738", "8740", "8745", "8756"}
 	protectedPaths = []string{"/", "/api", "/blocked", "/setup", "/guardian", "/shared", "/safety", "/reader-mode", "/classroom"}
 )
 

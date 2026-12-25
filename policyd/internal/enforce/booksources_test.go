@@ -26,3 +26,21 @@ func TestBookSourcesOpen(t *testing.T) {
 		}
 	}
 }
+
+// Read-aloud (8738) is open in every mode; khoj-beta (8756) where only
+// listed sites open, not in exam mode.
+func TestReadAloudAndBetaPages(t *testing.T) {
+	for name, p := range modes() {
+		al := list(t, ChromiumPolicy(p, false), "URLAllowlist")
+		bl := list(t, ChromiumPolicy(p, false), "URLBlocklist")
+		if slices.Contains(bl, ReadAloudPages) || slices.Contains(bl, BetaPages) {
+			t.Errorf("%s: blocked %v", name, bl)
+		}
+		if name != "normal" && !slices.Contains(al, ReadAloudPages) {
+			t.Errorf("%s: read-aloud not on the allowlist", name)
+		}
+		if got := slices.Contains(al, BetaPages); got != (name == "allowed only") {
+			t.Errorf("%s: beta pages on the allowlist = %v", name, got)
+		}
+	}
+}

@@ -68,12 +68,12 @@ func (d *Daemon) routes(admin bool) http.Handler {
 		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Cache-Control", "no-store")
 			w.Header().Set("X-Content-Type-Options", "nosniff")
-			if r.Method != method && !(method == http.MethodGet && r.Method == http.MethodHead) {
-				w.Header().Set("Allow", method)
+			if !allowsMethod(method, r.Method) {
+				w.Header().Set("Allow", strings.ReplaceAll(method, " ", ", "))
 				writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method_not_allowed"})
 				return
 			}
-			if method != http.MethodGet {
+			if r.Method != http.MethodGet && r.Method != http.MethodHead {
 				ct, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 				if ct != "application/json" {
 					writeJSON(w, http.StatusUnsupportedMediaType, map[string]string{"error": "unsupported_media_type"})
@@ -122,6 +122,7 @@ func (d *Daemon) routes(admin bool) http.Handler {
 	route("/v1/focus", http.MethodPost, d.postFocus)
 	d.safetyRoutes(route)
 	d.practiceRoutes(route)
+	d.updateRoutes(route)
 	route("/v1/clock", http.MethodPost, d.postClock)
 	route("/v1/events/clear", http.MethodPost, d.postEventsClear)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {

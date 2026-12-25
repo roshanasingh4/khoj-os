@@ -44,6 +44,9 @@ type State struct {
 	DeviceName string      `json:"device_name"`
 	PINHash    string      `json:"pin_hash,omitempty"`
 	PINLockout pin.Lockout `json:"pin_lockout"`
+	// AdminPINHash is the school admin PIN (pin format), from enrolment; it
+	// unlocks school-only settings such as the update channel.
+	AdminPINHash string `json:"admin_pin_hash,omitempty"`
 
 	Linked            bool   `json:"linked"`
 	DashboardURL      string `json:"dashboard_url,omitempty"`

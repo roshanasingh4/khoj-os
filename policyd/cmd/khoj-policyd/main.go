@@ -112,6 +112,7 @@ func run() error {
 	installed := enforce.LoadApps(filepath.Join(*root, enforce.AppsDir), log)
 	enforce.AppPatterns = enforce.MergeApps(enforce.AppPatterns, installed)
 	policy.SetInstalledApps(slices.Collect(maps.Keys(installed)))
+	daemon.UpdateStatusPath = filepath.Join(*root, daemon.UpdateStatusPath)
 	d, err := daemon.New(daemon.Config{
 		StateDir:  *stateDir,
 		Location:  loc,

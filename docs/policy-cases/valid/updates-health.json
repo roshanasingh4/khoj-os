@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "update_channel": "beta",
+  "updates_paused": false,
+  "update_night_only": true,
+  "health_reports": true
+}
