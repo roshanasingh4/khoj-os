@@ -297,12 +297,28 @@ def build(a):
           f"{os.path.getsize(db) // 1024} KiB")
 
     ok = True
-    if a.check:
+    if a.check or a.report:
         probe = os.path.join(work, "probe")
         os.makedirs(probe)
         shutil.copy(db, probe)
         ok = subprocess.run([sys.executable, TOP3, a.vst, os.path.join(probe, os.path.basename(db))] + a.check,
-                            check=False).returncode == 0
+                            check=False).returncode == 0 if a.check else True
+        if a.report:  # report only: printed, never fails the build
+            subprocess.run([sys.executable, TOP3, a.vst, os.path.join(probe, os.path.basename(db))] + a.report,
+                           check=False)
+        # Why a word is missed: is the pair in the lexicon, and how many longer patterns share its start (GoVarnam
+        # gives the fcitx5 limit of patterns, longest first)?
+        con = sqlite3.connect(os.path.join(probe, os.path.basename(db)))
+        for spec in a.check + a.report:
+            pat, want = spec.split("=", 1)
+            have = con.execute("SELECT count(*) FROM patterns p JOIN words w ON w.id = p.word_id "
+                               "WHERE p.pattern = ? AND w.word = ?", (pat, want)).fetchone()[0]
+            longer = con.execute("SELECT count(*) FROM patterns WHERE pattern LIKE ? AND pattern != ?",
+                                 (pat + "%", pat)).fetchone()[0]
+            weight = con.execute("SELECT weight FROM words WHERE word = ?", (want,)).fetchone()
+            print(f"  {pat} -> {want}: pattern pair {'present' if have else 'absent'}, {longer} longer patterns "
+                  f"start with '{pat}', word weight {weight[0] if weight else 'none'}")
+        con.close()
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     shutil.copy(db, a.out + ".part")
     os.replace(a.out + ".part", a.out)
@@ -329,6 +345,7 @@ def main():
     b.add_argument("--max-words", type=int, default=60000)
     b.add_argument("--min-count", type=int, default=3)
     b.add_argument("--check", nargs="*", default=[])
+    b.add_argument("--report", nargs="*", default=[])
     a = p.parse_args()
     return fetch(a) if a.cmd == "fetch" else build(a)
 
