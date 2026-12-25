@@ -9,8 +9,8 @@
 ## 1. ধাপগুলো
 
 1. **কম্পিউটারে সেটআপ (`web/www/setup/`, "অভিভাবকের সম্মতি" ধাপ)।** কম্পিউটার সেট আপ হওয়ার আগে অভিভাবক একটি ছোট, স্তরে
-   স্তরে সাজানো বিজ্ঞপ্তি পড়েন আর "আমি এই শিশুর মা, বাবা বা আইনি অভিভাবক, অথবা আমি স্কুলের জন্য এই কম্পিউটার সেট করছি, আর আমি
-   সম্মতি দিচ্ছি" বাক্সে টিক দেন। টিক না দিলে সেটআপ এগোতে পারে না। বিজ্ঞপ্তির কোন সংস্করণে সম্মতি দেওয়া হয়েছে, কোন ভাষায় আর কখন,
+   স্তরে সাজানো বিজ্ঞপ্তি পড়েন আর সেটআপে বাছা জায়গার ঘোষণায় টিক দেন: বাড়িতে "আমি এই শিশুর বাবা-মা বা আইনি অভিভাবক, আর আমি
+   রাজি।"; স্কুলে "আমি স্কুলের জন্য এই কম্পিউটার সেট আপ করছি। বাবা-মায়ের সম্মতি স্কুল নিজেই নেয়। আমি রাজি।" (অংশ 3, বিন্দু 3 দেখুন)। টিক না দিলে সেটআপ এগোতে পারে না। বিজ্ঞপ্তির কোন সংস্করণে সম্মতি দেওয়া হয়েছে, কোন ভাষায় আর কখন,
    কম্পিউটার তা রেখে দেয় (policyd-এর `state.json`-এ `consent`)। এই সম্মতি সেই তথ্যের জন্য, যা **কম্পিউটারেই** থাকে।
 2. **ড্যাশবোর্ডের সঙ্গে যুক্ত করা (QR কোড বা জোড়ার কোড)।** কোনো অভিভাবক কম্পিউটার যুক্ত না করা পর্যন্ত শিশুর কোনো তথ্য কম্পিউটার
    থেকে বাইরে যায় না। QR কোডে, অভিভাবক নিজের ফোনে **নিজের ড্যাশবোর্ড অ্যাকাউন্টে** সাইন ইন করেন, একই ছোট বিজ্ঞপ্তি পড়েন, একই ঘোষণায়
@@ -43,28 +43,31 @@
 **Before your child uses this computer.** A parent or guardian should read this. It takes a minute.
 
 - **Stored on this computer.** Computer time each day (kept 35 days), the computer's name, the rules and your PIN
-  (scrambled). Websites, searches, questions to the tutor and files stay on this computer and are never sent anywhere
-  by Khoj.
-- **Sent to your dashboard, only if you link one.** Daily totals only: the computer's name, the minutes used each day
-  (in all and per app), how many times your child asked for help, and how many times the clock was changed. Never
-  which websites, and never the screen, typing or questions.
-- **Your rights.** You can see this data, correct it, delete it, and withdraw your consent at any time: in Guardian
-  settings on this computer ("Delete my child's data"), or on your dashboard.
+  (stored only in scrambled form, never the PIN itself). Websites, searches, questions to the tutor and files stay
+  here. Khoj never sends them anywhere. [Only when a mobile number was given:] Your mobile number, if you gave one, is
+  kept here only to help you recover the PIN.
+- **Sent to your dashboard, only if you link one.** Daily totals only: the minutes used each day (in all and per app),
+  how many times your child asked for help, and how many times the clock was changed. The computer's name. Never which
+  websites, and never the screen, typing or questions.
+- **Your rights.** You can see this data, correct it, delete it and withdraw your consent at any time. In Parent and
+  teacher settings on this computer (Delete my child's data), or on your dashboard.
 
-[ ] I am this child's parent or legal guardian, or I set this computer up for the school, and I agree.
+Home: [ ] I am this child's parent or legal guardian, and I agree.
+School: [ ] I am setting up this computer for the school. The school collects the parents' consent itself. I agree.
 
 হিন্দি, মারাঠি আর গুজরাটি স্তর `CONSENT.md`-এ আছে। বাংলা স্তর 1 হুবহু সেটআপ স্ক্রিনের নিজের লেখা (`web/www/setup/i18n/bn.json`,
 `privacy.*` কী); ক্যাটালগ আর এই অংশ একসঙ্গে বদলান। বাংলা স্তর 2 নিচের ইংরেজি স্তর 2 অনুসরণ করে।
 
 ### স্তর 1 (বাংলা)
 
-**আপনার সন্তান এই কম্পিউটার ব্যবহার করার আগে।** বাবা-মা বা অভিভাবক এটা পড়ুন। এক মিনিট লাগবে।
+**আপনার সন্তান এই কম্পিউটার ব্যবহার করার আগে।** বাবা-মা বা আইনি অভিভাবক এটা পড়ুন। এক মিনিট লাগবে।
 
-- **এই কম্পিউটারেই থাকে।** রোজ কম্পিউটার কতক্ষণ চলল (35 দিন রাখা হয়), কম্পিউটারের নাম, নিয়ম আর আপনার PIN (বদলানো রূপে)। ওয়েবসাইট, খোঁজা, টিউটরকে করা প্রশ্ন আর ফাইল এখানেই থাকে। Khoj এগুলো কখনো কোথাও পাঠায় না।
+- **এই কম্পিউটারেই থাকে।** রোজ কম্পিউটার কতক্ষণ চলল (35 দিন রাখা হয়), কম্পিউটারের নাম, নিয়ম আর আপনার PIN (শুধু বদলানো রূপে, আসল PIN কখনো নয়)। ওয়েবসাইট, খোঁজা, টিউটরকে করা প্রশ্ন আর ফাইল এখানেই থাকে। Khoj এগুলো কখনো কোথাও পাঠায় না। [মোবাইল নম্বর দেওয়া থাকলে তবেই:] আপনার মোবাইল নম্বর, যদি দিয়ে থাকেন, শুধু PIN ফিরে পেতে সাহায্যের জন্য এখানে রাখা হয়।
 - **আপনার ড্যাশবোর্ডে পাঠানো হয়, শুধু যদি একটি যুক্ত করেন।** শুধু রোজের মোট হিসাব: রোজ কত মিনিট ব্যবহার হল (মোট আর প্রতিটি অ্যাপে), আপনার সন্তান কতবার সাহায্য চাইল, আর কতবার ঘড়ি বদলানো হল। কম্পিউটারের নাম। কোন ওয়েবসাইট দেখা হল, তা কখনো নয়; স্ক্রিন, টাইপ করা লেখা বা প্রশ্নও কখনো নয়।
 - **আপনার অধিকার।** এই তথ্য আপনি যেকোনো সময় দেখতে, ঠিক করতে, মুছে ফেলতে আর আপনার সম্মতি ফিরিয়ে নিতে পারেন। এই কম্পিউটারের বাবা-মা আর শিক্ষকদের সেটিংসে (আমার সন্তানের তথ্য মুছে ফেলুন), বা আপনার ড্যাশবোর্ডে।
 
-[ ] আমি এই শিশুর মা, বাবা বা আইনি অভিভাবক, অথবা আমি স্কুলের জন্য এই কম্পিউটার সেট করছি, আর আমি সম্মতি দিচ্ছি।
+বাড়ি: [ ] আমি এই শিশুর বাবা-মা বা আইনি অভিভাবক, আর আমি রাজি।
+স্কুল: [ ] আমি স্কুলের জন্য এই কম্পিউটার সেট আপ করছি। বাবা-মায়ের সম্মতি স্কুল নিজেই নেয়। আমি রাজি।
 
 ### স্তর 2 (বাংলা, "পুরো বিজ্ঞপ্তি পড়ুন")
 
