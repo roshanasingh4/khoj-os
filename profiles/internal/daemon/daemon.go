@@ -49,6 +49,7 @@ type Config struct {
 	ParentURL   string // the Parent corner
 	GreeterUser string // the Linux user the picker runs as
 	SwitchDelay time.Duration
+	PolicydWait time.Duration // how long Start waits for policyd's first answer (default 45 s)
 }
 
 // Notice says why the last session ended, for the picker.
@@ -87,6 +88,9 @@ func New(cfg Config) *Daemon {
 	}
 	if cfg.Location == nil {
 		cfg.Location = time.Local
+	}
+	if cfg.PolicydWait == 0 {
+		cfg.PolicydWait = 45 * time.Second
 	}
 	if cfg.TickEvery == 0 {
 		cfg.TickEvery = 15 * time.Second
@@ -133,14 +137,17 @@ func (d *Daemon) activePath() string { return filepath.Join(d.cfg.RunDir, "profi
 func (d *Daemon) Start(ctx context.Context) {
 	var dev *policyd.State
 	var err error
-	for i := 0; i < 20; i++ { // policyd starts before us, but give it 10 s
-		if dev, err = d.cfg.Policyd.State(ctx); err == nil {
+	// policyd starts beside us (the unit is not ordered after it): ask every 100 ms until it answers, so the
+	// kiosk, which waits for both, starts right after policyd is up.
+	deadline := time.Now().Add(d.cfg.PolicydWait) // wall time: tests set a fixed Now
+	for {
+		if dev, err = d.cfg.Policyd.State(ctx); err == nil || !time.Now().Before(deadline) {
 			break
 		}
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(500 * time.Millisecond):
+		case <-time.After(100 * time.Millisecond):
 		}
 	}
 	d.mu.Lock()

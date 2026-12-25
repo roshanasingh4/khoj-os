@@ -4,7 +4,11 @@
 [Unit]
 Description=Khoj family profiles
 Documentation=https://github.com/roshanasingh4/khoj-os/blob/main/profiles/README.md
-After=local-fs.target systemd-tmpfiles-setup.service systemd-sysusers.service khoj-policyd.service
+After=local-fs.target systemd-tmpfiles-setup.service systemd-sysusers.service
+# Not After=khoj-policyd.service: the daemon asks policyd for the device state itself and waits for its answer
+# (daemon.Start), so both start together and khoj-profiles' start-up (reading its binary from a slow disk, beside
+# a dozen other services) is no longer added to policyd's before the kiosk may start (docs/review-notes.md,
+# Performance). The kiosk is ordered after both.
 Wants=khoj-policyd.service
 # It decides which user the kiosk runs as, so it must be ready first.
 Before=khoj-kiosk.service
