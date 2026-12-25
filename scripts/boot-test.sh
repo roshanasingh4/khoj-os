@@ -24,7 +24,7 @@ has() { grep -qa "$1" "$OUT/serial.log" 2>/dev/null; }
 n=0
 while [ $n -lt 80 ]; do   # up to 400 s
   sleep 5; n=$((n+1))
-  [ $n = 6 ] && shot early
+  [ $n = 1 ] && shot boot-05s; [ $n = 2 ] && shot boot-10s; [ $n = 3 ] && shot boot-15s
   if has "khoj-os: browser running" || has "khoj-os: browser NOT running"; then break; fi
   kill -0 $QPID 2>/dev/null || break
 done

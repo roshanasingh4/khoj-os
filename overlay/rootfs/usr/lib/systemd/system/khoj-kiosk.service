@@ -1,11 +1,14 @@
 # The student session: Cage (Wayland kiosk compositor) running the Khoj browser full-screen on tty1.
 # Pattern from https://github.com/cage-kiosk/cage/wiki/Starting-Cage-on-boot-with-systemd
 # PAMName=login + TTYPath gives a logind session on seat0, so Cage (libseat, logind backend) gets the DRM and input devices.
+# Plymouth handoff (as GDM does it): this unit replaces plymouth-quit.service and quits Plymouth itself with
+# --retain-splash just before Cage takes the display, so the splash stays up until the first Cage frame.
 [Unit]
 Description=Khoj kiosk session
-After=systemd-user-sessions.service systemd-logind.service dbus.socket getty@tty1.service plymouth-quit.service systemd-tmpfiles-setup.service
+After=systemd-user-sessions.service systemd-logind.service dbus.socket getty@tty1.service plymouth-start.service plymouth-quit.service systemd-tmpfiles-setup.service
 Wants=dbus.socket systemd-logind.service
-Conflicts=getty@tty1.service
+Conflicts=getty@tty1.service plymouth-quit.service
+OnFailure=plymouth-quit.service
 
 [Service]
 User=student
@@ -23,8 +26,11 @@ UtmpMode=user
 Environment=XDG_SESSION_TYPE=wayland
 # Software rendering is allowed so the kiosk also runs on PCs (and VMs) without a usable GPU driver.
 Environment=WLR_RENDERER_ALLOW_SOFTWARE=1
+Environment=XCURSOR_THEME=Adwaita XCURSOR_SIZE=24
 ExecStartPre=+/usr/bin/sh -c 'echo "khoj-os: kiosk starting" > /dev/ttyS0 || true'
-ExecStart=/usr/bin/cage -s -- /usr/local/bin/khoj-session
+ExecStartPre=+-/usr/bin/plymouth quit --retain-splash
+# -d: no client-side decorations. No -s: students cannot switch to a text console.
+ExecStart=/usr/bin/cage -d -- /usr/local/bin/khoj-session
 Restart=always
 RestartSec=2
 

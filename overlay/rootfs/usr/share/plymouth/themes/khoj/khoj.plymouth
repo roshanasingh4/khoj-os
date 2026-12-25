@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Khoj
+Description=Khoj OS boot splash (placeholder until the visual identity is chosen)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/khoj
+ScriptFile=/usr/share/plymouth/themes/khoj/khoj.script

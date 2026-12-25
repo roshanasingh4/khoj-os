@@ -28,11 +28,16 @@ CFG="$M/boot/grub/grub.cfg"
   echo 'insmod part_gpt'
   echo 'insmod ext2'
   echo 'insmod all_video'
+  echo 'insmod keystatus'
   echo 'search --no-floppy --label khoj-root --set root'
-  echo 'set timeout=2'
   echo 'serial --unit=0 --speed=115200'
   echo 'terminal_input console serial'
   echo 'terminal_output console serial'
+  # Hidden menu: boot at once, unless Shift is held.
+  echo 'set timeout_style=hidden'
+  echo 'set timeout=0'
+  echo 'if keystatus --shift; then set timeout_style=menu; set timeout=-1; fi'
+  echo 'set gfxpayload=keep'
   # Newest entry first: ostree-<n>-khoj.conf with the highest n is the default deployment.
   # entry names are ostree-<n>-<os>.conf, no spaces
   # shellcheck disable=SC2045,SC2012

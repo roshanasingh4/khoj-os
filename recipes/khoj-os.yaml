@@ -82,7 +82,8 @@ actions:
     os: khoj
     setup-fstab: true
     setup-kernel-cmdline: true
-    append-kernel-cmdline: "rw console=tty0 console=ttyS0,115200"
+    # The serial console stays (CI boot test); tty0 is last so it is /dev/console and Plymouth owns the screen.
+    append-kernel-cmdline: "rw console=ttyS0,115200 console=tty0 quiet splash loglevel=3 rd.udev.log_level=3 rd.systemd.show_status=false systemd.show_status=false vt.global_cursor_default=0"
 
   - action: run
     description: Install GRUB (UEFI + BIOS) and write grub.cfg from the OSTree boot entries

@@ -20,6 +20,11 @@ printf 'ALGO=zstd\nPERCENT=50\nPRIORITY=100\n' > /etc/default/zramswap
 systemctl enable khoj-kiosk.service khoj-boot-report.service NetworkManager.service systemd-resolved.service zramswap.service
 systemctl set-default graphical.target
 systemctl mask apt-daily.timer apt-daily-upgrade.timer || true
+# Nothing on tty1 but the kiosk, and no text logins on other VTs (see also logind.conf.d/khoj-os.conf).
+systemctl mask getty@tty1.service autovt@.service
+printf 'Khoj OS\n\n' > /etc/issue
+# Boot splash (placeholder theme until the visual identity is chosen). The initramfs is built later, with it.
+plymouth-set-default-theme khoj
 # No login prompt on the serial console: ttyS0 carries only the boot report (and a getty there would hang it up).
 systemctl mask serial-getty@ttyS0.service
 

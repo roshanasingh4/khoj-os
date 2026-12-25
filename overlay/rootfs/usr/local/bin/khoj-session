@@ -1,11 +1,17 @@
 #!/bin/sh
 # Start the Khoj browser full-screen inside Cage. The package (khoj-browser-stable) installs to /opt/khoj.
+# The flags hide the browser itself: app mode, no first-run, infobars, restore bubble, translate or password prompts.
+# Kiosk policies (DevTools, printing, Incognito, downloads bubble, ...) are in /etc/khoj/policies/managed/khoj-os-kiosk.json.
 URL="${KHOJ_START_URL:-http://127.0.0.1:8730/}"   # khoj-web (docs/contracts.md); /setup/ until onboarded
 for b in /opt/khoj/khoj-browser /usr/bin/khoj-browser-stable /opt/khoj/chrome; do
   if [ -x "$b" ]; then
     echo "khoj-session: starting $b $URL"
-    exec "$b" --ozone-platform=wayland --kiosk --no-first-run --noerrdialogs \
-      --disable-session-crashed-bubble --password-store=basic "$URL"
+    exec "$b" --ozone-platform=wayland --kiosk --app="$URL" \
+      --no-first-run --no-default-browser-check --noerrdialogs \
+      --disable-session-crashed-bubble --hide-crash-restore-bubble --disable-infobars \
+      --disable-features=Translate,DownloadBubble,DownloadBubbleV2 \
+      --disable-pinch --overscroll-history-navigation=0 \
+      --password-store=basic
   fi
 done
 echo "khoj-session: Khoj browser not found" >&2; ls -l /opt/khoj >&2; exit 1

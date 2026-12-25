@@ -1,0 +1,13 @@
+# Khoj OS boot splash. Placeholder: a solid background and a centred wordmark.
+# The colours and artwork are replaced once the visual identity is chosen.
+Window.SetBackgroundTopColor(0.07, 0.08, 0.10);
+Window.SetBackgroundBottomColor(0.07, 0.08, 0.10);
+
+logo.image = Image.Text("Khoj OS", 0.93, 0.94, 0.96, 1, "Sans Bold 32");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(Window.GetX() + Window.GetWidth() / 2 - logo.image.GetWidth() / 2);
+logo.sprite.SetY(Window.GetY() + Window.GetHeight() / 2 - logo.image.GetHeight() / 2);
+
+# Password and message prompts are not used on Khoj OS (no disk encryption yet); keep them quiet.
+fun message_callback(text) { }
+Plymouth.SetMessageFunction(message_callback);
