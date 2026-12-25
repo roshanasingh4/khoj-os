@@ -1,7 +1,8 @@
 name: Languages (Hindi typing, read-aloud)
-# lang/: Fcitx5 + GoVarnam (phonetic Hindi) and InScript for the Khoj browser on Wayland, Piper read-aloud on
-# 127.0.0.1:8738, speech-dispatcher voices, Noto Indic fonts and hi_IN/en_IN locales. Everything is installed into
-# debian:trixie containers with lang/install-into-rootfs.sh (ROOTDIR=/), the same script the image build runs.
+# lang/: Fcitx5 + GoVarnam (phonetic typing) and InScript for the Khoj browser on Wayland, read-aloud on 127.0.0.1:8738
+# (Piper, on-demand voices, eSpeak NG), speech-dispatcher voices, Noto Indic fonts and the eight *_IN locales.
+# Everything is installed into debian:trixie containers with lang/install-into-rootfs.sh (ROOTDIR=/), the same
+# script the image build runs.
 on:
   push:
     branches: [main]
