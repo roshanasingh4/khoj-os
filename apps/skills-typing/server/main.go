@@ -3,7 +3,8 @@
 // It serves three things:
 //   - the app's static files (-root), never listing folders;
 //   - the OS design system at /shared/ (-shared, the folder khoj-web installs), so screens load /shared/khoj-os.css
-//     same-origin, exactly as on khoj-web;
+//     same-origin, exactly as on khoj-web, and the reading layer at /reader-mode/ from beside it (theme.js is an
+//     empty module when apps/reader-mode is not installed: the shared runtime imports it on every page);
 //   - a few read-only JSON endpoints: /api/whoami (the OS account of the browser that is asking, so progress is kept
 //     per OS user, and whether LibreOffice is installed) and GET-only proxies of khoj-web's /api/policyd/v1/state and /api/system/status (system bar, lock
 //     screen). Writes are never proxied: the bar's Wi-Fi, volume and power actions stay on khoj-web's own pages.
@@ -21,6 +22,7 @@ import (
 	"net/http"
 	"os"
 	"path"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -92,6 +94,16 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.Set("Content-Type", "text/javascript; charset=utf-8")
 		h.Set("Cache-Control", "no-cache")
 		_, _ = io.WriteString(w, "// Classroom is not on this origin (see docs/contracts.md, typing).\nexport {};\n")
+	case strings.HasPrefix(p, "/reader-mode/"):
+		// The reading layer (contrast and text size), where khoj-web serves it from: reader-mode/ beside -shared.
+		dir := filepath.Join(filepath.Dir(filepath.Clean(s.shared)), "reader-mode")
+		if st, err := os.Stat(filepath.Join(dir, "theme.js")); p == "/reader-mode/theme.js" && (err != nil || !st.Mode().IsRegular()) {
+			h.Set("Content-Type", "text/javascript; charset=utf-8")
+			h.Set("Cache-Control", "no-cache")
+			_, _ = io.WriteString(w, "// The reading layer is not installed.\nexport {};\n")
+			return
+		}
+		s.static(w, r, dir, strings.TrimPrefix(p, "/reader-mode"), http.FileServer(http.Dir(dir)), true)
 	case p == "/shared" || strings.HasPrefix(p, "/shared/"):
 		s.static(w, r, s.shared, strings.TrimPrefix(p, "/shared"), s.sharedFiles, true)
 	default:

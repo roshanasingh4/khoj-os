@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -79,6 +80,33 @@ func TestRoutes(t *testing.T) {
 	w := get(t, s, "GET", "/api/policyd/v1/state", "127.0.0.1:8741")
 	if w.Body.String() != `{"path":"/api/policyd/v1/state"}` {
 		t.Errorf("proxy body %q", w.Body.String())
+	}
+}
+
+// The shared runtime imports /reader-mode/theme.js on every page: an empty module without the reading layer, its
+// own files from reader-mode/ beside -shared with it.
+func TestReaderMode(t *testing.T) {
+	s, _ := newTestServer(t)
+	w := get(t, s, "GET", "/reader-mode/theme.js", "127.0.0.1:8741")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "export {}") ||
+		w.Header().Get("Content-Type") != "text/javascript; charset=utf-8" {
+		t.Fatalf("without the reading layer: %d %q", w.Code, w.Body.String())
+	}
+	if w := get(t, s, "GET", "/reader-mode/styles.css", "127.0.0.1:8741"); w.Code != 404 {
+		t.Errorf("other files without the reading layer: %d", w.Code)
+	}
+	rm := filepath.Join(filepath.Dir(filepath.Clean(s.shared)), "reader-mode")
+	if err := os.MkdirAll(rm, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(rm, "theme.js"), []byte("export const on = 1;\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if w := get(t, s, "GET", "/reader-mode/theme.js", "127.0.0.1:8741"); w.Code != 200 || !strings.Contains(w.Body.String(), "on = 1") {
+		t.Fatalf("with the reading layer: %d %q", w.Code, w.Body.String())
+	}
+	if w := get(t, s, "GET", "/reader-mode/", "127.0.0.1:8741"); w.Code != 404 {
+		t.Errorf("reader-mode folder listing: %d", w.Code)
 	}
 }
 

@@ -654,6 +654,7 @@ Office task texts are catalog keys too (`task.<id>.title`, `.intro`, `.step.<n>[
 | `/certificate.html?layout=<layout>` | Printable certificate of typing speed (A4 landscape) |
 | `/shared/*` | The OS design system, read from khoj-web's `/usr/share/khoj-os/www/shared/` (same files, same origin) |
 | `/classroom/hook.js` | An empty module: the shared runtime imports khoj-web's classroom hook on every page, and classroom is not on this origin |
+| `/reader-mode/*` | The reading layer from `/usr/share/khoj-os/www/reader-mode/` (beside `-shared`), as khoj-web serves it; without it, `theme.js` is an empty module (the shared runtime imports it on every page) |
 | `GET /api/whoami` | `{ "user": string, "uid": int, "libreoffice": bool }`: the OS account that owns the browser's end of the connection (from the kernel's socket table, so the unit has no `PrivateUsers`), and whether LibreOffice is installed |
 | `GET /api/policyd/v1/state`, `GET /api/system/status` | Read-only copies of khoj-web's answers, for the lock screen and the system bar. Nothing else is proxied; writes get 405 |
 
