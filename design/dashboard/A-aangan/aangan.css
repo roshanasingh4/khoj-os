@@ -581,3 +581,8 @@ html[lang="hi"] .split .s .v { font-size: 19px; }
 .iconbtn.bell .unread { position: absolute; top: 11px; right: 12px; width: 10px; height: 10px; border-radius: 50%; background: var(--stop-fill); box-shadow: 0 0 0 2px var(--canvas); }
 .brandline { display: flex; align-items: center; gap: 8px; font-weight: 750; font-size: 16px; color: var(--ink-2); margin-bottom: 10px; }
 .brandline svg { width: 28px; height: 28px; }
+
+/* ---------- Pass 4 ---------- */
+.child.stop .status .big small { display: block; margin: 2px 0 0; font-size: 15px; }
+.ob .art { height: clamp(248px, 36vh, 320px); }
+.ob .copy { padding-top: 20px; }
