@@ -73,7 +73,7 @@ func (app *App) SetClock(now func() time.Time) {
 	app.Web.SetClock(now)
 }
 
-const csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; " +
+const csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; " +
 	"form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 
 type statusWriter struct {

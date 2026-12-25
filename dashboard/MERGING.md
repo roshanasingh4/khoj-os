@@ -48,7 +48,8 @@ After copying, replace the import path `github.com/roshanasingh4/khoj-os/dashboa
    - in `Register`, call `a.registerDevicePolicy(mux)` and, in the `/api/` catch-all, answer `405` with
      `devicePolicyAllow(r.URL.Path)` when it is not empty.
 5. **`server/server.go`**, after building `a` and `w`: `a.Session = w.SessionUser`, `a.BaseURL = w.PublicURL` and
-   `w.Commands = a`; on the `http.Server`, `srv.RegisterOnShutdown(a.Shutdown)` so open command long-polls end. Log
+   `w.Commands = a`; on the `http.Server`, `srv.RegisterOnShutdown(a.Shutdown)` so open command long-polls end. Add
+   `connect-src 'self'` to the CSP: the "Right now" card follows a command with `fetch`. Log
    `/api/devices/claim/status` at debug level like `/api/v1/classroom`: computers ask every few seconds while a QR code
    is shown.
 6. **`web/web.go`**:

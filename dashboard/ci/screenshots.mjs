@@ -120,11 +120,15 @@ for (const scheme of ['light', 'dark']) {
       // so after a few seconds the card says it will arrive when online.
       await page.locator('#sec-controls').scrollIntoViewIfNeeded();
       await page.click('#sec-controls form[data-when="unlocked"] button');
-      await page.waitForFunction(() => {
-        const card = document.getElementById('sec-controls');
-        const p = document.getElementById('ctl-progress');
-        return p.dataset.kind === 'wait' && p.textContent.startsWith(card.dataset.waiting.split('{time}')[0]);
-      }, null, { timeout: 15000 });
+      try {
+        await page.waitForFunction(() => {
+          const card = document.getElementById('sec-controls');
+          const p = document.getElementById('ctl-progress');
+          return p.dataset.kind === 'wait' && p.textContent.startsWith(card.dataset.waiting.split('{time}')[0]);
+        }, null, { timeout: 15000 });
+      } catch (e) {
+        problems.push(`${tag}: Lock now did not reach "will arrive": ${await page.textContent('#ctl-progress')}`);
+      }
       await part('controls-lock-waiting', '#sec-controls');
       await page.evaluate(() => { const b = document.querySelector('.savebar'); if (b) b.style.position = ''; });
       await page.locator('#sec-exam').scrollIntoViewIfNeeded();
