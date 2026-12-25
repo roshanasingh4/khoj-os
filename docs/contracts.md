@@ -1593,10 +1593,17 @@ key combination is accepted only when `/var/lib/khoj-policyd/` holds no `state.j
 turn off. Re-imaging writes only release images whose `SHA256SUMS` carries a valid `SHA256SUMS.asc` from the key in
 `/usr/share/khoj-os/updates/keys/` (see "Signing"). Its network install adds the typed mirror to
 `/etc/khoj-update/mirrors` and runs `khoj-update check --wait --no-usb --no-internet`, so every update check applies.
-**Asked of `policyd/`:** a root-only offline PIN check (for example `khoj-policyd pin-check`, reading the hash from the
-state file, with the same lockout kept on disk) for when the daemon cannot answer; and a way to tell the linked
-dashboard before a factory reset (for example `POST /v1/factory-reset/notify` on the admin socket), which recovery
-will call once it exists.
+When khoj-policyd does not answer within 45 seconds (or reports `state_error`), recovery checks the PIN offline with
+`/usr/lib/khoj-lab/khoj-lab-pincheck` (`lab/pincheck/`): it reads `/var/lib/khoj-policyd/state.json` without the
+daemon and accepts the guardian PIN (`pin_hash`) or the school admin PIN (`admin_pin_hash`), both in the guardian PIN
+format `pbkdf2-sha256$<iterations>$<salt>$<key>` (base64url, no padding; iterations 1000 to 10000000, salt at least 8
+bytes, key 32 bytes: exactly what `policyd/internal/pin.Verify` accepts). Wrong PINs: 5 free tries, then 30 seconds
+doubling up to an hour, counted in `/var/lib/khoj-lab/pin-lockout.json`; a running `pin_lockout.until` in the state
+file is honoured too. Only when neither hash can be read does recovery fall back to the limited menu.
+**Asked of `policyd/`:** keep `pin_hash` and `pin_lockout` in `state.json` under these names and in this format (tell
+`lab/` here before changing either); store the school's `admin_pin_hash` (from enrolment and the config) in
+`state.json` as `admin_pin_hash`; and add a way to tell the linked dashboard before a factory reset (for example
+`POST /v1/factory-reset/notify` on the admin socket), which recovery will call once it exists.
 **Asked of `updates/`:** in `khoj-grub-cfg`, keep the `khoj-lab` block (from its BEGIN to its END line) at the end of the
 file when rewriting it, so grub.cfg is not written twice at every boot; and leave `khoj_next` in grubenv alone.
 

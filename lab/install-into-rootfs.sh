@@ -2,6 +2,7 @@
 # Installs khoj-lab (lab mode, power-cut resilience, recovery) into the image root ($ROOTDIR). Run by the image
 # build (scripts/run-component-hooks.sh) after lab/ci-prebuild.sh. Writes only under $ROOTDIR/usr.
 #   files/usr/...              scripts, units, keep lists, udev/tmpfiles/sysusers/sysctl snippets
+#   bin/khoj-lab-pincheck      the offline PIN check for Khoj recovery (prebuild, from pincheck/)
 #   debs/*.deb (prebuild)      Network UPS Tools and zstd from Debian trixie, unpacked into /usr (only the
 #                              packages the image does not have yet; no maintainer scripts, no /etc, no /var)
 # Lab mode is off by default; the release image behaves as before until a school turns it on.
@@ -17,6 +18,14 @@ U=$ROOTDIR/usr/lib/systemd/system
   install -m "$m" -o root -g root "$HERE/files/$f" "$ROOTDIR/$f"
 done
 install -d -m 0755 "$ROOTDIR/usr/lib/khoj-lab/home-template"
+# The offline PIN check (pincheck/, built by the prebuild). Without it Khoj recovery checks the PIN only through
+# khoj-policyd and, if that cannot answer, offers only a signed re-image.
+if [ -x "$HERE/bin/khoj-lab-pincheck" ]; then
+  install -m 0755 -o root -g root "$HERE/bin/khoj-lab-pincheck" "$ROOTDIR/usr/lib/khoj-lab/khoj-lab-pincheck"
+else
+  echo "lab: no bin/khoj-lab-pincheck (run lab/ci-prebuild.sh with Go); recovery has no offline PIN check" >&2
+  if [ -n "${KHOJ_STRICT:-}" ] && [ "${KHOJ_STRICT}" != 0 ]; then exit 1; fi
+fi
 
 # 2. Enable the units without touching /etc: wants links in /usr, plus a preset.
 want() { # target unit...

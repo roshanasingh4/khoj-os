@@ -5,6 +5,16 @@
 # A failed download leaves lab/debs/ empty and the image builds without UPS support; KHOJ_STRICT=1 makes it fatal.
 set -euo pipefail
 cd "$(dirname "$0")"
+# The offline PIN check for Khoj recovery (pincheck/, Go, static). Without it recovery can still check the PIN
+# through khoj-policyd, and never falls back to anything weaker when that fails.
+rm -rf bin; mkdir -p bin
+if command -v go >/dev/null; then
+  (cd pincheck && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o ../bin/khoj-lab-pincheck .) ||
+    { echo "::warning::lab prebuild: could not build khoj-lab-pincheck" >&2; [ "${KHOJ_STRICT:-0}" = 0 ] || exit 1; }
+else
+  echo "::warning::lab prebuild: no Go; khoj-lab-pincheck not built" >&2
+  [ "${KHOJ_STRICT:-0}" = 0 ] || exit 1
+fi
 fail() {
   echo "::warning::lab prebuild: $1" >&2
   if [ "${KHOJ_STRICT:-0}" != 0 ]; then exit 1; fi

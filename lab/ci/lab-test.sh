@@ -7,7 +7,11 @@
 #      come up, with no filesystem errors
 #   3. the GRUB rollback entry (khoj-lab boot-once rollback) starts the previous deployment
 #   4. (info) the Khoj recovery entry shows the bilingual recovery console
-#   5. (info) a simulated UPS on battery shows a notice; on low battery "Saving your work…" and a clean power-off
+#   5. security review L1-L3 (needs KHOJ_LAB_TEST_GNUPG from test-keys.sh): Khoj recovery on a set-up PC whose
+#      khoj-policyd is stopped refuses the key combination and checks the PIN against the disk; the network install
+#      refuses an unsigned repo; the USB re-image refuses unsigned, untrusted and changed images and writes a
+#      signed one
+#   6. (info) a simulated UPS on battery shows a notice; on low battery "Saving your work…" and a clean power-off
 # Results: $OUT/results.tsv, serial logs, command logs and screenshots.
 # The commands sent to the VM are single-quoted on purpose: they expand inside the VM.
 # shellcheck disable=SC2016
@@ -18,6 +22,47 @@ PORT=18722
 cp /usr/share/OVMF/OVMF_VARS_4M.fd "$OUT/vars.fd"
 : > "$OUT/results.tsv"; : > "$OUT/commands.log"
 run=0 QPID="" BOOT="" fail=0
+
+# ---- fixtures for the security checks (section 5): a USB stick with re-image variants, a spare internal disk, an
+# unsigned update repo served to the VM (QEMU's 10.0.2.2 is this runner), and a guardian PIN hash.
+FX=$OUT/fixtures EXTRA=() PINHASH="" IMGSUM="" HTTP_PID=""
+export MTOOLS_SKIP_CHECK=1
+make_fixtures() {
+  local G=${KHOJ_LAB_TEST_GNUPG:-} v
+  if [ -z "$G" ] || [ ! -d "$G/trusted" ]; then echo "== no KHOJ_LAB_TEST_GNUPG: security fixtures skipped"; return 1; fi
+  rm -rf "$FX"; mkdir -p "$FX"/variants/{a,b,c,d} "$FX/lan/khoj-update" "$FX/tree/usr/share"
+  truncate -s 4M "$FX/khoj-os-test.img"
+  sgdisk -n 1:2048:0 -t 1:8300 "$FX/khoj-os-test.img" >/dev/null || return 1
+  IMGSUM=$(sha256sum < "$FX/khoj-os-test.img" | cut -d' ' -f1)
+  for v in a b c d; do
+    cp "$FX/khoj-os-test.img" "$FX/variants/$v/"
+    (cd "$FX/variants/$v" && sha256sum khoj-os-test.img > SHA256SUMS)
+  done
+  sig() { GNUPGHOME=$G/$1 gpg --batch --yes --armor --detach-sign -o "$FX/variants/$2/SHA256SUMS.asc" "$FX/variants/$2/SHA256SUMS"; }
+  sig untrusted b                     # b: signed by a key the image does not trust
+  sig trusted c                       # c: signed, but the image changed afterwards
+  printf x | dd of="$FX/variants/c/khoj-os-test.img" bs=1 seek=100000 conv=notrunc 2>/dev/null
+  sig trusted d                       # d: signed and unchanged: the one that is written
+  truncate -s 64M "$FX/stick.img"; mkfs.vfat -n KHOJSTICK "$FX/stick.img" >/dev/null || return 1
+  mmd -i "$FX/stick.img" ::/variants && mcopy -s -i "$FX/stick.img" "$FX"/variants/a "$FX"/variants/b \
+    "$FX"/variants/c "$FX"/variants/d ::/variants/ || return 1
+  truncate -s 64M "$FX/spare.img"
+  # An unsigned "newer version" on the channel khoj-update follows.
+  echo lan-test > "$FX/tree/usr/share/khoj-lan-test"
+  ostree init --repo="$FX/lan/khoj-update/repo" --mode=archive &&
+    ostree commit --repo="$FX/lan/khoj-update/repo" --branch=khoj-os/amd64/stable --tree=dir="$FX/tree" \
+      --add-metadata-string=version=99.0 -s "unsigned lan test" >/dev/null &&
+    ostree summary --repo="$FX/lan/khoj-update/repo" -u || return 1
+  python3 -m http.server 8750 --bind 127.0.0.1 --directory "$FX/lan" > "$OUT/lan-http.log" 2>&1 &
+  HTTP_PID=$!
+  PINHASH=$(python3 -c 'import base64, hashlib
+s = b"0123456789abcdef"
+e = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+print("pbkdf2-sha256$1000$" + e(s) + "$" + e(hashlib.pbkdf2_hmac("sha256", b"4826", s, 1000, 32)))')
+  EXTRA=(-device qemu-xhci,id=xhci -drive if=none,id=stick,format=raw,file="$FX/stick.img"
+         -device usb-storage,bus=xhci.0,drive=stick -drive file="$FX/spare.img",format=raw,if=virtio)
+}
+make_fixtures || { EXTRA=(); PINHASH=""; }
 
 check() { # name required(1|0) status(0 = pass) [detail]
   local r=pass; [ "$3" = 0 ] || r=FAIL
@@ -32,7 +77,7 @@ start_vm() {
     -drive if=pflash,format=raw,file="$OUT/vars.fd" \
     -drive file="$IMG",format=raw,if=virtio -device virtio-vga -display none \
     -serial file:"$SER" -qmp unix:"$OUT/qmp.sock",server,nowait \
-    -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:$PORT-:18722 &
+    -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:$PORT-:18722 "${EXTRA[@]}" &
   QPID=$!
   echo "== QEMU run $run (pid $QPID)"
 }
@@ -71,7 +116,8 @@ kiosk_up() {
 deployment() { vm 'cat /usr/share/khoj-lab-ci/deployment 2>/dev/null || echo A' 20 | head -1; }
 finish() {
   alive && { kill "$QPID"; wait "$QPID" 2>/dev/null; }
-  rm -f "$OUT/vars.fd" "$OUT/qmp.sock"
+  if [ -n "$HTTP_PID" ]; then kill "$HTTP_PID" 2>/dev/null; fi
+  rm -rf "$OUT/vars.fd" "$OUT/qmp.sock" "$FX"
   echo "----- results"; column -t -s "$(printf '\t')" "$OUT/results.tsv" || cat "$OUT/results.tsv"
   if [ $fail = 0 ]; then echo "LAB TEST: passed"; else echo "LAB TEST: failed"; fi
   exit $fail
@@ -146,18 +192,6 @@ vm 'ostree admin status; cat /proc/cmdline' 30 > "$OUT/rollback.txt"
 kiosk_up; check "rollback: kiosk starts" 0 $?
 
 # ---- 4. recovery console (info)
-# L1: a PC that was set up (khoj-policyd state on the disk) whose khoj-policyd cannot answer must not take the key
-# combination. The console runs on a pseudo terminal, khoj-policyd is masked for this boot only, and Ctrl+K Ctrl+R is
-# typed; it must end in the limited menu, never "authorized (pin)".
-vm 'made=""; d=/var/lib/khoj-policyd; mkdir -p $d
-  if [ ! -e $d/state.json ]; then echo "{}" > $d/state.json; made=1; fi
-  systemctl mask --runtime --now khoj-policyd.service >/dev/null 2>&1
-  { sleep 3; printf "\013\022"; sleep 165; } | timeout 170 script -qfec /usr/lib/khoj-lab/recovery /dev/null > /run/rec.out 2>&1
-  [ -n "$made" ] && rm -f $d/state.json
-  systemctl unmask --runtime khoj-policyd.service >/dev/null 2>&1; systemctl start khoj-policyd.service >/dev/null 2>&1
-  tr -d "\r" < /run/rec.out | grep -a "recovery:"' 240 > "$OUT/recovery-locked.txt"
-if grep -q 'limited menu' "$OUT/recovery-locked.txt" && ! grep -q 'authorized (pin)' "$OUT/recovery-locked.txt"; then ok=0; else ok=1; fi
-check "recovery: a set-up PC whose khoj-policyd is stopped does not accept the key combination" 0 $ok
 
 lines=$(wc -l < "$SER")
 vm_ok 'khoj-lab boot-once recovery'; check "recovery chosen for the next start" 0 $?
@@ -173,7 +207,70 @@ old=$BOOT; qmp '{"execute":"system_reset"}' >/dev/null
 wait_up "$old" 600; check "start after recovery" 1 $?
 d=$(deployment); check "the next normal start is the new deployment again (B)" 0 "$(is "$d" B)" "booted $d"
 
-# ---- 5. UPS (info): a simulated UPS from the test hook
+# ---- 5. security review L1-L3
+if [ -n "$PINHASH" ]; then
+  # L1: khoj-policyd masked for this boot; the console runs on a pseudo terminal. First with a state file that has
+  # no readable PIN hash (Ctrl+K Ctrl+R typed: it must end in the limited menu), then with a guardian PIN hash
+  # (a wrong PIN, then the right one, checked against the disk).
+  l1() { # state-json input-script -> the console's "recovery:" lines
+    vm 'd=/var/lib/khoj-policyd; mkdir -p $d; [ -e $d/state.json ] && mv $d/state.json $d/state.json.lab-test
+  printf "%s\n" '"'$1'"' > $d/state.json; rm -f /var/lib/khoj-lab/pin-lockout.json
+  systemctl mask --runtime --now khoj-policyd.service >/dev/null 2>&1
+  { '"$2"'; } | timeout 150 script -qfec /usr/lib/khoj-lab/recovery /dev/null > /run/rec.out 2>&1
+  rm -f $d/state.json; [ -e $d/state.json.lab-test ] && mv $d/state.json.lab-test $d/state.json
+  rm -f /var/lib/khoj-lab/pin-lockout.json
+  systemctl unmask --runtime khoj-policyd.service >/dev/null 2>&1; systemctl start khoj-policyd.service >/dev/null 2>&1
+  tr -d "\r" < /run/rec.out | grep -a "recovery:"' 220
+  }
+  l1 '{"schema":1,"onboarded":true}' 'sleep 3; printf "\013\022"; sleep 140' > "$OUT/L1-no-hash.txt"
+  if grep -q 'limited menu' "$OUT/L1-no-hash.txt" && ! grep -q 'authorized (pin)' "$OUT/L1-no-hash.txt"; then ok=0; else ok=1; fi
+  check "L1: set up, khoj-policyd stopped, no readable PIN hash: key combination refused, limited menu" 1 $ok
+  l1 '{"schema":1,"onboarded":true,"pin_hash":"'"$PINHASH"'"}' \
+    'sleep 3; printf "\013\022"; sleep 55; printf "1111\n"; sleep 5; printf "4826\n"; sleep 20' > "$OUT/L1-offline-pin.txt"
+  if grep -q 'PIN checked against the disk' "$OUT/L1-offline-pin.txt" && grep -q 'authorized (pin)' "$OUT/L1-offline-pin.txt" &&
+     ! grep -q 'limited menu' "$OUT/L1-offline-pin.txt"; then ok=0; else ok=1; fi
+  check "L1: set up, khoj-policyd stopped: the guardian PIN is checked against the disk" 1 $ok
+
+  # L2: an unsigned newer version on a LAN mirror is not installed.
+  vm 'before=$(ostree admin status | md5sum)
+  khoj-lab lan-update http://10.0.2.2:8750/khoj-update/repo; echo "rc=$?"
+  [ "$(ostree admin status | md5sum)" = "$before" ] && echo "deployments unchanged"
+  khoj-update status 2>/dev/null | head -c 600; echo
+  sed -i "/10\.0\.2\.2/d;/added by khoj-lab lan-update/d" /etc/khoj-update/mirrors 2>/dev/null; true' 400 > "$OUT/L2.txt"
+  if grep -q 'deployments unchanged' "$OUT/L2.txt" && ! grep -q 'rc=0' "$OUT/L2.txt"; then ok=0; else ok=1; fi
+  check "L2: network install refuses an unsigned repo (nothing deployed)" 1 $ok
+  grep -q 'GET /khoj-update/repo' "$OUT/lan-http.log"; check "L2: the VM did ask the LAN mirror" 0 $?
+
+  # L3: re-image from the USB stick, one variant at a time; the spare internal disk is the target.
+  l3() { # variant -> the re-image's "reimage:" lines and the spare disk's state
+    vm 'dev=$(lsblk -dnrpo NAME,TRAN | awk "\$2 == \"usb\" { print \$1; exit }")
+  spare=$(lsblk -dnrbpo NAME,SIZE | awk "\$2 == 67108864 { print \$1; exit }")
+  echo "stick=$dev spare=$spare"
+  for i in $(seq 30); do lsblk -nro MOUNTPOINTS "$dev" | grep -q . || break; sleep 2; done
+  mkdir -p /run/st && mount "$dev" /run/st || exit 1
+  rm -f /run/st/khoj-os-test.img /run/st/SHA256SUMS /run/st/SHA256SUMS.asc
+  cp /run/st/variants/'"$1"'/* /run/st/; sync; umount /run/st
+  for i in $(seq 30); do lsblk -nro MOUNTPOINTS "$dev" | grep -q . || break; sleep 2; done
+  { sleep 3; printf "1\n"; sleep 25; printf "%s\n" "${spare##*/}"; sleep 3; printf "YES\n"; sleep 30; printf "\n\n"; } |
+    timeout 120 script -qfec /usr/lib/khoj-lab/reimage /dev/null > /run/ri.out 2>&1
+  tr -d "\r" < /run/ri.out | grep -a "reimage:"
+  echo "spare-sha=$(head -c 4194304 "$spare" | sha256sum | cut -d" " -f1)"
+  echo "spare-nonzero=$(head -c 4194304 "$spare" | tr -d "\000" | wc -c)"' 200
+  }
+  for v in a b c; do
+    l3 $v > "$OUT/L3-$v.txt"
+    if grep -q 'reimage: refused' "$OUT/L3-$v.txt" && grep -q 'spare-nonzero=0$' "$OUT/L3-$v.txt"; then ok=0; else ok=1; fi
+    case $v in a) n="no signature" ;; b) n="signed by an untrusted key" ;; c) n="changed after signing" ;; esac
+    check "L3: re-image refuses an image with $n (target untouched)" 1 $ok
+  done
+  l3 d > "$OUT/L3-d.txt"
+  if grep -q 'signed and checked' "$OUT/L3-d.txt" && grep -q "spare-sha=$IMGSUM" "$OUT/L3-d.txt"; then ok=0; else ok=1; fi
+  check "L3: re-image writes a signed image to the chosen disk" 1 $ok
+else
+  check "security checks L1-L3 (no test keys)" 1 1
+fi
+
+# ---- 6. UPS (info): a simulated UPS from the test hook
 vm_ok 'for i in $(seq 30); do [ -f /run/khoj-lab/nut/driver ] && exit 0; sleep 2; done; systemctl status khoj-ups --no-pager; exit 1' 90
 check "UPS: Network UPS Tools monitors the (simulated) UPS" 0 $?
 vm_ok 'printf "ups.status: OB\nbattery.charge: 40\n" > /run/khoj-lab/nut/test-ups.dev

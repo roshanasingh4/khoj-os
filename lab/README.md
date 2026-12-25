@@ -79,9 +79,10 @@ see the menu. `khoj-lab boot-once rollback|recovery|repair` picks an entry for t
 Khoj recovery is a text console on the PC screen (and the serial port). It asks for the **guardian PIN**, checked by
 khoj-policyd with its wrong-PIN limit. Only a PC that was never set up (no khoj-policyd settings or dashboard link on
 its disk, decided from the disk) accepts a **key combination** typed on the PC's own keyboard instead: hold Ctrl, press
-K, then R. A PC that was set up but whose PIN cannot be checked (khoj-policyd does not answer within two minutes, or
-its settings are damaged) never falls back to the key combination: it offers only a signed re-image (3), restart and
-turn off. Every
+K, then R. On a PC that was set up, when khoj-policyd does not answer within 45 seconds or reports damaged settings,
+the PIN (or the school admin PIN) is checked against the hash on the disk by `khoj-lab-pincheck` ([pincheck/](pincheck),
+with its own wrong-PIN limit). If no hash can be read either, it never falls back to the key combination: it offers
+only a signed re-image (3), restart and turn off. Every
 action is explained and needs YES or HAAN, in English and Hindi (Hindi in Latin letters on the PC's text console, which
 has no Devanagari font; in Devanagari elsewhere).
 
@@ -105,5 +106,11 @@ adds a second OSTree deployment so there is a previous version, and rewrites the
 `scripts/install-bootloader.sh`. `ci/lab-test.sh` then boots it in QEMU with KVM and checks: lab mode wipes a file in home
 after a restart (and keeps My work and fstab, undoes `/etc` changes); after QMP `quit` in the middle of disk writes, a cold
 start comes up with the kiosk and no filesystem errors; the rollback entry starts the previous deployment. Information
-checks: the recovery console (and that a set-up PC whose khoj-policyd is stopped does not accept the key combination),
-and the UPS notices and clean power-off. The test image is never uploaded.
+checks: the recovery console, and the UPS notices and clean power-off.
+
+Security checks (from the security review, L1 to L3): `go test` for `pincheck/`; `ci/static-checks.sh` signs test
+checksums with throw-away keys (`ci/test-keys.sh`) and checks that only the trusted key's signature is accepted and
+that nothing in `lab/` turns OSTree signature checks off; in the VM, with khoj-policyd stopped, recovery refuses the key
+combination and checks the PIN against the disk; the network install refuses an unsigned repo served by the runner;
+and the USB re-image (a USB stick and a spare disk attached to the VM) refuses an unsigned image, one signed by an
+untrusted key and one changed after signing, and writes a signed one. The test image is never uploaded.

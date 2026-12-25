@@ -4,6 +4,7 @@
 # uploaded. It adds, under /usr only:
 #   - a root command channel on TCP 18722 (one script per connection), reached through QEMU hostfwd
 #   - a simulated UPS (NUT dummy-ups) for khoj-ups.service, starting "on mains power"
+#   - a test signing key among the trusted update keys
 set -euo pipefail
 : "${ROOTDIR:?ROOTDIR must be set to the image root}"
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -37,4 +38,10 @@ cat > "$U/khoj-ups.service.d/90-khoj-lab-test.conf" <<UNIT
 [Service]
 Environment=KHOJ_UPS_TEST_DEV=/usr/lib/khoj-lab-test/ups-online.dev KHOJ_UPS_SAVE_SECONDS=3
 UNIT
+# A test signing key (made in this job by lab/ci/test-keys.sh), trusted like the Khoj OS key, so the re-image and
+# network install checks (L2, L3) can be run with a valid signature as well as with missing or wrong ones.
+if [ -f "$HERE/ci-test-key.asc" ]; then
+  install -d -m 0755 "$ROOTDIR/usr/share/khoj-os/updates/keys"
+  install -m 0644 "$HERE/ci-test-key.asc" "$ROOTDIR/usr/share/khoj-os/updates/keys/khoj-lab-ci-test.asc"
+fi
 echo "zz-lab-test: installed"

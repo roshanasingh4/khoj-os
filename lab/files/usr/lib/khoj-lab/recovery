@@ -2,9 +2,10 @@
 # Khoj recovery console (khoj-recovery@<tty>.service, in khoj-recovery.target). Every action needs the guardian
 # PIN (checked by khoj-policyd, with its wrong-PIN limit) and a typed YES/HAAN. Only a computer that was never set
 # up (no khoj-policyd settings or dashboard link on the disk) accepts a key combination typed on this keyboard instead: hold
-# Ctrl, press K, then R. If the computer was set up but its PIN cannot be checked (khoj-policyd does not answer, or
-# its state is damaged), the console never falls back to the key combination: it offers only a signed re-image
-# from a USB stick, restart and turn off.
+# Ctrl, press K, then R. If the computer was set up and khoj-policyd does not answer, the PIN (or the school admin
+# PIN) is checked against the hash in khoj-policyd's state file (khoj-lab-pincheck, with its own wrong-PIN limit).
+# If no hash can be read either, the console never falls back to the key combination: it offers only a signed
+# re-image from a USB stick, restart and turn off.
 set -u
 # shellcheck source=lab/files/usr/lib/khoj-lab/common.sh
 . /usr/lib/khoj-lab/common.sh
@@ -24,10 +25,10 @@ never_set_up() { # decided from the disk, never from whether khoj-policyd answer
   # Any other file but the device id (made at first start) also counts as set up.
   [ -z "$(find "$POLICYD_STATE_DIR" -mindepth 1 -maxdepth 1 ! -name device-id 2>/dev/null | head -1)" ]
 }
-policyd_state() { # sets state_body; returns 0 when policyd answered. Waits up to 2 minutes (slow PCs).
+policyd_state() { # sets state_body; returns 0 when policyd answered. Waits up to 45 seconds (slow PCs).
   local r i
   systemctl start khoj-policyd.service 2>/dev/null
-  for i in $(seq 120); do
+  for i in $(seq 45); do
     r=$(policyd_http GET /v1/state)
     if [ "${r%%$'\n'*}" = 200 ]; then state_body=${r#*$'\n'}; return 0; fi
     [ "$i" = 1 ] && t "Please wait…" "कृपया रुकें…" "Kripya rukiye…"
@@ -68,6 +69,31 @@ pin_prompt() {
   done
   return 1
 }
+PINCHECK=/usr/lib/khoj-lab/khoj-lab-pincheck
+offline_prompt() { # 0 right PIN, 1 wrong PINs, 2 no hash can be read (or no checker)
+  local pin out rc i
+  [ -x "$PINCHECK" ] || { say "recovery: no offline PIN check in this image"; return 2; }
+  "$PINCHECK" -probe 2>/dev/null || { say "recovery: no readable PIN hash on the disk"; return 2; }
+  say "recovery: khoj-policyd cannot check the PIN; checking it against the disk"
+  for i in 1 2 3 4 5; do
+    t "Enter the guardian PIN (or the school admin PIN), then press Enter:" \
+      "अभिभावक पिन (या स्कूल एडमिन पिन) डालें और Enter दबाएँ:" \
+      "Guardian PIN (ya school admin PIN) daaliye aur Enter dabaiye:"
+    read -r -s -p "PIN: " pin || return 1; echo
+    [ -n "$pin" ] || continue
+    out=$(printf '%s\n' "$pin" | "$PINCHECK" 2>/dev/null); rc=$?
+    pin=""
+    case $rc in
+      0) say "recovery: PIN checked against the disk"; return 0 ;;
+      1) t "Wrong PIN." "गलत पिन।" "Galat PIN." ;;
+      3) t "Too many wrong PINs. Wait $out seconds." "बहुत बार गलत पिन। $out सेकंड रुकें।" \
+             "Bahut baar galat PIN. $out second rukiye."; sleep "${out:-60}" ;;
+      4) say "recovery: no readable PIN hash on the disk"; return 2 ;;
+      *) say "recovery: the offline PIN check failed ($rc)"; return 2 ;;
+    esac
+  done
+  return 1
+}
 authorize() { # sets AUTH
   local rc
   if never_set_up; then
@@ -80,6 +106,10 @@ authorize() { # sets AUTH
     if [ $rc = 0 ]; then AUTH=pin; return 0; fi
     [ $rc = 1 ] && return 1
   fi
+  # khoj-policyd cannot check the PIN: check it against the hash on the disk.
+  offline_prompt; rc=$?
+  if [ $rc = 0 ]; then AUTH=pin; return 0; fi
+  [ $rc = 1 ] && return 1
   say "recovery: the guardian PIN cannot be checked; limited menu"
   t "This computer was set up, but its guardian PIN cannot be checked now." \
     "यह कंप्यूटर सेट किया गया था, पर अभी इसके अभिभावक पिन की जाँच नहीं हो सकती।" \
