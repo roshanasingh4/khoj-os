@@ -130,7 +130,8 @@ jobs:
       - name: khoj-web and the demo book (the home and Books screens are rendered by the real server, khoj-web.sh)
         uses: actions/download-artifact@v4
         with: {name: i18n-khoj-web, path: web}
-      - run: chmod +x web/bin/khoj-web
+      # The job runs in i18n/overflow; the artifact lands in the repository's web/.
+      - run: chmod +x "$GITHUB_WORKSPACE/web/bin/khoj-web"
       - name: Install test tools
         run: npm install --no-audit --no-fund
       - name: Playwright version

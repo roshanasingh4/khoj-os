@@ -5,11 +5,7 @@
 classroom/www/i18n	classroom/www/hook.js:addStrings classroom/www/pc.js:addStrings classroom/www/join/join.js:addStrings classroom/www/quiz/quiz.js:addStrings classroom/www/lib/seats.js:addStrings classroom/www/print/print.js:addStrings classroom/www/remote/remote.js:addStrings classroom/www/display/display.js:addStrings
 release/about/i18n	release/about/about.js:addStrings
 safety/www/i18n	safety/www/safety.js:addStrings
-apps/reader-mode/www/i18n	apps/reader-mode/www/lib/i18n.js
-apps/welcome-tour/www/i18n	apps/welcome-tour/www/lib/strings.js apps/welcome-tour/www/tour.js:addStrings
 apps/life-skills/www/i18n	apps/life-skills/www/js/app.js:addStrings apps/life-skills/www/js/docs.js:addStrings apps/life-skills/www/js/missions/email.js:strings apps/life-skills/www/js/missions/form.js:strings apps/life-skills/www/js/missions/password.js:strings apps/life-skills/www/js/missions/photo.js:strings apps/life-skills/www/js/missions/scams.js:strings apps/life-skills/www/js/missions/scan.js:strings apps/life-skills/www/js/missions/search.js:strings
-apps/coding/www/i18n	apps/coding/www/js/i18n.js
-apps/practice/www/i18n	apps/practice/www/js/i18n.js:addStrings
 hub/www/phone/i18n	hub/www/phone/strings.js:addStrings hub/www/phone/ask.js:addStrings
 hub/www/teacher/i18n	hub/www/teacher/teacher.js:addStrings
 help/i18n	help/cmd/khoj-help-build/main.go:strs
