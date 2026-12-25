@@ -216,3 +216,5 @@ message with a `{time}` placeholder, write the label so the number can follow it
 - `மாற்றப்பட்ட வடிவில்` for the scrambled PIN (`privacy.stays1`).
 - `முற்பகல் {t}` / `பிற்பகல் {t}` as the AM/PM pair.
 - `சட்டப்படியான பாதுகாவலர்` in the setup consent line (`privacy.consent`).
+- "You are never in trouble for telling" (round 6, W1) = `சொன்னதற்காக உங்களை யாரும் ஒருபோதும் திட்ட மாட்டார்கள்`
+  (nobody will scold you), not `சிக்கலில் மாட்ட மாட்டீர்கள்` (no difficulty). Use it wherever this line appears.

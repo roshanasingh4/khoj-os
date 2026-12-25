@@ -218,3 +218,5 @@ message with a `{time}` placeholder, write the label so the number can follow it
 - The setup consent line (`privacy.consent`), for the child and guardian wording (`సంరక్షకుడిని/సంరక్షకురాలిని`).
 - `మార్చిన రూపంలో` for the scrambled PIN; the "we"-free wording in privacy and data text; `లింక్ అయి ఉంది`.
 - `తర్వాత వచ్చే విద్యార్థి` ("the next child") in `privacy.more4`.
+- "You are never in trouble for telling" (round 6, W1) = `చెప్పినందుకు మిమ్మల్ని ఎవరూ ఎప్పుడూ తిట్టరు` (nobody will
+  scold you), not `ఇబ్బందిలో పడరు` (no difficulty). Use it wherever this line appears.
