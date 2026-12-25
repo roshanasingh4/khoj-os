@@ -6,7 +6,6 @@ package web
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 
 	"github.com/roshanasingh4/khoj-os/school/internal/policy"
@@ -86,7 +85,7 @@ func (s *Server) labModePost(level, perm string) func(http.ResponseWriter, *http
 			s.fail(w, r, c, http.StatusInternalServerError, "err.internal")
 			return
 		}
-		s.St.Audit(c.Org.ID, c.User.ID, "rule.labmode", fmt.Sprintf("%s %d: %s %s", level, scope, r.FormValue("mode"), r.FormValue("my_work")))
+		s.St.Audit(c.Org.ID, c.User.ID, "rule.labmode", "@level."+level, scope, map[string]string{"on": "@on", "off": "@off", "": "@labmode.inherit"}[r.FormValue("mode")])
 		done(w, r, back+r.PathValue("id"), "saved")
 	}
 }

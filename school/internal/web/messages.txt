@@ -609,3 +609,39 @@ labmode.switch|Lab mode (reset on restart)|लैब मोड (रीस्ट�
 labmode.help|In lab mode each restart brings back a clean computer, and each student gets a fresh session. Students' files are kept only where the second choice says.|लैब मोड में हर रीस्टार्ट पर कंप्यूटर साफ़ हो जाता है, और हर छात्र को नया सत्र मिलता है। छात्रों की फ़ाइलें केवल वहीं रखी जाती हैं जो दूसरा विकल्प बताता है।
 labmode.asschool|As the school's rules|स्कूल के नियमों के अनुसार
 labmode.aslab|As the lab|लैब के अनुसार
+audit.school.create|Made the school %v|स्कूल %v बनाया
+audit.school.update|Updated the school profile (%v)|स्कूल प्रोफ़ाइल अपडेट की (%v)
+audit.school.adminpin|Changed the computers' admin PIN|कंप्यूटरों का एडमिन PIN बदला
+audit.member.join|Joined as %v|%v के रूप में जुड़े
+audit.member.role|Changed %v's role to %v|%v की भूमिका बदलकर %v की
+audit.member.remove|Removed %v from the school|%v को स्कूल से हटाया
+audit.invite.create|Made an invite for a %v|%v के लिए आमंत्रण बनाया
+audit.pair.approve|Approved computer request %v|कंप्यूटर अनुरोध %v को मंज़ूरी दी
+audit.pair.deny|Refused %v joining|%v को जुड़ने से मना किया
+audit.exam.profile|Saved exam profile %v|परीक्षा प्रोफ़ाइल %v सहेजी
+audit.exam.schedule|Scheduled the exam %v|परीक्षा %v तय की
+audit.lab.exam|Exam switch for lab %v: %v minutes|लैब %v का परीक्षा स्विच: %v मिनट
+audit.lab.create|Made the lab %v|लैब %v बनाई
+audit.updates.lab|Updates for lab %v: %v, ring %v, health counts %v|लैब %v के अपडेट: %v, रिंग %v, स्वास्थ्य आँकड़े %v
+audit.updates.ring|Opened update rings up to %v|अपडेट रिंग %v तक खोली
+audit.report.export|Exported the report %v|रिपोर्ट %v निर्यात की
+audit.device.enrol|%v joined %v (%v …%v)|%v, %v में जुड़ा (%v …%v)
+audit.device.unenrol|%v left the school from its own screen|%v ने अपनी स्क्रीन से स्कूल छोड़ा
+audit.device.release|Released %v|%v को स्कूल से हटाया
+audit.device.parentlink|Made a parent link for %v|%v के लिए अभिभावक लिंक बनाया
+audit.device.health|Health counts for %v: %v|%v के स्वास्थ्य आँकड़े: %v
+audit.rule.save|Saved rules for %v %v (%v settings)|%v %v के नियम सहेजे (%v सेटिंग)
+audit.rule.labmode|Lab mode for %v %v: %v|लैब मोड, %v %v: %v
+audit.impact.on|Turned on learning reports (decided by: %v, notice %v)|सीखने की रिपोर्ट चालू की (निर्णय: %v, सूचना %v)
+audit.impact.off|Turned off learning reports|सीखने की रिपोर्ट बंद की
+audit.class.create|Made class %v|कक्षा %v बनाई
+audit.class.delete|Deleted class %v|कक्षा %v हटाई
+audit.roster.import|Imported the roster for %v: %v added, %v updated|%v की सूची आयात की: %v जोड़े, %v अपडेट किए
+audit.roster.cards|Printed sign-in cards for %v (%v)|%v के साइन-इन कार्ड छापे (%v)
+audit.roster.pins|Made new PINs for %v (%v)|%v के लिए नए PIN बनाए (%v)
+audit.student.delete|Deleted the student with roll number %v|रोल नंबर %v वाले छात्र को हटाया
+audit.code.create|Enrolment code for %v: %v computers, %v hours|%v के लिए नामांकन कोड: %v कंप्यूटर, %v घंटे
+audit.code.revoke|Revoked %v …%v|%v …%v रद्द किया
+audit.token.create|Enrolment file for %v (%v): %v computers, %v days|%v के लिए नामांकन फ़ाइल (%v): %v कंप्यूटर, %v दिन
+audit.command|Sent "%v" to %v computers|%[2]v कंप्यूटरों को "%[1]v" भेजा
+labmode.inherit|as the level above|ऊपर के स्तर के अनुसार

@@ -1,0 +1,14 @@
+[Unit]
+Description=Apply the school's learning-report opt-in to khoj-impact
+Documentation=https://github.com/roshanasingh4/khoj-os/blob/main/docs/contracts.md
+
+[Service]
+Type=oneshot
+# Both impact units have ConditionPathExists=/etc/khoj/impact.json: a restart starts them after an opt-in and leaves
+# them stopped after an opt-out. "-": a hub without impact/ installed is not an error.
+ExecStart=-/usr/bin/systemctl restart khoj-impact.service
+ExecStart=-/usr/bin/systemctl restart khoj-impact-release.timer
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

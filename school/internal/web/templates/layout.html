@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="{{if .Theme}}{{.Theme}}{{else}}light dark{{end}}">
 <meta name="robots" content="noindex, nofollow">
 <title>{{.T .Title}}{{if .Ctx}}{{if .Ctx.Org.Name}} · {{.Ctx.Org.Name}}{{end}}{{end}} · Khoj</title>
+<link rel="stylesheet" href="{{asset "tokens.css"}}">
 <link rel="stylesheet" href="{{asset "app.css"}}">
 <link rel="icon" href="{{asset "favicon.svg"}}" type="image/svg+xml">
 <script src="{{asset "app.js"}}" defer></script>

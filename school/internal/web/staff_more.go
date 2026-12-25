@@ -173,7 +173,7 @@ func (s *Server) labExam(w http.ResponseWriter, r *http.Request, c *Ctx) {
 	if err := s.St.SetLabExam(c.Org.ID, id(r, "id"), until, *l.ExamSites); s.notFound(w, r, c, err) {
 		return
 	}
-	s.St.Audit(c.Org.ID, c.User.ID, "lab.exam", fmt.Sprintf("lab %s: %d minutes", r.PathValue("id"), mins))
+	s.St.Audit(c.Org.ID, c.User.ID, "lab.exam", r.PathValue("id"), mins)
 	done(w, r, safeNext(r.FormValue("back")), "saved")
 }
 
@@ -225,7 +225,7 @@ func (s *Server) updatesLab(w http.ResponseWriter, r *http.Request, c *Ctx) {
 		return
 	}
 	s.St.SetLabHealth(c.Org.ID, id(r, "id"), r.FormValue("health") == "1")
-	s.St.Audit(c.Org.ID, c.User.ID, "updates.lab", fmt.Sprintf("lab %s: %s ring %d health %v", r.PathValue("id"), ch, ring, r.FormValue("health") == "1"))
+	s.St.Audit(c.Org.ID, c.User.ID, "updates.lab", r.PathValue("id"), "@channel."+ch, ring, map[bool]string{true: "@on", false: "@off"}[r.FormValue("health") == "1"])
 	done(w, r, "/updates", "saved")
 }
 

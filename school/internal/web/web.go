@@ -412,6 +412,9 @@ type Page struct {
 // T translates a key.
 func (p *Page) T(key string, args ...any) string { return tr(p.Lang, key, args...) }
 
+// AuditLine is an audit log line in the page's language.
+func (p *Page) AuditLine(e store.AuditEntry) string { return auditText(p.Lang, e) }
+
 // Can reports whether the viewer has a permission.
 func (p *Page) Can(perm string) bool { return p.Ctx != nil && Can(p.Ctx.Role(), perm) }
 

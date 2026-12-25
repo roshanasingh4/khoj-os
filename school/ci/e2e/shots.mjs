@@ -120,6 +120,15 @@ for (const view of Object.keys(views)) {
   await page.screenshot({ path: path.join(out, 'desktop-en-admin-lab-dark.png'), fullPage: true });
   await ctx.close();
 }
+// Last: the school admin turns on learning reports (run-e2e.sh checks the file khoj-school wrote).
+{
+  const { ctx, page } = await session('desktop', 'en', 'admin');
+  await page.goto('/school');
+  await page.check('input[name=notice]');
+  await Promise.all([page.waitForNavigation(), page.click('form[action="/school/impact"] button[type=submit]')]);
+  await page.screenshot({ path: path.join(out, 'desktop-en-admin-school-impact-on.png'), fullPage: true });
+  await ctx.close();
+}
 await browser.close();
 if (problems.length) {
   console.error(problems.join('\n'));

@@ -386,7 +386,7 @@ func (s *Server) joinPost(w http.ResponseWriter, r *http.Request) {
 		bad("err.internal", 500)
 		return
 	}
-	s.St.Audit(inv.OrgID, uid, "member.join", inv.Role)
+	s.St.Audit(inv.OrgID, uid, "member.join", "@role."+inv.Role)
 	if signed {
 		s.St.SetSessionOrg(c.tokenH, inv.OrgID)
 	} else {

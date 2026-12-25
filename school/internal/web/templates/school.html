@@ -55,7 +55,7 @@
   {{if $d.Audit}}
   <div class="table-wrap"><table>
     <thead><tr><th scope="col">{{.T "f.when"}}</th><th scope="col">{{.T "f.who"}}</th><th scope="col">{{.T "f.what"}}</th></tr></thead>
-    <tbody>{{range $d.Audit}}<tr><td class="nowrap">{{$.When .At}}</td><td>{{.Who}}</td><td><code>{{.Action}}</code> {{.Detail}}</td></tr>{{end}}</tbody>
+    <tbody>{{range $d.Audit}}<tr><td class="nowrap">{{$.When .At}}</td><td>{{.Who}}</td><td>{{$.AuditLine .}}</td></tr>{{end}}</tbody>
   </table></div>
   {{else}}<p class="muted">{{.T "none"}}</p>{{end}}
 </section>

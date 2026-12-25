@@ -1,0 +1,12 @@
+[Unit]
+Description=Start or stop learning reports when the school opts in or out (khoj-school)
+Documentation=https://github.com/roshanasingh4/khoj-os/blob/main/docs/contracts.md
+
+[Path]
+# khoj-school writes this file when a school admin turns learning reports on and removes it when they are turned off;
+# /etc/khoj/impact.json links to it (khoj-school.tmpfiles).
+PathChanged=/var/lib/khoj-school-impact/impact.json
+Unit=khoj-school-impact-reload.service
+
+[Install]
+WantedBy=paths.target

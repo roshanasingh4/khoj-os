@@ -6,8 +6,11 @@ package web
 
 import (
 	_ "embed"
+	"encoding/json"
 	"fmt"
 	"strings"
+
+	"github.com/roshanasingh4/khoj-os/school/internal/store"
 )
 
 // messages.txt holds every string the dashboard shows, in English and
@@ -55,4 +58,37 @@ func tr(lang, key string, args ...any) string {
 func isFlash(f string) bool {
 	_, ok := messages["ok."+f]
 	return ok
+}
+
+// codeKindKey names an enrolment code's kind as a message key, for the audit log.
+func codeKindKey(c store.EnrolCode) string {
+	switch {
+	case c.Kind == store.KindCode:
+		return "@codes.code"
+	case c.Note == "usb":
+		return "@enrol.file.usb"
+	}
+	return "@enrol.file.image"
+}
+
+// auditText is an audit line in the reader's language: the message
+// "audit.<action>" with the stored arguments, "@key" arguments translated.
+// Lines it cannot read are shown as stored.
+func auditText(lang string, e store.AuditEntry) string {
+	var args []string
+	if json.Unmarshal([]byte(e.Detail), &args) != nil {
+		return e.Action + " " + e.Detail
+	}
+	vals := make([]any, len(args))
+	for i, a := range args {
+		if k, ok := strings.CutPrefix(a, "@"); ok {
+			a = tr(lang, k)
+		}
+		vals[i] = a
+	}
+	key := "audit." + e.Action
+	if _, ok := messages[key]; !ok {
+		return strings.TrimSpace(e.Action + " " + strings.Join(args, ", "))
+	}
+	return tr(lang, key, vals...)
 }

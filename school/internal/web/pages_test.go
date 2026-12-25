@@ -77,6 +77,11 @@ func TestPagesRender(t *testing.T) {
 	}
 }
 
+var (
+	auditRe = regexp.MustCompile(`St\.Audit\([^,]+, [^,]+, "([a-z.]+)"`)
+	atKeyRe = regexp.MustCompile(`"@([a-z_.]+)"`)
+)
+
 var tagRe = regexp.MustCompile(`(?s)<script.*?</script>|<style.*?</style>|<[^>]+>`)
 
 func stripTags(s string) string { return tagRe.ReplaceAllString(s, " ") }
@@ -129,6 +134,15 @@ func TestMessages(t *testing.T) {
 		}
 		for _, m := range flash.FindAllStringSubmatch(string(b), -1) {
 			used["ok."+m[1]+m[2]] = true
+		}
+		// Audit lines: each action has a message, and each "@key" argument exists.
+		for _, m := range auditRe.FindAllStringSubmatch(string(b), -1) {
+			used["audit."+m[1]] = true
+		}
+		for _, m := range atKeyRe.FindAllStringSubmatch(string(b), -1) {
+			if !strings.HasSuffix(m[1], ".") {
+				used[m[1]] = true
+			}
 		}
 	}
 	verb := regexp.MustCompile(`%(\[\d\])?v`)

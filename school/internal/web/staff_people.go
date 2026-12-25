@@ -185,7 +185,7 @@ func (s *Server) adminPINPost(w http.ResponseWriter, r *http.Request, c *Ctx) {
 	if s.notFound(w, r, c, err) {
 		return
 	}
-	s.St.Audit(c.Org.ID, c.User.ID, "school.adminpin", "")
+	s.St.Audit(c.Org.ID, c.User.ID, "school.adminpin")
 	done(w, r, "/school", "pinset")
 }
 
@@ -226,7 +226,7 @@ func (s *Server) invitePost(w http.ResponseWriter, r *http.Request, c *Ctx) {
 	if _, err := s.St.CreateInvite(c.Org.ID, c.User.ID, role, clean(r.FormValue("note"), 80), inviteHash(tok), inviteHash(code), inviteTTL); s.notFound(w, r, c, err) {
 		return
 	}
-	s.St.Audit(c.Org.ID, c.User.ID, "invite.create", role)
+	s.St.Audit(c.Org.ID, c.User.ID, "invite.create", "@role."+role)
 	d := s.peopleData(c)
 	d.New = &newInvite{Role: role, Link: s.baseURL(r) + "/join?t=" + tok, Code: auth.GroupCode(code)}
 	p := s.page(r, c, "nav.people", "people", d)
@@ -260,7 +260,7 @@ func (s *Server) rolePost(w http.ResponseWriter, r *http.Request, c *Ctx) {
 	if err := s.St.AddMember(c.Org.ID, uid, role); s.notFound(w, r, c, err) {
 		return
 	}
-	s.St.Audit(c.Org.ID, c.User.ID, "member.role", m.Name+": "+role)
+	s.St.Audit(c.Org.ID, c.User.ID, "member.role", m.Name, "@role."+role)
 	done(w, r, "/people", "saved")
 }
 
@@ -498,7 +498,7 @@ func (s *Server) rosterImport(w http.ResponseWriter, r *http.Request, c *Ctx) {
 	} else {
 		s.importRows(c, d.Class.ID, data, res)
 	}
-	s.St.Audit(c.Org.ID, c.User.ID, "roster.import", fmt.Sprintf("%s: %d added, %d updated", d.Class.Name, res.Added, res.Updated))
+	s.St.Audit(c.Org.ID, c.User.ID, "roster.import", d.Class.Name, res.Added, res.Updated)
 	d, _ = s.classLoad(w, r, c)
 	d.Import = res
 	s.render(w, 200, "class", s.page(r, c, "nav.classes", "classes", d))
@@ -626,7 +626,7 @@ func (s *Server) cardsPost(w http.ResponseWriter, r *http.Request, c *Ctx) {
 		}
 		d.Cards = append(d.Cards, card{Name: st.Name, Roll: st.Roll, Class: d.Class.Name, Payload: cardPayload(st.ID, secret)})
 	}
-	s.St.Audit(c.Org.ID, c.User.ID, "roster.cards", fmt.Sprintf("%s: %d", d.Class.Name, len(d.Cards)))
+	s.St.Audit(c.Org.ID, c.User.ID, "roster.cards", d.Class.Name, len(d.Cards))
 	s.render(w, 200, "cards", s.page(r, c, "cards.title", "classes", d))
 }
 
@@ -652,7 +652,7 @@ func (s *Server) pinsPost(w http.ResponseWriter, r *http.Request, c *Ctx) {
 		}
 		d.PINs = append(d.PINs, pinSlip{Name: st.Name, Roll: st.Roll, PIN: pin})
 	}
-	s.St.Audit(c.Org.ID, c.User.ID, "roster.pins", fmt.Sprintf("%s: %d", d.Class.Name, len(d.PINs)))
+	s.St.Audit(c.Org.ID, c.User.ID, "roster.pins", d.Class.Name, len(d.PINs))
 	s.render(w, 200, "pins", s.page(r, c, "pins.title", "classes", d))
 }
 
@@ -757,6 +757,6 @@ func (s *Server) studentDelete(w http.ResponseWriter, r *http.Request, c *Ctx) {
 	if err := s.St.DeleteStudent(c.Org.ID, st.ID); s.notFound(w, r, c, err) {
 		return
 	}
-	s.St.Audit(c.Org.ID, c.User.ID, "student.delete", "roll "+st.Roll)
+	s.St.Audit(c.Org.ID, c.User.ID, "student.delete", st.Roll)
 	done(w, r, "/classes/"+strconv.FormatInt(st.ClassID, 10), "deleted")
 }

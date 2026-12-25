@@ -45,5 +45,12 @@ print(open(sys.argv[2]).read())
 if bad:
     sys.exit("not as expected: " + ", ".join(bad))
 PY
+python3 - "$work/impact.json" <<'PY'
+import json, sys
+f = json.load(open(sys.argv[1]))
+assert f["opt_in"]["by"] == "Head teacher" and f["opt_in"]["notice"] == "impact-2026-12-v1" and f["k"] == 10, f
+assert f["school"]["code"] == "08120300101", f
+print("ok: impact.json written by the opt-in:", f["opt_in"])
+PY
 grep -qi "panic" "$out/server.log" && { echo "server panicked"; cat "$out/server.log"; exit 1; }
 echo "ok: $(find "$out/shots" -name "*.png" | wc -l) screenshots"

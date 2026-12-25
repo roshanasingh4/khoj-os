@@ -1,0 +1,157 @@
+/* Generated from web/www/shared/khoj-os.css by school/ci/sync-tokens.py. Do not edit: change the shared
+   tokens and run the script. */
+
+:root {
+  color-scheme: light;
+
+  /* Colour roles (light) */
+  --k-bg: #EDF1F7;            /* screen background: Abhrak (mica) */
+  --k-surface: #FFFFFF;       /* cards, panels, dialogs, window content */
+  --k-surface-2: #E9EDF3;     /* sunken areas, hover */
+  --k-surface-3: #DDE3EC;     /* pressed, tracks */
+  --k-ink: #141820;           /* main text */
+  --k-ink-2: #465063;         /* secondary text (7.2:1 on --k-bg) */
+  --k-ink-3: #6E7788;         /* icons and decoration only, never text */
+  --k-line: #D5DBE5;          /* dividers, card edges */
+  --k-line-strong: #858D9C;   /* field borders (3:1 on surface) */
+  --k-primary: #1446A0;       /* Khoj Neel: main actions, selection */
+  --k-on-primary: #FFFFFF;
+  --k-primary-soft: #E3EBFA;  /* selected rows, info banners */
+  --k-accent: #E9A21F;        /* Haldi: highlights, warnings, search hits. Not for text on light */
+  --k-on-accent: #141820;
+  --k-focus: #1446A0;         /* focus ring */
+  --k-needle: #0D9488;        /* Sui teal: time left, running and "now" markers (non-text) */
+  --k-needle-ink: #0B7A6F;    /* teal text */
+  --k-danger: #C4314B;
+  --k-on-danger: #FFFFFF;
+  --k-ok: #0B7A4B;
+  --k-mark: #FFE7A3;          /* search-hit highlight */
+  --k-scrim: rgb(10 16 32 / .45);
+
+  /* System bar / taskbar: the Patal sheet */
+  --k-bar-bg: rgb(236 241 249 / .86);
+  --k-bar-solid: #E7ECF4;
+  --k-bar-ink: #141820;
+  --k-bar-hover: rgb(20 30 60 / .07);
+  --k-bar-press: rgb(20 30 60 / .11);
+
+  /* Lock and time-over: always night blue, white text */
+  --k-lock-bg: #0D1838;
+  --k-lock-ink: #FFFFFF;
+
+  /* Materials */
+  --k-mica: #EDF1F7;                          /* window base: opaque, tinted once from the wallpaper */
+  --k-sheet: rgb(240 244 250 / .88);          /* flyouts, menus, dialogs over a blur */
+  --k-sheet-solid: #EBEFF6;                   /* the same tint without blur */
+  --k-blur: blur(28px) saturate(1.6);
+  --k-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)'/%3E%3C/svg%3E");
+  --k-hairline: rgb(20 30 60 / .09);          /* 1 px inner border on every surface */
+  --k-edge: rgb(255 255 255 / .70);           /* 1 px top highlight on sheets */
+
+  /* Elevation: ambient + key */
+  --k-shadow-1: 0 1px 2px rgb(14 30 74 / .10);                                        /* controls */
+  --k-shadow-2: 0 1px 2px rgb(14 30 74 / .06), 0 4px 12px rgb(14 30 74 / .08);         /* cards */
+  --k-shadow-3: 0 2px 8px rgb(10 24 64 / .10), 0 26px 64px rgb(10 24 64 / .30);        /* flyouts, menus, dialogs */
+  --k-shadow-4: 0 3px 10px rgb(14 30 74 / .10), 0 22px 56px rgb(14 30 74 / .26);       /* windows */
+  --k-shadow: var(--k-shadow-3);
+
+  /* Type: Noto Sans and the Noto Sans family of each Indian script (fonts-noto-core). Regular and Semibold only.
+     html[lang] puts the page language's script first (below). */
+  --k-font: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu",
+    "Noto Sans Gujarati", "Noto Sans Kannada", "Nirmala UI", system-ui, sans-serif;
+  /* Sizes for children and parents (docs/ux-review.md): secondary text never under 14 px, body 16. */
+  --k-t-xs: .875rem;     /* 14 caption, hints, status lines */
+  --k-t-s: .9375rem;     /* 15 secondary, lists, buttons */
+  --k-t-m: 1rem;         /* 16 body */
+  --k-t-body-l: 1.0625rem;/* 17 reading */
+  --k-t-l: 1.25rem;      /* 20 subtitle */
+  --k-t-xl: 1.75rem;     /* 28 title */
+  --k-t-2xl: 2rem;       /* 32 large title */
+  --k-t-3xl: 2.5rem;     /* 40 display */
+  --k-t-display: var(--k-t-3xl);
+  --k-lh: 1.5;
+  --k-lh-tight: 1.25;
+  --k-w-regular: 400;
+  --k-w-bold: 600;
+  --k-w-light: 300;      /* lock clock only */
+  --k-num: tabular-nums; /* font-variant-numeric for clocks, timers, percentages */
+  /* Tracking. Noto Sans is drawn for text sizes: open a hair when small, close when large.
+     Devanagari is never tracked: letter-spacing breaks the shirorekha and conjuncts. */
+  --k-ls-xs: .01em;      /* 12 caption */
+  --k-ls-m: 0;           /* 13-15 body */
+  --k-ls-l: -.006em;     /* 20 subtitle */
+  --k-ls-xl: -.014em;    /* 28-32 title */
+  --k-ls-display: -.02em;/* 40 display */
+  --k-ls-huge: -.03em;   /* lock clock */
+
+  /* Space (4px grid) */
+  --k-s1: .25rem; --k-s2: .5rem; --k-s3: .75rem; --k-s4: 1rem; --k-s5: 1.5rem; --k-s6: 2rem; --k-s7: 3rem;
+
+  /* Shape */
+  --k-r-s: 4px;          /* controls: checkboxes, small chips inside fields */
+  --k-r-m: 6px;          /* buttons, inputs, menu items */
+  --k-r-l: 8px;          /* cards, windows, dialogs (0 when maximised) */
+  --k-r-xl: 14px;        /* flyouts, launcher, quick settings, notifications */
+  --k-r-pill: 999px;
+  --k-target: 2.75rem;   /* 44px: every button, icon button, row and field */
+  --k-target-s: 2.5rem;  /* 40px: chips and segmented buttons, the smallest a control may be */
+  --k-bar-h: 3rem;
+
+  /* Motion: one decelerate curve in, one accelerate curve out */
+  --k-ease: cubic-bezier(0, 0, 0, 1);
+  --k-ease-in: cubic-bezier(.3, 0, 1, 1);
+  --k-fast: 100ms;
+  --k-med: 167ms;
+  --k-slow: 250ms;
+  --k-flyout: 200ms;     /* flyouts slide up 12px and fade */
+  --k-window: 250ms;     /* windows scale from 96% and fade */
+}
+:root:lang(hi), :root:lang(mr), :root:lang(bn), :root:lang(ta), :root:lang(te), :root:lang(gu), :root:lang(kn) {
+  --k-t-xs: .9375rem;    /* 15 */
+  --k-t-s: 1rem;         /* 16 */
+  --k-t-m: 1.0625rem;    /* 17 */
+  --k-t-body-l: 1.125rem;/* 18 */
+  --k-lh: 1.7;
+}
+
+/* Dark: its own palette, lighter surfaces as they rise */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --k-bg: #131826; --k-surface: #1E2433; --k-surface-2: #262D3E; --k-surface-3: #303849;
+  --k-ink: #EEF1F6; --k-ink-2: #B5BDCB; --k-ink-3: #8A93A5;
+  --k-line: #343C4F; --k-line-strong: #7A8396;
+  --k-primary: #8DB2FF; --k-on-primary: #0A1A3F; --k-primary-soft: rgb(141 178 255 / .16);
+  --k-accent: #F5B841; --k-on-accent: #141820; --k-focus: #8DB2FF;
+  --k-needle: #2DD4BF; --k-needle-ink: #5EE3D0;
+  --k-danger: #FF8A9B; --k-on-danger: #2A0710; --k-ok: #6FD3A0; --k-mark: #6B4E12;
+  --k-scrim: rgb(0 0 0 / .55);
+  --k-bar-bg: rgb(18 23 37 / .84); --k-bar-solid: #161B28; --k-bar-ink: #EEF1F6;
+  --k-bar-hover: rgb(255 255 255 / .07); --k-bar-press: rgb(255 255 255 / .11);
+  --k-mica: #1B2132; --k-sheet: rgb(26 32 48 / .86); --k-sheet-solid: #1D2333;
+  --k-hairline: rgb(255 255 255 / .07); --k-edge: rgb(255 255 255 / .10);
+  --k-shadow-1: 0 1px 2px rgb(0 0 0 / .30);
+  --k-shadow-2: 0 1px 2px rgb(0 0 0 / .25), 0 4px 12px rgb(0 0 0 / .25);
+  --k-shadow-3: 0 2px 8px rgb(0 0 0 / .30), 0 26px 64px rgb(0 0 0 / .60);
+  --k-shadow-4: 0 3px 10px rgb(0 0 0 / .30), 0 22px 56px rgb(0 0 0 / .55);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --k-bg: #131826; --k-surface: #1E2433; --k-surface-2: #262D3E; --k-surface-3: #303849;
+    --k-ink: #EEF1F6; --k-ink-2: #B5BDCB; --k-ink-3: #8A93A5;
+    --k-line: #343C4F; --k-line-strong: #7A8396;
+    --k-primary: #8DB2FF; --k-on-primary: #0A1A3F; --k-primary-soft: rgb(141 178 255 / .16);
+    --k-accent: #F5B841; --k-on-accent: #141820; --k-focus: #8DB2FF;
+    --k-needle: #2DD4BF; --k-needle-ink: #5EE3D0;
+    --k-danger: #FF8A9B; --k-on-danger: #2A0710; --k-ok: #6FD3A0; --k-mark: #6B4E12;
+    --k-scrim: rgb(0 0 0 / .55);
+    --k-bar-bg: rgb(18 23 37 / .84); --k-bar-solid: #161B28; --k-bar-ink: #EEF1F6;
+    --k-bar-hover: rgb(255 255 255 / .07); --k-bar-press: rgb(255 255 255 / .11);
+    --k-mica: #1B2132; --k-sheet: rgb(26 32 48 / .86); --k-sheet-solid: #1D2333;
+    --k-hairline: rgb(255 255 255 / .07); --k-edge: rgb(255 255 255 / .10);
+    --k-shadow-1: 0 1px 2px rgb(0 0 0 / .30);
+    --k-shadow-2: 0 1px 2px rgb(0 0 0 / .25), 0 4px 12px rgb(0 0 0 / .25);
+    --k-shadow-3: 0 2px 8px rgb(0 0 0 / .30), 0 26px 64px rgb(0 0 0 / .60);
+    --k-shadow-4: 0 3px 10px rgb(0 0 0 / .30), 0 22px 56px rgb(0 0 0 / .55);
+  }
+}

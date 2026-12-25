@@ -89,7 +89,7 @@ func (s *Server) impactPost(w http.ResponseWriter, r *http.Request, c *Ctx) {
 			s.fail(w, r, c, http.StatusInternalServerError, "err.internal")
 			return
 		}
-		s.St.Audit(c.Org.ID, c.User.ID, "impact.off", "")
+		s.St.Audit(c.Org.ID, c.User.ID, "impact.off")
 		done(w, r, "/school", "saved")
 		return
 	}
@@ -114,7 +114,7 @@ func (s *Server) impactPost(w http.ResponseWriter, r *http.Request, c *Ctx) {
 		s.fail(w, r, c, http.StatusInternalServerError, "err.internal")
 		return
 	}
-	s.St.Audit(c.Org.ID, c.User.ID, "impact.on", by+", "+ImpactNotice)
+	s.St.Audit(c.Org.ID, c.User.ID, "impact.on", "@impact.by."+r.FormValue("by"), ImpactNotice)
 	done(w, r, "/school", "saved")
 }
 

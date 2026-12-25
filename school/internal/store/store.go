@@ -13,6 +13,7 @@ package store
 import (
 	"database/sql"
 	_ "embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -493,8 +494,17 @@ func (s *Store) Purge(keepDays int) error {
 
 // Audit records who did what. Details never hold PINs, tokens or
 // passwords.
-func (s *Store) Audit(orgID, userID int64, action, detail string) {
-	s.DB.Exec(`INSERT INTO audit (org_id, user_id, at, action, detail) VALUES (?,?,?,?,?)`, orgID, userID, s.now(), action, detail)
+//
+// The detail is the action's arguments, as a JSON list of strings, so the
+// dashboard can show the line in the reader's language (message
+// "audit.<action>"). An argument that starts with "@" is a message key.
+func (s *Store) Audit(orgID, userID int64, action string, args ...any) {
+	list := make([]string, len(args))
+	for i, a := range args {
+		list[i] = fmt.Sprint(a)
+	}
+	detail, _ := json.Marshal(list)
+	s.DB.Exec(`INSERT INTO audit (org_id, user_id, at, action, detail) VALUES (?,?,?,?,?)`, orgID, userID, s.now(), action, string(detail))
 }
 
 // AuditEntry is one line of the audit log.

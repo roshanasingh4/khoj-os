@@ -1,70 +1,31 @@
-/* Khoj school dashboard. Every colour, size and radius is a token below
-   (the Abhrak identity, design/IDENTITY.md), so a new direction is a new
-   token block. No inline styles: the CSP forbids them. */
+/* Khoj school dashboard. Every colour, size and radius is a token: the shared Abhrak tokens in tokens.css
+   (design/IDENTITY.md, web/www/shared/khoj-os.css) and the few below. No inline styles: the CSP forbids them. */
 
 :root {
-  color-scheme: light;
-  --k-primary: #1446A0; --k-on-primary: #FFFFFF; --k-primary-soft: #E3EBFA;
-  --k-needle: #0D9488; --k-needle-ink: #0B7A6F;
-  --k-accent: #E9A21F; --k-accent-soft: #FBEFD6; --k-accent-ink: #7A4E00;
-  --k-danger: #C4314B; --k-danger-soft: #FBE6EA;
+  /* Shared tokens (colour, type, space, shape, motion) are in tokens.css, copied from web/www/shared/khoj-os.css.
+     These are the dashboard's own, built on them. */
+  --k-accent-soft: #FBEFD6; --k-accent-ink: #7A4E00;
+  --k-danger-soft: #FBE6EA;
   --k-ok-soft: #DDF3EF;
-  --k-mica: #EDF1F7;
-  --k-surface: #FFFFFF; --k-surface-2: #E9EDF3; --k-surface-3: #DDE3EC;
-  --k-ink: #141820; --k-ink-2: #465063; --k-ink-3: #6E7788;
-  --k-line: #D5DBE5; --k-line-strong: #858D9C;
-  --k-hairline: rgb(20 24 32 / 9%); --k-edge: rgb(255 255 255 / 75%);
-  --k-shadow-1: 0 1px 2px rgb(20 24 32 / 6%);
-  --k-shadow-2: 0 1px 2px rgb(20 24 32 / 5%), 0 2px 8px rgb(20 24 32 / 5%);
-  --k-shadow-3: 0 2px 6px rgb(20 24 32 / 8%), 0 12px 32px rgb(20 24 32 / 12%);
-
-  --k-font: "Noto Sans", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --k-mono: "Noto Sans Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --k-t-xs: 12px; --k-t-s: 13px; --k-t-m: 14px; --k-t-body-l: 15px; --k-t-l: 20px; --k-t-xl: 28px; --k-t-display: 40px;
-  --k-lh-xs: 16px; --k-lh-s: 18px; --k-lh-m: 20px; --k-lh-l: 28px; --k-lh-xl: 36px; --k-lh-display: 48px;
-  --k-ls-l: -0.006em; --k-ls-xl: -0.014em; --k-ls-display: -0.02em;
-
-  --k-s1: 4px; --k-s2: 8px; --k-s3: 12px; --k-s4: 16px; --k-s5: 20px; --k-s6: 24px; --k-s7: 32px;
-  --k-target: 36px;
-  --k-r-s: 4px; --k-r-m: 6px; --k-r-l: 8px; --k-r-xl: 14px; --k-r-pill: 999px;
+  /* Line heights in px for the shared sizes (14, 15, 16, 17, 20, 28, 40), on the 4 px grid. */
+  --k-lh-xs: 20px; --k-lh-s: 22px; --k-lh-m: 24px; --k-lh-l: 28px; --k-lh-xl: 36px; --k-lh-display: 48px;
   --k-fold: 14px;
   --k-side: 232px;
-  --k-content: 1080px;
+  --k-content: 1120px;
 }
-
+:root:lang(hi) { --k-lh-xs: 24px; --k-lh-s: 26px; --k-lh-m: 28px; --k-lh-l: 32px; --k-lh-xl: 44px; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --k-primary: #8DB2FF; --k-on-primary: #0A1A3F; --k-primary-soft: rgb(141 178 255 / 16%);
-    --k-needle: #2DD4BF; --k-needle-ink: #5EE3D0;
-    --k-accent: #F5B841; --k-accent-soft: rgb(245 184 65 / 14%); --k-accent-ink: #F5C76A;
-    --k-danger: #FF8A9B; --k-danger-soft: rgb(255 138 155 / 14%);
+    --k-accent-soft: rgb(245 184 65 / 14%); --k-accent-ink: #F5C76A;
+    --k-danger-soft: rgb(255 138 155 / 14%);
     --k-ok-soft: rgb(45 212 191 / 14%);
-    --k-mica: #1B2132;
-    --k-surface: #1E2433; --k-surface-2: #262D3E; --k-surface-3: #303849;
-    --k-ink: #EEF1F6; --k-ink-2: #B5BDCB; --k-ink-3: #8A93A5;
-    --k-line: #343C4F; --k-line-strong: #7A8396;
-    --k-hairline: rgb(255 255 255 / 7.5%); --k-edge: rgb(255 255 255 / 9%);
-    --k-shadow-1: 0 1px 2px rgb(0 0 0 / 30%);
-    --k-shadow-2: 0 1px 2px rgb(0 0 0 / 30%), 0 4px 12px rgb(0 0 0 / 25%);
-    --k-shadow-3: 0 4px 12px rgb(0 0 0 / 35%), 0 16px 40px rgb(0 0 0 / 40%);
   }
 }
 :root[data-theme="dark"] {
-  color-scheme: dark;
-  --k-primary: #8DB2FF; --k-on-primary: #0A1A3F; --k-primary-soft: rgb(141 178 255 / 16%);
-  --k-needle: #2DD4BF; --k-needle-ink: #5EE3D0;
-  --k-accent: #F5B841; --k-accent-soft: rgb(245 184 65 / 14%); --k-accent-ink: #F5C76A;
-  --k-danger: #FF8A9B; --k-danger-soft: rgb(255 138 155 / 14%);
+  --k-accent-soft: rgb(245 184 65 / 14%); --k-accent-ink: #F5C76A;
+  --k-danger-soft: rgb(255 138 155 / 14%);
   --k-ok-soft: rgb(45 212 191 / 14%);
-  --k-mica: #1B2132;
-  --k-surface: #1E2433; --k-surface-2: #262D3E; --k-surface-3: #303849;
-  --k-ink: #EEF1F6; --k-ink-2: #B5BDCB; --k-ink-3: #8A93A5;
-  --k-line: #343C4F; --k-line-strong: #7A8396;
-  --k-hairline: rgb(255 255 255 / 7.5%); --k-edge: rgb(255 255 255 / 9%);
-  --k-shadow-1: 0 1px 2px rgb(0 0 0 / 30%);
-  --k-shadow-2: 0 1px 2px rgb(0 0 0 / 30%), 0 4px 12px rgb(0 0 0 / 25%);
-  --k-shadow-3: 0 4px 12px rgb(0 0 0 / 35%), 0 16px 40px rgb(0 0 0 / 40%);
 }
 
 /* ---------- Base ---------- */
@@ -72,19 +33,17 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; min-height: 100vh; display: flex; flex-direction: column;
-  background: var(--k-mica); color: var(--k-ink);
+  background: var(--k-bg); color: var(--k-ink);
   font: 400 var(--k-t-m)/var(--k-lh-m) var(--k-font);
   font-kerning: normal; font-feature-settings: "kern", "liga", "calt"; font-synthesis: none;
   -webkit-font-smoothing: antialiased;
 }
 :lang(hi) body, :lang(hi) { letter-spacing: 0; }
-html:lang(hi) body { font-size: var(--k-t-body-l); line-height: 24px; }
 h1, h2, h3 { margin: 0; font-weight: 600; }
 h1 { font-size: var(--k-t-xl); line-height: var(--k-lh-xl); letter-spacing: var(--k-ls-xl); }
 h2 { font-size: var(--k-t-l); line-height: var(--k-lh-l); letter-spacing: var(--k-ls-l); }
-h3 { font-size: var(--k-t-body-l); line-height: 22px; margin-top: var(--k-s5); }
-html:lang(hi) h1 { line-height: 44px; letter-spacing: 0; }
-html:lang(hi) h2 { line-height: 32px; letter-spacing: 0; }
+h3 { font-size: var(--k-t-body-l); line-height: var(--k-lh-m); margin-top: var(--k-s5); }
+html:lang(hi) h1, html:lang(hi) h2 { letter-spacing: 0; }
 p { margin: var(--k-s2) 0; }
 a { color: var(--k-primary); text-underline-offset: 2px; }
 a:hover { text-decoration-thickness: 2px; }
@@ -92,7 +51,6 @@ code, .mono { font-family: var(--k-mono); font-size: 0.92em; }
 .num, td.num, .stat .num, .bigcode, .mono { font-variant-numeric: tabular-nums; }
 .muted { color: var(--k-ink-2); }
 .small { font-size: var(--k-t-xs); line-height: var(--k-lh-xs); }
-html:lang(hi) .small { font-size: var(--k-t-s); line-height: 20px; }
 .nowrap { white-space: nowrap; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; left: var(--k-s2); top: -60px; z-index: 10; padding: var(--k-s2) var(--k-s3); background: var(--k-surface); border-radius: var(--k-r-m); box-shadow: var(--k-shadow-3); }
@@ -195,7 +153,6 @@ td select { min-width: 7.5em; }
 .table-wrap { position: relative; overflow-x: auto; margin: 0 calc(var(--k-s5) * -1); padding: 0 var(--k-s5); }
 .panel.flush .table-wrap { margin: 0; padding: 0; }
 table { width: 100%; border-collapse: collapse; font-size: var(--k-t-s); line-height: var(--k-lh-s); }
-html:lang(hi) table { font-size: var(--k-t-m); line-height: 22px; }
 th, td { padding: var(--k-s2) var(--k-s3); text-align: left; vertical-align: top; border-bottom: 1px solid var(--k-line); }
 thead th { color: var(--k-ink-2); font-weight: 600; white-space: nowrap; }
 tbody th { font-weight: 600; }

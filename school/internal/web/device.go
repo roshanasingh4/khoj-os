@@ -213,7 +213,7 @@ func (s *Server) apiEnrol(w http.ResponseWriter, r *http.Request) {
 		jsonErr(w, http.StatusInternalServerError, "failed")
 		return
 	}
-	s.St.Audit(c.OrgID, 0, "device.enrol", fmt.Sprintf("%s (%s) with %s %s", req.DeviceName, c.LabName, c.Kind, c.Hint))
+	s.St.Audit(c.OrgID, 0, "device.enrol", req.DeviceName, c.LabName, codeKindKey(c), c.Hint)
 	out, err := s.enrolReply(c.OrgID, tok, req.DeviceName, c.Ownership)
 	if err != nil {
 		jsonErr(w, http.StatusInternalServerError, "failed")

@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'school/**'
+      - 'web/www/shared/khoj-os.css'
       - '.github/workflows/school.yml'
   workflow_dispatch:
 concurrency:
@@ -28,6 +29,8 @@ jobs:
         run: |
           out=$(gofmt -l .)
           if [ -n "$out" ]; then echo "::error::not gofmt-formatted: $out"; gofmt -d .; echo "bad=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Design tokens match web/www/shared/khoj-os.css
+        run: python3 school/ci/sync-tokens.py --check
       - name: Compile everything, tests included (all errors)
         working-directory: school
         run: go test -count=1 -run '^$' -gcflags=all=-e ./...
@@ -68,12 +71,36 @@ jobs:
           test -f "$root/usr/lib/systemd/system/khoj-school.service"
           outside=$(find "$root" -path "$root/usr" -prune -o -type f -print)
           if [ -n "$outside" ]; then echo "::error::wrote outside /usr: $outside"; exit 1; fi
-          systemd-analyze verify --root="$root" khoj-school.service || true
+          test -L "$root/usr/lib/systemd/system/paths.target.wants/khoj-school-impact.path"
+          systemd-analyze verify --root="$root" khoj-school.service khoj-school-impact.path khoj-school-impact-reload.service || true
       - name: Systemd hardening score
         run: |
           sudo cp school/systemd/khoj-school.service /etc/systemd/system/
           sudo systemctl daemon-reload
           systemd-analyze security khoj-school.service --no-pager | tail -n 3 || true
+      - name: Opting in to learning reports starts khoj-impact without a restart (real systemd, a stand-in impact unit)
+        run: |
+          set -x
+          sudo systemd-sysusers school/systemd/khoj-school.sysusers
+          sudo cp school/systemd/khoj-school-impact.path school/systemd/khoj-school-impact-reload.service /etc/systemd/system/
+          sudo mkdir -p /etc/khoj
+          sudo systemd-tmpfiles --create school/systemd/khoj-school.tmpfiles
+          test -L /etc/khoj/impact.json
+          # A stand-in for impact/'s report server, with its condition.
+          printf '[Unit]\nConditionPathExists=/etc/khoj/impact.json\n[Service]\nExecStart=/bin/sleep infinity\n' | sudo tee /etc/systemd/system/khoj-impact.service
+          sudo systemctl daemon-reload
+          sudo systemctl start khoj-school-impact.path
+          sudo systemctl start khoj-impact.service
+          if systemctl is-active -q khoj-impact.service; then echo '::error::started without an opt-in'; exit 1; fi
+          # The school opts in: khoj-school (its user) writes the file by rename.
+          sudo -u khoj-school sh -c 'echo "{}" > /var/lib/khoj-school-impact/impact.json.tmp && mv /var/lib/khoj-school-impact/impact.json.tmp /var/lib/khoj-school-impact/impact.json'
+          for _ in $(seq 1 20); do systemctl is-active -q khoj-impact.service && break; sleep 0.5; done
+          systemctl is-active khoj-impact.service
+          # The school opts out: the report server stops.
+          sudo -u khoj-school rm /var/lib/khoj-school-impact/impact.json
+          for _ in $(seq 1 20); do systemctl is-active -q khoj-impact.service || break; sleep 0.5; done
+          if systemctl is-active -q khoj-impact.service; then echo '::error::still running after the opt-out'; exit 1; fi
+          journalctl -u khoj-school-impact-reload.service --no-pager | tail -n 20
       - name: gofmt result
         if: steps.gofmt.outputs.bad == '1'
         run: exit 1

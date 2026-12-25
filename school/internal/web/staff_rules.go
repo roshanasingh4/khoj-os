@@ -336,7 +336,7 @@ func (s *Server) ruleSave(w http.ResponseWriter, r *http.Request, c *Ctx) {
 	if err := s.St.SetRule(c.Org.ID, lv.String(), d.ScopeID, d.PeriodID, data, c.User.ID); s.notFound(w, r, c, err) {
 		return
 	}
-	s.St.Audit(c.Org.ID, c.User.ID, "rule.save", fmt.Sprintf("%s %s (period %d): %s", lv, d.Scope, d.PeriodID, strings.Join(l.Set(), ", ")))
+	s.St.Audit(c.Org.ID, c.User.ID, "rule.save", "@level."+lv, d.Scope, len(l.Set()))
 	done(w, r, fmt.Sprintf("/rules/%s/%d?period=%d", lv, d.ScopeID, d.PeriodID), "saved")
 }
 

@@ -6,7 +6,6 @@ package web
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -216,7 +215,7 @@ func (s *Server) codeCreate(w http.ResponseWriter, r *http.Request, c *Ctx) {
 	if _, err := s.St.CreateEnrolCode(ec, codeHash(code), c.User.ID); s.notFound(w, r, c, err) {
 		return
 	}
-	s.St.Audit(c.Org.ID, c.User.ID, "code.create", fmt.Sprintf("%s: %d uses, %d hours", d.Lab.Name, uses, hours))
+	s.St.Audit(c.Org.ID, c.User.ID, "code.create", d.Lab.Name, uses, hours)
 	d, _ = s.labLoad(w, r, c)
 	g := auth.GroupCode(code)
 	d.New = &newCode{Code: g, QR: s.baseURL(r) + "/enrol?code=" + g, Uses: uses, Expires: exp}
@@ -231,7 +230,7 @@ func (s *Server) codeRevoke(w http.ResponseWriter, r *http.Request, c *Ctx) {
 		return
 	}
 	s.St.RevokeEnrolCode(c.Org.ID, ec.ID)
-	s.St.Audit(c.Org.ID, c.User.ID, "code.revoke", ec.Kind+" "+ec.Hint)
+	s.St.Audit(c.Org.ID, c.User.ID, "code.revoke", codeKindKey(ec), ec.Hint)
 	to := "/enrolment"
 	if ec.LabID != 0 && r.FormValue("back") == "lab" {
 		to = "/labs/" + strconv.FormatInt(ec.LabID, 10)
@@ -289,7 +288,7 @@ func (s *Server) fileCreate(w http.ResponseWriter, r *http.Request, c *Ctx) {
 	if kind == "usb" {
 		name = "khoj-enrol.json"
 	}
-	s.St.Audit(c.Org.ID, c.User.ID, "token.create", fmt.Sprintf("%s: %s, %d uses, %d days", l.Name, kind, uses, days))
+	s.St.Audit(c.Org.ID, c.User.ID, "token.create", l.Name, "@enrol.file."+kind, uses, days)
 	b, _ := json.MarshalIndent(f, "", "  ")
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
@@ -474,7 +473,7 @@ func (s *Server) deviceUpdate(w http.ResponseWriter, r *http.Request, c *Ctx) {
 	}
 	if h, ok := map[string]int{"lab": -1, "off": 0, "on": 1}[r.FormValue("health")]; ok && h != dev.Health {
 		s.St.SetDeviceHealth(c.Org.ID, dev.ID, h)
-		s.St.Audit(c.Org.ID, c.User.ID, "device.health", fmt.Sprintf("device %d: %s", dev.ID, r.FormValue("health")))
+		s.St.Audit(c.Org.ID, c.User.ID, "device.health", dev.Name, map[string]string{"lab": "@health.aslab", "on": "@on", "off": "@off"}[r.FormValue("health")])
 	}
 	done(w, r, "/devices/"+r.PathValue("id"), "saved")
 }
@@ -579,7 +578,7 @@ func (s *Server) command(w http.ResponseWriter, r *http.Request, c *Ctx, devs []
 	if s.notFound(w, r, c, err) {
 		return
 	}
-	s.St.Audit(c.Org.ID, c.User.ID, "command."+typ, fmt.Sprintf("%d computers", n))
+	s.St.Audit(c.Org.ID, c.User.ID, "command", "@cmd."+typ, n)
 	done(w, r, back, "sent")
 }
 
