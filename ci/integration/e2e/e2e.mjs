@@ -139,16 +139,26 @@ if (page) {
     await snap('kiosk-4-books');
     const input = page.locator('#bk-q, input[type=search], [role=searchbox], input[name=q], #q, #search, input[type=text]').first();
     await input.waitFor({ timeout: 30000 });
+    // Polled from here with page.evaluate: page.waitForFunction evaluates a string inside the page, which the
+    // pages' CSP refuses (no 'unsafe-eval'); page.evaluate goes through DevTools and is not subject to it.
+    const until = async (fn, timeout) => {
+      const end = Date.now() + timeout;
+      for (;;) {
+        const v = await page.evaluate(fn).catch(() => null);
+        if (v) return v;
+        if (Date.now() > end) throw new Error(`timed out after ${timeout} ms`);
+        await sleep(1000);
+      }
+    };
     // The search box stays disabled until the class index has loaded.
-    await page.waitForFunction(() => { const q = document.querySelector('#bk-q'); return q && !q.disabled; }, null,
-      { timeout: 120000, polling: 1000 }).catch(() => {});
+    await until(() => { const q = document.querySelector('#bk-q'); return !!(q && !q.disabled); }, 120000).catch(() => {});
     await input.fill(QUERY);
     await input.press('Enter');
-    const n = await page.waitForFunction(() => {
+    const n = await until(() => {
       const sel = '.bk-results > li, [data-result], .result, .results > *, #results > *, a[href*="/books/page"], [data-testid="result"]';
       const c = document.querySelectorAll(sel).length;
       return c > 0 ? c : null;
-    }, null, { timeout: 180000, polling: 1000 }).then((h) => h.jsonValue());
+    }, 180000);
     await sleep(1000);
     // No result text in the results: the books may be copyrighted NCERT books (test builds only).
     record('books_search', n > 0, `[${via}] query "${QUERY}": ${n} results`);
