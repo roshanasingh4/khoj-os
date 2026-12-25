@@ -34,6 +34,12 @@ Last updated: 2026-12-25 08:05 UTC (table from 07:40: the GitHub API limit for t
 
 ## Fixed by the CI watcher
 
+- hub signed time: `GET http://khoj.lan/time/v1?nonce=` (contract "Hub time"), signed by khoj-hub-ctl with a key made
+  once; the teacher view shows the public key to pin in `/etc/khoj/hub-time.conf`. Pinning it on lab computers at
+  enrolment needs the school or lab enrolment to carry the key: not done yet (no hub key in the enrolment reply).
+- i18n overflow pass: home and Books are now rendered by the real khoj-web (built in the job), and a screen that is a
+  stub, an error page or almost empty fails (round 8).
+- 08:25: about 300 superseded queued push runs cancelled (newest run of each workflow kept), to free runners.
 - 2d3c215: `integration.yml` gate job: a scheduled run whose commit was already tested by the last finished run skips.
 - 23b60e0, c005e65: review follow-ups for skills-typing and lang (see the review section).
 - d1917a6: `apps/install-into-rootfs.sh` and `apps/ci-prebuild.sh` ran only wiki and coding, so life-skills, skills-typing
@@ -114,6 +120,30 @@ Done by the CI watcher from the review notes (owners finished):
 - integration: the 30-minute cron skips when main has not changed since the last finished run (2d3c215).
 
 ## Open items for owners
+
+17. **khoj-browser (separate repo) - its own updater on Khoj OS.** The browser checks GitHub Releases daily for
+    `update.json` (ADR 0011, `browser/khoj/khoj_update.cc`), shows "update available" on the new tab page and offers the
+    `.deb` at khoj://update. On Linux nothing turns it off: the only switch is the Windows `AutoInstallUpdates` policy.
+    On Khoj OS the browser updates with the OS. Done in the image (scripts/configure-rootfs.sh): `/etc/hosts` points
+    the GitHub release-asset hosts (`release-assets`, `objects`, `github-releases` `.githubusercontent.com`) at
+    0.0.0.0, so the check fails quietly. khoj://update is already behind policyd's `chrome://*` block. Suggested fix in
+    the browser: do not start `UpdateChecker` on Linux when `/run/ostree-booted` exists, or when a managed policy
+    such as `KhojUpdateCheckEnabled=false` is set in `/etc/khoj-browser/policies/managed`. Then the hosts lines can go.
+    policyd2: nothing needed in policyd; the hosts entries do not depend on the family DNS filter.
+16. **updates/ - update path, ESP and GRUB theme (M7 follow-up).** grub.cfg is rewritten after every deploy, rollback and
+    boot (`khoj-update` `grub_refresh`, lines 402, 550 and 568), and by `khoj-update-grub.path` when ostree runs by hand,
+    so the grub.cfg part of M7 is closed. Two things the contracts ask for are not done on updates:
+    `secureboot/install-esp.sh <new deployment> <esp>` is never called, so the shim and GRUB on the ESP stay at the
+    image's version (docs/contracts.md "ESP layout"); and the GRUB theme is not copied from the new deployment
+    (docs/contracts.md, branding). Suggested fix: after `ostree admin deploy` in `khoj-update`, run the new
+    deployment's `install-esp.sh` with the ESP mounted, and copy `usr/share/grub/themes/khoj` to `/boot/grub/themes/`.
+15. **web/ and dashboard/ - clock tamper follow-ups** (from the coordinator).
+    - web/ (guardian screen): show `/v1/state` `events` of kind `clock_changed` as "The computer's clock was changed"
+      (हिंदी: "कंप्यूटर की घड़ी बदली गई") with the time, and a "clear" control that asks for the guardian PIN and
+      calls `POST /api/policyd/v1/events/clear` (docs/contracts.md, policyd API).
+    - dashboard/: take `POST /api/devices/events` (`{ "schema": 1, "events": [ { "kind": "clock_changed", "at" } ] }`,
+      reply 200 or 204) and show "clock changed" on the device page in the same words.
+    - hub/: done here (see "Fixed by the CI watcher").
 
 10. **web/, policyd/, desktop/ - life skills wiring** (from the coordinator; all three owners are active, so not changed here).
     `apps/life-skills/` installs `khoj-lifeskills` on 127.0.0.1:8739 and a launcher entry
