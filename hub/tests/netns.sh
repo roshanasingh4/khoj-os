@@ -35,6 +35,25 @@ KHOJ_HUB_NM=0
 KHOJ_HUB_MAX_CLIENTS=5
 CONF
 export KHOJ_HUB_CONF="$WORK/hub.conf" KHOJ_HUB_RUN="$WORK/run" KHOJ_HUB_WIFI_ENV=/nonexistent
+
+echo "== no firewall, no hub (security review H1)"
+mkdir -p "$WORK/nofw"
+printf '#!/bin/sh\necho "nft: (test) cannot load rules" >&2\nexit 1\n' > "$WORK/nofw/nft"
+chmod +x "$WORK/nofw/nft"
+CHECK="hub network refuses to start when the firewall rules fail to load" \
+  check bash -c '! PATH="$1:$PATH" "$2" up' _ "$WORK/nofw" "$ROOT/sbin/khoj-hub-net"
+CHECK="it says why (run/error is no_firewall)" check grep -qx no_firewall "$WORK/run/error"
+CHECK="and leaves no hub address on the port" check bash -c '! ip -4 addr show dev khub0 | grep -q "inet "'
+CHECK="and no hub.env for dnsmasq and the proxy" check test ! -e "$WORK/run/hub.env"
+nobin=$(mktemp -d)
+for t in bash sed cut tr od awk sha256sum cat mkdir rm mv ip date readlink; do
+  p=$(command -v "$t") && ln -s "$p" "$nobin/$t"
+done
+CHECK="hub network refuses to start when nft is missing" \
+  check bash -c '! PATH="$1" "$2" up' _ "$nobin" "$ROOT/sbin/khoj-hub-net"
+CHECK="it says why (run/error is no_firewall)" check grep -qx no_firewall "$WORK/run/error"
+rm -rf "$nobin"
+
 "$ROOT/sbin/khoj-hub-net" up
 cat "$WORK/run/hub.env"
 nft list table inet khoj_hub

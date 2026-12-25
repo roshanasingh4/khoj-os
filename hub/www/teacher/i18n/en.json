@@ -21,6 +21,7 @@
   "th.why.no_adapter": "No Wi-Fi adapter here can make a hotspot. Plug in a USB Wi-Fi adapter, or connect an access point to the network port.",
   "th.why.no_ap_support": "This Wi-Fi adapter couldn't make a hotspot. Try a USB Wi-Fi adapter.",
   "th.why.network_failed": "The classroom network couldn't be set up. Check the adapter or cable and start again.",
+  "th.why.no_firewall": "The classroom network was not started because its firewall could not be set up. Restart the computer; if it happens again, the system needs repair.",
   "th.why.policy_on": "The school's settings keep the hub on.",
   "th.join": "How students join",
   "th.step1": "Scan the code with the phone camera, or join this Wi-Fi:",

@@ -1036,7 +1036,7 @@ and drops all forwarding to and from it. Image packages hub mode needs: `network
 
 **Teacher view and API** (`http://127.0.0.1:8736/`; `Host` must be `127.0.0.1:8736` or `localhost:8736`, else 421; writes
 need `Content-Type: application/json` and, from a browser, the same origin):
-- `GET /v1/status` returns `{ "state": "off"|"starting"|"on"|"stopping"|"failed", "allowed": bool, "reason": null|"policy_unavailable"|"exam_mode"|"policy_off"|"no_adapter"|"no_ap_support"|"network_failed", "policy": "off"|"teacher"|"on", "switch": bool, "clients": int, "max_clients": int|null, "adapter": "usb-wifi"|"onboard-wifi"|"ethernet"|null, "ssid", "password", "address": "http://khoj.lan/", "ip": string|null, "device_name" }`.
+- `GET /v1/status` returns `{ "state": "off"|"starting"|"on"|"stopping"|"failed", "allowed": bool, "reason": null|"policy_unavailable"|"exam_mode"|"policy_off"|"no_adapter"|"no_ap_support"|"network_failed"|"no_firewall", "policy": "off"|"teacher"|"on", "switch": bool, "clients": int, "max_clients": int|null, "adapter": "usb-wifi"|"onboard-wifi"|"ethernet"|null, "ssid", "password", "address": "http://khoj.lan/", "ip": string|null, "device_name" }`.
   `clients` is the number of devices on the hub network (complete ARP entries on its interface). No phone is ever listed,
   named or logged; the proxy logs only totals.
 - `POST /v1/start` and `POST /v1/stop` with `{ "guardian_pin" }`. The PIN is checked with khoj-policyd's

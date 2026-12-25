@@ -97,7 +97,6 @@ creds() {
 }
 
 firewall() {
-  command -v nft >/dev/null || { log "nft not found: no firewall rules for the hub network"; return 0; }
   nft delete table inet khoj_hub 2>/dev/null || true
   nft -f - <<EOF
 table inet khoj_hub {
@@ -179,6 +178,8 @@ up() {
   mkdir -p "$RUN"
   pick
   creds
+  # No firewall, no hub network: phones never join a network without the rules (security review H1).
+  command -v nft >/dev/null || fail no_firewall "nft not found: refusing to start the hub network without its firewall"
   if [ "$NM" = 1 ]; then
     command -v nmcli >/dev/null || fail network_failed "nmcli not found (set KHOJ_HUB_NM=0 to configure the port directly)"
     nm_profile
@@ -193,7 +194,11 @@ up() {
     ip link set "$DEV" up
     ip addr replace "$ADDR/24" dev "$DEV"
   fi
-  firewall
+  if ! firewall; then
+    if [ "$NM" = 1 ]; then nmcli connection down "$PROFILE" >/dev/null 2>&1 || true
+    else ip addr del "$ADDR/24" dev "$DEV" 2>/dev/null || true; fi
+    fail no_firewall "the hub firewall rules did not load: the hub network is stopped"
+  fi
   umask 022
   cat > "$RUN/hub.env.tmp" <<EOF
 IFACE=$DEV

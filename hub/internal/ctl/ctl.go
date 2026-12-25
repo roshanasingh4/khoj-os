@@ -333,7 +333,7 @@ func (s *Server) Run(ctx context.Context) {
 type Status struct {
 	State      string  `json:"state"` // off | starting | on | stopping | failed
 	Allowed    bool    `json:"allowed"`
-	Reason     *string `json:"reason"` // policy_unavailable | exam_mode | policy_off | no_adapter | no_ap_support | network_failed
+	Reason     *string `json:"reason"` // policy_unavailable | exam_mode | policy_off | no_adapter | no_ap_support | network_failed | no_firewall
 	Policy     string  `json:"policy"` // off | teacher | on
 	Switch     bool    `json:"switch"`
 	Clients    int     `json:"clients"`
