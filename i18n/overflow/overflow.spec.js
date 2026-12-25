@@ -21,8 +21,9 @@ const SCREENS = [
   { name: "guardian-pin", path: "/guardian/", state: { onboarded: true, pin: PIN } },
   { name: "time-over", path: "/blocked/", state: { onboarded: true, pin: PIN, now_allowed: false, shutdown_at: soon(272), next_change: soon(20 * 3600) } },
   // The real khoj-web (khoj-web.sh), not the mock server's static files: the mock has no home page and no Books data.
-  { name: "home", path: "/", base: WEB, state: { onboarded: true, pin: PIN } },
-  { name: "books", path: "/books/", base: WEB, state: { onboarded: true, pin: PIN } },
+  { name: "home", path: "/", base: WEB, ready: ".k-bar", state: { onboarded: true, pin: PIN } },
+  // The shelf with the demo book (web/ci-prebuild.sh, KHOJ_BOOKS_DEMO=1), not the "get books" screen.
+  { name: "books", path: "/books/", base: WEB, ready: ".bk-spine", state: { onboarded: true, pin: PIN } },
 ];
 
 async function swapToLocale(page, loc) {
@@ -120,6 +121,7 @@ for (const loc of LOCALES) {
         const dir = path.join(__dirname, "out", loc);
         fs.mkdirSync(dir, { recursive: true });
         await page.screenshot({ path: path.join(dir, `${s.name}-${info.project.name}.png`), fullPage: true });
+        if (s.ready) await expect(page.locator(s.ready).first(), `${s.name} in ${loc} did not render ${s.ready}`).toBeVisible({ timeout: 20000 });
         // Real content: not a stub, not an error page, and some text on the screen.
         const body = (await page.locator("body").innerText()).trim();
         expect(body, `${s.name} in ${loc} is a stub or an error page`).not.toMatch(/test stub|^not found$|^404/i);
