@@ -46,7 +46,7 @@
   "th.pin": "વાલી કે શિક્ષક PIN",
   "th.pin.show": "PIN બતાવો",
   "th.pin.wrong": "ખોટો PIN.",
-  "th.pin.left": "ખોટો PIN. {n} પ્રયાસ બાકી.",
-  "th.pin.wait": "ઘણા ખોટા PIN. {n} મિનિટ પછી ફરી પ્રયાસ કરો.",
+  "th.pin.left": "ખોટો PIN. {n, plural, other {# પ્રયાસ બાકી}}.",
+  "th.pin.wait": "ઘણી વાર ખોટો PIN. {n, plural, other {# મિનિટ પછી}} ફરી પ્રયાસ કરો.",
   "th.err": "તે થયું નહીં. ફરી પ્રયાસ કરો."
 }
