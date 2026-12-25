@@ -3,6 +3,16 @@
 Khoj OS is built by several pieces of work in parallel. Each piece owns one folder and talks to the others only through the
 contracts below. To change a contract, edit this file in the same pull request and say so in the PR description.
 
+## Design rules for every screen
+
+These apply to the OS shell, every app, the setup screens and both dashboards:
+
+- Use the frontend-design skill for every user-facing change, and follow `design/IDENTITY.md`.
+- No coloured side stripes or accent borders on cards, notifications, toasts or rows. Show importance with an icon, the title weight or a neutral surface.
+- Use the real Khoj logo from `branding/`. Never redraw it.
+- Typography must look premium: real Noto fonts, the identity's type ramp, crisp rendering.
+- Make it easy for a first-time computer user and a parent who reads little: one clear primary action, plain words, 44 px targets, helpful errors and empty states, confirmation before anything destructive.
+
 ## How changes land
 
 There are no pull requests. Every change is pushed straight to `main`:
