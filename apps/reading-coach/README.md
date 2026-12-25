@@ -57,15 +57,15 @@ read right that it marked anyway.
 
 | Model | Flagged | False, fluent | False, all four | Speed (real-time factor, 2 CPUs) | Memory |
 |---|---|---|---|---|---|
-| en-us-0.15, English voices | 96% | | 6.3% | 0.012 | 390 MiB |
-| hi-0.22, 2 Hindi voices | 94% | 0.3% | 5.6% | 0.015 | 467 MiB |
-| te-0.42 | 90% | 1.5% | 5.0% | 0.012 | 404 MiB |
+| en-us-0.15, 2 English voices | 94% | | 5.6% | 0.012 | 395 MiB |
+| hi-0.22, 2 Hindi voices | 95% | 0.3% | 5.2% | 0.020 | 465 MiB |
+| te-0.42 | 84% | 0.0% | 4.8% | 0.020 | 410 MiB |
 | gu-0.42 (not shipped) | 92% | 2.0% | 6.7% | 0.012 | 730 MiB |
 | en-in-0.4 (not shipped) | 71% | 21% | 22% | 0.012 | 446 MiB |
 | whisper.cpp base q5_1, Hindi | 92% | 96% | 93% | 0.21 | |
 
-At the speed of speech with the other CPU kept busy (the browser), Vosk uses 0.04 to 0.07 CPU seconds per second of
-audio and stays 0.2 to 0.9 s behind the voice. Reading word by word with long pauses is the hard case: 16 to 24% of
+At the speed of speech with the other CPU kept busy (the browser), Vosk uses 0.04 to 0.08 CPU seconds per second of
+audio and stays 0.2 to 0.4 s behind the voice. Reading word by word with long pauses is the hard case: 16 to 24% of
 the right words get flagged there, so the coach says "practise" (never "wrong") and the child can tap to hear.
 English with an Indian accent is only approximated in CI (a Hindi Piper voice reading English text, which is worse than
 a real child); it is reported, not gated. Whisper writes its own words instead of the page's, so it flags most right
