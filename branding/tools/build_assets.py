@@ -508,6 +508,7 @@ def build_wallpapers():
     """The identity's wallpapers (web/www/shared/wallpapers, design/IDENTITY.md section 8), copied as they are, plus
     JPEG copies for programs that cannot draw SVG. Nothing here is redrawn."""
     d = os.path.join(BR, 'wallpapers')
+    os.makedirs(d, exist_ok=True)
     for f in glob.glob(os.path.join(d, '*')):
         os.remove(f)
     src = os.path.join(SHARED, 'wallpapers')
