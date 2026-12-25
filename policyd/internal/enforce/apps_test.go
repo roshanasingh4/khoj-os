@@ -22,6 +22,8 @@ func TestNewAppsBlockedUnlessAllowed(t *testing.T) {
 		"khoj-reading": {"http://127.0.0.1:8749", "http://localhost:8749", "http://[::1]:8749"},
 	}
 	for name, p := range modes() {
+		// Chosen from the current list: left out means blocked.
+		p.AllowedAppsVersion = policy.AppsVersion
 		p.AllowedApps = []string{"khoj-browser", "khoj-books"}
 		bl, al := list(t, ChromiumPolicy(p, false), "URLBlocklist"), list(t, ChromiumPolicy(p, false), "URLAllowlist")
 		for app, pats := range ports {
@@ -31,6 +33,23 @@ func TestNewAppsBlockedUnlessAllowed(t *testing.T) {
 				}
 			}
 		}
+		// Saved before these apps shipped: they stay open, unless the
+		// guardian blocked one by name.
+		p.AllowedAppsVersion = 0
+		p.BlockedApps = []string{"khoj-skills"}
+		bl, al = list(t, ChromiumPolicy(p, false), "URLBlocklist"), list(t, ChromiumPolicy(p, false), "URLAllowlist")
+		for app, pats := range ports {
+			for _, pat := range pats {
+				if got := slices.Contains(bl, pat); got != (app == "khoj-skills") {
+					t.Errorf("%s, old policy: %s (%s) blocked = %v", name, pat, app, got)
+				}
+			}
+		}
+		if name != "normal" && !slices.Contains(al, "http://127.0.0.1:8739") {
+			t.Errorf("%s, old policy: life skills not on the allowlist %v", name, al)
+		}
+		p.BlockedApps = nil
+		p.AllowedAppsVersion = policy.AppsVersion
 		p.AllowedApps = []string{"khoj-browser", "khoj-lifeskills", "khoj-skills", "khoj-reading"}
 		bl, al = list(t, ChromiumPolicy(p, false), "URLBlocklist"), list(t, ChromiumPolicy(p, false), "URLAllowlist")
 		for app, pats := range ports {

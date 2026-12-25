@@ -19,11 +19,13 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -34,6 +36,7 @@ import (
 	"github.com/roshanasingh4/khoj-os/policyd/internal/dashboard"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/dnsfilter"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/enforce"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/policy"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/safety"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/state"
 )
@@ -106,7 +109,9 @@ func run() error {
 	}
 	// Known apps: the built-in list plus every app's launcher entry
 	// (security review P9). Set once, before anything reads it.
-	enforce.AppPatterns = enforce.MergeApps(enforce.AppPatterns, enforce.LoadApps(filepath.Join(*root, enforce.AppsDir), log))
+	installed := enforce.LoadApps(filepath.Join(*root, enforce.AppsDir), log)
+	enforce.AppPatterns = enforce.MergeApps(enforce.AppPatterns, installed)
+	policy.SetInstalledApps(slices.Collect(maps.Keys(installed)))
 	d, err := daemon.New(daemon.Config{
 		StateDir:  *stateDir,
 		Location:  loc,

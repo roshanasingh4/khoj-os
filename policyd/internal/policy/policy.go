@@ -57,6 +57,13 @@ type Policy struct {
 	// AppRules are per-app daily limits and hours (apprules.go), keyed by
 	// app id. Optional; nil when there are none.
 	AppRules map[string]AppRule `json:"app_rules,omitempty"`
+	// AllowedAppsVersion is the version of the known-apps list the
+	// allowed_apps were chosen from (AppsVersion); missing means 1. Apps
+	// that came later are allowed unless BlockedApps names them.
+	AllowedAppsVersion int `json:"allowed_apps_version,omitempty"`
+	// BlockedApps are apps the guardian turned off on purpose, including
+	// apps newer than AllowedAppsVersion.
+	BlockedApps []string `json:"blocked_apps,omitempty"`
 }
 
 // Classroom hub settings (docs/contracts.md, "Classroom hub mode").
@@ -176,6 +183,22 @@ func (p *Policy) Normalize() error {
 		}
 	}
 	p.AllowedApps = apps
+	if p.AllowedAppsVersion < 0 || p.AllowedAppsVersion > 1000 {
+		return errors.New("policy: bad allowed_apps_version")
+	}
+	if len(p.BlockedApps) > MaxApps {
+		return fmt.Errorf("policy: at most %d blocked_apps", MaxApps)
+	}
+	var blocked []string
+	for _, a := range p.BlockedApps {
+		if !ValidApp(a) || a == "khoj-browser" {
+			return fmt.Errorf("policy: bad blocked app id %q", a)
+		}
+		if !slices.Contains(blocked, a) {
+			blocked = append(blocked, a)
+		}
+	}
+	p.BlockedApps = blocked
 	var err error
 	if p.BlockedSites, err = normalizeSites("blocked_sites", p.BlockedSites); err != nil {
 		return err
@@ -272,7 +295,7 @@ func ParseClock(s string) (int, error) {
 // AppAllowed reports whether app may start under p. Exam mode turns the
 // tutor off (PLAN.md, M5); other apps follow the list.
 func (p *Policy) AppAllowed(app string) (bool, string) {
-	if !slices.Contains(p.AllowedApps, app) {
+	if !slices.Contains(p.AllowedApps, app) && !p.newAppAllowed(app) {
 		return false, "not_listed"
 	}
 	if p.ExamMode && app == "khoj-tutor" {
