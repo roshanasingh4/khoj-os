@@ -9,8 +9,9 @@
 ## 1. ಹಂತಗಳು
 
 1. **ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಸೆಟಪ್ (`web/www/setup/`, "ಪೋಷಕರ ಒಪ್ಪಿಗೆ" ಹಂತ).** ಕಂಪ್ಯೂಟರ್ ಸಿದ್ಧಪಡಿಸುವ ಮೊದಲು, ಪೋಷಕರು ಹಂತಗಳಾಗಿ
-   ಜೋಡಿಸಿದ ಒಂದು ಚಿಕ್ಕ ಸೂಚನೆಯನ್ನು ಓದುತ್ತಾರೆ ಮತ್ತು "ನಾನು ಈ ಮಗುವಿನ ತಾಯಿ, ತಂದೆ ಅಥವಾ ಕಾನೂನುಬದ್ಧ ಪೋಷಕ/ಪೋಷಕಿ, ಅಥವಾ ಶಾಲೆಗಾಗಿ ಈ
-   ಕಂಪ್ಯೂಟರ್ ಸಿದ್ಧಪಡಿಸುತ್ತಿದ್ದೇನೆ, ಮತ್ತು ನಾನು ಒಪ್ಪುತ್ತೇನೆ" ಎಂಬುದಕ್ಕೆ ಗುರುತು ಹಾಕುತ್ತಾರೆ. ಗುರುತು ಇಲ್ಲದೆ ಸೆಟಪ್ ಮುಂದುವರಿಯುವುದಿಲ್ಲ.
+   ಜೋಡಿಸಿದ ಒಂದು ಚಿಕ್ಕ ಸೂಚನೆಯನ್ನು ಓದುತ್ತಾರೆ ಮತ್ತು ಸೆಟಪ್‌ನಲ್ಲಿ ಆರಿಸಿದ ಸ್ಥಳದ ಘೋಷಣೆಗೆ ಗುರುತು ಹಾಕುತ್ತಾರೆ: ಮನೆಯಲ್ಲಿ "ನಾನು ಈ ಮಗುವಿನ
+   ಪೋಷಕರು ಅಥವಾ ಕಾನೂನುಬದ್ಧ ಪಾಲಕರು, ಮತ್ತು ನಾನು ಒಪ್ಪುತ್ತೇನೆ."; ಶಾಲೆಯಲ್ಲಿ "ನಾನು ಶಾಲೆಗಾಗಿ ಈ ಕಂಪ್ಯೂಟರ್ ಸಿದ್ಧಪಡಿಸುತ್ತಿದ್ದೇನೆ. ಪೋಷಕರ
+   ಒಪ್ಪಿಗೆಯನ್ನು ಶಾಲೆಯೇ ಪಡೆಯುತ್ತದೆ. ನಾನು ಒಪ್ಪುತ್ತೇನೆ." (ವಿಭಾಗ 3, ಅಂಶ 3 ನೋಡಿ). ಗುರುತು ಇಲ್ಲದೆ ಸೆಟಪ್ ಮುಂದುವರಿಯುವುದಿಲ್ಲ.
    ಸೂಚನೆಯ ಯಾವ ಆವೃತ್ತಿಗೆ, ಯಾವ ಭಾಷೆಯಲ್ಲಿ ಮತ್ತು ಯಾವಾಗ ಒಪ್ಪಿಗೆ ನೀಡಲಾಯಿತು ಎಂಬುದನ್ನು ಕಂಪ್ಯೂಟರ್ ಇಟ್ಟುಕೊಳ್ಳುತ್ತದೆ (policyd ನ
    `state.json` ನಲ್ಲಿ `consent`). ಈ ಒಪ್ಪಿಗೆ **ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲೇ** ಉಳಿಯುವ ಮಾಹಿತಿಗಾಗಿ.
 2. **ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಜೊತೆ ಜೋಡಿಸುವುದು (QR ಕೋಡ್ ಅಥವಾ ಜೋಡಣೆ ಕೋಡ್).** ಪೋಷಕರು ಕಂಪ್ಯೂಟರ್ ಅನ್ನು ಜೋಡಿಸುವವರೆಗೆ ಮಗುವಿನ ಬಗ್ಗೆ ಯಾವುದೂ
@@ -46,15 +47,17 @@
 **Before your child uses this computer.** A parent or guardian should read this. It takes a minute.
 
 - **Stored on this computer.** Computer time each day (kept 35 days), the computer's name, the rules and your PIN
-  (scrambled). Websites, searches, questions to the tutor and files stay on this computer and are never sent anywhere
-  by Khoj.
-- **Sent to your dashboard, only if you link one.** Daily totals only: the computer's name, the minutes used each day
-  (in all and per app), how many times your child asked for help, and how many times the clock was changed. Never
-  which websites, and never the screen, typing or questions.
-- **Your rights.** You can see this data, correct it, delete it, and withdraw your consent at any time: in Guardian
-  settings on this computer ("Delete my child's data"), or on your dashboard.
+  (stored only in scrambled form, never the PIN itself). Websites, searches, questions to the tutor and files stay
+  here. Khoj never sends them anywhere. [Only when a mobile number was given:] Your mobile number, if you gave one, is
+  kept here only to help you recover the PIN.
+- **Sent to your dashboard, only if you link one.** Daily totals only: the minutes used each day (in all and per app),
+  how many times your child asked for help, and how many times the clock was changed. The computer's name. Never which
+  websites, and never the screen, typing or questions.
+- **Your rights.** You can see this data, correct it, delete it and withdraw your consent at any time. In Parent and
+  teacher settings on this computer (Delete my child's data), or on your dashboard.
 
-[ ] I am this child's parent or legal guardian, or I set this computer up for the school, and I agree.
+Home: [ ] I am this child's parent or legal guardian, and I agree.
+School: [ ] I am setting up this computer for the school. The school collects the parents' consent itself. I agree.
 
 ಹಿಂದಿ, ಮರಾಠಿ ಮತ್ತು ಗುಜರಾತಿ ಹಂತಗಳು `CONSENT.md` ನಲ್ಲಿವೆ. ಕನ್ನಡ ಹಂತ 1 ಸೆಟಪ್ ಪರದೆಯ ಸ್ವಂತ ಸಾಲುಗಳೇ, ಪದಕ್ಕೆ ಪದ
 (`web/www/setup/i18n/kn.json`, `privacy.*` ಕೀಗಳು); ಕ್ಯಾಟಲಾಗ್ ಮತ್ತು ಈ ಭಾಗವನ್ನು ಒಟ್ಟಿಗೆ ಬದಲಿಸಿ. ಕನ್ನಡ ಹಂತ 2 ಕೆಳಗಿನ ಇಂಗ್ಲಿಷ್ ಹಂತ 2
@@ -62,13 +65,14 @@
 
 ### ಹಂತ 1 (ಕನ್ನಡ)
 
-**ನಿಮ್ಮ ಮಗು ಈ ಕಂಪ್ಯೂಟರ್ ಬಳಸುವ ಮೊದಲು.** ಪೋಷಕರು ಇದನ್ನು ಓದಬೇಕು. ಒಂದು ನಿಮಿಷ ಸಾಕು.
+**ನಿಮ್ಮ ಮಗು ಈ ಕಂಪ್ಯೂಟರ್ ಬಳಸುವ ಮೊದಲು.** ಪೋಷಕರು ಅಥವಾ ಕಾನೂನುಬದ್ಧ ಪಾಲಕರು ಇದನ್ನು ಓದಬೇಕು. ಒಂದು ನಿಮಿಷ ಸಾಕು.
 
-- **ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲೇ ಉಳಿಯುವುದು.** ಪ್ರತಿದಿನ ಕಂಪ್ಯೂಟರ್ ಬಳಸಿದ ಸಮಯ (35 ದಿನ ಇಡಲಾಗುತ್ತದೆ), ಕಂಪ್ಯೂಟರ್ ಹೆಸರು, ನಿಯಮಗಳು ಮತ್ತು ನಿಮ್ಮ PIN (ಬದಲಿಸಿದ ರೂಪದಲ್ಲಿ). ವೆಬ್‌ಸೈಟ್‌ಗಳು, ಹುಡುಕಾಟಗಳು, ಟ್ಯೂಟರ್‌ಗೆ ಕೇಳಿದ ಪ್ರಶ್ನೆಗಳು ಮತ್ತು ಫೈಲ್‌ಗಳು ಇಲ್ಲೇ ಇರುತ್ತವೆ. Khoj ಇವುಗಳನ್ನು ಎಂದಿಗೂ ಎಲ್ಲಿಗೂ ಕಳುಹಿಸುವುದಿಲ್ಲ.
+- **ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲೇ ಉಳಿಯುವುದು.** ಪ್ರತಿದಿನ ಕಂಪ್ಯೂಟರ್ ಬಳಸಿದ ಸಮಯ (35 ದಿನ ಇಡಲಾಗುತ್ತದೆ), ಕಂಪ್ಯೂಟರ್ ಹೆಸರು, ನಿಯಮಗಳು ಮತ್ತು ನಿಮ್ಮ PIN (ಬದಲಿಸಿದ ರೂಪದಲ್ಲಿ ಮಾತ್ರ, ನಿಜವಾದ PIN ಎಂದಿಗೂ ಅಲ್ಲ). ವೆಬ್‌ಸೈಟ್‌ಗಳು, ಹುಡುಕಾಟಗಳು, ಟ್ಯೂಟರ್‌ಗೆ ಕೇಳಿದ ಪ್ರಶ್ನೆಗಳು ಮತ್ತು ಫೈಲ್‌ಗಳು ಇಲ್ಲೇ ಇರುತ್ತವೆ. Khoj ಇವುಗಳನ್ನು ಎಂದಿಗೂ ಎಲ್ಲಿಗೂ ಕಳುಹಿಸುವುದಿಲ್ಲ. [ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಕೊಟ್ಟಿದ್ದರೆ ಮಾತ್ರ:] ನೀವು ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಕೊಟ್ಟಿದ್ದರೆ, PIN ಮರಳಿ ಪಡೆಯಲು ಸಹಾಯ ಮಾಡಲು ಮಾತ್ರ ಅದನ್ನು ಇಲ್ಲಿ ಇಡಲಾಗುತ್ತದೆ.
 - **ನಿಮ್ಮ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗೆ ಕಳುಹಿಸುವುದು, ನೀವು ಜೋಡಿಸಿದರೆ ಮಾತ್ರ.** ದಿನದ ಒಟ್ಟು ಲೆಕ್ಕ ಮಾತ್ರ: ಪ್ರತಿದಿನ ಬಳಸಿದ ನಿಮಿಷಗಳು (ಒಟ್ಟು ಮತ್ತು ಪ್ರತಿ ಆ್ಯಪ್‌ನಲ್ಲಿ), ನಿಮ್ಮ ಮಗು ಎಷ್ಟು ಬಾರಿ ಸಹಾಯ ಕೇಳಿತು, ಮತ್ತು ಗಡಿಯಾರವನ್ನು ಎಷ್ಟು ಬಾರಿ ಬದಲಿಸಲಾಯಿತು. ಕಂಪ್ಯೂಟರ್ ಹೆಸರು. ಯಾವ ವೆಬ್‌ಸೈಟ್ ನೋಡಿದರು ಎಂಬುದು, ಪರದೆ, ಟೈಪ್ ಮಾಡಿದ್ದು ಅಥವಾ ಪ್ರಶ್ನೆಗಳು ಎಂದಿಗೂ ಹೋಗುವುದಿಲ್ಲ.
 - **ನಿಮ್ಮ ಹಕ್ಕುಗಳು.** ಈ ಮಾಹಿತಿಯನ್ನು ನೀವು ಯಾವಾಗ ಬೇಕಾದರೂ ನೋಡಬಹುದು, ಸರಿಪಡಿಸಬಹುದು, ಅಳಿಸಬಹುದು ಮತ್ತು ನಿಮ್ಮ ಒಪ್ಪಿಗೆಯನ್ನು ಹಿಂಪಡೆಯಬಹುದು. ಈ ಕಂಪ್ಯೂಟರ್‌ನ ಪೋಷಕರು ಮತ್ತು ಶಿಕ್ಷಕರ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ (ನನ್ನ ಮಗುವಿನ ಮಾಹಿತಿ ಅಳಿಸಿ), ಅಥವಾ ನಿಮ್ಮ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ.
 
-[ ] ನಾನು ಈ ಮಗುವಿನ ತಾಯಿ, ತಂದೆ ಅಥವಾ ಕಾನೂನುಬದ್ಧ ಪೋಷಕ/ಪೋಷಕಿ, ಅಥವಾ ಶಾಲೆಗಾಗಿ ಈ ಕಂಪ್ಯೂಟರ್ ಸಿದ್ಧಪಡಿಸುತ್ತಿದ್ದೇನೆ, ಮತ್ತು ನಾನು ಒಪ್ಪುತ್ತೇನೆ.
+ಮನೆ: [ ] ನಾನು ಈ ಮಗುವಿನ ಪೋಷಕರು ಅಥವಾ ಕಾನೂನುಬದ್ಧ ಪಾಲಕರು, ಮತ್ತು ನಾನು ಒಪ್ಪುತ್ತೇನೆ.
+ಶಾಲೆ: [ ] ನಾನು ಶಾಲೆಗಾಗಿ ಈ ಕಂಪ್ಯೂಟರ್ ಸಿದ್ಧಪಡಿಸುತ್ತಿದ್ದೇನೆ. ಪೋಷಕರ ಒಪ್ಪಿಗೆಯನ್ನು ಶಾಲೆಯೇ ಪಡೆಯುತ್ತದೆ. ನಾನು ಒಪ್ಪುತ್ತೇನೆ.
 
 ### ಹಂತ 2 (ಕನ್ನಡ, "ಪೂರ್ತಿ ಸೂಚನೆ ಓದಿ")
 
