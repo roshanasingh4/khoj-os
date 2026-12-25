@@ -134,4 +134,5 @@ type Store interface {
 	PurgeAudit(ctx context.Context, before time.Time) (int64, error)
 
 	DevicePolicyStore
+	NotifyStore
 }

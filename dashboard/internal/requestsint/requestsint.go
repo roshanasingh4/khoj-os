@@ -78,6 +78,7 @@ func New(ctx context.Context, o Options) (*Requests, error) {
 		CanEditScope: x.canEditScope,
 		ActorByID:    x.actorByID,
 		Notifier:     o.Notifier,
+		Approvers:    x.approvers,
 		OnDecided:    x.onDecided,
 		Via:          requests.ViaDashboard,
 	})
@@ -159,6 +160,26 @@ func (x *Requests) canSee(ctx context.Context, a requests.Actor, deviceID string
 	}
 	member, err := x.o.Store.IsMember(ctx, d.GroupID, u.ID)
 	return err == nil && member
+}
+
+// approvers are the guardians of the computer's group, for pushes with
+// answer buttons (docs/contracts.md, "Guardian notifications").
+func (x *Requests) approvers(ctx context.Context, deviceID string, _ requests.Role) []requests.Actor {
+	d, err := x.o.Store.OSDevice(ctx, deviceID)
+	if err != nil {
+		return nil
+	}
+	ids, err := x.o.Store.GroupMemberIDs(ctx, d.GroupID)
+	if err != nil {
+		return nil
+	}
+	out := make([]requests.Actor, 0, len(ids))
+	for _, id := range ids {
+		if u, err := x.o.Store.UserByID(ctx, id); err == nil {
+			out = append(out, actor(u))
+		}
+	}
+	return out
 }
 
 func (x *Requests) devices(ctx context.Context, a requests.Actor) []string {

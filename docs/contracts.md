@@ -3107,6 +3107,80 @@ no id, no time of day. The receiver keeps totals per day, channel and version on
   `DATA-MAP.md` (proposed in the beta commit; see below).
 - `docs/guides/`: a short guide "Send feedback" (English and Hindi), linking `docs/beta/what-we-collect.md`.
 
+## Guardian notifications (`dashboard/internal/notify`)
+
+The parent dashboard is an installable web app (PWA) and sends guardians Web Push notifications about their family's
+computers. There is no Khoj server in the path: the dashboard (run by the family, school or NGO) encrypts each message
+for the guardian's browser (RFC 8291, `aes128gcm`) and hands it to that browser's push service (Google FCM for Chrome
+on Android, Mozilla for Firefox, Apple for Safari, Microsoft for Edge), signed with the dashboard's VAPID key (RFC 8292).
+The push service sees only an encrypted blob, its size, the time and the guardian's browser endpoint.
+
+**What a notification may say.** The computer's nickname, the kind of thing that happened, and fixed text in the
+guardian's language (English or Hindi). **Never a website, an address, a page or window title, a search, anything the
+child typed or saw, or the app the child was using.** Request notifications say what kind of request it is and, for
+more time, how many minutes; an `app_install` request may name the app from the Khoj store catalog (never a URL); a
+`site` request never names the site (the guardian opens the dashboard to see it). Safety alerts are generic ("Your
+child may need you"). These rules bind every kind added later, and the WhatsApp or SMS channels if they are
+ever built (`docs/adr/whatsapp-notifications.md`).
+
+**Kinds**, each with a guardian setting (on by default) and quiet-hours behaviour:
+
+| Kind | From | Setting | In quiet hours | Buttons |
+|---|---|---|---|---|
+| `request` `more_time`, `extra_hours` | `requests/` (`requests.Notifier`) | `time_request` | silent | Approve, Say no |
+| `request` `app_install` | `requests/` (the store's "Ask guardian") | `install_request` | silent | Approve, Say no |
+| `request` `site` | `requests/` | `site_request` | silent | Approve, Say no |
+| `answered` (replaces a request's notification) | `requests/` (`RequestDecided`) | as the request | silent | none |
+| `linked`, `unlinked` | the dashboard itself | `link` | silent | none |
+| `safety_alert` | the usage report: a day's `safety_alerts` went up | `safety` | silent | none |
+| `clock_changed` | the usage report: a day's `clock_changes` went up | `clock` | silent | none |
+| `weekly_summary` | the dashboard, Sunday 18:00 IST, once a week per computer seen that week | `weekly` | not sent | none |
+| `time_warning` (5 minutes left), `time_over`, `update_installed` | no source yet (below) | not shown | not sent | none |
+
+Quiet hours are one daily range per guardian (for example 21:00 to 07:00, Asia/Kolkata), off by default.
+
+**Counts, not times.** Safety alerts and clock changes come from the daily counts on the usage report (the device sends
+the report at once after a help press): the push says only that it happened, never when or what. **Open, for the
+owner:** "5 minutes left", "time is over" and "an update was installed" need a signal from the computer, and the
+events endpoint that would have carried them was retired (C14). A daily flag on the usage report (`time_over: true`
+for that date) would carry "time is over" without a time; until a contract adds one, these kinds are not offered.
+
+**Guardian endpoints** (dashboard session; writes need `X-CSRF-Token` and a same-origin request):
+- `GET /api/notify/config` → `{ "enabled": bool, "public_key": base64url }` (the VAPID key to subscribe with).
+- `POST /api/notify/subscriptions` `{ "endpoint", "expirationTime"?, "keys": { "p256dh", "auth" }, "lang"?: "en"|"hi" }`
+  → `201`. One subscription per guardian per browser (the endpoint is unique; the same browser signing in as another
+  guardian moves to them), at most 10 per guardian (`409 too_many_browsers`). Endpoints must be `https` on a known push
+  service (`fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.notify.windows.com`, `*.push.apple.com`);
+  `400 bad_endpoint`, `400 bad_keys`, `503 push_unavailable` when the dashboard has no VAPID key.
+- `POST /api/notify/unsubscribe` `{ "endpoint" }` → `204`. `POST /api/notify/test` → `{ "sent", "failed" }`.
+- Pages: `/notifications` (turn on for this browser, the settings, quiet hours, install the app), `/manifest.webmanifest`,
+  `/sw.js` (scope `/`), `/offline`, `/icons/{icon-192,icon-512,maskable-512,apple-touch-icon,badge-96}.png`.
+- The service worker caches only the shell (`/static/`, `/icons/`, `/offline`); family pages are never cached. The
+  dashboard's CSP adds `connect-src 'self'; manifest-src 'self'; worker-src 'self'`.
+- A subscription the push service answers `404` or `410` is deleted.
+
+**Requests and notifications.** `requests/` owns every child request (more time, app installs, sites, extra hours):
+who may decide it, the decision, and how an approval reaches the computer. This package does not keep requests; it
+shows them and carries a guardian's tap back. `notify.RequestsNotifier` implements `requests.Notifier` on the parent
+dashboard (`requestsint.Options.Notifier`); `requestsint` lists the computer's group members as `Approvers`.
+
+- `RequestCreated(Notification{Request, To})`: one push per guardian browser. A guardian in `To` gets the buttons with
+  their own Approve and Deny tokens; more time reads "Give 30 min" and "Say no" (most browsers show two buttons; iOS
+  shows none, and a tap opens the computer's page). An `app_install` push may name the app (`app_name` from the store
+  catalog, never a URL); a `site` push never names the site.
+- A button posts `{ "token" }` to `POST /api/requests/v1/actions` from the service worker (it has no session CSRF token,
+  so the one-time token is the authority; requests/ checks it, uses it once and looks the guardian up again). The
+  service worker reads `200 { "request": { "state" } }`, `409` (already answered) or `410` (expired) and replaces the
+  notification with the matching text, which the push carried.
+- `RequestDecided(r)`: the request's notification is replaced on every guardian's browser with how it ended
+  (approved, with the minutes; denied; expired; cancelled).
+- An approved more-time request is carried out on the computer by khoj-requests, never as an `add_time` command too.
+
+**VAPID key.** The dashboard's operator sets `KHOJ_VAPID_PRIVATE_KEY` (a P-256 private key, 32 bytes, base64url;
+`khoj-os-dashboard -gen-vapid` makes one) and `KHOJ_VAPID_SUBJECT` (`mailto:` or `https:` contact for the push services)
+in the deploy environment, never in the repository. Without it, push is off and the page says so. Changing the key
+ends every subscription. `KHOJ_PUSH_HOSTS` adds exact `host:port` push hosts (tests only).
+
 ## Privacy rules (all components)
 
 - There is no Khoj cloud and no telemetry. Nothing leaves the device except to the dashboard the family or school links,
@@ -3125,4 +3199,7 @@ no id, no time of day. The receiver keeps totals per day, channel and version on
   again on the receiver and carry no device id. Feedback reports are kept as issues in a private GitHub repository
   (GitHub stores them outside India; the notices say so); health counts are kept only as totals in a file on the
   receiver. Nothing else may use that receiver.
+- Notifications to guardians (Web Push, and any later channel) never carry a website, address, page or window title,
+  search, or anything the child typed or saw; only the computer's name and the kind of event ("Guardian
+  notifications").
 - Public repo: never commit personal names, emails, local paths, keys or unpublished project details.

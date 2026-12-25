@@ -10,7 +10,10 @@
 <title>{{block "title" .}}{{.T .Title}}{{end}} · {{.ServerName}}</title>
 <link rel="stylesheet" href="{{asset "style.css"}}">
 <link rel="icon" href="{{asset "favicon.svg"}}" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <script src="{{asset "app.js"}}" defer></script>
+<script src="{{asset "pwa.js"}}" defer></script>
 {{block "head" .}}{{end}}
 </head>
 <body>
@@ -45,6 +48,7 @@
     <ul>
       <li><a href="/computers"{{if eq .Nav "computers"}} aria-current="page"{{end}}>{{.T "nav.computers"}}</a></li>
       <li><a href="/requests"{{if eq .Nav "requests"}} aria-current="page"{{end}}>{{.T "nav.requests"}}</a></li>
+      <li><a href="/notifications"{{if eq .Nav "notifications"}} aria-current="page"{{end}}>{{.T "nav.notifications"}}</a></li>
       <li><a href="/help"{{if eq .Nav "help"}} aria-current="page"{{end}}>{{.T "nav.help"}}</a></li>
     </ul>
   </nav>

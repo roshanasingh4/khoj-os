@@ -77,10 +77,11 @@ jobs:
       - name: Start the demo server
         run: |
           CGO_ENABLED=0 go build -o "$RUNNER_TEMP/khoj-os-dashboard" ./cmd/khoj-os-dashboard
-          "$RUNNER_TEMP/khoj-os-dashboard" -listen 127.0.0.1:8080 -db "$RUNNER_TEMP/demo.db" -demo "$RUNNER_TEMP/demo.json" \
+          # The notification test's mock push service (ci/notify.mjs) is the only extra push host.
+          KHOJ_PUSH_HOSTS=127.0.0.1:9123 "$RUNNER_TEMP/khoj-os-dashboard" -listen 127.0.0.1:8080 -db "$RUNNER_TEMP/demo.db" -demo "$RUNNER_TEMP/demo.json" \
             > "$RUNNER_TEMP/server.log" 2>&1 &
           for _ in $(seq 1 50); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 0.2; done
-          cat "$RUNNER_TEMP/demo.json" | grep -v claim_token
+          grep -v -e claim_token -e device_token "$RUNNER_TEMP/demo.json"
       - name: Install Playwright
         id: pw
         working-directory: ${{ runner.temp }}
@@ -93,19 +94,24 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-shell
-      # Headless screenshots only need the headless shell; on a cache hit only the system libraries are installed.
-      - name: Chromium (headless shell)
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-full
+      # Screenshots use the headless shell; the notification test needs full Chromium (the shell has no
+      # notifications). On a cache hit only the system libraries are installed.
+      - name: Chromium (headless shell and full)
         working-directory: ${{ runner.temp }}
         env:
           PW_CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
         run: |
           if [ "$PW_CACHE_HIT" = true ]; then npx playwright install-deps chromium
-          else npx playwright install --with-deps --only-shell chromium; fi
+          else npx playwright install --with-deps chromium; fi
       - name: Take screenshots
         env:
           NODE_PATH: ${{ runner.temp }}/node_modules
         run: node ci/screenshots.mjs "$RUNNER_TEMP/demo.json" "$RUNNER_TEMP/shots"
+      - name: Notifications (mock push service, service worker, command channel)
+        env:
+          NODE_PATH: ${{ runner.temp }}/node_modules
+        run: node ci/notify.mjs "$RUNNER_TEMP/demo.json" "$RUNNER_TEMP/shots/notify"
       - name: Server log
         if: always()
         run: cat "$RUNNER_TEMP/server.log"

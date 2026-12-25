@@ -24,6 +24,9 @@ needs are copied here, trimmed. **Do not merge the copies**; the server already 
 | `internal/web/templates/link.html`, `computers.html`, `computer.html` | new | `internal/web/templates/` |
 | `internal/web/static/osdevices.css`, `osdevices.js` | new | `internal/web/static/` |
 | `internal/web/handlers_help.go`, `templates/help.html`, `help_guide.html`, `static/help.css`, `internal/server/help_test.go` | new (help pages) | `internal/web/`, `internal/server/`; the guides module `docs/guides` is vendored into the server or required from this repo |
+| `internal/notify/` (Web Push, VAPID, fan-out, weekly summary, the store observer, the requests.Notifier) | new | `internal/notify/` |
+| `internal/store/notify.go`, `internal/store/sqlite/notify.go`, `migrations/0010_os_notify.sql` | new | `internal/store/`, `internal/store/sqlite/`, renumbered after the last migration |
+| `internal/api/notify.go`, `internal/web/handlers_notify.go`, `icons.go`, `pwa/sw.js`, `templates/notifications.html`, `offline.html`, `static/notify.css`, `notify.js`, `pwa.js` | new (notifications and the installable app) | `internal/api/`, `internal/web/` |
 | `internal/server/server_test.go`, `commands_test.go` | new tests | `internal/server/osdevices_test.go` (adapt `newEnv` to the server's) |
 | `internal/auth`, `ratelimit`, `hostname`, `clientip` | copies | already there |
 | `internal/store/store.go`, `internal/store/sqlite/sqlite.go`, `migrations/0001_init.sql` | trimmed copies | already there |
@@ -89,6 +92,38 @@ borders, Noto Sans and Noto Sans Devanagari, and light and dark themes. `layout.
   `system`. The `<html>` element gets `data-theme` only when one is chosen.
 - The CSP needs no change: no web fonts, no inline styles or scripts.
 
+## Notifications and the installable dashboard (Web Push)
+
+See Khoj OS `docs/contracts.md`, "Guardian notifications". To merge:
+
+- `store.Store` gets `NotifyStore` (one line); `server.Retention` calls `st.PurgeNotify(ctx, now)`.
+- In `server.New`: `sender, _ := notify.NewSender(cfg.Push)`, `svc := notify.New(st, sender, log)`, then wrap the store
+  with `st = notify.Observe(st, svc)` before building `api` and `web` (it sends "linked" and "unlinked", and a safety alert or clock change when a usage report's daily count goes
+  up); register
+  `api.NewNotify(a, svc)` and `web.NewNotify(w, svc)`; in `Run`, `svc.Start(ctx)`. Add `manifest-src 'self';
+  worker-src 'self'` (and `connect-src 'self'`) to the CSP.
+- `layout.html`: `<link rel="manifest" href="/manifest.webmanifest">`, the apple-touch-icon link, `pwa.js`, and the
+  Notifications nav item.
+- Requests: pass `notify.RequestsNotifier{Svc: svc}` as `requestsint.Options.Notifier`; `requestsint` gives the
+  computer's group members as `Approvers`, so each gets their own Approve and Deny tokens.
+- The migration runner in this module applies every migration not yet recorded (not only those above the highest), and
+  refuses two migrations with the same number; the server's runner should do the same, as several components add
+  migrations in parallel.
+
+**For the operator: the VAPID key.** Web Push needs one key pair per dashboard. On a trusted machine run
+`khoj-os-dashboard -gen-vapid` (or `openssl ecparam -name prime256v1 -genkey -noout` and take the 32-byte private
+scalar, base64url without padding). Set, in the deploy environment or the host's secret store, never in the repository:
+
+| Variable | What | Example |
+|---|---|---|
+| `KHOJ_VAPID_PRIVATE_KEY` | secret: the P-256 private key, base64url | (from `-gen-vapid`) |
+| `KHOJ_VAPID_SUBJECT` | a contact the push services can use, `mailto:` or `https:` | `mailto:it@school.example` |
+
+The public key is derived from it and served at `/api/notify/config`. Without the key, the Notifications page says
+notifications are not set up, and everything else works. Changing the key ends every guardian's subscription (they
+turn notifications on again). `KHOJ_PUSH_HOSTS` (exact `host:port` list) is for tests only. The demo server (`-demo`)
+makes a throwaway key.
+
 ## Consent and erasure (`compliance/CONSENT.md`)
 
 - Approving a computer on `/link` needs the consent tick (`consent=yes`); the approval's account, time and notice version
@@ -146,6 +181,7 @@ borders, Noto Sans and Noto Sans Devanagari, and light and dark themes. `layout.
 | Command polls | 720 per hour | device |
 | Command acknowledgements | 600 per hour | device |
 | Commands sent | 60 per hour | account |
+| Subscribe, unsubscribe, test notification | 30 per 15 minutes each | account |
 
 ## Children's requests
 

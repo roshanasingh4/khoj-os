@@ -1,0 +1,64 @@
+{{define "head"}}<link rel="stylesheet" href="{{asset "osdevices.css"}}">
+<link rel="stylesheet" href="{{asset "notify.css"}}">
+<script src="{{asset "notify.js"}}" defer></script>{{end}}
+{{define "content"}}
+{{$d := .Data}}
+<div class="pagehead">
+  <div class="wrap">
+    <h1>{{.T "nt.title"}}</h1>
+    <p class="muted">{{.T "nt.intro"}}</p>
+  </div>
+</div>
+<div class="wrap page nt">
+  <section class="card" id="nt-device" aria-labelledby="nt-device-h"
+    data-enabled="{{if $d.Enabled}}1{{end}}" data-key="{{$d.PublicKey}}" data-csrf="{{.CSRF}}" data-lang="{{.Lang}}">
+    <div class="card-head"><h2 id="nt-device-h">{{.T "nt.device.h"}}</h2></div>
+    <div class="card-body">
+      <p class="nt-state" id="nt-state" role="status" aria-live="polite"
+        data-msg-checking="{{.T "nt.state.checking"}}" data-msg-on="{{.T "nt.state.on"}}" data-msg-off="{{.T "nt.state.off"}}"
+        data-msg-denied="{{.T "nt.state.denied"}}" data-msg-unsupported="{{.T "nt.state.unsupported"}}" data-msg-unset="{{.T "nt.state.unset"}}"
+        data-msg-failed="{{.T "nt.state.failed"}}" data-msg-sent="{{.T "nt.state.sent"}}">{{.T "nt.device.nojs"}}</p>
+      <div class="nt-actions">
+        <button type="button" class="btn btn-primary" id="nt-on" hidden>{{.T "nt.on"}}</button>
+        <button type="button" class="btn btn-secondary" id="nt-test" hidden>{{.T "nt.test"}}</button>
+        <button type="button" class="btn btn-ghost" id="nt-off" hidden>{{.T "nt.off"}}</button>
+      </div>
+      <div class="nt-install" id="nt-install" hidden>
+        <button type="button" class="btn btn-secondary" id="nt-install-btn">{{.T "nt.install"}}</button>
+        <p class="hint">{{.T "nt.install.hint"}}</p>
+      </div>
+    </div>
+  </section>
+
+  <form method="post" action="/notifications" class="card" id="nt-kinds" novalidate>
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <div class="card-head"><h2>{{.T "nt.kinds.h"}}</h2><p class="muted">{{.T "nt.kinds.intro"}}</p></div>
+    <div class="card-body">
+      {{range $d.Kinds}}
+      <div class="row">
+        <div class="row-text"><label for="k_{{.Key}}">{{$.T (printf "nt.k.%s" .Key)}}</label>{{if .Hint}}<p class="hint" id="k_{{.Key}}-hint">{{$.T (printf "nt.k.%s.hint" .Key)}}</p>{{end}}</div>
+        <input class="switch" type="checkbox" role="switch" id="k_{{.Key}}" name="k_{{.Key}}" value="1"{{if .On}} checked{{end}}{{if .Hint}} aria-describedby="k_{{.Key}}-hint"{{end}}>
+      </div>
+      {{end}}
+    </div>
+    <div class="card-head nt-quiet-head"><h2>{{.T "nt.quiet.h"}}</h2></div>
+    <div class="card-body">
+      <div class="row">
+        <div class="row-text"><label for="quiet">{{.T "nt.quiet.on"}}</label><p class="hint" id="quiet-hint">{{.T "nt.quiet.hint"}}</p></div>
+        <input class="switch" type="checkbox" role="switch" id="quiet" name="quiet" value="1" aria-describedby="quiet-hint"{{if $d.Quiet}} checked{{end}}>
+      </div>
+      <div class="times nt-times">
+        <label for="quiet_start">{{.T "nt.quiet.from"}}</label>
+        <input type="time" id="quiet_start" name="quiet_start" value="{{$d.QuietStart}}" step="300"{{if $d.Error}} aria-invalid="true" aria-describedby="err-quiet"{{end}}>
+        <label for="quiet_end">{{.T "nt.quiet.to"}}</label>
+        <input type="time" id="quiet_end" name="quiet_end" value="{{$d.QuietEnd}}" step="300">
+      </div>
+      {{with $d.Error}}<p class="field-error" id="err-quiet" role="alert">{{$.T .}}</p>{{end}}
+    </div>
+    <div class="card-foot">
+      <p class="hint">{{.T "nt.privacy"}}</p>
+      <button type="submit" class="btn btn-primary">{{.T "nt.save"}}</button>
+    </div>
+  </form>
+</div>
+{{end}}
