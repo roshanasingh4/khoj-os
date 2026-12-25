@@ -1,0 +1,50 @@
+# Khoj Apps, the curated app store: pages and API on 127.0.0.1:8747 (store/README.md).
+# Installs go through Flatpak's system helper into /var/lib/flatpak; polkit lets only this user ask for them
+# (40-khoj-store.rules), and this service checks the device policy (khoj-policyd) before every change.
+[Unit]
+Description=Khoj Apps (curated app store)
+After=network.target dbus.service khoj-policyd.service
+Wants=dbus.service
+
+[Service]
+Type=exec
+User=khoj-store
+Group=khoj-store
+# As root (the "+"): add or repair the filtered Khoj Apps remote in the system installation.
+ExecStartPre=+/usr/lib/khoj-os/store/khoj-store setup
+ExecStart=/usr/lib/khoj-os/store/khoj-store serve
+Restart=on-failure
+RestartSec=2
+Environment=HOME=/var/lib/khoj-store XDG_CACHE_HOME=/var/cache/khoj-store LC_ALL=C.UTF-8
+StateDirectory=khoj-store
+StateDirectoryMode=0700
+# Flatpak's system helper (root, outside this sandbox) reads downloads staged here and in /var/tmp, so neither
+# may be private to this service.
+CacheDirectory=khoj-store
+CacheDirectoryMode=0755
+ReadWritePaths=/var/tmp
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+ProtectProc=invisible
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+PrivateIPC=yes
+RemoveIPC=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target

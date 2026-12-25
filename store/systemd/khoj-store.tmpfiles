@@ -1,0 +1,2 @@
+# Flatpak's system installation lives on the data partition, outside the read-only OSTree root.
+d /var/lib/flatpak 0755 root root -

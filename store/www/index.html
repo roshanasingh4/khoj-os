@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Khoj Apps</title>
+<style>html{background:#EDF1F7}@media (prefers-color-scheme:dark){html:not([data-theme=light]){background:#131826}}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/store.css">
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/store.js"></script>
+</head>
+<body>
+<div class="st-app">
+  <nav class="st-rail" data-i18n-attr="aria-label:store.nav">
+    <a class="st-brand" href="/" data-link><span id="st-mark"></span><span data-i18n="store.title"></span></a>
+    <label class="st-search">
+      <svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#search"></use></svg>
+      <input id="st-q" type="search" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:store.search,aria-label:store.search">
+    </label>
+    <ul class="st-nav" id="st-cats"></ul>
+    <div class="st-nav-sep" role="presentation"></div>
+    <ul class="st-nav" id="st-more"></ul>
+    <p class="st-rail-status" id="st-status" role="status"></p>
+  </nav>
+  <main class="st-main" id="st-main" tabindex="-1"></main>
+</div>
+<aside class="st-tray k-sheet" id="st-tray" data-i18n-attr="aria-label:tray.label" hidden></aside>
+</body>
+</html>

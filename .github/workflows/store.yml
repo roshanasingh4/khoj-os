@@ -1,0 +1,229 @@
+name: store (Khoj Apps)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'store/**'
+      # The pages use the design system.
+      - 'web/www/shared/**'
+      - '.github/workflows/store.yml'
+  schedule:
+    # Weekly: Flathub changes (licences, end of life, sizes) show up even when this folder does not.
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Build Made by Khoj, sign it with the OS key and release it
+        type: boolean
+        default: false
+concurrency:
+  group: store-${{ github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: store/go.mod
+          cache: false
+      - name: gofmt
+        working-directory: store
+        run: test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
+      - name: go vet
+        working-directory: store
+        run: go vet ./...
+      - name: go test
+        working-directory: store
+        run: go test -count=1 -race ./...
+      - name: Scripts parse
+        run: |
+          sh -n store/install-into-rootfs.sh
+          bash -n store/ci-prebuild.sh store/ci/trixie-prebuild.sh store/tests/e2e.sh store/made-by-khoj/build-repo.sh
+          python3 -m py_compile store/ci/flathub.py store/ci/remote-check.py store/tests/fakes.py
+          python3 -c "import ast,sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]" store/lib/khoj-store-flatpak store/tests/fake-flatpak
+          for f in store/www/*.js store/tests/*.mjs; do node --input-type=module --check < "$f" || { echo "$f"; exit 1; }; done
+      - name: ci-prebuild.sh (strict, with the licence check)
+        env:
+          KHOJ_STRICT: "1"
+        run: bash -eu store/ci-prebuild.sh
+      - name: Licence report
+        if: always()
+        run: |
+          python3 -I store/ci/flathub.py licences store/catalog.json "$RUNNER_TEMP/licences.md" || true
+          cat "$RUNNER_TEMP/licences.md" >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-prebuild
+          path: |
+            store/bin/
+            store/out/
+          retention-days: 3
+
+  install:
+    needs: go
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Without the prebuild, the hook skips cleanly
+        run: |
+          ROOTDIR=$RUNNER_TEMP/empty sh store/install-into-rootfs.sh
+          test ! -e "$RUNNER_TEMP/empty/usr"
+          if KHOJ_STRICT=1 ROOTDIR=$RUNNER_TEMP/empty sh store/install-into-rootfs.sh; then echo "strict did not fail"; exit 1; fi
+      - uses: actions/download-artifact@v4
+        with: {name: store-prebuild, path: store}
+      - name: install-into-rootfs.sh into a debian:trixie root (packages offline, files only in /usr)
+        run: |
+          chmod +x store/bin/khoj-store
+          docker run --rm -v "$PWD:/src" debian:trixie bash -euc '
+            apt-get update -qq >/dev/null
+            # Snapshot, install offline (no network), compare.
+            find / -xdev -path /proc -prune -o -path /src -prune -o -path /tmp -prune -o -path /var/lib/apt/lists -prune \
+              -o -path /var/cache -prune -o -path /var/log -prune -o -print 2>/dev/null | sort > /tmp/before
+            ROOTDIR=/ KHOJ_STRICT=1 sh /src/store/install-into-rootfs.sh
+            find / -xdev -path /proc -prune -o -path /src -prune -o -path /tmp -prune -o -path /var/lib/apt/lists -prune \
+              -o -path /var/cache -prune -o -path /var/log -prune -o -print 2>/dev/null | sort > /tmp/after
+            comm -13 /tmp/before /tmp/after | grep -v "^/usr" | grep -v "^/var/lib/dpkg" | grep -v "^/etc" > /tmp/outside || true
+            echo "new files outside /usr, /etc (package config) and dpkg:"; cat /tmp/outside
+            ! grep -q "^/var/lib/flatpak/app" /tmp/outside
+            command -v flatpak && test -x /usr/libexec/flatpak-system-helper
+            python3 -c "import gi; gi.require_version(\"Flatpak\", \"1.0\"); from gi.repository import Flatpak; print(Flatpak.get_default_arch())"
+            /usr/lib/khoj-os/store/khoj-store-flatpak list | head -c 200; echo
+            test -s /usr/share/khoj-os/store/filters/khoj-apps.filter
+            test -s /usr/share/khoj-os/store/flathub.gpg
+            ls /usr/share/khoj-os/store/meta/icons | head
+            test -L /usr/lib/systemd/system/multi-user.target.wants/khoj-store.service'
+      - name: Only /usr in a scratch root (files part)
+        run: |
+          root=$RUNNER_TEMP/root
+          rm -rf store/out/debs
+          ROOTDIR=$root sh store/install-into-rootfs.sh
+          find "$root" -type f | sort
+          outside=$(find "$root" -mindepth 1 -maxdepth 1 ! -name usr)
+          if [ -n "$outside" ]; then echo "wrote outside /usr: $outside"; exit 1; fi
+      - name: systemd-analyze
+        run: |
+          root=$RUNNER_TEMP/root
+          out=$(systemd-analyze verify --root="$root" "$root/usr/lib/systemd/system/khoj-store.service" 2>&1 || true)
+          echo "$out"
+          if grep -Ei 'unknown (key|section)|failed to parse|invalid' <<<"$out"; then exit 1; fi
+
+  e2e:
+    needs: go
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with: {name: store-prebuild, path: store}
+      - name: Real Flatpak in a privileged debian:trixie container
+        run: |
+          chmod +x store/bin/khoj-store
+          docker run --rm --privileged -v "$PWD:/src" debian:trixie bash /src/store/tests/e2e.sh 2>&1 | tee "$RUNNER_TEMP/e2e.log"
+          grep -q '^E2E=ok' "$RUNNER_TEMP/e2e.log"
+
+  screenshots:
+    needs: go
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with: {name: store-prebuild, path: store}
+      - name: Start the fakes and the store (fake Flatpak worker)
+        run: |
+          chmod +x store/bin/khoj-store store/tests/fake-flatpak
+          F=$RUNNER_TEMP/fakes
+          mkdir -p "$F" "$RUNNER_TEMP/state" "$RUNNER_TEMP/cache" "$RUNNER_TEMP/media/KHOJ-USB/.ostree/repo/refs/mirrors/org.flathub.Stable/app"
+          printf '[core]\n' > "$RUNNER_TEMP/media/KHOJ-USB/.ostree/repo/config"
+          for a in org.kde.gcompris org.kde.ktouch org.kde.kgeography; do
+            mkdir -p "$RUNNER_TEMP/media/KHOJ-USB/.ostree/repo/refs/mirrors/org.flathub.Stable/app/$a"
+          done
+          python3 -I store/tests/fakes.py "$F" > "$RUNNER_TEMP/fakes.log" 2>&1 &
+          printf 'org.kde.kalzium\n' > "$RUNNER_TEMP/fake.db"
+          FAKE_DB=$RUNNER_TEMP/fake.db FAKE_SECONDS=20 store/bin/khoj-store serve -catalog store/out/meta/catalog.json \
+            -meta store/out/meta -www store/www -shared web/www/shared -helper "$PWD/store/tests/fake-flatpak" \
+            -state "$RUNNER_TEMP/state" -cache "$RUNNER_TEMP/cache" -media "$RUNNER_TEMP/media/*" -every 2s \
+            > "$RUNNER_TEMP/store.log" 2>&1 &
+          for _ in $(seq 40); do curl -fs -o /dev/null http://127.0.0.1:8747/v1/apps && break; sleep 0.3; done
+          curl -fsS http://127.0.0.1:8747/v1/apps | head -c 600; echo
+          curl -sSI http://127.0.0.1:8747/ | grep -iE '^(content-security|cross-origin)'
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Fonts the OS ships
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core >/dev/null
+      - name: Playwright
+        working-directory: store/tests
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps --only-shell chromium >/dev/null
+      - name: Screenshots (light, dark, English, Hindi, 1366x768 and 1024x600)
+        working-directory: store/tests
+        run: node shots.mjs http://127.0.0.1:8747 "$RUNNER_TEMP/fakes" shots
+      - name: Logs
+        if: always()
+        run: tail -n 60 "$RUNNER_TEMP"/store.log "$RUNNER_TEMP"/fakes.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-screenshots
+          path: store/tests/shots/
+
+  made-by-khoj:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Signing key (only when publishing)
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        env:
+          KEY: ${{ secrets.KHOJ_SIGNING_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then echo "::error::KHOJ_SIGNING_KEY is not set; nothing can be published"; exit 1; fi
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -p "$GNUPGHOME" && chmod 0700 "$GNUPGHOME"
+          printf '%s\n' "$KEY" | gpg --batch --import
+          fpr=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }')
+          trusted=$(for k in updates/keys/*.asc; do [ -f "$k" ] && gpg --show-keys --with-colons "$k"; done |
+            awk -F: '/^fpr/ { print $10 }')
+          if ! grep -qx "$fpr" <<<"$trusted"; then
+            echo "::error::the signing key $fpr is not in updates/keys/; computers would refuse Made by Khoj"; exit 1
+          fi
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+          echo "GPG_KEY_ID=$fpr" >> "$GITHUB_ENV"
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends flatpak flatpak-builder ostree zstd >/dev/null
+      - name: build-repo.sh
+        run: bash store/made-by-khoj/build-repo.sh "$RUNNER_TEMP/mbk" | tee "$RUNNER_TEMP/mbk.log"
+      - name: Release
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if grep -q '^APPS=0' "$RUNNER_TEMP/mbk.log"; then echo "::notice::no Made by Khoj apps yet; nothing released"; exit 0; fi
+          tag=made-by-khoj-$(date -u +%Y%m%d-%H%M)
+          tar -C "$RUNNER_TEMP/mbk" -c repo | zstd -19 -T0 -o "$RUNNER_TEMP/made-by-khoj-repo.tar.zst"
+          (cd "$RUNNER_TEMP" && sha256sum made-by-khoj-repo.tar.zst > SHA256SUMS)
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "Made by Khoj $tag" --latest=false \
+            --notes "Made by Khoj, Khoj's own apps (Flatpak repository, signed with the OS key). Served at /apps/repo/ on the Pages site." \
+            "$RUNNER_TEMP/made-by-khoj-repo.tar.zst" "$RUNNER_TEMP/SHA256SUMS"

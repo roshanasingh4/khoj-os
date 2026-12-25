@@ -1,0 +1,18 @@
+// Khoj Apps (store/README.md): only the store's backend may install, update or remove Flatpak apps.
+// khoj-store.service runs as the system user "khoj-store" and checks the device policy (install_allowed, the
+// guardian PIN, the catalog allowlist) before every change. This rule runs before khoj-policyd's own
+// 49-khoj-policyd.rules, so no one else can change apps, whatever install_allowed says; root does not ask polkit.
+polkit.addRule(function (action, subject) {
+  var id = action.id;
+  if (id.indexOf("org.freedesktop.Flatpak.") !== 0) return polkit.Result.NOT_HANDLED;
+  var name = id.substring("org.freedesktop.Flatpak.".length);
+  var store = ["app-install", "runtime-install", "app-uninstall", "runtime-uninstall", "app-update",
+               "runtime-update", "appstream-update", "metadata-update", "update-remote", "modify-repo"];
+  if (subject.user === "khoj-store") {
+    // Not configure-remote or configure (the remote and its filter are set by root at start), not install-bundle
+    // (a bundle file would skip the remote's allowlist), not override-parental-controls.
+    return store.indexOf(name) >= 0 ? polkit.Result.YES : polkit.Result.NO;
+  }
+  if (name === "appstream-update" || name === "metadata-update") return polkit.Result.NOT_HANDLED;
+  return polkit.Result.NO;
+});

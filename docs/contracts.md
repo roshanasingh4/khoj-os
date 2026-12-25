@@ -60,13 +60,14 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `installer/`, `.github/workflows/installer.yml` | The live USB stick and the installer that puts Khoj OS onto a PC's disk (Go) |
 | `release/`, `.github/workflows/release.yml`, `release-tools.yml`, `CHANGELOG.md`, `docs/releasing.md` | Versions, the release workflow (signing, SBOM, provenance), the release guards, licence and source compliance, the About page (`/about/`) |
 | `branding/`, `.github/workflows/branding.yml` | The Khoj OS logo and app icon, boot splash (Plymouth), GRUB theme, sound theme, wallpaper pack and pointer settings (`branding/README.md`) |
+| `store/`, `.github/workflows/store.yml` | Khoj Apps, the curated app store: a filtered Flathub subset and Made by Khoj (Khoj's own apps) as Flatpaks, installs behind the policy and the guardian, USB and hub sideloading (`khoj-store`, Go) |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
 To get into the image, each component provides `<folder>/install-into-rootfs.sh`. The image build runs it with `ROOTDIR` set
 to the image root, before the OSTree commit. The script may only copy files into `$ROOTDIR/usr/...` and enable systemd units.
 It may not write to `/etc` or `/var`; use `/usr/lib/...`, tmpfiles.d and sysusers.d instead. One exception: `lang/`,
-`desktop/` and `hardware/` install Debian trixie packages with apt inside `$ROOTDIR`, offline, from a local repository
+`desktop/`, `hardware/` and `store/` install Debian trixie packages with apt inside `$ROOTDIR`, offline, from a local repository
 their prebuilds made (see "Indian languages" and "Hardware support" below). Those packages put their own files where Debian does, as `recipes/rootfs.yaml` does; the
 component's own files still go only into `/usr`. LibreOffice for `apps/skills-typing/` is in the image's package list
 (`recipes/rootfs.yaml`, see "Typing and office skills" below), not installed by a hook. Before debos runs, the image
@@ -97,6 +98,8 @@ only in GitHub Actions.
 | Classroom teacher screen (QR code for the phone, desks, live quiz) | `http://127.0.0.1:8745/` | `classroom/` |
 | `khoj-profiles` admin socket (root only, no PIN) | `/run/khoj/profiles.sock` | `profiles/` |
 | Installer screens and API (`khoj-installer.service`, live USB session only) | `http://127.0.0.1:8746/` | `installer/` |
+| Khoj Apps, the app store: pages and API (`khoj-store.service`, user `khoj-store`) | `http://127.0.0.1:8747/` | `store/` |
+| Requests service, "Ask guardian" and other child requests (proposed address; `requests/` decides) | `http://127.0.0.1:8748/` | `requests/` |
 
 The exceptions to loopback-only are hub mode's proxy (`khoj-hub.service`), which listens on the classroom network's
 own address (`10.42.0.1:80`) while the hub is on (see "Classroom hub mode" below), and the classroom tools' two LAN
@@ -1276,6 +1279,84 @@ for the local apps).
 - **Control.** `khoj-shell --cmd <start|quick|notify|power|lock|close|refresh|launch:<id>|volume:up|down|mute|lang:en|hi|theme:light|dark>`
   over `$XDG_RUNTIME_DIR/khoj-shell.sock` (labwc's key bindings use it). Student settings (theme) are kept in
   `~/.config/khoj-desktop/settings.ini`.
+
+## Khoj Apps (`store/`)
+
+See `store/README.md`. Khoj Apps installs Flatpak apps system-wide (`/var/lib/flatpak`; the OSTree root stays
+read-only) from two remotes, and only apps in `/usr/share/khoj-os/store/catalog.json`:
+
+| Remote | URL | Collection ID | Signed by | What |
+|---|---|---|---|---|
+| `khoj-apps` | `https://dl.flathub.org/repo/` | `org.flathub.Stable` | Flathub's key (`/usr/share/khoj-os/store/flathub.gpg`, sha256 pinned in `store/ci-prebuild.sh`) | The Khoj-curated Flathub subset |
+| `made-by-khoj` | `https://roshanasingh4.github.io/khoj-os/apps/repo/` | `io.github.roshanasingh4.KhojOS.Apps` | The OS key (`/usr/share/khoj-os/updates/keys/*.asc`, see "Signing") | Khoj's own optional apps (the scholarship tracker, the career explorer): its own update cadence, never in the image |
+
+- **Filters:** each remote has a Flatpak filter (`/usr/share/khoj-os/store/filters/<remote>.filter`, `deny *` then
+  `allow app/<id>` for its catalog apps and the runtimes they need), so even Flatpak itself can't see other apps.
+  `khoj-store setup` (root, `ExecStartPre=+` of `khoj-store.service`) adds or repairs both remotes on every start; a
+  remote whose signing key is missing is not added (Made by Khoj until `updates/keys/` has the public key).
+- **Who may change Flatpak apps:** `/usr/share/polkit-1/rules.d/40-khoj-store.rules` (read before policyd's
+  `49-khoj-policyd.rules`) lets only the `khoj-store` system user install, update and remove apps and runtimes, and
+  refuses every Flatpak change to everyone else, students and parents included (no password prompt). Adding remotes,
+  bundles and parental-control overrides are refused to all. So the store's backend is the only way in, and it checks
+  the policy itself (below). **policyd:** the install lock in `49-khoj-policyd.rules` still applies to every other user;
+  `khoj-store` is the exception because it enforces `install_allowed` before it asks Flatpak.
+- **Core apps stay in the image:** Books, Ask, Practice, Typing and Life skills. The store shows them under "Made by
+  Khoj" as already on the computer; LibreOffice is in the image too (`apps/skills-typing/`), so it is not in the store.
+
+**The checks before an install or a removal** (in this order; the first that fails answers):
+1. The app is in the catalog, else `403 not_allowlisted`.
+2. `GET http://127.0.0.1:8731/v1/state` answers, else `503 policy_unavailable` (fail closed).
+3. `now_allowed`, else `403 time_over`; not `exam_mode`, else `403 exam_mode`.
+4. `install_allowed` is true; or (installs only) the app is in `allowed_apps`; or a request for it was approved
+   (below); or the request has a `guardian_pin` that `POST /v1/pin/check` accepts (policyd's errors, such as
+   `403 pin_wrong` with `attempts_left` and `429 rate_limited` with `Retry-After`, are passed on). Else `403 install_locked`.
+
+**API** on `http://127.0.0.1:8747` (loopback Host only, else 421; writes same-origin and `application/json` only):
+- `GET /v1/apps` → `{ "install": "allowed"|"ask"|"blocked"|"unavailable", "reason": "install_locked"|"time_over"|"exam_mode"|"policy_unavailable"|"flatpak_unavailable"|null, "categories": [...], "apps": [App], "builtin": [...], "coming": {en,hi}, "hub": url }`.
+  App: the catalog entry (`id`, `remote`, `name`, `developer`, `categories`, `ages`, `offline` `yes|partly`,
+  `licence`, `summary {en,hi}`, `description`, sizes, `icon`, `screenshots`, `version`) plus `installed`,
+  `installed_version`, `approved`, `runtime_name`, `runtime_installed`, `runtime_download_size`, `request`.
+- `POST /v1/install` `{ "app", "guardian_pin"?, "source"?: { "kind": "usb", "path" } | { "kind": "hub", "url" } }` →
+  `202 { "job" }`. `POST /v1/remove` `{ "app", "guardian_pin"? }` → `202 { "job" }`.
+- `GET /v1/jobs` → `{ "jobs": [{ "id", "app", "action", "source", "state": "queued"|"running"|"done"|"failed"|"cancelled", "phase", "percent", "bytes_done", "bytes_total", "error"?, "request_id"? }] }`;
+  `POST /v1/jobs/{id}/cancel`. Errors: `offline`, `no_space`, `denied`, `not_found`, `hub_failed`, `failed`.
+- `GET /v1/requests`, `POST /v1/requests` `{ "app" }` (Ask guardian) → `201 { "request" }`,
+  `POST /v1/requests/{id}/cancel`.
+- `GET /v1/sources` → USB sticks with apps (`<stick>/.ostree/repo`, made with `khoj-store export-usb`, which runs
+  `flatpak create-usb`); `GET /v1/sources/hub?url=` → the apps a school hub shares.
+- Pages: `/`, `/c/<category>`, `/app/<id>`, `/installed`, `/requests`, `/offline`, `/search`; `/meta/*` (icons and
+  screenshots); `/shared/*` (the design system); `/api/system/*` and `GET /api/policyd/v1/state` proxied to khoj-web.
+
+**Ask guardian goes through `requests/`.** The store does not decide who approves, and has no approve endpoint. When a
+student asks, the store calls the requests service and keeps only the request id; it installs only after the request
+is `approved`, and runs the checks above again (catalog, time, exam mode) before it does. What the store sends and reads
+(asked of `requests/`; the address `127.0.0.1:8748` is a proposal, the store takes it as `-requests`):
+- `POST /v1/requests` `{ "kind": "app_install", "app": "<flatpak id>", "name": "<app name>", "from": "khoj-store" }` →
+  `201 { "id", "state": "pending" }` (or `429` when the student has too many open requests).
+- `GET /v1/requests/{id}` → `{ "id", "state": "pending"|"approved"|"denied"|"cancelled"|"expired" }`; 404 counts as expired.
+  The store asks every 30 seconds while a request is open.
+- `POST /v1/requests/{id}/cancel` when the student takes the request back.
+- `requests/` routes the request to the parent, the school admin or the teacher by device mode; the dashboard shows it.
+  A guardian at the computer can still unlock one install with the PIN on the app's page.
+
+**Offline.** A USB stick made with `sudo khoj-store export-usb <stick> <app id>...` (`flatpak create-usb` plus
+`khoj-apps.txt`) shows up under "Without internet" when mounted (`/run/media/*/*`, `/media/*`, `/mnt/*`); the store
+installs from it with `--sideload-repo`, so Flatpak still checks each commit against the remote's key and filter. A
+school hub shares the same folder at `<hub>/apps/` (`khoj-apps.txt` and `.ostree/repo`, default `http://khoj.lan/apps/`);
+the store copies it with `ostree pull --mirror` into `/var/cache/khoj-store/hub` and installs from the copy the same way.
+
+**Asked of other components:**
+- **policyd:** an installed Flatpak app from the store's catalog must be able to start: either treat installed
+  catalog apps (`flatpak list --system --app`, `/usr/share/khoj-os/store/catalog.json`) as in `allowed_apps`, or add the
+  app to `allowed_apps` when its install was approved (a request, or the PIN on the store). The browser should treat
+  `http://127.0.0.1:8747/` as a Khoj page (like `127.0.0.1:8730`). The store's own launcher id is `khoj-store`.
+- **web/ and desktop/:** a "Khoj Apps" tile and Start entry opening `http://127.0.0.1:8747/`
+  (`/usr/share/khoj-os/apps.d/khoj-store.json` can come from `store/` once the format allows another port).
+- **updates/:** serve the latest `made-by-khoj-*` release's repository (`made-by-khoj-repo.tar.zst`) at `apps/repo/` on
+  the Pages site, and install only catalog apps from `<stick>/khoj-update/flatpaks.list`, through `khoj-store`.
+- **dashboard/ and requests/:** show `app_install` requests with the app's name and icon
+  (`/usr/share/khoj-os/store/meta/icons/<id>.png` on the device; the catalog is public in `store/catalog.json`).
+- **hub/:** serve a teacher's `export-usb` folder at `/apps/` on `http://khoj.lan`.
 
 ## OS updates (`updates/`)
 

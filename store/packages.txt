@@ -1,0 +1,12 @@
+# Debian trixie packages store/ adds to the image (with their dependencies), fetched by ci-prebuild.sh into a local apt
+# repository and installed offline by install-into-rootfs.sh.
+
+# Flatpak (system-wide installs into /var/lib/flatpak) and its polkit-checked system helper
+flatpak
+polkitd
+# The store backend's Flatpak worker (libflatpak through GObject introspection)
+python3
+python3-gi
+gir1.2-flatpak-1.0
+# Hub sideload: mirror a school hub's "flatpak create-usb" folder before installing from it
+ostree

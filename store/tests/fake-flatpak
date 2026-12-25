@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""A stand-in for khoj-store-flatpak in the screenshot job: the same commands and output lines, no Flatpak.
+Installed apps are kept in $FAKE_DB (one id per line). An install takes about $FAKE_SECONDS seconds (default 20),
+so screenshots can catch it half way."""
+import json
+import os
+import signal
+import sys
+import time
+
+DB = os.environ.get("FAKE_DB", "/tmp/fake-flatpak.db")
+SECONDS = float(os.environ.get("FAKE_SECONDS", "20"))
+
+
+def ids():
+    try:
+        with open(DB) as f:
+            return [line.strip() for line in f if line.strip()]
+    except OSError:
+        return []
+
+
+def save(lst):
+    with open(DB, "w") as f:
+        f.write("".join(i + "\n" for i in lst))
+
+
+def emit(**kw):
+    print(json.dumps(kw), flush=True)
+
+
+def main(argv):
+    signal.signal(signal.SIGTERM, lambda *_: (emit(type="error", code="cancelled"), sys.exit(1)))
+    cmd = argv[0] if argv else ""
+    if cmd == "list":
+        apps = [{"id": i, "version": "", "origin": "khoj-apps"} for i in ids()]
+        rts = [{"ref": "org.kde.Platform/x86_64/6.9"}] if apps else []
+        print(json.dumps({"apps": apps, "runtimes": rts}))
+        return 0
+    if cmd == "install":
+        app = argv[1]
+        if app in ids():
+            emit(type="error", code="already_installed")
+            return 1
+        total = 180_000_000
+        steps = max(1, int(SECONDS * 4))
+        for n in range(steps + 1):
+            frac = n / steps
+            emit(type="progress", phase="downloading" if frac < 0.85 else "installing",
+                 percent=round(frac * 100, 1), bytes_done=int(total * frac), bytes_total=total)
+            time.sleep(SECONDS / steps)
+        save(ids() + [app])
+        emit(type="done")
+        return 0
+    if cmd == "uninstall":
+        save([i for i in ids() if i != argv[1]])
+        emit(type="done")
+        return 0
+    emit(type="error", code="failed", message="unknown command")
+    return 2
+
+
+sys.exit(main(sys.argv[1:]))

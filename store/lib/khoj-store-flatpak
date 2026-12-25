@@ -1,0 +1,240 @@
+#!/usr/bin/python3 -IB
+"""khoj-store-flatpak: the Khoj Apps backend's Flatpak worker (libflatpak through GObject introspection).
+
+Runs as the khoj-store user. System-wide changes go through Flatpak's system helper, which asks polkit; polkit
+allows them for this user only (/usr/share/polkit-1/rules.d/40-khoj-store.rules). khoj-store checks the device
+policy before it starts this program.
+
+  khoj-store-flatpak list                               installed apps and runtimes, one JSON object
+  khoj-store-flatpak install APP --remote NAME [--sideload REPO]...
+                                                        install app/APP/<arch>/stable from that remote (runtimes
+                                                        come from the Flathub subset, khoj-apps)
+  khoj-store-flatpak uninstall APP                      remove it, then the runtimes no app needs any more
+
+install and uninstall print JSON lines: {"type": "progress", "phase", "percent", "bytes_done", "bytes_total"},
+then {"type": "done"} or {"type": "error", "code", "message"}. SIGTERM cancels the transaction.
+"""
+import json
+import os
+import signal
+import sys
+
+import gi
+
+gi.require_version("Flatpak", "1.0")
+from gi.repository import Flatpak, Gio, GLib  # noqa: E402
+
+RUNTIME_REMOTE = os.environ.get("KHOJ_STORE_RUNTIME_REMOTE", "khoj-apps")
+ARCH = Flatpak.get_default_arch()
+cancellable = Gio.Cancellable()
+
+
+def emit(**obj):
+    sys.stdout.write(json.dumps(obj) + "\n")
+    sys.stdout.flush()
+
+
+def code_of(err):
+    msg = (getattr(err, "message", "") or str(err)).lower()
+
+    def fp(name):
+        try:
+            return err.matches(Flatpak.error_quark(), getattr(Flatpak.Error, name))
+        except Exception:
+            return False
+
+    if cancellable.is_cancelled() or (isinstance(err, GLib.Error) and err.matches(Gio.io_error_quark(), Gio.IOErrorEnum.CANCELLED)):
+        return "cancelled"
+    if fp("ALREADY_INSTALLED"):
+        return "already_installed"
+    if fp("NOT_INSTALLED"):
+        return "not_installed"
+    if fp("PERMISSION_DENIED") or "not authorized" in msg or "not allowed" in msg or "accessdenied" in msg.replace(".", "").replace(" ", ""):
+        return "denied"
+    if fp("OUT_OF_SPACE") or "no space" in msg or "not enough disk" in msg:
+        return "no_space"
+    if fp("REF_NOT_FOUND") or fp("REMOTE_NOT_FOUND") or "filtered" in msg or "nothing matches" in msg or "no remote refs" in msg or "not found" in msg:
+        return "not_found"
+    if any(s in msg for s in ("resolve", "network", "timed out", "timeout", "couldn't connect", "could not connect", "while fetching", "connection")):
+        return "offline"
+    return "failed"
+
+
+class Progress:
+    """Turns the transaction's operations and their progress into one percentage, weighted by download size."""
+
+    def __init__(self, t, action, remote=""):
+        self.action = action
+        self.remote = remote
+        self.weights = {}
+        self.total = 1
+        self.done = 0
+        self.bytes_total = 0
+        self.bytes_done = 0
+        self.error = None
+        t.connect("ready", self.on_ready)
+        t.connect("new-operation", self.on_new_operation)
+        t.connect("operation-done", self.on_operation_done)
+        t.connect("operation-error", self.on_operation_error)
+        t.connect("add-new-remote", lambda *a: False)
+        t.connect("choose-remote-for-ref", self.on_choose_remote)
+        t.connect("end-of-lifed-with-rebase", lambda *a: False)
+
+    def on_choose_remote(self, t, for_ref, runtime_ref, remotes):
+        # Only for refs the transaction pulls in (runtimes): prefer the Flathub subset, never an unknown remote.
+        for name in (RUNTIME_REMOTE, self.remote):
+            if name in remotes:
+                return remotes.index(name)
+        return -1
+
+    def on_ready(self, t):
+        for op in t.get_operations():
+            dl = op.get_download_size() if self.action == "install" else 0
+            self.bytes_total += dl
+            self.weights[op.get_ref()] = max(dl, 1 << 20)
+        self.total = max(sum(self.weights.values()), 1)
+        emit(type="progress", phase="preparing", percent=0, bytes_done=0, bytes_total=self.bytes_total)
+        return True
+
+    def on_new_operation(self, t, op, progress):
+        progress.set_update_frequency(400)
+        progress.connect("changed", self.on_changed, op)
+        self.on_changed(progress, op)
+
+    def on_changed(self, progress, op):
+        ref = op.get_ref()
+        w = self.weights.get(ref, 1 << 20)
+        pct = max(0, min(100, progress.get_progress()))
+        overall = (self.done + w * pct / 100) / self.total * 100
+        if self.action == "install":
+            phase = "downloading" if pct < 99 else "installing"
+            dl = op.get_download_size()
+            got = self.bytes_done + min(dl, int(dl * pct / 100))
+        else:
+            phase, got = "removing", 0
+        emit(type="progress", phase=phase, percent=round(min(overall, 99.5), 1), bytes_done=got, bytes_total=self.bytes_total)
+
+    def on_operation_done(self, t, op, commit, result):
+        self.done += self.weights.get(op.get_ref(), 1 << 20)
+        if self.action == "install":
+            self.bytes_done += op.get_download_size()
+
+    def on_operation_error(self, t, op, err, details):
+        if details & Flatpak.TransactionErrorDetails.NON_FATAL:
+            return True  # e.g. a translation extension that could not be fetched
+        self.error = err
+        return False
+
+
+def transaction(inst):
+    t = Flatpak.Transaction.new_for_installation(inst, cancellable)
+    t.set_no_interaction(True)
+    return t
+
+
+def run(t, action, remote=""):
+    p = Progress(t, action, remote)
+    try:
+        t.run(cancellable)
+    except GLib.Error as e:
+        err = p.error or e
+        emit(type="error", code=code_of(err), message=getattr(err, "message", str(err)))
+        return 1
+    if p.error is not None:
+        emit(type="error", code=code_of(p.error), message=p.error.message)
+        return 1
+    return 0
+
+
+def cmd_list(inst):
+    apps, runtimes = [], []
+    for r in inst.list_installed_refs(None):
+        if r.get_kind() == Flatpak.RefKind.APP:
+            runtime = ""
+            try:
+                kf = GLib.KeyFile()
+                kf.load_from_bytes(r.load_metadata(None), GLib.KeyFileFlags.NONE)
+                runtime = kf.get_string("Application", "runtime")
+            except GLib.Error:
+                pass
+            apps.append({"id": r.get_name(), "branch": r.get_branch(), "origin": r.get_origin() or "",
+                         "version": r.get_appdata_version() or "", "installed_size": r.get_installed_size(),
+                         "runtime": runtime})
+        else:
+            runtimes.append({"ref": f"{r.get_name()}/{r.get_arch()}/{r.get_branch()}",
+                             "installed_size": r.get_installed_size()})
+    print(json.dumps({"apps": apps, "runtimes": runtimes}))
+    return 0
+
+
+def cmd_install(inst, app, remote, sideloads):
+    t = transaction(inst)
+    for repo in sideloads:
+        t.add_sideload_repo(repo)
+    try:
+        t.add_install(remote, f"app/{app}/{ARCH}/stable", None)
+    except GLib.Error as e:
+        emit(type="error", code=code_of(e), message=e.message)
+        return 1
+    rc = run(t, "install", remote)
+    if rc == 0:
+        emit(type="done")
+    return rc
+
+
+def cmd_uninstall(inst, app):
+    t = transaction(inst)
+    try:
+        t.add_uninstall(f"app/{app}/{ARCH}/stable")
+    except GLib.Error as e:
+        emit(type="error", code=code_of(e), message=e.message)
+        return 1
+    rc = run(t, "remove")
+    if rc != 0:
+        return rc
+    # Free the space of runtimes (KDE, GNOME platforms) that no installed app needs any more.
+    try:
+        unused = inst.list_unused_refs(None, None)
+    except (GLib.Error, TypeError):
+        unused = []
+    if unused:
+        t2 = transaction(inst)
+        for r in unused:
+            t2.add_uninstall(r.format_ref())
+        run(t2, "remove")  # best effort: the app itself is gone
+    emit(type="done")
+    return 0
+
+
+def main(argv):
+    signal.signal(signal.SIGTERM, lambda *a: cancellable.cancel())
+    signal.signal(signal.SIGINT, lambda *a: cancellable.cancel())
+    if not argv:
+        print(__doc__, file=sys.stderr)
+        return 2
+    inst = Flatpak.Installation.new_system(None)
+    cmd, rest = argv[0], argv[1:]
+    if cmd == "list":
+        return cmd_list(inst)
+    if cmd in ("install", "uninstall") and rest:
+        app, remote, sideloads = rest[0], RUNTIME_REMOTE, []
+        i = 1
+        while i < len(rest):
+            if rest[i] == "--sideload" and i + 1 < len(rest):
+                sideloads.append(rest[i + 1])
+                i += 2
+            elif rest[i] == "--remote" and i + 1 < len(rest):
+                remote = rest[i + 1]
+                i += 2
+            else:
+                print(f"unknown argument {rest[i]}", file=sys.stderr)
+                return 2
+        if cmd == "install":
+            return cmd_install(inst, app, remote, sideloads)
+        return cmd_uninstall(inst, app)
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

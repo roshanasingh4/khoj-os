@@ -1,0 +1,2 @@
+# The Khoj Apps backend (khoj-store.service). A fixed system user, so polkit can name it in 40-khoj-store.rules.
+u khoj-store - "Khoj Apps" /var/lib/khoj-store /usr/sbin/nologin

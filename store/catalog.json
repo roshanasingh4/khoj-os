@@ -1,0 +1,504 @@
+{
+  "version": 2,
+  "categories": [
+    "khoj",
+    "maths",
+    "science",
+    "languages",
+    "art",
+    "coding",
+    "tools"
+  ],
+  "remotes": [
+    {
+      "name": "khoj-apps",
+      "title": "Khoj Apps (Flathub)",
+      "url": "https://dl.flathub.org/repo/",
+      "collection_id": "org.flathub.Stable",
+      "keys": [
+        "/usr/share/khoj-os/store/flathub.gpg"
+      ],
+      "runtime_filter": [
+        "runtime/org.freedesktop.Platform",
+        "runtime/org.freedesktop.Platform.*",
+        "runtime/org.kde.Platform",
+        "runtime/org.kde.Platform.*",
+        "runtime/org.kde.KStyle.*",
+        "runtime/org.kde.PlatformTheme.*",
+        "runtime/org.kde.WaylandDecoration.*",
+        "runtime/org.gnome.Platform",
+        "runtime/org.gnome.Platform.*",
+        "runtime/org.gtk.Gtk3theme.*"
+      ]
+    },
+    {
+      "name": "made-by-khoj",
+      "title": "Made by Khoj",
+      "url": "https://roshanasingh4.github.io/khoj-os/apps/repo/",
+      "collection_id": "io.github.roshanasingh4.KhojOS.Apps",
+      "keys": [
+        "/usr/share/khoj-os/updates/keys/*.asc"
+      ],
+      "runtime_filter": []
+    }
+  ],
+  "builtin": [
+    {
+      "id": "khoj-books",
+      "name": {
+        "en": "Books",
+        "hi": "किताबें"
+      },
+      "summary": {
+        "en": "NCERT books and search, on this computer",
+        "hi": "NCERT की किताबें और खोज, इसी कंप्यूटर पर"
+      }
+    },
+    {
+      "id": "khoj-tutor",
+      "name": {
+        "en": "Ask",
+        "hi": "पूछें"
+      },
+      "summary": {
+        "en": "Ask questions about your textbooks",
+        "hi": "अपनी किताबों के बारे में सवाल पूछें"
+      }
+    },
+    {
+      "id": "khoj-practice",
+      "name": {
+        "en": "Practice",
+        "hi": "अभ्यास"
+      },
+      "summary": {
+        "en": "Practise what you read in each chapter",
+        "hi": "हर पाठ में पढ़ी चीज़ों का अभ्यास"
+      }
+    },
+    {
+      "id": "khoj-skills",
+      "name": {
+        "en": "Typing",
+        "hi": "टाइपिंग"
+      },
+      "summary": {
+        "en": "Typing in English and Hindi, and office skills",
+        "hi": "अंग्रेज़ी और हिंदी में टाइपिंग, और ऑफ़िस का काम"
+      }
+    },
+    {
+      "id": "khoj-lifeskills",
+      "name": {
+        "en": "Life skills",
+        "hi": "जीवन कौशल"
+      },
+      "summary": {
+        "en": "Real-life digital skills, practised safely",
+        "hi": "असल ज़िंदगी के डिजिटल कौशल, सुरक्षित अभ्यास के साथ"
+      }
+    }
+  ],
+  "coming": {
+    "en": "Coming from Khoj: a scholarship tracker and a career explorer.",
+    "hi": "Khoj की ओर से जल्द: छात्रवृत्ति ट्रैकर और करियर एक्सप्लोरर।"
+  },
+  "not_included": {
+    "space.celestia.Celestia": "Not on Flathub (checked 25 Dec 2026). Stellarium and KStars cover the sky.",
+    "PhET simulations": "No offline Flatpak exists on Flathub (checked 25 Dec 2026).",
+    "org.kde.step": "Not on Flathub (checked 25 Dec 2026).",
+    "org.thonny.Thonny": "Needs the 1.8 GB freedesktop SDK; Khoj's own Python playground (khoj-coding) covers it.",
+    "org.libreoffice.LibreOffice": "Already in the image: apps/skills-typing/ installs Writer, Calc and Impress with apt."
+  },
+  "apps": [
+    {
+      "id": "org.geogebra.GeoGebra",
+      "categories": [
+        "maths"
+      ],
+      "ages": 10,
+      "offline": "yes",
+      "licence": "LicenseRef-proprietary=https://www.geogebra.org/license",
+      "licence_exception": "GeoGebra is free for non-commercial use, which covers students at home and in school. It is not open source. Khoj does not redistribute it: each computer downloads it from Flathub.",
+      "licence_note": {
+        "en": "Free for students and schools, not open source",
+        "hi": "विद्यार्थियों और स्कूलों के लिए मुफ़्त, ओपन सोर्स नहीं"
+      },
+      "summary": {
+        "en": "Graphs, geometry and algebra you can move and explore",
+        "hi": "ग्राफ़, ज्यामिति और बीजगणित, जिन्हें खिसकाकर समझ सकें"
+      }
+    },
+    {
+      "id": "org.kde.kbruch",
+      "categories": [
+        "maths"
+      ],
+      "ages": 8,
+      "offline": "yes",
+      "licence": "GPL-2.0+",
+      "summary": {
+        "en": "Practise fractions, step by step",
+        "hi": "भिन्न का अभ्यास, एक-एक कदम"
+      }
+    },
+    {
+      "id": "org.kde.kmplot",
+      "categories": [
+        "maths"
+      ],
+      "ages": 12,
+      "offline": "yes",
+      "licence": "GPL-2.0+",
+      "summary": {
+        "en": "Draw graphs of functions and study them",
+        "hi": "फलनों के ग्राफ़ बनाएँ और समझें"
+      }
+    },
+    {
+      "id": "org.kde.kalgebra",
+      "categories": [
+        "maths"
+      ],
+      "ages": 12,
+      "offline": "yes",
+      "licence": "GPL-2.0+",
+      "summary": {
+        "en": "A graphing calculator for 2D and 3D",
+        "hi": "2D और 3D ग्राफ़ बनाने वाला कैलकुलेटर"
+      }
+    },
+    {
+      "id": "org.kde.kig",
+      "categories": [
+        "maths"
+      ],
+      "ages": 10,
+      "offline": "yes",
+      "licence": "GPL-2.0-or-later",
+      "summary": {
+        "en": "Geometry constructions with ruler and compass",
+        "hi": "पटरी और परकार से ज्यामिति की रचनाएँ"
+      }
+    },
+    {
+      "id": "org.kde.gcompris",
+      "categories": [
+        "maths",
+        "languages",
+        "science"
+      ],
+      "ages": 3,
+      "offline": "yes",
+      "licence": "AGPL-3.0",
+      "summary": {
+        "en": "More than 100 learning games for ages 2 to 10",
+        "hi": "2 से 10 साल के बच्चों के लिए 100 से ज़्यादा सीखने वाले खेल"
+      }
+    },
+    {
+      "id": "org.stellarium.Stellarium",
+      "categories": [
+        "science"
+      ],
+      "ages": 8,
+      "offline": "yes",
+      "licence": "GPL-2.0-or-later",
+      "summary": {
+        "en": "A planetarium: see tonight's sky from your town",
+        "hi": "तारामंडल: अपने शहर से आज रात का आकाश देखें"
+      }
+    },
+    {
+      "id": "org.kde.kalzium",
+      "categories": [
+        "science"
+      ],
+      "ages": 10,
+      "offline": "yes",
+      "licence": "GPL-2.0+",
+      "summary": {
+        "en": "The periodic table, with facts about every element",
+        "hi": "आवर्त सारणी, हर तत्व की जानकारी के साथ"
+      }
+    },
+    {
+      "id": "org.kde.kstars",
+      "categories": [
+        "science"
+      ],
+      "ages": 12,
+      "offline": "partly",
+      "licence": "GPL-2.0+",
+      "offline_note": {
+        "en": "The sky map works offline. Pictures of objects and extra star lists need internet.",
+        "hi": "आकाश का नक्शा बिना इंटरनेट के चलता है। तस्वीरों और ज़्यादा तारों की सूची के लिए इंटरनेट चाहिए।"
+      },
+      "summary": {
+        "en": "A detailed map of the night sky",
+        "hi": "रात के आकाश का विस्तृत नक्शा"
+      }
+    },
+    {
+      "id": "org.kde.marble",
+      "categories": [
+        "science"
+      ],
+      "ages": 8,
+      "offline": "partly",
+      "licence": "LGPL-2.1-or-later",
+      "offline_note": {
+        "en": "The globe and atlas work offline. Street maps need internet.",
+        "hi": "ग्लोब और एटलस बिना इंटरनेट के चलते हैं। सड़कों के नक्शे के लिए इंटरनेट चाहिए।"
+      },
+      "summary": {
+        "en": "A globe and atlas of the Earth",
+        "hi": "पृथ्वी का ग्लोब और एटलस"
+      }
+    },
+    {
+      "id": "org.kde.kgeography",
+      "categories": [
+        "science"
+      ],
+      "ages": 8,
+      "offline": "yes",
+      "licence": "GPL-2.0+",
+      "summary": {
+        "en": "Learn countries, states and capitals on maps",
+        "hi": "नक्शों पर देश, राज्य और राजधानियाँ सीखें"
+      }
+    },
+    {
+      "id": "net.ankiweb.Anki",
+      "categories": [
+        "languages",
+        "tools"
+      ],
+      "ages": 10,
+      "offline": "yes",
+      "licence": "AGPL-3.0+",
+      "offline_note": {
+        "en": "Works offline. Syncing cards to other devices is optional and needs an account.",
+        "hi": "बिना इंटरनेट के चलता है। दूसरे डिवाइस से कार्ड मिलाना ज़रूरी नहीं है, उसके लिए खाता चाहिए।"
+      },
+      "summary": {
+        "en": "Flashcards that help you remember",
+        "hi": "फ़्लैशकार्ड जो याद रखने में मदद करते हैं"
+      }
+    },
+    {
+      "id": "org.kde.kwordquiz",
+      "categories": [
+        "languages"
+      ],
+      "ages": 8,
+      "offline": "yes",
+      "licence": "GPL-2.0+",
+      "summary": {
+        "en": "Make word lists and quiz yourself",
+        "hi": "शब्दों की सूची बनाएँ और खुद को परखें"
+      }
+    },
+    {
+      "id": "org.kde.parley",
+      "categories": [
+        "languages"
+      ],
+      "ages": 10,
+      "offline": "yes",
+      "licence": "GPL-2.0+",
+      "summary": {
+        "en": "Learn new words with flashcards",
+        "hi": "फ़्लैशकार्ड से नए शब्द सीखें"
+      }
+    },
+    {
+      "id": "org.kde.khangman",
+      "categories": [
+        "languages"
+      ],
+      "ages": 6,
+      "offline": "yes",
+      "licence": "GPL-2.0+",
+      "summary": {
+        "en": "Guess the word, letter by letter",
+        "hi": "अक्षर-दर-अक्षर शब्द पहचानें"
+      }
+    },
+    {
+      "id": "org.kde.kanagram",
+      "categories": [
+        "languages"
+      ],
+      "ages": 8,
+      "offline": "yes",
+      "licence": "GPL-2.0+",
+      "summary": {
+        "en": "Unscramble letters to find the word",
+        "hi": "उलझे अक्षरों से सही शब्द बनाएँ"
+      }
+    },
+    {
+      "id": "org.kde.klettres",
+      "categories": [
+        "languages"
+      ],
+      "ages": 3,
+      "offline": "yes",
+      "licence": "GPL-2.0+",
+      "summary": {
+        "en": "Learn the alphabet and first sounds",
+        "hi": "वर्णमाला और शुरुआती ध्वनियाँ सीखें"
+      }
+    },
+    {
+      "id": "org.kde.artikulate",
+      "categories": [
+        "languages"
+      ],
+      "ages": 10,
+      "offline": "partly",
+      "licence": "GPL-2.0+",
+      "offline_note": {
+        "en": "Practice works offline. New courses need internet to download.",
+        "hi": "अभ्यास बिना इंटरनेट के चलता है। नए कोर्स लाने के लिए इंटरनेट चाहिए।"
+      },
+      "summary": {
+        "en": "Practise saying words the right way",
+        "hi": "शब्दों का सही उच्चारण करने का अभ्यास"
+      }
+    },
+    {
+      "id": "org.tuxpaint.Tuxpaint",
+      "categories": [
+        "art"
+      ],
+      "ages": 3,
+      "offline": "yes",
+      "licence": "GPL-2.0+",
+      "summary": {
+        "en": "Drawing for young children, with stamps and sounds",
+        "hi": "छोटे बच्चों के लिए चित्रकारी, ठप्पों और आवाज़ों के साथ"
+      }
+    },
+    {
+      "id": "org.inkscape.Inkscape",
+      "categories": [
+        "art"
+      ],
+      "ages": 10,
+      "offline": "yes",
+      "licence": "GPL-2.0-or-later",
+      "summary": {
+        "en": "Draw posters, diagrams and logos",
+        "hi": "पोस्टर, आरेख और लोगो बनाएँ"
+      }
+    },
+    {
+      "id": "org.kde.krita",
+      "categories": [
+        "art"
+      ],
+      "ages": 10,
+      "offline": "yes",
+      "licence": "GPL-3.0-only",
+      "summary": {
+        "en": "Paint and sketch like on paper",
+        "hi": "कागज़ की तरह पेंटिंग और स्केच करें"
+      }
+    },
+    {
+      "id": "org.kde.minuet",
+      "categories": [
+        "art"
+      ],
+      "ages": 8,
+      "offline": "yes",
+      "licence": "GPL-2.0+",
+      "summary": {
+        "en": "Train your ear for music",
+        "hi": "संगीत के लिए कान का अभ्यास"
+      }
+    },
+    {
+      "id": "org.audacityteam.Audacity",
+      "categories": [
+        "art",
+        "tools"
+      ],
+      "ages": 10,
+      "offline": "yes",
+      "licence": "GPL-3.0-only",
+      "summary": {
+        "en": "Record and edit sound",
+        "hi": "आवाज़ रिकॉर्ड और संपादित करें"
+      }
+    },
+    {
+      "id": "org.kde.kturtle",
+      "categories": [
+        "coding"
+      ],
+      "ages": 8,
+      "offline": "yes",
+      "licence": "GPL-2.0+",
+      "summary": {
+        "en": "Learn to program by moving a turtle",
+        "hi": "कछुए को चलाकर प्रोग्रामिंग सीखें"
+      }
+    },
+    {
+      "id": "edu.mit.Scratch",
+      "categories": [
+        "coding"
+      ],
+      "ages": 8,
+      "offline": "yes",
+      "licence": "AGPL-3.0-only",
+      "summary": {
+        "en": "Make stories, games and animations with blocks",
+        "hi": "ब्लॉक जोड़कर कहानियाँ, खेल और एनिमेशन बनाएँ"
+      }
+    },
+    {
+      "id": "org.turbowarp.TurboWarp",
+      "categories": [
+        "coding"
+      ],
+      "ages": 8,
+      "offline": "yes",
+      "licence": "GPL-3.0",
+      "summary": {
+        "en": "A faster Scratch editor that works offline",
+        "hi": "Scratch का तेज़ संपादक, बिना इंटरनेट के"
+      }
+    },
+    {
+      "id": "com.github.xournalpp.xournalpp",
+      "categories": [
+        "tools"
+      ],
+      "ages": 8,
+      "offline": "yes",
+      "licence": "GPL-2.0",
+      "summary": {
+        "en": "Handwritten notes, and writing on PDFs",
+        "hi": "हाथ से लिखे नोट्स, और PDF पर लिखना"
+      }
+    },
+    {
+      "id": "org.kde.ktouch",
+      "categories": [
+        "tools"
+      ],
+      "ages": 8,
+      "offline": "yes",
+      "licence": "GPL-2.0+",
+      "summary": {
+        "en": "Learn to type with all ten fingers",
+        "hi": "दसों उँगलियों से टाइप करना सीखें"
+      }
+    }
+  ]
+}
