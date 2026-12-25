@@ -1,0 +1,142 @@
+// End-to-end checks against the booted TEST image (CI only). The guest's services are reached through QEMU hostfwd:
+//   127.0.0.1:18730 -> khoj-web, :18731 -> khoj-policyd, :19222 -> the kiosk browser's DevTools (CDP).
+// Writes $OUT/results.json and screenshots. Exit 1 if a required check fails.
+import { chromium } from 'playwright-core';
+import { writeFileSync } from 'node:fs';
+import { randomInt } from 'node:crypto';
+
+const OUT = process.env.OUT || 'test-out/e2e';
+const WEB = 'http://127.0.0.1:18730';
+const POLICYD = 'http://127.0.0.1:18731';
+const CDP = 'http://127.0.0.1:19222';
+const GUEST_WEB = 'http://127.0.0.1:8730';   // the address the kiosk itself uses
+const QUERY = process.env.KHOJ_E2E_QUERY || 'water';
+const checks = [];
+const record = (name, ok, detail, required = true) => {
+  checks.push({ name, ok: !!ok, required, detail: String(detail ?? '').slice(0, 500) });
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${required ? '' : ' (informational)'}: ${detail ?? ''}`);
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function retry(fn, tries = 30, ms = 3000) {
+  let err;
+  for (let i = 0; i < tries; i++) {
+    try { return await fn(); } catch (e) { err = e; await sleep(ms); }
+  }
+  throw err;
+}
+async function getJSON(url, opts) {
+  const r = await fetch(url, { ...opts, signal: AbortSignal.timeout(10000) });
+  const text = await r.text();
+  let body; try { body = JSON.parse(text); } catch { body = text; }
+  return { status: r.status, body };
+}
+
+// 1. policyd /v1/state, directly and through khoj-web's same-origin proxy.
+let state = null;
+try {
+  const r = await retry(async () => {
+    const x = await getJSON(`${POLICYD}/v1/state`);
+    if (x.status !== 200) throw new Error(`status ${x.status}`);
+    return x;
+  }, 40);
+  state = r.body;
+  const ok = typeof state === 'object' && 'onboarded' in state && 'policy' in state;
+  record('policyd_state', ok, JSON.stringify(state));
+} catch (e) { record('policyd_state', false, e.message); }
+try {
+  const r = await getJSON(`${WEB}/api/policyd/v1/state`);
+  record('khoj_web_policyd_proxy', r.status === 200 && typeof r.body === 'object', `status ${r.status}`, false);
+} catch (e) { record('khoj_web_policyd_proxy', false, e.message, false); }
+
+// 2. khoj-web answers and /setup/ loads (HTTP).
+try {
+  const r = await retry(async () => {
+    const x = await fetch(`${WEB}/setup/`, { signal: AbortSignal.timeout(10000) });
+    if (x.status !== 200) throw new Error(`status ${x.status}`);
+    return x;
+  }, 40);
+  const html = await r.text();
+  record('setup_http', /<html/i.test(html), `${html.length} bytes`);
+} catch (e) { record('setup_http', false, e.message); }
+
+// 3. Into the kiosk over CDP.
+let browser, page;
+try {
+  browser = await retry(() => chromium.connectOverCDP(CDP, { timeout: 15000 }), 20);
+  const pages = browser.contexts().flatMap((c) => c.pages());
+  page = pages.find((p) => p.url().startsWith('http')) || pages[0];
+  record('kiosk_cdp', !!page, `pages: ${pages.map((p) => p.url()).join(', ')}`);
+} catch (e) { record('kiosk_cdp', false, e.message); }
+
+async function snap(name) {
+  if (!page) return;
+  try { await page.screenshot({ path: `${OUT}/${name}.png`, timeout: 20000 }); } catch (e) { console.log(`screenshot ${name}: ${e.message}`); }
+}
+
+if (page) {
+  const first = page.url();
+  record('kiosk_start_url', first.startsWith(GUEST_WEB), first, false);
+  await snap('kiosk-1-first-boot');
+  // /setup/ in the kiosk itself.
+  try {
+    await page.goto(`${GUEST_WEB}/setup/`, { waitUntil: 'load', timeout: 30000 });
+    await sleep(2000);
+    const text = (await page.innerText('body')).trim();
+    record('setup_kiosk', new URL(page.url()).pathname.startsWith('/setup') && text.length > 0, `${page.url()} "${text.slice(0, 80)}"`);
+    await snap('kiosk-2-setup');
+  } catch (e) { record('setup_kiosk', false, e.message); }
+}
+
+// 4. Finish onboarding (test values only), so the kiosk shows the student home.
+if (state && state.onboarded === false) {
+  const pin = String(randomInt(100000, 999999));   // throwaway PIN for this VM only
+  try {
+    const r = await getJSON(`${POLICYD}/v1/onboarding`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ mode: 'home', language: 'en', device_name: 'Integration test', guardian_pin: pin }),
+    });
+    record('onboarding_post', r.status >= 200 && r.status < 300, `status ${r.status} ${JSON.stringify(r.body)}`, false);
+  } catch (e) { record('onboarding_post', false, e.message, false); }
+}
+
+if (page) {
+  // 5. The kiosk shows the home screen.
+  try {
+    await page.goto(`${GUEST_WEB}/`, { waitUntil: 'load', timeout: 30000 });
+    await sleep(3000);
+    const path = new URL(page.url()).pathname;
+    const hasBooks = await page.locator('a[href*="/books"], [data-app="books"], [data-href*="/books"]').count();
+    const text = (await page.innerText('body')).trim();
+    record('kiosk_home', path === '/' && (hasBooks > 0 || /books/i.test(text)), `${page.url()} books-links=${hasBooks} "${text.slice(0, 80)}"`);
+    await snap('kiosk-3-home');
+  } catch (e) { record('kiosk_home', false, e.message); await snap('kiosk-3-home'); }
+
+  // 6. /books/ search returns results.
+  try {
+    await page.goto(`${GUEST_WEB}/books/`, { waitUntil: 'load', timeout: 30000 });
+    await sleep(2000);
+    await snap('kiosk-4-books');
+    const input = page.locator('input[type=search], [role=searchbox], input[name=q], #q, #search, input[type=text]').first();
+    await input.waitFor({ timeout: 30000 });
+    await input.fill(QUERY);
+    await input.press('Enter');
+    const n = await page.waitForFunction(() => {
+      const sel = '[data-result], .result, .results > *, #results > *, a[href*="/books/page"], [data-testid="result"]';
+      const c = document.querySelectorAll(sel).length;
+      return c > 0 ? c : null;
+    }, null, { timeout: 180000, polling: 1000 }).then((h) => h.jsonValue());
+    await sleep(1000);
+    const sample = await page.locator('[data-result], .result, .results > *, #results > *, a[href*="/books/page"]').first().innerText().catch(() => '');
+    record('books_search', n > 0, `query "${QUERY}": ${n} results; first: "${sample.slice(0, 120)}"`);
+    await snap('kiosk-5-books-search');
+  } catch (e) { record('books_search', false, e.message); await snap('kiosk-5-books-search'); }
+  // Leave the kiosk on the home screen.
+  await page.goto(`${GUEST_WEB}/`).catch(() => {});
+  await sleep(2000);
+  await snap('kiosk-6-final');
+}
+
+const failed = checks.filter((c) => c.required && !c.ok);
+writeFileSync(`${OUT}/results.json`, JSON.stringify({ booted: true, checks, passed: failed.length === 0 }, null, 2));
+console.log(failed.length ? `E2E: ${failed.length} required check(s) failed` : 'E2E: all required checks passed');
+process.exit(failed.length ? 1 : 0);

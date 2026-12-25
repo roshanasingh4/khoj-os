@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Write the pre-release notes from the integration results (CI only).
+Usage: release-notes.py results.json components.txt sha run_url > notes.md"""
+import json
+import sys
+
+results, components, sha, run_url = sys.argv[1:5]
+r = json.load(open(results))
+comps = [line.strip() for line in open(components) if line.strip()]
+names = {
+    'policyd_state': 'khoj-policyd answers `GET /v1/state`',
+    'khoj_web_policyd_proxy': 'khoj-web proxies `/api/policyd/*`',
+    'setup_http': 'khoj-web serves `/setup/`',
+    'kiosk_cdp': 'The kiosk browser starts (Cage + Khoj browser)',
+    'kiosk_start_url': 'The kiosk opens khoj-web on first boot',
+    'setup_kiosk': 'The first-boot setup screen loads in the kiosk',
+    'onboarding_post': 'Onboarding can be completed',
+    'kiosk_home': 'The kiosk shows the student home screen',
+    'books_search': 'Offline NCERT books search returns results',
+}
+ok = [c for c in r['checks'] if c['ok']]
+bad = [c for c in r['checks'] if not c['ok']]
+print(f"""Development pre-release of Khoj OS, built from `{sha[:12]}` and boot-tested in QEMU/KVM.
+**Not for real use.** It is an early build for testing.
+
+Write `khoj-os.img` to a USB stick or disk after checking it: `sha256sum -c SHA256SUMS`, then
+`zstd -d khoj-os.img.zst` (if the image is split into parts, first `cat khoj-os.img.zst.part-* > khoj-os.img.zst`).
+It is an 8 GB GPT disk image (UEFI and BIOS), Debian 13 with an OSTree root.
+
+### What works (checked automatically on this build)
+""")
+for c in ok:
+    print(f"- {names.get(c['name'], c['name'])}")
+print("\n### What does not work yet")
+for c in bad:
+    print(f"- {names.get(c['name'], c['name'])} (failed in the automatic check)")
+print("""- Hindi, Wi-Fi setup, parent linking, policies and the tutor are not verified end to end yet.
+- The books in this build cover only some classes.
+- Updates over OSTree are not published yet.
+
+### Components in this image
+""")
+for c in comps:
+    print(f"- `{c}`")
+print(f"""
+The checks ran on a separate test build that adds remote debugging and test port forwards. This image does not contain
+them. Screenshots and logs: {run_url}""")

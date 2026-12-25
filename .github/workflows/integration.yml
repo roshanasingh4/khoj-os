@@ -1,0 +1,315 @@
+name: Integration (all components, boot, end-to-end)
+# Builds the whole OS with every component, boots it under KVM and checks it end to end. Test-only
+# hooks (remote debugging, port forwards) go into a separate test image; the released image never has them.
+# Reuses the image build's scripts and recipes unchanged; its own hooks live in ci/integration/.
+on:
+  workflow_dispatch:
+    inputs:
+      republish:
+        description: Replace the v0.0.1-dev pre-release if it already exists
+        type: boolean
+        default: false
+  schedule:
+    - cron: '*/30 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  DEBOS_IMAGE: godebos/debos:latest
+  RELEASE_TAG: v0.0.1-dev
+
+jobs:
+  discover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      prebuild: ${{ steps.find.outputs.prebuild }}
+      count: ${{ steps.find.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: find
+        name: Find component prebuild hooks
+        run: |
+          # Top-level hooks (the contract) and one level deeper (apps/wiki/, apps/coding/).
+          json=$(for s in */ci-prebuild.sh */*/ci-prebuild.sh; do
+            [ -f "$s" ] || continue
+            case $s in ci/*|zz-*|zy-*) continue ;; esac
+            d=$(dirname "$s"); printf '{"dir":"%s","name":"%s"}\n' "$d" "${d//\//-}"
+          done | jq -sc .)
+          echo "prebuild=$json" >> "$GITHUB_OUTPUT"
+          echo "count=$(echo "$json" | jq length)" >> "$GITHUB_OUTPUT"
+          echo "$json" | jq .
+          echo "Install hooks:"; ls -1 */install-into-rootfs.sh */*/install-into-rootfs.sh 2>/dev/null || true
+
+  prebuild:
+    needs: discover
+    if: needs.discover.outputs.count != '0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.discover.outputs.prebuild) }}
+    name: prebuild (${{ matrix.dir }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Download cache (books, ZIM files)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ matrix.dir }}/.work
+            ${{ matrix.dir }}/zim
+          key: integration-prebuild-${{ matrix.name }}-${{ hashFiles(format('{0}/**', matrix.dir)) }}
+          restore-keys: integration-prebuild-${{ matrix.name }}-
+      - name: ${{ matrix.dir }}/ci-prebuild.sh
+        run: bash -eu "${{ matrix.dir }}/ci-prebuild.sh"
+      - name: Pack the outputs
+        run: tar -cf "prebuild-${{ matrix.name }}.tar" --exclude=.work --exclude=node_modules "${{ matrix.dir }}" && ls -lh ./*.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prebuild-${{ matrix.name }}
+          path: prebuild-${{ matrix.name }}.tar
+          compression-level: 0
+          retention-days: 2
+
+  rootfs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Get the Khoj browser package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p debs out
+          gh release download -R roshanasingh4/khoj-browser --pattern 'khoj-linux-x64.deb' -O debs/khoj.deb
+          echo "ROOTFS_KEY=rootfs-v1-$(cat recipes/rootfs.yaml debs/khoj.deb | sha256sum | cut -c1-24)" >> "$GITHUB_ENV"
+      - name: Look up the cached rootfs (shared with build.yml)
+        id: rootfs
+        uses: actions/cache/restore@v4
+        with:
+          path: out/rootfs.tar.gz
+          key: ${{ env.ROOTFS_KEY }}
+          lookup-only: true
+      - name: Build the rootfs
+        if: steps.rootfs.outputs.cache-hit != 'true'
+        run: |
+          docker pull -q "$DEBOS_IMAGE"
+          ./scripts/debos.sh recipes/rootfs.yaml && ls -lh out
+      - name: Save the rootfs cache
+        if: steps.rootfs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: out/rootfs.tar.gz
+          key: ${{ env.ROOTFS_KEY }}
+
+  image:
+    needs: [discover, prebuild, rootfs]
+    if: ${{ !cancelled() && needs.rootfs.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: [release, test]
+    name: image (${{ matrix.flavor }})
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h /
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/download-artifact@v4
+        if: needs.discover.outputs.count != '0'
+        with:
+          pattern: prebuild-*
+          path: prebuilt
+          merge-multiple: true
+      - name: Unpack the component prebuild outputs
+        run: |
+          shopt -s nullglob
+          for t in prebuilt/*.tar; do echo "$t"; tar -xf "$t"; done
+          rm -rf prebuilt
+      - name: Get the Khoj browser package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p debs out
+          gh release download -R roshanasingh4/khoj-browser --pattern 'khoj-linux-x64.deb' -O debs/khoj.deb
+          dpkg-deb -f debs/khoj.deb Package Version | tee browser-version.txt
+          echo "ROOTFS_KEY=rootfs-v1-$(cat recipes/rootfs.yaml debs/khoj.deb | sha256sum | cut -c1-24)" >> "$GITHUB_ENV"
+      - name: Restore the cached rootfs
+        uses: actions/cache/restore@v4
+        with:
+          path: out/rootfs.tar.gz
+          key: ${{ env.ROOTFS_KEY }}
+          fail-on-cache-miss: true
+      - name: Host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ostree
+          docker pull -q "$DEBOS_IMAGE"
+      - name: Integration hooks (${{ matrix.flavor }})
+        run: |
+          cp -r ci/integration/nested-hooks zy-nested-hooks
+          if [ "${{ matrix.flavor }}" = test ]; then cp -r ci/integration/rootfs-hook zz-integration-test; fi
+          {
+            for s in */install-into-rootfs.sh */*/install-into-rootfs.sh; do
+              [ -f "$s" ] || continue
+              case $s in zz-*|zy-*|ci/*) continue ;; esac
+              dirname "$s"
+            done
+            echo "khoj-browser $(sed -n 2p browser-version.txt | awk '{print $2}')"
+          } | tee components.txt
+      - name: Build the image (recipes/khoj-os.yaml)
+        run: |
+          rm -rf out/repo && ostree init --repo=out/repo --mode=archive
+          ./scripts/debos.sh recipes/khoj-os.yaml
+          rm -rf out/repo out/rootfs.tar.gz
+          ls -lhs out
+      - name: Compress
+        run: |
+          if [ "${{ matrix.flavor }}" = release ]; then lvl=-12; else lvl=-1; fi
+          zstd -T0 $lvl --sparse out/khoj-os.img -o khoj-os.img.zst && rm out/khoj-os.img
+          ls -lh khoj-os.img.zst
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image-${{ matrix.flavor }}
+          path: |
+            khoj-os.img.zst
+            components.txt
+          compression-level: 0
+          retention-days: 3
+
+  e2e:
+    needs: image
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 ovmf imagemagick socat
+          cd ci/integration/e2e && npm install --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: image-test
+      - name: Boot the test image and run the end-to-end checks
+        run: |
+          zstd -d --sparse khoj-os.img.zst -o khoj-os.img && rm khoj-os.img.zst
+          ci/integration/boot-e2e.sh khoj-os.img
+      - name: Summary
+        if: always()
+        run: |
+          f=test-out/e2e/results.json
+          [ -f "$f" ] || exit 0
+          { echo "### End-to-end checks"; echo; echo "| Check | Result | Detail |"; echo "|---|---|---|"
+            jq -r '.checks[] | "| \(.name)\(if .required then "" else " (info)" end) | \(if .ok then "pass" else "FAIL" end) | \(.detail | gsub("\\|"; "/") | gsub("\n"; " ") | .[0:160]) |"' "$f"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-results
+          path: test-out/e2e/
+          retention-days: 7
+
+  boot-release:
+    needs: image
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 ovmf imagemagick socat
+      - uses: actions/download-artifact@v4
+        with:
+          name: image-release
+      - name: Boot test of the release image (scripts/boot-test.sh)
+        run: |
+          zstd -d --sparse khoj-os.img.zst -o khoj-os.img && rm khoj-os.img.zst
+          ./scripts/boot-test.sh khoj-os.img uefi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-release
+          path: test-out/
+          retention-days: 7
+
+  release:
+    needs: [e2e, boot-release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Already published?
+        id: exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            if [ "${{ inputs.republish || false }}" = true ]; then
+              gh release delete "$RELEASE_TAG" --yes --cleanup-tag; echo "publish=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$RELEASE_TAG exists; run by hand with republish to replace it"; echo "publish=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.exists.outputs.publish == 'true'
+        with:
+          name: image-release
+          path: rel
+      - uses: actions/download-artifact@v4
+        if: steps.exists.outputs.publish == 'true'
+        with:
+          name: e2e-results
+          path: e2e
+      - name: Publish the pre-release
+        if: steps.exists.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 ci/integration/release-notes.py e2e/results.json rel/components.txt "$GITHUB_SHA" "$RUN_URL" > notes.md
+          cat notes.md
+          cd rel
+          sha256sum khoj-os.img.zst > SHA256SUMS
+          # GitHub release assets are limited to 2 GiB each.
+          if [ "$(stat -c %s khoj-os.img.zst)" -gt 2000000000 ]; then
+            split -b 1900M -d khoj-os.img.zst khoj-os.img.zst.part- && rm khoj-os.img.zst
+          fi
+          [ -f khoj-os.img.zst ] || sha256sum khoj-os.img.zst.part-* >> SHA256SUMS
+          cat SHA256SUMS
+          gh release create "$RELEASE_TAG" --prerelease --target "$GITHUB_SHA" \
+            --title "Khoj OS $RELEASE_TAG (development build)" --notes-file ../notes.md \
+            khoj-os.img.zst* SHA256SUMS
