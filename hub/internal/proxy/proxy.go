@@ -263,7 +263,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	switch {
 	case pages[p] != "":
-		if p == "/" {
+		if p == "/" && r.Method == http.MethodGet {
 			s.portal.Store(client, time.Now())
 		}
 		s.file(w, r, s.cfg.PhoneDir, pages[p], "no-cache")

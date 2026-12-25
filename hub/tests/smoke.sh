@@ -58,7 +58,8 @@ expect "403 405" khoj.lan /api/system/power -X POST -H 'Content-Type: applicatio
 # Naming a local service in the Host header gets the portal, never the service.
 for h in 127.0.0.1:8731 localhost:8730 127.0.0.1:8736 127.0.0.1:8733; do
   code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $h" "http://$PROXY/v1/state")
-  if [ "$code" = 302 ]; then pass "302 Host: $h"; else fail "Host: $h gave $code"; fi
+  # 302 (the portal), or 403 where the proxy itself listens on that address (CI): never the service.
+  if [ "$code" = 302 ] || [ "$code" = 403 ]; then pass "$code Host: $h"; else fail "Host: $h gave $code"; fi
 done
 code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Host: 127.0.0.1:8731' -H 'Content-Type: application/json' \
   -d '{"guardian_pin":"4826"}' "http://$PROXY/v1/unlink")

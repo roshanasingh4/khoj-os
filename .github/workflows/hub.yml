@@ -80,7 +80,9 @@ jobs:
             # Missing binaries in the scratch root are expected; syntax errors are not.
             out=$(systemd-analyze verify --root="$root" "$u" 2>&1 || true)
             echo "$out"
-            if grep -Ei 'unknown (key|section)|failed to parse|invalid' <<<"$out"; then exit 1; fi
+            if grep -Ei 'unknown (key|section)|failed to parse|invalid' <<<"$out"; then
+              exit 1
+            fi
           done
 
   phones:
@@ -120,7 +122,9 @@ jobs:
             sleep 0.5
           done
           curl -fsS http://127.0.0.1:8736/v1/status; echo
-          curl -sSI --connect-to khoj.lan:80:127.0.0.1:8090 http://khoj.lan/ | grep -iE '^(content-security|cross-origin)'
+          # Not the home page itself: opening it would end the captive portal for this address before smoke.sh.
+          curl -sSI --connect-to khoj.lan:80:127.0.0.1:8090 http://khoj.lan/phone/phone.css |
+            grep -iE '^(content-security|cross-origin)'
       - name: Phone pages are reachable; admin endpoints are blocked
         run: hub/tests/smoke.sh 127.0.0.1:8090 "$RUNNER_TEMP/fakes"
       - name: The teacher view is loopback-only and needs the PIN

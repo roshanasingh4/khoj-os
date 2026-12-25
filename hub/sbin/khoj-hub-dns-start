@@ -6,12 +6,12 @@ RUN=${KHOJ_HUB_RUN:-/run/khoj-hub}
 ENV=$RUN/hub.env
 [ -r "$ENV" ] || { echo "khoj-hub-dns: $ENV missing (khoj-hub-net is not up)" >&2; exit 1; }
 get() { sed -n "s/^$1=//p" "$ENV" | head -n 1; }
-IFACE=$(get IFACE) ADDR=$(get ADDR) MAX=$(get MAX_CLIENTS) START=$(get DHCP_START) END=$(get DHCP_END)
+IFACE=$(get IFACE) ADDR=$(get ADDR) HOST=$(get HOSTNAME) MAX=$(get MAX_CLIENTS) START=$(get DHCP_START) END=$(get DHCP_END)
 [ -n "$IFACE" ] && [ -n "$ADDR" ] || { echo "khoj-hub-dns: bad $ENV" >&2; exit 1; }
 exec "${KHOJ_HUB_DNSMASQ:-/usr/sbin/dnsmasq}" --keep-in-foreground --conf-file=/dev/null --pid-file= \
   --interface="$IFACE" --bind-interfaces --listen-address="$ADDR" --except-interface=lo \
   --no-resolv --no-hosts --no-poll --domain-needed --bogus-priv \
-  --address="/#/$ADDR" --domain=lan --local=/lan/ \
+  --address="/#/$ADDR" --address="/${HOST:-khoj.lan}/$ADDR" --domain=lan \
   --dhcp-range="$START,$END,255.255.255.0,1h" --dhcp-lease-max="${MAX:-60}" --dhcp-authoritative \
   --dhcp-option=option:router,"$ADDR" --dhcp-option=option:dns-server,"$ADDR" \
   --dhcp-leasefile="$RUN/dnsmasq.leases" --log-facility=- --quiet-dhcp --cache-size=0
