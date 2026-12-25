@@ -920,7 +920,10 @@ Optional fields, with their defaults when missing:
 - `"hub": "teacher"`: classroom hub mode. `"off"`: the hub never runs on this computer. `"teacher"`: a teacher may start
   and stop it with the guardian PIN (teacher view). `"on"`: it runs whenever the computer is on (the teacher can't stop
   it). Exam mode keeps it off in every case. khoj-policyd keeps this field and returns it in `/v1/state`'s `policy`
-  (as set; exam mode does not rewrite it), and stops `khoj-hub.service` while the hub must be off;
+  (as set; exam mode does not rewrite it), and stops `khoj-hub.service` while the hub must be off. While the hub in force
+  is `"on"` (not in exam mode) and `khoj-hub-ctl.service` is not running, khoj-policyd starts it
+  (`systemctl start --no-block`, again at most once a minute while it stays down), so hub-ctl may start on demand and
+  exit when idle, as long as it holds its idle exit while the hub runs or the teacher's switch is on;
   the dashboard accepts it and offers it for school devices. Other values count as `"teacher"`.
 - `"allowed_apps_version": 1`: the version of Khoj's known-apps list the `allowed_apps` were chosen from. Version 1 is
   `khoj-browser`, `khoj-books`, `khoj-tutor`, `khoj-coding`, `khoj-wiki`; version 2 adds `khoj-lifeskills`, `khoj-skills`,

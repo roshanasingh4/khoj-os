@@ -428,6 +428,7 @@ func (d *Daemon) Tick(ctx context.Context) {
 	d.extraDesiredLocked(&desired)
 	// The hub follows the policy in force (a lab's school policy, exam mode).
 	desired.HubOff = eff.Policy.EffectiveHub() == policy.HubOff
+	desired.HubOn = eff.Policy.EffectiveHub() == policy.HubOn
 	endSession := d.endSession
 	d.endSession = false
 	desired.NoRestart = endSession

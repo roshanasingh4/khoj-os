@@ -28,9 +28,15 @@ func TestHubPolicyField(t *testing.T) {
 	if h := policyHub(); h != "on" || hubOff() {
 		t.Fatalf("hub %v", h)
 	}
+	if d, _ := e.fake.Last(); !d.HubOn {
+		t.Error("hub on: khoj-hub-ctl not asked to start")
+	}
 	e.want(e.putPolicy(map[string]any{"hub": "off"}), 200, "")
 	if h := policyHub(); h != "off" || !hubOff() {
 		t.Fatalf("hub %v", h)
+	}
+	if d, _ := e.fake.Last(); d.HubOn {
+		t.Error("hub off: HubOn set")
 	}
 	// Exam mode keeps the hub off; the stored setting is returned unchanged.
 	e.want(e.putPolicy(map[string]any{"hub": "on", "exam_mode": true}), 200, "")

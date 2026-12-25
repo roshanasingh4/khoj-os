@@ -32,6 +32,9 @@ type Desired struct {
 	// HubOff keeps the classroom hub (HubUnit) stopped: the policy's hub is
 	// "off", or exam mode is on.
 	HubOff bool
+	// HubOn: the policy in force has hub "on", so khoj-hub-ctl
+	// (HubCtlUnit), which starts on demand, is started to apply it.
+	HubOn bool
 	// Browser is the Chromium policy, written as JSON.
 	Browser map[string]any
 	// Blocked sends the kiosk to the "Computer time is over" page.
@@ -147,6 +150,9 @@ type System struct {
 	pauseOn  bool
 
 	classroomSet, classroomSchool bool
+
+	// hubCtlStarted is when khoj-hub-ctl was last started for hub "on".
+	hubCtlStarted time.Time
 }
 
 func (s *System) path(rel string) string { return filepath.Join(s.Root, rel) }
@@ -169,7 +175,7 @@ func (s *System) Apply(ctx context.Context, d Desired) error {
 		s.applyBrowser(ctx, d),
 		s.applyInstallLock(d.InstallLocked),
 		s.applyDNS(ctx, d.FamilyDNS, d.DNSFilter),
-		s.applyHub(ctx, d.HubOff),
+		s.applyHub(ctx, d.HubOff, d.HubOn),
 		s.applyPause(ctx, d.InternetPaused),
 		s.applyClassroom(ctx, d.School),
 	)
