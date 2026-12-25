@@ -27,7 +27,7 @@ async function installer(extra = []) {
 }
 
 async function page(base, lang, viewport = { width: 1366, height: 768 }, theme = null) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, locale: lang === 'hi' ? 'hi-IN' : 'en-IN' });
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, locale: `${lang}-IN` });
   await ctx.addInitScript(([l, th]) => {
     localStorage.setItem('khoj.lang', l);
     if (th) localStorage.setItem('khoj.theme', th);
@@ -98,6 +98,49 @@ for (const lang of ['en', 'hi']) await run(`walk ${lang}`, () => walk(lang));
 await run('netbook', () => walk('en', { viewport: { width: 1024, height: 600 }, suffix: '-1024', full: false }));
 await run('netbook hi', () => walk('hi', { viewport: { width: 1024, height: 600 }, suffix: '-1024', full: false }));
 await run('dark', () => walk('en', { theme: 'dark', suffix: '-dark', disk: '/dev/sdd' }));
+
+// Every language: the picker, and the erase screen for a disk that already has Khoj OS (the longest warning), at the
+// netbook size. Fails on a catalog key showing instead of text, on text its box clips, and on sideways scrolling.
+const LANGS = ['en', 'hi', 'mr', 'bn', 'ta', 'te', 'gu', 'kn'];
+async function layoutProblems(p) {
+  return p.evaluate(() => {
+    const bad = [];
+    const vis = el => el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden';
+    if (document.documentElement.scrollWidth > innerWidth + 1) bad.push(`page scrolls sideways (${document.documentElement.scrollWidth}px)`);
+    for (const el of document.querySelectorAll('.ins-screen:not([hidden]) *, .ins-lang *')) {
+      if (!vis(el)) continue;
+      const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).join(' ');
+      if (/^[a-z]+(\.[a-z0-9]+)+$/i.test(own)) bad.push(`key shown: ${own}`);
+      const cs = getComputedStyle(el);
+      const clips = /hidden|clip/.test(cs.overflowX + cs.overflowY) || cs.textOverflow === 'ellipsis';
+      if (own && clips && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)) bad.push(`clipped: "${own.slice(0, 40)}"`);
+      const r = el.getBoundingClientRect();
+      if (own && (r.right > innerWidth + 1 || r.left < -1)) bad.push(`off screen: "${own.slice(0, 40)}"`);
+    }
+    return bad;
+  });
+}
+await run('every language', async () => {
+  for (const lang of LANGS) {
+    const ins = await installer();
+    try {
+      const p = await page(ins.base, lang, { width: 1024, height: 600 });
+      check(await p.getAttribute('html', 'lang') === lang, `[${lang}] html lang is ${await p.getAttribute('html', 'lang')}`);
+      const picker = await p.$$eval('.ins-lang button', bs => bs.map(b => `${b.dataset.lang}:${b.getAttribute('aria-checked')}`));
+      check(picker.length === 8 && picker[LANGS.indexOf(lang)] === `${lang}:true`, `[${lang}] picker ${picker.join(' ')}`);
+      for (const b of await layoutProblems(p)) problems.push(`[${lang} welcome] ${b}`);
+      await shot(p, `L-welcome-${lang}`);
+      await p.click('[data-testid=install]');
+      await p.waitForSelector('.ins-disk');
+      await p.click('.ins-disk[data-path="/dev/sdd"]');
+      await p.click('#to-erase');
+      await p.waitForSelector('[data-screen=erase]:not([hidden])');
+      check(await p.locator('.ins-khoj').count() === 1, `[${lang}] no "this disk has Khoj OS" warning`);
+      for (const b of await layoutProblems(p)) problems.push(`[${lang} erase] ${b}`);
+      await shot(p, `L-erase-${lang}`);
+    } finally { ins.stop(); }
+  }
+});
 
 // The error screen (a pretend failure while copying) and the power-off question.
 await run('error', async () => {

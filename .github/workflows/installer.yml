@@ -106,7 +106,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: npm, cache-dependency-path: installer/ci/package.json}
       - name: Fonts the OS ships
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core >/dev/null
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-ui-core >/dev/null
       - name: Cache Playwright browsers
         id: pw-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
@@ -121,7 +121,7 @@ jobs:
           npm install --no-audit --no-fund
           if [ "$PW_CACHE_HIT" = true ]; then npx playwright install-deps chromium >/dev/null
           else npx playwright install --with-deps --only-shell chromium >/dev/null; fi
-      - name: Every screen, English and Hindi, 1366x768 and 1024x600, light and dark (dry run)
+      - name: Every screen (English and Hindi in full; picker and erase in all eight languages), dry run
         working-directory: installer/ci
         run: |
           chmod +x ../bin/khoj-installer

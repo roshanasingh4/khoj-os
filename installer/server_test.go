@@ -141,6 +141,12 @@ func TestParseTestAndBootArgs(t *testing.T) {
 	if c := parseTest("KHOJTEST01:hi"); c == nil || c.Serial != "KHOJTEST01" || c.Lang != "hi" {
 		t.Errorf("%+v", c)
 	}
+	if c := parseTest("A:ta"); c.Lang != "ta" {
+		t.Errorf("tamil: %+v", c)
+	}
+	if c := parseTest("A:xx"); c.Lang != "en" {
+		t.Errorf("unknown language: %+v", c)
+	}
 	if parseTest("") != nil || parseTest(":hi") != nil {
 		t.Error("empty test flag accepted")
 	}

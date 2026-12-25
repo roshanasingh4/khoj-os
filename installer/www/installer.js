@@ -1,130 +1,10 @@
 // The Khoj OS installer screens: welcome (language, try or install), disk, erase (hold to confirm), progress, done.
 // Talks only to khoj-installer on this origin (/api/*). Every string has English and Hindi.
-import { addStrings, t, getLang, setLang, onLang, api, confirm, motionOK } from '/shared/khoj-os.js';
+import { addCatalog, t, getLang, setLang, onLang, api, confirm, motionOK, LANGUAGES } from '/shared/khoj-os.js';
 import { wallpaper } from '/sahyadri.js';
 
-addStrings({
-  en: {
-    'practice': 'Practice mode: nothing is written to any disk',
-    'steps.label': 'Steps',
-    'steps.language': 'Language', 'steps.disks': 'Disk', 'steps.erase': 'Erase', 'steps.progress': 'Install', 'steps.done': 'Done',
-    'welcome.title': 'Welcome to Khoj OS',
-    'welcome.lede': 'Khoj OS is running from this USB stick. Try it first, or put it on this computer.',
-    'try.title': 'Try Khoj OS',
-    'try.body': 'Use it from the USB stick. Nothing on this computer changes.',
-    'install.title': 'Install Khoj OS',
-    'install.body': 'Put Khoj OS on a disk in this computer. It replaces everything on that disk.',
-    'power.off': 'Turn off', 'power.restart': 'Restart',
-    'off.title': 'Turn off the computer?',
-    'off.body': 'You can start Khoj OS from the USB stick again at any time.',
-    'common.back': 'Back', 'common.continue': 'Continue', 'common.cancel': 'Cancel',
-    'disks.title': 'Choose a disk for Khoj OS',
-    'disks.lede': 'Khoj OS uses the whole disk. Everything on the disk you choose will be erased.',
-    'disks.loading': 'Looking for disks…',
-    'disks.none': 'No disk in this computer can be used. Connect a disk of at least 16 GB, then look again.',
-    'disks.failed': 'The disks could not be read. Look again, or restart the computer.',
-    'disks.rescan': 'Look again',
-    'kind.nvme': 'Internal SSD (NVMe)', 'kind.sata': 'Internal disk (SATA)', 'kind.usb': 'USB drive', 'kind.mmc': 'Built-in memory (eMMC) or memory card',
-    'kind.virtual': 'Virtual disk', 'kind.disk': 'Disk',
-    'os.khoj': 'Khoj OS', 'os.windows': 'Windows', 'os.macos': 'macOS', 'os.linux': 'Linux', 'os.files': 'Files',
-    'os.unknown': 'Unknown data', 'os.empty': 'Empty',
-    'why.installer_media': 'This is the USB stick Khoj OS is running from.',
-    'why.mounted': 'It is in use right now. Safely remove it, or close what is using it.',
-    'why.in_use': 'It is part of a storage volume that is in use.',
-    'why.read_only': 'It is read-only, so nothing can be written to it.',
-    'why.too_small': 'It is too small. Khoj OS needs at least 16 GB.',
-    'erase.title': 'Erase {disk}?',
-    'erase.lede': 'Everything on this disk will be deleted, and it can’t be brought back.',
-    'erase.has': 'On this disk now',
-    'erase.empty': 'The disk looks empty.',
-    'erase.khoj': 'This disk has Khoj OS on it, maybe with a guardian’s settings and a student’s files. They will be erased too.',
-    'erase.nofs': 'no file system',
-    'erase.other': 'Other disks are not touched.',
-    'erase.hold': 'Hold to erase and install',
-    'erase.holding': 'Keep holding… {s}',
-    'erase.starting': 'Starting…',
-    'erase.hint': 'Press and hold the button for 3 seconds.',
-    'erase.released': 'Let go too early. Hold until the button is full.',
-    'erase.changed': 'Something on the disk changed. Choose the disk again.',
-    'erase.failed': 'The install could not start. Try again.',
-    'erase.keep': 'Keep my disk',
-    'progress.title': 'Installing Khoj OS',
-    'progress.on': 'On {disk}',
-    'progress.keep': 'Keep the computer on and the USB stick in until this finishes.',
-    'progress.copied': '{done} of {total} GB',
-    'stage.disk': 'Preparing the disk', 'stage.copy': 'Copying Khoj OS', 'stage.deploy': 'Setting it up',
-    'stage.bootloader': 'Making the computer start Khoj OS', 'stage.finish': 'Finishing',
-    'done.title': 'Khoj OS is installed',
-    'done.body': 'Restart the computer to start using it.',
-    'done.n1': 'Take out the USB stick.',
-    'done.n2': 'Press Restart now.',
-    'done.n3': 'Khoj OS starts and sets up with you: language, home or school, and the guardian PIN.',
-    'done.restart': 'Restart now',
-    'error.title': 'The install stopped',
-    'error.body': 'Khoj OS could not be installed on {disk}. Other disks were not touched. This disk may now be empty.',
-    'error.details': 'Details',
-  },
-  hi: {
-    'practice': 'अभ्यास मोड: किसी भी डिस्क पर कुछ नहीं लिखा जाता',
-    'steps.label': 'चरण',
-    'steps.language': 'भाषा', 'steps.disks': 'डिस्क', 'steps.erase': 'मिटाना', 'steps.progress': 'इंस्टॉल', 'steps.done': 'पूरा',
-    'welcome.title': 'Khoj OS में आपका स्वागत है',
-    'welcome.lede': 'Khoj OS इस USB स्टिक से चल रहा है। पहले इसे आज़माएँ, या इसे इस कंप्यूटर पर लगाएँ।',
-    'try.title': 'Khoj OS आज़माएँ',
-    'try.body': 'USB स्टिक से ही चलाएँ। इस कंप्यूटर में कुछ नहीं बदलेगा।',
-    'install.title': 'Khoj OS इंस्टॉल करें',
-    'install.body': 'Khoj OS को इस कंप्यूटर की किसी डिस्क पर लगाएँ। उस डिस्क पर जो कुछ है, सब हट जाएगा।',
-    'power.off': 'बंद करें', 'power.restart': 'फिर से शुरू करें',
-    'off.title': 'कंप्यूटर बंद करें?',
-    'off.body': 'आप कभी भी USB स्टिक से Khoj OS फिर से चला सकते हैं।',
-    'common.back': 'पीछे', 'common.continue': 'आगे बढ़ें', 'common.cancel': 'रद्द करें',
-    'disks.title': 'Khoj OS के लिए डिस्क चुनें',
-    'disks.lede': 'Khoj OS पूरी डिस्क लेता है। आप जो डिस्क चुनेंगे, उस पर सब कुछ मिट जाएगा।',
-    'disks.loading': 'डिस्क खोजी जा रही हैं…',
-    'disks.none': 'इस कंप्यूटर की कोई भी डिस्क इस्तेमाल नहीं हो सकती। कम से कम 16 GB की डिस्क लगाएँ, फिर दोबारा देखें।',
-    'disks.failed': 'डिस्क पढ़ी नहीं जा सकीं। दोबारा देखें, या कंप्यूटर फिर से शुरू करें।',
-    'disks.rescan': 'दोबारा देखें',
-    'kind.nvme': 'अंदर की SSD (NVMe)', 'kind.sata': 'अंदर की डिस्क (SATA)', 'kind.usb': 'USB ड्राइव', 'kind.mmc': 'अंदर की मेमोरी (eMMC) या मेमोरी कार्ड',
-    'kind.virtual': 'वर्चुअल डिस्क', 'kind.disk': 'डिस्क',
-    'os.khoj': 'Khoj OS', 'os.windows': 'Windows', 'os.macos': 'macOS', 'os.linux': 'Linux', 'os.files': 'फ़ाइलें',
-    'os.unknown': 'अनजान डेटा', 'os.empty': 'खाली',
-    'why.installer_media': 'यही वह USB स्टिक है जिससे Khoj OS चल रहा है।',
-    'why.mounted': 'यह अभी इस्तेमाल में है। इसे सुरक्षित तरीके से निकालें, या जो इसे इस्तेमाल कर रहा है उसे बंद करें।',
-    'why.in_use': 'यह इस्तेमाल में चल रहे स्टोरेज का हिस्सा है।',
-    'why.read_only': 'इस पर सिर्फ़ पढ़ा जा सकता है, लिखा नहीं जा सकता।',
-    'why.too_small': 'यह बहुत छोटी है। Khoj OS को कम से कम 16 GB चाहिए।',
-    'erase.title': '{disk} को मिटाएँ?',
-    'erase.lede': 'इस डिस्क पर सब कुछ मिट जाएगा, और वापस नहीं आएगा।',
-    'erase.has': 'अभी इस डिस्क पर',
-    'erase.empty': 'डिस्क खाली लगती है।',
-    'erase.khoj': 'इस डिस्क पर Khoj OS है, शायद अभिभावक की सेटिंग और विद्यार्थी की फ़ाइलों के साथ। वे भी मिट जाएँगी।',
-    'erase.nofs': 'कोई फ़ाइल सिस्टम नहीं',
-    'erase.other': 'दूसरी डिस्क को छुआ नहीं जाएगा।',
-    'erase.hold': 'मिटाकर इंस्टॉल करने के लिए दबाए रखें',
-    'erase.holding': 'दबाए रखें… {s}',
-    'erase.starting': 'शुरू हो रहा है…',
-    'erase.hint': 'बटन को 3 सेकंड तक दबाए रखें।',
-    'erase.released': 'बहुत जल्दी छोड़ दिया। बटन पूरा भरने तक दबाए रखें।',
-    'erase.changed': 'डिस्क पर कुछ बदल गया है। डिस्क फिर से चुनें।',
-    'erase.failed': 'इंस्टॉल शुरू नहीं हो सका। फिर से कोशिश करें।',
-    'erase.keep': 'मेरी डिस्क रहने दें',
-    'progress.title': 'Khoj OS इंस्टॉल हो रहा है',
-    'progress.on': '{disk} पर',
-    'progress.keep': 'यह पूरा होने तक कंप्यूटर चालू रखें और USB स्टिक लगी रहने दें।',
-    'progress.copied': '{total} GB में से {done} GB',
-    'stage.disk': 'डिस्क तैयार हो रही है', 'stage.copy': 'Khoj OS कॉपी हो रहा है', 'stage.deploy': 'सेटअप हो रहा है',
-    'stage.bootloader': 'कंप्यूटर को Khoj OS से शुरू करने की तैयारी', 'stage.finish': 'काम पूरा हो रहा है',
-    'done.title': 'Khoj OS इंस्टॉल हो गया',
-    'done.body': 'इसे इस्तेमाल करने के लिए कंप्यूटर फिर से शुरू करें।',
-    'done.n1': 'USB स्टिक निकालें।',
-    'done.n2': '“अभी फिर से शुरू करें” दबाएँ।',
-    'done.n3': 'Khoj OS शुरू होगा और आपके साथ सेट होगा: भाषा, घर या स्कूल, और अभिभावक PIN।',
-    'done.restart': 'अभी फिर से शुरू करें',
-    'error.title': 'इंस्टॉल रुक गया',
-    'error.body': '{disk} पर Khoj OS इंस्टॉल नहीं हो सका। दूसरी डिस्क को छुआ नहीं गया। यह डिस्क अब शायद खाली है।',
-    'error.details': 'जानकारी',
-  },
-});
+// Strings: installer/www/i18n/<code>.json, all eight languages (docs/i18n.md), served at /i18n/.
+await addCatalog('/i18n/');
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -167,7 +47,8 @@ function render() {
 onLang(render);
 
 /* ---------- disk names and sizes ---------- */
-const num = (v, d) => v.toLocaleString(getLang() === 'hi' ? 'hi-IN' : 'en-IN', { maximumFractionDigits: d, numberingSystem: 'latn' });
+const bcp47 = () => (LANGUAGES.find(l => l.code === getLang()) || LANGUAGES[0]).bcp47;
+const num = (v, d) => v.toLocaleString(bcp47(), { maximumFractionDigits: d, numberingSystem: 'latn' });
 function size(bytes) {
   const g = bytes / 1e9;
   if (g >= 1000) return `${num(g / 1000, g >= 10000 ? 0 : 1)} TB`;
@@ -353,7 +234,17 @@ function renderError() {
 }
 
 /* ---------- welcome, power ---------- */
-for (const b of $$('.ins-lang button')) b.addEventListener('click', () => setLang(b.dataset.lang));
+// The language picker: the eight languages in the shared order, each named in its own script.
+$('.ins-lang').replaceChildren(...LANGUAGES.map(l => {
+  const b = document.createElement('button');
+  Object.assign(b, { type: 'button', textContent: l.name, lang: l.code });
+  b.setAttribute('role', 'radio');
+  b.dataset.lang = l.code;
+  b.dataset.testid = `lang-${l.code}`;
+  b.addEventListener('click', () => setLang(l.code));
+  return b;
+}));
+render();
 $('#go-try').addEventListener('click', () => { location.href = info?.try_url || 'http://127.0.0.1:8730/'; });
 $('#go-install').addEventListener('click', () => { show('disks'); loadDisks(); });
 for (const b of $$('[data-go]')) b.addEventListener('click', () => show(b.dataset.go));

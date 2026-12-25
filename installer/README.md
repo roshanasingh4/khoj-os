@@ -11,7 +11,7 @@ The live USB stick, and the installer that puts Khoj OS from the stick onto a PC
    (legacy) mode. With Secure Boot on, it starts only if the image carries the signed boot chain from `secureboot/`;
    otherwise turn Secure Boot off in the firmware settings.
 
-The stick opens on the **Try Khoj OS / Install Khoj OS** screen, with English and Hindi.
+The stick opens on the **Try Khoj OS / Install Khoj OS** screen, in any of the eight languages (picker on the first screen).
 
 - **Try** opens the normal Khoj OS screens from the stick. Everything written to `/var` (the setup, the books, the
   browser profile) stays in memory and is gone at the next start. Nothing on the PC's disks changes.
@@ -60,7 +60,7 @@ All of it is in `internal/job/job.go`, on the one disk the person chose:
 - `khoj-installer -dry-run` never writes anything: it says what it would do and pretends to copy.
   `-lsblk-json installer/testdata/lsblk.json` gives it a made-up set of disks (the stick, Windows, Linux, a mounted
   stick, a small card, a blank disk). `-dry-run-fail-at copy` pretends a step fails, for the error screen.
-- `-dry-run -test <serial>:<en|hi>` walks the screens unattended against the made-up disks.
+- `-dry-run -test <serial>:<language code>` walks the screens unattended against the made-up disks.
 - On a real stick, `khoj.installer.test` on the kernel command line does nothing without a signed answer file
   (`/khoj-installer-answer.json` on the stick, naming the disk serial and language, with an expiry) that matches
   the public key built into that binary. Release builds have no key. The CI makes a one-off key per run, signs
@@ -78,7 +78,7 @@ All of it is in `internal/job/job.go`, on the one disk the person chose:
 | `internal/disk` | lsblk, what is on each disk, which disks may be chosen |
 | `internal/gpt` | GPT writer and reader |
 | `internal/job` | The install steps, dry run, the UEFI boot entry |
-| `www/` | The screens (Abhrak, `/shared/` design system, English and Hindi), built into the binary |
+| `www/` | The screens (Abhrak, `/shared/` design system), built into the binary; strings in `www/i18n/<code>.json`, all eight languages |
 | `systemd/` | `khoj-installer.service`, `khoj-live-overlay.service`, the kiosk drop-in |
 | `sbin/khoj-live-overlay` | Live session: `/var` changes stay in memory |
 | `ci-prebuild.sh`, `install-into-rootfs.sh` | Component hooks (docs/contracts.md) |

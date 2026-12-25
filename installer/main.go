@@ -47,7 +47,7 @@ func main() {
 	cmdlineFile := flag.String("cmdline", "/proc/cmdline", "the kernel command line")
 	console := flag.String("console", "/dev/ttyS0", "where test markers go (only with khoj.installer.test)")
 	failAt := flag.String("dry-run-fail-at", "", "dry run only: pretend this step fails (prepare, partition, format, copy, deploy, bootloader)")
-	testFlag := flag.String("test", "", "dry run only: walk the screens unattended, SERIAL[:en|hi]")
+	testFlag := flag.String("test", "", "dry run only: walk the screens unattended, SERIAL[:en|hi|mr|bn|ta|te|gu|kn]")
 	answerFile := flag.String("answer-file", "/sysroot/khoj-installer-answer.json", "signed answer file for an unattended test")
 	flag.Parse()
 
@@ -162,14 +162,25 @@ type testConfig struct {
 	Lang   string `json:"lang"`
 }
 
+// langCodes are the eight languages (docs/i18n.md), in the shared order.
+var langCodes = []string{"en", "hi", "mr", "bn", "ta", "te", "gu", "kn"}
+
+// testLang keeps one of the eight codes, else English.
+func testLang(l string) string {
+	for _, c := range langCodes {
+		if l == c {
+			return l
+		}
+	}
+	return "en"
+}
+
 func parseTest(v string) *testConfig {
 	if v == "" {
 		return nil
 	}
 	serial, lang, _ := strings.Cut(v, ":")
-	if lang != "hi" {
-		lang = "en"
-	}
+	lang = testLang(lang)
 	if serial == "" {
 		return nil
 	}

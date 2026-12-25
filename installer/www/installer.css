@@ -61,8 +61,10 @@ html.k-solid .ins-win { animation-duration: 83ms; }
 .ins-hello { display: grid; justify-items: start; }
 .ins-mark { width: 44px; height: 44px; color: var(--k-primary); margin-bottom: var(--k-s4); }
 .ins-hello .ins-lede { margin-bottom: 0; }
-.ins-lang { display: inline-flex; align-self: start; gap: var(--k-s1); padding: var(--k-s1); border-radius: var(--k-r-m); background: var(--k-surface-2); }
-.ins-lang button { font: inherit; font-size: var(--k-t-body-l); min-height: 40px; min-width: 8.5rem; padding: 0 var(--k-s5);
+/* Eight languages, four to a row, each named in its own script (the shared order from i18n.js). */
+.ins-lang { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-self: start; gap: var(--k-s1); padding: var(--k-s1);
+  border-radius: var(--k-r-m); background: var(--k-surface-2); max-width: 40rem; }
+.ins-lang button { font: inherit; font-size: var(--k-t-body-l); min-height: 40px; padding: 0 var(--k-s3); white-space: nowrap;
   border: 0; border-radius: var(--k-r-s); background: transparent; color: var(--k-ink-2); cursor: pointer; }
 .ins-lang button[aria-checked="true"] { background: var(--k-surface); color: var(--k-ink); font-weight: var(--k-w-bold);
   box-shadow: inset 0 0 0 1px var(--k-hairline), var(--k-shadow-1); }

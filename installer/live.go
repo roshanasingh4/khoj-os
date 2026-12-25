@@ -87,8 +87,6 @@ func readAnswer(path, pubB64 string, now time.Time) (*testConfig, error) {
 	if a.NotAfter.IsZero() || now.After(a.NotAfter) {
 		return nil, errors.New("answer file has expired")
 	}
-	if a.Lang != "hi" {
-		a.Lang = "en"
-	}
+	a.Lang = testLang(a.Lang)
 	return &testConfig{Serial: a.Serial, Lang: a.Lang}, nil
 }
