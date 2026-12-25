@@ -89,10 +89,13 @@
 .ph-answer { background: var(--k-surface); border: 2px solid var(--k-line); border-radius: var(--k-r-m); padding: var(--k-s4); display: grid; gap: var(--k-s3); }
 .ph-answer-text { white-space: pre-wrap; font-size: var(--k-t-m); line-height: 1.6; }
 .ph-answer.is-refused { border-color: var(--k-accent); }
-.ph-cite { font-size: var(--k-t-xs); vertical-align: super; font-weight: var(--k-w-bold); color: var(--k-primary); text-decoration: none; padding: 0 2px; }
-.ph-sources { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--k-s2); border-top: 1px solid var(--k-line); padding-top: var(--k-s3); }
-.ph-sources a { display: flex; gap: var(--k-s2); align-items: start; min-height: var(--k-target); text-decoration: none; font-size: var(--k-t-s); }
-.ph-sources b { color: var(--k-primary); min-width: 1.5em; }
+.ph-cite { font-size: var(--k-t-s); font-weight: var(--k-w-bold); color: var(--k-primary); padding: 0 2px; }
+.ph-sources { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--k-s4); border-top: 1px solid var(--k-line); padding-top: var(--k-s3); }
+.ph-sources li { display: grid; gap: var(--k-s2); justify-items: start; }
+.ph-source { display: flex; gap: var(--k-s2); align-items: start; font-size: var(--k-t-m); }
+.ph-source b { color: var(--k-primary); min-width: 1.5em; }
+/* Each source opens its page with a full-size button. */
+.ph-open { min-height: 2.75rem; padding: 0 var(--k-s4); gap: var(--k-s2); font-size: var(--k-t-m); font-weight: var(--k-w-bold); text-decoration: none; }
 .ph-help { background: var(--k-mark); border-radius: var(--k-r-m); padding: var(--k-s3) var(--k-s4); font-weight: var(--k-w-bold); }
 
 /* ---------- Small notices (403, 429, 503 pages from the proxy) ---------- */

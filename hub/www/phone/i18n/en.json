@@ -34,6 +34,8 @@
   "ask.sources": "From your books",
   "ask.page": "{book}, {chapter}, page {page}",
   "ask.nopage": "{book}, {chapter}",
+  "ask.open": "Open page {p}",
+  "ask.open.chapter": "Open the chapter",
   "ask.err.exam": "The tutor is off during the exam.",
   "ask.err.not_allowed": "The tutor is not turned on for this classroom.",
   "ask.err.busy": "Many students are asking right now. Try again in {s} seconds.",

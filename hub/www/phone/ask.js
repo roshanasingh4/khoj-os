@@ -16,6 +16,7 @@ addStrings({
     'ask.sending': 'Asking the tutor…', 'ask.queued': 'Other students are asking too. Your question is next in line…',
     'ask.loading': 'The tutor is getting ready. The first answer takes a little longer…',
     'ask.sources': 'From your books', 'ask.page': '{book}, {chapter}, page {page}', 'ask.nopage': '{book}, {chapter}',
+    'ask.open': 'Open page {p}', 'ask.open.chapter': 'Open the chapter',
     'ask.err.exam': 'The tutor is off during the exam.', 'ask.err.not_allowed': 'The tutor is not turned on for this classroom.',
     'ask.err.busy': 'Many students are asking right now. Try again in {s} seconds.',
     'ask.err.down': 'The tutor isn\'t available right now. Try again in a minute, or ask your teacher.',
@@ -24,7 +25,7 @@ addStrings({
   hi: {
     'ask.title': 'ट्यूटर से पूछें', 'ask.lede': 'ट्यूटर आपकी NCERT किताबों से जवाब देता है और वह पेज दिखाता है जिससे जवाब लिया।',
     'ask.class': 'आपकी कक्षा', 'ask.q': 'आपका सवाल', 'ask.q.ph': 'जैसे: why do we see lightning before thunder?',
-    'ask.english': 'किताबें अंग्रेज़ी में हैं, इसलिए अंग्रेज़ी में पूछा सवाल सही पेज सबसे अच्छे से ढूँढता है।',
+    'ask.english': 'किताबें अंग्रेज़ी में हैं, इसलिए सवाल अंग्रेज़ी में पूछेंगे तो सही पेज जल्दी मिलेगा।',
     'ask.go': 'पूछें', 'ask.pick': 'पहले अपनी कक्षा चुनें।', 'ask.opening': 'कक्षा {n} की किताबें खुल रही हैं…',
     'ask.nobooks': 'किताबें अभी कक्षा के कंप्यूटर पर नहीं हैं।',
     'ask.failed': 'कक्षा {n} की किताबें नहीं खुल पाईं। कक्षा फिर से चुनें।',
@@ -32,6 +33,7 @@ addStrings({
     'ask.sending': 'ट्यूटर से पूछ रहे हैं…', 'ask.queued': 'दूसरे छात्र भी पूछ रहे हैं। आपका सवाल अगला है…',
     'ask.loading': 'ट्यूटर तैयार हो रहा है। पहला जवाब थोड़ा समय लेता है…',
     'ask.sources': 'आपकी किताबों से', 'ask.page': '{book}, {chapter}, पेज {page}', 'ask.nopage': '{book}, {chapter}',
+    'ask.open': 'पेज {p} खोलें', 'ask.open.chapter': 'अध्याय खोलें',
     'ask.err.exam': 'परीक्षा के समय ट्यूटर बंद है।', 'ask.err.not_allowed': 'इस कक्षा के लिए ट्यूटर चालू नहीं है।',
     'ask.err.busy': 'अभी बहुत छात्र पूछ रहे हैं। {s} सेकंड बाद फिर पूछें।',
     'ask.err.down': 'ट्यूटर अभी उपलब्ध नहीं है। एक मिनट बाद फिर कोशिश करें, या अपने शिक्षक से पूछें।',
@@ -91,14 +93,17 @@ function showAnswer(text, { refused = false, citations = null, helpline = '' } =
   box.classList.toggle('is-refused', refused);
   const byIndex = new Map((citations || []).map(c => [c.index, c]));
   const hitFor = c => S.hits.find(h => String(h.id) === String(c.id));
+  // [1] in the answer points to source 1 below, whose button opens the page (a big target, not a tiny link).
   const body = esc(text).replace(/\[(\d+)\]/g, (m, n) => {
     const c = byIndex.get(+n); const h = c && hitFor(c);
-    return h ? `<a class="ph-cite" href="${pageHref(h)}">[${n}]</a>` : m;
+    return h ? `<b class="ph-cite">[${n}]</b>` : m;
   });
   const sources = [...byIndex.values()].map(c => {
     const h = hitFor(c); if (!h) return '';
     const where = h.page ? t('ask.page', { book: h.title, chapter: chapterOf(h), page: h.page }) : t('ask.nopage', { book: h.title, chapter: chapterOf(h) });
-    return `<li><a href="${pageHref(h)}"><b>[${c.index}]</b><span lang="en">${esc(where)}</span></a></li>`;
+    const open = h.page ? t('ask.open', { p: h.page }) : t('ask.open.chapter');
+    return `<li><p class="ph-source"><b>[${c.index}]</b><span lang="en">${esc(where)}</span></p>
+      <a class="k-btn ph-open" href="${pageHref(h)}"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#book"></use></svg>${esc(open)}</a></li>`;
   }).join('');
   box.innerHTML = `${helpline ? `<p class="ph-help">${esc(helpline)}</p>` : ''}
     <p class="ph-answer-text k-selectable">${body}</p>
