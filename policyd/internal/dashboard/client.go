@@ -266,19 +266,8 @@ type UsageDay struct {
 	Minutes int    `json:"minutes"`
 	// Apps is minutes per app id that day (optional; see commands.go).
 	Apps map[string]int `json:"apps,omitempty"`
-}
-
-// Event is a generic event for the guardian: its kind and when, nothing else.
-type Event struct {
-	Kind string `json:"kind"`
-	At   string `json:"at"`
-}
-
-// ReportEvents sends events, such as clock_changed.
-func (c *Client) ReportEvents(ctx context.Context, base, token string, events []Event) error {
-	body := map[string]any{"schema": 1, "events": events}
-	_, err := c.do(ctx, http.MethodPost, base+"/api/devices/events", token, "", body, nil)
-	return err
+	// ClockChanges is how many times the clock was changed that day.
+	ClockChanges int `json:"clock_changes,omitempty"`
 }
 
 // ReportUsage sends daily minute totals, and nothing else.

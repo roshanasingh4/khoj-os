@@ -26,8 +26,8 @@ change (docs/security-review.md, I3; details in docs/contracts.md, "Time"):
   hardware clock, `/sys/class/rtc/rtc0`) is more than 5 minutes behind the floor starts from the floor.
 - Trusted sources move the anchor: NTP (timedated's `NTPSynchronized`, every minute), the guardian (`POST /v1/clock`), the
   dashboard's `Date` header over verified TLS, and a school hub's signed time if `/etc/khoj/hub-time.conf` exists.
-- Used time is counted on `CLOCK_BOOTTIME`. A clock change is a generic `clock_changed` event in `/v1/state` and on the
-  dashboard (`POST /api/devices/events`).
+- Used time is counted on `CLOCK_BOOTTIME`. A clock change is a generic `clock_changed` event, with its time, in
+  `/v1/state` for the guardian screen. The dashboard gets only a daily count (`clock_changes` on the usage report).
 - `dist/10-khoj-clock.rules` (polkit) denies setting the time, zone, NTP and timesyncd's servers to every user; only
   khoj-policyd, as root, sets them for the guardian. `dist/khoj-timesyncd.conf` points timesyncd at NPL India and NIC first.
 - `.github/workflows/policyd-clock.yml` checks this in QEMU: the student is refused, and an old `-rtc base=` keeps the limit.

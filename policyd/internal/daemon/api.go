@@ -617,6 +617,7 @@ func (d *Daemon) postErase(_ http.ResponseWriter, r *http.Request, admin bool) (
 	d.st.ExtraMinutes = 0
 	// Clock-change events say when the computer was in use.
 	d.st.Events = nil
+	d.st.ClockChanges = nil
 	d.st.Consent = nil
 	if d.st.Onboarded {
 		d.st.DeviceName = state.ErasedDeviceName

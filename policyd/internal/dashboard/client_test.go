@@ -285,7 +285,7 @@ func TestDateHeaderOnlyOverTLS(t *testing.T) {
 	plain := httptest.NewServer(h)
 	defer plain.Close()
 	c.HTTP = plain.Client()
-	if err := c.ReportEvents(context.Background(), plain.URL, "tok", []Event{{Kind: "clock_changed", At: "2026-12-25T04:30:00Z"}}); err != nil {
+	if err := c.ReportUsage(context.Background(), plain.URL, "tok", []UsageDay{{Date: "2026-12-25", Minutes: 1}}); err != nil {
 		t.Fatal(err)
 	}
 	if len(got) != 1 {

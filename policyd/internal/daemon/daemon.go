@@ -370,6 +370,11 @@ func (d *Daemon) pruneUsageLocked(now time.Time) {
 			delete(d.st.UsageSeconds, k)
 		}
 	}
+	for k := range d.st.ClockChanges {
+		if k < cut {
+			delete(d.st.ClockChanges, k)
+		}
+	}
 }
 
 func (d *Daemon) pollLoop(ctx context.Context) {
@@ -427,7 +432,7 @@ func (d *Daemon) Poll(ctx context.Context) error {
 		d.mu.Unlock()
 		signal(d.kick)
 	}
-	return errors.Join(d.reportUsage(ctx, base, token), d.reportEvents(ctx, base, token))
+	return d.reportUsage(ctx, base, token)
 }
 
 // reportUsage sends today and every day since the last report, at most
@@ -446,7 +451,14 @@ func (d *Daemon) reportUsage(ctx context.Context, base, token string) error {
 		if date > today || (d.st.LastReportDate != "" && date < d.st.LastReportDate) {
 			continue
 		}
-		days = append(days, dashboard.UsageDay{Date: date, Minutes: min(int(secs/60), 1440), Apps: d.appMinutesLocked(date)})
+		days = append(days, dashboard.UsageDay{Date: date, Minutes: min(int(secs/60), 1440), Apps: d.appMinutesLocked(date),
+			ClockChanges: d.st.ClockChanges[date]})
+	}
+	for date, n := range d.st.ClockChanges {
+		if _, ok := d.st.UsageSeconds[date]; ok || date > today || (d.st.LastReportDate != "" && date < d.st.LastReportDate) {
+			continue
+		}
+		days = append(days, dashboard.UsageDay{Date: date, ClockChanges: n})
 	}
 	d.mu.Unlock()
 	if len(days) == 0 {

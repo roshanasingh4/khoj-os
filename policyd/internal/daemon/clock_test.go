@@ -361,10 +361,21 @@ func TestClockEventsReportedAndCleared(t *testing.T) {
 	if err := e.d.Poll(ctx); err != nil {
 		t.Fatal(err)
 	}
+	// The dashboard gets a daily count with the usage report, never the
+	// time of the change (compliance/DATA-MAP.md C14).
 	f.set(func(f *fakeDashboard) {
-		if len(f.events) != 1 || !strings.Contains(f.events[0], `"events":[{"kind":"clock_changed","at":"2026-12-25T04:31:00Z"}]`) ||
-			!strings.Contains(f.events[0], `"schema":1`) {
-			t.Errorf("events sent %q", f.events)
+		if len(f.events) != 0 {
+			t.Errorf("events with times sent: %q", f.events)
+		}
+		found := false
+		for _, u := range f.usage {
+			found = found || strings.Contains(u, `"date":"2026-12-25","minutes":`) && strings.Contains(u, `"clock_changes":1`)
+			if strings.Contains(u, "04:31") || strings.Contains(u, "clock_changed") {
+				t.Errorf("usage report has the time or kind of the change: %s", u)
+			}
+		}
+		if !found {
+			t.Errorf("no clock_changes count in the usage reports %q", f.usage)
 		}
 	})
 	e.want(e.do("POST", "/v1/events/clear", map[string]any{}), 401, "pin_required")

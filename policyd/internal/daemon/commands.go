@@ -36,6 +36,8 @@ type remoteControl struct {
 	// noAppUsage: the dashboard refused a usage report with per-app
 	// minutes (it predates them); send totals only until restart.
 	noAppUsage bool
+	// noClockChanges: the same for the daily count of clock changes.
+	noClockChanges bool
 	// retry overrides the first retry delay; for tests.
 	retry time.Duration
 }
@@ -237,24 +239,30 @@ func (d *Daemon) postUnlock(_ http.ResponseWriter, r *http.Request, admin bool) 
 // the report is sent again without them.
 func (d *Daemon) sendUsage(ctx context.Context, base, token string, days []dashboard.UsageDay) error {
 	d.mu.Lock()
-	noApps := d.rc.noAppUsage
+	noApps, noClock := d.rc.noAppUsage, d.rc.noClockChanges
 	d.mu.Unlock()
-	hasApps := false
+	hasApps, hasClock := false, false
 	for i := range days {
 		if noApps {
 			days[i].Apps = nil
 		}
+		if noClock {
+			days[i].ClockChanges = 0
+		}
 		hasApps = hasApps || len(days[i].Apps) > 0
+		hasClock = hasClock || days[i].ClockChanges > 0
 	}
 	err := d.cfg.Dashboard.ReportUsage(ctx, base, token, days)
 	var he *dashboard.HTTPError
-	if hasApps && errors.As(err, &he) && he.Status == http.StatusBadRequest {
-		d.cfg.Log.Info("dashboard does not take per-app minutes; sending totals only")
+	if (hasApps || hasClock) && errors.As(err, &he) && he.Status == http.StatusBadRequest {
+		d.cfg.Log.Info("dashboard does not take per-app minutes or clock changes; sending totals only")
 		d.mu.Lock()
-		d.rc.noAppUsage = true
+		d.rc.noAppUsage = d.rc.noAppUsage || hasApps
+		d.rc.noClockChanges = d.rc.noClockChanges || hasClock
 		d.mu.Unlock()
 		for i := range days {
 			days[i].Apps = nil
+			days[i].ClockChanges = 0
 		}
 		err = d.cfg.Dashboard.ReportUsage(ctx, base, token, days)
 	}

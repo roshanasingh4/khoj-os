@@ -6,11 +6,10 @@ package daemon
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/roshanasingh4/khoj-os/policyd/internal/clock"
-	"github.com/roshanasingh4/khoj-os/policyd/internal/dashboard"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/policy"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/state"
 )
 
@@ -52,10 +51,16 @@ func (d *Daemon) now() time.Time {
 	return d.nowLocked()
 }
 
-// clockChangedLocked records that the clock was changed, for the guardian
-// screen and the dashboard.
+// clockChangedLocked records that the clock was changed: the event, with
+// its time, for the guardian screen, and one more in the day's count for
+// the dashboard.
 func (d *Daemon) clockChangedLocked(now time.Time) {
 	if d.st.AddEvent(state.EventClockChanged, now) {
+		if d.st.ClockChanges == nil {
+			d.st.ClockChanges = map[string]int{}
+		}
+		date := policy.DateKey(now, d.loc.Load())
+		d.st.ClockChanges[date] = min(d.st.ClockChanges[date]+1, state.MaxClockChanges)
 		d.cfg.Log.Warn("the clock was changed; using khoj-policyd's own time",
 			"estimate", now.Format(time.RFC3339), "source", d.st.Clock.Source)
 		d.saveLocked()
@@ -156,43 +161,4 @@ func (d *Daemon) eventsLocked() []EventResponse {
 		out = append(out, EventResponse{Kind: e.Kind, At: e.At.In(d.loc.Load()).Format(time.RFC3339)})
 	}
 	return out
-}
-
-// reportEvents sends events the dashboard does not have yet. A dashboard
-// without the events endpoint (404) is not sent them again.
-func (d *Daemon) reportEvents(ctx context.Context, base, token string) error {
-	d.mu.Lock()
-	var events []dashboard.Event
-	for _, e := range d.st.Events {
-		if !e.Sent {
-			events = append(events, dashboard.Event{Kind: e.Kind, At: e.At.UTC().Format(time.RFC3339)})
-		}
-	}
-	d.mu.Unlock()
-	if len(events) == 0 {
-		return nil
-	}
-	err := d.cfg.Dashboard.ReportEvents(ctx, base, token, events)
-	if errors.Is(err, dashboard.ErrUnauthorized) {
-		d.forgetLink(token, "dashboard revoked the device token")
-		return err
-	}
-	if err != nil && !errors.Is(err, dashboard.ErrNotFound) {
-		return err
-	}
-	d.mu.Lock()
-	if d.token == token {
-		sent := map[string]bool{}
-		for _, e := range events {
-			sent[e.Kind+e.At] = true
-		}
-		for i, e := range d.st.Events {
-			if sent[e.Kind+e.At.UTC().Format(time.RFC3339)] {
-				d.st.Events[i].Sent = true
-			}
-		}
-		d.saveLocked()
-	}
-	d.mu.Unlock()
-	return nil
 }

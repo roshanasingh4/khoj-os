@@ -68,9 +68,14 @@ type State struct {
 
 	// Clock is khoj-policyd's own time estimate and floor.
 	Clock clock.Saved `json:"clock"`
-	// Events are generic events for the guardian (newest last, at most
-	// MaxEvents), such as EventClockChanged.
+	// Events are generic events for the guardian screen (newest last, at
+	// most MaxEvents), such as EventClockChanged. They stay on the
+	// computer; the dashboard gets ClockChanges instead.
 	Events []Event `json:"events,omitempty"`
+	// ClockChanges counts clock changes per local date (at most
+	// MaxClockChanges a day, kept KeepDays), sent with the usage report:
+	// a count only, never the time (compliance/DATA-MAP.md C14).
+	ClockChanges map[string]int `json:"clock_changes,omitempty"`
 	// Consent is the guardian's agreement to the setup notice
 	// (compliance/CONSENT.md); nil if none was recorded or it was erased.
 	Consent *Consent `json:"consent,omitempty"`
@@ -114,8 +119,6 @@ const ErasedDeviceName = "Khoj OS computer"
 type Event struct {
 	Kind string    `json:"kind"`
 	At   time.Time `json:"at"`
-	// Sent: the linked dashboard has it.
-	Sent bool `json:"sent,omitempty"`
 }
 
 // Event kinds.
@@ -124,6 +127,9 @@ const (
 	// firmware setup screen, or as root).
 	EventClockChanged = "clock_changed"
 )
+
+// MaxClockChanges is the most clock changes counted in one day.
+const MaxClockChanges = 20
 
 // MaxEvents is how many events are kept.
 const MaxEvents = 20
