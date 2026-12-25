@@ -345,5 +345,9 @@
   "task.p1-slides.check.like": "A slide is titled \"What I like most\"",
   "task.p1-slides.check.like.hint": "Type the title in the title box of slide 3.",
   "task.p1-slides.check.transition": "Every slide has a transition",
-  "task.p1-slides.check.transition.hint": "Click \"Apply Transition to All Slides\" in the Slide Transition panel."
+  "task.p1-slides.check.transition.hint": "Click \"Apply Transition to All Slides\" in the Slide Transition panel.",
+  "task.saved.downloads": "Saved in Downloads as {name}",
+  "task.saved.as": "Saved as {name}",
+  "task.saved.next": "Double-click the file to open it in LibreOffice {app}.",
+  "task.open.downloads": "Open Downloads"
 }

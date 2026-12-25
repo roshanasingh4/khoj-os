@@ -607,6 +607,10 @@ Office task texts are catalog keys too (`task.<id>.title`, `.intro`, `.step.<n>[
   `e`/`o` and long `E`/`O`, and a final consonant takes a virama.
 - **Office tasks** give a starter `.odt`, `.ods` or `.odp` file (written by the app), saved where the student chooses
   (File System Access API) or downloaded. The page reads the saved file's ODF XML again each time LibreOffice saves it.
+- **Starter files and LibreOffice:** the server has no access to the student's session and never starts programs.
+  After a download the task page says "Saved in Downloads as {name}" and asks the student to double-click it. In the
+  desktop session it also shows **Open Downloads**, a link to `khoj://app/files?path=Downloads`; in kiosk mode only the
+  message.
 - **Launcher:** `/usr/share/khoj-os/apps.d/khoj-skills.json` (the shell's format, see life skills above) and
   `/usr/share/applications/khoj-skills.desktop` (`Icon=khoj-skills` in hicolor, `X-Khoj-App-Id=khoj-skills`), whose
   `Exec` opens the URL in the Khoj browser as an app window, for `desktop/`.
@@ -616,8 +620,13 @@ Office task texts are catalog keys too (`task.<id>.title`, `.intro`, `.step.<n>[
   for `/usr/lib/libreoffice/program/soffice`: if it is missing the image still builds and the office screens say LibreOffice
   is missing; `KHOJ_STRICT=1` makes that fatal, `KHOJ_SKIP_LIBREOFFICE=1` skips the check.
 
-**Asks of other components:** none open. (`apps/` runs every app's hook, `policyd/` knows `khoj-skills` on 8741 and
-`desktop/session/apps.json` lists it.) With `?khoj-session=desktop` (remembered for the tab) or inside a frame, the
+**Asks of other components:**
+- `desktop/`: open the Files app at a folder for `khoj://app/files?path=<folder under ~>` clicked in an app window
+  (for example a `x-scheme-handler/khoj` handler that runs `khoj-shell --cmd open:files|~/Downloads`), or tell this
+  section the link to use instead. Until then the button does nothing harmful: Chromium asks before it opens an unknown
+  scheme.
+
+(`apps/` runs every app's hook, `policyd/` knows `khoj-skills` on 8741 and `desktop/session/apps.json` lists it.) With `?khoj-session=desktop` (remembered for the tab) or inside a frame, the
 pages leave out their own system bar.
 
 ## Maths practice (`apps/practice/`)

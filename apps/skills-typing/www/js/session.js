@@ -4,6 +4,7 @@
   var q = new URLSearchParams(location.search);
   try {
     if (q.get('khoj-session') === 'desktop') sessionStorage.setItem('khoj-session', 'desktop');
+    if (q.get('khoj-session') === 'kiosk') sessionStorage.removeItem('khoj-session');
     if (sessionStorage.getItem('khoj-session') === 'desktop' || window.top !== window) {
       document.documentElement.setAttribute('data-khoj-no-bar', '');
     }

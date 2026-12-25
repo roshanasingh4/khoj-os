@@ -2,7 +2,7 @@
 // With the File System Access API, the starter file is saved where the student chooses and that same file is
 // checked again every time LibreOffice saves it. Without it, the file is downloaded and checked when chosen.
 import { boot, store, t, esc, icon, appIcon, onLang, bcp47 } from './app.js';
-import { toast } from '/shared/khoj-os.js';
+import { toast, session } from '/shared/khoj-os.js';
 import { taskById, runChecks } from './tasks.js';
 import { openODF } from './odf.js';
 
@@ -10,6 +10,10 @@ const q = new URLSearchParams(location.search);
 const task = taskById(q.get('id'));
 const canSave = 'showSaveFilePicker' in window;
 let handle = null, permission = 'none', lastMod = 0, result = null, checkedAt = null, poll = null;
+let saved = null; // { name, downloads }: the starter file was just saved
+// The desktop shell opens the Files app at a folder for this link (docs/contracts.md, typing). The server never
+// touches the student's session: in kiosk mode there is no Files app, so the page only says where the file is.
+const FILES_DOWNLOADS = 'khoj://app/files?path=Downloads';
 const $ = (id) => document.getElementById(id);
 const formatTime = (d) => d.toLocaleTimeString(bcp47(), { hour: 'numeric', minute: '2-digit' });
 const MIME = { odt: 'application/vnd.oasis.opendocument.text', ods: 'application/vnd.oasis.opendocument.spreadsheet', odp: 'application/vnd.oasis.opendocument.presentation' };
@@ -40,7 +44,12 @@ function render() {
       <div class="sk-file-actions"><button class="k-btn k-btn--primary" id="resume">${esc(t('task.watch.resume', { name: handle.name }))}</button>
       <button class="k-btn k-btn--quiet" id="choose">${esc(t('task.choose'))}</button></div>`;
   } else {
-    file = `<button class="k-btn k-btn--primary sk-wide" id="get">${appIcon(task.app)}${esc(canSave ? t('task.get') : t('task.download'))}</button>
+    const note = saved ? `<div class="sk-saved" role="status">${icon('check')}<div>
+        <p><b>${esc(t(saved.downloads ? 'task.saved.downloads' : 'task.saved.as', { name: saved.name }))}</b></p>
+        <p class="sk-muted">${esc(t('task.saved.next', { app }))}</p>
+        ${saved.downloads && session() === 'desktop' ? `<a class="k-btn" id="open-downloads" href="${FILES_DOWNLOADS}">${icon('download')}${esc(t('task.open.downloads'))}</a>` : ''}
+      </div></div>` : '';
+    file = note + `<button class="k-btn${saved ? '' : ' k-btn--primary'} sk-wide" id="get">${appIcon(task.app)}${esc(canSave ? t('task.get') : t('task.download'))}</button>
       <p class="sk-muted">${esc(canSave ? t('task.get.body', { app }) : t('task.download.body', { app }))}</p>
       <div class="sk-sep-line"></div>
       <p class="sk-muted">${esc(t('task.choose.body'))}</p>
@@ -77,6 +86,7 @@ async function getStarter() {
       const w = await h.createWritable();
       await w.write(blob);
       await w.close();
+      saved = { name: h.name, downloads: false };
       await watch(h);
       toast({ title: t('task.saved'), body: t('task.saved.body', { name: h.name, app: t('app.' + task.app) }) });
       return;
@@ -91,6 +101,9 @@ async function getStarter() {
   document.body.append(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  saved = { name: task.file, downloads: true };
+  render();
+  $('open-downloads')?.focus();
 }
 
 async function chooseFile() {

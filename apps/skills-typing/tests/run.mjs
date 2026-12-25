@@ -453,6 +453,17 @@ async function check() {
         return d.kind;
       }, readFileSync(path).toString('base64'));
       ok(r === 'odt', 'downloaded starter is an ODF text file');
+      // Kiosk: where the file went, no Files button. Desktop session: a button that opens Files at Downloads.
+      const note = await p.locator('.sk-saved').textContent();
+      ok(/Saved in Downloads as khoj-letter\.odt/.test(note), `after the download the page says where it is (${note.trim().slice(0, 60)})`);
+      ok(await p.locator('#open-downloads').count() === 0, 'kiosk: no Open Downloads button');
+      await p.goto(`${base}/task.html?id=${id}&lang=${lang}&khoj-session=desktop`);
+      await p.locator('#get').waitFor();
+      await Promise.all([p.waitForEvent('download'), p.click('#get')]);
+      ok(await p.locator('#open-downloads').getAttribute('href') === 'khoj://app/files?path=Downloads', 'desktop: Open Downloads opens Files at Downloads');
+      await shot(p, `task-${id}-saved-desktop-${lang}`);
+      await p.goto(`${base}/task.html?id=${id}&lang=${lang}&khoj-session=kiosk`);
+      await p.locator('#get').waitFor();
     }
     await p.locator('details.sk-step-hint').first().evaluate(d => { d.open = true; });
     const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('#choose')]);

@@ -333,3 +333,10 @@
 [lang="ta"]:not(html) { font-family: "Noto Sans Tamil", "Noto Sans", "Nirmala UI", system-ui, sans-serif; }
 [lang="te"]:not(html) { font-family: "Noto Sans Telugu", "Noto Sans", "Nirmala UI", system-ui, sans-serif; }
 [lang="kn"]:not(html) { font-family: "Noto Sans Kannada", "Noto Sans", "Nirmala UI", system-ui, sans-serif; }
+
+/* The starter file was saved: where it is, and (desktop session) a way to the Downloads folder. */
+.sk-saved { display: grid; grid-template-columns: auto 1fr; gap: var(--k-s3); align-items: start; padding: var(--k-s3) var(--k-s4);
+  margin-bottom: var(--k-s4); background: color-mix(in srgb, var(--k-ok) 12%, var(--k-surface)); border-radius: var(--k-r-m); }
+.sk-saved > .k-icon { color: var(--k-ok); margin-top: .15rem; }
+.sk-saved p { margin: 0 0 var(--k-s1); overflow-wrap: anywhere; }
+.sk-saved .k-btn { margin-top: var(--k-s2); }

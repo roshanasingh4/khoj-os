@@ -345,5 +345,9 @@
   "task.p1-slides.check.like": "\"What I like most\" शीर्षक वाली स्लाइड है",
   "task.p1-slides.check.like.hint": "स्लाइड 3 के शीर्षक बॉक्स में लिखें।",
   "task.p1-slides.check.transition": "हर स्लाइड पर ट्रांज़िशन है",
-  "task.p1-slides.check.transition.hint": "Slide Transition पैनल में \"Apply Transition to All Slides\" दबाएँ।"
+  "task.p1-slides.check.transition.hint": "Slide Transition पैनल में \"Apply Transition to All Slides\" दबाएँ।",
+  "task.saved.downloads": "Downloads में {name} नाम से सहेजा गया",
+  "task.saved.as": "{name} नाम से सहेजा गया",
+  "task.saved.next": "फ़ाइल पर दो बार क्लिक करें, वह LibreOffice {app} में खुलेगी।",
+  "task.open.downloads": "Downloads खोलें"
 }
