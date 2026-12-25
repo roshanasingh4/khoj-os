@@ -37,6 +37,8 @@ jobs:
           cache: false
       - name: Every English guide has a Hindi version
         run: docs/guides/ci/check-pairs.sh
+      - name: Button labels are still on a screen (warnings; requote when a screen's words change)
+        run: python3 docs/guides/ci/check-labels.py
       - name: gofmt
         run: |
           unformatted="$(gofmt -l docs/guides help)"
