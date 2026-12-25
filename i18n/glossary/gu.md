@@ -100,6 +100,7 @@ every catalog that uses it.
 | Childline / Tele-MANAS | ચાઇલ્ડલાઇન / Tele-MANAS | Numbers stay exactly: 1098, 14416, 1-800-891-4416, 1930, 112. |
 | gender on child screens | | The child's gender is unknown: avoid પાછો/પાછી, ગયો/ગઈ in the first person. Use invariant forms (તૈયાર છું) or the plural (તમે … કર્યું). |
 | hurt (someone hurts a child) | નુકસાન પહોંચાડવું (with હેરાન કરવું) | Never હેરાન કરવું alone: it means "bother" and is too soft for abuse. |
+| not in trouble (for telling) | કોઈ ઠપકો નહીં આપે | Means not blamed or scolded. Never મુશ્કેલી પડવી ("face difficulty"). |
 
 ## Needs native review
 

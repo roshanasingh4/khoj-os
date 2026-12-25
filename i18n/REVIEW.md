@@ -34,6 +34,7 @@ agreement a reader will notice; **P3** word choice and tone.
 
 ## Marathi (mr)
 
+- [ ] **P1** tour `s.tell.ok` (W1): "तुम्हाला कधीच कोणी रागावणार नाही" for "never in trouble for telling".
 - [ ] **P1** safety `h.1098.when` (F1): "इजा करत आहे किंवा त्रास देत आहे" for "hurting".
 - [ ] **P1** setup `privacy.consent`: "आई, वडील किंवा कायदेशीर पालक" with मुलाची (agreement with a coordinated subject).
 - [ ] **P1** setup `g.data.erase` and the glossary's "तुमच्या मुलाची": neuter मूल read as "boy"? Alternative पाल्य.
@@ -54,6 +55,7 @@ agreement a reader will notice; **P3** word choice and tone.
 
 ## Gujarati (gu)
 
+- [ ] **P1** tour `s.tell.ok` (W1): "ક્યારેય કોઈ ઠપકો નહીં આપે" for "never in trouble for telling".
 - [ ] **P1** safety `h.1098.when` (F1): "નુકસાન પહોંચાડે છે કે હેરાન કરે છે" for "hurting".
 - [ ] **P1** setup `privacy.consent`: "હું આ બાળકની માતા, પિતા કે કાયદેસર વાલી છું".
 - [ ] **P1** tutor `tutor.distress`: આપઘાત (and aapghat) added? Other common phrasings.

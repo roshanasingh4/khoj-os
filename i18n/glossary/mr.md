@@ -102,6 +102,7 @@ every catalog that uses it.
 | Childline / Tele-MANAS | चाइल्डलाइन / Tele-MANAS | Numbers stay exactly: 1098, 14416, 1-800-891-4416, 1930, 112. |
 | gender on child screens | | The child's gender is unknown: use forms that don't change (तयार आहे, तुम्ही … केले), never पाहिलास/पाहिलीस. |
 | hurt (someone hurts a child) | इजा करणे (with त्रास देणे) | Never त्रास देणे alone: it means "bother" and is too soft for abuse. |
+| not in trouble (for telling) | कोणी रागावणार नाही | Means not blamed or scolded. Never अडचणीत येणे ("face difficulty"). |
 
 ## Needs native review
 
