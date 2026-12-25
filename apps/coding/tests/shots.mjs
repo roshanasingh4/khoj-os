@@ -118,7 +118,9 @@ const plain = await page.locator(".k-err-plain").textContent();
 if (!plain.includes("doesn’t know the word ‘namste’")) errors.push("no plain NameError line: " + plain);
 if (await page.locator(".k-err-details > .k-err").isVisible()) errors.push("the full error message is not folded away");
 await page.click(".k-err-details summary");
-if ((await page.locator(".k-err-details summary").textContent()) !== "Hide details") errors.push("the open Details toggle does not say Hide details");
+// The "toggle" event fires after the click, so wait for the new label.
+await page.waitForFunction(() => document.querySelector(".k-err-details summary").textContent === "Hide details", null, { timeout: 5_000 })
+  .catch(() => errors.push("the open Details toggle does not say Hide details"));
 if (!(await page.locator(".k-err-details > .k-err").textContent()).includes("NameError")) errors.push("Details has no traceback");
 await shot("python-error-en");
 
