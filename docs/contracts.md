@@ -3,6 +3,19 @@
 Khoj OS is built by several pieces of work in parallel. Each piece owns one folder and talks to the others only through the
 contracts below. To change a contract, edit this file in the same pull request and say so in the PR description.
 
+## How changes land
+
+There are no pull requests. Every change is pushed straight to `main`:
+
+```sh
+git fetch origin && git rebase origin/main && git push origin HEAD:main
+```
+
+- Never force-push.
+- Each component's workflow runs on pushes to `main` that touch its folder.
+- If a push breaks `main`, fix it in the next push.
+- Reviews happen on the commits after they land.
+
 ## Folders and owners
 
 | Folder | What it is |
@@ -13,7 +26,7 @@ contracts below. To change a contract, edit this file in the same pull request a
 | `web/www/setup/`, `web/www/guardian/`, `web/www/blocked/` | First-boot onboarding, parent linking, guardian PIN screen, time-over screen |
 | `dashboard/` | Device-policy extension and parent dashboard UI for the self-hosted Khoj dashboard (Go) |
 
-Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pull requests.
+Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
 To get into the image, each component provides `<folder>/install-into-rootfs.sh`. The image build runs it with `ROOTDIR` set
 to the image root, before the OSTree commit. The script may only copy files into `$ROOTDIR/usr/...` and enable systemd units.
