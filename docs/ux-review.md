@@ -649,3 +649,114 @@ Every screenshot is 1366x768; the 1024x600 sizes are worked out from `key_h()`. 
 9. **[S2] The English layout leaves a band about 130 px high empty.** Size the panel by the number of rows.
 10. **[S3] The nukta key is in the main rows, and the space bar caption is 13 px grey.**
     - The settings copy is stiff: use "Open when I tap a box", "Strong colours" / "गहरे रंग".
+
+## Round 4: core apps, welcome tour, guides and fleet
+
+The core-apps and guides captures are older than main, so recheck the visual items in those two sections against the
+next run.
+
+### core apps (`core-apps/`)
+
+1. **[S1] Dark mode leaves window surfaces light while the text turns white.**
+   - **Problem:** Settings, the calculator keys and the Files labels become unreadable.
+   - **Fix:** Recheck after 163e02e2. Otherwise fix `theme/gen-gtk-css.py` and `settings.css`.
+2. **[S1] Camera is a problem in both themes.**
+   - **Problem:** The window is blank with an endless spinner, and the title and close button are white on light.
+   - **Fix:** After 5 s, say "No camera found…".
+3. **[S1] About shows plain text "Khoj OS" instead of the logo.**
+   - **Problem:** The branding files are not installed in CI. `about_build()` drops the logo silently.
+4. **[S1] "Guardian PIN" in 8 keys in the en and hi catalogs.**
+   - **Problem:** It is also in four hi strings that use "खोज" as the product name: `net.hero.unavailable_sub`, `net.hero.pick`,
+     `display.night_none`, `upd.feedback_sub`.
+5. **[S2] The hero icon disc stretches into an empty pill.**
+   - **Fix:** Delete `gtk_widget_set_hexpand(p->hero_icon, TRUE)` in `settings/src/ui.c`.
+6. **[S2] School mode keeps the title "Parental controls".**
+7. **[S2] Saved Wi-Fi networks cannot be forgotten.**
+   - **Problem:** Network errors don't say what to do: `net.hero.no_internet`, `net.wifi_unknown`, `upd.check_failed`.
+8. **[S2] Updates uses jargon.**
+   - **Problem:** It says "Channel" and "Canary (testing)", and "Change" gives no hint that it needs the PIN.
+9. **[S2] The 980x640 window cuts content at 1366x768, and gives no hint that it scrolls.**
+10. **[S2] Broken icons, time and Hindi problems.**
+    - **Problem:**
+      - Notes, Calculator, Files and Photos show broken-image icons.
+      - The daily limit is in minutes with ±1 steps, and times are 24-hour.
+      - The Hindi is Sanskritised: सुगमता, आवर्धक, कुंजी.
+
+### welcome tour (`apps/welcome-tour/`)
+
+1. **[S1] The "Now I can…" card pushes "Go to home" below the screen.**
+   - **Problem:** It happens at 1024x600, and for Tamil at 1366x768. Pin the actions to the bottom.
+2. **[S1] The card praises steps the child skipped.**
+   - **Problem:** Grey items can't be clicked. Make them "Try it" buttons, and speak the praise only when the steps
+     were done.
+3. **[S1] Wrong logo.**
+   - **Problem:** The bare needle is used on the picker, the header, the mock home and the Start button.
+   - **Fix:** Use the disc, and `#khoj` for Start.
+4. **[S1] The product name is translated.**
+   - **Problem:** "खोज को जानो" and "கோஜை".
+   - **Fix:** "Khoj OS को जानो". English says "Explore Khoj", which should be "Explore Khoj OS".
+5. **[S1] On the name step, the label and privacy line are covered.**
+   - **Problem:** The highlight ring cuts the label, and the keyboard covers the privacy line.
+6. **[S2] "Touch" and "छुओ" invite a first-timer to poke the screen.**
+   - **Fix:** "Move the arrow onto…" / "तीर को … पर ले जाओ", and "Click".
+7. **[S2] The Run button reads "Click Run".** Add the key `cd.run.btn`.
+8. **[S2] "1.3 hrs left today".** Use the shared `formatDuration`: "1 hr 20 min".
+9. **[S2] The guide needle looks like the mouse arrow.** Make it bigger, give it a gentle bob, and add a "Here" chip.
+10. **[S2] Too many ways to go back and move on.**
+    - **Problem:** There is a ←, a Back button, a Skip with a ⏯ icon, and the Hindi "छोड़ो" reads like "give up".
+    - **Fix:** "Skip this stop" / "यह पड़ाव छोड़ो", plus a toast: "You can come back to it on the trail."
+11. **[S2] The first step mixes a safety warning into "Hello".**
+12. **[S2] Docked real apps don't match the steps.**
+    - **Problem:** The highlight ring runs past the stage, the list numbering is doubled ("1. 1."), and the Explore
+      hub shows raw app ids (kbruch, kmplot).
+13. **[S2] One quick-settings step asks for three actions.**
+
+### guides and help (`docs/guides/`, `help/`, dashboard /help)
+
+1. **[S1] The forgotten-PIN guide for parents tells them to run `sudo khoj-policyd ctl …`.**
+   - **Problem:** That is a product gap: there is no way to reset the PIN without a terminal.
+   - **Fix:** For now, say "Ask the person who set up Khoj OS…".
+2. **[S1] Pictures are missing or wrong.**
+   - **Problem:** 57 of 121 pictures are missing, and "Picture coming soon" boxes appear in their place. Hide the box
+     when a picture is missing, and drop "with a picture of the screen" from `help.intro`.
+3. **[S1] Four OS guide pictures show the old green home screen.**
+   - **Problem:** It has a magnifier logo and a side stripe (`os-home`, `os-books`, `os-search`, `os-wifi`).
+4. **[S1] "guardian" appears 25 times in the guides.**
+   - **Problem:** The Hindi is also mixed: "माता-पिता का PIN", "…टीचर PIN" and "…टीचर का पिन".
+5. **[S1] The dashboard header logo is a folded tile with a needle.**
+   - **Fix:** Inline `static/logo.svg`, the disc.
+6. **[S2] Link a computer: step 1 holds four actions, and its pictures are out of order.**
+7. **[S2] Stop-wiping (BIOS, PXE, Secure Boot) sits under "For parents".** Move it to admins.
+8. **[S2] Getting started doesn't match the real screens.**
+   - **Problem:** It says "Tap the Khoj sign", but the bar says **Home**. It says "Tap हिन्दी", but the bar shows the
+     current language. The home tour tile and the time-left display don't exist.
+9. **[S2] Search needs every word to match.**
+   - **Problem:** It has no typo tolerance and no Hinglish synonyms, such as "pin bhool gaya". The empty state points
+     to sections that are hidden.
+10. **[S2] "Coming later" guides are mixed in with working ones.**
+    - **Problem:** The classroom-hub guide also says a teacher can't start the hub alone.
+
+### fleet (`fleet/`)
+
+1. **[S1] Records that fail the tamper check count as "Not working" (red).**
+   - **Problem:** The PC itself may be fine, and the hub says "Working".
+   - **Fix:** Give it its own amber reason: "Some records were rejected. The computer may be fine."
+2. **[S1] The PC page doesn't show the bad record that caused the red state.**
+   - **Problem:** It is outside the 30-day table. Add a "Problems" card.
+3. **[S1] Problem reasons have no next step.**
+   - **Problem:** For example "Disk failing (sda)", "SMART failed", "UPS battery".
+   - **Fix:** Add a "What to do" line for each.
+4. **[S1] Wrong logo.** The district topbar is the bare needle and says "Khoj". The hub page has no logo.
+5. **[S1] Phone import promises camera scanning even where the Scan button is hidden.**
+   - **Problem:** iOS Safari and Firefox don't support it. Say what to do instead.
+6. **[S2] The hub QR codes cycle every 900 ms with no pause, next or back.** The lead also has no district address.
+7. **[S2] Hindi "बंद" (switched off) is used for "not working".** Use "खराब".
+8. **[S2] Jargon.**
+   - **Problem:** "SMART", "deployment 3f9a…", "(sda)", "run khoj-fleet-agent id", hex ids, SHA-256.
+   - **Fix:** Put these under "Technical details".
+9. **[S2] Re-importing the same PDF adds a duplicate row.**
+   - **Problem:** It shows "0 new · 151 already held" with no notice, and the heading still says "Report checked and
+     added". The plural is wrong: "1 problems".
+10. **[S2] Adding 40 PCs has no "38 of 40 joined" view.**
+    - **Problem:** Connecting a school hub to the district needs CLI steps and hand-edited files. Pushing an update
+      isn't possible, and update state isn't shown.
