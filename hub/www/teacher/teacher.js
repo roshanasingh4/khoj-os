@@ -25,7 +25,8 @@ addStrings({
     'th.join': 'How students join', 'th.join.off': 'Turn on Phones in class first, then students can join.',
     'th.step1': 'Scan the code with the phone camera, or join this Wi-Fi:', 'th.ssid': 'Wi-Fi', 'th.password': 'Password',
     'th.step2': 'Khoj opens by itself. If it doesn\'t, open the browser and type',
-    'th.qr': 'Wi-Fi code for {ssid}',
+    'th.qr': 'Wi-Fi code for {ssid}', 'th.pass.hint': 'Type it without spaces.',
+    'th.big': 'Show code on full screen', 'th.big.close': 'Close',
     'th.privacy': 'Khoj only counts phones. It doesn\'t see whose they are, and it keeps no record of what anyone reads or asks.',
     'th.pin.start': 'Turn on Phones in class?', 'th.pin.stop': 'Turn off Phones in class?',
     'th.pin.body': 'Enter the parent or teacher PIN (set when this computer was first started).',
@@ -54,7 +55,8 @@ addStrings({
     'th.join': 'छात्र कैसे जुड़ें', 'th.join.off': 'पहले “कक्षा के फ़ोन” चालू करें, फिर छात्र जुड़ पाएँगे।',
     'th.step1': 'फ़ोन के कैमरे से कोड स्कैन करें, या इस वाई-फ़ाई से जुड़ें:', 'th.ssid': 'वाई-फ़ाई', 'th.password': 'पासवर्ड',
     'th.step2': 'Khoj अपने आप खुलता है। न खुले, तो ब्राउज़र खोलकर लिखें',
-    'th.qr': '{ssid} का वाई-फ़ाई कोड',
+    'th.qr': '{ssid} का वाई-फ़ाई कोड', 'th.pass.hint': 'बिना स्पेस के लिखें।',
+    'th.big': 'कोड बड़ा दिखाएँ', 'th.big.close': 'बंद करें',
     'th.privacy': 'Khoj सिर्फ़ फ़ोन गिनता है। उसे नहीं पता कि फ़ोन किसके हैं, और वह कोई रिकॉर्ड नहीं रखता कि किसने क्या पढ़ा या पूछा।',
     'th.pin.start': 'कक्षा के फ़ोन चालू करें?', 'th.pin.stop': 'कक्षा के फ़ोन बंद करें?',
     'th.pin.body': 'माता-पिता या टीचर का पिन डालें (जो कंप्यूटर पहली बार चालू करते समय बना था)।',
@@ -100,9 +102,17 @@ function render() {
   $('join').dataset.off = String(st.state !== 'on');
   $('join-off').hidden = st.state === 'on';
   $('ssid').textContent = st.ssid;
-  $('password').textContent = st.password.replace(/(\d{4})(?=\d)/g, '$1 ');
+  const grouped = st.password.replace(/(\d{4})(?=\d)/g, '$1 ');
+  $('password').textContent = $('big-password').textContent = grouped;
+  $('big-ssid').textContent = st.ssid;
+  $('big-open').disabled = st.state !== 'on';
+  if (st.state !== 'on' && $('big').open) $('big').close();
   const code = wifiQR(st.ssid, st.password);
-  if (code !== qrFor) { $('qr').innerHTML = qrSvg(code, { label: t('th.qr', { ssid: st.ssid }) }); qrFor = code; }
+  if (code !== qrFor) {
+    const svg = qrSvg(code, { label: t('th.qr', { ssid: st.ssid }) });
+    $('qr').innerHTML = $('big-qr').innerHTML = svg;
+    qrFor = code;
+  }
 }
 
 async function refresh() {
@@ -184,6 +194,9 @@ function toggle() {
 }
 
 $('action').addEventListener('click', toggle);
+// Full screen: Esc or the Close button goes back (a <dialog> closes on Esc by itself).
+$('big-open').addEventListener('click', () => { $('big').showModal(); $('big-close').focus(); });
+$('big-close').addEventListener('click', () => $('big').close());
 onLang(render);
 refresh();
 setInterval(refresh, 4000);

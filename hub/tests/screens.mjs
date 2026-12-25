@@ -110,6 +110,11 @@ if (mode === 'all') await run('teacher', async () => {
   await p.keyboard.press('Enter');
   await p.waitForSelector('.th-now[data-state="on"]', { timeout: 10000 });
   await shot(p, 'teacher-on-en');
+  await p.click('#big-open');
+  await p.waitForSelector('dialog#big[open] .th-big-qr svg');
+  await shot(p, 'teacher-big-code-en');
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('dialog#big:not([open])');
   const ph = await teacherPage('hi');
   await shot(ph, 'teacher-on-hi');
   // A wrong PIN does not stop it: the dialog stays open and says how many tries are left.

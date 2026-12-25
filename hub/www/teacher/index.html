@@ -35,11 +35,16 @@
       <p class="th-join-off" id="join-off" hidden><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#info"></use></svg>
         <span data-i18n="th.join.off"></span></p>
       <div class="th-join-body">
-        <div class="th-qr" id="qr"></div>
+        <div class="th-qr-col">
+          <div class="th-qr" id="qr"></div>
+          <button class="k-btn th-big-open" id="big-open" type="button">
+            <svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#maximize"></use></svg><span data-i18n="th.big"></span></button>
+        </div>
         <ol class="th-steps">
           <li><span data-i18n="th.step1"></span>
             <dl class="th-creds"><dt data-i18n="th.ssid"></dt><dd id="ssid" lang="en"></dd>
-            <dt data-i18n="th.password"></dt><dd id="password" class="th-pass" lang="en"></dd></dl></li>
+            <dt data-i18n="th.password"></dt><dd id="password" class="th-pass" lang="en"></dd>
+            <dd class="th-pass-hint" data-i18n="th.pass.hint"></dd></dl></li>
           <li><span data-i18n="th.step2"></span> <b class="th-addr" lang="en">khoj.lan</b></li>
         </ol>
       </div>
@@ -54,5 +59,21 @@
     <span data-i18n="th.privacy"></span>
   </p>
 </div></main>
+
+<!-- The join code on full screen, for the projector or the back of the room. -->
+<dialog class="th-big" id="big" aria-labelledby="big-title">
+  <button class="k-btn th-big-close" id="big-close" type="button">
+    <svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#close"></use></svg><span data-i18n="th.big.close"></span></button>
+  <div class="th-big-body">
+    <div class="th-big-qr" id="big-qr"></div>
+    <div class="th-big-text">
+      <h2 class="th-big-title" id="big-title" data-i18n="th.step1"></h2>
+      <dl class="th-big-creds"><dt data-i18n="th.ssid"></dt><dd id="big-ssid" lang="en"></dd>
+        <dt data-i18n="th.password"></dt><dd id="big-password" class="th-pass" lang="en"></dd></dl>
+      <p class="th-big-hint" data-i18n="th.pass.hint"></p>
+      <p class="th-big-addr"><span data-i18n="th.step2"></span> <b lang="en">khoj.lan</b></p>
+    </div>
+  </div>
+</dialog>
 </body>
 </html>
