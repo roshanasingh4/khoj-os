@@ -11,7 +11,7 @@
 
 static GtkWindow *win;
 static GtkWidget *pic, *time_l, *date_l, *name_l, *cls_l, *msg_t, *msg_b, *unlock_btn, *unlock_l, *pin_box, *pin;
-static GtkWidget *avatar_l, *open_l, *power_l;
+static GtkWidget *avatar_l, *open_l, *power_l, *switch_btn, *switch_l;
 static GtkWidget *err_l, *pill, *pill_ring, *pill_l, *guard_btn, *guard_l, *lang_l, *bat_box, *bat_l, *net_icon;
 static gboolean active, time_over, guardian_mode;
 static gboolean remote;   /* locked from the dashboard (policyd "locked"): the PIN unlocks with POST /v1/unlock */
@@ -54,10 +54,19 @@ void lock_update(void) {
   gtk_label_set_text(GTK_LABEL(date_l), d);
   g_date_time_unref(now);
   const PolicyState *ps = policy();
-  gtk_label_set_text(GTK_LABEL(name_l), tr("student"));
-  g_autofree char *initial = first_grapheme(tr("student"));
+  /* Who: the family profile, else the student policyd names, else "Student". */
+  const char *who = profile_active() ? profile_name() : ps->student_name ? ps->student_name : tr("student");
+  gtk_label_set_text(GTK_LABEL(name_l), who);
+  g_autofree char *initial = first_grapheme(who);
   gtk_label_set_text(GTK_LABEL(avatar_l), initial);
-  gtk_widget_set_visible(cls_l, FALSE);   /* the computer's name is not the student's subtitle */
+  /* The class line only when something says the class (docs/contracts.md, "Desktop session"): policyd's "student",
+   * else the class this computer is paired with. Never the computer's name. */
+  g_autofree char *cls = ps->student_class
+                           ? (ps->student_section ? trf("class_n_section", ps->student_class, ps->student_section, NULL)
+                                                  : trf("class_n", ps->student_class, NULL))
+                           : g_strdup(classroom_class_name());
+  gtk_label_set_text(GTK_LABEL(cls_l), cls ? cls : "");
+  gtk_widget_set_visible(cls_l, cls != NULL);
   /* Time over: when the computer opens again (policyd's next_change). */
   g_autofree char *again = NULL;
   if (time_over && ps->next_change) {
@@ -97,6 +106,10 @@ void lock_update(void) {
   gtk_label_set_text(GTK_LABEL(unlock_l), tr("unlock"));
   g_object_set(pin, "placeholder-text", tr("guardian_pin"), NULL);
   gtk_label_set_text(GTK_LABEL(guard_l), tr("guardian"));
+  gtk_label_set_text(GTK_LABEL(switch_l), tr("switch_profile"));
+  /* Back to the profile picker: another child's turn, also when this one's time is over; not while the teacher or
+   * the guardian has locked the computer. */
+  gtk_widget_set_visible(switch_btn, profile_active() && !teacher_msg && !remote && !guardian_mode);
   gboolean limit = ps->known && ps->time_left >= 0 && !time_over && !remote;
   gtk_widget_set_visible(pill, limit);
   if (limit) {
@@ -212,6 +225,11 @@ void lock_teacher(const char *message) {
 static void on_unlock(GtkButton *b, gpointer d) {
   (void)b; (void)d;
   if (!time_over && !remote && !teacher_msg) really_unlock();
+}
+
+static void on_switch(GtkButton *b, gpointer d) {
+  (void)b; (void)d;
+  profile_switch();
 }
 
 static void on_guardian(GtkButton *b, gpointer d) {
@@ -414,6 +432,20 @@ void lock_init(void) {
   gtk_button_set_child(GTK_BUTTON(guard_btn), gr);
   g_signal_connect(guard_btn, "clicked", G_CALLBACK(on_guardian), NULL);
   gtk_box_append(GTK_BOX(other), guard_btn);
+  switch_btn = gtk_button_new();
+  GtkWidget *sw = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+  GtkWidget *swi = gtk_center_box_new();
+  gtk_widget_add_css_class(swi, "avatar");
+  gtk_widget_add_css_class(swi, "switch");
+  gtk_widget_set_valign(swi, GTK_ALIGN_CENTER);
+  gtk_center_box_set_center_widget(GTK_CENTER_BOX(swi), k_icon_new("user", 14));
+  gtk_box_append(GTK_BOX(sw), swi);
+  switch_l = gtk_label_new(NULL);
+  gtk_box_append(GTK_BOX(sw), switch_l);
+  gtk_button_set_child(GTK_BUTTON(switch_btn), sw);
+  gtk_widget_set_visible(switch_btn, FALSE);
+  g_signal_connect(switch_btn, "clicked", G_CALLBACK(on_switch), NULL);
+  gtk_box_prepend(GTK_BOX(other), switch_btn);
   gtk_overlay_add_overlay(GTK_OVERLAY(ov), other);
 
   GtkWidget *tray = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);

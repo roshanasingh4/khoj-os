@@ -105,6 +105,23 @@ static void got_state(int status, const char *body, gpointer d) {
   st.lock_at = time_member(o, "lock_at");
   st.lock_in = json_object_has_member(o, "lock_in_seconds") && !json_object_get_null_member(o, "lock_in_seconds")
                  ? (int)json_object_get_int_member(o, "lock_in_seconds") : -1;
+  g_clear_pointer(&st.student_name, g_free);
+  g_clear_pointer(&st.student_class, g_free);
+  g_clear_pointer(&st.student_section, g_free);
+  JsonNode *sn = json_object_get_member(o, "student");
+  if (sn && JSON_NODE_HOLDS_OBJECT(sn)) {
+    JsonObject *so = json_node_get_object(sn);
+    const char *k[] = { "name", "class", "section" };
+    char **dst[] = { &st.student_name, &st.student_class, &st.student_section };
+    for (int i = 0; i < 3; i++) {
+      JsonNode *v = json_object_get_member(so, k[i]);
+      if (!v || !JSON_NODE_HOLDS_VALUE(v)) continue;
+      if (json_node_get_value_type(v) == G_TYPE_STRING && *json_node_get_string(v))
+        *dst[i] = g_strdup(json_node_get_string(v));
+      else if (json_node_get_value_type(v) == G_TYPE_INT64)   /* "class": 7 */
+        *dst[i] = g_strdup_printf("%" G_GINT64_FORMAT, json_node_get_int(v));
+    }
+  }
   remote_notices(o, was_paused, old_lock_at);
   if (old_lock_at) g_date_time_unref(old_lock_at);
   st.exam_mode = FALSE;

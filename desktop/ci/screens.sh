@@ -180,12 +180,25 @@ sleep 2
 shot desktop-profile-light 1
 cmd start; shot start-profile-light; cmd close
 cmd power; shot power-profile-light; cmd close
+cmd lock; shot lock-profile-light 1.5; cmd unlock   # the profile's name, and "Switch profile" by Guardian
 cmd switch-profile
 sleep 2
 [ "$(curl -fsS http://127.0.0.1:8731/mock/switches)" = '{"count": 1}' ] || { echo "profiles: Switch profile did not post to /v1/session/end"; fails=$((fails + 1)); }
 grep -q "profile: meera" "$OUT/session.log" || { echo "profiles: the shell did not read profile.json"; fails=$((fails + 1)); }
 rm -f /tmp/khoj-profile.json
 sleep 2
+# The lock screen's class line: only when policyd says the student's class ("student" in /v1/state).
+state 's["student"]={"name": "Aarav", "class": 7, "section": "B"}'
+sleep 4
+cmd lock; shot lock-class-light 1.5; cmd unlock
+state 's["student"]=None'
+# labwc reads <button>-active.svg / -inactive.svg; with anything else it draws its own bitmaps and no red close disc.
+for b in close close_hover iconify max max_toggled; do
+  for t in Light Dark; do
+    [ -s "/usr/share/themes/Khoj-$t/labwc/$b-active.svg" ] && [ -s "/usr/share/themes/Khoj-$t/labwc/$b-inactive.svg" ] ||
+      { echo "window theme: no $b-active.svg / $b-inactive.svg in Khoj-$t"; fails=$((fails + 1)); }
+  done
+done
 # The browser's screen sharing (beta/'s "Take a picture of the screen"): getDisplayMedia in Chromium on Wayland, through
 # xdg-desktop-portal and xdg-desktop-portal-wlr over PipeWire, as on the computer. xdpw is started by hand first (it
 # replaces the D-Bus-started one, -r) only to keep its log.

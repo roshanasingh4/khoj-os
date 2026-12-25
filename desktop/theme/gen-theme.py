@@ -185,8 +185,12 @@ def main():
         for fn in sorted(os.listdir(os.path.join(HERE, "buttons"))):
             if fn.endswith(".svg.in"):
                 text = open(os.path.join(HERE, "buttons", fn), encoding="utf-8").read()
-                with open(os.path.join(tdir, fn[:-3]), "w") as f:
-                    f.write(render(text, tok, fn))
+                # labwc 0.8 reads <button>-active.svg and <button>-inactive.svg (a plain <button>.svg is ignored,
+                # and it falls back to its own 6 px bitmaps); the inactive glyphs are a step lighter.
+                name = fn[:-len(".svg.in")]
+                for state, t in (("active", text), ("inactive", text.replace("{{ink-2|hex}}", "{{ink-3|hex}}"))):
+                    with open(os.path.join(tdir, f"{name}-{state}.svg"), "w") as f:
+                        f.write(render(t, tok, fn))
     print(f"theme: {len(tokens['light'])} tokens from {src}")
 
 

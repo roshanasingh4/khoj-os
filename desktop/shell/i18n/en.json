@@ -73,6 +73,8 @@
   "yesterday_at": "Yesterday, {0}",
   "today_title": "Today, {0}",
   "switch_profile": "Switch profile",
+  "class_n": "Class {0}",
+  "class_n_section": "Class {0} {1}",
   "switch_failed": "Could not open the profile list. Try again.",
   "parent_corner": "Parent corner",
   "policy_down": "Could not check if this app may open. Try again in a moment.",

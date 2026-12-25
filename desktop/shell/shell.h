@@ -102,6 +102,9 @@ typedef struct {
   gboolean internet_paused;
   GDateTime *exam_until;   /* when exam mode ends, if policyd says (policy "exam_until") */
   int lock_in;             /* lock_in_seconds, or -1 */
+  char *student_name;      /* /v1/state "student": who uses this computer (docs/contracts.md, "Desktop session"), or NULL */
+  char *student_class;     /* its "class" ("7"), or NULL: the lock screen then shows no class line */
+  char *student_section;   /* its "section" ("B"), or NULL */
   GDateTime *lock_at;      /* a lock is coming (the dashboard's lock with a delay): when it starts */
 } PolicyState;
 void policy_init(void);
@@ -228,6 +231,7 @@ void lock_remote(gboolean on);             /* locked by the guardian or school: 
 void lock_hide(void);
 void lock_teacher(const char *message);  /* NULL lifts the teacher's lock */
 void classroom_init(void);
+const char *classroom_class_name(void);    /* the paired class's name, or NULL */
 
 /* ---- the screen reader switch (screenreader.c, a11y/'s 127.0.0.1:8751) ---- */
 void screenreader_init(void);

@@ -258,6 +258,7 @@ entry.pin { padding-right: 38px; }
 .lock-other button { background-color: rgba(8, 20, 52, 0.32); padding: 0 12px 0 6px; }
 .lock-other .avatar { min-width: 26px; min-height: 26px; font-size: 12px; margin: 0;
   background-image: linear-gradient(135deg, {{dark:accent}}, #3A5FA6); box-shadow: none; }
+.lock-other .avatar.switch { background-image: none; background-color: rgba(255, 255, 255, 0.18); color: #FFFFFF; }
 
 /* ---------- volume OSD ---------- */
 .osd { padding: 12px 16px; min-width: 260px; }

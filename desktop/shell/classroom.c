@@ -8,6 +8,9 @@
 #define AGENT_PORT 8742
 
 static guint timer;
+static char *class_name;   /* the teacher's class this computer is paired with ("class_name"), NULL when not */
+
+const char *classroom_class_name(void) { return class_name; }
 static void poll_state(void);
 
 static gboolean tick(gpointer d) {
@@ -24,6 +27,10 @@ static void got_state(int status, const char *body, gpointer d) {
     JsonParser *p = json_parser_new();
     if (json_parser_load_from_data(p, body, -1, NULL) && JSON_NODE_HOLDS_OBJECT(json_parser_get_root(p))) {
       JsonObject *o = json_node_get_object(json_parser_get_root(p));
+      g_clear_pointer(&class_name, g_free);
+      const char *cn = json_object_get_boolean_member_with_default(o, "paired", FALSE)
+                         ? json_object_get_string_member_with_default(o, "class_name", NULL) : NULL;
+      if (cn && *cn) class_name = g_strdup(cn);
       JsonNode *lock = json_object_get_member(o, "lock");
       if (lock && JSON_NODE_HOLDS_OBJECT(lock)) {
         JsonObject *l = json_node_get_object(lock);

@@ -45,7 +45,7 @@ const defs = (appsSrc.match(/<defs>[\s\S]*?<\/defs>/) || [''])[0];
 const appSyms = symbols(appsSrc);
 let tiles = 0;
 for (const [id, s] of appSyms) {
-  const m = id.match(/^app-([a-z0-9]+)$/);
+  const m = id.match(/^app-([a-z0-9]+(?:-s)?)$/);   /* app-books-s: the drawing for 16 to 24 px (title bars) */
   if (!m) continue;
   fs.writeFileSync(path.join(icons, `tile-${m[1]}.svg`),
     `<svg ${xmlns} viewBox="0 0 48 48">${defs}<symbol id="${id}"${s.attrs}>${s.body}</symbol><use href="#${id}" width="48" height="48"/></svg>\n`);
