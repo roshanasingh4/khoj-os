@@ -19,7 +19,8 @@ for i in 1 2 3; do
 done
 ip() { docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$1"; }
 export TEACHER_IP; TEACHER_IP=$(ip teacher)
-export PC_IPS="$(ip pc1) $(ip pc2) $(ip pc3)"
+PC_IPS="$(ip pc1) $(ip pc2) $(ip pc3)"
+export PC_IPS
 export OUT
 echo "teacher $TEACHER_IP, PCs $PC_IPS"
 for i in $(seq 1 30); do curl -fs "http://$TEACHER_IP:8745/api/classroom/teacher/display" >/dev/null && break; sleep 1; done

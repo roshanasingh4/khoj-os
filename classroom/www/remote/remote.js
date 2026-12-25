@@ -28,7 +28,7 @@ addStrings({
     'quiz.delete.q': 'Delete this quiz?', 'quiz.n': '{n} questions', 'quiz.none': 'You have not written a quiz yet.',
     'quiz.join': 'Students with a phone: join the classroom Wi-Fi, open {url} and type this code.',
     'quiz.end': 'End quiz', 'quiz.end.q': 'End the quiz now?', 'quiz.end.body': 'Students can\'t answer after this. They see their score.',
-    'quiz.answers': '{n} answers', 'quiz.right': '{n} right', 'quiz.who': 'Answers so far', 'quiz.nobody': 'No answers yet.',
+    'quiz.answers': '{n} answers', 'quiz.right': '{n} right', 'quiz.who': 'Answers so far', 'quiz.scores': 'Scores', 'quiz.nobody': 'No answers yet.',
     'quiz.result': 'Results', 'quiz.avg': 'Average score {p}%', 'quiz.back': 'Back to quizzes', 'quiz.started': 'Quiz started',
     'quiz.right.n': 'Right', 'quiz.wrong.n': 'Wrong', 'quiz.score': '{c} of {n}',
     'ed.title': 'Quiz name', 'ed.q': 'Question {n}', 'ed.text': 'Question', 'ed.mcq': 'Choice', 'ed.tf': 'True or false', 'ed.num': 'Number',
@@ -43,7 +43,7 @@ addStrings({
     'wk.title': 'Week of {d}', 'wk.met': 'Days the class met', 'wk.present': 'Average attendance', 'wk.shows': 'Pages shown',
     'wk.quizzes': 'Quizzes', 'wk.score': 'Average quiz score', 'wk.lessons': 'Chapters shown', 'wk.none': 'None this week.',
     'wk.note': 'Class totals only, for the head teacher. No student or teacher is named.', 'wk.csv': 'Download (CSV)', 'wk.print': 'Print',
-    'wk.day': 'Day', 'wk.prev': 'Week before', 'wk.next': 'Next week', 'wk.dash': '–',
+    'wk.day': 'Day', 'wk.days': 'Day by day', 'wk.prev': 'Week before', 'wk.next': 'Next week', 'wk.dash': '–',
     'downloaded': 'Saved {f}', 'failed': 'That didn\'t work. Try again.',
   },
   hi: {
@@ -70,7 +70,7 @@ addStrings({
     'quiz.delete.q': 'यह क्विज़ हटाएँ?', 'quiz.n': '{n} प्रश्न', 'quiz.none': 'आपने अभी कोई क्विज़ नहीं बनाई है।',
     'quiz.join': 'जिन छात्रों के पास फ़ोन है: कक्षा के वाई-फ़ाई से जुड़ें, {url} खोलें और यह कोड लिखें।',
     'quiz.end': 'क्विज़ खत्म करें', 'quiz.end.q': 'क्विज़ अभी खत्म करें?', 'quiz.end.body': 'इसके बाद छात्र जवाब नहीं दे सकेंगे। उन्हें अपना स्कोर दिखेगा।',
-    'quiz.answers': '{n} जवाब', 'quiz.right': '{n} सही', 'quiz.who': 'अब तक के जवाब', 'quiz.nobody': 'अभी कोई जवाब नहीं।',
+    'quiz.answers': '{n} जवाब', 'quiz.right': '{n} सही', 'quiz.who': 'अब तक के जवाब', 'quiz.scores': 'अंक', 'quiz.nobody': 'अभी कोई जवाब नहीं।',
     'quiz.result': 'नतीजे', 'quiz.avg': 'औसत स्कोर {p}%', 'quiz.back': 'क्विज़ पर वापस', 'quiz.started': 'क्विज़ शुरू हुई',
     'quiz.right.n': 'सही', 'quiz.wrong.n': 'गलत', 'quiz.score': '{n} में से {c}',
     'ed.title': 'क्विज़ का नाम', 'ed.q': 'प्रश्न {n}', 'ed.text': 'प्रश्न', 'ed.mcq': 'विकल्प', 'ed.tf': 'सही या गलत', 'ed.num': 'संख्या',
@@ -85,7 +85,7 @@ addStrings({
     'wk.title': '{d} वाला हफ़्ता', 'wk.met': 'कक्षा कितने दिन लगी', 'wk.present': 'औसत हाज़िरी', 'wk.shows': 'दिखाए गए पेज',
     'wk.quizzes': 'क्विज़', 'wk.score': 'क्विज़ का औसत स्कोर', 'wk.lessons': 'दिखाए गए अध्याय', 'wk.none': 'इस हफ़्ते कोई नहीं।',
     'wk.note': 'प्रधानाध्यापक के लिए सिर्फ़ कक्षा के कुल आँकड़े। किसी छात्र या शिक्षक का नाम नहीं है।', 'wk.csv': 'डाउनलोड (CSV)', 'wk.print': 'छापें',
-    'wk.day': 'दिन', 'wk.prev': 'पिछला हफ़्ता', 'wk.next': 'अगला हफ़्ता', 'wk.dash': '–',
+    'wk.day': 'दिन', 'wk.days': 'दिन के हिसाब से', 'wk.prev': 'पिछला हफ़्ता', 'wk.next': 'अगला हफ़्ता', 'wk.dash': '–',
     'downloaded': '{f} सहेजी गई', 'failed': 'यह नहीं हुआ। फिर से कोशिश करें।',
   },
 });
@@ -401,7 +401,7 @@ async function renderLive() {
 function renderRun(r) {
   main.innerHTML = `<h2 class="c-h">${esc(t('quiz.result'))}: ${esc(r.title)}</h2>
     <p class="c-count">${esc(t('quiz.avg', { p: r.avg_pct }))}</p>
-    <h2 class="c-h">${esc(t('quiz.who'))}</h2>${whoHTML(r.scores || [], r.questions)}
+    <h2 class="c-h">${esc(t('quiz.scores'))}</h2>${whoHTML(r.scores || [], r.questions)}
     ${questionsHTML(r.per_question || [])}
     <p style="margin-top:var(--k-s5)" class="c-row-actions"><button class="k-btn c-big" type="button" data-back>${esc(t('quiz.back'))}</button></p>`;
 }
@@ -616,7 +616,7 @@ async function renderWeek() {
       <div class="c-stat"><dt>${esc(t('wk.quizzes'))}</dt><dd>${W.quizzes}</dd></div>
       <div class="c-stat" style="grid-column:1/-1"><dt>${esc(t('wk.score'))}</dt><dd>${pct(W.avg_score_pct)}</dd></div>
     </dl>
-    <h2 class="c-h">${esc(t('wk.day'))}</h2>
+    <h2 class="c-h">${esc(t('wk.days'))}</h2>
     <table class="c-table"><thead><tr><th>${esc(t('wk.day'))}</th><th>${esc(t('wk.present'))}</th><th>${esc(t('wk.shows'))}</th><th>${esc(t('wk.quizzes'))}</th></tr></thead>
     <tbody>${W.days.map(d => `<tr><td class="${d.met ? '' : 'is-off'}">${esc(formatDate(parseDay(d.date), { weekday: 'short', day: 'numeric' }))}</td>
       <td>${d.met ? pct(d.present_pct) : dash}</td><td>${d.shows || dash}</td><td>${d.quizzes || dash}</td></tr>`).join('')}</tbody></table>

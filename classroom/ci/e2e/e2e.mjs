@@ -45,7 +45,12 @@ const postJSON = async (u, body) => {
 };
 const display = () => getJSON(`${DISPLAY}/api/classroom/teacher/display`);
 const pcState = i => getJSON(`${pcUI(i)}/api/classroom/state`);
-const shot = (page, name, opts = {}) => page.screenshot({ path: join(SHOTS, name + '.png'), ...opts });
+const shot = async (page, name, opts = {}) => {
+  // A full-page capture stitches sticky headers over the page; make them static for the picture only.
+  const tag = opts.fullPage ? await page.addStyleTag({ content: '.c-remote .c-board, .c-tabs { position: static !important; max-height: none !important; }' }) : null;
+  await page.screenshot({ path: join(SHOTS, name + '.png'), ...opts });
+  if (tag) await tag.evaluate(e => e.remove());
+};
 
 const browser = await chromium.launch();
 const desk = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
@@ -165,7 +170,7 @@ await step('register', async () => {
   await dl.saveAs(csvPath);
   const csv = readFileSync(csvPath, 'utf8');
   check('register CSV has the students and days', csv.includes('Roll,Name') && csv.includes('Asha Kumari') && /Farhan Ali,A/.test(csv), csv.slice(0, 300));
-  check('the remote shows who is at each desk', /Asha Kumari/.test(await phone.locator('#seats').textContent()));
+  check('the remote shows who is at each desk', await until(async () => /Asha Kumari/.test(await phone.locator('#seats').textContent()), 8000));
 });
 
 // ---------- show a chapter to every PC, then a page to one PC ----------

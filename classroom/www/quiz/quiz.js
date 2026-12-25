@@ -36,6 +36,7 @@ const label = (q, a) => {
 
 function render() {
   const q = S?.quiz;
+  if (q) q.questions ||= [];
   if (!q) {
     root.innerHTML = `<div class="c-empty"><h1 class="k-h1">${esc(t('qz.none'))}</h1><p class="k-lede">${esc(t('qz.none.body'))}</p>
       <p><a class="k-btn" href="/">${esc(t('qz.home'))}</a></p></div>`;

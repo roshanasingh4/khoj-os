@@ -350,6 +350,9 @@ func (s *Server) stateForLocked(id string) proto.DeviceState {
 		ds.Quiz = qr
 	} else if r := s.st.LastRun; r != nil && s.now().Sub(r.Ended) < 30*time.Minute {
 		qr := &proto.QuizRun{ID: r.ID, Title: r.Title, Open: false, Total: r.Questions, Answers: r.Key}
+		for _, q := range r.PerQuestion {
+			qr.Questions = append(qr.Questions, proto.QuizQuestion{ID: q.ID, Kind: q.Kind, Text: q.Text, TextHi: q.TextHi, Options: q.Options})
+		}
 		if sc, ok := r.Seats[id]; ok {
 			v := sc
 			qr.Score = &v

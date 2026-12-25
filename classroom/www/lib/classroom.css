@@ -3,13 +3,16 @@
    teacher takes shows up there at once (a lock turns the desks amber, a pushed page marks them). Everything
    else stays quiet on the normal surfaces. */
 
+/* The blackboard is the night-blue lock surface with white chalk on it. */
+:root { --c-board-bg: var(--k-lock-bg); --c-chalk: var(--k-lock-ink); }
+
 .c-board {
-  --chalk: var(--k-bar-ink);
-  --chalk-dim: color-mix(in srgb, var(--k-bar-ink) 62%, transparent);
-  --chalk-line: color-mix(in srgb, var(--k-bar-ink) 30%, transparent);
-  background: var(--k-bar-bg);
+  --chalk: var(--c-chalk);
+  --chalk-dim: color-mix(in srgb, var(--c-chalk) 62%, transparent);
+  --chalk-line: color-mix(in srgb, var(--c-chalk) 30%, transparent);
+  background: var(--c-board-bg);
   color: var(--chalk);
-  border-bottom: .375rem solid color-mix(in srgb, var(--k-bar-bg) 70%, var(--k-bar-ink));
+  border-bottom: .375rem solid color-mix(in srgb, var(--c-board-bg) 70%, var(--c-chalk));
   padding: var(--k-s4) var(--k-s4) var(--k-s3);
 }
 .c-board-head { display: flex; align-items: center; gap: var(--k-s3); }
@@ -19,7 +22,7 @@
 .c-board .k-btn--quiet, .c-board .c-chalk-btn {
   color: var(--chalk); background: transparent; border-color: var(--chalk-line); min-height: 2.5rem; padding: 0 var(--k-s3);
 }
-.c-board .k-btn--quiet:hover, .c-board .c-chalk-btn:hover { background: var(--k-bar-hover); }
+.c-board .k-btn--quiet:hover, .c-board .c-chalk-btn:hover { background: color-mix(in srgb, var(--c-chalk) 12%, transparent); }
 
 /* ---------- Desks ---------- */
 .c-seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); gap: var(--k-s2); margin: 0; padding: 0; list-style: none; }
@@ -28,7 +31,7 @@
   appearance: none; font: inherit; text-align: left; cursor: pointer; position: relative;
   min-height: 4rem; padding: var(--k-s2); border-radius: var(--k-r-s);
   display: grid; align-content: space-between; gap: 2px;
-  color: var(--chalk); background: color-mix(in srgb, var(--k-bar-ink) 8%, transparent);
+  color: var(--chalk); background: color-mix(in srgb, var(--c-chalk) 8%, transparent);
   border: 2px solid var(--chalk-line);
   transition: background-color var(--k-med) var(--k-ease), border-color var(--k-med) var(--k-ease), color var(--k-med) var(--k-ease);
 }
@@ -140,8 +143,8 @@
 /* ---------- Lock screen on the lab PCs (hook.js) ---------- */
 .c-lockscreen {
   position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; text-align: center;
-  background: var(--k-bar-bg); color: var(--k-bar-ink); padding: var(--k-s6);
-  border-bottom: 1rem solid color-mix(in srgb, var(--k-bar-bg) 70%, var(--k-bar-ink));
+  background: var(--c-board-bg); color: var(--c-chalk); padding: var(--k-s6);
+  border-bottom: 1rem solid color-mix(in srgb, var(--c-board-bg) 70%, var(--c-chalk));
   animation: k-fade var(--k-med) var(--k-ease);
 }
 .c-lockscreen-inner { max-width: 48rem; display: grid; gap: var(--k-s4); justify-items: center; }
@@ -166,7 +169,7 @@
 .c-score { font-size: 5rem; font-weight: var(--k-w-bold); line-height: 1; font-variant-numeric: tabular-nums; color: var(--k-primary); margin: var(--k-s4) 0; }
 
 /* ---------- Teacher screen (display) ---------- */
-.c-display { min-height: 100vh; background: var(--k-bar-bg); color: var(--k-bar-ink); }
+.c-display { min-height: 100vh; background: var(--c-board-bg); color: var(--c-chalk); }
 .c-display .c-board { border-bottom: 0; padding: var(--k-s6); min-height: 100vh; display: grid; grid-template-columns: minmax(18rem, 26rem) 1fr; gap: var(--k-s7); align-items: start; }
 .c-qrcard { background: var(--k-surface); color: var(--k-ink); border-radius: var(--k-r-l); padding: var(--k-s5); display: grid; gap: var(--k-s3); justify-items: center; text-align: center; }
 .c-qrcard h2 { margin: 0; font-size: var(--k-t-l); }
@@ -178,9 +181,9 @@
 .c-display .c-seats { grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); margin-top: var(--k-s5); }
 .c-joinbig { display: flex; gap: var(--k-s5); align-items: center; margin-top: var(--k-s5); padding: var(--k-s4); border: 2px dashed var(--chalk-line); border-radius: var(--k-r-l); }
 .c-joinbig .c-qr { width: 9rem; flex: none; }
-.c-joinbig .c-code { font-size: 4.5rem; color: var(--k-bar-ink); }
+.c-joinbig .c-code { font-size: 4.5rem; color: var(--c-chalk); }
 .c-display .c-q { border-color: var(--chalk-line); }
-.c-display .c-track { background: color-mix(in srgb, var(--k-bar-ink) 15%, transparent); }
+.c-display .c-track { background: color-mix(in srgb, var(--c-chalk) 15%, transparent); }
 .c-display .c-track > span { background: var(--chalk-dim); }
 .c-display .c-track.is-right > span { background: var(--k-accent); }
 .c-display .c-opt-label.is-right { color: var(--k-accent); }
