@@ -1,0 +1,39 @@
+{{define "content"}}{{$d := .Data}}
+<header class="page-head"><h1>{{.T "nav.updates"}}</h1><p class="lead">{{.T "updates.lead"}}</p></header>
+{{if $d.Latest}}
+<section class="panel">
+  <h2>{{.T "updates.latest"}}</h2>
+  <dl class="facts cols">{{range $d.Channels}}<div><dt>{{$.T (print "channel." .)}}</dt><dd class="mono">{{with index $d.Latest .}}{{.}}{{else}}–{{end}}</dd></div>{{end}}</dl>
+</section>
+{{end}}
+<section class="panel">
+  <h2>{{.T "updates.rollout"}}</h2>
+  <p>{{.T "updates.rollout.lead"}}</p>
+  <form method="post" action="/updates/ring" class="rings">
+    {{template "csrf" .}}
+    {{range $r := list "1" "2" "3"}}
+    <button class="ring" type="submit" name="ring" value="{{$r}}" aria-pressed="{{if eq (print $d.OpenRing) $r}}true{{else}}false{{end}}">
+      <strong>{{$.T (print "ring." $r)}}</strong><span class="muted small">{{$.T (print "ring." $r ".help")}}</span>
+    </button>
+    {{end}}
+  </form>
+  <p class="muted small">{{.T "updates.openring" $d.OpenRing}}</p>
+</section>
+<section class="panel">
+  <h2>{{.T "updates.labs"}}</h2>
+  {{if $d.Labs}}
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">{{.T "f.lab"}}</th><th scope="col">{{.T "dev.channel"}}</th><th scope="col">{{.T "updates.ring"}}</th><th scope="col">{{.T "updates.pause"}}</th><th scope="col">{{.T "updates.versions"}}</th><th scope="col"><span class="sr">{{.T "actions"}}</span></th></tr></thead>
+    <tbody>{{range $d.Labs}}<tr>
+      <th scope="row">{{.Name}}{{if gt .Ring $d.OpenRing}}<br><span class="tag warn">{{$.T "updates.held"}}</span>{{end}}</th>
+      <td><select name="channel" form="u{{.ID}}" aria-label="{{$.T "dev.channel"}}">{{$c := .Channel}}{{range $d.Channels}}<option value="{{.}}"{{if eq . $c}} selected{{end}}>{{$.T (print "channel." .)}}</option>{{end}}</select></td>
+      <td><select name="ring" form="u{{.ID}}" aria-label="{{$.T "updates.ring"}}">{{$g := print .Ring}}{{range list "1" "2" "3"}}<option value="{{.}}"{{if eq . $g}} selected{{end}}>{{.}}</option>{{end}}</select></td>
+      <td><input type="checkbox" name="paused" value="1" form="u{{.ID}}"{{if .UpdatesPaused}} checked{{end}} aria-label="{{$.T "updates.pause"}}"></td>
+      <td>{{range $v, $n := index $d.Versions .Name}}<span class="pill mono">{{$v}} × {{$n}}</span> {{end}}</td>
+      <td><form id="u{{.ID}}" method="post" action="/updates/labs/{{.ID}}">{{template "csrf" $}}<button class="btn small" type="submit">{{$.T "save"}}</button></form></td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<p class="muted">{{.T "labs.empty"}}</p>{{end}}
+  {{if $d.States}}<p class="muted small">{{.T "updates.states"}} {{range $k, $n := $d.States}}<span class="pill">{{$k}}: {{$n}}</span> {{end}}</p>{{end}}
+</section>
+{{end}}

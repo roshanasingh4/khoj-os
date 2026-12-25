@@ -1,0 +1,74 @@
+{{define "content"}}{{$d := .Data}}
+<header class="page-head"><h1>{{.T "nav.exams"}}</h1><p class="lead">{{.T "exams.lead"}}</p></header>
+{{if .Can "exams.manage"}}
+<section class="panel">
+  <h2>{{.T "exams.switch"}}</h2>
+  <p class="muted">{{.T "exams.switch.lead"}}</p>
+  {{range $d.Labs}}
+  <form method="post" action="/labs/{{.ID}}/exam" class="inline-form">
+    {{template "csrf" $}}<input type="hidden" name="back" value="/exams">
+    <strong class="grow">{{.Name}}{{if $.Now.Before .ExamUntil}} <span class="tag warn">{{$.T "exams.on" ($.When .ExamUntil)}}</span>{{end}}</strong>
+    <label><span>{{$.T "exams.sites"}}</span><input name="sites" value="{{join .ExamSites " "}}" placeholder="ncert.nic.in"></label>
+    {{if $.Now.Before .ExamUntil}}<input type="hidden" name="minutes" value="0"><button class="btn" type="submit">{{$.T "exams.end"}}</button>
+    {{else}}<label><span>{{$.T "exams.minutes"}}</span><input type="number" name="minutes" min="1" max="600" value="90"></label><button class="btn" type="submit">{{$.T "exams.start"}}</button>{{end}}
+  </form>
+  {{else}}<p class="muted">{{.T "labs.empty"}}</p>{{end}}
+</section>
+{{end}}
+{{if not $d.Connected}}
+<div class="notice">{{template "ic-alert"}}<span>{{.T "exams.off"}}</span></div>
+{{else}}
+{{if $d.Err}}<p class="notice bad">{{.T "exams.err"}} <code>{{$d.Err}}</code></p>{{end}}
+<section class="panel">
+  <h2>{{.T "exams.scheduled"}}</h2>
+  {{if $d.Exams}}
+  <div class="table-wrap"><table><thead><tr><th scope="col">{{.T "f.title"}}</th><th scope="col">{{.T "f.lab"}}</th><th scope="col">{{.T "f.when"}}</th><th scope="col">{{.T "exams.state"}}</th></tr></thead>
+  <tbody>{{range $d.Exams}}<tr><td>{{.Title}}</td><td>{{.Lab}}</td><td>{{$.When .StartsAt}}</td><td>{{.State}}</td></tr>{{end}}</tbody></table></div>
+  {{else}}<p class="muted">{{.T "none"}}</p>{{end}}
+  {{if .Can "exams.manage"}}
+  <h3>{{.T "exams.schedule"}}</h3>
+  <form method="post" action="/exams/schedule" class="stack">
+    {{template "csrf" .}}
+    <label><span>{{.T "f.title"}}</span><input name="title" maxlength="120" required></label>
+    <div class="row2">
+      <label><span>{{.T "exams.paper"}}</span><select name="paper">{{range $d.Papers}}<option value="{{.ID}}">{{.Title.In $.Lang}}</option>{{end}}</select></label>
+      <label><span>{{.T "exams.profile"}}</span><select name="profile">{{range $d.Profiles}}<option value="{{.ID}}">{{.Name.In $.Lang}}</option>{{end}}</select></label>
+    </div>
+    <div class="row2">
+      <label><span>{{.T "f.lab"}}</span><select name="lab">{{range $d.Labs}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></label>
+      <label><span>{{.T "exams.starts"}}</span><input type="datetime-local" name="starts_at" required></label>
+    </div>
+    <button class="btn primary" type="submit">{{.T "exams.schedule.submit"}}</button>
+  </form>
+  {{end}}
+</section>
+<section class="panel">
+  <h2>{{.T "exams.profiles"}}</h2>
+  {{if $d.Profiles}}<ul class="pills">{{range $d.Profiles}}<li><a class="pill" href="/exams?edit={{.ID}}">{{.Name.In $.Lang}}</a></li>{{end}}</ul>{{end}}
+  {{if .Can "exams.manage"}}{{$p := $d.Edit}}
+  <form method="post" action="/exams/profiles" class="stack">
+    {{template "csrf" .}}
+    <div class="row2">
+      <label><span>{{.T "exams.profile.id"}}</span><input name="id" value="{{$p.ID}}" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,63}" required></label>
+      <label><span>{{.T "exams.duration"}}</span><input type="number" name="duration" min="5" max="600" value="{{$p.Timing.DurationMinutes}}"></label>
+    </div>
+    <div class="row2">
+      <label><span>{{.T "exams.name.en"}}</span><input name="name_en" value="{{$p.Name.En}}" maxlength="80"></label>
+      <label><span>{{.T "exams.name.hi"}}</span><input name="name_hi" value="{{$p.Name.Hi}}" maxlength="80" lang="hi"></label>
+    </div>
+    <fieldset><legend>{{.T "exams.apps"}}</legend><div class="checks">{{range $d.Apps}}<label class="check"><input type="checkbox" name="app" value="{{.}}"{{if has $p.Apps .}} checked{{end}}> {{$.T (print "app." .)}}</label>{{end}}</div></fieldset>
+    <div class="row2">
+      <label><span>{{.T "exams.internet"}}</span><select name="internet"><option value="off">{{.T "exams.internet.off"}}</option><option value="allowlist"{{if eq $p.Internet.Mode "allowlist"}} selected{{end}}>{{.T "exams.internet.list"}}</option></select></label>
+      <label><span>{{.T "exams.sites"}}</span><input name="sites" value="{{join $p.Internet.Sites " "}}"></label>
+    </div>
+    <div class="row2">
+      <label><span>{{.T "exams.calc"}}</span><select name="calculator">{{range list "none" "basic" "scientific"}}<option value="{{.}}"{{if eq . $p.Calc}} selected{{end}}>{{$.T (print "calc." .)}}</option>{{end}}</select></label>
+      <label><span>{{.T "exams.results"}}</span><select name="results">{{range list "release" "immediate" "never"}}<option value="{{.}}"{{if eq . $p.Results}} selected{{end}}>{{$.T (print "results." .)}}</option>{{end}}</select></label>
+    </div>
+    <label><span>{{.T "exams.language"}}</span><select name="language">{{range list "both" "en" "hi"}}<option value="{{.}}"{{if eq . $p.Language}} selected{{end}}>{{$.T (print "examlang." .)}}</option>{{end}}</select></label>
+    <button class="btn" type="submit">{{.T "exams.profile.save"}}</button>
+  </form>
+  {{end}}
+</section>
+{{end}}
+{{end}}

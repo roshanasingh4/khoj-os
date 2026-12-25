@@ -1,0 +1,584 @@
+# Messages: key|English|Hindi. \n is a line break. Arguments are %v,
+# or %[n]v where Hindi needs another order.
+nav.skip|Skip to content|सामग्री पर जाएँ
+nav.label|Main|मुख्य
+nav.crumbs|You are here|आप यहाँ हैं
+nav.language|Language|भाषा
+nav.account|Your account|आपका खाता
+nav.switch|Switch school|स्कूल बदलें
+nav.signout|Sign out|साइन आउट
+nav.overview|Today|आज
+nav.teach|My classes|मेरी कक्षाएँ
+nav.classes|Classes|कक्षाएँ
+nav.labs|Labs|लैब
+nav.devices|Computers|कंप्यूटर
+nav.enrolment|Add computers|कंप्यूटर जोड़ें
+nav.rules|Rules|नियम
+nav.timetable|Timetable|समय-सारणी
+nav.exams|Exams|परीक्षाएँ
+nav.updates|Updates|अपडेट
+nav.reports|Reports|रिपोर्ट
+nav.people|Staff|स्टाफ़
+nav.school|School|स्कूल
+footer.privacy|Only names and roll numbers are kept for students. Nothing they type or browse is sent here.|छात्रों के लिए केवल नाम और रोल नंबर रखे जाते हैं। वे जो लिखते या देखते हैं, वह यहाँ नहीं भेजा जाता।
+theme.label|Theme|रंग
+theme.system|Device|डिवाइस जैसा
+theme.light|Light|हल्का
+theme.dark|Dark|गहरा
+never|never|कभी नहीं
+ago.now|just now|अभी
+ago.min|%v min ago|%v मिनट पहले
+ago.hour|%v h ago|%v घंटे पहले
+ago.day|%v days ago|%v दिन पहले
+save|Save|सहेजें
+remove|Remove|हटाएँ
+revoke|Revoke|रद्द करें
+back|Back|वापस
+print|Print|प्रिंट करें
+filter|Show|दिखाएँ
+all|All|सभी
+none|None|कोई नहीं
+actions|Actions|कार्रवाई
+on|On|चालू
+off|Off|बंद
+anytime|Any time|किसी भी समय
+nolimit|No limit|कोई सीमा नहीं
+minutes|%v minutes|%v मिनट
+hours|%v hours|%v घंटे
+days|%v days|%v दिन
+paused|paused|रुका हुआ
+nolab|No lab|कोई लैब नहीं
+f.email|Email|ईमेल
+f.password|Password|पासवर्ड
+f.newpassword|New password|नया पासवर्ड
+f.currentpassword|Current password|मौजूदा पासवर्ड
+f.password.help|At least 10 characters. A short sentence works well.|कम से कम 10 अक्षर। एक छोटा वाक्य अच्छा रहता है।
+f.confirm|Type it again|दोबारा लिखें
+f.name|Name|नाम
+f.schoolname|School name|स्कूल का नाम
+f.udise|UDISE code|UDISE कोड
+f.udise.help|The 11-digit UDISE+ code, if your school has one.|11 अंकों का UDISE+ कोड, अगर आपके स्कूल का है।
+f.optional|optional|वैकल्पिक
+f.district|District|ज़िला
+f.state|State|राज्य
+f.parenturl|Parent dashboard address|अभिभावक डैशबोर्ड का पता
+f.parenturl.help|Families with take-home computers see a link to it.|घर ले जाने वाले कंप्यूटर के परिवारों को इसका लिंक दिखता है।
+f.newpin|New PIN|नया PIN
+f.role|Role|भूमिका
+f.note|Note|नोट
+f.expires|Ends|समाप्त
+f.when|When|कब
+f.who|Who|किसने
+f.what|What|क्या
+f.classname|Class name|कक्षा का नाम
+f.grade|Grade|कक्षा स्तर
+f.roll|Roll no.|रोल नं.
+f.lab|Lab|लैब
+f.labname|Lab name|लैब का नाम
+f.room|Room|कमरा
+f.computer|Computer|कंप्यूटर
+f.computername|Computer name|कंप्यूटर का नाम
+f.ownership|Used as|उपयोग
+f.period|Period|पीरियड
+f.time|Time|समय
+f.days|Days|दिन
+f.from|From|से
+f.to|To|तक
+f.class|Class|कक्षा
+f.title|Title|शीर्षक
+f.date|Date|तारीख
+login.title|Sign in|साइन इन करें
+login.lead|For school staff. Students sign in on the lab computers.|स्कूल स्टाफ़ के लिए। छात्र लैब के कंप्यूटर पर साइन इन करते हैं।
+login.submit|Sign in|साइन इन करें
+login.or|or|या
+login.email.label|Get a sign-in code by email|ईमेल से साइन-इन कोड पाएँ
+login.email.submit|Email me a code|मुझे कोड ईमेल करें
+login.join|Have an invite?|क्या आपके पास निमंत्रण है?
+login.join.link|Join with a code|कोड से जुड़ें
+login.signup|Add a new school|नया स्कूल जोड़ें
+login.back|Back to sign in|साइन इन पर वापस
+login.code.title|Check your email|अपना ईमेल देखें
+login.code.lead|If the address has an account, we sent a 6-digit code and a link. Both work for 15 minutes.|अगर इस पते पर खाता है, तो हमने 6 अंकों का कोड और एक लिंक भेजा है। दोनों 15 मिनट तक काम करते हैं।
+login.code.label|6-digit code|6 अंकों का कोड
+login.link.title|Sign in from this link|इस लिंक से साइन इन करें
+login.link.lead|Tap the button to finish signing in.|साइन इन पूरा करने के लिए बटन दबाएँ।
+login.link.submit|Continue|आगे बढ़ें
+mail.subject|Your Khoj school sign-in code|आपका Khoj स्कूल साइन-इन कोड
+mail.body|Your sign-in code is %v\n\nOr open this link: %v\n\nIt works once, for 15 minutes. If you did not ask for it, ignore this email.\n|आपका साइन-इन कोड %v है\n\nया यह लिंक खोलें: %v\n\nयह एक बार, 15 मिनट तक काम करता है। अगर आपने यह नहीं माँगा, तो इस ईमेल को अनदेखा करें।\n
+setup.title|Set up your school|अपना स्कूल सेट करें
+setup.signup.title|Add a new school|नया स्कूल जोड़ें
+setup.lead|You will be the school's first admin. You can invite other staff next.|आप स्कूल के पहले एडमिन होंगे। इसके बाद आप दूसरे स्टाफ़ को बुला सकते हैं।
+setup.school|School|स्कूल
+setup.you|You|आप
+setup.submit|Create school|स्कूल बनाएँ
+join.title|Join a school|स्कूल से जुड़ें
+join.lead|%v invited you as %v.|%v ने आपको %v के रूप में बुलाया है।
+join.as|You will join as %v.|आप %v के रूप में जुड़ेंगे।
+join.submit|Join|जुड़ें
+join.haveaccount|Already have an account?|क्या आपका खाता पहले से है?
+join.codelead|Type the invite code your school admin gave you.|स्कूल एडमिन से मिला निमंत्रण कोड लिखें।
+join.code|Invite code|निमंत्रण कोड
+join.next|Next|आगे
+enrolinfo.title|Add this computer to the school|इस कंप्यूटर को स्कूल से जोड़ें
+enrolinfo.lead|Type this code on the computer you are adding:|जिस कंप्यूटर को जोड़ रहे हैं, उस पर यह कोड लिखें:
+enrolinfo.none|This code is not valid. Ask the lab in-charge for a new one.|यह कोड सही नहीं है। लैब प्रभारी से नया कोड माँगें।
+enrolinfo.s1|On the computer, open Settings and choose School.|कंप्यूटर पर सेटिंग्स खोलें और स्कूल चुनें।
+enrolinfo.s2|Choose "Enrolment code" and type the code, or scan this QR code with the computer's camera.|"नामांकन कोड" चुनें और कोड लिखें, या कंप्यूटर के कैमरे से यह QR कोड स्कैन करें।
+enrolinfo.s3|The computer joins the lab and takes its rules in a minute.|कंप्यूटर लैब से जुड़ जाता है और एक मिनट में उसके नियम ले लेता है।
+pair.title|Approve this computer?|इस कंप्यूटर को मंज़ूरी दें?
+pair.lead|A computer showed you this request. Approve it only if you can see the computer.|एक कंप्यूटर ने यह अनुरोध दिखाया है। तभी मंज़ूरी दें जब कंप्यूटर आपके सामने हो।
+pair.match|Match number|मिलान संख्या
+pair.expires|Request ends|अनुरोध समाप्त
+pair.check|Check that the computer shows the same match number.|देखें कि कंप्यूटर पर वही मिलान संख्या दिख रही है।
+pair.approve|Approve|मंज़ूरी दें
+pair.deny|Refuse|मना करें
+parent.title|Your child's school computer|आपके बच्चे का स्कूल कंप्यूटर
+parent.lead|%v manages the computer %v. These are its rules today.|%v कंप्यूटर %v को संभालता है। आज के लिए इसके नियम ये हैं।
+parent.rules|School rules|स्कूल के नियम
+parent.readonly|Only the school can change these rules. Ask the class teacher if something looks wrong.|ये नियम केवल स्कूल बदल सकता है। कुछ गलत लगे तो कक्षा शिक्षक से पूछें।
+parent.dashboard|Parent dashboard|अभिभावक डैशबोर्ड
+parent.dashboard.lead|See time used and set home rules within the school's rules.|उपयोग का समय देखें और स्कूल के नियमों के भीतर घर के नियम तय करें।
+parent.dashboard.open|Open the parent dashboard|अभिभावक डैशबोर्ड खोलें
+switch.title|Choose a school|स्कूल चुनें
+switch.none|You are not staff at any school yet.|आप अभी किसी स्कूल के स्टाफ़ में नहीं हैं।
+err.title|Something went wrong|कुछ गड़बड़ हुई
+err.home|Go to the start|शुरुआत पर जाएँ
+err.notfound|That page does not exist, or you cannot open it.|यह पेज मौजूद नहीं है, या आप इसे नहीं खोल सकते।
+err.internal|The server had a problem. Try again in a minute.|सर्वर में समस्या आई। एक मिनट बाद फिर कोशिश करें।
+err.csrf|This form is out of date. Go back, reload the page and try again.|यह फ़ॉर्म पुराना हो गया है। वापस जाएँ, पेज फिर से खोलें और दोबारा कोशिश करें।
+err.ratelimit|Too many tries. Wait 15 minutes and try again.|बहुत ज़्यादा कोशिशें। 15 मिनट रुककर फिर कोशिश करें।
+err.login|The email or password is wrong.|ईमेल या पासवर्ड गलत है।
+err.code|That code is wrong or has ended.|यह कोड गलत है या समाप्त हो गया है।
+err.link|This sign-in link has been used or has ended. Ask for a new one.|यह साइन-इन लिंक इस्तेमाल हो चुका है या समाप्त हो गया है। नया माँगें।
+err.required|Fill in the fields marked as needed.|ज़रूरी खाने भरें।
+err.udise|A UDISE code has 11 digits.|UDISE कोड में 11 अंक होते हैं।
+err.password|The password needs at least 10 characters.|पासवर्ड में कम से कम 10 अक्षर होने चाहिए।
+err.confirm|The two entries are not the same.|दोनों प्रविष्टियाँ एक जैसी नहीं हैं।
+err.current|The current password is wrong.|मौजूदा पासवर्ड गलत है।
+err.emailtaken|That email already has an account. Sign in first, then use the invite.|इस ईमेल का खाता पहले से है। पहले साइन इन करें, फिर निमंत्रण इस्तेमाल करें।
+err.invite|That invite is wrong, used or has ended. Ask your admin for a new one.|यह निमंत्रण गलत है, इस्तेमाल हो चुका है या समाप्त हो गया है। एडमिन से नया माँगें।
+err.role|Choose a role.|भूमिका चुनें।
+err.lastadmin|A school needs at least one admin. Make someone else admin first.|स्कूल में कम से कम एक एडमिन चाहिए। पहले किसी और को एडमिन बनाएँ।
+err.school|Check the school name, the UDISE code and the parent dashboard address.|स्कूल का नाम, UDISE कोड और अभिभावक डैशबोर्ड का पता जाँचें।
+err.adminpin|Use 4 to 8 digits that are not easy to guess (not 1234, 1111 or a year), typed twice.|4 से 8 अंक चुनें जिनका अनुमान आसान न हो (1234, 1111 या कोई साल नहीं), और दो बार लिखें।
+err.student|A student needs a name (60 characters at most) and a roll number (12 at most).|छात्र के लिए नाम (अधिकतम 60 अक्षर) और रोल नंबर (अधिकतम 12) चाहिए।
+err.rolltaken|That roll number is already in this class.|यह रोल नंबर इस कक्षा में पहले से है।
+err.confirmdelete|Tick the box to confirm.|पुष्टि के लिए बॉक्स पर निशान लगाएँ।
+err.photo|Use a JPEG photo of 48 KB or less. Most phones can make one with "Resize" or "Small".|48 KB या उससे छोटी JPEG फ़ोटो लगाएँ। ज़्यादातर फ़ोन "Resize" या "Small" से बना देते हैं।
+err.command|That action is not complete. Check the message and the numbers.|यह कार्रवाई अधूरी है। संदेश और संख्याएँ जाँचें।
+err.notissued|Parent links are only for take-home computers.|अभिभावक लिंक केवल घर ले जाने वाले कंप्यूटर के लिए हैं।
+err.pair|This request has ended, or another school approved it.|यह अनुरोध समाप्त हो गया है, या किसी और स्कूल ने इसे मंज़ूरी दी है।
+err.parentlink|This parent link is not valid any more. Ask the school for a new one.|यह अभिभावक लिंक अब मान्य नहीं है। स्कूल से नया माँगें।
+err.period|A period needs a name, a start before its end, and at least one day.|पीरियड के लिए नाम, अंत से पहले शुरुआत, और कम से कम एक दिन चाहिए।
+err.rule|Some settings are not valid. See the message below.|कुछ सेटिंग्स सही नहीं हैं। नीचे संदेश देखें।
+err.exam|The exam service refused the change.|परीक्षा सेवा ने बदलाव स्वीकार नहीं किया।
+err.examid|A profile ID uses letters, digits, dots, dashes or underscores.|प्रोफ़ाइल ID में अक्षर, अंक, बिंदु, डैश या अंडरस्कोर होते हैं।
+err.fleet|The fleet report service is not connected or did not answer.|फ़्लीट रिपोर्ट सेवा जुड़ी नहीं है या उसने जवाब नहीं दिया।
+err.code.uses|Choose how many computers and for how long.|कितने कंप्यूटर और कितने समय के लिए, यह चुनें।
+ok.welcome|Your school is ready. Start by adding a lab.|आपका स्कूल तैयार है। एक लैब जोड़कर शुरू करें।
+ok.joined|You joined the school.|आप स्कूल से जुड़ गए।
+ok.saved|Saved.|सहेज लिया गया।
+ok.created|Created.|बना दिया गया।
+ok.added|Added.|जोड़ दिया गया।
+ok.deleted|Deleted.|हटा दिया गया।
+ok.removed|Removed.|हटा दिया गया।
+ok.revoked|Revoked. It no longer works.|रद्द कर दिया गया। अब यह काम नहीं करेगा।
+ok.pinset|Admin PIN saved. Computers get it at their next check-in.|एडमिन PIN सहेज लिया गया। कंप्यूटर इसे अगली जाँच पर ले लेंगे।
+ok.invite|Invite ready. Share the link or the code.|निमंत्रण तैयार है। लिंक या कोड भेजें।
+ok.code|Code ready. It is shown only now.|कोड तैयार है। यह केवल अभी दिखेगा।
+ok.approved|Approved. The computers join in a few seconds.|मंज़ूरी दी गई। कंप्यूटर कुछ सेकंड में जुड़ जाएँगे।
+ok.denied|Refused.|मना कर दिया गया।
+ok.none|Nothing was chosen.|कुछ नहीं चुना गया।
+ok.pairingopen|Pairing is open for 30 minutes. Computers on the school network can ask to join.|30 मिनट के लिए जोड़ना खुला है। स्कूल नेटवर्क के कंप्यूटर जुड़ने का अनुरोध कर सकते हैं।
+ok.pairingclosed|Pairing is closed.|जोड़ना बंद है।
+ok.sent|Sent. Computers that are on act within seconds; others when they next come online.|भेज दिया गया। चालू कंप्यूटर कुछ सेकंड में करेंगे; बाकी अगली बार ऑनलाइन आने पर।
+ok.released|Computer released. It is no longer managed by the school.|कंप्यूटर छोड़ दिया गया। अब स्कूल इसे नहीं संभालता।
+ok.parentlink|New parent link made. The old one stopped working.|नया अभिभावक लिंक बना। पुराना काम करना बंद कर चुका है।
+ok.password|Password changed. Other devices were signed out.|पासवर्ड बदल गया। दूसरे डिवाइस से साइन आउट कर दिया गया।
+ok.photo|Photo saved.|फ़ोटो सहेज ली गई।
+ok.photoremoved|Photo removed.|फ़ोटो हटा दी गई।
+ok.scheduled|Exam scheduled.|परीक्षा तय कर दी गई।
+role.admin|Admin|एडमिन
+role.head|Head teacher|प्रधानाध्यापक
+role.teacher|Teacher|शिक्षक
+role.lab|Lab in-charge|लैब प्रभारी
+role.admin.help|Everything, including staff and the school profile.|सब कुछ, स्टाफ़ और स्कूल प्रोफ़ाइल सहित।
+role.head.help|Sees classes, computers, exams and reports. Changes nothing.|कक्षाएँ, कंप्यूटर, परीक्षाएँ और रिपोर्ट देखते हैं। कुछ नहीं बदलते।
+role.teacher.help|Their own classes: rosters, class rules and the lab during their periods.|अपनी कक्षाएँ: सूची, कक्षा के नियम और अपने पीरियड में लैब।
+role.lab.help|Labs, computers, adding computers, lab rules, timetable and updates.|लैब, कंप्यूटर, कंप्यूटर जोड़ना, लैब के नियम, समय-सारणी और अपडेट।
+own.school_lab|Lab computer|लैब कंप्यूटर
+own.school_issued|Take-home computer|घर ले जाने वाला कंप्यूटर
+src.qr|QR code|QR कोड
+src.lan|School network|स्कूल नेटवर्क
+level.school|School|स्कूल
+level.lab|Lab|लैब
+level.class|Class|कक्षा
+level.device|Computer|कंप्यूटर
+day.mon|Mon|सोम
+day.tue|Tue|मंगल
+day.wed|Wed|बुध
+day.thu|Thu|गुरु
+day.fri|Fri|शुक्र
+day.sat|Sat|शनि
+day.sun|Sun|रवि
+app.khoj-browser|Browser|ब्राउज़र
+app.khoj-books|Books|किताबें
+app.khoj-tutor|Tutor|ट्यूटर
+app.khoj-coding|Coding|कोडिंग
+app.khoj-wiki|Wikipedia|विकिपीडिया
+app.khoj-typing|Typing|टाइपिंग
+app.libreoffice-writer|Writer|राइटर
+app.libreoffice-calc|Calc|कैल्क
+channel.stable|Stable|स्थिर
+channel.beta|Beta|बीटा
+channel.dev|Dev|डेव
+cmd.lock|Lock screens|स्क्रीन लॉक करें
+cmd.unlock|Unlock|अनलॉक करें
+cmd.pause|Pause internet (40 min)|इंटरनेट रोकें (40 मिनट)
+cmd.resume|Resume internet|इंटरनेट फिर चालू करें
+cmd.restart|Restart|रीस्टार्ट करें
+cmd.restart.confirm|Restart these computers in one minute? Unsaved work may be lost.|इन कंप्यूटरों को एक मिनट में रीस्टार्ट करें? बिना सहेजा काम खो सकता है।
+cmd.message|Message on screen|स्क्रीन पर संदेश
+cmd.seconds|Seconds|सेकंड
+cmd.send|Show message|संदेश दिखाएँ
+cmd.add_time|Add time|समय बढ़ाएँ
+cmd.pause_internet|Pause internet|इंटरनेट रोकें
+cmd.resume_internet|Resume internet|इंटरनेट चालू
+state.pending|waiting|प्रतीक्षा में
+state.delivered|received|मिल गया
+state.done|done|हो गया
+state.failed|failed|विफल
+state.expired|ended|समाप्त
+state.cancelled|cancelled|रद्द
+health.attention|attention|ध्यान दें
+health.failing|failing|खराब
+health.unknown|unknown|अज्ञात
+field.run_hours|Hours it can be used|उपयोग के घंटे
+field.daily_limit_minutes|Daily time limit|रोज़ की समय सीमा
+field.allowed_apps|Apps|ऐप
+field.app_rules|Time limit per app|हर ऐप की समय सीमा
+field.allowed_sites_only|Only listed websites|केवल सूची वाली वेबसाइटें
+field.allowed_sites|Allowed websites|अनुमत वेबसाइटें
+field.blocked_sites|Blocked websites|रोकी गई वेबसाइटें
+field.safe_search|Safe search|सुरक्षित खोज
+field.exam_mode|Exam mode|परीक्षा मोड
+field.exam_sites|Websites during exams|परीक्षा में वेबसाइटें
+field.lab_mode|Lab mode (fresh session for each student)|लैब मोड (हर छात्र के लिए नया सत्र)
+field.lab_my_work|Where students keep their work|छात्र अपना काम कहाँ रखें
+field.install_allowed|Students may install apps|छात्र ऐप इंस्टॉल कर सकते हैं
+field.hub|Classroom hub|कक्षा हब
+field.updates|Updates|अपडेट
+mywork.off|Not kept|नहीं रखा जाता
+mywork.usb|USB stick|USB स्टिक
+mywork.hub|School hub|स्कूल हब
+hub.teacher|Teacher decides|शिक्षक तय करें
+hub.on|Always on|हमेशा चालू
+hub.off|Off|बंद
+overview.now|Now: %v.|अभी: %v।
+overview.nonow|No period is running now.|अभी कोई पीरियड नहीं चल रहा।
+overview.summary|Summary|सारांश
+overview.online|Computers on|चालू कंप्यूटर
+overview.students|Students|छात्र
+overview.waiting|%v computers are waiting to join. Review them.|%v कंप्यूटर जुड़ने की प्रतीक्षा में हैं। उन्हें देखें।
+overview.start|Get started|शुरू करें
+overview.start.lab|Add a lab|एक लैब जोड़ें
+overview.start.class|Add classes and students|कक्षाएँ और छात्र जोड़ें
+overview.start.timetable|Set the periods and lab bookings|पीरियड और लैब बुकिंग तय करें
+overview.start.enrol|Add the lab's computers|लैब के कंप्यूटर जोड़ें
+overview.labs|Labs today|आज की लैब
+overview.health|Computer health|कंप्यूटर की स्थिति
+overview.reports|See the health report|स्थिति रिपोर्ट देखें
+school.profile|School profile|स्कूल प्रोफ़ाइल
+school.adminpin|Admin PIN for computers|कंप्यूटर के लिए एडमिन PIN
+school.adminpin.lead|Staff type this PIN on a computer to change its settings or leave a lab session. It is sent to computers only as a hash.|स्टाफ़ यह PIN कंप्यूटर पर लिखकर उसकी सेटिंग्स बदलते हैं या लैब सत्र छोड़ते हैं। यह कंप्यूटरों को केवल हैश के रूप में भेजा जाता है।
+school.adminpin.set|Set|तय है
+school.adminpin.unset|Not set yet|अभी तय नहीं
+school.adminpin.save|Save PIN|PIN सहेजें
+school.key|School key|स्कूल की कुंजी
+school.key.lead|Computers check that enrolment files and commands come from this school. When a computer shows a key, it should match:|कंप्यूटर जाँचते हैं कि नामांकन फ़ाइलें और आदेश इसी स्कूल से आए हैं। कंप्यूटर पर दिखने वाली कुंजी इससे मिलनी चाहिए:
+school.audit|Recent changes|हाल के बदलाव
+people.lead|Invite staff by link or code. Each person has one role.|लिंक या कोड से स्टाफ़ को बुलाएँ। हर व्यक्ति की एक भूमिका होती है।
+people.new|Invite for a %v|%v के लिए निमंत्रण
+people.new.lead|Send the link, show the QR code, or read out the code. It works once, for 7 days.|लिंक भेजें, QR कोड दिखाएँ, या कोड पढ़कर सुनाएँ। यह एक बार, 7 दिन तक काम करता है।
+people.new.once|This is shown only now.|यह केवल अभी दिखेगा।
+people.link|Link|लिंक
+people.code|Code|कोड
+people.invite|Invite staff|स्टाफ़ को बुलाएँ
+people.invite.submit|Make invite|निमंत्रण बनाएँ
+people.note.ph|e.g. Science teacher|जैसे विज्ञान शिक्षक
+people.roles|What each role can do|हर भूमिका क्या कर सकती है
+people.members|Staff|स्टाफ़
+people.remove.confirm|Remove %v from this school?|%v को इस स्कूल से हटाएँ?
+people.invites|Open invites|खुले निमंत्रण
+account.password|Password|पासवर्ड
+account.password.save|Change password|पासवर्ड बदलें
+account.password.note|Changing it signs you out everywhere else.|इसे बदलने से बाकी सब जगह से साइन आउट हो जाएगा।
+classes.lead|Classes, their students and their teachers.|कक्षाएँ, उनके छात्र और शिक्षक।
+classes.new|Add a class|कक्षा जोड़ें
+classes.name.ph|e.g. 7 B|जैसे 7 ब
+classes.add|Add class|कक्षा जोड़ें
+classes.count|%v students|%v छात्र
+classes.empty|No classes yet. Add the first one above.|अभी कोई कक्षा नहीं। ऊपर पहली कक्षा जोड़ें।
+classes.empty.teacher|You have no classes yet. Ask the school admin to add you to one.|अभी आपकी कोई कक्षा नहीं है। स्कूल एडमिन से आपको किसी कक्षा में जोड़ने को कहें।
+roster.title|Students|छात्र
+roster.pins|Print PINs|PIN प्रिंट करें
+roster.cards|Print sign-in cards|साइन-इन कार्ड प्रिंट करें
+roster.cards.confirm|This makes new cards for the whole class. Old cards stop working. Continue?|इससे पूरी कक्षा के लिए नए कार्ड बनेंगे। पुराने कार्ड काम नहीं करेंगे। आगे बढ़ें?
+roster.export|Download list|सूची डाउनलोड करें
+roster.signin|Sign-in|साइन-इन
+roster.nopin|no PIN|PIN नहीं
+roster.card|card|कार्ड
+roster.photo|photo|फ़ोटो
+roster.empty|No students yet. Add them one by one or import a list.|अभी कोई छात्र नहीं। एक-एक करके जोड़ें या सूची आयात करें।
+roster.add|Add a student|छात्र जोड़ें
+roster.add.submit|Add student|छात्र जोड़ें
+import.title|Import a list|सूची आयात करें
+import.lead|A CSV file (from a spreadsheet) with the columns roll and name. Existing roll numbers are updated.|CSV फ़ाइल (स्प्रेडशीट से) जिसमें roll और name कॉलम हों। मौजूदा रोल नंबर अपडेट हो जाते हैं।
+import.file|CSV file|CSV फ़ाइल
+import.paste|Or paste the list|या सूची चिपकाएँ
+import.submit|Import|आयात करें
+import.privacy|Only roll and name are kept. Any other columns are ignored.|केवल रोल और नाम रखे जाते हैं। बाकी कॉलम छोड़ दिए जाते हैं।
+import.result|%v added, %v updated|%v जोड़े गए, %v अपडेट हुए
+import.empty|The file was empty.|फ़ाइल खाली थी।
+class.settings|Class settings|कक्षा की सेटिंग्स
+class.teachers|Teachers|शिक्षक
+class.delete|Delete class|कक्षा हटाएँ
+class.delete.confirm|Delete this class and its student list|यह कक्षा और इसकी छात्र सूची हटाएँ
+cards.title|Sign-in cards|साइन-इन कार्ड
+cards.lead|Print these and cut them out. A student holds the card to the computer's camera to sign in. They are shown only now.|इन्हें प्रिंट करके काटें। छात्र साइन इन के लिए कार्ड को कंप्यूटर के कैमरे के सामने रखता है। ये केवल अभी दिखेंगे।
+pins.title|Sign-in PINs|साइन-इन PIN
+pins.lead|Print and hand each slip to its student. They are shown only now.|प्रिंट करके हर पर्ची उसके छात्र को दें। ये केवल अभी दिखेंगे।
+pins.none|Every student already has a PIN.|हर छात्र के पास पहले से PIN है।
+pins.all|Give everyone a new PIN|सबको नया PIN दें
+pins.all.confirm|Old PINs stop working. Continue?|पुराने PIN काम करना बंद कर देंगे। आगे बढ़ें?
+student.details|Details|विवरण
+student.clearpin|Remove the PIN|PIN हटाएँ
+student.signin|Sign-in|साइन-इन
+student.setpin|Make a PIN|PIN बनाएँ
+student.newpin|New PIN|नया PIN
+student.card|Make a card|कार्ड बनाएँ
+student.newcard|New card|नया कार्ड
+student.photo|Photo|फ़ोटो
+student.photo.lead|Optional. It appears on the sign-in screen so younger students find their name. JPEG, 48 KB or less.|वैकल्पिक। यह साइन-इन स्क्रीन पर दिखती है ताकि छोटे छात्र अपना नाम ढूँढ सकें। JPEG, 48 KB या कम।
+student.photo.file|Photo file|फ़ोटो फ़ाइल
+student.photo.save|Upload|अपलोड करें
+student.photo.remove|Remove photo|फ़ोटो हटाएँ
+student.delete|Delete student|छात्र हटाएँ
+student.delete.lead|Deleting removes the name, roll number, PIN, card and photo.|हटाने से नाम, रोल नंबर, PIN, कार्ड और फ़ोटो मिट जाते हैं।
+student.delete.confirm|Delete %v?|%v को हटाएँ?
+labs.lead|Each lab has its computers, rules and update channel.|हर लैब के अपने कंप्यूटर, नियम और अपडेट चैनल होते हैं।
+labs.online|%v of %v on|%[2]v में से %[1]v चालू
+labs.waiting|%v waiting|%v प्रतीक्षा में
+labs.empty|No labs yet.|अभी कोई लैब नहीं।
+labs.new|Add a lab|लैब जोड़ें
+labs.name.ph|e.g. Computer lab 1|जैसे कंप्यूटर लैब 1
+labs.add|Add lab|लैब जोड़ें
+lab.actions|Whole lab|पूरी लैब
+lab.actions.lead|These act on every computer in the lab.|ये लैब के हर कंप्यूटर पर लागू होते हैं।
+lab.waiting|%v computers waiting to join|%v कंप्यूटर जुड़ने की प्रतीक्षा में
+lab.waiting.match|Each computer shows its match number on screen. Approve only the ones you can see.|हर कंप्यूटर स्क्रीन पर अपनी मिलान संख्या दिखाता है। केवल उन्हीं को मंज़ूरी दें जो आपके सामने हैं।
+lab.settings|Lab settings|लैब की सेटिंग्स
+lab.restore|Restore each computer to a clean state when it restarts|रीस्टार्ट पर हर कंप्यूटर को साफ़ स्थिति में लौटाएँ
+lab.guest|Allow guest sign-in|अतिथि साइन-इन की अनुमति दें
+lab.rules|Edit this lab's rules|इस लैब के नियम बदलें
+lab.delete|Delete lab|लैब हटाएँ
+lab.delete.confirm|Delete this lab. Its computers stay, with no lab.|यह लैब हटाएँ। इसके कंप्यूटर बिना लैब के बने रहेंगे।
+enrol.title|Add computers to this lab|इस लैब में कंप्यूटर जोड़ें
+enrol.lead|Pick whichever is easiest. Every way ends with the computer in this lab.|जो सबसे आसान हो, चुनें। हर तरीके से कंप्यूटर इसी लैब में आ जाता है।
+enrol.code|Enrolment code|नामांकन कोड
+enrol.code.lead|A short code typed on each computer, or scanned as a QR code.|हर कंप्यूटर पर लिखा जाने वाला छोटा कोड, या QR कोड के रूप में स्कैन।
+enrol.code.make|Make code|कोड बनाएँ
+enrol.uses|Computers|कंप्यूटर
+enrol.uses.one|One|एक
+enrol.valid|Works for|कितनी देर
+enrol.validdays|Works for (days)|कितने दिन
+enrol.lan|School network|स्कूल नेटवर्क
+enrol.lan.lead|Computers on the school network find the hub and ask to join. You approve them in one go.|स्कूल नेटवर्क के कंप्यूटर हब ढूँढकर जुड़ने का अनुरोध करते हैं। आप एक साथ मंज़ूरी देते हैं।
+enrol.lan.open|Open until %v|%v तक खुला
+enrol.lan.openbtn|Open for 30 minutes|30 मिनट के लिए खोलें
+enrol.lan.close|Close now|अभी बंद करें
+enrol.lan.hubonly|Works when this dashboard runs on the school hub.|यह तब काम करता है जब यह डैशबोर्ड स्कूल हब पर चलता है।
+enrol.file|Enrolment file|नामांकन फ़ाइल
+enrol.file.lead|A signed file for a USB stick, or for the disk image when setting up many computers.|USB स्टिक के लिए, या कई कंप्यूटर सेट करते समय डिस्क इमेज के लिए, एक हस्ताक्षरित फ़ाइल।
+enrol.file.kind|For|किसके लिए
+enrol.file.usb|USB stick|USB स्टिक
+enrol.file.image|Disk image|डिस्क इमेज
+enrol.file.download|Download file|फ़ाइल डाउनलोड करें
+enrol.file.key|Computers check the school key:|कंप्यूटर स्कूल की कुंजी जाँचते हैं:
+enrol.qr|QR pairing|QR से जोड़ना
+enrol.qr.lead|On the computer choose "Pair with QR". Scan its QR code with your phone, check the match number and approve.|कंप्यूटर पर "QR से जोड़ें" चुनें। अपने फ़ोन से उसका QR कोड स्कैन करें, मिलान संख्या जाँचें और मंज़ूरी दें।
+enrol.live|Codes and files in use|उपयोग में कोड और फ़ाइलें
+code.new|New enrolment code|नया नामांकन कोड
+code.new.lead|Works for %v computers until %v.|%v कंप्यूटर के लिए %v तक काम करता है।
+code.new.once|Write it on the board now: it is not shown again.|इसे अभी बोर्ड पर लिखें: यह दोबारा नहीं दिखेगा।
+codes.kind|Kind|प्रकार
+codes.code|Code|कोड
+codes.ends|Ends in|अंत में
+codes.used|Used|उपयोग
+codes.until|Until|तक
+codes.revoked|revoked|रद्द
+enrolment.lead|Approve computers that asked to join, and manage codes and files.|जुड़ने का अनुरोध करने वाले कंप्यूटरों को मंज़ूरी दें, और कोड व फ़ाइलें संभालें।
+enrolment.codes.lead|Revoke a code or file when the setup is done or if it was shared too widely.|सेटअप पूरा होने पर या ज़्यादा लोगों तक पहुँचने पर कोड या फ़ाइल रद्द करें।
+enrolment.how|Ways to add a computer|कंप्यूटर जोड़ने के तरीके
+approvals.title|Waiting for approval|मंज़ूरी की प्रतीक्षा
+approvals.choose|Choose|चुनें
+approvals.how|How|कैसे
+approvals.asked|Asked|अनुरोध
+approvals.into|Put in|किसमें
+approvals.asasked|The lab it asked for|जिस लैब का अनुरोध किया
+approvals.approve|Approve chosen|चुने हुए मंज़ूर करें
+approvals.deny|Refuse chosen|चुने हुए मना करें
+approvals.none|No computers are waiting.|कोई कंप्यूटर प्रतीक्षा में नहीं है।
+approvals.open|Pairing is open in:|जोड़ना यहाँ खुला है:
+devices.lead|%v computers|%v कंप्यूटर
+dev.health|Health|स्थिति
+dev.os|Khoj OS|Khoj OS
+dev.channel|Channel|चैनल
+dev.seen|Last seen|आखिरी बार
+dev.locked|locked|लॉक
+dev.offline|internet paused|इंटरनेट रुका
+dev.none|No computers yet.|अभी कोई कंप्यूटर नहीं।
+dev.enrolled|Joined|जुड़ा
+dev.id|Computer ID|कंप्यूटर ID
+dev.actions|Actions|कार्रवाई
+dev.state.locked|The screen is locked.|स्क्रीन लॉक है।
+dev.state.unlocked|The screen is not locked.|स्क्रीन लॉक नहीं है।
+dev.state.offline|The internet is paused.|इंटरनेट रुका है।
+dev.recent|Recent actions|हाल की कार्रवाई
+dev.policy|Rules in effect now|अभी लागू नियम
+dev.policy.lead|What this computer follows now, and which level set each rule.|यह कंप्यूटर अभी क्या मानता है, और हर नियम किस स्तर से आया।
+dev.policy.until|These can change at %v, when a period starts or ends.|ये %v पर बदल सकते हैं, जब कोई पीरियड शुरू या खत्म होगा।
+dev.period|Period: %v|पीरियड: %v
+dev.rules|Rules for this computer only|केवल इस कंप्यूटर के नियम
+dev.settings|Computer settings|कंप्यूटर की सेटिंग्स
+dev.student|Given to|किसे दिया
+dev.release|Release computer|कंप्यूटर छोड़ें
+dev.release.lead|Releasing removes the school's rules from this computer. It keeps working as a home computer.|छोड़ने से इस कंप्यूटर से स्कूल के नियम हट जाते हैं। यह घर के कंप्यूटर की तरह चलता रहता है।
+dev.release.confirm|Release this computer from the school|इस कंप्यूटर को स्कूल से छोड़ें
+parentlink.title|Parent link|अभिभावक लिंक
+parentlink.lead|Give the family a link to see this computer's school rules and open the parent dashboard.|परिवार को एक लिंक दें जिससे वे इस कंप्यूटर के स्कूल नियम देख सकें और अभिभावक डैशबोर्ड खोल सकें।
+parentlink.make|Make a new parent link|नया अभिभावक लिंक बनाएँ
+parentlink.link|Link|लिंक
+parentlink.once|Shown only now. Making a new link stops this one.|केवल अभी दिखेगा। नया लिंक बनाने पर यह बंद हो जाएगा।
+fleet.off|Health data is not connected.|स्थिति की जानकारी जुड़ी नहीं है।
+rules.lead|Rules decide what students can do on the computers.|नियम तय करते हैं कि छात्र कंप्यूटर पर क्या कर सकते हैं।
+rules.cascade|How rules combine|नियम कैसे मिलते हैं
+rules.cascade.school|applies to every computer|हर कंप्यूटर पर लागू
+rules.cascade.lab|overrides the school for that lab|उस लैब के लिए स्कूल से ऊपर
+rules.cascade.class|applies while the class is in a lab, and on its take-home computers|जब कक्षा लैब में हो, और उसके घर ले जाने वाले कंप्यूटरों पर
+rules.cascade.device|overrides everything for one computer|एक कंप्यूटर के लिए सबसे ऊपर
+rules.cascade.period|At each level, a rule for a period wins over the rule for all the time.|हर स्तर पर, पीरियड का नियम हमेशा वाले नियम से ऊपर होता है।
+rules.edit|Edit rules for|किसके नियम बदलें
+rules.device.hint|For one computer, open it from Computers.|एक कंप्यूटर के लिए, उसे कंप्यूटर सूची से खोलें।
+rules.set|Rules that are set|तय किए गए नियम
+rules.where|Where|कहाँ
+rules.when|When|कब
+rules.fields|Sets|क्या तय करता है
+rules.changed|Changed|बदला
+rules.none|No rules yet. Computers follow the Khoj OS defaults.|अभी कोई नियम नहीं। कंप्यूटर Khoj OS के डिफ़ॉल्ट मानते हैं।
+rules.always|All the time|हमेशा
+rules.default|Khoj OS default|Khoj OS डिफ़ॉल्ट
+rules.setting|Setting|सेटिंग
+rules.value|Value|मान
+rules.from|Set by|किसने तय किया
+rule.lead|Tick "Set here" on each setting this level decides. Unticked settings come from the level below.|इस स्तर पर तय होने वाली हर सेटिंग पर "यहाँ तय करें" चुनें। बाकी सेटिंग्स नीचे के स्तर से आती हैं।
+rule.period.lead|These apply only during this period.|ये केवल इस पीरियड में लागू होते हैं।
+rule.sethere|Set here|यहाँ तय करें
+rule.app_rules.lead|Minutes per day for each app. Leave empty for no limit. Limits can only make the rules stricter.|हर ऐप के लिए रोज़ के मिनट। सीमा न हो तो खाली छोड़ें। सीमाएँ नियमों को केवल सख्त कर सकती हैं।
+rule.run_hours.lead|Up to three ranges. Outside them the computer cannot be used.|अधिकतम तीन समय। इनके बाहर कंप्यूटर इस्तेमाल नहीं हो सकता।
+rule.minutes|Minutes per day|रोज़ के मिनट
+rule.limit.zero|0 means no limit.|0 का मतलब कोई सीमा नहीं।
+rule.web|Websites|वेबसाइटें
+rule.lab|Lab and apps|लैब और ऐप
+rule.exam|Exams|परीक्षाएँ
+rule.save|Save rules|नियम सहेजें
+rule.save.lead|Computers pick them up within a minute.|कंप्यूटर इन्हें एक मिनट में ले लेते हैं।
+timetable.lead|Periods set when lab and class rules apply.|पीरियड तय करते हैं कि लैब और कक्षा के नियम कब लागू हों।
+timetable.periods|Periods|पीरियड
+timetable.noperiods|No periods yet.|अभी कोई पीरियड नहीं।
+timetable.period.ph|e.g. Period 3|जैसे पीरियड 3
+timetable.period.add|Add period|पीरियड जोड़ें
+timetable.period.delete.confirm|Remove this period and the rules and bookings for it?|यह पीरियड और इसके नियम व बुकिंग हटाएँ?
+timetable.bookings|Who is in each lab|हर लैब में कौन है
+timetable.book|Book the lab|लैब बुक करें
+exams.lead|Exam profiles and dates come from the exam service. Exam mode for a lab is switched here.|परीक्षा प्रोफ़ाइल और तारीखें परीक्षा सेवा से आती हैं। लैब का परीक्षा मोड यहाँ चालू होता है।
+exams.switch|Exam mode by lab|लैब के अनुसार परीक्षा मोड
+exams.switch.lead|Exam mode closes other apps and the internet except the listed websites, for the time you set.|परीक्षा मोड आपके तय समय के लिए दूसरे ऐप और सूची के अलावा इंटरनेट बंद कर देता है।
+exams.on|on until %v|%v तक चालू
+exams.sites|Websites|वेबसाइटें
+exams.minutes|Minutes|मिनट
+exams.start|Start exam mode|परीक्षा मोड शुरू करें
+exams.end|End exam mode|परीक्षा मोड बंद करें
+exams.off|The exam service is not connected.|परीक्षा सेवा जुड़ी नहीं है।
+exams.err|The exam service answered with an error:|परीक्षा सेवा ने गड़बड़ी बताई:
+exams.scheduled|Scheduled exams|तय परीक्षाएँ
+exams.state|State|स्थिति
+exams.schedule|Schedule an exam|परीक्षा तय करें
+exams.paper|Paper|प्रश्न-पत्र
+exams.profile|Profile|प्रोफ़ाइल
+exams.starts|Starts|शुरुआत
+exams.schedule.submit|Schedule|तय करें
+exams.profiles|Exam profiles|परीक्षा प्रोफ़ाइल
+exams.profile.id|Profile ID|प्रोफ़ाइल ID
+exams.duration|Minutes|मिनट
+exams.name.en|Name (English)|नाम (अंग्रेज़ी)
+exams.name.hi|Name (Hindi)|नाम (हिंदी)
+exams.apps|Apps allowed|अनुमत ऐप
+exams.internet|Internet|इंटरनेट
+exams.internet.off|Off|बंद
+exams.internet.list|Only listed websites|केवल सूची वाली वेबसाइटें
+exams.calc|Calculator|कैलकुलेटर
+exams.results|Results|परिणाम
+exams.language|Language|भाषा
+exams.profile.save|Save profile|प्रोफ़ाइल सहेजें
+calc.none|None|कोई नहीं
+calc.basic|Basic|साधारण
+calc.scientific|Scientific|वैज्ञानिक
+results.release|When the teacher releases them|जब शिक्षक जारी करें
+results.immediate|Straight away|तुरंत
+results.never|Not shown|नहीं दिखाए जाते
+examlang.both|English and Hindi|अंग्रेज़ी और हिंदी
+examlang.en|English|अंग्रेज़ी
+examlang.hi|Hindi|हिंदी
+updates.lead|Choose how quickly each lab takes new versions of Khoj OS.|हर लैब Khoj OS के नए संस्करण कितनी जल्दी ले, यह चुनें।
+updates.latest|Latest versions|नवीनतम संस्करण
+updates.rollout|Staged rollout|चरणों में अपडेट
+updates.rollout.lead|Put one lab in ring 1 to try updates first. Open the next ring when it looks fine.|पहले अपडेट आज़माने के लिए एक लैब को रिंग 1 में रखें। ठीक लगे तो अगली रिंग खोलें।
+updates.openring|Labs in rings up to %v take updates now.|रिंग %v तक की लैब अभी अपडेट लेती हैं।
+updates.labs|Labs|लैब
+updates.ring|Ring|रिंग
+updates.pause|Pause|रोकें
+updates.versions|Versions now|अभी के संस्करण
+updates.held|waiting for its ring|अपनी रिंग की प्रतीक्षा में
+updates.states|Update status:|अपडेट की स्थिति:
+ring.1|Ring 1 only|केवल रिंग 1
+ring.2|Rings 1 and 2|रिंग 1 और 2
+ring.3|All labs|सभी लैब
+ring.1.help|Try first|पहले आज़माएँ
+ring.2.help|Most labs|ज़्यादातर लैब
+ring.3.help|Everyone|सभी
+reports.lead|Counts for the head teacher, the district and funders. No student's activity is in them.|प्रधानाध्यापक, ज़िले और सहयोगियों के लिए गिनती। इनमें किसी छात्र की गतिविधि नहीं होती।
+reports.usage|Lab use|लैब का उपयोग
+reports.usage.lead|%v computer minutes on %v days.|%[2]v दिनों में %[1]v कंप्यूटर मिनट।
+reports.used|Computers used|उपयोग हुए कंप्यूटर
+reports.minutes|Minutes|मिनट
+reports.perpc|Minutes per computer|प्रति कंप्यूटर मिनट
+reports.health|Computer health|कंप्यूटर की स्थिति
+reports.health.lead|%v computers; %v not seen for 7 days.|%v कंप्यूटर; %v सात दिन से नहीं दिखे।
+reports.exams|Exam results|परीक्षा परिणाम
+reports.students|Students|छात्र
+reports.submitted|Submitted|जमा किए
+reports.mean|Average|औसत
+reports.median|Median|माध्यिका
+reports.exams.privacy|Summaries only. Marks for each student stay in the exam service.|केवल सारांश। हर छात्र के अंक परीक्षा सेवा में रहते हैं।
+reports.verified|Verified fleet report|सत्यापित फ़्लीट रिपोर्ट
+reports.verified.lead|A signed report of computers and their use, for funders and the district.|सहयोगियों और ज़िले के लिए कंप्यूटरों और उनके उपयोग की हस्ताक्षरित रिपोर्ट।
+teach.hello|Hello, %v|नमस्ते, %v
+teach.now|%v is in %v now.|%v अभी %v में है।
+teach.nonow|None of your classes is in a lab now.|अभी आपकी कोई कक्षा लैब में नहीं है।
+teach.console|Open the classroom console|कक्षा कंसोल खोलें
+teach.quiz|Start a quick quiz|छोटी क्विज़ शुरू करें
+teach.console.lead|The console shows every screen in the lab and runs quizzes. It opens on the school network.|कंसोल लैब की हर स्क्रीन दिखाता है और क्विज़ चलाता है। यह स्कूल नेटवर्क पर खुलता है।
+teach.lab|%v right now|%v अभी
+teach.classes|Your classes|आपकी कक्षाएँ
+teach.innow|in %v now|अभी %v में

@@ -1,0 +1,16 @@
+{{define "content"}}
+<section class="auth">
+  <h1>{{.T "switch.title"}}</h1>
+  {{if .Ctx.Schools}}
+  <ul class="choices">
+  {{range .Ctx.Schools}}
+    <li><form method="post" action="/switch">{{template "csrf" $}}<input type="hidden" name="org" value="{{.OrgID}}"><input type="hidden" name="next" value="{{$.Data}}">
+      <button class="choice" type="submit"><strong>{{.OrgName}}</strong><span class="muted">{{$.T (print "role." .Role)}}</span></button></form></li>
+  {{end}}
+  </ul>
+  {{else}}
+  <p class="lead">{{.T "switch.none"}}</p>
+  <a class="btn" href="/join">{{.T "login.join.link"}}</a>
+  {{end}}
+</section>
+{{end}}

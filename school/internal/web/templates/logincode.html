@@ -1,0 +1,11 @@
+{{define "content"}}
+<section class="auth">
+  <h1>{{.T "login.code.title"}}</h1>
+  <p class="lead">{{.T "login.code.lead"}}</p>
+  <form method="post" action="/login/code" class="stack">
+    <label><span>{{.T "login.code.label"}}</span><input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" class="code-input" required autofocus></label>
+    <button class="btn primary wide" type="submit">{{.T "login.submit"}}</button>
+  </form>
+  <p class="muted small"><a href="/login">{{.T "login.back"}}</a></p>
+</section>
+{{end}}

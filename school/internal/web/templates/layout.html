@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="{{.Lang}}"{{if .Theme}} data-theme="{{.Theme}}"{{end}}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="{{if .Theme}}{{.Theme}}{{else}}light dark{{end}}">
+<meta name="robots" content="noindex, nofollow">
+<title>{{.T .Title}}{{if .Ctx}}{{if .Ctx.Org.Name}} · {{.Ctx.Org.Name}}{{end}}{{end}} · Khoj</title>
+<link rel="stylesheet" href="{{asset "app.css"}}">
+<link rel="icon" href="{{asset "favicon.svg"}}" type="image/svg+xml">
+<script src="{{asset "app.js"}}" defer></script>
+</head>
+<body class="{{if and .Ctx .Ctx.Org.ID}}has-nav{{else}}bare{{end}}">
+<a class="skip" href="#main">{{.T "nav.skip"}}</a>
+<header class="top">
+  <a class="brand" href="/">{{template "mark"}}<span class="brand-name">Khoj</span>{{if .Ctx}}{{if .Ctx.Org.Name}}<span class="brand-school">{{.Ctx.Org.Name}}</span>{{end}}{{end}}</a>
+  <div class="top-tools">
+    <div class="seg-links" role="group" aria-label="{{.T "nav.language"}}">
+      <a href="/lang/en?next={{.Path}}" lang="en"{{if eq .Lang "en"}} aria-current="true"{{end}}>English</a>
+      <a href="/lang/hi?next={{.Path}}" lang="hi"{{if eq .Lang "hi"}} aria-current="true"{{end}}>हिन्दी</a>
+    </div>
+    {{if .Ctx}}
+    <details class="menu">
+      <summary aria-label="{{.T "nav.account"}}">{{template "ic-user"}}<span class="menu-name">{{.Ctx.User.Name}}</span></summary>
+      <div class="menu-pop">
+        <p class="muted small">{{.Ctx.User.Email}}{{if .Ctx.Member.Role}}<br>{{.T (print "role." .Ctx.Member.Role)}}{{end}}</p>
+        <a href="/account">{{.T "nav.account"}}</a>
+        {{if gt (len .Ctx.Schools) 1}}<a href="/switch">{{.T "nav.switch"}}</a>{{end}}
+        <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{.Ctx.CSRF}}"><button class="linklike" type="submit">{{.T "nav.signout"}}</button></form>
+      </div>
+    </details>
+    {{end}}
+  </div>
+</header>
+<div class="frame">
+{{if and .Ctx .Ctx.Org.ID}}
+<nav class="side" aria-label="{{.T "nav.label"}}">
+  <ul>
+    {{if ne .Ctx.Member.Role "teacher"}}<li><a href="/"{{if eq .Nav "overview"}} aria-current="page"{{end}}>{{.T "nav.overview"}}</a></li>{{end}}
+    {{if .Can "teach"}}<li><a href="/teach"{{if eq .Nav "teach"}} aria-current="page"{{end}}>{{.T "nav.teach"}}</a></li>{{end}}
+    {{if .Can "classes.view"}}<li><a href="/classes"{{if eq .Nav "classes"}} aria-current="page"{{end}}>{{.T "nav.classes"}}</a></li>{{end}}
+    {{if .Can "devices.view"}}<li><a href="/labs"{{if eq .Nav "labs"}} aria-current="page"{{end}}>{{.T "nav.labs"}}</a></li>
+    <li><a href="/devices"{{if eq .Nav "devices"}} aria-current="page"{{end}}>{{.T "nav.devices"}}</a></li>{{end}}
+    {{if .Can "labs.manage"}}<li><a href="/enrolment"{{if eq .Nav "enrolment"}} aria-current="page"{{end}}>{{.T "nav.enrolment"}}</a></li>{{end}}
+    {{if .Can "devices.view"}}<li><a href="/rules"{{if eq .Nav "rules"}} aria-current="page"{{end}}>{{.T "nav.rules"}}</a></li>{{end}}
+    {{if .Can "timetable.view"}}<li><a href="/timetable"{{if eq .Nav "timetable"}} aria-current="page"{{end}}>{{.T "nav.timetable"}}</a></li>{{end}}
+    {{if .Can "exams.view"}}<li><a href="/exams"{{if eq .Nav "exams"}} aria-current="page"{{end}}>{{.T "nav.exams"}}</a></li>{{end}}
+    {{if .Can "updates.manage"}}<li><a href="/updates"{{if eq .Nav "updates"}} aria-current="page"{{end}}>{{.T "nav.updates"}}</a></li>{{end}}
+    {{if .Can "reports.health"}}<li><a href="/reports"{{if eq .Nav "reports"}} aria-current="page"{{end}}>{{.T "nav.reports"}}</a></li>{{end}}
+    {{if .Can "people.manage"}}<li><a href="/people"{{if eq .Nav "people"}} aria-current="page"{{end}}>{{.T "nav.people"}}</a></li>{{end}}
+    {{if .Can "org.edit"}}<li><a href="/school"{{if eq .Nav "school"}} aria-current="page"{{end}}>{{.T "nav.school"}}</a></li>{{end}}
+  </ul>
+</nav>
+{{end}}
+<main id="main" tabindex="-1">
+  {{if .Flash}}<div class="notice ok" role="status">{{template "ic-check"}}<span>{{.T .Flash}}</span></div>{{end}}
+  {{if .Error}}<div class="notice bad" role="alert">{{template "ic-alert"}}<span>{{.T .Error}}</span></div>{{end}}
+  {{block "content" .}}{{end}}
+</main>
+</div>
+<footer class="foot">
+  <p>{{template "ic-shield"}}<span>{{.T "footer.privacy"}}</span></p>
+  <div class="foot-row">
+    <div class="seg-links" role="group" aria-label="{{.T "theme.label"}}">
+      <a href="/theme/system?next={{.Path}}"{{if not .Theme}} aria-current="true"{{end}}>{{.T "theme.system"}}</a>
+      <a href="/theme/light?next={{.Path}}"{{if eq .Theme "light"}} aria-current="true"{{end}}>{{.T "theme.light"}}</a>
+      <a href="/theme/dark?next={{.Path}}"{{if eq .Theme "dark"}} aria-current="true"{{end}}>{{.T "theme.dark"}}</a>
+    </div>
+    <span class="muted small">Khoj school <span class="mono">{{.Version}}</span></span>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,46 @@
+{{define "content"}}{{$d := .Data}}
+<header class="page-head">
+  <h1>{{.T "nav.overview"}}</h1>
+  <p class="lead">{{if $d.Now}}{{.T "overview.now" $d.Now}}{{else}}{{.T "overview.nonow"}}{{end}}</p>
+</header>
+{{if $d.Waiting}}<a class="notice warn link" href="/enrolment">{{template "ic-monitor"}}<span>{{.T "overview.waiting" $d.Waiting}}</span></a>{{end}}
+<section class="stats" aria-label="{{.T "overview.summary"}}">
+  <div class="stat"><span class="num">{{$d.Online}}<small>/{{$d.Devices}}</small></span><span class="label">{{.T "overview.online"}}</span></div>
+  <div class="stat"><span class="num">{{len $d.Labs}}</span><span class="label">{{.T "nav.labs"}}</span></div>
+  <div class="stat"><span class="num">{{$d.Classes}}</span><span class="label">{{.T "nav.classes"}}</span></div>
+  <div class="stat"><span class="num">{{$d.Students}}</span><span class="label">{{.T "overview.students"}}</span></div>
+</section>
+{{if not $d.Labs}}
+<div class="empty">
+  <h2>{{.T "overview.start"}}</h2>
+  <ol class="steps">
+    <li><a href="/labs">{{.T "overview.start.lab"}}</a></li>
+    <li><a href="/classes">{{.T "overview.start.class"}}</a></li>
+    <li><a href="/timetable">{{.T "overview.start.timetable"}}</a></li>
+    <li><a href="/enrolment">{{.T "overview.start.enrol"}}</a></li>
+  </ol>
+</div>
+{{else}}
+<section class="panel">
+  <h2>{{.T "overview.labs"}}</h2>
+  <div class="table-wrap"><table class="grid">
+    <thead><tr><th scope="col">{{.T "f.lab"}}</th><th scope="col">{{.T "overview.online"}}</th>{{range $d.Periods}}<th scope="col" class="period">{{.Name}}<small>{{.Start}}</small></th>{{end}}</tr></thead>
+    <tbody>
+    {{range $l := $d.Labs}}
+      <tr><th scope="row"><a href="/labs/{{$l.ID}}">{{$l.Name}}</a></th>
+        <td><meter min="0" max="{{$l.Devices}}" value="{{$l.Online}}"></meter> {{$l.Online}}/{{$l.Devices}}</td>
+        {{range $p := $d.Periods}}{{$k := print $l.ID ":" $p.ID}}<td>{{with index $d.Bookings $k}}<span class="pill">{{.}}</span>{{else}}<span class="muted">–</span>{{end}}</td>{{end}}
+      </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</section>
+{{end}}
+{{if $d.Fleet}}
+<section class="panel">
+  <h2>{{.T "overview.health"}}</h2>
+  <p class="health-row"><span class="tag ok">{{index $d.Health "ok"}} ok</span> <span class="tag warn">{{index $d.Health "attention"}} {{.T "health.attention"}}</span> <span class="tag bad">{{index $d.Health "failing"}} {{.T "health.failing"}}</span></p>
+  <a href="/reports">{{.T "overview.reports"}}</a>
+</section>
+{{end}}
+{{end}}

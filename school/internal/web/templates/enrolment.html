@@ -1,0 +1,44 @@
+{{define "content"}}{{$d := .Data}}
+<header class="page-head"><h1>{{.T "nav.enrolment"}}</h1><p class="lead">{{.T "enrolment.lead"}}</p></header>
+<section class="panel{{if $d.Waiting}} attention{{end}}">
+  <h2>{{.T "approvals.title"}}</h2>
+  {{if $d.Waiting}}
+  <form method="post" action="/approvals" class="stack">
+    {{template "csrf" .}}<input type="hidden" name="back" value="/enrolment">
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col"><span class="sr">{{.T "approvals.choose"}}</span></th><th scope="col">{{.T "f.computer"}}</th><th scope="col">{{.T "pair.match"}}</th><th scope="col">{{.T "f.lab"}}</th><th scope="col">{{.T "approvals.how"}}</th><th scope="col">{{.T "approvals.asked"}}</th></tr></thead>
+      <tbody>{{range $d.Waiting}}<tr>
+        <td><input type="checkbox" name="pair" value="{{.ID}}" checked aria-label="{{.Name}}"></td>
+        <td><strong>{{.Name}}</strong><br><span class="muted small">{{$.T (print "own." .Ownership)}}</span></td>
+        <td class="bigcode small" translate="no">{{.Match}}</td>
+        <td>{{if .LabName}}{{.LabName}}{{else}}<span class="muted">–</span>{{end}}</td>
+        <td>{{$.T (print "src." .Source)}}</td>
+        <td>{{$.Ago .CreatedAt}}</td>
+      </tr>{{end}}</tbody>
+    </table></div>
+    <div class="inline-form">
+      <label><span>{{.T "approvals.into"}}</span><select name="lab"><option value="0">{{.T "approvals.asasked"}}</option>{{range $d.Labs}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></label>
+      <button class="btn primary" type="submit" name="action" value="approve">{{.T "approvals.approve"}}</button>
+      <button class="btn" type="submit" name="action" value="deny">{{.T "approvals.deny"}}</button>
+    </div>
+    <p class="muted small">{{.T "lab.waiting.match"}}</p>
+  </form>
+  {{else}}<p class="muted">{{.T "approvals.none"}}</p>{{end}}
+  {{if $d.Open}}<p>{{.T "approvals.open"}} {{range $d.Open}}<a class="pill" href="/labs/{{.ID}}">{{.Name}}</a> {{end}}</p>{{end}}
+</section>
+<section class="panel">
+  <h2>{{.T "enrol.live"}}</h2>
+  <p class="muted">{{.T "enrolment.codes.lead"}}</p>
+  {{if $d.Codes}}{{template "codetable" (dict "P" $ "Codes" $d.Codes "Back" "")}}{{else}}<p class="muted">{{.T "none"}}</p>{{end}}
+</section>
+<section class="panel">
+  <h2>{{.T "enrolment.how"}}</h2>
+  <dl class="facts">
+    <div><dt>{{.T "enrol.code"}}</dt><dd>{{.T "enrol.code.lead"}}</dd></div>
+    <div><dt>{{.T "enrol.qr"}}</dt><dd>{{.T "enrol.qr.lead"}}</dd></div>
+    <div><dt>{{.T "enrol.lan"}}</dt><dd>{{.T "enrol.lan.lead"}}</dd></div>
+    <div><dt>{{.T "enrol.file"}}</dt><dd>{{.T "enrol.file.lead"}}</dd></div>
+  </dl>
+  <p class="muted small">{{.T "enrol.file.key"}} <span class="mono" translate="no">{{$d.KeyFP}}</span></p>
+</section>
+{{end}}

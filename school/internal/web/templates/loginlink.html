@@ -1,0 +1,10 @@
+{{define "content"}}
+<section class="auth">
+  <h1>{{.T "login.link.title"}}</h1>
+  <p class="lead">{{.T "login.link.lead"}}</p>
+  <form method="post" action="/login/link" class="stack">
+    <input type="hidden" name="t" value="{{.Data}}">
+    <button class="btn primary wide" type="submit">{{.T "login.link.submit"}}</button>
+  </form>
+</section>
+{{end}}

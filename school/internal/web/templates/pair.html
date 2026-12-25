@@ -1,0 +1,27 @@
+{{define "content"}}{{$d := .Data}}
+<section class="auth">
+  <h1>{{.T "pair.title"}}</h1>
+  <p class="lead">{{.T "pair.lead"}}</p>
+  <dl class="facts">
+    <div><dt>{{.T "f.computer"}}</dt><dd>{{$d.Pair.Name}}</dd></div>
+    <div><dt>{{.T "pair.match"}}</dt><dd class="bigcode" translate="no">{{$d.Pair.Match}}</dd></div>
+    <div><dt>{{.T "pair.expires"}}</dt><dd>{{.When $d.Pair.ExpiresAt}}</dd></div>
+  </dl>
+  <p>{{.T "pair.check"}}</p>
+  <form method="post" action="/pair" class="stack">
+    {{template "csrf" .}}<input type="hidden" name="c" value="{{$d.Link}}">
+    <label><span>{{.T "f.lab"}}</span><select name="lab">
+      <option value="0">{{.T "nolab"}}</option>
+      {{range $d.Labs}}<option value="{{.ID}}"{{if eq .ID $d.Pair.LabID}} selected{{end}}>{{.Name}}</option>{{end}}
+    </select></label>
+    <label><span>{{.T "f.ownership"}}</span><select name="ownership">
+      <option value="school_lab"{{if eq $d.Pair.Ownership "school_lab"}} selected{{end}}>{{.T "own.school_lab"}}</option>
+      <option value="school_issued"{{if eq $d.Pair.Ownership "school_issued"}} selected{{end}}>{{.T "own.school_issued"}}</option>
+    </select></label>
+    <div class="actions">
+      <button class="btn primary" type="submit" name="action" value="approve">{{.T "pair.approve"}}</button>
+      <button class="btn" type="submit" name="action" value="deny">{{.T "pair.deny"}}</button>
+    </div>
+  </form>
+</section>
+{{end}}

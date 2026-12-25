@@ -114,6 +114,7 @@ only in GitHub Actions.
 | Classroom agent, signed commands from the class's teacher server (LAN) | `:8743` | `classroom/` |
 | Classroom teacher server, for phones and lab PCs (`khoj-classroom-teacher.service`, LAN) | `:8744` | `classroom/` |
 | Classroom teacher screen (QR code for the phone, desks, live quiz) | `http://127.0.0.1:8745/` | `classroom/` |
+| School dashboard (`khoj-school.service`; on a school hub, LAN, see "School dashboard") | `:8753` | `school/` |
 | `khoj-profiles` admin socket (root only, no PIN) | `/run/khoj/profiles.sock` | `profiles/` |
 | Installer screens and API (`khoj-installer.service`, live USB session only) | `http://127.0.0.1:8746/` | `installer/` |
 | Khoj Apps, the app store: pages and API (`khoj-store.service`, user `khoj-store`) | `http://127.0.0.1:8747/` | `store/` |
@@ -130,6 +131,8 @@ ports, 8743 and 8744 (see "Classroom tools" below). Both only accept what they a
 phone requests signed with a key from a one-time QR code. The lab report collector's port 8762 (see "Lab reports"
 below) takes signed records only from private addresses, and refuses hub mode's phone network. The exam server's LAN port 8761 is a third exception (see
 "School lab exam mode"); it answers private addresses only.
+The school dashboard's port 8753 is a fourth, on a school hub only (see "School dashboard"): staff pages need a
+sign-in, the device endpoints a device token or a one-time enrolment code.
 
 `khoj-web` URL layout:
 
@@ -1706,7 +1709,7 @@ keep one owner each; `web/` may move it there later.
 ## School dashboard (`school/`)
 
 `khoj-school` is the school's dashboard (Go, one binary, SQLite). It runs online (cloud or NGO-hosted, many schools on one
-server) or offline on the school hub PC (`school/install-into-rootfs.sh`, `khoj-school.service`, listening on `:8742`
+server) or offline on the school hub PC (`school/install-into-rootfs.sh`, `khoj-school.service`, listening on `:8753`
 on the school network). Staff use it in a browser; the school's computers talk to it with the endpoints below.
 khoj-policyd's `internal/school` package is the device side. Ownership values are `school_lab` and `school_issued`
 (a take-home computer), as in "Device ownership modes".
@@ -1723,8 +1726,8 @@ with `Retry-After`. Bodies are at most 64 KiB; unknown fields are refused.
   `token` (an imaging or USB token, 16 to 512 characters). `device_id` is the computer's own id (8 to 64 of
   `A-Z a-z 0-9 - _`). Replies `201 { "device_token", "school": { "id", "name" }, "device_name", "ownership", "admin_pin_hash", "school_key" }`.
   The code decides the lab and the ownership: the reply's `ownership` wins over the request's. Enrolling a computer the
-  school already has (same `device_id`) replaces its token and keeps its history. At most 20 tries per address per 15
-  minutes. `school_key` is the server's ed25519 public key (base64); the computer pins it (see commands and USB files).
+  school already has (same `device_id`) replaces its token and keeps its history. At most 20 failed tries per address
+  per 15 minutes. `school_key` is the server's ed25519 public key (base64); the computer pins it (see commands and USB files).
 - `GET /api/school/v1/devices/config` returns the configuration and a strong `ETag` (`If-None-Match` gives `304`):
   `{ "school": { "id", "name" }, "ownership", "policy": Policy, "school_hours": [RunHours], "exam": { "active", "until", "sites" }, "lab": { "restore_on_reboot", "guest" }, "roster": [ { "id", "name", "class", "section", "pin_hash"?, "card_hash"?, "photo"? } ], "admin_pin_hash", "valid_until": RFC3339|null }`.
   - `policy` is the result of the cascade school, lab, class, device (each always, or only in some timetable periods; a
@@ -1794,18 +1797,18 @@ replies, limits, expiry and delivery rules. The school adds:
 
 These are the calls `school/` makes; the owning components confirm or change them here. Each base URL is a
 `khoj-school` flag; without one the page says the service is not connected, and nothing else breaks.
-- **fleet/** (`-fleet-url`, token `-fleet-token`): `GET /api/fleet/v1/devices?school=<UDISE or school id>` returns
+- **fleet/** (`-fleet-url`, token in `KHOJ_FLEET_TOKEN`): `GET /api/fleet/v1/devices?school=<UDISE or school id>` returns
   `{ "devices": [ { "device_id", "seat", "os_version", "deployment", "staged", "last_seen", "health": "ok"|"attention"|"failing", "issues": [string] } ] }`,
   used for the device list's health, OS version and last seen (the computer's own `status` call is the fallback).
   Verified reports are fleet's: the reports page links to `GET /api/fleet/v1/reports/verified.pdf?school=...&from=&to=`
   and `.../verified.json`, proxied as they are, never re-made.
-- **exam/** (`-exam-url`, token `-exam-token`): `GET /api/exam/v1/admin/profiles`, `PUT /api/exam/v1/admin/profiles/<id>`
+- **exam/** (`-exam-url`, token in `KHOJ_EXAM_TOKEN`): `GET /api/exam/v1/admin/profiles`, `PUT /api/exam/v1/admin/profiles/<id>`
   (exam's `model.Profile`), `GET /api/exam/v1/admin/papers`, `GET /api/exam/v1/admin/exams`,
   `POST /api/exam/v1/admin/exams` with `{ "id", "title", "paper_id", "profile_id", "lab", "starts_at", "seats"? }`, and
   `GET /api/exam/v1/admin/exams/<id>/summary` returning
   `{ "exam_id", "title", "students", "submitted", "mean_pct", "median_pct", "max_pct", "bands": { "0-33", "33-60", "60-80", "80-100" } }`
   (no student's marks). Exam marking and the exam pages stay in exam/.
-- **classroom/**: the teacher view links to the classroom console (`-classroom-url`, default `http://127.0.0.1:8741/`
+- **classroom/**: the teacher view links to the classroom console (`-classroom-url`, default `http://127.0.0.1:8745/`, the classroom teacher screen
   on the hub) and its quizzes; school/ keeps no quizzes of its own.
 - **updates/**: the per-lab channel, pause and rollout rings reach khoj-update as the policy's `update_channel` and `updates_paused`
   (policyd returns them in `/v1/state`'s `policy`). Versions per channel come from the update site

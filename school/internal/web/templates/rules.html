@@ -1,0 +1,31 @@
+{{define "content"}}{{$d := .Data}}
+<header class="page-head"><h1>{{.T "nav.rules"}}</h1><p class="lead">{{.T "rules.lead"}}</p></header>
+<section class="panel">
+  <h2>{{.T "rules.cascade"}}</h2>
+  <ol class="cascade">
+    <li><strong>{{.T "level.school"}}</strong><span class="muted">{{.T "rules.cascade.school"}}</span></li>
+    <li><strong>{{.T "level.lab"}}</strong><span class="muted">{{.T "rules.cascade.lab"}}</span></li>
+    <li><strong>{{.T "level.class"}}</strong><span class="muted">{{.T "rules.cascade.class"}}</span></li>
+    <li><strong>{{.T "level.device"}}</strong><span class="muted">{{.T "rules.cascade.device"}}</span></li>
+  </ol>
+  <p class="muted small">{{.T "rules.cascade.period"}}</p>
+</section>
+<section class="panel">
+  <h2>{{.T "rules.edit"}}</h2>
+  <div class="scopes">
+    <a class="btn" href="/rules/school/0">{{.T "level.school"}}: {{.Ctx.Org.Name}}</a>
+    {{range $d.Labs}}<a class="btn" href="/rules/lab/{{.ID}}">{{$.T "level.lab"}}: {{.Name}}</a>{{end}}
+    {{range $d.Classes}}<a class="btn" href="/rules/class/{{.ID}}">{{$.T "level.class"}}: {{.Name}}</a>{{end}}
+  </div>
+  <p class="muted small">{{.T "rules.device.hint"}}</p>
+</section>
+<section class="panel">
+  <h2>{{.T "rules.set"}}</h2>
+  {{if $d.Rows}}
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">{{.T "rules.where"}}</th><th scope="col">{{.T "rules.when"}}</th><th scope="col">{{.T "rules.fields"}}</th><th scope="col">{{.T "rules.changed"}}</th></tr></thead>
+    <tbody>{{range $d.Rows}}<tr><td><a href="{{.Href}}">{{.Level}}: {{.Scope}}</a></td><td>{{.Period}}</td><td>{{join .Fields ", "}}</td><td class="nowrap">{{.Updated}}</td></tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<p class="muted">{{.T "rules.none"}}</p>{{end}}
+</section>
+{{end}}

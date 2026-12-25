@@ -1,0 +1,101 @@
+name: School
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'school/**'
+      - '.github/workflows/school.yml'
+  workflow_dispatch:
+concurrency:
+  # Keyed on the commit, so pushes to main never cancel each other's runs.
+  group: school-${{ github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: school/go.mod
+          cache-dependency-path: school/go.sum
+      - name: gofmt
+        working-directory: school
+        run: |
+          out=$(gofmt -l .)
+          if [ -n "$out" ]; then echo "::error::not gofmt-formatted: $out"; gofmt -d . | head -200; exit 1; fi
+      - name: go vet
+        working-directory: school
+        run: go vet ./...
+      - name: go test -race (auth, roles, IDOR, enrolment, policy cascade, commands, 3 simulated computers, pages, messages)
+        working-directory: school
+        run: go test -race -count=1 ./...
+      - name: QR codes decode with zbar, PDFs open with poppler
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq zbar-tools poppler-utils >/dev/null
+          d=$(mktemp -d)
+          (cd school && QR_OUT=$d go test -count=1 -run TestEncode ./internal/qr && PDF_OUT=$d go test -count=1 ./internal/pdf)
+          for p in "$d"/qr-*.png; do
+            want=$(cat "${p%.png}.txt"); got=$(zbarimg --raw -q "$p")
+            if [ "$got" != "$want" ]; then echo "::error::$p decoded to '$got', want '$want'"; exit 1; fi
+            echo "ok $(basename "$p"): ${#want} bytes"
+          done
+          pdfinfo "$d/test.pdf"
+          pdftotext "$d/test.pdf" - | head -20
+      - name: Install script skips cleanly without build outputs
+        run: |
+          ROOTDIR=$(mktemp -d) sh school/install-into-rootfs.sh
+          ! KHOJ_SCHOOL_REQUIRED=1 ROOTDIR=$(mktemp -d) sh school/install-into-rootfs.sh
+      - name: Build for the image (ci-prebuild.sh)
+        run: |
+          bash -eu school/ci-prebuild.sh
+          for b in school/bin/*; do file "$b" | grep -q 'statically linked' || { file "$b"; exit 1; }; done
+      - name: shellcheck
+        run: shellcheck school/ci-prebuild.sh school/install-into-rootfs.sh school/ci/run-e2e.sh
+      - name: install-into-rootfs.sh into a scratch root
+        run: |
+          root=$(mktemp -d)
+          ROOTDIR="$root" sh school/install-into-rootfs.sh
+          find "$root" -printf '%M %p\n' | sort
+          test -x "$root/usr/lib/khoj-school/khoj-school"
+          test -f "$root/usr/lib/systemd/system/khoj-school.service"
+          if find "$root" -path "$root/usr" -prune -o -type f -print | grep -q .; then echo "::error::wrote outside /usr"; exit 1; fi
+          systemd-analyze verify --root="$root" khoj-school.service || true
+      - name: Systemd hardening score
+        run: |
+          sudo cp school/systemd/khoj-school.service /etc/systemd/system/
+          sudo systemctl daemon-reload
+          systemd-analyze security khoj-school.service --no-pager | tail -n 3 || true
+
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: school/go.mod
+          cache-dependency-path: school/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Fonts (Noto for Hindi)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core >/dev/null
+      - name: Build
+        run: bash -eu school/ci-prebuild.sh
+      - name: Playwright
+        working-directory: school/ci/e2e
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Demo school, 3 simulated computers, a lock and a message, screenshots (en, hi; phone, desktop)
+        run: school/ci/run-e2e.sh
+      - name: Job summary
+        if: always()
+        run: cat school/out/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "no summary" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: school-e2e
+          path: school/out/

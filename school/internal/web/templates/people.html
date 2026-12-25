@@ -1,0 +1,66 @@
+{{define "content"}}{{$d := .Data}}
+<header class="page-head"><h1>{{.T "nav.people"}}</h1><p class="lead">{{.T "people.lead"}}</p></header>
+{{with $d.New}}
+<section class="panel reveal" aria-live="polite">
+  <h2>{{$.T "people.new" ($.T (print "role." .Role))}}</h2>
+  <p>{{$.T "people.new.lead"}}</p>
+  <div class="share">
+    <div class="qr">{{qr .Link}}</div>
+    <div class="stack">
+      <label><span>{{$.T "people.link"}}</span><input class="copy" value="{{.Link}}" readonly></label>
+      <p><span class="muted">{{$.T "people.code"}}</span> <strong class="bigcode" translate="no">{{.Code}}</strong></p>
+      <p class="muted small">{{$.T "people.new.once"}}</p>
+    </div>
+  </div>
+</section>
+{{end}}
+<section class="panel">
+  <h2>{{.T "people.invite"}}</h2>
+  <form method="post" action="/people/invite" class="inline-form">
+    {{template "csrf" .}}
+    <label><span>{{.T "f.role"}}</span><select name="role">
+      <option value="teacher">{{.T "role.teacher"}}</option>
+      <option value="lab">{{.T "role.lab"}}</option>
+      <option value="head">{{.T "role.head"}}</option>
+      <option value="admin">{{.T "role.admin"}}</option>
+    </select></label>
+    <label class="grow"><span>{{.T "f.note"}} <em class="opt">{{.T "f.optional"}}</em></span><input name="note" maxlength="80" placeholder="{{.T "people.note.ph"}}"></label>
+    <button class="btn primary" type="submit">{{.T "people.invite.submit"}}</button>
+  </form>
+  <details class="help"><summary>{{.T "people.roles"}}</summary>
+    <dl class="facts">
+      <div><dt>{{.T "role.admin"}}</dt><dd>{{.T "role.admin.help"}}</dd></div>
+      <div><dt>{{.T "role.head"}}</dt><dd>{{.T "role.head.help"}}</dd></div>
+      <div><dt>{{.T "role.teacher"}}</dt><dd>{{.T "role.teacher.help"}}</dd></div>
+      <div><dt>{{.T "role.lab"}}</dt><dd>{{.T "role.lab.help"}}</dd></div>
+    </dl>
+  </details>
+</section>
+<section class="panel">
+  <h2>{{.T "people.members"}}</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">{{.T "f.name"}}</th><th scope="col">{{.T "f.role"}}</th><th scope="col"><span class="sr">{{.T "actions"}}</span></th></tr></thead>
+    <tbody>
+    {{range $d.Members}}
+    <tr>
+      <td><strong>{{.Name}}</strong><br><span class="muted small">{{.Email}}</span></td>
+      <td><form method="post" action="/people/{{.UserID}}/role" class="row-form">{{template "csrf" $}}
+        <select name="role" aria-label="{{$.T "f.role"}}">{{$r := .Role}}{{range $x := (list "admin" "head" "teacher" "lab")}}<option value="{{$x}}"{{if eq $x $r}} selected{{end}}>{{$.T (print "role." $x)}}</option>{{end}}</select>
+        <button class="btn small" type="submit">{{$.T "save"}}</button></form></td>
+      <td>{{if ne .UserID $.Ctx.User.ID}}<form method="post" action="/people/{{.UserID}}/remove" class="confirm" data-confirm="{{$.T "people.remove.confirm" .Name}}">{{template "csrf" $}}<button class="btn small danger" type="submit">{{$.T "remove"}}</button></form>{{end}}</td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</section>
+{{if $d.Invites}}
+<section class="panel">
+  <h2>{{.T "people.invites"}}</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">{{.T "f.role"}}</th><th scope="col">{{.T "f.note"}}</th><th scope="col">{{.T "f.expires"}}</th><th scope="col"><span class="sr">{{.T "actions"}}</span></th></tr></thead>
+    <tbody>{{range $d.Invites}}<tr><td>{{$.T (print "role." .Role)}}</td><td>{{.Note}}</td><td>{{$.Date .ExpiresAt}}</td>
+      <td><form method="post" action="/people/invites/{{.ID}}/revoke">{{template "csrf" $}}<button class="btn small" type="submit">{{$.T "revoke"}}</button></form></td></tr>{{end}}</tbody>
+  </table></div>
+</section>
+{{end}}
+{{end}}

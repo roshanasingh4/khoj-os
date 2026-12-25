@@ -1,0 +1,23 @@
+{{define "content"}}{{$d := .Data}}
+<header class="page-head"><h1>{{.T "nav.classes"}}</h1><p class="lead">{{.T "classes.lead"}}</p></header>
+{{if .Can "classes.manage"}}
+<section class="panel">
+  <h2>{{.T "classes.new"}}</h2>
+  <form method="post" action="/classes" class="inline-form">
+    {{template "csrf" .}}
+    <label class="grow"><span>{{.T "f.classname"}}</span><input name="name" maxlength="40" placeholder="{{.T "classes.name.ph"}}" required></label>
+    <label><span>{{.T "f.grade"}}</span><input type="number" name="grade" min="0" max="12" value="6" required></label>
+    <button class="btn primary" type="submit">{{.T "classes.add"}}</button>
+  </form>
+</section>
+{{end}}
+{{if $d.Classes}}
+<ul class="cards">
+{{range $d.Classes}}
+  <li><a class="card" href="/classes/{{.ID}}"><strong>{{.Name}}</strong><span class="muted">{{$.T "classes.count" .Students}}</span></a></li>
+{{end}}
+</ul>
+{{else}}
+<div class="empty"><p>{{if .Can "classes.manage"}}{{.T "classes.empty"}}{{else}}{{.T "classes.empty.teacher"}}{{end}}</p></div>
+{{end}}
+{{end}}

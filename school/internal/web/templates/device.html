@@ -1,0 +1,72 @@
+{{define "content"}}{{$d := .Data}}{{$v := $d.Dev}}
+<nav class="crumbs" aria-label="{{.T "nav.crumbs"}}"><a href="/devices">{{.T "nav.devices"}}</a>{{if $v.LabID}} / <a href="/labs/{{$v.LabID}}">{{$v.LabName}}</a>{{end}}</nav>
+<header class="page-head"><h1>{{template "status" $v}} {{$v.Name}}</h1><p class="lead">{{.T (print "own." $v.Ownership)}}{{if $v.StudentName}}: {{$v.StudentName}}{{end}}</p></header>
+
+{{with $d.ParentLink}}
+<section class="panel reveal" aria-live="polite">
+  <h2>{{$.T "parentlink.title"}}</h2>
+  <div class="share"><div class="qr">{{qr .}}</div><div class="stack"><label><span>{{$.T "parentlink.link"}}</span><input class="copy" value="{{.}}" readonly></label><p class="muted small">{{$.T "parentlink.once"}}</p></div></div>
+</section>
+{{end}}
+
+<section class="panel">
+  <dl class="facts cols">
+    <div><dt>{{.T "dev.health"}}</dt><dd>{{if $v.Fleet}}{{template "health" $v.Fleet.Health}}{{else}}<span class="muted">{{.T "fleet.off"}}</span>{{end}}</dd></div>
+    <div><dt>{{.T "dev.os"}}</dt><dd class="mono">{{if $v.OSVersion}}{{$v.OSVersion}}{{else}}–{{end}}</dd></div>
+    <div><dt>{{.T "dev.channel"}}</dt><dd>{{$d.Eff.Result.Policy.UpdateChannel}}{{if $d.Eff.Result.Policy.UpdatesPaused}}, {{.T "paused"}}{{end}}{{if $v.UpdateState}} ({{$v.UpdateState}}){{end}}</dd></div>
+    <div><dt>{{.T "dev.seen"}}</dt><dd>{{.Ago $v.LastSeen}}</dd></div>
+    <div><dt>{{.T "dev.enrolled"}}</dt><dd>{{.Date $v.EnrolledAt}}</dd></div>
+    <div><dt>{{.T "dev.id"}}</dt><dd class="mono small" translate="no">{{$v.HWID}}</dd></div>
+  </dl>
+  {{if $v.Fleet}}{{if $v.Fleet.Issues}}<ul class="errors">{{range $v.Fleet.Issues}}<li>{{.}}</li>{{end}}</ul>{{end}}{{end}}
+</section>
+
+{{if $d.CanCmd}}
+<section class="panel">
+  <h2>{{.T "dev.actions"}}</h2>
+  <p class="muted">{{if $v.Locked}}{{.T "dev.state.locked"}}{{else}}{{.T "dev.state.unlocked"}}{{end}}{{if $v.InetPaused}} {{.T "dev.state.offline"}}{{end}}</p>
+  {{template "commandform" (dict "P" $ "Action" (print "/devices/" $v.ID "/command") "Power" $d.CanPow)}}
+  {{if $d.Commands}}
+  <h3>{{.T "dev.recent"}}</h3>
+  <ul class="log">{{range $d.Commands}}<li><span class="muted small">{{$.When .IssuedAt}}</span> {{$.T (print "cmd." .Type)}} <span class="tag{{if eq .State "done"}} ok{{else if eq .State "failed"}} bad{{end}}">{{$.T (print "state." .State)}}</span>{{if .Error}} <span class="muted small">{{.Error}}</span>{{end}}</li>{{end}}</ul>
+  {{end}}
+</section>
+{{end}}
+
+<section class="panel">
+  <div class="panel-head"><h2>{{.T "dev.policy"}}</h2>{{if $d.Eff.Result.Period}}<span class="pill">{{.T "dev.period" $d.Eff.Result.Period.Name}}</span>{{end}}</div>
+  <p class="muted">{{.T "dev.policy.lead"}}</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">{{.T "rules.setting"}}</th><th scope="col">{{.T "rules.value"}}</th><th scope="col">{{.T "rules.from"}}</th></tr></thead>
+    <tbody>{{range $d.Fields}}<tr><th scope="row">{{.Name}}</th><td>{{.Value}}</td><td class="muted">{{.Source}}</td></tr>{{end}}</tbody>
+  </table></div>
+  {{if not $d.Eff.Result.ValidUntil.IsZero}}<p class="muted small">{{.T "dev.policy.until" (.When $d.Eff.Result.ValidUntil)}}</p>{{end}}
+  <p><a href="/rules/device/{{$v.ID}}">{{.T "dev.rules"}}</a></p>
+</section>
+
+{{if $d.CanEdit}}
+<section class="panel">
+  <h2>{{.T "dev.settings"}}</h2>
+  <form method="post" action="/devices/{{$v.ID}}" class="stack narrow">
+    {{template "csrf" .}}
+    <label><span>{{.T "f.computername"}}</span><input name="name" value="{{$v.Name}}" maxlength="64" required></label>
+    <label><span>{{.T "f.lab"}}</span><select name="lab"><option value="0">{{.T "nolab"}}</option>{{range $d.Labs}}<option value="{{.ID}}"{{if eq .ID $v.LabID}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+    {{if eq $v.Ownership "school_issued"}}
+    <label><span>{{.T "dev.student"}}</span><select name="student"><option value="0">{{.T "none"}}</option>{{range $d.Students}}<option value="{{.ID}}"{{if eq .ID $v.StudentID}} selected{{end}}>{{.Name}} ({{.ClassName}}, {{.Roll}})</option>{{end}}</select></label>
+    {{end}}
+    <button class="btn primary" type="submit">{{.T "save"}}</button>
+  </form>
+  {{if eq $v.Ownership "school_issued"}}
+  <h3>{{.T "parentlink.title"}}</h3>
+  <p>{{.T "parentlink.lead"}}</p>
+  <form method="post" action="/devices/{{$v.ID}}/parent">{{template "csrf" .}}<button class="btn" type="submit">{{.T "parentlink.make"}}</button></form>
+  {{end}}
+  <form method="post" action="/devices/{{$v.ID}}/release" class="danger-zone">
+    {{template "csrf" .}}
+    <p>{{.T "dev.release.lead"}}</p>
+    <label class="check"><input type="checkbox" name="confirm" value="yes" required> {{.T "dev.release.confirm"}}</label>
+    <button class="btn danger" type="submit">{{.T "dev.release"}}</button>
+  </form>
+</section>
+{{end}}
+{{end}}

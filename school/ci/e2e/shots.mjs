@@ -1,0 +1,111 @@
+// Screenshots of the school dashboard in English and Hindi, on a phone and a desktop, from the demo school
+// (khoj-school -demo). Before the screenshots it locks Computer lab 2 and shows its computers a message, which the
+// simulated computers (khoj-school-simdevice) must act on. Fails on any page error, CSP report or failed request.
+//   node shots.mjs <demo.json> <out dir>
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const demo = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const out = process.argv[3];
+const password = process.env.KHOJ_DEMO_PASSWORD;
+fs.mkdirSync(out, { recursive: true });
+
+const views = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
+const pages = {
+  public: [
+    ['login', '/login'],
+    ['join', demo.invite_url],
+    ['enrol-info', demo.enrol_url],
+    ['parent', demo.parent_url],
+  ],
+  admin: [
+    ['overview', '/'],
+    ['school', '/school'],
+    ['people', '/people'],
+    ['labs', '/labs'],
+    ['lab', `/labs/${demo.lab2_id}`],
+    ['enrolment', '/enrolment'],
+    ['devices', '/devices'],
+    ['device', `/devices/${demo.device_id}`],
+    ['device-home', `/devices/${demo.issued_id}`],
+    ['rules', '/rules'],
+    ['rule-lab', `/rules/lab/${demo.lab_id}`],
+    ['timetable', '/timetable'],
+    ['classes', '/classes'],
+    ['class', `/classes/${demo.class_id}`],
+    ['student', `/students/${demo.student_id}`],
+    ['exams', '/exams'],
+    ['updates', '/updates'],
+    ['reports', '/reports'],
+    ['pair', demo.pair_url],
+    ['account', '/account'],
+  ],
+  teacher: [['teach', '/teach'], ['class', `/classes/${demo.class_id}`]],
+  head: [['overview', '/'], ['reports', '/reports']],
+};
+const emails = { admin: demo.admin_email, teacher: demo.teacher_email, head: demo.head_email };
+
+const problems = [];
+const browser = await chromium.launch();
+
+async function session(view, lang, role) {
+  const ctx = await browser.newContext({ viewport: views[view], baseURL: demo.base, locale: lang === 'hi' ? 'hi-IN' : 'en-IN' });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => problems.push(`${role} ${lang} ${view}: page error ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') problems.push(`${role} ${lang} ${view}: console ${m.text()} at ${page.url()}`); });
+  page.on('response', (r) => { if (r.status() >= 400 && !r.url().endsWith('/favicon.ico')) problems.push(`${role} ${lang} ${view}: ${r.status()} ${r.url()}`); });
+  await page.goto(`/lang/${lang}`);
+  if (role !== 'public') {
+    await page.goto('/login');
+    await page.fill('input[name=email]', emails[role]);
+    await page.fill('input[name=password]', password);
+    await Promise.all([page.waitForNavigation(), page.click('form[action="/login"] button[type=submit]')]);
+    if (page.url().includes('/login')) throw new Error(`${role}: could not sign in`);
+  }
+  return { ctx, page };
+}
+
+// The remote actions, through the dashboard as a lab in-charge would use it.
+{
+  const { ctx, page } = await session('desktop', 'en', 'admin');
+  await page.goto(`/labs/${demo.lab2_id}`);
+  await Promise.all([page.waitForNavigation(), page.click('form:has(input[name=type][value=lock]) button')]);
+  await page.fill('form:has(input[name=type][value=message]) input[name=text]', 'Please save your work. The lab closes in 5 minutes.');
+  await Promise.all([page.waitForNavigation(), page.click('form:has(input[name=type][value=message]) button')]);
+  await ctx.close();
+  // Give the simulated computers time to poll, act and acknowledge.
+  await new Promise((r) => setTimeout(r, 8000));
+}
+
+for (const view of Object.keys(views)) {
+  for (const lang of ['en', 'hi']) {
+    for (const [role, list] of Object.entries(pages)) {
+      const { ctx, page } = await session(view, lang, role);
+      for (const [name, url] of list) {
+        const resp = await page.goto(url);
+        if (!resp || resp.status() !== 200) { problems.push(`${role} ${name} ${lang} ${view}: status ${resp && resp.status()}`); continue; }
+        const html = await page.content();
+        if (html.includes('&lt;no value&gt;') || html.includes('<no value>')) problems.push(`${role} ${name} ${lang} ${view}: <no value>`);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        if (overflow > 1) problems.push(`${role} ${name} ${lang} ${view}: ${overflow}px wider than the screen`);
+        await page.screenshot({ path: path.join(out, `${view}-${lang}-${role}-${name}.png`), fullPage: true });
+      }
+      await ctx.close();
+    }
+  }
+}
+// Dark theme, once.
+{
+  const { ctx, page } = await session('desktop', 'en', 'admin');
+  await page.goto('/theme/dark');
+  await page.goto(`/labs/${demo.lab2_id}`);
+  await page.screenshot({ path: path.join(out, 'desktop-en-admin-lab-dark.png'), fullPage: true });
+  await ctx.close();
+}
+await browser.close();
+if (problems.length) {
+  console.error(problems.join('\n'));
+  process.exit(1);
+}
+console.log(`ok: ${fs.readdirSync(out).length} screenshots`);

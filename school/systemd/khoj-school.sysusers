@@ -1,0 +1,2 @@
+# The school dashboard runs as this unprivileged user.
+u khoj-school - "Khoj school dashboard" /var/lib/khoj-school /usr/sbin/nologin

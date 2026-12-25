@@ -1,0 +1,20 @@
+{{define "content"}}{{$d := .Data}}
+<section class="auth">
+  <h1>{{.T "login.title"}}</h1>
+  <p class="lead">{{.T "login.lead"}}</p>
+  <form method="post" action="/login" class="stack">
+    <input type="hidden" name="next" value="{{$d.Next}}">
+    <label><span>{{.T "f.email"}}</span><input type="email" name="email" value="{{$d.Email}}" autocomplete="username" required autofocus></label>
+    <label><span>{{.T "f.password"}}</span><input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn primary wide" type="submit">{{.T "login.submit"}}</button>
+  </form>
+  {{if .Mail}}
+  <div class="or"><span>{{.T "login.or"}}</span></div>
+  <form method="post" action="/login/email" class="stack">
+    <label><span>{{.T "login.email.label"}}</span><input type="email" name="email" value="{{$d.Email}}" autocomplete="email" required></label>
+    <button class="btn wide" type="submit">{{.T "login.email.submit"}}</button>
+  </form>
+  {{end}}
+  <p class="muted small">{{.T "login.join"}} <a href="/join">{{.T "login.join.link"}}</a>{{if .Signup}}<br><a href="/signup">{{.T "login.signup"}}</a>{{end}}</p>
+</section>
+{{end}}

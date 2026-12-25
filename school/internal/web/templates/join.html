@@ -1,0 +1,29 @@
+{{define "content"}}{{$d := .Data}}
+<section class="auth">
+  <h1>{{.T "join.title"}}</h1>
+  {{if $d.Invite.ID}}
+  <p class="lead">{{.T "join.lead" $d.School (.T (print "role." $d.Invite.Role))}}</p>
+  <form method="post" action="/join" class="stack">
+    <input type="hidden" name="t" value="{{$d.Token}}">
+    {{if .Ctx}}
+      <input type="hidden" name="csrf" value="{{.Ctx.CSRF}}">
+      <p>{{.T "join.as" .Ctx.User.Email}}</p>
+    {{else}}
+      <label><span>{{.T "f.name"}}</span><input name="name" value="{{index $d.Form "name"}}" maxlength="80" autocomplete="name" required></label>
+      <label><span>{{.T "f.email"}}</span><input type="email" name="email" value="{{index $d.Form "email"}}" autocomplete="email" required></label>
+      <label><span>{{.T "f.newpassword"}}</span><input type="password" name="password" minlength="10" autocomplete="new-password" required><small>{{.T "f.password.help"}}</small></label>
+      <label><span>{{.T "f.confirm"}}</span><input type="password" name="confirm" minlength="10" autocomplete="new-password" required></label>
+    {{end}}
+    <button class="btn primary wide" type="submit">{{.T "join.submit"}}</button>
+  </form>
+  {{if not .Ctx}}<p class="muted small">{{.T "join.haveaccount"}} <a href="/login?next=/join%3Ft%3D{{$d.Token}}">{{.T "login.submit"}}</a></p>{{end}}
+  {{else}}
+  <p class="lead">{{.T "join.codelead"}}</p>
+  <form method="post" action="/join" class="stack">
+    <input type="hidden" name="lookup" value="1">
+    <label><span>{{.T "join.code"}}</span><input name="t" class="code-input" autocapitalize="characters" autocomplete="off" maxlength="16" required autofocus></label>
+    <button class="btn primary wide" type="submit">{{.T "join.next"}}</button>
+  </form>
+  {{end}}
+</section>
+{{end}}

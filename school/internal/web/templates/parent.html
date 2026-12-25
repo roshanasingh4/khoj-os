@@ -1,0 +1,25 @@
+{{define "content"}}{{$d := .Data}}{{$p := $d.Eff.Result.Policy}}
+<section class="parent">
+  <h1>{{.T "parent.title"}}</h1>
+  <p class="lead">{{.T "parent.lead" $d.School $d.Device}}</p>
+  <div class="panel">
+    <h2>{{.T "parent.rules"}}</h2>
+    <dl class="facts">
+      <div><dt>{{.T "field.run_hours"}}</dt><dd>{{if $p.RunHours}}{{range $p.RunHours}}<span class="pill">{{join .Days " "}} {{.Start}}–{{.End}}</span> {{end}}{{else}}{{.T "anytime"}}{{end}}</dd></div>
+      <div><dt>{{.T "field.daily_limit_minutes"}}</dt><dd>{{if $p.DailyLimitMinutes}}{{.T "minutes" (deref $p.DailyLimitMinutes)}}{{else}}{{.T "nolimit"}}{{end}}</dd></div>
+      <div><dt>{{.T "field.allowed_apps"}}</dt><dd>{{range $p.AllowedApps}}<span class="pill">{{$.T (print "app." .)}}</span> {{end}}</dd></div>
+      <div><dt>{{.T "field.safe_search"}}</dt><dd>{{if $p.SafeSearch}}{{.T "on"}}{{else}}{{.T "off"}}{{end}}</dd></div>
+      <div><dt>{{.T "field.allowed_sites_only"}}</dt><dd>{{if $p.AllowedSitesOnly}}{{.T "on"}}{{else}}{{.T "off"}}{{end}}</dd></div>
+      <div><dt>{{.T "field.install_allowed"}}</dt><dd>{{if $p.InstallAllowed}}{{.T "on"}}{{else}}{{.T "off"}}{{end}}</dd></div>
+    </dl>
+    <p class="muted small">{{.T "parent.readonly"}}</p>
+  </div>
+  {{if $d.ParentURL}}
+  <div class="panel">
+    <h2>{{.T "parent.dashboard"}}</h2>
+    <p>{{.T "parent.dashboard.lead"}}</p>
+    <a class="btn primary" href="{{safeURL $d.ParentURL}}" rel="noopener noreferrer">{{.T "parent.dashboard.open"}}</a>
+  </div>
+  {{end}}
+</section>
+{{end}}

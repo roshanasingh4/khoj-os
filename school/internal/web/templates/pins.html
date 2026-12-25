@@ -1,0 +1,12 @@
+{{define "content"}}{{$d := .Data}}
+<header class="page-head no-print"><h1>{{.T "pins.title"}}</h1><p class="lead">{{.T "pins.lead"}}</p>
+  <p class="actions"><button class="btn primary" type="button" data-print>{{.T "print"}}</button> <a class="btn" href="/classes/{{$d.Class.ID}}">{{.T "back"}}</a></p></header>
+{{if $d.PINs}}
+<ul class="print-cards slips">
+{{range $d.PINs}}<li class="print-card"><div><strong>{{.Name}}</strong><br>{{$.T "f.roll"}} {{.Roll}}, {{$d.Class.Name}}</div><div class="bigcode" translate="no">{{.PIN}}</div></li>{{end}}
+</ul>
+{{else}}
+<div class="empty"><p>{{.T "pins.none"}}</p>
+<form method="post" action="/classes/{{$d.Class.ID}}/pins" class="confirm" data-confirm="{{.T "pins.all.confirm"}}">{{template "csrf" .}}<input type="hidden" name="all" value="1"><button class="btn" type="submit">{{.T "pins.all"}}</button></form></div>
+{{end}}
+{{end}}

@@ -1,0 +1,21 @@
+{{define "content"}}{{$d := .Data}}
+<header class="page-head"><h1>{{.T "teach.hello" .Ctx.User.Name}}</h1>
+  <p class="lead">{{if $d.NowLab}}{{.T "teach.now" $d.NowClass $d.NowLab.Name}}{{else}}{{.T "teach.nonow"}}{{end}}</p></header>
+<section class="launch">
+  <a class="btn primary big" href="{{safeURL $d.Classroom}}">{{template "ic-monitor"}}<span>{{.T "teach.console"}}</span></a>
+  <a class="btn big" href="{{safeURL $d.Classroom}}"><span>{{.T "teach.quiz"}}</span></a>
+  <p class="muted small">{{.T "teach.console.lead"}}</p>
+</section>
+{{with $d.NowLab}}
+<section class="panel">
+  <h2>{{$.T "teach.lab" .Name}}</h2>
+  {{template "commandform" (dict "P" $ "Action" (print "/labs/" .ID "/command") "Power" ($.Can "cmd.power") "Back" "/teach")}}
+</section>
+{{end}}
+<section class="panel">
+  <h2>{{.T "teach.classes"}}</h2>
+  {{if $d.Classes}}
+  <ul class="cards">{{range $d.Classes}}<li><a class="card" href="/classes/{{.Class.ID}}"><strong>{{.Class.Name}}</strong><span class="muted">{{$.T "classes.count" .Class.Students}}</span>{{range .Slots}}<span class="small">{{.}}</span>{{end}}{{if .Now}}<span class="tag ok">{{$.T "teach.innow" .Now.Name}}</span>{{end}}</a></li>{{end}}</ul>
+  {{else}}<p class="muted">{{.T "classes.empty.teacher"}}</p>{{end}}
+</section>
+{{end}}

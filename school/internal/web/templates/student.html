@@ -1,0 +1,43 @@
+{{define "content"}}{{$d := .Data}}{{$s := $d.Student}}
+<nav class="crumbs" aria-label="{{.T "nav.crumbs"}}"><a href="/classes">{{.T "nav.classes"}}</a> / <a href="/classes/{{$d.Class.ID}}">{{$d.Class.Name}}</a></nav>
+<header class="page-head person">
+  {{if $s.HasPhoto}}<img class="avatar" src="/students/{{$s.ID}}/photo" alt="" width="72" height="72">{{else}}<span class="avatar blank" aria-hidden="true">{{template "ic-user"}}</span>{{end}}
+  <div><h1>{{$s.Name}}</h1><p class="lead">{{.T "f.roll"}} {{$s.Roll}}</p></div>
+</header>
+{{if .Can "roster.edit"}}
+<section class="panel">
+  <h2>{{.T "student.details"}}</h2>
+  <form method="post" action="/students/{{$s.ID}}" class="stack narrow">
+    {{template "csrf" .}}
+    <label><span>{{.T "f.name"}}</span><input name="name" value="{{$s.Name}}" maxlength="60" required></label>
+    <label><span>{{.T "f.roll"}}</span><input name="roll" value="{{$s.Roll}}" maxlength="12" required></label>
+    {{if $s.HasPIN}}<label class="check"><input type="checkbox" name="clear_pin" value="1"> {{.T "student.clearpin"}}</label>{{end}}
+    <button class="btn primary" type="submit">{{.T "save"}}</button>
+  </form>
+</section>
+<section class="panel">
+  <h2>{{.T "student.signin"}}</h2>
+  <div class="actions">
+    <form method="post" action="/classes/{{$d.Class.ID}}/pins">{{template "csrf" .}}<input type="hidden" name="student" value="{{$s.ID}}"><button class="btn" type="submit">{{if $s.HasPIN}}{{.T "student.newpin"}}{{else}}{{.T "student.setpin"}}{{end}}</button></form>
+    <form method="post" action="/classes/{{$d.Class.ID}}/cards">{{template "csrf" .}}<input type="hidden" name="student" value="{{$s.ID}}"><button class="btn" type="submit">{{if $s.HasCard}}{{.T "student.newcard"}}{{else}}{{.T "student.card"}}{{end}}</button></form>
+  </div>
+</section>
+<section class="panel">
+  <h2>{{.T "student.photo"}}</h2>
+  <p>{{.T "student.photo.lead"}}</p>
+  <form method="post" action="/students/{{$s.ID}}/photo" enctype="multipart/form-data" class="inline-form">
+    {{template "csrf" .}}
+    <label class="grow"><span>{{.T "student.photo.file"}}</span><input type="file" name="photo" accept="image/jpeg" required></label>
+    <button class="btn" type="submit">{{.T "student.photo.save"}}</button>
+  </form>
+  {{if $s.HasPhoto}}<form method="post" action="/students/{{$s.ID}}/photo">{{template "csrf" .}}<input type="hidden" name="remove" value="1"><button class="btn small" type="submit">{{.T "student.photo.remove"}}</button></form>{{end}}
+</section>
+<section class="panel">
+  <form method="post" action="/students/{{$s.ID}}/delete" class="danger-zone confirm" data-confirm="{{.T "student.delete.confirm" $s.Name}}">
+    {{template "csrf" .}}
+    <p>{{.T "student.delete.lead"}}</p>
+    <button class="btn danger" type="submit">{{.T "student.delete"}}</button>
+  </form>
+</section>
+{{end}}
+{{end}}

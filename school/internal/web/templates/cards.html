@@ -1,0 +1,12 @@
+{{define "content"}}{{$d := .Data}}
+<header class="page-head no-print"><h1>{{.T "cards.title"}}</h1><p class="lead">{{.T "cards.lead"}}</p>
+  <p class="actions"><button class="btn primary" type="button" data-print>{{.T "print"}}</button> <a class="btn" href="/classes/{{$d.Class.ID}}">{{.T "back"}}</a></p></header>
+<ul class="print-cards">
+{{range $d.Cards}}
+  <li class="print-card">
+    <div class="qr">{{qr .Payload}}</div>
+    <div><strong>{{.Name}}</strong><br>{{$.T "f.roll"}} {{.Roll}}<br><span class="muted">{{.Class}}, {{$d.Org}}</span></div>
+  </li>
+{{end}}
+</ul>
+{{end}}

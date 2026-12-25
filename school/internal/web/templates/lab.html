@@ -1,0 +1,119 @@
+{{define "content"}}{{$d := .Data}}{{$l := $d.Lab}}
+<nav class="crumbs" aria-label="{{.T "nav.crumbs"}}"><a href="/labs">{{.T "nav.labs"}}</a></nav>
+<header class="page-head"><h1>{{$l.Name}}</h1><p class="lead">{{.T "labs.online" $l.Online $l.Devices}}{{if $l.Room}}, {{$l.Room}}{{end}}</p></header>
+
+{{with $d.New}}
+<section class="panel reveal" aria-live="polite">
+  <h2>{{$.T "code.new"}}</h2>
+  <div class="share">
+    <div class="qr">{{qr .QR}}</div>
+    <div>
+      <p class="bigcode" translate="no">{{.Code}}</p>
+      <p>{{$.T "code.new.lead" .Uses ($.When .Expires)}}</p>
+      <p class="muted small">{{$.T "code.new.once"}}</p>
+    </div>
+  </div>
+</section>
+{{end}}
+
+{{if $d.CanCmd}}
+<section class="panel">
+  <h2>{{.T "lab.actions"}}</h2>
+  <p class="muted">{{.T "lab.actions.lead"}}</p>
+  {{template "commandform" (dict "P" $ "Action" (print "/labs/" $l.ID "/command") "Power" $d.CanPow)}}
+</section>
+{{end}}
+
+{{if $d.Waiting}}
+<section class="panel attention">
+  <h2>{{.T "lab.waiting" (len $d.Waiting)}}</h2>
+  <form method="post" action="/approvals" class="stack">
+    {{template "csrf" .}}<input type="hidden" name="back" value="/labs/{{$l.ID}}"><input type="hidden" name="lab" value="{{$l.ID}}">
+    <ul class="checklist">{{range $d.Waiting}}<li><label class="check"><input type="checkbox" name="pair" value="{{.ID}}" checked> <strong>{{.Name}}</strong> <span class="bigcode small" translate="no">{{.Match}}</span> <span class="muted small">{{$.T (print "src." .Source)}}, {{$.Ago .CreatedAt}}</span></label></li>{{end}}</ul>
+    <p class="muted small">{{.T "lab.waiting.match"}}</p>
+    <div class="actions"><button class="btn primary" type="submit" name="action" value="approve">{{.T "approvals.approve"}}</button><button class="btn" type="submit" name="action" value="deny">{{.T "approvals.deny"}}</button></div>
+  </form>
+</section>
+{{end}}
+
+<section class="panel">
+  <div class="panel-head"><h2>{{.T "nav.devices"}}</h2>{{if not $d.Fleet}}<span class="muted small">{{.T "fleet.off"}}</span>{{end}}</div>
+  {{template "devicetable" (dict "P" $ "Rows" $d.Devices "Lab" false)}}
+</section>
+
+{{if $d.CanEdit}}
+<section class="panel">
+  <h2>{{.T "enrol.title"}}</h2>
+  <p>{{.T "enrol.lead"}}</p>
+  <div class="methods">
+    <div class="method">
+      <h3>{{.T "enrol.code"}}</h3>
+      <p class="muted">{{.T "enrol.code.lead"}}</p>
+      <form method="post" action="/labs/{{$l.ID}}/codes" class="stack">
+        {{template "csrf" .}}
+        <div class="row2">
+          <label><span>{{.T "enrol.uses"}}</span><select name="uses"><option value="1">{{.T "enrol.uses.one"}}</option><option value="40" selected>40</option><option value="100">100</option><option value="500">500</option></select></label>
+          <label><span>{{.T "enrol.valid"}}</span><select name="hours"><option value="1">{{.T "hours" 1}}</option><option value="8" selected>{{.T "hours" 8}}</option><option value="72">{{.T "days" 3}}</option><option value="336">{{.T "days" 14}}</option></select></label>
+        </div>
+        <label><span>{{.T "f.ownership"}}</span><select name="ownership"><option value="school_lab">{{.T "own.school_lab"}}</option><option value="school_issued">{{.T "own.school_issued"}}</option></select></label>
+        <button class="btn primary" type="submit">{{.T "enrol.code.make"}}</button>
+      </form>
+    </div>
+    <div class="method">
+      <h3>{{.T "enrol.lan"}}</h3>
+      <p class="muted">{{.T "enrol.lan.lead"}}</p>
+      {{if .Now.Before $l.PairUntil}}
+        <p><span class="tag ok">{{.T "enrol.lan.open" (.When $l.PairUntil)}}</span></p>
+        <form method="post" action="/labs/{{$l.ID}}/pairing">{{template "csrf" .}}<button class="btn" type="submit">{{.T "enrol.lan.close"}}</button></form>
+      {{else}}
+        <form method="post" action="/labs/{{$l.ID}}/pairing">{{template "csrf" .}}<input type="hidden" name="open" value="1"><button class="btn" type="submit">{{.T "enrol.lan.openbtn"}}</button></form>
+      {{end}}
+      {{if not .Hub}}<p class="muted small">{{.T "enrol.lan.hubonly"}}</p>{{end}}
+    </div>
+    <div class="method">
+      <h3>{{.T "enrol.file"}}</h3>
+      <p class="muted">{{.T "enrol.file.lead"}}</p>
+      <form method="post" action="/labs/{{$l.ID}}/file" class="stack">
+        {{template "csrf" .}}
+        <label><span>{{.T "enrol.file.kind"}}</span><select name="kind"><option value="usb">{{.T "enrol.file.usb"}}</option><option value="image">{{.T "enrol.file.image"}}</option></select></label>
+        <div class="row2">
+          <label><span>{{.T "enrol.uses"}}</span><input type="number" name="uses" min="1" max="2000" value="60"></label>
+          <label><span>{{.T "enrol.validdays"}}</span><input type="number" name="days" min="1" max="90" value="14"></label>
+        </div>
+        <label><span>{{.T "f.ownership"}}</span><select name="ownership"><option value="school_lab">{{.T "own.school_lab"}}</option><option value="school_issued">{{.T "own.school_issued"}}</option></select></label>
+        <button class="btn" type="submit">{{.T "enrol.file.download"}}</button>
+      </form>
+      <p class="muted small">{{.T "enrol.file.key"}} <span class="mono" translate="no">{{$d.KeyFP}}</span></p>
+    </div>
+    <div class="method">
+      <h3>{{.T "enrol.qr"}}</h3>
+      <p class="muted">{{.T "enrol.qr.lead"}}</p>
+    </div>
+  </div>
+  {{if $d.Codes}}
+  <h3>{{.T "enrol.live"}}</h3>
+  {{template "codetable" (dict "P" $ "Codes" $d.Codes "Back" "lab")}}
+  {{end}}
+</section>
+
+<section class="panel">
+  <h2>{{.T "lab.settings"}}</h2>
+  <form method="post" action="/labs/{{$l.ID}}" class="stack narrow">
+    {{template "csrf" .}}
+    <div class="row2">
+      <label><span>{{.T "f.labname"}}</span><input name="name" value="{{$l.Name}}" maxlength="40" required></label>
+      <label><span>{{.T "f.room"}}</span><input name="room" value="{{$l.Room}}" maxlength="40"></label>
+    </div>
+    <label class="check"><input type="checkbox" name="restore" value="1"{{if $l.RestoreOnReboot}} checked{{end}}> {{.T "lab.restore"}}</label>
+    <label class="check"><input type="checkbox" name="guest" value="1"{{if $l.Guest}} checked{{end}}> {{.T "lab.guest"}}</label>
+    <button class="btn" type="submit">{{.T "save"}}</button>
+  </form>
+  <p><a href="/rules/lab/{{$l.ID}}">{{.T "lab.rules"}}</a></p>
+  <form method="post" action="/labs/{{$l.ID}}/delete" class="danger-zone">
+    {{template "csrf" .}}
+    <label class="check"><input type="checkbox" name="confirm" value="yes" required> {{.T "lab.delete.confirm"}}</label>
+    <button class="btn danger" type="submit">{{.T "lab.delete"}}</button>
+  </form>
+</section>
+{{end}}
+{{end}}

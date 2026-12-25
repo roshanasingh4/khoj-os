@@ -1,0 +1,42 @@
+{{define "content"}}{{$d := .Data}}
+<header class="page-head"><h1>{{.T "nav.school"}}</h1></header>
+<section class="panel">
+  <h2>{{.T "school.profile"}}</h2>
+  <form method="post" action="/school" class="stack narrow">
+    {{template "csrf" .}}
+    <label><span>{{.T "f.schoolname"}}</span><input name="name" value="{{$d.Org.Name}}" maxlength="120" required></label>
+    <label><span>{{.T "f.udise"}} <em class="opt">{{.T "f.optional"}}</em></span><input name="udise" value="{{$d.Org.UDISE}}" inputmode="numeric" pattern="[0-9]{11}" maxlength="11"><small>{{.T "f.udise.help"}}</small></label>
+    <div class="row2">
+      <label><span>{{.T "f.district"}}</span><input name="district" value="{{$d.Org.District}}" maxlength="80"></label>
+      <label><span>{{.T "f.state"}}</span><input name="state" value="{{$d.Org.State}}" maxlength="80"></label>
+    </div>
+    <label><span>{{.T "f.parenturl"}} <em class="opt">{{.T "f.optional"}}</em></span><input type="url" name="parent_url" value="{{$d.Org.ParentURL}}" maxlength="300"><small>{{.T "f.parenturl.help"}}</small></label>
+    <button class="btn primary" type="submit">{{.T "save"}}</button>
+  </form>
+</section>
+<section class="panel">
+  <h2>{{.T "school.adminpin"}}</h2>
+  <p>{{.T "school.adminpin.lead"}}</p>
+  <p>{{if $d.HasPIN}}<span class="tag ok">{{.T "school.adminpin.set"}}</span>{{else}}<span class="tag warn">{{.T "school.adminpin.unset"}}</span>{{end}}</p>
+  <form method="post" action="/school/pin" class="inline-form">
+    {{template "csrf" .}}
+    <label><span>{{.T "f.newpin"}}</span><input type="password" name="pin" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="off" required></label>
+    <label><span>{{.T "f.confirm"}}</span><input type="password" name="confirm" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="off" required></label>
+    <button class="btn" type="submit">{{.T "school.adminpin.save"}}</button>
+  </form>
+</section>
+<section class="panel">
+  <h2>{{.T "school.key"}}</h2>
+  <p>{{.T "school.key.lead"}}</p>
+  <p class="bigcode" translate="no">{{$d.KeyFP}}</p>
+</section>
+<section class="panel">
+  <h2>{{.T "school.audit"}}</h2>
+  {{if $d.Audit}}
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">{{.T "f.when"}}</th><th scope="col">{{.T "f.who"}}</th><th scope="col">{{.T "f.what"}}</th></tr></thead>
+    <tbody>{{range $d.Audit}}<tr><td class="nowrap">{{$.When .At}}</td><td>{{.Who}}</td><td><code>{{.Action}}</code> {{.Detail}}</td></tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<p class="muted">{{.T "none"}}</p>{{end}}
+</section>
+{{end}}

@@ -1,0 +1,77 @@
+{{define "content"}}{{$d := .Data}}
+<nav class="crumbs" aria-label="{{.T "nav.crumbs"}}"><a href="/rules">{{.T "nav.rules"}}</a></nav>
+<header class="page-head"><h1>{{.T (print "level." $d.Level)}}: {{$d.Scope}}</h1><p class="lead">{{.T "rule.lead"}}</p></header>
+{{if $d.Error}}<p class="notice bad">{{$d.Error}}</p>{{end}}
+<nav class="tabs" aria-label="{{.T "rules.when"}}">
+  <a href="?period=0"{{if eq $d.PeriodID 0}} aria-current="page"{{end}}>{{.T "rules.always"}}</a>
+  {{range $d.Periods}}<a href="?period={{.ID}}"{{if eq .ID $d.PeriodID}} aria-current="page"{{end}}>{{.Name}} <small>{{.Start}}–{{.Stop}}</small></a>{{end}}
+</nav>
+{{if $d.PeriodID}}<p class="muted small">{{.T "rule.period.lead"}}</p>{{end}}
+<form method="post" action="/rules/{{$d.Level}}/{{$d.ScopeID}}" class="rule-form">
+  {{template "csrf" .}}<input type="hidden" name="period" value="{{$d.PeriodID}}">
+  <fieldset{{if not $d.CanEdit}} disabled{{end}}>
+  <div class="setting">
+    <label class="set"><input type="checkbox" name="set_allowed_apps" value="1"{{if index $d.Set "allowed_apps"}} checked{{end}}> {{.T "rule.sethere"}}</label>
+    <h2>{{.T "field.allowed_apps"}}</h2>
+    <div class="checks">{{range $d.KnownApps}}<label class="check"><input type="checkbox" name="app" value="{{.}}"{{if has $d.Apps .}} checked{{end}}{{if eq . "khoj-browser"}} disabled checked{{end}}> {{$.T (print "app." .)}}</label>{{end}}</div>
+    <input type="hidden" name="app" value="khoj-browser">
+  </div>
+  <div class="setting">
+    <label class="set"><input type="checkbox" name="set_app_rules" value="1"{{if index $d.Set "app_rules"}} checked{{end}}> {{.T "rule.sethere"}}</label>
+    <h2>{{.T "field.app_rules"}}</h2>
+    <p class="muted small">{{.T "rule.app_rules.lead"}}</p>
+    <div class="grid-inputs">{{range $d.KnownApps}}{{if ne . "khoj-browser"}}<label><span>{{$.T (print "app." .)}}</span><input type="number" name="applimit_{{.}}" min="0" max="1440" value="{{with index $d.AppLimit .}}{{.}}{{end}}" placeholder="–"></label>{{end}}{{end}}</div>
+  </div>
+  <div class="setting">
+    <label class="set"><input type="checkbox" name="set_run_hours" value="1"{{if index $d.Set "run_hours"}} checked{{end}}> {{.T "rule.sethere"}}</label>
+    <h2>{{.T "field.run_hours"}}</h2>
+    <p class="muted small">{{.T "rule.run_hours.lead"}}</p>
+    {{range $i, $h := $d.Hours}}
+    <div class="hours-row">
+      <div class="days">{{range $d.Days}}<label class="day"><input type="checkbox" name="hours_days_{{$i}}" value="{{.}}"{{if has $h.Days .}} checked{{end}}><span>{{$.T (print "day." .)}}</span></label>{{end}}</div>
+      <label><span>{{$.T "f.from"}}</span><input type="time" name="hours_start_{{$i}}" value="{{$h.Start}}"></label>
+      <label><span>{{$.T "f.to"}}</span><input type="time" name="hours_end_{{$i}}" value="{{$h.End}}"></label>
+    </div>
+    {{end}}
+  </div>
+  <div class="setting">
+    <label class="set"><input type="checkbox" name="set_daily_limit_minutes" value="1"{{if index $d.Set "daily_limit_minutes"}} checked{{end}}> {{.T "rule.sethere"}}</label>
+    <h2>{{.T "field.daily_limit_minutes"}}</h2>
+    <label><span>{{.T "rule.minutes"}}</span><input type="number" name="daily_limit_minutes" min="0" max="1440" value="{{$d.Limit}}"><small>{{.T "rule.limit.zero"}}</small></label>
+  </div>
+  <div class="setting">
+    <h2>{{.T "rule.web"}}</h2>
+    {{template "toggle" (dict "P" $ "D" $d "F" "safe_search")}}
+    {{template "toggle" (dict "P" $ "D" $d "F" "allowed_sites_only")}}
+    {{range list "allowed_sites" "blocked_sites"}}
+    <div class="sub">
+      <label class="set"><input type="checkbox" name="set_{{.}}" value="1"{{if index $d.Set .}} checked{{end}}> {{$.T "rule.sethere"}}</label>
+      <label><span>{{$.T (print "field." .)}}</span><textarea name="{{.}}" rows="3" placeholder="ncert.nic.in">{{index $d.Lists .}}</textarea></label>
+    </div>
+    {{end}}
+  </div>
+  <div class="setting">
+    <h2>{{.T "rule.lab"}}</h2>
+    {{template "toggle" (dict "P" $ "D" $d "F" "lab_mode")}}
+    <div class="sub">
+      <label class="set"><input type="checkbox" name="set_lab_my_work" value="1"{{if index $d.Set "lab_my_work"}} checked{{end}}> {{.T "rule.sethere"}}</label>
+      <label><span>{{.T "field.lab_my_work"}}</span><select name="lab_my_work">{{$v := index $d.Strs "lab_my_work"}}{{range list "off" "usb" "hub"}}<option value="{{.}}"{{if eq . $v}} selected{{end}}>{{$.T (print "mywork." .)}}</option>{{end}}</select></label>
+    </div>
+    {{template "toggle" (dict "P" $ "D" $d "F" "install_allowed")}}
+    <div class="sub">
+      <label class="set"><input type="checkbox" name="set_hub" value="1"{{if index $d.Set "hub"}} checked{{end}}> {{.T "rule.sethere"}}</label>
+      <label><span>{{.T "field.hub"}}</span><select name="hub">{{$h := index $d.Strs "hub"}}{{range list "teacher" "on" "off"}}<option value="{{.}}"{{if eq . $h}} selected{{end}}>{{$.T (print "hub." .)}}</option>{{end}}</select></label>
+    </div>
+  </div>
+  <div class="setting">
+    <h2>{{.T "rule.exam"}}</h2>
+    {{template "toggle" (dict "P" $ "D" $d "F" "exam_mode")}}
+    <div class="sub">
+      <label class="set"><input type="checkbox" name="set_exam_sites" value="1"{{if index $d.Set "exam_sites"}} checked{{end}}> {{.T "rule.sethere"}}</label>
+      <label><span>{{.T "field.exam_sites"}}</span><textarea name="exam_sites" rows="2">{{index $d.Lists "exam_sites"}}</textarea></label>
+    </div>
+  </div>
+  {{if $d.CanEdit}}<div class="sticky-save"><button class="btn primary" type="submit">{{.T "rule.save"}}</button><span class="muted small">{{.T "rule.save.lead"}}</span></div>{{end}}
+  </fieldset>
+</form>
+{{end}}

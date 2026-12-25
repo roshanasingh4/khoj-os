@@ -1,0 +1,61 @@
+{{define "mark"}}<svg class="mark" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><defs><linearGradient id="kl-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1446A0"/><stop offset="1" stop-color="#0B2A66"/></linearGradient><linearGradient id="kl-north" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#0D9488"/></linearGradient></defs><circle cx="128" cy="128" r="120" fill="url(#kl-bg)"/><circle cx="128" cy="128" r="92" fill="none" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="10"/><g fill="#FFFFFF" fill-opacity="0.9"><rect x="123" y="20" width="10" height="22" rx="5"/><rect x="123" y="214" width="10" height="22" rx="5"/><rect x="20" y="123" width="22" height="10" rx="5"/><rect x="214" y="123" width="22" height="10" rx="5"/></g><g transform="rotate(35 128 128)"><path d="M128 52 L150 128 L106 128 Z" fill="url(#kl-north)"/><path d="M128 204 L150 128 L106 128 Z" fill="#E6EEF9"/></g><circle cx="128" cy="128" r="12" fill="#0B2A66" stroke="#FFFFFF" stroke-width="5"/></svg>{{end}}
+{{define "ic-check"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{end}}
+{{define "ic-alert"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5"/><circle class="fill" cx="12" cy="16.2" r="1.1"/></svg>{{end}}
+{{define "ic-shield"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 8.2-7.5 9.5-4.4-1.3-7.5-4.9-7.5-9.5V6z"/></svg>{{end}}
+{{define "ic-user"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.8-3.8 3.8-6 7.5-6s6.7 2.2 7.5 6"/></svg>{{end}}
+{{define "ic-monitor"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/></svg>{{end}}
+{{define "csrf"}}<input type="hidden" name="csrf" value="{{.Ctx.CSRF}}">{{end}}
+{{define "status"}}{{if .Online}}<span class="dot on"></span>{{else}}<span class="dot"></span>{{end}}{{end}}
+{{define "health"}}{{if eq . "ok"}}<span class="tag ok">ok</span>{{else if eq . "attention"}}<span class="tag warn">attention</span>{{else if eq . "failing"}}<span class="tag bad">failing</span>{{else}}<span class="tag">–</span>{{end}}{{end}}
+{{define "commandform"}}
+{{/* . is a map: P (page), Action, Power (bool) */}}
+<div class="actions">
+  <form method="post" action="{{.Action}}">{{template "csrf" .P}}{{if .Back}}<input type="hidden" name="back" value="{{.Back}}">{{end}}<input type="hidden" name="type" value="lock"><button class="btn" type="submit">{{.P.T "cmd.lock"}}</button></form>
+  <form method="post" action="{{.Action}}">{{template "csrf" .P}}{{if .Back}}<input type="hidden" name="back" value="{{.Back}}">{{end}}<input type="hidden" name="type" value="unlock"><button class="btn" type="submit">{{.P.T "cmd.unlock"}}</button></form>
+  {{if .Power}}
+  <form method="post" action="{{.Action}}">{{template "csrf" .P}}{{if .Back}}<input type="hidden" name="back" value="{{.Back}}">{{end}}<input type="hidden" name="type" value="pause_internet"><input type="hidden" name="minutes" value="40"><button class="btn" type="submit">{{.P.T "cmd.pause"}}</button></form>
+  <form method="post" action="{{.Action}}">{{template "csrf" .P}}{{if .Back}}<input type="hidden" name="back" value="{{.Back}}">{{end}}<input type="hidden" name="type" value="resume_internet"><button class="btn" type="submit">{{.P.T "cmd.resume"}}</button></form>
+  <form method="post" action="{{.Action}}" class="confirm" data-confirm="{{.P.T "cmd.restart.confirm"}}">{{template "csrf" .P}}{{if .Back}}<input type="hidden" name="back" value="{{.Back}}">{{end}}<input type="hidden" name="type" value="restart"><input type="hidden" name="delay" value="60"><button class="btn" type="submit">{{.P.T "cmd.restart"}}</button></form>
+  {{end}}
+</div>
+<form method="post" action="{{.Action}}" class="inline-form">
+  {{template "csrf" .P}}{{if .Back}}<input type="hidden" name="back" value="{{.Back}}">{{end}}<input type="hidden" name="type" value="message">
+  <label class="grow"><span>{{.P.T "cmd.message"}}</span><input name="text" maxlength="280" required></label>
+  <label><span>{{.P.T "cmd.seconds"}}</span><input name="seconds" type="number" min="5" max="600" value="60"></label>
+  <button class="btn" type="submit">{{.P.T "cmd.send"}}</button>
+</form>
+{{end}}
+{{define "codetable"}}{{$p := .P}}
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col">{{$p.T "codes.kind"}}</th><th scope="col">{{$p.T "f.lab"}}</th><th scope="col">{{$p.T "codes.ends"}}</th><th scope="col">{{$p.T "codes.used"}}</th><th scope="col">{{$p.T "codes.until"}}</th><th scope="col"><span class="sr">{{$p.T "actions"}}</span></th></tr></thead>
+  <tbody>{{range .Codes}}<tr{{if not (.Live $p.Now)}} class="dim"{{end}}>
+    <td>{{if eq .Kind "code"}}{{$p.T "codes.code"}}{{else if eq .Note "usb"}}{{$p.T "enrol.file.usb"}}{{else}}{{$p.T "enrol.file.image"}}{{end}}<br><span class="muted small">{{$p.T (print "own." .Ownership)}}</span></td>
+    <td>{{.LabName}}</td>
+    <td class="mono" translate="no">…{{.Hint}}</td>
+    <td class="num">{{.Uses}}/{{.MaxUses}}</td>
+    <td>{{if .Revoked}}{{$p.T "codes.revoked"}}{{else}}{{$p.When .ExpiresAt}}{{end}}</td>
+    <td>{{if .Live $p.Now}}<form method="post" action="/codes/{{.ID}}/revoke">{{template "csrf" $p}}<input type="hidden" name="back" value="{{$.Back}}"><button class="btn small" type="submit">{{$p.T "revoke"}}</button></form>{{end}}</td>
+  </tr>{{end}}</tbody>
+</table></div>
+{{end}}
+{{define "devicetable"}}{{$p := .P}}
+{{if .Rows}}
+<div class="table-wrap"><table class="devices">
+  <thead><tr><th scope="col">{{$p.T "f.computer"}}</th>{{if .Lab}}<th scope="col">{{$p.T "f.lab"}}</th>{{end}}<th scope="col">{{$p.T "dev.health"}}</th><th scope="col">{{$p.T "dev.os"}}</th><th scope="col">{{$p.T "dev.channel"}}</th><th scope="col">{{$p.T "dev.seen"}}</th></tr></thead>
+  <tbody>{{range .Rows}}<tr>
+    <td>{{template "status" .}} <a href="/devices/{{.ID}}">{{.Name}}</a>{{if .Locked}} <span class="tag">{{$p.T "dev.locked"}}</span>{{end}}{{if .InetPaused}} <span class="tag">{{$p.T "dev.offline"}}</span>{{end}}{{if eq .Ownership "school_issued"}}<br><span class="muted small">{{$p.T "own.school_issued"}}{{if .StudentName}}: {{.StudentName}}{{end}}</span>{{end}}</td>
+    {{if $.Lab}}<td>{{if .LabName}}{{.LabName}}{{else}}<span class="muted">–</span>{{end}}</td>{{end}}
+    <td>{{if .Fleet}}{{template "health" .Fleet.Health}}{{else}}<span class="tag">–</span>{{end}}</td>
+    <td class="mono">{{if .OSVersion}}{{.OSVersion}}{{else}}–{{end}}</td>
+    <td>{{if .Channel}}{{.Channel}}{{else}}–{{end}}{{if .UpdateState}}<br><span class="muted small">{{.UpdateState}}</span>{{end}}</td>
+    <td class="nowrap">{{$p.Ago .LastSeen}}</td>
+  </tr>{{end}}</tbody>
+</table></div>
+{{else}}<p class="muted">{{$p.T "dev.none"}}</p>{{end}}
+{{end}}
+{{define "toggle"}}{{$p := .P}}{{$d := .D}}
+<div class="sub toggle">
+  <label class="set"><input type="checkbox" name="set_{{.F}}" value="1"{{if index $d.Set .F}} checked{{end}}> {{$p.T "rule.sethere"}}</label>
+  <label class="check"><input type="checkbox" name="{{.F}}" value="1"{{if index $d.Bools .F}} checked{{end}}> {{$p.T (print "field." .F)}}</label>
+</div>
+{{end}}

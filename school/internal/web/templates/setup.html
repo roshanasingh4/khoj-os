@@ -1,0 +1,21 @@
+{{define "content"}}{{$d := .Data}}
+<section class="auth wide-auth">
+  <h1>{{if $d.Signup}}{{.T "setup.signup.title"}}{{else}}{{.T "setup.title"}}{{end}}</h1>
+  <p class="lead">{{.T "setup.lead"}}</p>
+  <form method="post" action="{{if $d.Signup}}/signup{{else}}/setup{{end}}" class="stack">
+    <fieldset>
+      <legend>{{.T "setup.school"}}</legend>
+      <label><span>{{.T "f.schoolname"}}</span><input name="school" value="{{index $d.Form "school"}}" maxlength="120" required autofocus></label>
+      <label><span>{{.T "f.udise"}} <em class="opt">{{.T "f.optional"}}</em></span><input name="udise" value="{{index $d.Form "udise"}}" inputmode="numeric" pattern="[0-9]{11}" maxlength="11"><small>{{.T "f.udise.help"}}</small></label>
+    </fieldset>
+    <fieldset>
+      <legend>{{.T "setup.you"}}</legend>
+      <label><span>{{.T "f.name"}}</span><input name="name" value="{{index $d.Form "name"}}" maxlength="80" autocomplete="name" required></label>
+      <label><span>{{.T "f.email"}}</span><input type="email" name="email" value="{{index $d.Form "email"}}" autocomplete="email" required></label>
+      <label><span>{{.T "f.newpassword"}}</span><input type="password" name="password" minlength="10" autocomplete="new-password" required><small>{{.T "f.password.help"}}</small></label>
+      <label><span>{{.T "f.confirm"}}</span><input type="password" name="confirm" minlength="10" autocomplete="new-password" required></label>
+    </fieldset>
+    <button class="btn primary wide" type="submit">{{.T "setup.submit"}}</button>
+  </form>
+</section>
+{{end}}

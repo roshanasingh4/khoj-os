@@ -1,0 +1,46 @@
+[Unit]
+Description=Khoj school dashboard (staff, classes, labs, computers, rules, reports)
+Documentation=https://github.com/roshanasingh4/khoj-os/blob/main/school/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Options go in a drop-in (khoj-school.service.d/*.conf) as KHOJ_SCHOOL_ARGS, for example
+# -fleet-url, -exam-url, -updates-url, -smtp. KHOJ_SCHOOL_URL sets the address computers and phones use.
+Environment=KHOJ_SCHOOL_ARGS=
+ExecStart=/usr/lib/khoj-school/khoj-school -hub -listen :8753 -db /var/lib/khoj-school/school.db -mail-dir /var/lib/khoj-school/mail $KHOJ_SCHOOL_ARGS
+User=khoj-school
+Group=khoj-school
+StateDirectory=khoj-school
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+
+[Install]
+# Not enabled by default: the school hub enables it (systemctl enable --now khoj-school.service).
+WantedBy=multi-user.target

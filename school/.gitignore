@@ -1,0 +1,7 @@
+/bin/
+*.db
+*.db-wal
+*.db-shm
+/out/
+/ci/e2e/node_modules/
+/ci/e2e/package-lock.json

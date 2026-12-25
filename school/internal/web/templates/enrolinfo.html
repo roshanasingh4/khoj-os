@@ -1,0 +1,16 @@
+{{define "content"}}
+<section class="auth">
+  <h1>{{.T "enrolinfo.title"}}</h1>
+  {{if .Data}}
+  <p class="lead">{{.T "enrolinfo.lead"}}</p>
+  <p class="bigcode" translate="no">{{.Data}}</p>
+  {{else}}
+  <p class="lead">{{.T "enrolinfo.none"}}</p>
+  {{end}}
+  <ol class="steps">
+    <li>{{.T "enrolinfo.s1"}}</li>
+    <li>{{.T "enrolinfo.s2"}}</li>
+    <li>{{.T "enrolinfo.s3"}}</li>
+  </ol>
+</section>
+{{end}}

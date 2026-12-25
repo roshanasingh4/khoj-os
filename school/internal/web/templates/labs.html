@@ -1,0 +1,28 @@
+{{define "content"}}{{$d := .Data}}
+<header class="page-head"><h1>{{.T "nav.labs"}}</h1><p class="lead">{{.T "labs.lead"}}</p></header>
+{{if $d.Labs}}
+<ul class="cards">
+{{range $d.Labs}}
+  <li><a class="card" href="/labs/{{.ID}}">
+    <strong>{{.Name}}</strong>
+    <span class="muted">{{if .Room}}{{.Room}}{{end}}</span>
+    <span><meter min="0" max="{{.Devices}}" value="{{.Online}}"></meter> {{$.T "labs.online" .Online .Devices}}</span>
+    {{with index $d.Waiting .ID}}<span class="tag warn">{{$.T "labs.waiting" .}}</span>{{end}}
+  </a></li>
+{{end}}
+</ul>
+{{else}}
+<div class="empty"><p>{{.T "labs.empty"}}</p></div>
+{{end}}
+{{if .Can "labs.manage"}}
+<section class="panel">
+  <h2>{{.T "labs.new"}}</h2>
+  <form method="post" action="/labs" class="inline-form">
+    {{template "csrf" .}}
+    <label class="grow"><span>{{.T "f.labname"}}</span><input name="name" maxlength="40" placeholder="{{.T "labs.name.ph"}}" required></label>
+    <label><span>{{.T "f.room"}} <em class="opt">{{.T "f.optional"}}</em></span><input name="room" maxlength="40"></label>
+    <button class="btn primary" type="submit">{{.T "labs.add"}}</button>
+  </form>
+</section>
+{{end}}
+{{end}}

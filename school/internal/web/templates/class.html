@@ -1,0 +1,81 @@
+{{define "content"}}{{$d := .Data}}{{$c := $d.Class}}
+<nav class="crumbs" aria-label="{{.T "nav.crumbs"}}"><a href="/classes">{{.T "nav.classes"}}</a></nav>
+<header class="page-head"><h1>{{$c.Name}}</h1><p class="lead">{{.T "classes.count" (len $d.Students)}}</p></header>
+{{with $d.Import}}
+<section class="panel" aria-live="polite">
+  <h2>{{$.T "import.result" .Added .Updated}}</h2>
+  {{if .Errors}}<ul class="errors">{{range .Errors}}<li>{{.}}</li>{{end}}</ul>{{end}}
+</section>
+{{end}}
+<section class="panel">
+  <div class="panel-head">
+    <h2>{{.T "roster.title"}}</h2>
+    {{if .Can "roster.edit"}}
+    <div class="actions">
+      <form method="post" action="/classes/{{$c.ID}}/pins">{{template "csrf" .}}<button class="btn" type="submit">{{.T "roster.pins"}}</button></form>
+      <form method="post" action="/classes/{{$c.ID}}/cards" class="confirm" data-confirm="{{.T "roster.cards.confirm"}}">{{template "csrf" .}}<button class="btn" type="submit">{{.T "roster.cards"}}</button></form>
+      <a class="btn" href="/classes/{{$c.ID}}/roster.csv">{{.T "roster.export"}}</a>
+    </div>
+    {{end}}
+  </div>
+  {{if $d.Students}}
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">{{.T "f.roll"}}</th><th scope="col">{{.T "f.name"}}</th><th scope="col">{{.T "roster.signin"}}</th></tr></thead>
+    <tbody>{{range $d.Students}}<tr>
+      <td class="num">{{.Roll}}</td>
+      <td><a href="/students/{{.ID}}">{{.Name}}</a></td>
+      <td>{{if .HasPIN}}<span class="tag ok">PIN</span>{{else}}<span class="tag">{{$.T "roster.nopin"}}</span>{{end}} {{if .HasCard}}<span class="tag ok">{{$.T "roster.card"}}</span>{{end}} {{if .HasPhoto}}<span class="tag">{{$.T "roster.photo"}}</span>{{end}}</td>
+    </tr>{{end}}</tbody>
+  </table></div>
+  {{else}}<p class="muted">{{.T "roster.empty"}}</p>{{end}}
+</section>
+{{if .Can "roster.edit"}}
+<section class="panel">
+  <h2>{{.T "roster.add"}}</h2>
+  <form method="post" action="/classes/{{$c.ID}}/students" class="inline-form">
+    {{template "csrf" .}}
+    <label><span>{{.T "f.roll"}}</span><input name="roll" maxlength="12" required></label>
+    <label class="grow"><span>{{.T "f.name"}}</span><input name="name" maxlength="60" required></label>
+    <button class="btn primary" type="submit">{{.T "roster.add.submit"}}</button>
+  </form>
+</section>
+<section class="panel">
+  <h2>{{.T "import.title"}}</h2>
+  <p>{{.T "import.lead"}}</p>
+  <pre class="sample">roll,name
+1,Asha Kumari
+2,Ravi Meena</pre>
+  <form method="post" action="/classes/{{$c.ID}}/import" enctype="multipart/form-data" class="stack">
+    {{template "csrf" .}}
+    <label><span>{{.T "import.file"}}</span><input type="file" name="file" accept=".csv,text/csv"></label>
+    <details><summary>{{.T "import.paste"}}</summary><label><span class="sr">CSV</span><textarea name="csv" rows="6"></textarea></label></details>
+    <button class="btn" type="submit">{{.T "import.submit"}}</button>
+  </form>
+  <p class="muted small">{{.T "import.privacy"}}</p>
+</section>
+{{end}}
+{{if .Can "classes.manage"}}
+<section class="panel">
+  <h2>{{.T "class.settings"}}</h2>
+  <form method="post" action="/classes/{{$c.ID}}" class="inline-form">
+    {{template "csrf" .}}
+    <label class="grow"><span>{{.T "f.classname"}}</span><input name="name" value="{{$c.Name}}" maxlength="40" required></label>
+    <label><span>{{.T "f.grade"}}</span><input type="number" name="grade" min="0" max="12" value="{{$c.Grade}}" required></label>
+    <button class="btn" type="submit">{{.T "save"}}</button>
+  </form>
+  <h3>{{.T "class.teachers"}}</h3>
+  <form method="post" action="/classes/{{$c.ID}}/teachers" class="stack">
+    {{template "csrf" .}}
+    <div class="checks">
+    {{range $d.Members}}{{if eq .Role "teacher" "admin" "lab"}}<label class="check"><input type="checkbox" name="teacher" value="{{.UserID}}"{{if hasID $c.Teachers .UserID}} checked{{end}}> {{.Name}}</label>{{end}}{{end}}
+    </div>
+    <button class="btn" type="submit">{{.T "save"}}</button>
+  </form>
+  <form method="post" action="/classes/{{$c.ID}}/delete" class="danger-zone">
+    {{template "csrf" .}}
+    <label class="check"><input type="checkbox" name="confirm" value="yes" required> {{.T "class.delete.confirm"}}</label>
+    <button class="btn danger" type="submit">{{.T "class.delete"}}</button>
+  </form>
+</section>
+{{end}}
+{{end}}

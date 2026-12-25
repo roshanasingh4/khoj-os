@@ -1,0 +1,14 @@
+{{define "content"}}
+<header class="page-head"><h1>{{.T "nav.account"}}</h1><p class="lead">{{.Ctx.User.Name}}, {{.Ctx.User.Email}}</p></header>
+<section class="panel">
+  <h2>{{.T "account.password"}}</h2>
+  <form method="post" action="/account/password" class="stack narrow">
+    {{template "csrf" .}}
+    {{if .Ctx.User.PassHash}}<label><span>{{.T "f.currentpassword"}}</span><input type="password" name="current" autocomplete="current-password" required></label>{{end}}
+    <label><span>{{.T "f.newpassword"}}</span><input type="password" name="password" minlength="10" autocomplete="new-password" required><small>{{.T "f.password.help"}}</small></label>
+    <label><span>{{.T "f.confirm"}}</span><input type="password" name="confirm" minlength="10" autocomplete="new-password" required></label>
+    <button class="btn primary" type="submit">{{.T "account.password.save"}}</button>
+  </form>
+  <p class="muted small">{{.T "account.password.note"}}</p>
+</section>
+{{end}}

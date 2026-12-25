@@ -1,0 +1,40 @@
+{{define "content"}}{{$d := .Data}}
+<header class="page-head"><h1>{{.T "nav.reports"}}</h1><p class="lead">{{.T "reports.lead"}}</p></header>
+<form method="get" action="/reports" class="inline-form filters">
+  <label><span>{{.T "f.from"}}</span><input type="date" name="from" value="{{$d.From}}"></label>
+  <label><span>{{.T "f.to"}}</span><input type="date" name="to" value="{{$d.To}}"></label>
+  <button class="btn" type="submit">{{.T "filter"}}</button>
+</form>
+{{$q := print "?from=" $d.From "&to=" $d.To}}
+{{if $d.Full}}
+<section class="panel">
+  <div class="panel-head"><h2>{{.T "reports.usage"}}</h2><div class="actions"><a class="btn small" href="/reports/usage.csv{{$q}}">CSV</a><a class="btn small" href="/reports/usage.pdf{{$q}}">PDF</a></div></div>
+  <p class="muted">{{.T "reports.usage.lead" $d.Total $d.UsageDays}}</p>
+  {{if $d.Usage}}
+  <div class="table-wrap"><table><thead><tr><th scope="col">{{.T "f.date"}}</th><th scope="col">{{.T "f.lab"}}</th><th scope="col">{{.T "reports.used"}}</th><th scope="col">{{.T "reports.minutes"}}</th><th scope="col">{{.T "reports.perpc"}}</th></tr></thead>
+  <tbody>{{range $d.Usage}}<tr><td class="nowrap">{{.Date}}</td><td>{{if .LabName}}{{.LabName}}{{else}}{{$.T "nolab"}}{{end}}</td><td class="num">{{.Devices}}</td><td class="num">{{.Minutes}}</td><td class="num">{{.AvgPerPC}}</td></tr>{{end}}</tbody></table></div>
+  {{else}}<p class="muted">{{.T "none"}}</p>{{end}}
+</section>
+{{end}}
+<section class="panel">
+  <div class="panel-head"><h2>{{.T "reports.health"}}</h2><div class="actions"><a class="btn small" href="/reports/health.csv{{$q}}">CSV</a><a class="btn small" href="/reports/health.pdf{{$q}}">PDF</a></div></div>
+  <p class="health-row"><span class="tag ok">{{index $d.Counts "ok"}} ok</span> <span class="tag warn">{{index $d.Counts "attention"}} {{.T "health.attention"}}</span> <span class="tag bad">{{index $d.Counts "failing"}} {{.T "health.failing"}}</span> <span class="tag">{{index $d.Counts "unknown"}} {{.T "health.unknown"}}</span></p>
+  <p class="muted">{{.T "reports.health.lead" $d.Devices $d.Stale}}</p>
+</section>
+{{if $d.Full}}
+<section class="panel">
+  <div class="panel-head"><h2>{{.T "reports.exams"}}</h2>{{if $d.Exams}}<div class="actions"><a class="btn small" href="/reports/exams.csv{{$q}}">CSV</a><a class="btn small" href="/reports/exams.pdf{{$q}}">PDF</a></div>{{end}}</div>
+  {{if not $d.ExamConn}}<p class="muted">{{.T "exams.off"}}</p>
+  {{else if $d.Exams}}
+  <div class="table-wrap"><table><thead><tr><th scope="col">{{.T "f.title"}}</th><th scope="col">{{.T "reports.students"}}</th><th scope="col">{{.T "reports.submitted"}}</th><th scope="col">{{.T "reports.mean"}}</th><th scope="col">{{.T "reports.median"}}</th></tr></thead>
+  <tbody>{{range $d.Exams}}<tr><td>{{.Title}}</td><td class="num">{{.Students}}</td><td class="num">{{.Submitted}}</td><td class="num">{{printf "%.1f" .MeanPct}}%</td><td class="num">{{printf "%.1f" .MedianPct}}%</td></tr>{{end}}</tbody></table></div>
+  {{else}}<p class="muted">{{.T "none"}}</p>{{end}}
+  <p class="muted small">{{.T "reports.exams.privacy"}}</p>
+</section>
+<section class="panel">
+  <h2>{{.T "reports.verified"}}</h2>
+  <p>{{.T "reports.verified.lead"}}</p>
+  {{if $d.Fleet}}<div class="actions"><a class="btn" href="/reports/verified.pdf{{$q}}">PDF</a><a class="btn" href="/reports/verified.json{{$q}}">JSON</a></div>{{else}}<p class="muted">{{.T "fleet.off"}}</p>{{end}}
+</section>
+{{end}}
+{{end}}

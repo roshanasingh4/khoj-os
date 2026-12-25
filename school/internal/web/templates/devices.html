@@ -1,0 +1,10 @@
+{{define "content"}}{{$d := .Data}}
+<header class="page-head"><h1>{{.T "nav.devices"}}</h1><p class="lead">{{.T "devices.lead" (len $d.Devices)}}</p></header>
+<form method="get" action="/devices" class="inline-form filters">
+  <label><span>{{.T "f.lab"}}</span><select name="lab"><option value="0">{{.T "all"}}</option><option value="-1"{{if eq $d.Lab -1}} selected{{end}}>{{.T "nolab"}}</option>{{range $d.Labs}}<option value="{{.ID}}"{{if eq .ID $d.Lab}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+  <label><span>{{.T "f.ownership"}}</span><select name="own"><option value="">{{.T "all"}}</option><option value="school_lab"{{if eq $d.Own "school_lab"}} selected{{end}}>{{.T "own.school_lab"}}</option><option value="school_issued"{{if eq $d.Own "school_issued"}} selected{{end}}>{{.T "own.school_issued"}}</option></select></label>
+  <button class="btn" type="submit">{{.T "filter"}}</button>
+</form>
+{{if not $d.Fleet}}<p class="muted small">{{.T "fleet.off"}}</p>{{end}}
+<section class="panel flush">{{template "devicetable" (dict "P" $ "Rows" $d.Devices "Lab" true)}}</section>
+{{end}}
