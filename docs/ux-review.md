@@ -490,3 +490,137 @@ Still open, needing a design decision:
 - **coding:** the shared OS bar. Coding is served on its own port, so it uses its own Home button for now.
 - **Other languages:** mr, gu, bn, kn, ta and te need retranslation wherever the en and hi meaning changed. That
   covers the safety, hub, classroom and typing office intros, and the life-skills trap copy.
+
+## Round 3: new areas and checking the fixes
+
+Round 3 used the CI screenshots from 25 December, about 09:00 UTC. Logo items follow `design/IDENTITY.md` rule 2.
+
+### Checking the round 2 fixes
+
+- **Verified:** almost every round 2 fix shows correctly in the screenshots, across coding, life skills, safety and hub.
+- **Three fixes caused new problems, all now fixed:**
+  - The coding Home link picked up the home page's `.k-home` padding and drew a large tab.
+  - The hub join-card hint showed at the password's size, and the codes wrapped.
+  - The phone language button was empty because the `bar.lang` key was missing.
+
+### installer (`installer/`)
+
+1. **[S1] The erase screen names what is lost only for a disk that already has Khoj OS.**
+   - **Problem:** A Windows disk shows a partition table instead.
+   - **Fix:** "This disk has Windows on it. Windows, its programs and every file saved on it (photos, documents,
+     school work) will be deleted." / "इस डिस्क पर Windows है। Windows, उसके सारे प्रोग्राम और उसमें रखी हर फ़ाइल
+     (फ़ोटो, डॉक्यूमेंट, स्कूल का काम) मिट जाएगी।" Put the partition table under "Details".
+2. **[S1] At 1024x600 the erase screen cuts off the title and "Keep my disk".** This happens in every Indian
+   language.
+3. **[S1] Old wording.** "guardian PIN" in `done.n3`, and "guardian's settings" in `erase.khoj`.
+4. **[S2] The disk list.**
+   - The last disk card sits under the footer fade, and there is no scrollbar.
+   - Cards show `/dev/nvme0n1` and "(NVMe)".
+   - Fix: "Inside this computer" / "कंप्यूटर के अंदर", with the device name under "Details".
+5. **[S2] The chosen disk has no tick.** The disabled Continue doesn't say why: add "Choose a disk above".
+6. **[S2] The error screen offers only Restart.**
+   - **Fix:** Add "Try again" and "Choose another disk", and say that other disks were not touched.
+7. **[S2] The done screen says to remove the USB stick before Restart.** Reverse the order.
+8. **[S2] A teacher installing 40 PCs takes about 8 actions per PC, and the language resets each time.**
+   - **Fix:** Remember the language on the stick. Link to the lab imaging guide: "Setting up many computers?"
+9. **[S2] Buttons and language pills are 40 px.** Make them 44 px.
+
+### boot and recovery (`branding/`, `lab/`, `updates/`)
+
+1. **[S1] The light splash at 1366x768 fell back to plain Plymouth.**
+   - **Problem:** It showed three dots and an English passphrase prompt. Re-run the boot-shots job; if it happens
+     again, debug the light theme at scale 1.0.
+2. **[S1] The recovery and reimage scripts have Hindi problems.**
+   - **Problem:** They say "खोज रिकवरी", and "खोज ओएस" appears 8 times. The name rule says "Khoj OS" and "Khoj रिकवरी".
+     They also say "guardian PIN" in all three columns, and use Sanskritised Hindi ("संस्करण", "हस्ताक्षरित").
+   - **Note:** `lab/ci/lab-test.sh:202` asserts "खोज रिकवरी", so the test changes in the same commit.
+3. **[S1] Reimage asks the teacher to type a kernel disk name, such as "sda", from a raw `lsblk` list.**
+   - **Fix:** Show a numbered list ("1 Inside this computer, 240 GB, has Windows"), and name what is lost before
+     asking for YES.
+4. **[S2] The GRUB menu is English-only, with 14 px grey hints.** Add a Latin-script Hindi line, 16 px, lighter
+   grey.
+5. **[S2] The GRUB menu opens only on Shift, but the docs say Esc.**
+   - **Problem:** Many UEFI firmwares never report Shift.
+   - **Fix:** Also open on a key press during a 1 s interruptible sleep, and make the docs match.
+6. **[S2] Recovery options 3 and 7 refuse every image today.** Hide them, or mark them "not ready yet".
+
+### store (`store/`)
+
+1. **[S1] The remove dialog hides that a child's drawings are lost for good.**
+   - **Fix:** "Anything made in it, like drawings, is deleted from this computer too."
+2. **[S1] A wrong PIN closes the dialog and shows a corner toast.** Keep the dialog open and show the error under the
+   field.
+3. **[S1] "guardian" is used throughout.** Change it to "parent or teacher" (exact strings are in the round 3 report
+   to the coordinator).
+4. **[S2] Wrong logo.**
+   - **Problem:** The rail mark is stacked tiles, and the "Made by Khoj" tile puts the compass inside a folded tile.
+   - **Fix:** Use `khoj-logo.svg` unchanged.
+5. **[S2] Side stripes.** `.st-notice` and `.st-notice--info` use `inset 3px 0 0`.
+6. **[S2] Three different sizes on one app page.** For example, "Download: 898 MB" vs "Download 485 MB". Use one
+   number.
+7. **[S2] "Making a stick" asks the parent to run a `sudo` command.** Use a "Copy apps to a USB stick" button
+   instead.
+8. **[S2] The Install button has a dropdown chevron.**
+9. **[S2] Practice is described as chapter practice, but it is maths for Class 1 to 8.**
+10. **[S2] Zoom is blocked** (`user-scalable=no`).
+
+### practice (`apps/practice/`)
+
+1. **[S1] A wrong PIN gives no way forward.** Add "Try again, or ask the person who set up this computer."
+2. **[S1] The child's wrong choice gets a dashed blue border.**
+   - **Problem:** It looks like keyboard focus, and nothing marks it as wrong.
+   - **Fix:** A solid red border, ✗, and "Your answer" / "आपका उत्तर".
+3. **[S2] Side stripes.** On `.feedback--wrong`, `.feedback--retry` and `.q-step`.
+4. **[S2] Check sits far below the keypad.**
+   - **Problem:** A hint pushes it lower, and at 1024x600 it nearly leaves the screen. The progress bar has no label.
+5. **[S2] The expression keypad's digit order is 7 8 9 4 / 5 6 1 2 / 3 0.**
+   - **Problem:** That is neither phone nor calculator order.
+   - **Fix:** Three digit columns, with a separate column for operators.
+6. **[S2] The "␣" key has the English-only label "space".** Use "Gap" / "खाली जगह".
+7. **[S2] Skill map problems.**
+   - **Problem:** The squares are 24 px, the dialog is see-through, "State" is jargon, and the Hindi chapter name is
+     in English.
+   - **Fix:** Also add a "Practise this" button.
+8. **[S2] "Right, with a hint" collides with "right angle".**
+   - **Fix:** "Correct! You used a hint." The Hindi "अभी नहीं" should be "यह सही नहीं है".
+9. **[S2] "guardian" is used throughout.** Change it to "parent or teacher".
+
+### requests, exam, beta, remote control
+
+1. **[S1] Remote control is silent on the child's side.**
+   - **Problem:** When the internet is paused, the child sees "the internet may not be working". A remote lock is
+     instant with no warning, and added time comes with no message.
+   - **Fix:** Show toasts and a status pill: "Your parent or teacher paused the internet. Books and practice still
+     work." Give a 60-second warning before a remote lock, and ask the parent to confirm the lock.
+   - **Owners:** `web/www/shared`, `policyd`, `dashboard`.
+2. **[S1] A site blocked by the parent's list says "the address may be spelt wrong".**
+   - **Fix:** Give it its own reason: "Your parent or teacher has blocked this site. You can ask them to open it."
+   - **Owner:** `safety`.
+3. **[S1] Exam: a blocked site is a blank white page.**
+   - **Fix:** "This is closed during the exam. Go back to your exam."
+4. **[S1] Beta: "Guardian PIN" on the updates and feedback screens.**
+5. **[S2] Requests problems.**
+   - **Problem:**
+     - Tapping 15/30/60 sends at once, with no confirm.
+     - The Hindi is formal ("अनुरोध", "अभिभावक"), and time formats are mixed.
+     - The parent rules form shows US mm/dd/yyyy dates and every field for every rule kind.
+     - "Remove" has no confirm.
+     - History shows emails and package ids.
+6. **[S2] Exam problems.**
+   - A mistyped roll number is a dead end: add "Not your roll number? Raise your hand."
+   - The question map buttons are 36 px.
+   - The teacher console shows "Policy daemon" and raw event lines; use "Rules applied ✓ Internet off ✓ USB off ✓".
+   - The seat plan can be edited only as raw CSV.
+   - The Hindi "के रूप में admin" is broken.
+7. **[S2] Beta problems.**
+   - **Problem:**
+     - The feedback "Check what will be sent" step shows about 25 hardware rows and raw JSON.
+     - The channel names "Stable / Beta / Canary" are jargon.
+     - Toasts stack and don't fade.
+     - The upload receiver has a side stripe (`beta/server/upload.go:28`).
+8. **[S2] Dashboard: the confirmation "Done on the computer." doesn't say what was done.**
+
+### A test blocks the PIN rename
+
+`dashboard/internal/web/i18n_test.go:81` fails any Hindi string containing माता-पिता ("use अभिभावक"). This contradicts
+the decision to use "माता-पिता या टीचर का पिन" and must be changed first.
