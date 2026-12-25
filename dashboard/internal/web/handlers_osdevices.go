@@ -527,6 +527,13 @@ func (w *Web) computersPage(rw http.ResponseWriter, r *http.Request, st *reqStat
 		}
 		data.Cards = append(data.Cards, c)
 	}
+	groups := map[int64]bool{}
+	for _, c := range data.Cards {
+		groups[c.Device.GroupID] = true
+	}
+	for i := range data.Cards {
+		data.Cards[i].ShowGroup = len(groups) > 1
+	}
 	if len(data.Cards) > 0 {
 		c := data.Cards[0]
 		wk, err := w.weekOf(r, st.lang, c.Device, c.Status.Limit)

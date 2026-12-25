@@ -134,7 +134,8 @@ svg.i { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor;
 .langpill .glyph { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); display: grid; place-items: center; font-size: 14px; font-weight: 700; line-height: 1; }
 .langmenu { position: relative; }
 .langmenu > summary::-webkit-details-marker { display: none; }
-.langmenu > summary { cursor: pointer; }
+.langmenu > summary { cursor: pointer; list-style: none; }
+.langmenu { flex: none; }
 .langmenu-list {
   position: absolute; right: 0; top: 52px; z-index: 20; min-width: 200px; margin: 0; padding: 8px; list-style: none;
   background: var(--surface); border-radius: 20px; box-shadow: var(--k-shadow-3);

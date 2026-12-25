@@ -60,6 +60,11 @@ type childCard struct {
 	Left    int    // minutes left today, -1 without a limit
 	Ring    template.HTML
 	Mini    template.HTML // the same ring, small, for a row
+
+	// ShowGroup names the family group under the name: only when the
+	// computers are in more than one, so the name says which. The group
+	// name is the parent's own words, never translated.
+	ShowGroup bool
 }
 
 // initialOf is the mark in the ring: the name's first letter.

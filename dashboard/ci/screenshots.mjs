@@ -195,7 +195,7 @@ for (const scheme of ['light', 'dark']) {
       // the page in it, and English comes back the same way.
       if (lang === 'en' && scheme === 'light' && main) {
         await page.goto(computer);
-        await page.click('.langmenu > summary');
+        await page.click('.appbar .langmenu > summary');
         const names = await page.$$eval('.langmenu-list a', (as) => as.map((a) => a.textContent.trim()));
         if (names.length !== 8) problems.push(`${tag}: the language menu lists ${names.length} languages`);
         await page.screenshot({ path: path.join(outDir, `langmenu-${tag}.png`) });
@@ -206,17 +206,18 @@ for (const scheme of ['light', 'dark']) {
           await page.waitForLoadState('load');
           await check(page, `today-${code}-${vp.name}`, vp);
           await page.screenshot({ path: path.join(outDir, `today-${code}-${vp.name}-${scheme}.png`), fullPage: true });
-          await page.click('.langmenu > summary');
+          await page.click('.appbar .langmenu > summary');
         }
         await page.click('.langmenu-list a[lang="en"]');
         await page.waitForSelector('html[lang="en"]', { state: 'attached', timeout: 10000 })
           .catch(() => problems.push(`${tag}: English did not come back`));
       }
-      // The pill switches between Hindi and English in one tap.
+      // The pill opens the language list; its other of Hindi and English switches the page.
       if (scheme === 'light' && vp.name === 'phone') {
         await page.goto(demo.list_url);
         const want = lang === 'hi' ? 'en' : 'hi';
         await page.click('.appbar .langpill');
+        await page.click(`.appbar .langmenu-list a[lang="${want}"]`);
         await page.waitForSelector(`html[lang="${want}"]`, { state: 'attached', timeout: 10000 })
           .catch(() => problems.push(`${tag}: the language pill did not switch to ${want}`));
         await page.goto(`${site}/lang/${lang}?next=/computers`);

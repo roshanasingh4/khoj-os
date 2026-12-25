@@ -39,13 +39,6 @@
       {{if not .User}}<a class="appbar-brand" href="/login" aria-label="Khoj">{{template "mark"}}</a>{{end}}
       <div class="appbar-title">{{block "appbar" .}}<h1>{{.T .Title}}</h1>{{end}}</div>
       {{template "langpill" .}}
-      <details class="langmenu">
-        <summary class="iconbtn" aria-label="{{.T "nav.language"}}: {{.LangName}}">{{template "i-globe"}}</summary>
-        <ul class="langmenu-list" aria-label="{{.T "nav.language"}}">
-          {{range .Languages}}<li><a href="/lang/{{.Code}}?next={{$.Path}}" lang="{{.Code}}" hreflang="{{.Code}}"{{if eq .Code $.Lang}} aria-current="true"{{end}}>{{.Name}}</a></li>
-          {{end}}
-        </ul>
-      </details>
       {{if .User}}<a class="iconbtn appbar-bell" href="/notifications" aria-label="{{.T "nav.notifications"}}"{{if eq .Nav "notifications"}} aria-current="page"{{end}}>{{template "i-bell"}}</a>
       {{else}}<a class="iconbtn" href="/help" aria-label="{{.T "nav.help"}}"{{if eq .Nav "help"}} aria-current="page"{{end}}>{{template "i-help"}}</a>{{end}}
     </header>
@@ -66,8 +59,14 @@
 <a class="tab" href="/rules"{{if eq .Nav "rules"}} aria-current="page"{{end}}><span class="tab-pill">{{template "i-rules"}}</span><span>{{.T "nav.rules"}}</span></a>
 <a class="tab" href="/report"{{if eq .Nav "report"}} aria-current="page"{{end}}><span class="tab-pill">{{template "i-report"}}</span><span>{{.T "nav.report"}}</span></a>
 <a class="tab" href="/help"{{if eq .Nav "help"}} aria-current="page"{{end}}><span class="tab-pill">{{template "i-help"}}</span><span>{{.T "nav.help"}}</span></a>{{end}}
-{{/* Hindi first, English one tap away: the pill names the other language in its own script. */}}
-{{define "langpill"}}{{if eq .Lang "hi"}}<a class="langpill" href="/lang/en?next={{.Path}}" lang="en" hreflang="en"><span class="glyph" aria-hidden="true">A</span><span>English</span></a>{{else}}<a class="langpill" href="/lang/hi?next={{.Path}}" lang="hi" hreflang="hi"><span class="glyph" aria-hidden="true">अ</span><span>हिंदी</span></a>{{end}}{{end}}
+{{/* The one language control: the pill names the other of Hindi and English in its own script and opens the list of all eight. */}}
+{{define "langpill"}}<details class="langmenu">
+  <summary class="langpill"><span class="sr-only">{{.T "nav.language"}}: {{.LangName}}. </span>{{if eq .Lang "en"}}<span class="glyph" aria-hidden="true">अ</span><span lang="hi">हिंदी</span>{{else}}<span class="glyph" aria-hidden="true">A</span><span lang="en">English</span>{{end}}</summary>
+  <ul class="langmenu-list" aria-label="{{.T "nav.language"}}">
+    {{range .Languages}}<li><a href="/lang/{{.Code}}?next={{$.Path}}" lang="{{.Code}}" hreflang="{{.Code}}"{{if eq .Code $.Lang}} aria-current="true"{{end}}>{{.Name}}</a></li>
+    {{end}}
+  </ul>
+</details>{{end}}
 {{define "themeswitch"}}<div class="themeswitch" role="group" aria-label="{{.T "theme.label"}}">
   <a href="/theme/system?next={{.Path}}" title="{{.T "theme.system"}}"{{if not .Theme}} aria-current="true"{{end}}>{{template "i-monitor"}}<span class="sr-only">{{.T "theme.system"}}</span></a>
   <a href="/theme/light?next={{.Path}}" title="{{.T "theme.light"}}"{{if eq .Theme "light"}} aria-current="true"{{end}}>{{template "i-sun"}}<span class="sr-only">{{.T "theme.light"}}</span></a>
@@ -144,7 +143,7 @@
     {{if ne $p.Nav "computer"}}<a class="child-open" href="/computers/{{$d.ID}}">{{$p.T "home.today"}}{{template "i-chev"}}</a>{{end}}
   </div>
   <div class="halo">{{$c.Ring}}<span class="face" aria-hidden="true">{{$c.Initial}}</span></div>
-  <div class="who"><h2 class="name" id="name-{{$d.ID}}">{{$d.Nickname}}</h2><p class="meta">{{$d.GroupName}}</p></div>
+  <div class="who"><h2 class="name" id="name-{{$d.ID}}">{{$d.Nickname}}</h2>{{if $c.ShowGroup}}<p class="meta">{{$d.GroupName}}</p>{{end}}</div>
   <div class="status">
     <p class="say">{{$c.Say}}</p>
     {{if $c.Big}}<p class="big">{{$c.Big}}<small>{{$c.Small}}</small></p>{{end}}

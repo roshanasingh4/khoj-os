@@ -1,4 +1,4 @@
-{{define "appbar"}}<h1>{{.T "home.hello"}}</h1>{{with .Data.Cards}}<p class="sub">{{(index . 0).Device.GroupName}}</p>{{end}}{{end}}
+{{define "appbar"}}<h1>{{.T "home.hello"}}</h1>{{end}}
 {{define "content"}}
 {{if .Data.Cards}}
 <div class="home-grid">
