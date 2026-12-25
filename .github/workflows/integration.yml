@@ -177,6 +177,7 @@ jobs:
           } | tee components.txt
       - name: Build the image (recipes/khoj-os.yaml)
         run: |
+          if [ "${{ matrix.flavor }}" = release ] && [ -e zz-integration-test ]; then echo "test hooks in a release build" >&2; exit 1; fi
           rm -rf out/repo && ostree init --repo=out/repo --mode=archive
           ./scripts/debos.sh recipes/khoj-os.yaml
           rm -rf out/repo out/rootfs.tar.gz
@@ -188,12 +189,13 @@ jobs:
           ls -lh khoj-os.img.zst
       - uses: actions/upload-artifact@v4
         with:
-          name: image-${{ matrix.flavor }}
+          # The test image has remote debugging and LAN forwards: never publish it (docs/security-review.md T1).
+          name: ${{ matrix.flavor == 'test' && 'image-TEST-ONLY-do-not-publish' || 'image-release' }}
           path: |
             khoj-os.img.zst
             components.txt
           compression-level: 0
-          retention-days: 3
+          retention-days: ${{ matrix.flavor == 'test' && 1 || 3 }}
 
   e2e:
     needs: image
@@ -213,7 +215,7 @@ jobs:
           cd ci/integration/e2e && npm install --no-audit --no-fund && npx playwright-core install --with-deps chromium
       - uses: actions/download-artifact@v4
         with:
-          name: image-test
+          name: image-TEST-ONLY-do-not-publish
       - name: Boot the test image and run the end-to-end checks
         run: |
           zstd -d --sparse khoj-os.img.zst -o khoj-os.img && rm khoj-os.img.zst

@@ -31,12 +31,6 @@ daemon. On a real device:
 Missing test: a contract test that runs the `web/tests-setup` Playwright suite (or at least its API calls) against the real
 `khoj-policyd` behind a small same-origin proxy, instead of only the mock. That would have caught 1 to 3.
 
-### Kiosk start page (image)
-
-`overlay/rootfs/usr/local/bin/khoj-session:3` opens `khoj://newtab` by default. The contract says the kiosk opens
-`http://127.0.0.1:8730/`, where `khoj-web` redirects to `/setup/` until onboarding is done. As it is, first-boot setup is
-never shown. Change the default to `http://127.0.0.1:8730/` (policyd's `KHOJ_START_URL` override for `/blocked` keeps
-working).
 
 ### Apps never reach the image (image vs apps)
 

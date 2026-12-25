@@ -1,6 +1,6 @@
 #!/bin/sh
 # Start the Khoj browser full-screen inside Cage. The package (khoj-browser-stable) installs to /opt/khoj.
-URL="${KHOJ_START_URL:-khoj://newtab}"
+URL="${KHOJ_START_URL:-http://127.0.0.1:8730/}"   # khoj-web (docs/contracts.md); /setup/ until onboarded
 for b in /opt/khoj/khoj-browser /usr/bin/khoj-browser-stable /opt/khoj/chrome; do
   if [ -x "$b" ]; then
     echo "khoj-session: starting $b $URL"
