@@ -538,7 +538,14 @@ func (d *Daemon) viewLocked(p *store.Profile, now time.Time) View {
 		next = append(next, start)
 	}
 	if d.dev != nil && !d.dev.NowAllowed {
-		block("device")
+		// khoj-policyd counts the active child's own time and applies the profile's run hours and daily limit
+		// (effective_policy), so its daily_limit and run_hours are this profile's own: end the session as for our own
+		// count (it may be a tick ahead of ours). Anything else (a guardian's lock, a state error) is the device's.
+		if r := d.dev.BlockedReason; v.Active && r != nil && (*r == "daily_limit" || *r == "run_hours") {
+			block(*r)
+		} else {
+			block("device")
+		}
 	}
 	if r.limit != nil || len(next) > 0 {
 		next = append(next, sched.NextMidnight(now))

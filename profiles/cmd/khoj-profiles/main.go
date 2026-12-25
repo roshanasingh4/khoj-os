@@ -266,6 +266,17 @@ func (f *front) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		io.WriteString(w, `{"error":"not_found"}`)
 	case r.Method != http.MethodGet && r.Method != http.MethodHead:
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	case strings.HasPrefix(p, "/reader-mode/"):
+		// The reading layer (contrast and text size) from khoj-web's folder, as khoj-web serves it. Every page imports
+		// theme.js through the shared runtime: without the reading layer it is an empty module.
+		if st, err := os.Stat(filepath.Join(f.www, "reader-mode", "theme.js")); path.Clean(p) == "/reader-mode/theme.js" &&
+			(err != nil || !st.Mode().IsRegular()) {
+			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-cache")
+			io.WriteString(w, "// The reading layer is not installed.\nexport {};\n")
+			return
+		}
+		serveFile(w, r, f.www, p)
 	case strings.HasPrefix(p, "/shared/"):
 		serveFile(w, r, f.www, p)
 	default:

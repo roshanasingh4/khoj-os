@@ -2875,7 +2875,8 @@ keep one owner each; `web/` may move it there later.
     loads `khoj-os.js` imports `/reader-mode/theme.js`; khoj-web answers an empty module when the reading layer is not
     installed. The hub's phone pages (`khoj-hub proxy`, port 80) and teacher view (`khoj-hub ctl`, 8736) do the same:
     `/reader-mode/` is served from `reader-mode/` beside `-shared` (`/usr/share/khoj-os/www/reader-mode/`), and
-    `theme.js` is an empty module when that is not installed; `/classroom/hook.js` is an empty module on both. `/api/tts/*` reaches khoj-tts on `127.0.0.1:8738`.
+    `theme.js` is an empty module when that is not installed; `/classroom/hook.js` is an empty module on both. khoj-profiles (8740) and
+    khoj-skills (8741) serve `/reader-mode/` the same way. `/api/tts/*` reaches khoj-tts on `127.0.0.1:8738`.
   - Quick settings: two toggles, "High contrast" / "हाई कंट्रास्ट" and "Large text" / "बड़े अक्षर".
     `/reader-mode/quick-settings.js` gives them for the system bar in `khoj-os.js` (`tiles()`, `mountTiles(el)`).
     **Request to desktop:** add the same two toggles to `khoj-shell`'s quick settings, setting `/api/system/a11y`; the

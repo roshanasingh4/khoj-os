@@ -213,6 +213,55 @@ func TestCreateSwitchAndLimit(t *testing.T) {
 	}
 }
 
+// khoj-policyd counts the active child's own time with the profile's rules (effective_policy): its daily_limit ends
+// the session as our own count would, even a tick before ours. Its other blocks (a guardian's lock) stay its own
+// screen, in the child's session.
+func TestPolicydProfileBlock(t *testing.T) {
+	e := newEnv(t)
+	asha := e.add(map[string]any{"name": "Asha", "daily_limit_minutes": 30})
+	ravi := e.add(map[string]any{"name": "Ravi"})
+	setBlock := func(reason string) {
+		e.pd.mu.Lock()
+		defer e.pd.mu.Unlock()
+		e.pd.state.NowAllowed = reason == ""
+		e.pd.state.BlockedReason = nil
+		if reason != "" {
+			e.pd.state.BlockedReason = &reason
+		}
+	}
+
+	if code, out := e.call("POST", "/v1/session/start", map[string]any{"profile": ravi}); code != 202 {
+		t.Fatalf("ravi: %d %v", code, out)
+	}
+	e.waitSession(ravi)
+	setBlock("locked")
+	e.advance(time.Minute)
+	if e.d.active != ravi {
+		t.Fatalf("a guardian's lock ended the session: active %q", e.d.active)
+	}
+	setBlock("")
+	if code, _ := e.call("POST", "/v1/session/end", map[string]any{}); code != 202 {
+		t.Fatal("end")
+	}
+	e.waitSession("")
+
+	if code, out := e.call("POST", "/v1/session/start", map[string]any{"profile": asha}); code != 202 {
+		t.Fatalf("asha: %d %v", code, out)
+	}
+	e.waitSession(asha)
+	e.advance(time.Minute)
+	setBlock("daily_limit")
+	e.advance(15 * time.Second)
+	if e.d.active != "" {
+		t.Fatalf("policyd's daily_limit did not end the session: active %q", e.d.active)
+	}
+	e.waitSession("")
+	_, out := e.call("GET", "/v1/profiles", nil)
+	if n := out["notice"].(map[string]any); n["reason"] != "daily_limit" || n["profile"] != asha {
+		t.Fatalf("notice %v", n)
+	}
+}
+
 func (e *env) view(id string) map[string]any {
 	_, out := e.call("GET", "/v1/profiles", nil)
 	for _, p := range out["profiles"].([]any) {
