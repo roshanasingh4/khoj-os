@@ -39,6 +39,7 @@ still covers), **Low** (defence in depth).
 | P7 | Low | policyd | PIN rules: 4 digits accepted server-side, weak PINs only refused in the UI | Fixed in `dbd06ff` (`weak_pin`) |
 | P8 | Medium | policyd, web | App blocks name only `127.0.0.1`; the same apps answer on `localhost` | Fixed in `9cb29a5`; add `0.0.0.0` too (on Linux it reaches services bound to 127.0.0.1) |
 | S1 | Medium | image, browser | School labs share one browser profile: one child's sign-ins, history and saved passwords are left for the next | Open |
+| S2 | Low | policyd, docs | The family DNS filter sends every site name the child visits to Cloudflare; the README and setup don't say so | Open |
 | W1 | Medium | web | `khoj-web` must check `Host` and pass `Origin` through on `/api/policyd/*` | Fixed in `34a8905` (khoj-web landed with both) |
 | W2 | Low | web | Wi-Fi password is passed to `busctl` on the command line | Open |
 | W3 | Low | web | Book downloads: no size cap, any `source` URL (also `http://` and LAN), and the network now reaches the process that holds power and Wi-Fi rights | Open |
@@ -336,6 +337,17 @@ Fix:
   `false` and `BrowserSignin` `0` in the kiosk policy.
 - At home, give the guardian a way to erase the history and the device's usage records (the contract says "A guardian
   can erase them"; there is no endpoint for it yet).
+
+### S2. Low: the DNS filter's third party is not disclosed
+
+With `family_filter` on (the default, `policyd/internal/policy/policy.go`), all DNS goes to Cloudflare for Families
+(`policyd/internal/enforce/enforce.go`, `ResolvedConf`), so Cloudflare sees the name of every site the child opens. That
+is a reasonable choice, but README.md's privacy section says "Data stays on the device" and "Logs stay on the computer,
+and a guardian can erase them" (there is no erase yet, see S1). Under DPDP the guardian should be told who receives the
+child's data.
+
+Fix: say it on the setup screen's privacy step and in the README ("site names are checked by Cloudflare for Families;
+turn the filter off or use your school's resolver"), and allow a school resolver address in the policy.
 
 ## Web, setup, guardian, blocked, apps, reviewed at `f6aae0a`
 
