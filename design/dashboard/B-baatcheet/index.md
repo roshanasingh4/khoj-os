@@ -25,9 +25,10 @@ WhatsApp user already knows, without copying anyone's look:
 
 ## How it differs from direction A
 
-A is the familiar payments-app home: a grid of actions and a balance-style summary. B has no grid and no tabs: one
-feed that reads top to bottom like messages, the play button instead of a number as the hero, and questions instead of
-settings pages.
+A is the familiar app: four bottom tabs, the child at the centre of home, three actions always in the same place, and a
+receipt after every action. B has no tabs and no fixed action bar: one feed that reads top to bottom like messages,
+the spoken sentence and its play button as the hero instead of a status card, actions offered as replies only where
+they make sense, and rules set by answering questions instead of choosing presets and toggles.
 
 ## Palette (from Abhrak)
 

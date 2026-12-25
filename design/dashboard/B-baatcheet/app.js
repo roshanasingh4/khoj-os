@@ -112,7 +112,7 @@
       ${strip ? day(16, 20.5, 18.67, L('Allowed 4 pm to 8:30 pm', 'शाम 4 से रात 8:30 तक की छूट')) : ''}
       ${chips ? `<div class="chips">
         <button class="chip fill">${I('more')}${L('Give 30 more minutes', '30 मिनट और दें')}</button>
-        <button class="chip">${I('lock')}${L('Lock now', 'अभी लॉक करें')}</button>
+        <button class="chip">${I('lock')}${L('Lock now', 'लॉक करें')}</button>
         <button class="chip">${I('exam')}${L('Exam week mode', 'परीक्षा वाला हफ़्ता')}</button>
       </div>` : ''}
     </article>`;
@@ -285,7 +285,7 @@
 
       <section class="picker" aria-label="${L('Time picker', 'समय चुनें')}">
         <div class="read"><span class="w">${L('from', '')}</span><span class="tm">${L('4:00<span class="ap">pm</span>', '<span class="ap">शाम</span> 4:00')}</span><span class="w">${L('to', 'से')}</span><span class="tm">${L('8:30<span class="ap">pm</span>', '<span class="ap">रात</span> 8:30')}</span>${hi ? '<span class="w">तक</span>' : ''}</div>
-        <div class="total">${L('1 hour 20 minutes to use, any time in these 4 hours 30 minutes', 'साढ़े 4 घंटे में कभी भी, कुल 1 घंटा 20 मिनट')}</div>
+        <div class="total">${L('1 hour 20 minutes, any time in these 4½ hours', 'साढ़े 4 घंटे में कभी भी, कुल 1 घंटा 20 मिनट')}</div>
         <div class="dial">
           <span class="sky" style="left:0">${I('sun')}</span><span class="sky" style="right:0">${I('moon')}</span>
           <span class="tr"></span><span class="sel" style="left:${pct(16)};width:calc(${pct(20.5)} - ${pct(16)})"></span>
@@ -366,8 +366,8 @@
         <p>${L('Dear Sunita ji,', 'प्रिय सुनीता जी,')}</p>
         <p>${L('This week Aarav studied for 8 hours 10 minutes, 40 minutes more than last week. Most of it was in his books.', 'इस हफ़्ते आरव ने 8 घंटे 10 मिनट पढ़ाई की, पिछले हफ़्ते से 40 मिनट ज़्यादा। ज़्यादातर समय किताबों में गया।')}</p>
         <div class="mini">
-          <div class="c"><div class="n"><span class="av">${L('A', 'आ')}</span>${L('Aarav', 'आरव')}</div><div class="big">${L('8 hours 10 min', '8 घंटे 10 मिनट')}</div><div class="delta">${L('40 min more', '40 मिनट ज़्यादा')}</div><div class="wk">${[70, 85, 95, 60, 6, 90, 80].map((h) => `<i style="height:${h * 0.3}px"></i>`).join('')}</div></div>
-          <div class="c"><div class="n"><span class="av h">${L('M', 'मी')}</span>${L('Meera', 'मीरा')}</div><div class="big">${L('4 hours 20 min', '4 घंटे 20 मिनट')}</div><div class="delta dn">${L('15 min less', '15 मिनट कम')}</div><div class="wk">${[45, 40, 50, 45, 6, 45, 35].map((h) => `<i style="height:${h * 0.55}px"></i>`).join('')}</div></div>
+          <div class="c"><div class="n"><span class="av">${L('A', 'आ')}</span>${L('Aarav', 'आरव')}</div><div class="big">${L('8 hours 10 minutes', '8 घंटे 10 मिनट')}</div><div class="delta">${L('40 min more', '40 मिनट ज़्यादा')}</div><div class="wk">${[70, 85, 95, 60, 6, 90, 80].map((h) => `<i style="height:${Math.max(3, h * 0.44)}px"></i>`).join('')}</div></div>
+          <div class="c"><div class="n"><span class="av h">${L('M', 'मी')}</span>${L('Meera', 'मीरा')}</div><div class="big">${L('4 hours 20 minutes', '4 घंटे 20 मिनट')}</div><div class="delta dn">${L('15 min less', '15 मिनट कम')}</div><div class="wk">${[45, 40, 50, 45, 6, 45, 35].map((h) => `<i style="height:${Math.max(3, h * 0.44)}px"></i>`).join('')}</div></div>
         </div>
         <p>${L('Meera studied for 4 hours 20 minutes. On Monday the computer stayed off, so that day is empty. That is all right.', 'मीरा ने 4 घंटे 20 मिनट पढ़ाई की। सोमवार को कंप्यूटर बंद रहा, इसलिए वह दिन खाली है। कोई बात नहीं।')}</p>
         <div class="todo"><div class="k">${L('One thing for this week', 'इस हफ़्ते एक काम')}</div><p>${L('One evening, ask Aarav what new thing he read. Ten minutes is enough.', 'किसी शाम आरव से पूछें कि उसने किताब में क्या नया पढ़ा। 10 मिनट काफ़ी हैं।')}</p></div>
@@ -429,19 +429,19 @@
     <main class="feed" style="gap:18px">
       <div class="banner" role="status">${I('off')}<div><p>${L('No internet on this phone.', 'इस फ़ोन पर इंटरनेट नहीं है।')}</p><small>${L('You are seeing the news from 6:12.', 'आप 6:12 बजे तक की खबर देख रहे हैं।')}</small></div><button class="act">${L('Try again', 'फिर देखें')}</button></div>
       ${aaravNote({ chips: false, strip: false, meta: L('Class 7, as of 6:12', 'कक्षा 7, 6:12 बजे तक') })}
-      <div class="me"><span class="bub">${L('Give 30 more minutes', '30 मिनट और दें')}</span><br>
+      <div class="me failed"><span class="bub">${L('Give 30 more minutes', '30 मिनट और दें')}</span><br>
         <span class="state bad">${I('warn')}${L('Did not reach it. The computer was off for 10 minutes.', 'नहीं पहुँचा। कंप्यूटर 10 मिनट तक बंद रहा।')}</span></div>
       <div class="chips" style="justify-content:flex-end;margin-top:-10px"><button class="chip noicon">${L('Send again', 'फिर भेजें')}</button></div>
-      <div class="me"><span class="bub">${L('Lock now', 'अभी लॉक करें')}</span><br>
+      <div class="me waiting"><span class="bub">${L('Lock now', 'अभी लॉक करें')}</span><br>
         <span class="state wait">${I('clock')}${L('Waiting for the computer. We keep trying for 10 minutes.', 'कंप्यूटर का इंतज़ार है। 10 मिनट तक भेजते रहेंगे।')}</span></div>
     </main>
     ${bar()}
   </div>`;
 
   S.whatsapp = () => `<div class="phone">${status}
-    <p class="concept-tag" style="margin-top:6px"><b>${L('Concept, not built yet.', 'सिर्फ़ विचार, अभी बना नहीं।')}</b> ${L('The same evening note arrives on WhatsApp at 7. Tap a reply, no app needed. At most 3 replies per message.', 'यही शाम का हाल शाम 7 बजे WhatsApp पर आए। जवाब के लिए बस बटन दबाएँ, ऐप की ज़रूरत नहीं। एक संदेश में ज़्यादा से ज़्यादा 3 जवाब।')}</p>
+    <p class="concept-tag" style="margin-top:6px"><b>${L('Concept, not built yet.', 'सिर्फ़ विचार, अभी बना नहीं।')}</b> ${L('If you turn it on, the same evening note arrives on WhatsApp at 7. Tap a reply, no app needed.', 'अगर आप चालू करें, तो यही शाम का हाल शाम 7 बजे WhatsApp पर आए। जवाब के लिए बस बटन दबाएँ, ऐप की ज़रूरत नहीं।')}</p>
     <div style="height:10px"></div>
-    <div class="chat-top"><span class="round" style="width:36px;height:36px;color:var(--ink-2)">${I('back')}</span>${mark.replace('class="mark"', 'class="mark" style="width:36px;height:36px"')}<div><div class="nm">${L('Khoj', 'खोज')}</div><div class="st">${L('Evening note from the home computer', 'घर के कंप्यूटर से शाम का हाल')}</div></div></div>
+    <div class="chat-top"><span class="round" style="width:36px;height:36px;color:var(--ink-2)">${I('back')}</span>${mark.replace('class="mark"', 'class="mark" style="width:36px;height:36px"')}<div><div class="nm">${L('Khoj', 'खोज')}</div><div class="st">${L('Evening notes', 'शाम का हाल')}</div></div></div>
     <div class="chat">
       <span class="datechip">${L('Today', 'आज')}</span>
       <div class="msg"><div class="vn"><span class="play sm">${I('play')}</span>${wave(26, 0, 7)}</div><div class="tm">0:12 &nbsp; 7:00</div></div>

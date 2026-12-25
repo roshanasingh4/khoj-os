@@ -2,7 +2,8 @@
 
 Designer B's notes for the parent dashboard. They add to `research.md` (direction A) and look at one question: how should
 a phone app talk to a parent who may not read comfortably, may prefer Hindi, and already lives in a messaging app?
-Items marked "(press)" were seen only in a press or third-party summary.
+Items marked "(press)" were seen only in a press or third-party summary. The SARAL guidelines and the fear-of-mistakes
+notes in `research.md` apply to both directions and are not repeated here.
 
 ## 1. Low literacy: pictures and voice beat text
 

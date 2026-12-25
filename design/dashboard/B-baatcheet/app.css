@@ -126,6 +126,8 @@ svg { display: block; }
 .me .state .ico { margin-top: 1px; }
 :lang(hi) .me .state { font-size: 14px; line-height: 20px; }
 .me .state .ico { width: 16px; height: 16px; }
+.me.failed .bub { background: transparent; color: var(--ink-2); box-shadow: inset 0 0 0 1.5px var(--line-2); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--danger) 60%, transparent); }
+.me.waiting .bub { opacity: .78; }
 .me .state.ok { color: var(--sui-ink); }
 .me .state.wait { color: var(--haldi-ink); }
 .me .state.bad { color: var(--danger); }
@@ -299,16 +301,16 @@ svg { display: block; }
 :lang(hi) .qstep { font-size: 14px; }
 .qstep i { width: 22px; height: 4px; border-radius: 2px; background: var(--line-2); }
 .qstep i.on { background: var(--neel); }
-.ask { font-size: 25px; line-height: 34px; font-weight: 560; letter-spacing: -.015em; margin: 0; text-wrap: balance; }
+.ask { font-size: 23px; line-height: 31px; font-weight: 560; letter-spacing: -.015em; margin: 0; text-wrap: balance; }
 :lang(hi) .ask { font-size: 25px; line-height: 40px; letter-spacing: 0; }
-.picker { background: var(--paper); border-radius: 24px; padding: 20px 16px 18px; box-shadow: var(--lift); }
+.picker { background: var(--paper); border-radius: 24px; padding: 16px 16px 14px; box-shadow: var(--lift); }
 .picker .read { display: flex; align-items: baseline; justify-content: center; gap: 10px; flex-wrap: wrap; text-align: center; }
 .picker .read .tm { font-size: 30px; line-height: 38px; font-weight: 620; letter-spacing: -.02em; font-stretch: 92%; }
 .picker .read .w { font-size: 16px; color: var(--ink-2); }
 :lang(hi) .picker .read .w { font-size: 17px; }
 .picker .read .ap { font-size: 15px; color: var(--ink-2); font-weight: 500; margin-left: 2px; }
 .picker .total { text-align: center; margin-top: 4px; font-size: 14px; color: var(--sui-ink); font-weight: 560; }
-.dial { position: relative; margin: 30px 6px 4px; height: 56px; }
+.dial { position: relative; margin: 28px 6px 0; height: 60px; }
 .dial .tr { position: absolute; left: 0; right: 0; top: 18px; height: 20px; border-radius: 10px; background: var(--canvas-2); }
 .dial .sel { position: absolute; top: 18px; height: 20px; background: var(--neel); border-radius: 4px; }
 .dial .h { position: absolute; top: 9px; width: 38px; height: 38px; margin-left: -19px; border-radius: 50%; background: var(--paper); border: 3px solid var(--neel); box-shadow: 0 4px 10px rgba(10, 30, 80, .25); display: grid; place-items: center; }
@@ -353,23 +355,25 @@ svg { display: block; }
 }
 .letter::before { content: ""; position: absolute; top: 0; right: 0; width: 34px; height: 34px; background: linear-gradient(225deg, var(--canvas) 50%, var(--paper-2) 50%); border-bottom-left-radius: 10px; box-shadow: -1px 1px 0 var(--line); }
 .letter .date { font-size: 13.5px; color: var(--ink-3); margin: 0 0 14px; }
-.letter p { margin: 0 0 16px; font-size: 17px; line-height: 32px; }
-:lang(hi) .letter p { font-size: 18px; line-height: 34px; }
+.letter p { margin: 0 0 14px; font-size: 17px; line-height: 28px; }
+:lang(hi) .letter p { font-size: 18px; line-height: 32px; }
 .letter .sign { margin: 18px 0 0; color: var(--ink-2); }
 .letter .todo { margin: 6px 0 18px; padding: 14px 16px; border-radius: 14px; background: var(--sui-soft); }
 .letter .todo p { margin: 0; line-height: 26px; }
 :lang(hi) .letter .todo p { line-height: 30px; }
 .letter .todo .k { font-size: 13.5px; font-weight: 600; color: var(--sui-ink); line-height: 20px; }
-.mini { display: flex; gap: 12px; margin: 4px 0 18px; }
-.mini .c { flex: 1; background: var(--paper-2); border-radius: 14px; padding: 12px; }
-.mini .c .n { font-size: 14px; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+.mini { display: flex; flex-direction: column; margin: 2px 0 18px; border-radius: 16px; background: var(--paper-2); padding: 2px 14px; }
+.mini .c { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "n wk" "big wk" "delta wk"; column-gap: 12px; padding: 12px 0; }
+.mini .c + .c { border-top: 1px solid var(--line); }
+.mini .c .n { grid-area: n; font-size: 14px; line-height: 20px; font-weight: 600; display: flex; gap: 8px; align-items: center; color: var(--ink-2); }
 .mini .c .n .av { width: 24px; height: 24px; font-size: 11px; }
-.mini .c .big { font-size: 17px; line-height: 24px; font-weight: 640; margin-top: 8px; }
-:lang(hi) .mini .c .big { font-size: 17px; line-height: 26px; }
-.mini .c .delta { font-size: 13px; line-height: 18px; color: var(--sui-ink); font-weight: 560; }
+.mini .c .big { grid-area: big; font-size: 18px; line-height: 26px; font-weight: 640; margin-top: 4px; white-space: nowrap; }
+:lang(hi) .mini .c .big { line-height: 30px; }
+.mini .c .delta { grid-area: delta; font-size: 13.5px; line-height: 18px; color: var(--sui-ink); font-weight: 560; }
+:lang(hi) .mini .c .delta { font-size: 14px; line-height: 22px; }
 .mini .c .delta.dn { color: var(--haldi-ink); }
-.mini .wk { display: flex; gap: 3px; align-items: flex-end; height: 30px; margin-top: 8px; }
-.mini .wk i { flex: 1; border-radius: 2px; background: var(--neel); opacity: .75; }
+.mini .wk { grid-area: wk; display: flex; gap: 4px; align-items: flex-end; height: 44px; align-self: center; width: 96px; }
+.mini .wk i { flex: 1; border-radius: 2px; background: var(--neel); opacity: .8; }
 
 /* ---------- Onboarding and linking ---------- */
 .hero { padding: 12px 20px 0; flex: 1; display: flex; flex-direction: column; }
