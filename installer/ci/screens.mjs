@@ -65,7 +65,7 @@ async function walk(lang, { viewport, theme, suffix = '', disk = '/dev/nvme0n1',
     for (const path of ['/dev/sda', '/dev/sdc', '/dev/mmcblk0']) {
       check(await p.getAttribute(`.ins-disk[data-path="${path}"]`, 'aria-disabled') === 'true', `[${lang}] ${path} is not refused`);
       await p.locator(`.ins-disk[data-path="${path}"]`).evaluate(el => el.scrollIntoView({ block: 'center' }));
-      await p.click(`.ins-disk[data-path="${path}"]`);
+      await p.click(`.ins-disk[data-path="${path}"]`, { force: true });
     }
     check(await p.isDisabled('#to-erase'), `[${lang}] Continue enabled after clicking refused disks`);
     await p.click(`.ins-disk[data-path="${disk}"]`);
@@ -105,7 +105,9 @@ await run('dark', () => walk('en', { theme: 'dark', suffix: '-dark', disk: '/dev
 // Every language: the picker, and the erase screen for a disk that already has Khoj OS (the longest warning), at the
 // netbook size. Fails on a catalog key showing instead of text, on text its box clips, and on sideways scrolling.
 const LANGS = ['en', 'hi', 'mr', 'bn', 'ta', 'te', 'gu', 'kn'];
+const settle = p => p.waitForTimeout(600);
 async function layoutProblems(p) {
+  await settle(p);
   return p.evaluate(() => {
     const bad = [];
     const vis = el => el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden';
@@ -150,8 +152,10 @@ await run('every language', async () => {
       await p.click('#to-erase');
       await p.waitForSelector('[data-screen=erase]:not([hidden])');
       check(await p.locator('.ins-khoj').count() === 1, `[${lang}] no "this disk has Khoj OS" warning`);
-      for (const b of await layoutProblems(p)) problems.push(`[${lang} erase] ${b}`);
+      await settle(p);
       await shot(p, `L-erase-${lang}`);
+      for (const b of await layoutProblems(p)) problems.push(`[${lang} erase] ${b}`);
+      await shot(p, `L-erase-${lang}-scrolled`);
     } finally { await ins.stop(); }
   }
 });
@@ -165,6 +169,8 @@ await run('error', async () => {
       await p.click('[data-testid=install]');
       await p.click('.ins-disk[data-path="/dev/vda"]');
       await p.click('#to-erase');
+      await p.waitForSelector('[data-screen=erase]:not([hidden])');
+      await settle(p);
       await p.locator('#hold').focus();
       await p.keyboard.down('Space'); await p.waitForTimeout(3300); await p.keyboard.up('Space');
       await p.waitForSelector('[data-screen=error]:not([hidden])', { timeout: 30000 });

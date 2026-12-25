@@ -165,7 +165,8 @@ html.k-solid .ins-win { animation-duration: 83ms; }
 body:has(#practice:not([hidden])) .ins { padding-top: calc(var(--k-s3) * 2 + 1.9rem); }
 .ins-practice { position: fixed; top: var(--k-s3); left: 50%; transform: translateX(-50%); margin: 0; z-index: 2;
   padding: var(--k-s1) var(--k-s4); border-radius: var(--k-r-pill); background: var(--k-accent); color: var(--k-on-accent);
-  font-size: var(--k-t-s); font-weight: var(--k-w-bold); box-shadow: var(--k-shadow-1); }
+  font-size: var(--k-t-s); font-weight: var(--k-w-bold); box-shadow: var(--k-shadow-1);
+  white-space: nowrap; max-width: calc(100% - 2 * var(--k-s3)); overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
 
 /* Step changes: a short cross-fade of the content only */
 ::view-transition-old(ins-body), ::view-transition-new(ins-body) { animation-duration: var(--k-med); }
