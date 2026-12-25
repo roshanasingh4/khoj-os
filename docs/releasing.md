@@ -51,6 +51,10 @@ Secrets and variables, all of them:
 | `KHOJ_SOURCE_OFFER_CONTACT` | variable, optional | `release.yml` | the owner (step 7) |
 | `KHOJ_HEALTH_URL` | variable, optional | `release.yml`, `release/ci/promote-gate.sh` | the owner (step 8) |
 
+Not in this repository: each **dashboard deployment** needs its own Web Push key, `KHOJ_VAPID_PRIVATE_KEY` (secret) and
+`KHOJ_VAPID_SUBJECT`, set by whoever runs that dashboard in its deploy environment (see `dashboard/MERGING.md`,
+"For the operator: the VAPID key"). CI makes a throwaway key; no repository secret is needed or wanted.
+
 ## Publishing a release
 
 Actions, **Release**, Run workflow, on `main`:
