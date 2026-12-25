@@ -72,9 +72,13 @@ All SVGs have their text as outlines, so they need no fonts. Pick by the backgro
 - **Sizes:** every image is pre-rendered at seven scales (0.75 to 3, picked from the screen height, 768 px = 1), so no
   fonts are needed in the initramfs and nothing is resampled at boot. Tested at 1024 x 600, 1366 x 768 and 1920 x 1080 in
   CI (see below).
-- **When it appears:** at once (`ShowDelay=0`). `DeviceTimeout=3` in `plymouth/plymouthd.defaults`: if the kernel is
-  still probing the screen when Plymouth first sees it, Plymouth looks again after 3 s, not Debian's 8 s, so a slow
-  probe never leaves a black screen or the text fallback for long.
+- **When it appears:** as soon as the screen is ready (`ShowDelay=0`). Plymouth 24 opens a graphics card the moment
+  udev reports it; if the kernel is still probing the screen, the open fails and Plymouth either keeps a black screen
+  until `DeviceTimeout` or settles on its own text screen (three dots, an English passphrase prompt) for the whole
+  boot. `plymouth/khoj-wait-display`, run before `plymouth-start.service` (drop-in `plymouth-start-khoj.conf`, both in
+  the initramfs), waits at most 3 s for a real graphics driver to report a connected screen with its modes.
+  `DeviceTimeout=3` (`plymouth/plymouthd.defaults`, Debian has 8) keeps any remaining gap short. boot-shots checks the
+  background of every boot and fails if a splash was not shown.
 
 ### Kernel command line
 

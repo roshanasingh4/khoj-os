@@ -15,6 +15,8 @@ putdir "$B/plymouth/khoj" "$U/share/plymouth/themes/khoj"
 putdir "$B/plymouth/khoj-light" "$U/share/plymouth/themes/khoj-light"
 put "$B/plymouth/plymouthd.defaults" "$U/share/plymouth/plymouthd.defaults"
 put "$B/plymouth/dracut-khoj-plymouth.conf" "$U/lib/dracut/dracut.conf.d/50-khoj-plymouth.conf"
+install -D -m 0755 "$B/plymouth/khoj-wait-display" "$U/lib/khoj-os/khoj-wait-display"
+put "$B/plymouth/plymouth-start-khoj.conf" "$U/lib/systemd/system/plymouth-start.service.d/50-khoj-wait-display.conf"
 
 # GRUB theme. GRUB reads it from /boot, so the bootloader step copies it there (grub-theme.cfg says how).
 putdir "$B/grub/khoj" "$U/share/grub/themes/khoj"

@@ -15,7 +15,7 @@ plymouth change-mode --reboot; sleep 2.5; mark reboot
 plymouth change-mode --updates; plymouth system-update --progress=45; sleep 2.5; mark updates
 # Evidence for the log: when the display arrived and which splash plugin Plymouth loaded.
 {
-  echo "KHOJLOG dmesg"; dmesg | grep -i -E 'drm|virtio|fb0|simple' | head -40
+  echo "KHOJLOG dmesg"; dmesg | grep -i -E 'drm|virtio|fb0|simple|khoj' | head -40
   echo "KHOJLOG modes"
   for c in /sys/class/drm/card*-*; do echo "$c $(cat "$c/status") $(tr '\n' ' ' < "$c/modes")"; done
   echo "fb0 $(cat /sys/class/graphics/fb0/virtual_size 2>&1) stride $(cat /sys/class/graphics/fb0/stride 2>&1)"

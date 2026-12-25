@@ -2967,6 +2967,7 @@ and committed; it only copies files into `/usr`.
 |---|---|---|
 | `/usr/share/plymouth/themes/khoj`, `khoj-light` | Boot splash (dark default, light), with `plymouthd.defaults` setting `Theme=khoj` | the initramfs, shutdown |
 | `/usr/lib/dracut/dracut.conf.d/50-khoj-plymouth.conf` | Puts Plymouth and both splash variants into the initramfs | `scripts/build-initramfs.sh` |
+| `/usr/lib/khoj-os/khoj-wait-display`, `/usr/lib/systemd/system/plymouth-start.service.d/50-khoj-wait-display.conf` | Before the splash starts, waits (at most 3 s) until the graphics driver has finished probing the screen, so Plymouth never falls back to its text screen | the initramfs (via the dracut conf) |
 | `/usr/share/grub/themes/khoj/`, `/usr/share/khoj-os/branding/grub-theme.cfg` | GRUB theme and the lines that load it, with the hidden menu | the bootloader step |
 | `/usr/share/khoj-os/branding/cmdline.txt` | The splash's kernel arguments | the image recipe |
 | `/usr/share/khoj-os/branding/logo/*.svg`, `favicon.*`, `apple-touch-icon.png` | The Khoj logo unchanged (`khoj-os-symbol.svg`, `-small`, `-black`, `-white`), the lockups (`khoj-os-lockup-<bg>.svg`: logo and "Khoj"; `khoj-os-lockup-name-<bg>.svg`: logo and "Khoj OS") and wordmarks. The name is Latin "Khoj OS" in every language | setup, web, desktop, installer |

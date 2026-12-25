@@ -24,9 +24,11 @@ chmod 0755 /usr/lib/dracut/modules.d/99khojshot/*.sh
 # shellcheck disable=SC2012
 K=$(ls /usr/lib/modules | sort -V | tail -1)
 dracut --force --no-hostonly --add "plymouth khojshot" --kver "$K" "$OUT/initrd.img"
-lsinitrd "$OUT/initrd.img" | grep -E 'plymouth/themes|khojshot|plymouth/.*\.so' | tee "$OUT/initrd-files.txt"
+lsinitrd "$OUT/initrd.img" | grep -E 'plymouth/themes|khojshot|plymouth/.*\.so|khoj-wait-display' | tee "$OUT/initrd-files.txt"
 grep -q 'themes/khoj/symbol-100.png' "$OUT/initrd-files.txt"
 grep -q 'themes/khoj-light/khoj-light.script' "$OUT/initrd-files.txt"
+grep -q 'usr/lib/khoj-os/khoj-wait-display' "$OUT/initrd-files.txt"
+grep -q 'plymouth-start.service.d/50-khoj-wait-display.conf' "$OUT/initrd-files.txt"
 cp "/boot/vmlinuz-$K" "$OUT/vmlinuz"
 
 # GRUB: an ISO that shows the menu with the theme, as it looks when someone presses Esc at start-up.
