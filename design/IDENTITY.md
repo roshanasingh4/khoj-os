@@ -278,6 +278,10 @@ quick, settled and quiet.
 - Sliders always carry a word label ("Brightness" / "चमक", "Volume" / "आवाज़") and their value.
 - A tile that is on is filled with Neel and gets the dog-ear. A tile that leads somewhere has a chevron split
   off by a 1 px neutral divider.
+- Tile text never cuts off mid-word.
+  - The main text may wrap to two lines (`-webkit-line-clamp: 2`). Only the small second line may end in "…".
+  - The Language tile's main text is the current language in its own script ("English" / "हिंदी"). Its small line is
+    "Language" / "भाषा".
 
 ### Today panel
 
