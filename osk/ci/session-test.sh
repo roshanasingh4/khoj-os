@@ -42,6 +42,16 @@ fcitx_debug() {
   gdbus call --session -d org.fcitx.Fcitx5 -o /controller -m org.fcitx.Fcitx.Controller1.DebugInfo 2>&1 | sed 's/\\n/\n/g'
 }
 fcitx_debug "after the GTK field started" > "$OUT/fcitx-debug.txt"
+{
+  echo "== the group"
+  gdbus call --session -d org.fcitx.Fcitx5 -o /controller -m org.fcitx.Fcitx.Controller1.InputMethodGroupInfo Default 2>&1
+  ls -la ~/.config/fcitx5 2>&1
+  echo "== -s keyboard-in: before $(fcitx5-remote -n)"
+  fcitx5-remote -s keyboard-in; sleep 0.5
+  echo "after $(fcitx5-remote -n)"
+  fcitx5-remote -s keyboard-us; sleep 0.3
+} >> "$OUT/fcitx-debug.txt" 2>&1
+cat "$OUT/fcitx-debug.txt"
 
 python3 -I "$SRC/osk/tests/run-tests.py" "$OUT" /usr/share/khoj-os/osk/layouts 9222 2>&1 | tee "$OUT/tests.log"
 status=${PIPESTATUS[0]}

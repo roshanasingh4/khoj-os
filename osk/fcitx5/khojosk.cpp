@@ -7,8 +7,8 @@
  *
  *   name in.khoj.Osk, object /in/khoj/Osk, interface in.khoj.Osk1
  *   Commit(s text) -> b            commit text into the focused field (false: no field has focus)
- *   Key(s key) -> b                a key (BackSpace, Return, arrows): to the engine while it has a preedit, else out
- *                                  through Fcitx5's virtual keyboard; false when the keyboard should send it itself
+ *   Key(s key) -> b                a key (BackSpace, Return, arrows): true when the engine took it (a phonetic word in
+ *                                  progress); false when the keyboard should send it itself (let past the switches)
  *   SetInputMethod(s name) -> b    switch the input method (keyboard-us, hi, keyboard-in, ...) if the group has it
  *   CurrentInputMethod() -> s
  *   Focus() -> u                   the focus flags below, 0 when no field has focus
@@ -145,6 +145,13 @@ public:
                     return;
                 }
                 auto &e = static_cast<KeyEvent &>(event);
+                // The key the on-screen keyboard is sending itself (its Enter key while Return is a switch).
+                if (passSym_ != FcitxKey_None && e.key().sym() == passSym_) {
+                    if (e.isRelease()) {
+                        passSym_ = FcitxKey_None;
+                    }
+                    return;
+                }
                 for (const auto &k : switchKeys_) {
                     if (e.key().check(k)) {
                         if (!e.isRelease()) {
@@ -164,6 +171,8 @@ public:
         auto *ic = instance_->mostRecentInputContext();
         return ic && ic->hasFocus() ? ic : nullptr;
     }
+
+    void passNext(KeySym sym) { passSym_ = sym; }
 
     void setSwitchKeys(const std::vector<std::string> &names) {
         switchKeys_.clear();
@@ -200,6 +209,7 @@ private:
     KhojOskService service_;
     std::vector<std::unique_ptr<HandlerTableEntry<EventHandler>>> handlers_;
     std::vector<Key> switchKeys_;
+    KeySym passSym_ = FcitxKey_None;
     std::string lastIM_;
     uint32_t lastFlags_ = 0xffffffffu;
 };
@@ -229,13 +239,11 @@ bool KhojOskService::key(const std::string &name) {
         ic->keyEvent(release);
         return true;
     }
-    // Backspace too: a forwarded key works in every app, while delete_surrounding_text is ignored by some
-    // (Chromium's text-input-v3).
-    // Through Fcitx5's own virtual keyboard: the compositor gives it straight to the window, never back to the input
-    // method, so a switch key (Return while scanning) that the keyboard sends is not taken as the switch again.
-    ic->forwardKey(k, false);
-    ic->forwardKey(k, true);
-    return true;
+    // Otherwise the on-screen keyboard sends the key on its own virtual keyboard, with the real keycode, as a
+    // physical key; a name alone has no keycode for Fcitx5's forwardKey. That key comes back through here, so it is
+    // let past the scanning switches once.
+    parent_->passNext(k.sym());
+    return false;
 }
 
 bool KhojOskService::setInputMethod(const std::string &name) {
