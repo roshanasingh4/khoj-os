@@ -64,7 +64,7 @@ const (
 )
 
 // DefaultApps are the apps allowed by the default policy.
-var DefaultApps = []string{"khoj-browser", "khoj-books", "khoj-tutor", "khoj-coding", "khoj-wiki"}
+var DefaultApps = []string{"khoj-browser", "khoj-books", "khoj-tutor", "khoj-coding", "khoj-wiki", "khoj-lifeskills", "khoj-skills"}
 
 // Default is the policy of a new device: any time, no daily limit, no new
 // apps, SafeSearch and the family DNS filter on.
@@ -106,9 +106,15 @@ func Parse(data []byte) (Policy, error) {
 // Days of the week in policy form, indexed by time.Weekday.
 var dayNames = [7]string{"sun", "mon", "tue", "wed", "thu", "fri", "sat"}
 
-var appID = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
+// MaxAppIDLen is the longest app id, as on the dashboard.
+const MaxAppIDLen = 128
 
-// ValidApp reports whether id is a well-formed app id.
+// appID is the dashboard's rule: khoj-* names and Flatpak ids, which are
+// case-sensitive (org.gnome.Calculator).
+var appID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)
+
+// ValidApp reports whether id is a well-formed app id: a Khoj app name
+// such as "khoj-books" or a Flatpak id such as "org.gnome.Calculator".
 func ValidApp(id string) bool { return appID.MatchString(id) }
 
 // Normalize checks p and puts it in canonical form: lower-case sites, no

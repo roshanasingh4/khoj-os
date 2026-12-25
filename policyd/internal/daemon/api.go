@@ -303,8 +303,10 @@ func validName(s string) bool {
 	if !utf8.ValidString(s) || n < 1 || n > 64 {
 		return false
 	}
+	// Printable characters only, as the dashboard requires
+	// (claim/start), so a name the device takes never fails there.
 	for _, r := range s {
-		if unicode.IsControl(r) {
+		if !unicode.IsPrint(r) {
 			return false
 		}
 	}

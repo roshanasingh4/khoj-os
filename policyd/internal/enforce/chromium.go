@@ -19,6 +19,8 @@ const (
 	LocalPages  = "http://127.0.0.1:8730"
 	// HubPages is the classroom hub's teacher view (khoj-hub-ctl, docs/contracts.md), one of Khoj's own pages.
 	HubPages = "http://127.0.0.1:8736"
+	// ProfilesPages is khoj-profiles: the profile picker, the Parent corner and the manager (docs/contracts.md).
+	ProfilesPages = "http://127.0.0.1:8740"
 )
 
 // Internal pages stay chrome:// inside the browser; it only shows them as
@@ -39,6 +41,10 @@ var AppPatterns = map[string][]string{
 	"khoj-tutor":  {"http://127.0.0.1:8733", "http://127.0.0.1:8730/ask", "http://127.0.0.1:8730/api/tutor"},
 	"khoj-wiki":   {"http://127.0.0.1:8734", "http://127.0.0.1:8730/wiki"},
 	"khoj-coding": {"http://127.0.0.1:8735", "http://127.0.0.1:8730/coding"},
+	// Life skills and My Documents (apps/life-skills/), also when khoj-web proxies it.
+	"khoj-lifeskills": {"http://127.0.0.1:8739", "http://127.0.0.1:8730/life-skills"},
+	// Typing and office skills (apps/skills-typing/).
+	"khoj-skills": {"http://127.0.0.1:8741"},
 }
 
 // ChromiumPolicy builds the Chromium policy file for p. When blocked (the
@@ -73,11 +79,11 @@ func ChromiumPolicy(p policy.Policy, blocked bool) map[string]any {
 		allow = []string{BlockedPage, LocalAPI}
 	case p.ExamMode:
 		block = append(append(block, "*"), blockedApps...)
-		allow = append(append(append(allow, LocalPages, HubPages), allowedApps...), chromiumPatterns(p.ExamSites)...)
+		allow = append(append(append(allow, LocalPages, HubPages, ProfilesPages), allowedApps...), chromiumPatterns(p.ExamSites)...)
 		out["DownloadRestrictions"] = 3
 	case p.AllowedSitesOnly:
 		block = append(append(block, "*"), blockedApps...)
-		allow = append(append(append(allow, LocalPages, HubPages), allowedApps...), chromiumPatterns(p.AllowedSites)...)
+		allow = append(append(append(allow, LocalPages, HubPages, ProfilesPages), allowedApps...), chromiumPatterns(p.AllowedSites)...)
 	default:
 		block = append(append(block, blockedApps...), chromiumPatterns(p.BlockedSites)...)
 	}
