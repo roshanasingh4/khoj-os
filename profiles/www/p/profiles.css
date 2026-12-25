@@ -164,7 +164,7 @@ html.kp-dark, html.kp-dark body { background: var(--kp-night); color: var(--kp-n
   .kp-ring { width: 6.75rem; height: 6.75rem; }
   .kp-ring .kp-av { --kp-size: 5.75rem; }
   .kp-title { font-size: var(--k-t-xl); }
-  .kp-key { height: 3.1rem; }
+  .kp-key { height: 3.25rem; }
   .kp-pad { padding: var(--k-s4); gap: var(--k-s2); }
 }
 
@@ -301,3 +301,7 @@ html.kp-dark, html.kp-dark body { background: var(--kp-night); color: var(--kp-n
   .kp-row-actions { grid-column: 1 / -1; justify-content: flex-start; }
 }
 
+
+/* Pages a child or a new reader taps (picker, PIN pad, Parent corner, switch): every control is at least 44 px.
+   The shared kit's controls are desktop-sized (36 px), so these pages make them bigger. The guardian's manager keeps them. */
+.kp-touch :is(main, .kp-pad) :is(.k-btn, .k-input, .k-chip, .k-seg button) { min-height: 2.75rem; }

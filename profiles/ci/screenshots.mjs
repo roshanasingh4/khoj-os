@@ -28,13 +28,16 @@ const viewports = [
 async function check(page, label) {
   const r = await page.evaluate(() => {
     const wide = document.documentElement.scrollWidth > window.innerWidth + 1;
+    // Children and the Parent corner tap big targets (44 px). The guardian's manager is a form with the shared kit's
+    // own controls (36 px, chips 32 px at the default text size).
+    const min = location.pathname.startsWith('/manage') ? 29.5 : 43.5;
     const small = [];
     for (const el of document.querySelectorAll('main button, main a.k-btn, main input:not([type=radio]):not([type=checkbox]), main select, .kp-pad button')) {
       const s = getComputedStyle(el);
       if (s.display === 'none' || s.visibility === 'hidden' || el.closest('[hidden]')) continue;
       const b = el.getBoundingClientRect();
       if (b.width === 0) continue;
-      if (b.height < 43.5) small.push(`${el.tagName.toLowerCase()}#${el.id}.${el.className} ${Math.round(b.width)}x${Math.round(b.height)}`);
+      if (b.height < min) small.push(`${el.tagName.toLowerCase()}#${el.id}.${el.className} ${Math.round(b.width)}x${Math.round(b.height)}`);
     }
     return { wide, small };
   });
@@ -48,7 +51,7 @@ async function shoot(lang, vp, name, fn, { full = false } = {}) {
   await context.addInitScript((l) => localStorage.setItem('khoj.lang', l), lang);
   const page = await context.newPage();
   const label = `${name}-${lang}-${vp.name}`;
-  page.on('console', (m) => { if (m.type() === 'error' && !/api\/system|503|502/.test(m.text())) problems.push(`${label}: console: ${m.text()}`); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/api\/system|503|502/.test(m.text()) && !(name === '03-pin-wrong' && /403/.test(m.text()))) problems.push(`${label}: console: ${m.text()}`); });
   page.on('pageerror', (e) => problems.push(`${label}: ${e.message}`));
   await fn(page);
   await page.waitForTimeout(400);
