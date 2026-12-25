@@ -31,6 +31,7 @@ agreement a reader will notice; **P3** word choice and tone.
 - [ ] **P1** safety `h.1098.when` (Childline): must say "hurting", not only "bothering" (F1); `h.14416.when` must
       say sad or low, not tired or bored (F2, F3).
 - [ ] **P1** welcome tour `s.tell.ok`: "never in trouble for telling" means never blamed or scolded, not "no difficulty" or "no danger" (W1; mr, gu, bn, kn, and check ta, te).
+- [ ] **P2** typing and on-screen keyboard (41dd9a9, e015deb): InScript and phonetic layouts for mr, gu, bn, ta, te, kn need a native typist (phonetic mappings especially).
 
 ## Marathi (mr)
 
