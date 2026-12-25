@@ -59,3 +59,19 @@
   <label class="check"><input type="checkbox" name="{{.F}}" value="1"{{if index $d.Bools .F}} checked{{end}}> {{$p.T (print "field." .F)}}</label>
 </div>
 {{end}}
+{{define "labmode"}}{{/* . is a map: P (page), Action, S (labModeState), Above (label of the level above) */}}
+<form method="post" action="{{.Action}}" class="inline-form">
+  {{template "csrf" .P}}
+  <label><span>{{.P.T "labmode.switch"}}</span><select name="mode">
+    <option value=""{{if eq .S.Mode ""}} selected{{end}}>{{.Above}}</option>
+    <option value="on"{{if eq .S.Mode "on"}} selected{{end}}>{{.P.T "on"}}</option>
+    <option value="off"{{if eq .S.Mode "off"}} selected{{end}}>{{.P.T "off"}}</option>
+  </select></label>
+  <label><span>{{.P.T "field.lab_my_work"}}</span><select name="my_work">
+    <option value=""{{if eq .S.MyWork ""}} selected{{end}}>{{.Above}}</option>
+    {{$w := .S.MyWork}}{{range list "off" "usb" "hub"}}<option value="{{.}}"{{if eq . $w}} selected{{end}}>{{$.P.T (print "mywork." .)}}</option>{{end}}
+  </select></label>
+  <button class="btn" type="submit">{{.P.T "save"}}</button>
+</form>
+<p class="muted small">{{.P.T "labmode.help"}}</p>
+{{end}}

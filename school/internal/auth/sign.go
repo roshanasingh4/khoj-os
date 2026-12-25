@@ -19,6 +19,7 @@ import (
 const (
 	DomainEnrolFile = "khoj-school/enrol-file/v1\n"
 	DomainCommand   = "khoj-school/command/v1\n"
+	DomainConfig    = "khoj-school/config/v1\n" // X-Khoj-Signature on config replies and 410 released
 )
 
 // Key is the school server's ed25519 signing key. It signs USB enrolment

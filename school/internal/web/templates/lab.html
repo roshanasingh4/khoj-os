@@ -96,6 +96,11 @@
   {{end}}
 </section>
 
+{{if $d.CanRule}}<section class="panel">
+  <h2>{{.T "labmode.switch"}}</h2>
+  {{template "labmode" (dict "P" . "Action" (print "/labs/" $l.ID "/labmode") "S" $d.LabMode "Above" (.T "labmode.asschool"))}}
+</section>{{end}}
+
 <section class="panel">
   <h2>{{.T "lab.settings"}}</h2>
   <form method="post" action="/labs/{{$l.ID}}" class="stack narrow">

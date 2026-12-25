@@ -268,7 +268,7 @@ field.blocked_sites|Blocked websites|रोकी गई वेबसाइट�
 field.safe_search|Safe search|सुरक्षित खोज
 field.exam_mode|Exam mode|परीक्षा मोड
 field.exam_sites|Websites during exams|परीक्षा में वेबसाइटें
-field.lab_mode|Lab mode (fresh session for each student)|लैब मोड (हर छात्र के लिए नया सत्र)
+field.lab_mode|Lab mode (reset on restart)|लैब मोड (रीस्टार्ट पर रीसेट)
 field.lab_my_work|Where students keep their work|छात्र अपना काम कहाँ रखें
 field.install_allowed|Students may install apps|छात्र ऐप इंस्टॉल कर सकते हैं
 field.hub|Classroom hub|कक्षा हब
@@ -605,3 +605,7 @@ impact.by.admin|School admin|स्कूल एडमिन
 impact.by.smc|School management committee|विद्यालय प्रबंधन समिति
 err.impactnotice|Tick that guardians have had the notice, and choose who decided.|टिक करें कि अभिभावकों को सूचना दे दी गई है, और चुनें कि किसने तय किया।
 err.impactoff|The learning report is not set up on this server.|इस सर्वर पर सीखने की रिपोर्ट सेट नहीं है।
+labmode.switch|Lab mode (reset on restart)|लैब मोड (रीस्टार्ट पर रीसेट)
+labmode.help|In lab mode each restart brings back a clean computer, and each student gets a fresh session. Students' files are kept only where the second choice says.|लैब मोड में हर रीस्टार्ट पर कंप्यूटर साफ़ हो जाता है, और हर छात्र को नया सत्र मिलता है। छात्रों की फ़ाइलें केवल वहीं रखी जाती हैं जो दूसरा विकल्प बताता है।
+labmode.asschool|As the school's rules|स्कूल के नियमों के अनुसार
+labmode.aslab|As the lab|लैब के अनुसार

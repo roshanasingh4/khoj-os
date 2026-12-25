@@ -132,6 +132,18 @@ func TestEnrolFileAndRelease(t *testing.T) {
 	if _, err := d.FetchConfig(ctx); err == nil || err.(*sim.Error).Status != http.StatusGone {
 		t.Fatalf("released: %v", err)
 	}
+	// The 410 is signed with the school key, like config replies.
+	req410, _ := http.NewRequest("GET", e.ts.URL+"/api/school/v1/devices/config", nil)
+	req410.Header.Set("Authorization", "Bearer "+d.Token)
+	resp410, err := http.DefaultClient.Do(req410)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body410, _ := io.ReadAll(resp410.Body)
+	resp410.Body.Close()
+	if resp410.StatusCode != http.StatusGone || !auth.VerifySig(ed25519.PublicKey(key), auth.DomainConfig, body410, resp410.Header.Get("X-Khoj-Signature")) {
+		t.Fatalf("410 not signed: %d %q", resp410.StatusCode, resp410.Header.Get("X-Khoj-Signature"))
+	}
 	// The computer leaving by itself.
 	if s, _, _ := e.api("POST", "unenrol", f.token, map[string]string{}); s != 204 {
 		t.Fatalf("unenrol: %d", s)
@@ -277,6 +289,36 @@ func TestConfigCascade(t *testing.T) {
 	}
 	if cc := h.Get("Cache-Control"); !strings.Contains(cc, "max-age=300") {
 		t.Fatalf("max-age: %s", cc)
+	}
+	// The reply is signed with the school key.
+	{
+		req, _ := http.NewRequest("GET", e.ts.URL+"/api/school/v1/devices/config", nil)
+		req.Header.Set("Authorization", "Bearer "+f.token)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if !auth.VerifySig(e.srv.Key.Public, auth.DomainConfig, b, resp.Header.Get("X-Khoj-Signature")) {
+			t.Fatal("config reply not signed")
+		}
+	}
+	// Lab mode switch: the lab's page sets lab_mode and lab_my_work in its always-on rule.
+	if code, _ := admin.post("/labs/"+itoa(f.lab)+"/labmode", url.Values{"mode": {"off"}, "my_work": {"usb"}}); code != 303 {
+		t.Fatalf("lab mode switch: %d", code)
+	}
+	if p, _ := pol(); p["lab_mode"] != false || p["lab_my_work"] != "usb" || len(p["allowed_apps"].([]any)) != 3 {
+		t.Fatalf("lab mode off: %v", p)
+	}
+	admin.post("/devices/"+itoa(f.device)+"/labmode", url.Values{"mode": {"on"}, "my_work": {""}})
+	if p, _ := pol(); p["lab_mode"] != true || p["lab_my_work"] != "usb" {
+		t.Fatalf("lab mode on for the computer: %v", p)
+	}
+	admin.post("/devices/"+itoa(f.device)+"/labmode", url.Values{"mode": {""}, "my_work": {""}})
+	admin.post("/labs/"+itoa(f.lab)+"/labmode", url.Values{"mode": {"on"}, "my_work": {""}})
+	if code, _ := admin.post("/labs/"+itoa(f.lab)+"/labmode", url.Values{"mode": {"maybe"}}); code != 400 {
+		t.Fatalf("bad lab mode: %d", code)
 	}
 	// ETag: unchanged config is 304.
 	req, _ := http.NewRequest("GET", e.ts.URL+"/api/school/v1/devices/config", nil)

@@ -45,6 +45,11 @@
   <p><a href="/rules/device/{{$v.ID}}">{{.T "dev.rules"}}</a></p>
 </section>
 
+{{if $d.CanRule}}<section class="panel">
+  <h2>{{.T "labmode.switch"}}</h2>
+  {{template "labmode" (dict "P" . "Action" (print "/devices/" $v.ID "/labmode") "S" $d.LabMode "Above" (.T (print "labmode." (or (and $v.LabID "aslab") "asschool"))))}}
+</section>{{end}}
+
 {{if $d.CanEdit}}
 <section class="panel">
   <h2>{{.T "dev.settings"}}</h2>

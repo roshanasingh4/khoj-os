@@ -2269,7 +2269,7 @@ khoj-policyd's `internal/school` package is the device side. Ownership values ar
 
 All JSON. Requests after enrolment carry `Authorization: Bearer <device_token>`. Errors are `{ "error": code }`:
 `400 bad_request`, `401 unauthorized` (unknown token), `410 released` (the school released this computer: forget the
-link, keep the last config until a guardian or the lab in-charge changes it), `404 code_invalid`, `429 rate_limited`
+link and go back to first-boot setup, keeping files), `404 code_invalid`, `429 rate_limited`
 with `Retry-After`. Bodies are at most 64 KiB; unknown fields are refused.
 
 - `POST /api/school/v1/devices/enrol` with `{ "code"? , "token"?, "device_id", "device_name", "ownership", "khoj_version" }`.
@@ -2305,6 +2305,15 @@ with `Retry-After`. Bodies are at most 64 KiB; unknown fields are refused.
   counts as "last seen".
 - `POST /api/school/v1/devices/unenrol` returns 204: the computer was unlinked on its own screen.
 
+**Signed replies.** The config reply (`200`) and `410 released` carry `X-Khoj-Signature`: base64 ed25519 by the
+school key over `khoj-school/config/v1\n` plus the body bytes. Over plain http (a hub on the LAN) a computer ignores a
+config or a `410` whose signature does not verify with its pinned key.
+
+**Lab mode switch.** A lab's page and a computer's page have "Lab mode (reset on restart)" (on, off, or as the level
+above) and where students keep their work (`off`, `usb`, `hub`, or as above). They set `lab_mode` and `lab_my_work`
+in that level's always-on rule, so they reach the computer in `policy`; policyd applies them to `lab.conf` on
+`school_lab` and `school_issued` computers. Without `lab_mode` a `school_lab` computer follows `lab.restore_on_reboot`.
+
 **QR pairing and pairing over the school network.** The computer asks; staff approve.
 - `POST /api/school/v1/devices/pair/start` with `{ "device_id", "device_name", "ownership", "source": "qr"|"lan" }` returns
   `201 { "pair_token", "qr_url", "match", "expires_at", "lab"? }`. The computer shows `qr_url`
@@ -2317,7 +2326,7 @@ with `Retry-After`. Bodies are at most 64 KiB; unknown fields are refused.
   `approved` carries `"enrolment"`, the same object as the enrol reply, **once**; after that the state is `expired`.
   Ask every 3 seconds (at most 600 per request).
 - **mDNS.** On a hub, khoj-school advertises `_khoj-school._tcp.local.` (DNS-SD; TXT `v=1`, `name=<school>`,
-  `path=/`, `pairing=1` while a lab is open for pairing). The computer offers the school it finds and uses
+  `path=/`, `key=<base64 school key>`, `pairing=1` while a lab is open for pairing). The computer offers the school it finds and uses
   `http://<address>:<port><path>` as the school URL.
 
 **Imaging tokens and USB enrolment files.** Staff make a token for a lab (many uses, an expiry) and download it as a

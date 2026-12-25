@@ -105,7 +105,8 @@ func (s *Server) device(h func(http.ResponseWriter, *http.Request, store.Device)
 			return
 		}
 		if d.Released {
-			jsonErr(w, http.StatusGone, "released")
+			// Signed, so that over plain http a fake hub cannot free a computer.
+			s.signedJSON(w, http.StatusGone, []byte(`{"error":"released"}`+"\n"))
 			return
 		}
 		if !s.deviceLim.Allow(strconv.FormatInt(d.ID, 10)) {
@@ -564,8 +565,19 @@ func (s *Server) apiConfig(w http.ResponseWriter, r *http.Request, d store.Devic
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
+	s.signedJSON(w, http.StatusOK, b)
+}
+
+// signedJSON writes a JSON body with X-Khoj-Signature: ed25519 by the school
+// key over "khoj-school/config/v1\n" plus the body bytes.
+func (s *Server) signedJSON(w http.ResponseWriter, status int, body []byte) {
 	w.Header().Set("Content-Type", "application/json")
-	w.Write(b)
+	w.Header().Set("X-Khoj-Signature", s.Key.Sign(auth.DomainConfig, body))
+	if status != http.StatusOK {
+		w.Header().Set("Cache-Control", "no-store")
+	}
+	w.WriteHeader(status)
+	w.Write(body)
 }
 
 func (s *Server) apiUpdateStatus(w http.ResponseWriter, r *http.Request, d store.Device) {

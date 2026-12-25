@@ -19,6 +19,8 @@ import (
 )
 
 func (s *Server) routesLabs(m *http.ServeMux) {
+	m.HandleFunc("POST /labs/{id}/labmode", s.staff(PermPolLab, s.labModePost("lab", PermPolLab)))
+	m.HandleFunc("POST /devices/{id}/labmode", s.staff(PermPolDevice, s.labModePost("device", PermPolDevice)))
 	m.HandleFunc("GET /labs", s.staff(PermDevView, s.labsPage))
 	m.HandleFunc("POST /labs", s.staff(PermLabs, s.labCreate))
 	m.HandleFunc("GET /labs/{id}", s.staff(PermDevView, s.labPage))
@@ -92,6 +94,8 @@ type labData struct {
 	CanEdit bool
 	CanCmd  bool
 	CanPow  bool
+	LabMode labModeState
+	CanRule bool
 }
 
 type newCode struct {
@@ -132,7 +136,8 @@ func (s *Server) labLoad(w http.ResponseWriter, r *http.Request, c *Ctx) (labDat
 		return labData{}, false
 	}
 	d := labData{Lab: l, KeyFP: auth.Fingerprint(s.Key.Public), CanEdit: Can(c.Role(), PermLabs),
-		CanCmd: Can(c.Role(), PermCmdBasic) && s.teacherLab(c, l.ID), CanPow: Can(c.Role(), PermCmdPower)}
+		CanCmd: Can(c.Role(), PermCmdBasic) && s.teacherLab(c, l.ID), CanPow: Can(c.Role(), PermCmdPower),
+		LabMode: s.labModeOf(c.Org.ID, "lab", l.ID), CanRule: Can(c.Role(), PermPolLab)}
 	devs, _ := s.St.Devices(c.Org.ID, store.DeviceFilter{LabID: l.ID})
 	d.Devices, d.Fleet = s.rows(r, c, devs)
 	if d.CanEdit {
@@ -405,6 +410,8 @@ type deviceData struct {
 	CanEdit    bool
 	CanCmd     bool
 	CanPow     bool
+	LabMode    labModeState
+	CanRule    bool
 }
 
 type fieldRow struct {
@@ -421,7 +428,7 @@ func (s *Server) deviceLoad(w http.ResponseWriter, r *http.Request, c *Ctx) (dev
 	}
 	rows, _ := s.rows(r, c, []store.Device{dev})
 	d := deviceData{Dev: rows[0], CanEdit: Can(c.Role(), PermDevEdit), CanCmd: Can(c.Role(), PermCmdBasic) && s.teacherLab(c, dev.LabID),
-		CanPow: Can(c.Role(), PermCmdPower)}
+		CanPow: Can(c.Role(), PermCmdPower), LabMode: s.labModeOf(c.Org.ID, "device", dev.ID), CanRule: Can(c.Role(), PermPolDevice)}
 	d.Commands, _ = s.St.Commands(c.Org.ID, dev.ID, 10)
 	if e, err := s.effective(dev); err == nil {
 		d.Eff = e

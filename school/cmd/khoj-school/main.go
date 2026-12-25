@@ -20,6 +20,7 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"flag"
 	"log"
@@ -127,7 +128,7 @@ func main() {
 	defer stop()
 	go purge(ctx, st)
 	if cfg.Hub && !*noMDNS {
-		go advertise(ctx, st, *listen)
+		go advertise(ctx, st, *listen, base64.StdEncoding.EncodeToString(key.Public))
 	}
 
 	hs := &http.Server{Addr: *listen, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second,
@@ -162,7 +163,7 @@ func purge(ctx context.Context, st *store.Store) {
 
 // advertise announces the dashboard on the LAN as _khoj-school._tcp, with
 // pairing=1 while any lab's pairing window is open.
-func advertise(ctx context.Context, st *store.Store, listen string) {
+func advertise(ctx context.Context, st *store.Store, listen, schoolKey string) {
 	_, portStr, _ := net.SplitHostPort(listen)
 	port, _ := strconv.Atoi(portStr)
 	host, _ := os.Hostname()
@@ -174,7 +175,7 @@ func advertise(ctx context.Context, st *store.Store, listen string) {
 				name = o.Name
 			}
 		}
-		txt := map[string]string{"v": "1", "name": name, "path": "/"}
+		txt := map[string]string{"v": "1", "name": name, "path": "/", "key": schoolKey}
 		if open, _ := st.OpenPairingLabs(0); len(open) > 0 {
 			txt["pairing"] = "1"
 		}
