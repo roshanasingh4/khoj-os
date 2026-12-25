@@ -21,7 +21,7 @@ os-guardian-wait	setup-screenshots	desktop-1366x768/guardian-02-rate-limited.png
 os-guardian-unlocked	setup-screenshots	desktop-1366x768/guardian-03-unlocked.png
 os-guardian-exam	setup-screenshots	desktop-1366x768/guardian-05-exam-on.png
 os-blocked	setup-screenshots	desktop-1366x768/blocked-01-en.png
-os-home	desktop-shots	desktop-light.png
+os-home	desktop-shots	desktop-empty-light.png
 os-books	screenshots	books-{lang}-desktop.png
 os-search	screenshots	search-{lang}-desktop.png
 os-reader	screenshots	reader-{lang}-desktop.png
