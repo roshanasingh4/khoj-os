@@ -16,10 +16,13 @@ plymouth change-mode --updates; plymouth system-update --progress=45; sleep 2.5;
 # Evidence for the log: when the display arrived and which splash plugin Plymouth loaded.
 {
   echo "KHOJLOG dmesg"; dmesg | grep -i -E 'drm|virtio|fb0|simple' | head -40
+  echo "KHOJLOG modes"
+  for c in /sys/class/drm/card*-*; do echo "$c $(cat "$c/status") $(tr '\n' ' ' < "$c/modes")"; done
+  echo "fb0 $(cat /sys/class/graphics/fb0/virtual_size 2>&1) stride $(cat /sys/class/graphics/fb0/stride 2>&1)"
   echo "KHOJLOG plymouth"
-  ls /run/plymouth-debug.log /var/log/plymouth-debug.log 2>&1
-  grep -a -i -E 'device|renderer|drm|timeout|fallback|plugin|splash|seat|display|script|error|fail' \
-    /run/plymouth-debug.log /var/log/plymouth-debug.log 2>/dev/null | head -250
+  ls -l /run/plymouth-debug.log 2>&1
+  grep -a -i -E 'device|renderer|drm|mode|crtc|connector|buffer|timeout|fallback|plugin|splash|seat|display|text|fail|error' \
+    /run/plymouth-debug.log 2>/dev/null | cut -c1-220 | head -300
 } > /dev/ttyS0 2>&1
 mark finished
 sleep 3

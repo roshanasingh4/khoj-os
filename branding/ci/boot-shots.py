@@ -98,7 +98,7 @@ def splash(w, h, theme, run=0):
     tag = f'{w}x{h}-{theme}' + (f'-run{run}' if run else '')
     shown = True
     append = f'root=LABEL=khoj-none rd.retry=600 {CMDLINE} plymouth.ignore-serial-consoles ' \
-             f'console=ttyS0,115200 console=tty0 video=Virtual-1:{w}x{h} plymouth.debug=file:/run/plymouth-debug.log'
+             f'console=ttyS0,115200 console=tty0 video=Virtual-1:{w}x{h} plymouth.debug=stream:/run/plymouth-debug.log'
     if theme == 'light':
         append += ' plymouth.splash=khoj-light'
     p, qmp, ser = qemu(tag, ['-kernel', os.path.join(SRC, 'vmlinuz'), '-initrd', os.path.join(SRC, 'initrd.img'),
@@ -133,6 +133,9 @@ def splash(w, h, theme, run=0):
                 shot(qmp, f'{tag}-password-typed')
                 keys(qmp, ['ret'])
     log.close()
+    text = open(os.path.join(SHOTS, f'serial-{tag}.log'), encoding='utf-8', errors='replace').read()
+    if 'KHOJLOG' in text:
+        print(f'::group::{tag} evidence\n' + text[text.index('KHOJLOG'):] + '\n::endgroup::', flush=True)
     p.kill()
     p.wait()
     if not done:
@@ -158,10 +161,12 @@ ok = True
 for theme in ('dark', 'light'):
     for w, h in SIZES:
         ok = splash(w, h, theme) and ok
-# Extra boots of each light and dark size, to catch a splash that only sometimes falls back (BOOT_REPEATS, default 2).
-for run in range(1, int(os.environ.get('BOOT_REPEATS', '2')) + 1):
+# Extra boots, to catch a splash that only sometimes falls back (BOOT_REPEATS, default 4). 1366 x 768, the most
+# common low-cost laptop panel, is not a whole number of 8-pixel CVT steps, so it gets every repeat; the others one.
+for run in range(1, int(os.environ.get('BOOT_REPEATS', '4')) + 1):
     for theme in ('dark', 'light'):
         for w, h in SIZES:
-            ok = splash(w, h, theme, run) and ok
+            if (w, h) == (1366, 768) or run == 1:
+                ok = splash(w, h, theme, run) and ok
 grub()
 sys.exit(0 if ok else 1)

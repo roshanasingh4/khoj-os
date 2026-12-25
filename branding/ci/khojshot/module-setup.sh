@@ -7,6 +7,6 @@ depends() { echo plymouth; }
 install() {
   inst_script "$moddir/khojshot.sh" /usr/bin/khojshot
   inst_simple "$moddir/khojshot.service" "$systemdsystemunitdir/khojshot.service"
-  inst_multiple sleep grep dmesg head
+  inst_multiple sleep grep dmesg head cut tr cat ls
   systemctl -q --root "$initdir" add-wants sysinit.target khojshot.service
 }
