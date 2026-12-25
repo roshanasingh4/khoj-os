@@ -1,0 +1,83 @@
+name: Remote controls end to end
+
+# The dashboard and a simulated Khoj OS computer (the real khoj-policyd in
+# -dry-run on a scratch root): link by QR, then Lock now, Unlock, Pause and
+# Resume internet and Add 15 minutes must each reach the computer within 5 s.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dashboard/**'
+      - 'policyd/**'
+      - '.github/workflows/remote-control.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: remote-control-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      KHOJ_DEMO_EMAIL: demo@example.com
+      # A throwaway password for the demo database made in this job only.
+      KHOJ_DEMO_PASSWORD: demo-password-for-ci
+      TZ: Asia/Kolkata
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: dashboard/go.mod
+          cache-dependency-path: dashboard/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the dashboard and khoj-policyd
+        run: |
+          (cd dashboard && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/khoj-os-dashboard" ./cmd/khoj-os-dashboard)
+          (cd policyd && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/khoj-policyd" ./cmd/khoj-policyd)
+      - name: Start the dashboard (demo data)
+        run: |
+          "$RUNNER_TEMP/khoj-os-dashboard" -listen 127.0.0.1:8080 -db "$RUNNER_TEMP/demo.db" -demo "$RUNNER_TEMP/demo.json" \
+            > "$RUNNER_TEMP/dashboard.log" 2>&1 &
+          for _ in $(seq 1 50); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 0.2; done
+      - name: Start the simulated computer (khoj-policyd -dry-run)
+        run: |
+          mkdir -p "$RUNNER_TEMP/root" "$RUNNER_TEMP/state"
+          "$RUNNER_TEMP/khoj-policyd" -dry-run -listen 127.0.0.1:8731 -socket "$RUNNER_TEMP/policyd.sock" \
+            -state-dir "$RUNNER_TEMP/state" -root "$RUNNER_TEMP/root" -tz Asia/Kolkata > "$RUNNER_TEMP/policyd.log" 2>&1 &
+          for _ in $(seq 1 50); do curl -fsS http://127.0.0.1:8731/v1/state > /dev/null && break; sleep 0.2; done
+      - name: Install Playwright
+        working-directory: ${{ runner.temp }}
+        run: |
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright@1
+          npx playwright install --with-deps --only-shell chromium
+      - name: Lock, unlock, pause, resume and add time
+        working-directory: dashboard
+        env:
+          NODE_PATH: ${{ runner.temp }}/node_modules
+        run: node ci/e2e-remote.mjs "$RUNNER_TEMP/demo.json" "$RUNNER_TEMP/policyd.sock" "$RUNNER_TEMP/shots"
+      - name: What the computer did (dry run)
+        if: always()
+        run: |
+          grep -E 'dashboard command|internet paused|restarting kiosk|nft|unlocked' "$RUNNER_TEMP/policyd.log" || true
+          ls -la "$RUNNER_TEMP/root/run/khoj" 2>/dev/null || true
+      - name: Logs
+        if: always()
+        run: |
+          echo '--- policyd'; tail -n 200 "$RUNNER_TEMP/policyd.log"
+          echo '--- dashboard'; tail -n 200 "$RUNNER_TEMP/dashboard.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: remote-control-screenshots
+          path: ${{ runner.temp }}/shots/
+          if-no-files-found: warn
