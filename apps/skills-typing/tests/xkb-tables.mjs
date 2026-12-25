@@ -7,7 +7,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const [src, dest] = process.argv.slice(2);
 if (!src || !dest) { console.error('usage: xkb-tables.mjs <symbols/in> <out.js>'); process.exit(2); }
 
-// The OS input methods (lang/ime/fcitx5/profile) and the xkb variant each uses. hi is generated for comparison only.
+// The OS input methods (lang/ime/fcitx5/profile) and the xkb variant each uses. Hindi is keyboard-in: layout "in" with
+// no variant, i.e. the default section of symbols/in, which must be deva (checked below).
 const VARIANTS = { hi: 'deva', mr: 'marathi', gu: 'guj', bn: 'ben_inscript', ta: 'tam', te: 'tel', kn: 'kan' };
 
 const CODES = {
@@ -62,6 +63,9 @@ function level(s) {
 
 // Sections: name -> { includes: [name], keys: { code: [l1, l2] } }
 const text = readFileSync(src, 'utf8').replace(/\/\/.*$/gm, '');
+const def = text.match(/default\s+(?:[a-z_]+\s+)*xkb_symbols\s+"([^"]+)"/);
+if (!def || def[1] !== VARIANTS.hi) { console.error(`the default section of ${src} is ${def ? def[1] : 'missing'}, not ${VARIANTS.hi}`); process.exit(1); }
+console.log(`default section of "in": ${def[1]} (what keyboard-in types)`);
 const sections = {};
 const re = /xkb_symbols\s+"([^"]+)"\s*\{/g;
 let m;
@@ -122,10 +126,3 @@ js += '};\n';
 writeFileSync(dest, js);
 console.log('wrote', dest);
 
-// For information: where the app's own Hindi table (layouts.js) differs from xkb's in(deva).
-const { INSCRIPT } = await import(new URL('../www/js/layouts.js', import.meta.url).href);
-const cp = (s) => [...(s || '')].map(c => 'U+' + c.codePointAt(0).toString(16).toUpperCase()).join('+') || '-';
-for (const code of order) {
-  const a = INSCRIPT[code], b = tables.hi[code];
-  for (const i of [0, 1]) if ((a?.[i] || '') !== (b?.[i] || '')) console.log(`hi ${i ? 'Shift+' : ''}${code}: app ${cp(a?.[i])}, xkb ${cp(b?.[i])}`);
-}

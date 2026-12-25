@@ -48,20 +48,9 @@ export const QWERTY = {
   Space: [' ', ' '],
 };
 
-// ---------- Hindi InScript (the Government of India standard layout, as in Windows "Hindi Traditional") ----------
-export const INSCRIPT = {
-  Backquote: ['ॊ', 'ऒ'], Digit1: ['१', 'ऍ'], Digit2: ['२', 'ॅ'], Digit3: ['३', '्र'], Digit4: ['४', 'र्'],
-  Digit5: ['५', 'ज्ञ'], Digit6: ['६', 'त्र'], Digit7: ['७', 'क्ष'], Digit8: ['८', 'श्र'], Digit9: ['९', '('],
-  Digit0: ['०', ')'], Minus: ['-', 'ः'], Equal: ['ृ', 'ऋ'],
-  KeyQ: ['ौ', 'औ'], KeyW: ['ै', 'ऐ'], KeyE: ['ा', 'आ'], KeyR: ['ी', 'ई'], KeyT: ['ू', 'ऊ'], KeyY: ['ब', 'भ'],
-  KeyU: ['ह', 'ङ'], KeyI: ['ग', 'घ'], KeyO: ['द', 'ध'], KeyP: ['ज', 'झ'], BracketLeft: ['ड', 'ढ'],
-  BracketRight: ['़', 'ञ'], Backslash: ['ॉ', 'ऑ'],
-  KeyA: ['ो', 'ओ'], KeyS: ['े', 'ए'], KeyD: ['्', 'अ'], KeyF: ['ि', 'इ'], KeyG: ['ु', 'उ'], KeyH: ['प', 'फ'],
-  KeyJ: ['र', 'ऱ'], KeyK: ['क', 'ख'], KeyL: ['त', 'थ'], Semicolon: ['च', 'छ'], Quote: ['ट', 'ठ'],
-  KeyZ: ['ॆ', 'ऎ'], KeyX: ['ं', 'ँ'], KeyC: ['म', 'ण'], KeyV: ['न', 'ऩ'], KeyB: ['व', 'ऴ'], KeyN: ['ल', 'ळ'],
-  KeyM: ['स', 'श'], Comma: [',', 'ष'], Period: ['.', '।'], Slash: ['य', 'य़'],
-  Space: [' ', ' '],
-};
+// ---------- Hindi InScript: xkb's in(deva), the layout the OS types with (Fcitx5 keyboard-in, lang/) ----------
+// Joined letters are typed with the virama (क ् ष), as in the OS; Shift+3 to Shift+8 give signs, not conjuncts.
+export const INSCRIPT = { ...XKB.hi, Space: [' ', ' '] };
 
 // ---------- Languages and layout ids ----------
 // Layout ids: 'en'; Hindi keeps its first ids, 'inscript' and 'phonetic'; the others are 'inscript-mr', 'phonetic-mr' ...
@@ -84,7 +73,7 @@ export function layoutInfo(id) {
 export const scriptLang = (id) => layoutInfo(id).lang;
 const inBlock = (lang, s) => { const b = SCRIPT[lang]?.base; return b != null && [...s].some(c => { const p = c.codePointAt(0); return p >= b && p < b + 0x80; }); };
 
-/** The InScript table of a language: Hindi's own (above), the others from xkb-data (inscript-xkb.js). */
+/** The InScript table of a language, from xkb-data (inscript-xkb.js), as the OS types it. */
 export function inscriptTable(lang) {
   if (lang === 'hi') return INSCRIPT;
   const t = XKB[lang] || {};

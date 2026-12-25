@@ -190,7 +190,8 @@ const IS_STEPS = [
   ['shift', '+KeyD +KeyE +KeyF +KeyR +KeyG +KeyT +KeyS +KeyW +KeyA +KeyQ +KeyX', K('lesson.vowels.shift')],
   ['shift', '+KeyK +KeyL +KeyH +KeyY +Period', K('lesson.andN', { list: 'ख थ फ भ', last: '।' })],
   ['shift', '+KeyI +KeyO +KeyP +Semicolon +Quote +BracketLeft', X('घ ध झ छ ठ ढ')],
-  ['shift', '+KeyM +Comma +KeyC +Digit3 +Digit5 +Digit6 +Digit7 +Digit8', K('lesson.joined.with', { list: 'श ष ण' })],
+  // Joined letters are typed as the OS types them (xkb in(deva)): letter, virama (्), letter.
+  ['shift', '+KeyM +Comma +KeyC', K('lesson.joined.with', { list: 'श ष ण' }), ['क्ष', 'त्र', 'श्र', 'प्र', 'क्र', 'स्त', 'द्य', 'न्ह']],
 ];
 // Steps whose title names Hindi letters; for other languages the title is made from their letters.
 const GENERIC_TITLE = new Set(['lesson.homewords', 'lesson.topwords', 'lesson.vowels.shift']);
@@ -254,7 +255,7 @@ function buildInscript(lang) {
   const usable = (s) => s && [...s].some(c => { const o = c.codePointAt(0) - base; return (o >= 0 && o < 0x80) || c === '।'; });
   const allowed = new Set([' ']);
   let n = 0;
-  IS_STEPS.forEach(([stage, keys, title]) => {
+  IS_STEPS.forEach(([stage, keys, title, joined]) => {
     const fresh = [];
     for (const k of keys.split(' ').filter(Boolean)) {
       const shift = k.startsWith('+'), code = k.replace('+', '');
@@ -266,8 +267,10 @@ function buildInscript(lang) {
     if (keys && !fresh.length) return; // this layout has nothing on these keys
     const id = `${pre}-${String(++n).padStart(2, '0')}`;
     const t = lang === 'hi' || GENERIC_TITLE.has(title.key) ? title : (fresh.length ? lettersTitle(fresh) : title);
+    // Devanagari (hi, mr): the joined-letters step starts with the common conjuncts, made with the virama key.
+    const extra = joined && base === 0x0900 ? joined.flatMap(j => [j, j + 'ा']).join(' ').normalize('NFD') + ' ' : '';
     list.push({ id, layout, stage, title: t, kind: 'drill', keys: fresh, allowed: new Set(allowed),
-      text: indicDrill(id, lang, allowed, fresh, words) });
+      text: extra + indicDrill(id, lang, allowed, fresh, words) });
   });
   const rw = rng(`${pre}-words`);
   list.push({ id: `${pre}-${String(++n).padStart(2, '0')}`, layout, stage: 'words', kind: 'words', title: K('lesson.commonwords'),

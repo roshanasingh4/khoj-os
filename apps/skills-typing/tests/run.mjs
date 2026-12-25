@@ -286,9 +286,11 @@ async function typing() {
   ok(await page.locator('#hint').isVisible() && /No need to delete/.test(await page.locator('#hint').textContent()), 'first Backspace shows the no-delete hint');
   ok(await page.evaluate(() => window.__skills.session.pos === 1), 'Backspace does not move back');
 
-  // The six other languages: fixed InScript key presses must give exactly these characters (xkb-data's layouts,
+  // Hindi (xkb in(deva), what the OS's keyboard-in types) and the six other languages: fixed InScript key presses must give exactly these characters (xkb-data's layouts,
   // tests/xkb-tables.mjs), then the first sentence lesson of each layout is typed with its keys through the UI.
   const EXACT = {
+    hi: [['+KeyE +KeyR', '\u0906\u0908'], ['KeyK KeyD +Comma', '\u0915\u094D\u0937'], ['KeyL KeyD KeyJ', '\u0924\u094D\u0930'],
+      ['+Digit3 +Digit7', '#&']],
     mr: [['+KeyE +KeyR', '\u0906\u0908'], ['KeyC KeyJ KeyE +Quote KeyR', '\u092E\u0930\u093E\u0920\u0940']],
     gu: [['+KeyI KeyJ', '\u0A98\u0AB0'], ['KeyK KeyC KeyN', '\u0A95\u0AAE\u0AB2']],
     bn: [['+KeyE KeyC KeyF', '\u0986\u09AE\u09BF'], ['KeyK KeyC KeyN', '\u0995\u09AE\u09B2']],
@@ -298,8 +300,8 @@ async function typing() {
   };
   const hex = (s) => [...s].map(c => 'U+' + c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')).join(' ');
   for (const [lang, cases] of Object.entries(EXACT)) {
-    const layout = 'inscript-' + lang;
-    await page.goto(`${base}/practice.html?lesson=${lang}-is-01&lang=en`);
+    const layout = lang === 'hi' ? 'inscript' : 'inscript-' + lang;
+    await page.goto(`${base}/practice.html?lesson=${lang === 'hi' ? 'is' : lang + '-is'}-01&lang=en`);
     for (const [keys, want] of cases) {
       const got = await page.evaluate(async ({ layout, keys }) => {
         const { produced } = await import('/js/layouts.js');
@@ -319,6 +321,7 @@ async function typing() {
     ok(r.done && r.typed.normalize('NFD') === r.text.normalize('NFD'), `${sid}: the keys typed the lesson text exactly (${r.typed.slice(0, 24)}…)`);
     checkStats(sid, await result(page), { wrong: 0, step: 150, timedMs: (k1.n + k2.n - 1) * 150 });
 
+    if (lang === 'hi') continue; // Hindi phonetic and its home screen are covered above
     // Phonetic: English letters give the script; the preview shows the word being typed.
     const pid = `${lang}-ph-01`;
     await page.goto(`${base}/practice.html?lesson=${pid}&lang=en`);

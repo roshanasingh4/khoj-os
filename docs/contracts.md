@@ -602,9 +602,11 @@ Office task texts are catalog keys too (`task.<id>.title`, `.intro`, `.step.<n>[
 - **Layouts:** `en`; `inscript` and `phonetic` (Hindi); `inscript-<code>` and `phonetic-<code>` for `mr gu bn ta te kn`.
   Lesson ids: `en-NN`, `is-NN`, `ph-NN` (Hindi, unchanged), `<code>-is-NN`, `<code>-ph-NN`, timed tests `…-tN`.
 - **Typing** works with the app's own key maps (US keys to InScript or to the phonetic scheme), and also accepts
-  the script's letters sent by Fcitx5 (`lang/`), so either way of typing counts. The InScript maps of the six other
-  languages are generated in CI from Debian trixie's `xkb-data` (`in(marathi)`, `in(guj)`, `in(ben_inscript)`,
-  `in(tam)`, `in(tel)`, `in(kan)`, the variants Fcitx5 uses) into `www/js/inscript-xkb.js`, and CI fails if the
+  the script's letters sent by Fcitx5 (`lang/`), so either way of typing counts. The InScript maps of all seven
+  languages are generated in CI from Debian trixie's `xkb-data`, the variants Fcitx5 uses (`lang/`): Hindi is
+  `keyboard-in`, layout `in` with no variant, i.e. `in(deva)` (CI checks it is the default section), then `in(marathi)`,
+  `in(guj)`, `in(ben_inscript)`, `in(tam)`, `in(tel)`, `in(kan)`. Joined letters are taught with the virama key, as the
+  OS types them (Shift+3 to Shift+8 give signs in `in(deva)`, not conjuncts) into `www/js/inscript-xkb.js`, and CI fails if the
   committed copy differs. Lesson text is matched in NFD, so a key that types a precomposed vowel sign (Kannada ೀ) counts.
   Phonetic: Khoj's own simple scheme per script (a chart on the practice screen); south Indian scripts write short
   `e`/`o` and long `E`/`O`, and a final consonant takes a virama.
