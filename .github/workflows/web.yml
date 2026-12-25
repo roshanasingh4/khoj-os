@@ -47,7 +47,7 @@ jobs:
         run: |
           bash -n web/ci-prebuild.sh
           sh -n web/install-into-rootfs.sh   # the image build may run it with sh
-          python3 -I -c 'import json,sys; m=json.load(open(sys.argv[1])); print(len(m["books"]), "books in the NCERT manifest")' web/books-pipeline/ncert-manifest.json
+          python3 -I -c 'import json,sys; m=json.load(open(sys.argv[1])); print(len(m["books"]), "books in the NCERT manifest")' web/books-pipeline/books-manifest.json
 
   books:
     runs-on: ubuntu-24.04
@@ -67,12 +67,12 @@ jobs:
           ./web/ci-prebuild.sh
           test ! -e web/dist/books/pdf || [ -z "$(ls -A web/dist/books/pdf)" ]
           test "$(cat web/dist/books/index/manifest.json)" = "[]"
-          test -s web/dist/books/ncert-manifest.json
+          test -s web/dist/books/books-manifest.json
       - name: install-into-rootfs.sh (dry run with sh into a scratch root)
         run: |
           root=$RUNNER_TEMP/root
           ROOTDIR=$root sh ./web/install-into-rootfs.sh
-          if find "$root" -name '*.pdf' | grep -q .; then echo "the image would contain PDFs"; exit 1; fi
+          if [ -n "$(find "$root" -name '*.pdf' -print -quit)" ]; then echo "the image would contain PDFs"; exit 1; fi
           find "$root" -maxdepth 4 | sort | head -50
           outside=$(find "$root" -path "$root/etc*" -o -path "$root/var*")
           if [ -n "$outside" ]; then echo "wrote outside /usr: $outside"; exit 1; fi
@@ -131,7 +131,7 @@ jobs:
           web/bin/khoj-web -www web/www -books web/dist/books -books-state "$RUNNER_TEMP/state1" -policyd http://127.0.0.1:8731 -no-system &
           # A second khoj-web as on a fresh release image: no books, so the Books screen offers to get them. Its
           # manifest is the NCERT one plus the demo book, so the demo PDFs can be imported and indexed in the browser.
-          python3 -I - web/books-pipeline/ncert-manifest.json web/dist/books/pdf "$RUNNER_TEMP/manifest2.json" <<'PY'
+          python3 -I - web/books-pipeline/books-manifest.json web/dist/books/pdf "$RUNNER_TEMP/manifest2.json" <<'PY'
           import hashlib, json, os, sys
           m = json.load(open(sys.argv[1])); d = sys.argv[2]
           files = [{"name": f, "size": os.path.getsize(os.path.join(d, f)),

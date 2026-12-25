@@ -1,4 +1,4 @@
-"""Write ncert-manifest.json, the list of NCERT books the device can download: book codes, titles, chapter file names,
+"""Write books-manifest.json, the list of NCERT books the device can download: book codes, titles, chapter file names,
 and the size and sha256 of each file where known. It holds no book content.
   python make_manifest.py <catalog.json> <hashes.tsv> <out.json>
 hashes.tsv: path<TAB>size<TAB>sha256 per known-good PDF (from the web-ncert-hashes workflow)."""

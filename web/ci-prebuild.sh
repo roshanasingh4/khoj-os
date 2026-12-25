@@ -2,7 +2,7 @@
 # Build everything web/ ships, on the GitHub Actions runner (never on a developer machine):
 #   - the khoj-web binary            -> web/bin/khoj-web
 #   - the books runtime              -> web/dist/books/{models,vendor} (bge-small, transformers.js, pdf.js: open licences)
-#   - the NCERT books manifest       -> web/dist/books/ncert-manifest.json (book codes, file names, sizes, sha256; no content)
+#   - the NCERT books manifest       -> web/dist/books/books-manifest.json (book codes, file names, sizes, sha256; no content)
 #
 # NCERT books are copyrighted and may not be redistributed, so images never contain them or anything made from them
 # (PDFs, text, index, embeddings). Devices download them from ncert.nic.in and index them themselves ("Get books").
@@ -134,7 +134,7 @@ cp "$P/LICENSE" "$OUT/vendor/pdfjs/LICENSE.txt"
 (cd "$OUT/vendor" && sha256sum pdfjs/pdf.min.mjs pdfjs/pdf.worker.min.mjs ./*.js ./*.mjs ./*.wasm)
 
 echo '[]' > "$OUT/index/manifest.json"   # no books in the image; replaced only by the CI test modes below
-cp "$WEB/books-pipeline/ncert-manifest.json" "$OUT/ncert-manifest.json"
+cp "$WEB/books-pipeline/books-manifest.json" "$OUT/books-manifest.json"
 if [ "${KHOJ_BOOKS_DEMO:-0}" != 1 ] && [ "${KHOJ_BOOKS_NCERT_TEST:-0}" != 1 ]; then
   log "no books in the image (devices get them themselves)"
   stamp > "$STAMP_FILE"
@@ -156,6 +156,8 @@ python3 -m venv "$WORK/venv"
 PY=$WORK/venv/bin/python
 P=$WEB/books-pipeline
 CATALOG=$P/catalog.json
+CHECK_ARGS=""
+if [ "${KHOJ_BOOKS_NCERT_TEST:-0}" = 1 ]; then CHECK_ARGS="--any"; fi   # the runner cache holds only some books
 
 if [ "${KHOJ_BOOKS_DEMO:-0}" = 1 ]; then
   # CI only: a tiny made-up book (our own text, not NCERT) that exercises the whole pipeline and the UI.
@@ -185,7 +187,7 @@ if [ -f "$INDEX_CACHE/index/manifest.json" ]; then
   log "reusing the built index $INDEX_KEY"
   cp -a "$INDEX_CACHE/index/." "$OUT/index/"
   cp -a "$INDEX_CACHE/pdf/." "$OUT/pdf/"
-  "$PY" "$P/check_index.py" "$OUT"
+  "$PY" "$P/check_index.py" "$OUT" ${CHECK_ARGS:+"$CHECK_ARGS"}
   stamp > "$STAMP_FILE"
   du -sh "$OUT"/* "$OUT"
   exit 0
@@ -216,7 +218,7 @@ print(len(files), 'chapter PDFs')
 PYEOF
 
 log "check"
-"$PY" "$P/check_index.py" "$OUT"
+"$PY" "$P/check_index.py" "$OUT" ${CHECK_ARGS:+"$CHECK_ARGS"}
 if [ "${KHOJ_BOOKS_DEMO:-0}" != 1 ]; then   # cached on the runner only
   rm -rf "$INDEX_CACHE.part" && mkdir -p "$INDEX_CACHE.part"
   cp -a "$OUT/index" "$OUT/pdf" "$INDEX_CACHE.part/"

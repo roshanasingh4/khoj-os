@@ -144,8 +144,11 @@ type Status struct {
 	Classes []ClassStatus `json:"classes"`
 }
 
-func (s *Store) pdfPath(name string) string  { return filepath.Join(s.Dir, "pdf", name) }
-func (s *Store) workPath(name string) string { return filepath.Join(s.Dir, "work", strings.TrimSuffix(name, ".pdf")) }
+func (s *Store) pdfPath(name string) string { return filepath.Join(s.Dir, "pdf", name) }
+
+func (s *Store) workPath(name string) string {
+	return filepath.Join(s.Dir, "work", strings.TrimSuffix(name, ".pdf"))
+}
 
 // have reports whether a verified copy of the file is on disk.
 func (s *Store) have(name string) bool {

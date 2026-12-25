@@ -41,7 +41,7 @@ jobs:
       - name: ci-prebuild.sh (as for a release image)
         run: |
           ./web/ci-prebuild.sh
-          if find web/dist -name '*.pdf' | grep -q . || [ "$(cat web/dist/books/index/manifest.json)" != "[]" ]; then
+          if [ -n "$(find web/dist -name '*.pdf' -print -quit)" ] || [ "$(cat web/dist/books/index/manifest.json)" != "[]" ]; then
             echo "web/dist holds book content"; exit 1
           fi
       - uses: actions/upload-artifact@v4
@@ -66,7 +66,7 @@ jobs:
         with: {python-version: '3.12'}
       - name: The cached PDFs match the shipped manifest
         run: |
-          python3 -I - web/books-pipeline/ncert-manifest.json "$KHOJ_CACHE/ncert/pdf" <<'PY'
+          python3 -I - web/books-pipeline/books-manifest.json "$KHOJ_CACHE/ncert/pdf" <<'PY'
           import hashlib, json, os, sys
           m = json.load(open(sys.argv[1]))
           pinned = {f["name"]: f for b in m["books"] for f in b["files"] if "sha256" in f}

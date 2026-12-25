@@ -56,7 +56,7 @@ only in GitHub Actions.
 | `/` | The shell (one page): student home with tiles for Books, Ask, Wikipedia (later), Coding (later) and Settings |
 | `/books/`, `/books/page` | Shell views: offline NCERT books, search and the book page reader |
 | `/ask/`, `/wiki/`, `/coding/` | Shell views ("coming soon" for now) |
-| `/books/data/*` | Book data: `index/` and `pdf/` from the device's own copy (`/var/lib/khoj-web/books`) first, then `/usr/share/khoj-os/books` (`models/`, `vendor/`, `ncert-manifest.json`) |
+| `/books/data/*` | Book data: `index/` and `pdf/` from the device's own copy (`/var/lib/khoj-web/books`) first, then `/usr/share/khoj-os/books` (`models/`, `vendor/`, `books-manifest.json`) |
 | `/shared/*` | The design system: `khoj-os.css`, `khoj-os.js`, `icons.svg` (see `web/www/shared/README.md`) |
 | `/setup/` | First-boot onboarding, shown until onboarding is finished |
 | `/guardian/` | Local guardian PIN screen, and link or unlink with a dashboard |
@@ -98,7 +98,7 @@ The image needs `alsa-utils` (for `amixer`) and `libnss-systemd` (so polkit can 
 ### NCERT books (`/api/books/*`, JSON)
 
 NCERT books are copyrighted and may not be redistributed. **No image or release contains them or anything made from them**
-(PDFs, text, index, embeddings). The image ships only `ncert-manifest.json`: book codes, titles, chapter file names, and
+(PDFs, text, index, embeddings). The image ships only `books-manifest.json`: book codes, titles, chapter file names, and
 the size and sha256 of each file where pinned. The device gets the books itself, on the family's or school's connection:
 
 - `GET /api/books/status` returns `{ "job": { "state": "idle"|"downloading"|"done"|"challenge"|"offline"|"error"|"cancelled", "classes": [int], "file", "done", "total", "failed", "bytes_done", "bytes", "error"?, "open_url"? }, "classes": [ { "cls", "books", "files", "downloaded", "indexed", "bytes", "subjects": [string] } ] }`.

@@ -25,7 +25,7 @@ func main() {
 	www := flag.String("www", "/usr/share/khoj-os/www", "static UI folder")
 	books := flag.String("books", "/usr/share/khoj-os/books", "shipped books runtime folder (models, vendor)")
 	booksState := flag.String("books-state", "/var/lib/khoj-web/books", "where books got on the device are kept (empty: none)")
-	booksManifest := flag.String("books-manifest", "", "NCERT books manifest (default: <books>/ncert-manifest.json)")
+	booksManifest := flag.String("books-manifest", "", "NCERT books manifest (default: <books>/books-manifest.json)")
 	policyd := flag.String("policyd", "http://127.0.0.1:8731", "khoj-policyd HTTP API")
 	noSystem := flag.Bool("no-system", false, "answer /api/system/* with 503 (for tests)")
 	alsaCard := flag.String("alsa-card", "0", "ALSA card for the volume control")
@@ -47,7 +47,7 @@ func main() {
 	if *booksState != "" {
 		mpath := *booksManifest
 		if mpath == "" {
-			mpath = filepath.Join(*books, "ncert-manifest.json")
+			mpath = filepath.Join(*books, "books-manifest.json")
 		}
 		if m, err := bookstore.LoadManifest(mpath); err != nil {
 			logger.Printf("books: no manifest (%v); getting books is off", err)
