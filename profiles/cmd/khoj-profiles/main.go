@@ -84,7 +84,10 @@ func run() error {
 	}
 	var sys system.System = &system.Linux{Root: "/", Log: log}
 	if *dryRun {
-		sys = system.NewDry(log)
+		dry := system.NewDry(log)
+		// KHOJ_DRY_DESKTOP=1 pretends the image has the desktop session (for the UI screenshots).
+		dry.Desktop = sys.HasDesktop() || os.Getenv("KHOJ_DRY_DESKTOP") == "1"
+		sys = dry
 	}
 	self := "http://127.0.0.1:" + port
 	d := daemon.New(daemon.Config{

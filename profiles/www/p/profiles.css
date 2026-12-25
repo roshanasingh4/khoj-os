@@ -304,4 +304,4 @@ html.kp-dark, html.kp-dark body { background: var(--kp-night); color: var(--kp-n
 
 /* Pages a child or a new reader taps (picker, PIN pad, Parent corner, switch): every control is at least 44 px.
    The shared kit's controls are desktop-sized (36 px), so these pages make them bigger. The guardian's manager keeps them. */
-.kp-touch :is(main, .kp-pad) :is(.k-btn, .k-input, .k-chip, .k-seg button) { min-height: 2.75rem; }
+.kp-touch :is(main, .kp-pad) :is(.k-btn, .k-input, .k-chip, .k-seg button) { min-height: 44px; }

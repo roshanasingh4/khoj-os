@@ -5,6 +5,7 @@ on:
     paths:
       - 'profiles/**'
       - '.github/workflows/profiles.yml'
+      - 'desktop/session/**'
   workflow_dispatch:
 permissions:
   contents: read

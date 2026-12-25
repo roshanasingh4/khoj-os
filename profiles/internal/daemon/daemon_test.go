@@ -433,10 +433,49 @@ func TestNftScript(t *testing.T) {
 }
 
 func TestDropIn(t *testing.T) {
-	s := system.DropIn(system.Session{User: "kp-asha", URL: "http://127.0.0.1:8730/", Profile: "asha"})
-	for _, w := range []string{"User=kp-asha\n", "Environment=KHOJ_START_URL=http://127.0.0.1:8730/\n", "Environment=KHOJ_PROFILE=asha\n"} {
+	s := system.DropIn(system.Session{Unit: system.KioskUnit, User: "kp-asha", UID: 1001, URL: "http://127.0.0.1:8730/", Profile: "asha"}, false)
+	for _, w := range []string{"User=kp-asha\n", "Environment=KHOJ_START_URL=http://127.0.0.1:8730/\n", "Environment=KHOJ_PROFILE=asha\n",
+		"Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1001/bus\n"} {
 		if !bytes.Contains([]byte(s), []byte(w)) {
 			t.Fatalf("missing %q in %s", w, s)
 		}
+	}
+	if bytes.Contains([]byte(s), []byte("[Unit]")) {
+		t.Fatalf("kiosk-only image: no [Unit] section wanted: %s", s)
+	}
+	s = system.DropIn(system.Session{Unit: system.DesktopUnit, User: "kp-asha", URL: "http://127.0.0.1:8730/", Profile: "asha"}, true)
+	for _, w := range []string{"ConditionKernelCommandLine=\n", "ConditionPathExists=/run/khoj/session/khoj-desktop.service\n",
+		"Conflicts=khoj-kiosk.service\n", "After=khoj-kiosk.service\n", "User=kp-asha\n"} {
+		if !bytes.Contains([]byte(s), []byte(w)) {
+			t.Fatalf("missing %q in %s", w, s)
+		}
+	}
+}
+
+func TestSessionKind(t *testing.T) {
+	e := newEnv(t)
+	asha := e.add(map[string]any{"name": "Asha"})
+	p := e.d.st.Find(asha)
+	if got := e.d.sessionFor(p); got.Unit != system.KioskUnit {
+		t.Fatalf("no desktop in the image: want the kiosk, got %+v", got)
+	}
+	e.sys.Desktop = true
+	if got := e.d.sessionFor(p); got.Unit != system.DesktopUnit || got.UID == 0 {
+		t.Fatalf("children default to the desktop: got %+v", got)
+	}
+	if got := e.d.sessionFor(e.d.st.Find("parent")); got.Unit != system.KioskUnit {
+		t.Fatalf("the Parent corner defaults to the kiosk: got %+v", got)
+	}
+	if code, out := e.call("PUT", "/v1/profiles/"+asha, map[string]any{"guardian_pin": guardianPIN, "profile": map[string]any{"session": "kiosk"}}); code != 200 {
+		t.Fatalf("set session: %d %v", code, out)
+	}
+	if code, _ := e.call("PUT", "/v1/profiles/"+asha, map[string]any{"guardian_pin": guardianPIN, "profile": map[string]any{"session": "tv"}}); code != 400 {
+		t.Fatalf("bad session: %d", code)
+	}
+	if got := e.d.sessionFor(e.d.st.Find(asha)); got.Unit != system.KioskUnit {
+		t.Fatalf("session: kiosk: got %+v", got)
+	}
+	if e.d.pickerSession().Unit != system.KioskUnit {
+		t.Fatal("the picker runs in the kiosk")
 	}
 }

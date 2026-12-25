@@ -3,9 +3,9 @@
 // found in the LICENSE file.
 
 // Package system is everything khoj-profiles does to the computer: Linux
-// users (useradd), the kiosk session's user (a runtime drop-in for
-// khoj-kiosk.service), and per-user nftables rules for apps a profile may not
-// use. Linux is the real one; Dry records what it would do.
+// users (useradd), which session runs and as whom (runtime drop-ins for
+// khoj-kiosk.service and khoj-desktop.service), and per-user nftables rules for
+// apps a profile may not use. Linux is the real one; Dry records what it would do.
 package system
 
 import (
@@ -26,9 +26,11 @@ import (
 	"time"
 )
 
-// Session is what the kiosk should run.
+// Session is what should run on the screen.
 type Session struct {
+	Unit    string // KioskUnit or DesktopUnit
 	User    string // Linux user
+	UID     int    // its uid (for the session bus address), 0 if not known
 	URL     string // first page
 	Profile string // profile id, or "" for the picker
 }
@@ -41,11 +43,13 @@ type System interface {
 	CreateUser(ctx context.Context, name string) (int, error)
 	// RemoveUser deletes the Linux user. The home is kept, moved aside.
 	RemoveUser(ctx context.Context, name string) error
-	// SetSession makes khoj-kiosk.service run s, restarting it if it changed
-	// or if restart is set.
+	// SetSession makes s.Unit run s (stopping the other session unit),
+	// restarting it if it changed or if restart is set.
 	SetSession(ctx context.Context, s Session, restart bool) error
-	// KioskActive reports whether khoj-kiosk.service is running.
-	KioskActive() bool
+	// SessionActive reports whether a session (kiosk or desktop) is running.
+	SessionActive() bool
+	// HasDesktop reports whether the image has the desktop session.
+	HasDesktop() bool
 	// BlockApps loads per-uid rules: each uid may not connect to the listed
 	// local ports.
 	BlockApps(ctx context.Context, rules map[int][]int) error
@@ -67,11 +71,28 @@ type Linux struct {
 	lastNft string
 }
 
-// DropInPath is the runtime drop-in that sets the kiosk's user.
-const DropInPath = "run/systemd/system/khoj-kiosk.service.d/60-khoj-profile.conf"
+// Session units (docs/contracts.md): the kiosk (overlay/rootfs) and the labwc
+// desktop (desktop/).
+const (
+	KioskUnit   = "khoj-kiosk.service"
+	DesktopUnit = "khoj-desktop.service"
+)
 
-// KioskUnit is the kiosk unit (overlay/rootfs, docs/contracts.md).
-const KioskUnit = "khoj-kiosk.service"
+// DropInPath is the runtime drop-in khoj-profiles writes for a session unit.
+func DropInPath(unit string) string {
+	return "run/systemd/system/" + unit + ".d/60-khoj-profile.conf"
+}
+
+// FlagPath is the file whose presence lets a session unit start
+// (ConditionPathExists in its drop-in), so exactly one of them runs.
+func FlagPath(unit string) string { return "run/khoj/session/" + unit }
+
+func otherUnit(unit string) string {
+	if unit == DesktopUnit {
+		return KioskUnit
+	}
+	return DesktopUnit
+}
 
 func (l *Linux) path(p string) string { return filepath.Join(l.Root, p) }
 
@@ -147,52 +168,118 @@ func (l *Linux) RemoveUser(ctx context.Context, name string) error {
 	return nil
 }
 
-// DropIn is the drop-in text for a session.
-func DropIn(s Session) string {
+// DropIn is the drop-in text for the unit that runs s. With desktop set (the
+// image has both session units) it also takes over the units' boot conditions:
+// the unit runs only while its flag file exists, and starting it stops the
+// other one first.
+func DropIn(s Session, desktop bool) string {
 	var b strings.Builder
-	b.WriteString("# Written by khoj-profiles: the profile the kiosk runs now.\n[Service]\n")
+	b.WriteString("# Written by khoj-profiles: the profile this session runs now.\n")
+	if desktop {
+		o := otherUnit(s.Unit)
+		b.WriteString("[Unit]\n")
+		// An empty condition resets the unit's own ones (khoj.session= on the
+		// kernel command line): khoj-profiles chooses the session now.
+		b.WriteString("ConditionKernelCommandLine=\n")
+		fmt.Fprintf(&b, "ConditionPathExists=/%s\n", FlagPath(s.Unit))
+		fmt.Fprintf(&b, "Conflicts=%s\nAfter=%s\n", o, o)
+	}
+	b.WriteString("[Service]\n")
 	fmt.Fprintf(&b, "User=%s\n", s.User)
 	// khoj-session opens KHOJ_START_URL. khoj-policyd's EnvironmentFile (its
 	// time-over page) is read after this and wins while the computer is blocked.
 	fmt.Fprintf(&b, "Environment=KHOJ_START_URL=%s\n", s.URL)
 	fmt.Fprintf(&b, "Environment=KHOJ_PROFILE=%s\n", s.Profile)
+	if s.UID > 0 {
+		fmt.Fprintf(&b, "Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/%d/bus\n", s.UID)
+	}
 	return b.String()
+}
+
+// idleDropIn is the drop-in for the session unit that is not chosen.
+func idleDropIn(unit string) string {
+	return "# Written by khoj-profiles: this session runs only when khoj-profiles chooses it.\n[Unit]\n" +
+		"ConditionKernelCommandLine=\n" + fmt.Sprintf("ConditionPathExists=/%s\n", FlagPath(unit))
+}
+
+// writeIfChanged writes text to the file at p (atomically) and reports whether
+// it changed.
+func writeIfChanged(p, text string) (bool, error) {
+	if old, err := os.ReadFile(p); err == nil && string(old) == text {
+		return false, nil
+	}
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		return false, err
+	}
+	if err := os.WriteFile(p+".tmp", []byte(text), 0o644); err != nil {
+		return false, err
+	}
+	return true, os.Rename(p+".tmp", p)
+}
+
+// HasDesktop implements System.
+func (l *Linux) HasDesktop() bool {
+	for _, d := range []string{"usr/lib/systemd/system", "etc/systemd/system"} {
+		if _, err := os.Stat(l.path(filepath.Join(d, DesktopUnit))); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 // SetSession implements System.
 func (l *Linux) SetSession(ctx context.Context, s Session, restart bool) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	conf := DropIn(s)
-	p := l.path(DropInPath)
-	old, _ := os.ReadFile(p)
-	changed := string(old) != conf
+	if s.Unit == "" {
+		s.Unit = KioskUnit
+	}
+	desktop := l.HasDesktop()
+	if !desktop && s.Unit == DesktopUnit {
+		s.Unit = KioskUnit
+	}
+	changed, err := writeIfChanged(l.path(DropInPath(s.Unit)), DropIn(s, desktop))
+	if err != nil {
+		return err
+	}
+	if desktop {
+		o := otherUnit(s.Unit)
+		c, err := writeIfChanged(l.path(DropInPath(o)), idleDropIn(o))
+		if err != nil {
+			return err
+		}
+		changed = changed || c
+		if _, err := writeIfChanged(l.path(FlagPath(s.Unit)), "khoj-profiles\n"); err != nil {
+			return err
+		}
+		if err := os.Remove(l.path(FlagPath(o))); err == nil {
+			changed = true
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
 	if changed {
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-			return err
-		}
-		if err := os.WriteFile(p+".tmp", []byte(conf), 0o644); err != nil {
-			return err
-		}
-		if err := os.Rename(p+".tmp", p); err != nil {
-			return err
-		}
 		if err := l.run(ctx, "systemctl", "daemon-reload"); err != nil {
 			return err
 		}
 	}
 	if changed || restart {
-		l.Log.Info("kiosk session", "user", s.User, "profile", s.Profile)
-		return l.run(ctx, "systemctl", "--no-block", "restart", KioskUnit)
+		l.Log.Info("session", "unit", s.Unit, "user", s.User, "profile", s.Profile)
+		// The drop-in's Conflicts= and After= stop the other session first.
+		return l.run(ctx, "systemctl", "--no-block", "restart", s.Unit)
 	}
 	return nil
 }
 
-// KioskActive implements System. It reads systemd's runtime unit records, as
+// SessionActive implements System. It reads systemd's runtime unit records, as
 // khoj-policyd does, so a tick starts no process.
-func (l *Linux) KioskActive() bool {
-	_, err := os.Lstat(l.path("run/systemd/units/invocation:" + KioskUnit))
-	return err == nil
+func (l *Linux) SessionActive() bool {
+	for _, u := range []string{KioskUnit, DesktopUnit} {
+		if _, err := os.Lstat(l.path("run/systemd/units/invocation:" + u)); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 // NftScript is the nftables script for rules.
@@ -257,6 +344,7 @@ type Dry struct {
 	Starts  []Session
 	Rules   map[int][]int
 	Active  bool
+	Desktop bool
 }
 
 // NewDry makes a Dry system that already has the image's "student" user.
@@ -300,17 +388,24 @@ func (d *Dry) SetSession(_ context.Context, s Session, restart bool) error {
 	defer d.mu.Unlock()
 	if s != d.Current || restart {
 		d.Starts = append(d.Starts, s)
-		d.Log.Info("dry-run: kiosk session", "user", s.User, "profile", s.Profile, "url", s.URL)
+		d.Log.Info("dry-run: session", "unit", s.Unit, "user", s.User, "profile", s.Profile, "url", s.URL)
 	}
 	d.Current = s
 	return nil
 }
 
-// KioskActive implements System.
-func (d *Dry) KioskActive() bool {
+// SessionActive implements System.
+func (d *Dry) SessionActive() bool {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return d.Active
+}
+
+// HasDesktop implements System.
+func (d *Dry) HasDesktop() bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.Desktop
 }
 
 // BlockApps implements System.

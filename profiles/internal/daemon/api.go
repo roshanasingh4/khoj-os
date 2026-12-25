@@ -179,6 +179,7 @@ type ListBody struct {
 	Notice   *Notice     `json:"notice"`
 	Device   *DeviceView `json:"device"`
 	Avatars  []string    `json:"avatars"`
+	Desktop  bool        `json:"desktop"` // the image has the desktop session
 	Error    *string     `json:"error,omitempty"`
 }
 
@@ -207,7 +208,7 @@ func (d *Daemon) apiList(r *http.Request, _ map[string]json.RawMessage) (int, an
 
 func (d *Daemon) listLocked() ListBody {
 	now := d.now()
-	out := ListBody{Profiles: []View{}, Picker: d.picker, Avatars: store.Avatars}
+	out := ListBody{Profiles: []View{}, Picker: d.picker, Avatars: store.Avatars, Desktop: d.cfg.System.HasDesktop()}
 	if d.stErr != nil {
 		out.Error = ptr("state_error")
 		return out
@@ -420,10 +421,7 @@ func (d *Daemon) apiStart(r *http.Request, body map[string]json.RawMessage) (int
 	d.lastTick = d.now()
 	d.dirty = true
 	d.saveLocked(true)
-	s := system.Session{User: p.User, URL: d.cfg.HomeURL, Profile: p.ID}
-	if p.Kind == store.KindParent {
-		s.URL = d.cfg.ParentURL
-	}
+	s := d.sessionFor(p)
 	d.writeActiveLocked()
 	d.later(func(ctx context.Context) {
 		if err := d.cfg.System.SetSession(ctx, s, true); err != nil {
@@ -485,6 +483,7 @@ type input struct {
 	Kind     *string
 	Avatar   *string
 	PIN      *string // "" clears
+	Session  *string // "" is automatic
 	limitSet bool
 	limit    *int // nil: as the device policy; 0: no limit
 	runSet   bool
@@ -535,7 +534,7 @@ func parseInput(m map[string]json.RawMessage, create bool) (input, error) {
 		*dst = &s
 		return nil
 	}
-	for k, dst := range map[string]**string{"name": &in.Name, "kind": &in.Kind, "avatar": &in.Avatar, "pin": &in.PIN} {
+	for k, dst := range map[string]**string{"name": &in.Name, "kind": &in.Kind, "avatar": &in.Avatar, "pin": &in.PIN, "session": &in.Session} {
 		if err := strField(k, dst); err != nil {
 			return in, err
 		}
@@ -554,6 +553,9 @@ func parseInput(m map[string]json.RawMessage, create bool) (input, error) {
 	}
 	if in.Avatar != nil && !slices.Contains(store.Avatars, *in.Avatar) {
 		return in, badProfile("avatar", "invalid")
+	}
+	if in.Session != nil && *in.Session != "" && *in.Session != store.SessionDesktop && *in.Session != store.SessionKiosk {
+		return in, badProfile("session", "invalid")
 	}
 	if in.PIN != nil && *in.PIN != "" && !kidpin.Valid(*in.PIN) {
 		return in, badProfile("pin", "four_digits")
@@ -621,6 +623,9 @@ func (in input) applyTo(p *store.Profile, remote bool) error {
 	}
 	if in.Avatar != nil {
 		p.Avatar = *in.Avatar
+	}
+	if in.Session != nil {
+		p.Session = *in.Session
 	}
 	if in.PIN != nil && !remote {
 		if *in.PIN == "" {

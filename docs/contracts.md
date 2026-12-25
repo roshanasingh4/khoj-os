@@ -628,15 +628,28 @@ are in `profiles/README.md`.
 - The image's `student` user is the first profile (id `student`). A Parent corner profile (id `parent`, user
   `kp-parent`) is made with it. The profile picker runs as `khoj-greeter` (sysusers.d, no profile data).
 - Removing a profile runs `userdel` and moves the home aside to `/var/home/.removed-kp-<id>-<time>`. Nothing is deleted.
-- The kiosk stays `khoj-kiosk.service`. khoj-profiles writes `/run/systemd/system/khoj-kiosk.service.d/60-khoj-profile.conf`
-  (`User=`, `Environment=KHOJ_START_URL=<first page>`, `Environment=KHOJ_PROFILE=<id>`), runs `systemctl daemon-reload`
-  and restarts the kiosk. `khoj-session` opens `KHOJ_START_URL`, and policyd's `EnvironmentFile` (`/run/khoj/kiosk.env`)
-  still overrides it with the time-over page.
+- **Sessions.** The two session units stay as their owners ship them: `khoj-kiosk.service` (overlay) and
+  `khoj-desktop.service` (`desktop/`). khoj-profiles chooses which one runs and as whom; there is no greetd and no
+  templated unit, so khoj-policyd's checks by unit name keep working.
+  - The profile picker always runs in the kiosk, as `khoj-greeter`. A child opens the desktop by default (the kiosk if
+    the image has no `khoj-desktop.service`), the Parent corner opens the kiosk. A profile's `session` (`"desktop"`,
+    `"kiosk"` or `""` for automatic) overrides this.
+  - `profiles/` installs `40-khoj-profiles.conf` into both `<unit>.d/` in `/usr` (`After=`/`Wants=khoj-profiles.service`).
+  - After onboarding khoj-profiles writes `/run/systemd/system/<unit>.d/60-khoj-profile.conf` for both units. Both get
+    `ConditionKernelCommandLine=` (an empty value, resetting the image's `khoj.session=` condition) and
+    `ConditionPathExists=/run/khoj/session/<unit>`. The chosen unit also gets `User=`, `KHOJ_START_URL=<first page>`,
+    `KHOJ_PROFILE=<id>`, `DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/<uid>/bus`, and `Conflicts=`/`After=` on the
+    other unit. Only the chosen unit's flag file exists. Then `systemctl daemon-reload` and `systemctl restart <unit>`.
+  - So only the chosen unit can start (at boot, and on khoj-policyd's `try-restart khoj-kiosk.service`).
+    `khoj-session` opens `KHOJ_START_URL`, and policyd's `EnvironmentFile` (`/run/khoj/kiosk.env`) still overrides it
+    with the time-over page.
+  - Session units must keep `PAMName=login`, must not hard-code the user's uid other than through `Environment=` (the
+    drop-in overrides it), and must read their first page from `KHOJ_START_URL`. They must not add a `Condition` that
+    the empty reset would wrongly drop, other than `khoj.session=` on the kernel command line.
 - First pages: the picker `http://127.0.0.1:8740/`, a child `http://127.0.0.1:8730/`, the Parent corner
   `http://127.0.0.1:8740/parent/`.
-- Before onboarding khoj-profiles writes nothing, and the kiosk runs as `student` as before. After onboarding the picker
-  appears at boot.
-- greetd is not used: the existing unit does a greeter's job. The labwc session can keep the same drop-in.
+- Before onboarding khoj-profiles writes nothing, and the image's own session runs as `student`, as before. After
+  onboarding the picker appears at boot.
 - `/run/khoj/profile.json` (0644) is the active profile, for other components:
   `{ "schema": 1, "profile": string|null, "user": string, "kind"?: "student"|"parent", "name"?: string, "time_left_minutes": int|null, "next_change": RFC3339|null }`.
   In the picker `profile` is null and `user` is `khoj-greeter`.
@@ -648,10 +661,12 @@ are in `profiles/README.md`.
 unchanged (`401 pin_required`, `403 pin_wrong` with `attempts_left`, `429 rate_limited` with `retry_after`). The admin
 socket takes the same API without a PIN (`khoj-profiles ctl METHOD PATH [JSON]`).
 - `GET /v1/profiles` (no PIN) returns
-  `{ "profiles": [Profile], "active": id|null, "picker": bool, "turn": { "profile", "end" }|null, "next_turn": { "profile", "start" }|null, "notice": { "profile", "reason", "at" }|null, "device": { "onboarded", "linked", "now_allowed", "blocked_reason", "language", "exam_mode" }|null, "avatars": [string] }`.
+  `{ "profiles": [Profile], "active": id|null, "picker": bool, "turn": { "profile", "end" }|null, "next_turn": { "profile", "start" }|null, "notice": { "profile", "reason", "at" }|null, "device": { "onboarded", "linked", "now_allowed", "blocked_reason", "language", "exam_mode" }|null, "avatars": [string], "desktop": bool }`.
+  `desktop` is true when the image has the desktop session.
   `notice.reason` says why the last session ended: `daily_limit`, `run_hours`, `turn`, `switched` or `removed`.
 - `Profile` is
-  `{ "id", "name", "kind": "student"|"parent", "avatar", "has_pin": bool, "source": "local"|"dashboard", "active": bool, "used_minutes_today", "extra_minutes_today", "daily_limit_minutes": int|null, "time_left_minutes": int|null, "now_allowed": bool, "blocked_reason": "daily_limit"|"run_hours"|"turn"|"device"|null, "next_change": RFC3339|null, "run_hours": [RunHours], "allowed_apps": [string], "own_rules": { "daily_limit_minutes", "run_hours", "allowed_apps" }, "turn_until"?: RFC3339 }`.
+  `{ "id", "name", "kind": "student"|"parent", "avatar", "has_pin": bool, "source": "local"|"dashboard", "active": bool, "used_minutes_today", "extra_minutes_today", "daily_limit_minutes": int|null, "time_left_minutes": int|null, "now_allowed": bool, "blocked_reason": "daily_limit"|"run_hours"|"turn"|"device"|null, "next_change": RFC3339|null, "run_hours": [RunHours], "allowed_apps": [string], "own_rules": { "daily_limit_minutes", "run_hours", "allowed_apps" }, "session": "desktop"|"kiosk", "session_set": "desktop"|"kiosk"|"", "turn_until"?: RFC3339 }`.
+  `session` is where the profile opens now, `session_set` the guardian's choice (`""` is automatic).
   The top-level rules are the effective ones. `own_rules` holds the profile's own settings: `null` means "as the device
   policy", and `daily_limit_minutes: 0` means no limit. `name` may be empty for the two first profiles (the UI shows
   "Student" or "Parent corner").
@@ -671,7 +686,7 @@ socket takes the same API without a PIN (`khoj-profiles ctl METHOD PATH [JSON]`)
 - `GET /v1/usage?since=YYYY-MM-DD` returns
   `{ "schema": 1, "profiles": [ { "id", "name", "kind", "avatar", "days": [ { "date", "minutes" } ] } ] }`
   (62 days are kept).
-- `POST /v1/profiles` with `{ "guardian_pin", "profile": { "id"?, "name", "kind"?, "avatar"?, "pin"?, "daily_limit_minutes"?, "run_hours"?, "allowed_apps"? } }`
+- `POST /v1/profiles` with `{ "guardian_pin", "profile": { "id"?, "name", "kind"?, "avatar"?, "pin"?, "session"?, "daily_limit_minutes"?, "run_hours"?, "allowed_apps"? } }`
   returns `201 Profile` and makes the Linux user. Errors: `400 bad_profile` with `"field"` and `"reason"`,
   `409 exists`, `409 too_many_profiles` (at most 8).
 - `PUT /v1/profiles/{id}` with `{ "guardian_pin", "profile": {...} }` changes only the fields sent. `"pin": ""` removes
@@ -711,7 +726,7 @@ socket takes the same API without a PIN (`khoj-profiles ctl METHOD PATH [JSON]`)
     instead of the device policy. That covers the browser policy file (per-child blocked sites and app addresses, and
     no student rules for a parent), run hours and the daily limit.
   - Count `used_minutes_today` only while a student profile is active, so the Parent corner never uses the children's
-    time.
+    time. Count the desktop session too (`khoj-desktop.service`), not only the kiosk.
   - Answer `/v1/apps/allowed` from khoj-profiles' answer when a profile is active.
   - Add the per-profile days to the usage report:
     `POST /api/devices/usage` gains `"profiles": [ { "id", "name", "kind", "days": [ { "date", "minutes" } ] } ]`, read
@@ -737,6 +752,14 @@ socket takes the same API without a PIN (`khoj-profiles ctl METHOD PATH [JSON]`)
   - Show the per-profile time warnings from `time_left_minutes`.
   - Show or hide app tiles from `GET /api/profiles/v1/apps/allowed`. The tutor reached through `/api/tutor/` goes through
     khoj-web's own user, so the per-user rules cannot block it.
+- `desktop/`:
+  - In khoj-shell's power menu (and on its lock screen), add "Switch profile" (EN "Switch profile", HI
+    "प्रोफ़ाइल बदलें"). It posts `{}` to `http://127.0.0.1:8740/v1/session/end` (no PIN, `Content-Type:
+    application/json`, no `Origin`), which opens the picker. Show it when `/run/khoj/profile.json` names a profile.
+  - Show the profile's name and time left from `/run/khoj/profile.json` next to the clock (`time_left_minutes`).
+  - The `DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus` line in `khoj-desktop.service` can stay (the
+    drop-in overrides it), but `khoj-desktop-session` could better derive it from `XDG_RUNTIME_DIR`.
+  - Keep `kiosk-default-desktop.conf` and `kiosk-manual.conf`: they still decide the session before onboarding.
 - `web/www/guardian/` and `setup/`: link to "Family profiles" (`http://127.0.0.1:8740/manage/`) from the guardian screen,
   and optionally offer "Add your children" as the last setup step.
 - Image (`recipes/rootfs.yaml`): add `nftables`, which policyd's DNS filter also needs. `passwd` (`useradd`) is already

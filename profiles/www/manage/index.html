@@ -48,6 +48,12 @@
             <button type="button" role="radio" data-kind="student" aria-checked="true" data-i18n="m.kind.student"></button>
             <button type="button" role="radio" data-kind="parent" aria-checked="false" data-i18n="m.kind.parent" data-testid="e-kind-parent"></button>
           </div></div>
+        <div class="k-field" id="e-session-wrap" hidden><label class="k-field-label" for="e-session" data-i18n="m.f.session"></label>
+          <select class="k-input" id="e-session" style="max-width:20rem" data-testid="e-session">
+            <option value="" data-i18n="m.session.auto"></option>
+            <option value="desktop" data-i18n="m.session.desktop"></option>
+            <option value="kiosk" data-i18n="m.session.kiosk"></option>
+          </select></div>
         <fieldset><legend data-i18n="m.f.avatar"></legend><div class="kp-avatars" id="e-avatars"></div></fieldset>
         <div class="k-field"><label class="k-field-label" for="e-pin" id="e-pin-label" data-i18n="m.f.pin"></label>
           <input class="k-input" id="e-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" style="max-width:10rem" data-testid="e-pin">

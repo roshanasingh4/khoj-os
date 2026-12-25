@@ -10,8 +10,12 @@ bin="$here/bin/khoj-profiles"
 
 install -D -m 0755 "$bin" "$ROOTDIR/usr/bin/khoj-profiles"
 install -D -m 0644 "$here/dist/khoj-profiles.service" "$ROOTDIR/usr/lib/systemd/system/khoj-profiles.service"
-install -D -m 0644 "$here/dist/40-khoj-profiles.conf" \
-  "$ROOTDIR/usr/lib/systemd/system/khoj-kiosk.service.d/40-khoj-profiles.conf"
+# Both session units (the kiosk, and the desktop when desktop/ is in the image) start after khoj-profiles has
+# chosen the session and its user.
+for unit in khoj-kiosk khoj-desktop; do
+  install -D -m 0644 "$here/dist/40-khoj-profiles.conf" \
+    "$ROOTDIR/usr/lib/systemd/system/$unit.service.d/40-khoj-profiles.conf"
+done
 install -D -m 0644 "$here/dist/khoj-profiles.sysusers" "$ROOTDIR/usr/lib/sysusers.d/khoj-profiles.conf"
 install -D -m 0644 "$here/dist/khoj-profiles.tmpfiles" "$ROOTDIR/usr/lib/tmpfiles.d/khoj-profiles.conf"
 

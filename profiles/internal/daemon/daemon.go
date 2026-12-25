@@ -167,7 +167,7 @@ func (d *Daemon) enterPickerModeLocked(ctx context.Context, restart bool) {
 	}
 	var prev ActiveFile
 	if b, err := os.ReadFile(d.activePath()); d.cfg.RunDir != "" && err == nil && json.Unmarshal(b, &prev) == nil && prev.Profile != nil {
-		if p := d.st.Find(*prev.Profile); p != nil && d.stErr == nil && d.cfg.System.KioskActive() {
+		if p := d.st.Find(*prev.Profile); p != nil && d.stErr == nil && d.cfg.System.SessionActive() {
 			d.active = p.ID
 			d.cfg.Log.Info("keeping the active profile", "profile", p.ID)
 			d.writeActiveLocked()
@@ -181,8 +181,40 @@ func (d *Daemon) enterPickerModeLocked(ctx context.Context, restart bool) {
 	d.writeActiveLocked()
 }
 
+// pickerSession is the profile picker: always the kiosk (a full-screen page),
+// as the greeter user.
 func (d *Daemon) pickerSession() system.Session {
-	return system.Session{User: d.cfg.GreeterUser, URL: d.cfg.PickerURL}
+	return system.Session{Unit: system.KioskUnit, User: d.cfg.GreeterUser, URL: d.cfg.PickerURL}
+}
+
+// sessionKind is where p works (store.SessionDesktop or store.SessionKiosk).
+func (d *Daemon) sessionKind(p *store.Profile) string {
+	k := p.Session
+	if k == "" {
+		k = store.SessionDesktop
+		if p.Kind == store.KindParent {
+			k = store.SessionKiosk
+		}
+	}
+	if k == store.SessionDesktop && !d.cfg.System.HasDesktop() {
+		k = store.SessionKiosk
+	}
+	return k
+}
+
+// sessionFor is the session that p's start runs.
+func (d *Daemon) sessionFor(p *store.Profile) system.Session {
+	s := system.Session{Unit: system.KioskUnit, User: p.User, URL: d.cfg.HomeURL, Profile: p.ID}
+	if p.Kind == store.KindParent {
+		s.URL = d.cfg.ParentURL
+	}
+	if d.sessionKind(p) == store.SessionDesktop {
+		s.Unit = system.DesktopUnit
+	}
+	if uid, ok := d.cfg.System.UserUID(p.User); ok {
+		s.UID = uid
+	}
+	return s
 }
 
 // seedLocked makes the first profiles once: the image's student user (so a
@@ -257,7 +289,7 @@ func (d *Daemon) Tick(ctx context.Context) {
 		elapsed = 0 // clock change or suspend: do not count the gap
 	}
 	if d.stErr == nil {
-		if p := d.st.Find(d.active); p != nil && d.cfg.System.KioskActive() {
+		if p := d.st.Find(d.active); p != nil && d.cfg.System.SessionActive() {
 			if d.dev == nil || d.dev.NowAllowed || p.Kind == store.KindParent {
 				before := d.st.Usage[p.ID][sched.DateKey(now)] / 60
 				d.st.AddUsage(p.ID, sched.DateKey(now), int64(elapsed.Round(time.Second)/time.Second))
@@ -433,6 +465,8 @@ type View struct {
 	RunHours          []sched.Range `json:"run_hours"`
 	AllowedApps       []string      `json:"allowed_apps"`
 	Own               OwnRules      `json:"own_rules"`
+	Session           string        `json:"session"`     // where it runs now: desktop or kiosk
+	SessionSetting    string        `json:"session_set"` // the guardian's choice; "" is automatic
 	TurnUntil         *time.Time    `json:"turn_until,omitempty"`
 }
 
@@ -453,7 +487,8 @@ func (d *Daemon) viewLocked(p *store.Profile, now time.Time) View {
 	v := View{ID: p.ID, Name: p.Name, Kind: p.Kind, Avatar: p.Avatar, HasPIN: p.PinHash != "", Source: p.Source,
 		Active: d.active == p.ID, UsedMinutesToday: used, ExtraMinutesToday: extra, DailyLimitMinutes: r.limit,
 		NowAllowed: true, RunHours: r.runHours, AllowedApps: r.apps,
-		Own: OwnRules{DailyLimitMinutes: p.DailyLimitMinutes, RunHours: p.RunHours, AllowedApps: p.AllowedApps}}
+		Own:     OwnRules{DailyLimitMinutes: p.DailyLimitMinutes, RunHours: p.RunHours, AllowedApps: p.AllowedApps},
+		Session: d.sessionKind(p), SessionSetting: p.Session}
 	if p.NoLimit {
 		v.Own.DailyLimitMinutes = ptr(0)
 	}

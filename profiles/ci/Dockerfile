@@ -10,6 +10,11 @@ RUN sed -i 's/^session\s\+required\s\+pam_loginuid.so/session optional pam_login
 COPY overlay/rootfs/usr/ /usr/
 COPY policyd/ /src/policyd/
 COPY profiles/ /src/profiles/
+COPY web/www/shared/ /usr/share/khoj-os/www/shared/
+# The desktop session unit as desktop/install-into-rootfs.sh installs it when the kiosk stays the default (its
+# labwc session is a CI stand-in, below).
+COPY desktop/session/khoj-desktop.service /usr/lib/systemd/system/khoj-desktop.service
+COPY desktop/session/kiosk-manual.conf /usr/lib/systemd/system/khoj-kiosk.service.d/60-khoj-desktop.conf
 RUN ROOTDIR=/ sh /src/policyd/install-into-rootfs.sh && ROOTDIR=/ sh /src/profiles/install-into-rootfs.sh
 COPY profiles/ci/container/ /
 RUN systemctl mask getty@tty1.service console-getty.service systemd-firstboot.service systemd-networkd-wait-online.service \

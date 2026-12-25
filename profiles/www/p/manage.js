@@ -183,6 +183,8 @@ function openEditor(p) {
   editing._apps = own.allowed_apps || APPS;
   $('#e-name').value = editing.name || '';
   $('#e-pin').value = '';
+  $('#e-session-wrap').hidden = !data.desktop;
+  $('#e-session').value = editing.session_set || '';
   $('#e-pin-clear').checked = false;
   $('#e-pin-clear-wrap').hidden = !editing.has_pin;
   $('#e-avatars').innerHTML = data.avatars.map(a => `<label><input type="radio" name="e-av" value="${a}" ${a === editing.avatar ? 'checked' : ''} aria-label="${esc(t('av.' + a))}">${avatar(a)}</label>`).join('');
@@ -205,6 +207,7 @@ $('#editor').addEventListener('submit', async (e) => {
   const newPin = $('#e-pin').value;
   if (newPin && !/^\d{4}$/.test(newPin)) { showMsg($('#e-msg'), t('m.err.bad_profile', { field: t('m.f.pin'), reason: '0000-9999' }), 'err'); return; }
   if (newPin) prof.pin = newPin; else if ($('#e-pin-clear').checked) prof.pin = '';
+  if (data.desktop) prof.session = $('#e-session').value;
   if (kind === 'student' && editing.source !== 'dashboard') {
     const lv = $('#e-limit').value;
     prof.daily_limit_minutes = lv === 'device' ? null : lv === 'none' ? 0 : +lv;

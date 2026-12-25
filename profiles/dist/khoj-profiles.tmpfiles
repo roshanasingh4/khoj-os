@@ -1,3 +1,5 @@
 d /var/lib/khoj-greeter 0700 khoj-greeter khoj-greeter -
 d /run/khoj 0755 root root -
 d /run/systemd/system/khoj-kiosk.service.d 0755 root root -
+d /run/systemd/system/khoj-desktop.service.d 0755 root root -
+d /run/khoj/session 0755 root root -

@@ -26,7 +26,10 @@ const Schema = 1
 // Kinds of profile.
 const (
 	KindStudent = "student"
-	KindParent  = "parent"
+	// Sessions a profile can run in.
+	SessionDesktop = "desktop"
+	SessionKiosk   = "kiosk"
+	KindParent     = "parent"
 )
 
 // Sources of a profile.
@@ -84,7 +87,11 @@ type Profile struct {
 	AllowedApps       *[]string      `json:"allowed_apps"`
 	// NoLimit set means the profile has no daily limit even if the device
 	// policy has one (daily_limit_minutes: 0 in the API).
-	NoLimit bool      `json:"no_limit,omitempty"`
+	NoLimit bool `json:"no_limit,omitempty"`
+	// Session is where the profile works: SessionDesktop, SessionKiosk, or ""
+	// (the desktop for children when the image has it, else the kiosk; the
+	// kiosk for the Parent corner, whose home is one full-screen page).
+	Session string    `json:"session,omitempty"`
 	Source  string    `json:"source"`
 	Created time.Time `json:"created"`
 }

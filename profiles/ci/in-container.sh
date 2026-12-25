@@ -1,6 +1,7 @@
 #!/bin/bash
 # Runs inside the systemd test container (container-test.sh). Tests on a real system: creating profiles (useradd),
-# switching the kiosk between profiles (the kiosk unit runs as each profile's user), enforcing each profile's own
+# switching the session between profiles (the kiosk or desktop unit runs as each profile's user; the picker is the
+# kiosk), enforcing each profile's own
 # daily limit, per-profile app blocking (nftables), the Parent corner, the rota and removal.
 set -euo pipefail
 
@@ -15,6 +16,7 @@ fail() {
   echo "--- sessions"; cat "$LOG" 2>/dev/null || true
   echo "--- khoj-profiles"; journalctl -u khoj-profiles -n 60 --no-pager || true
   echo "--- khoj-kiosk"; journalctl -u khoj-kiosk -n 40 --no-pager || true
+  echo "--- khoj-desktop"; journalctl -u khoj-desktop -n 40 --no-pager || true
   exit 1
 }
 ok() { echo "ok   $*"; }
@@ -30,17 +32,22 @@ wait_url() {
   for _ in $(seq 1 60); do curl -fsS "$1" >/dev/null 2>&1 && return 0; sleep 1; done
   fail "timeout waiting for $1"
 }
-# wait_session USER URL: the kiosk unit is running as USER, opened at URL.
+# wait_session USER URL: the session runs as USER, opened at URL. A URL starting with desktop: is the desktop
+# unit, otherwise the kiosk; exactly one of them is running.
 wait_session() {
-  local l=""
+  local l="" on=khoj-kiosk.service off=khoj-desktop.service
+  case "$2" in desktop:*) on=khoj-desktop.service off=khoj-kiosk.service ;; esac
   for _ in $(seq 1 40); do
     l=$(tail -1 "$LOG" 2>/dev/null || true)
     case "$l" in
-      *" $1 $2 "*) if systemctl is-active -q khoj-kiosk.service; then ok "kiosk runs as $1 at $2"; return 0; fi ;;
+      *" $1 $2 "*)
+        if systemctl is-active -q "$on" && ! systemctl is-active -q "$off"; then
+          ok "$on runs as $1 at $2 ($off stopped)"; return 0
+        fi ;;
     esac
     sleep 1
   done
-  fail "kiosk session: want '$1 $2', last '$l'"
+  fail "session: want '$1 $2' in $on, last '$l' (kiosk $(systemctl is-active khoj-kiosk.service), desktop $(systemctl is-active khoj-desktop.service))"
 }
 field() { j "$API/v1/profiles" | jq -r "$1"; }
 
@@ -63,8 +70,11 @@ expect 200 -X POST "$PD/v1/onboarding" -d "{\"mode\":\"home\",\"language\":\"en\
 systemctl restart khoj-profiles.service
 wait_url "$API/v1/profiles"
 grep -q '^User=khoj-greeter$' /run/systemd/system/khoj-kiosk.service.d/60-khoj-profile.conf || fail "runtime drop-in"
-systemctl start khoj-kiosk.service
+[ -e /run/khoj/session/khoj-kiosk.service ] && [ ! -e /run/khoj/session/khoj-desktop.service ] || fail "session flags"
 wait_session khoj-greeter http://127.0.0.1:8740/
+grep -q '^ConditionPathExists=/run/khoj/session/khoj-desktop.service$' /run/systemd/system/khoj-desktop.service.d/60-khoj-profile.conf \
+  || fail "desktop drop-in: $(cat /run/systemd/system/khoj-desktop.service.d/60-khoj-profile.conf)"
+ok "the desktop runs only when khoj-profiles chooses it"
 [ "$(field '.profiles | map(.id) | join(",")')" = "student,parent" ] || fail "seeded profiles: $(field '.profiles | map(.id)')"
 ok "seeded the student and Parent corner profiles"
 grep -q 'kp-picker' <<< "$(curl -fsS "$API/")" || fail "picker page"
@@ -77,7 +87,7 @@ expect 403 -X POST "$API/v1/profiles" -d '{"guardian_pin":"1357","profile":{"nam
 expect 403 -X POST "$API/v1/profiles" -H 'Origin: http://evil.example' -d "{\"guardian_pin\":\"$GPIN\",\"profile\":{\"name\":\"Asha\"}}"
 expect 421 -H 'Host: evil.example' "$API/v1/profiles"
 expect 201 -X POST "$API/v1/profiles" -d "{\"guardian_pin\":\"$GPIN\",\"profile\":{\"id\":\"asha\",\"name\":\"Asha\",\"avatar\":\"lotus\",\"pin\":\"4821\",\"daily_limit_minutes\":1}}"
-expect 201 -X POST "$API/v1/profiles" -d "{\"guardian_pin\":\"$GPIN\",\"profile\":{\"id\":\"ravi\",\"name\":\"Ravi\",\"avatar\":\"drum\",\"daily_limit_minutes\":60,\"allowed_apps\":[\"khoj-books\"]}}"
+expect 201 -X POST "$API/v1/profiles" -d "{\"guardian_pin\":\"$GPIN\",\"profile\":{\"id\":\"ravi\",\"name\":\"Ravi\",\"avatar\":\"drum\",\"daily_limit_minutes\":60,\"allowed_apps\":[\"khoj-books\"],\"session\":\"kiosk\"}}"
 for u in kp-asha kp-ravi; do
   getent passwd "$u" >/dev/null || fail "no Linux user $u"
   [ "$(stat -c '%U %a' "/var/home/$u")" = "$u 700" ] || fail "home of $u: $(stat -c '%U %a' "/var/home/$u")"
@@ -89,8 +99,14 @@ step "switching to Asha needs her PIN"
 expect 403 -X POST "$API/v1/session/start" -d '{"profile":"asha","pin":"1111"}'
 jq -e '.error == "pin_wrong" and .attempts_left == 4' /tmp/body >/dev/null || fail "pin_wrong body $(cat /tmp/body)"
 expect 202 -X POST "$API/v1/session/start" -d '{"profile":"asha","pin":"4821"}'
-wait_session kp-asha http://127.0.0.1:8730/
-[ "$(systemctl show -P User khoj-kiosk.service)" = kp-asha ] || fail "kiosk User="
+wait_session kp-asha desktop:http://127.0.0.1:8730/
+[ "$(systemctl show -P User khoj-desktop.service)" = kp-asha ] || fail "desktop User="
+grep -q " unix:path=/run/user/$(id -u kp-asha)/bus$" <<< "$(tail -1 "$LOG")" || fail "session bus address: $(tail -1 "$LOG")"
+ok "children get the desktop by default, as their own user, with their own session bus"
+systemctl try-restart khoj-kiosk.service # what khoj-policyd does when the computer becomes blocked
+sleep 2
+systemctl is-active -q khoj-desktop.service && ! systemctl is-active -q khoj-kiosk.service || fail "try-restart of the kiosk"
+ok "khoj-policyd's kiosk try-restart leaves the desktop alone"
 jq -e '.profile == "asha" and .user == "kp-asha"' /run/khoj/profile.json >/dev/null || fail "profile.json $(cat /run/khoj/profile.json)"
 ok "/run/khoj/profile.json names the active profile"
 

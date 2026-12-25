@@ -1,0 +1,4 @@
+#!/bin/sh
+# CI stand-in for the labwc desktop session: records who it runs as, marked "desktop:", and its start page.
+echo "$(date +%s) $(id -un) desktop:${KHOJ_START_URL:-http://127.0.0.1:8730/} ${HOME:-} ${DBUS_SESSION_BUS_ADDRESS:-}" >> /run/khoj-ci/sessions.log
+exec sleep infinity
