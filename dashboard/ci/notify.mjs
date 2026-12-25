@@ -339,7 +339,12 @@ try {
         await context.addCookies([{ name: 'khoj_lang', value: lang, url: base }]);
         await context.addInitScript(fakePush, { endpoint, p256dh: b64u(uaPublic), auth: b64u(authSecret) });
         const page = await context.newPage();
-        page.on('console', (msg) => { if (msg.type() === 'error') fail(`${tag}: console: ${msg.text()}`); });
+        let allow400 = false; // the form's own error answer
+        page.on('console', (msg) => {
+          if (msg.type() !== 'error') return;
+          if (allow400 && msg.text().includes('status of 400')) return;
+          fail(`${tag}: console: ${msg.text()}`);
+        });
         page.on('pageerror', (e) => fail(`${tag}: page error: ${e.message}`));
         await page.goto(demo.login_url + '?next=/notifications');
         await page.fill('#email', email);
@@ -354,7 +359,9 @@ try {
           await page.check('#quiet', { force: true });
           await page.fill('#quiet_start', '22:00');
           await page.fill('#quiet_end', '22:00');
+          allow400 = true;
           await Promise.all([page.waitForLoadState('load'), page.click('#nt-kinds button[type=submit]')]);
+          allow400 = false;
           if (!(await page.isVisible('#err-quiet'))) fail(`${tag}: no error for equal quiet hours`);
           await page.screenshot({ path: path.join(outDir, `notifications-error-${tag}.png`), fullPage: true });
           await page.fill('#quiet_end', '07:00');
