@@ -12,6 +12,7 @@
  * The socket is $XDG_RUNTIME_DIR/khoj-shell.sock (the runtime dir is private to the student). */
 #include "shell.h"
 #include <gtk4-layer-shell.h>
+#include <stdlib.h>
 #include <gio/gunixsocketaddress.h>
 #include <json-glib/json-glib.h>
 #include <string.h>
@@ -258,12 +259,32 @@ void shell_set_dark(gboolean d) {
   shell_changed();
 }
 
+/* desktop.yml's stand-in for the on-screen keyboard (osk/): a bottom slab on the top layer with an exclusive zone
+ * of that many px, as the keyboard has; 0 removes it. */
+static GtkWindow *fake_osk;
+static void test_osk(int px) {
+  if (fake_osk) { gtk_window_destroy(fake_osk); fake_osk = NULL; }
+  if (px <= 0) return;
+  fake_osk = layer_window("khoj-test-osk", GTK_LAYER_SHELL_LAYER_TOP, FALSE);
+  gtk_layer_set_anchor(fake_osk, GTK_LAYER_SHELL_EDGE_BOTTOM, TRUE);
+  gtk_layer_set_anchor(fake_osk, GTK_LAYER_SHELL_EDGE_LEFT, TRUE);
+  gtk_layer_set_anchor(fake_osk, GTK_LAYER_SHELL_EDGE_RIGHT, TRUE);
+  gtk_layer_set_exclusive_zone(fake_osk, px);
+  GtkWidget *slab = gtk_label_new("on-screen keyboard");
+  gtk_widget_add_css_class(slab, "test-osk");
+  gtk_widget_set_size_request(slab, -1, px);
+  gtk_window_set_child(fake_osk, slab);
+  gtk_window_present(fake_osk);
+}
+
 /* ---- control socket ---- */
 static void run_command(const char *cmd) {
   g_message("command: %s", cmd);
   if (!strcmp(cmd, "start") || !strcmp(cmd, "launcher")) launcher_toggle();
   else if (!strcmp(cmd, "quick")) quick_toggle();
   else if (!strcmp(cmd, "quick:wifi")) quick_show_wifi();
+  else if (g_str_has_prefix(cmd, "quick:join:")) quick_join(cmd + 11);
+  else if (g_str_has_prefix(cmd, "test-osk:")) test_osk(atoi(cmd + 9));
   else if (!strcmp(cmd, "notify")) notify_toggle();
   else if (!strcmp(cmd, "power")) { shell_close_panels(); power_show(TRUE); }
   else if (!strcmp(cmd, "switch-profile")) { shell_close_panels(); profile_switch(); }   /* the power menu's item */

@@ -662,6 +662,15 @@ void quick_show_wifi(void) {
   open_wifi(NULL, NULL);
 }
 
+/* The Wi-Fi page with the password field open for one network, as a tap on it does (desktop.yml's keyboard check). */
+void quick_join(const char *ssid) {
+  quick_show_wifi();
+  g_free(join_ssid);
+  join_ssid = g_strdup(ssid);
+  g_clear_pointer(&net_sig, g_free);
+  quick_update();
+}
+
 static gboolean typing_redraw(gpointer d) { (void)d; quick_update(); return G_SOURCE_REMOVE; }
 static void toggle_typing(GtkButton *b, gpointer d) {
   (void)b; (void)d;

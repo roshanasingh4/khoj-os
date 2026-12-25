@@ -201,6 +201,7 @@ void quick_show(gboolean show);
 gboolean quick_visible(void);
 void quick_update(void);
 void quick_show_wifi(void);
+void quick_join(const char *ssid);
 void quick_show_lang(void);
 
 /* ---- the on-screen keyboard (osk.c; osk/, khoj-osk) ---- */

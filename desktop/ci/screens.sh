@@ -237,8 +237,26 @@ shot desktop-hi-light 2
 cmd start; shot start-hi-light; cmd close
 cmd quick; shot quick-settings-hi-light; cmd close
 cmd lang:en
+# The on-screen keyboard on a 1024x600 screen (osk/): its exclusive zone (a stand-in of the same height here) leaves the
+# panels about 220 px, and the focused field must be scrolled back into view once the size settles. The Wi-Fi password
+# field is the lowest field the shell has.
+wlr-randr --output "$out" --custom-mode 1024x600 || echo "wlr-randr failed"
+sleep 2
+cmd quick:join:Home-5G
+sleep 2
+cmd test-osk:330
+shot quick-osk-1024x600 2
+line=$(grep "panel: khoj-quick focus at" "$OUT/session.log" | tail -1)
+echo "keyboard: ${line:-no focus placed}"
+set -- $(printf '%s\n' "$line" | sed -n 's/.*focus at \([0-9-]*\)-\([0-9]*\) of \([0-9]*\) px.*/\1 \2 \3/p')
+if [ $# = 3 ] && [ "$1" -ge 0 ] && [ "$2" -le "$3" ]; then echo "keyboard: the password field is in view"
+else echo "keyboard: the focused field is not in view above the keyboard"; fails=$((fails + 1)); fi
+cmd close
+cmd test-osk:0
+wlr-randr --output "$out" --custom-mode 1366x768 || echo "wlr-randr failed"
+sleep 1
 alive
-grep -E 'window: |policyd: |focus: |khoj-url: |lock: |lockwarn: |profile: |flatpak: |portal: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
+grep -E 'window: |panel: |policyd: |focus: |khoj-url: |lock: |lockwarn: |profile: |flatpak: |portal: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
 ls /usr/share/applications/khoj-desktop-*.desktop
 kill $session 2>/dev/null
 sleep 1

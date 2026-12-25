@@ -1,12 +1,18 @@
 /* Panels (launcher, quick settings, power menu, toasts): an overlay layer surface over the work area with a card
- * in it. A click outside the card or Esc closes it. The card fades and slides in (theme: .k-card, .k-card.shown). */
+ * in it. A click outside the card or Esc closes it. The card fades and slides in (theme: .k-card, .k-card.shown).
+ * The work area shrinks when the on-screen keyboard (osk/) opens, by its exclusive zone: on 1024x600 that leaves
+ * about 220 px, so the card scrolls, and once the size has settled the focused field is scrolled back into view
+ * (GTK does that when focus moves, not on a resize; osk/tests/gtk-field.py is the pattern). */
 #include "panel.h"
 #include <gtk4-layer-shell.h>
 
 struct Panel {
   GtkWindow *win;
-  GtkWidget *card;
+  GtkWidget *card, *sw;
   gboolean kbd_exclusive, autoclose;
+  double seen, stable;   /* the scroll page size now, and when the focus was last placed */
+  int settle;            /* ticks since it last changed */
+  guint follow_id;
   guint hide_id;
   void (*on_hide)(void);
 };
@@ -25,6 +31,35 @@ static gboolean key(GtkEventControllerKey *k, guint keyval, guint code, GdkModif
   return FALSE;
 }
 
+/* Scroll the least distance that shows the focused widget whole, 12 px clear of the edges. */
+static void bring_focus(Panel *p) {
+  GtkWidget *f = gtk_root_get_focus(GTK_ROOT(p->win));
+  if (!f || !gtk_widget_is_ancestor(f, p->card)) return;
+  /* a field's text is a child of the entry: place the entry itself */
+  for (GtkWidget *w = f; w && w != p->card; w = gtk_widget_get_parent(w))
+    if (GTK_IS_EDITABLE(w) && !GTK_IS_TEXT(w)) { f = w; break; }
+  graphene_rect_t r;
+  if (!gtk_widget_compute_bounds(f, p->sw, &r)) return;
+  GtkAdjustment *a = gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(p->sw));
+  double top = r.origin.y, bottom = top + r.size.height, view = gtk_widget_get_height(p->sw);
+  if (bottom + 12 > view) gtk_adjustment_set_value(a, gtk_adjustment_get_value(a) + bottom + 12 - view);
+  else if (top < 12) gtk_adjustment_set_value(a, MAX(0, gtk_adjustment_get_value(a) - (12 - top)));
+  if (!gtk_widget_compute_bounds(f, p->sw, &r)) return;
+  g_message("panel: %s focus at %.0f-%.0f of %.0f px", gtk_layer_get_namespace(p->win), r.origin.y,
+            r.origin.y + r.size.height, view);
+}
+
+static gboolean follow(gpointer d) {
+  Panel *p = d;
+  double page = gtk_adjustment_get_page_size(gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(p->sw)));
+  if (page != p->seen) { p->seen = page; p->settle = 0; return G_SOURCE_CONTINUE; }
+  if (++p->settle == 3 && page != p->stable) {   /* 150 ms without a change */
+    if (p->stable > 0 && page < p->stable) bring_focus(p);
+    p->stable = page;
+  }
+  return G_SOURCE_CONTINUE;
+}
+
 Panel *panel_new(const char *ns, GtkWidget *card, GtkAlign h, GtkAlign v, gboolean cover_bar) {
   Panel *p = g_new0(Panel, 1);
   p->card = card;
@@ -41,7 +76,13 @@ Panel *panel_new(const char *ns, GtkWidget *card, GtkAlign h, GtkAlign v, gboole
   gtk_widget_set_halign(card, h);
   gtk_widget_set_valign(card, v);
   gtk_widget_set_vexpand(card, TRUE);
-  gtk_box_append(GTK_BOX(root), card);
+  p->sw = gtk_scrolled_window_new();
+  gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(p->sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+  gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(p->sw), TRUE);
+  gtk_scrolled_window_set_propagate_natural_width(GTK_SCROLLED_WINDOW(p->sw), TRUE);
+  gtk_widget_set_vexpand(p->sw, TRUE);
+  gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(p->sw), card);   /* a GtkViewport: follows focus moves */
+  gtk_box_append(GTK_BOX(root), p->sw);
   gtk_window_set_child(p->win, root);
   GtkGesture *g = gtk_gesture_click_new();
   gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(g), 0);
@@ -71,6 +112,7 @@ static gboolean really_hide(gpointer d) {
   Panel *p = d;
   p->hide_id = 0;
   gtk_widget_set_visible(GTK_WIDGET(p->win), FALSE);
+  if (p->follow_id) { g_source_remove(p->follow_id); p->follow_id = 0; }
   return G_SOURCE_REMOVE;
 }
 
@@ -81,6 +123,8 @@ void panel_show(Panel *p, gboolean show) {
                                                          : GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND);
     gtk_window_present(p->win);
     g_timeout_add(16, add_shown, p);
+    p->stable = p->seen = 0;
+    if (!p->follow_id) p->follow_id = g_timeout_add(50, follow, p);
   } else if (gtk_widget_get_visible(GTK_WIDGET(p->win)) && !p->hide_id) {
     gtk_widget_remove_css_class(p->card, "shown");
     gtk_layer_set_keyboard_mode(p->win, GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);
