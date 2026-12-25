@@ -109,6 +109,8 @@ async function indexOne(f) {
   const res = await fetch(`${DATA}pdf/${f.name}`);
   if (!res.ok) throw new Error(`read ${f.name}: ${res.status}`);
   const doc = await pdfjs.getDocument({ data: new Uint8Array(await res.arrayBuffer()), isEvalSupported: false, disableFontFace: true,
+    // Set, so pdf.js doesn't look at document.baseURI to decide (a worker has no document); the URLs are absolute.
+    useWorkerFetch: true,
     cMapUrl: DATA + 'vendor/pdfjs/cmaps/', cMapPacked: true, standardFontDataUrl: DATA + 'vendor/pdfjs/standard_fonts/' }).promise;
   log(`reading ${f.name} (${doc.numPages} pages)`);
   const pages = []; let title = null;
