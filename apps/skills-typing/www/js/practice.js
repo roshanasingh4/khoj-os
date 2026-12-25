@@ -11,6 +11,8 @@ const q = new URLSearchParams(location.search);
 const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 let lesson, session, kb, timer = null, units2cluster = [], clusterEls = [], phon = null, lastCur = -1;
+// Backspace does nothing here (a wrong key never moves on). The first press says so: 'no', then 'show', then 'done'.
+let bksp = 'no';
 
 function pickLesson(learner) {
   if (q.get('weak')) {
@@ -153,17 +155,26 @@ function updateStats() {
     $('st-time').textContent = fmtTime(st.seconds);
     $('bar').style.setProperty('--k-fill', `${(100 * session.pos) / session.units.length}%`);
   }
-  $('hint').hidden = session.started !== null;
+  $('hint').hidden = session.started !== null && bksp !== 'show';
+}
+
+function hintText() {
+  return bksp === 'show' ? t('practice.nobksp') : t('practice.ready') + (lesson.layout === 'inscript' ? ' ' + t('practice.ime') : '');
 }
 
 function onKey(e) {
   if (session.done || e.ctrlKey || e.altKey || e.metaKey || document.querySelector('dialog[open]')) return;
   if (e.key === 'Tab' || e.key === 'Escape' || e.key === 'Shift' || e.key === 'CapsLock') return;
-  if (e.key === 'Backspace') { e.preventDefault(); return; } // nothing to undo: a wrong key never moves on
+  if (e.key === 'Backspace') { // nothing to undo: a wrong key never moves on
+    e.preventDefault();
+    if (bksp === 'no') { bksp = 'show'; $('hint').textContent = hintText(); $('hint').hidden = false; }
+    return;
+  }
   const layout = lesson.layout === 'inscript' ? 'inscript' : 'en';
   const text = produced(layout, e);
   if (text == null) return;
   e.preventDefault();
+  if (bksp === 'show') { bksp = 'done'; $('hint').textContent = hintText(); }
   const r = session.input(text);
   if (r === 'ignored') { if (session.done) finish(); return; }
   kb.flash(e.code, r === 'ok');
@@ -223,7 +234,7 @@ function draw() {
   $('title').textContent = title(lesson);
   $('back').textContent = t('practice.back');
   $('back').href = `./?layout=${lesson.layout}`;
-  $('hint').textContent = t('practice.ready') + (lesson.layout === 'inscript' ? ' ' + t('practice.ime') : '');
+  $('hint').textContent = hintText();
   $('lbl-wpm').textContent = t('practice.wpm');
   $('lbl-acc').textContent = t('practice.acc');
   $('restart').textContent = t('practice.restart');
