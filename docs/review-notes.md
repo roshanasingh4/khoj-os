@@ -163,11 +163,6 @@ rollback, so the earlier static grub.cfg note is closed.
 
 ## CI
 
-- `.github/workflows/integration.yml` re-runs `tutor/ci-prebuild.sh` in its prebuild matrix with only `.work`/`zim`
-  cached: two llama.cpp builds and a 1.5 GB download per run. `build.yml` now restores `tutor.yml`'s cache (same paths,
-  `restore-keys: tutor-<hash>`); do the same in the integration prebuild job for `matrix.dir == 'tutor'`.
-- `.github/workflows/build.yml` uploads its image as an artifact; it now builds without NCERT books
-  (`KHOJ_SKIP_BOOKS=1`), like the release image in `integration.yml`.
 - `.github/workflows/dashboard.yml:6`: the paths filter leaves out `policyd/internal/policy/**`,
   `policyd/internal/dashboard/**` and `docs/contracts.md`, so a contract change does not run the dashboard tests.
   `playwright@1` is unpinned and there is no lockfile.
