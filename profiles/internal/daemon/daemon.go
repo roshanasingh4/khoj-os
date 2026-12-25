@@ -70,14 +70,15 @@ type Daemon struct {
 	devErr    error
 	active    string // profile id, "" for the picker
 	picker    bool   // profiles mode: the kiosk runs the picker between sessions
-	// pickerBlocked: the picker session was last started while khoj-policyd blocked the computer, so its time-over
-	// page (its EnvironmentFile wins over our URL) may be showing instead of the picker.
-	pickerBlocked bool
 	lastTick  time.Time
 	lastSaved time.Time
 	dirty     bool
 	notice    *Notice
 	lastRules string
+
+	// pickerBlocked: the picker session was last started while khoj-policyd blocked the computer, so its time-over
+	// page (its EnvironmentFile wins over our URL) may be showing instead of the picker.
+	pickerBlocked bool
 
 	pinMu sync.Mutex // PIN checks run one at a time
 	wake  chan struct{}
