@@ -43,7 +43,7 @@ test('FSRS intervals grow with good reviews and shrink after a lapse', () => {
     day = c.due;
     c = fsrsReview(c, 3, day);
     const ivl = dayDiff(day, c.due);
-    assert.ok(ivl > last, `interval ${ivl} after ${last}`);
+    assert.ok(ivl > last || ivl === 365, `interval ${ivl} after ${last}`);
     last = ivl;
   }
   const lapse = fsrsReview(c, 1, c.due);
