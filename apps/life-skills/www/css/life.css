@@ -410,7 +410,8 @@
   .ls-row-go { display: none; }
   .ls-form-grid, .ls-tool-main, .ls-scan-main, .ls-otp-grid, .ls-scam-card, .ls-docs-two { grid-template-columns: minmax(0, 1fr); }
   .ls-mail { grid-template-columns: minmax(0, 1fr); }
-  .ls-mail-folders { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--k-line); }
+  .ls-mail-folders { display: flex; flex-wrap: wrap; gap: var(--k-s2); border-right: 0; border-bottom: 1px solid var(--k-line); }
+  .ls-mail-new { flex-basis: 100%; }
   .ls-mail-new { margin: 0; }
   .ls-mail-list { border-right: 0; max-height: 14rem; }
   .ls-site-body { padding: var(--k-s4); }
