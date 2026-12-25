@@ -431,6 +431,7 @@ void lock_init(void) {
   gtk_box_append(GTK_BOX(gr), guard_l);
   gtk_button_set_child(GTK_BUTTON(guard_btn), gr);
   g_signal_connect(guard_btn, "clicked", G_CALLBACK(on_guardian), NULL);
+  gtk_widget_set_halign(guard_btn, GTK_ALIGN_START);   /* each as wide as its words */
   gtk_box_append(GTK_BOX(other), guard_btn);
   switch_btn = gtk_button_new();
   GtkWidget *sw = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
@@ -444,6 +445,7 @@ void lock_init(void) {
   gtk_box_append(GTK_BOX(sw), switch_l);
   gtk_button_set_child(GTK_BUTTON(switch_btn), sw);
   gtk_widget_set_visible(switch_btn, FALSE);
+  gtk_widget_set_halign(switch_btn, GTK_ALIGN_START);
   g_signal_connect(switch_btn, "clicked", G_CALLBACK(on_switch), NULL);
   gtk_box_prepend(GTK_BOX(other), switch_btn);
   gtk_overlay_add_overlay(GTK_OVERLAY(ov), other);

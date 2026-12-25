@@ -106,6 +106,13 @@ round() { # light|dark
   t=$1
   cmd "theme:$t"
   shot "desktop-empty-$t" 2
+  # Start, quick settings and the power menu on the clean desktop, with no app window behind them (the guides use
+  # these shots, docs/guides/shots.tsv); in the dark round the light round's windows are minimized for them.
+  if [ "$t" = dark ]; then cmd minimize:ask; sleep 1; fi
+  cmd start;          shot "start-$t";          cmd close
+  cmd quick;          shot "quick-settings-$t"; cmd quick:wifi; shot "quick-wifi-$t"; cmd close
+  cmd power;          shot "power-$t";          cmd close
+  if [ "$t" = dark ]; then cmd activate:ask; fi
   if [ "$t" = light ]; then
     cmd launch:books
     sleep 6
@@ -118,11 +125,8 @@ round() { # light|dark
     cmd activate:ask
   fi
   shot "desktop-$t" 2
-  cmd start;          shot "start-$t";          cmd close
-  cmd quick;          shot "quick-settings-$t"; cmd quick:wifi; shot "quick-wifi-$t"; cmd close
   cmd launch:wiki;    shot "toast-$t" 1.5
   cmd notify;         shot "notifications-$t";  cmd close
-  cmd power;          shot "power-$t";          cmd close
   cmd lock;           shot "lock-$t" 1.5;       cmd unlock
   state 's["now_allowed"]=False; s["time_left_minutes"]=0; s["used_minutes_today"]=120; import datetime as D; s["next_change"]=(D.datetime.now().astimezone().replace(hour=7, minute=0, second=0, microsecond=0) + D.timedelta(days=1)).isoformat()'
   shot "time-over-$t" 2.5
