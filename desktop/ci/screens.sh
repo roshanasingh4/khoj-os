@@ -248,8 +248,8 @@ cmd test-osk:330
 shot quick-osk-1024x600 2
 line=$(grep "panel: khoj-quick focus at" "$OUT/session.log" | tail -1)
 echo "keyboard: ${line:-no focus placed}"
-set -- $(printf '%s\n' "$line" | sed -n 's/.*focus at \([0-9-]*\)-\([0-9]*\) of \([0-9]*\) px.*/\1 \2 \3/p')
-if [ $# = 3 ] && [ "$1" -ge 0 ] && [ "$2" -le "$3" ]; then echo "keyboard: the password field is in view"
+read -r ftop fbot fview <<< "$(printf '%s\n' "$line" | sed -n 's/.*focus at \([0-9-]*\)-\([0-9]*\) of \([0-9]*\) px.*/\1 \2 \3/p')"
+if [ -n "$fview" ] && [ "$ftop" -ge 0 ] && [ "$fbot" -le "$fview" ]; then echo "keyboard: the password field is in view"
 else echo "keyboard: the focused field is not in view above the keyboard"; fails=$((fails + 1)); fi
 cmd close
 cmd test-osk:0
