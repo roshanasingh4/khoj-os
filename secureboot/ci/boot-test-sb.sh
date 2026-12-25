@@ -37,7 +37,7 @@ for k in "$MNT"/root/boot/ostree/*/vmlinuz-*; do
   check "kernel ${k#"$MNT"/root} signed by Debian" signed_by "$k" 'Debian Secure Boot'
 done
 [ $n -gt 0 ] || bad "no kernel under /boot/ostree"
-if ! sudo cat "$MNT/root/boot/grub/grub.cfg" > "$OUT/grub.cfg"; then bad "no /boot/grub/grub.cfg"; fi
+if sudo cp "$MNT/root/boot/grub/grub.cfg" "$OUT/grub.cfg"; then sudo chmod a+r "$OUT/grub.cfg"; else bad "no /boot/grub/grub.cfg"; fi
 sudo umount "$MNT/esp" "$MNT/root" 2>/dev/null; sudo losetup -d "$LOOP"
 
 echo "== boot with Secure Boot on"

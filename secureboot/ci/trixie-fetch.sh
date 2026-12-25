@@ -35,10 +35,10 @@ for b in shimx64 mmx64 grubx64; do
 done
 cat "$OUT/efi/sbat.txt"
 # Firmware with the standard keys trusts the Microsoft UEFI CA (third-party CA); shim trusts Debian's CA.
-sbverify --list "$OUT/efi/shimx64.efi" | grep -q 'Microsoft.*UEFI CA' ||
+grep -q 'Microsoft.*UEFI CA' <<<"$(sbverify --list "$OUT/efi/shimx64.efi")" ||
   { echo "shimx64.efi is not signed by the Microsoft UEFI CA" >&2; exit 1; }
 for b in mmx64 grubx64; do
-  sbverify --list "$OUT/efi/$b.efi" | grep -qi 'Debian Secure Boot' ||
+  grep -qi 'Debian Secure Boot' <<<"$(sbverify --list "$OUT/efi/$b.efi")" ||
     { echo "$b.efi is not signed by Debian" >&2; exit 1; }
 done
 
