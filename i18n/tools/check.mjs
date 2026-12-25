@@ -15,7 +15,7 @@ const warn = [];
 const err = (file, msg) => errors.push(`::error file=${file}::${msg}`);
 
 const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '*/i18n/*.json', 'i18n/*.json'], { cwd: root, encoding: 'utf8' })
-  .split('\n').filter(f => f && existsSync(join(root, f)) && !SKIP.some(r => r.test(f)));
+  .split('\n').filter(f => /(^|\/)i18n\/[a-z]{2}\.json$/.test(f) && existsSync(join(root, f)) && !SKIP.some(r => r.test(f)));
 const dirs = [...new Set(files.map(f => dirname(f)))].sort();
 
 const read = f => {
