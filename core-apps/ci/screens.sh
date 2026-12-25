@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# Runs as "student" inside dbus-run-session, started by headless-test.sh: the desktop session on labwc's headless
+# backend at 1366x768 with the core apps installed. Each app is opened through khoj-shell (as from Start), shot with
+# grim, and closed; then every Settings page, in light and dark, English and Hindi. Shots go to $OUT/*.png.
+set -uo pipefail
+: "${OUT:?}" "${SRC:?}"
+export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 WLR_HEADLESS_OUTPUTS=1
+export KHOJ_BACKLIGHT_DIR=/tmp/khoj-backlight KHOJ_DESKTOP_FIRST_APP=
+export XDG_CONFIG_HOME=$HOME/.config
+export GSK_RENDERER=cairo LIBGL_ALWAYS_SOFTWARE=1 GTK_A11Y=none
+/usr/lib/khoj-os/desktop/khoj-desktop-session > "$OUT/session.log" 2>&1 &
+session=$!
+for _ in $(seq 60); do [ -S "$XDG_RUNTIME_DIR/khoj-shell.sock" ] && break; sleep 0.5; done
+export WAYLAND_DISPLAY=wayland-0
+if [ ! -S "$XDG_RUNTIME_DIR/khoj-shell.sock" ]; then
+  echo "khoj-shell did not start"; cat "$OUT/session.log"; exit 1
+fi
+out=$(wlr-randr | awk 'NR==1{print $1}')
+wlr-randr --output "$out" --custom-mode 1366x768 || echo "wlr-randr failed"
+ls -l "$XDG_CONFIG_HOME/gtk-4.0/" || echo "no gtk-4.0 config: the session hook did not run"
+sleep 2
+
+fails=0
+cmd() { khoj-shell --cmd "$1" || { echo "command $1 failed"; fails=$((fails + 1)); }; }
+shot() {
+  sleep "${2:-1.5}"
+  if grim "$OUT/$1.png"; then echo "shot $1"; else echo "grim $1 failed"; fails=$((fails + 1)); fi
+}
+alive() { kill -0 $session 2>/dev/null || { echo "the session died"; tail -50 "$OUT/session.log"; exit 1; }; }
+stop_apps() {
+  pkill -x nautilus; pkill -x gnome-calculator; pkill -x gnome-text-editor; pkill -x papers; pkill -x loupe
+  pkill -x snapshot; pkill -x amberol; pkill -f /usr/bin/showtime; pkill -x khoj-settings
+  sleep 1
+}
+state() { # python on the service state, e.g. 's["mode"]="school"'
+  python3 -I -c "import json; d=json.load(open('/tmp/services.json')); s=d['state']; $1; json.dump(d, open('/tmp/services.json','w'))"
+}
+D=$HOME/Documents P=$HOME/Pictures
+apps() { # <suffix>
+  local x=$1
+  cmd "open:files|$HOME";                               shot "app-files-$x" 3;      stop_apps
+  cmd launch:calc;                                      shot "app-calculator-$x" 3; stop_apps
+  cmd "open:notes|$D/Homework.txt";                     shot "app-notes-$x" 3;      stop_apps
+  cmd "open:documents|$D/Science - Light and shadows.pdf"; shot "app-documents-$x" 4; stop_apps
+  cmd "open:photos|$P/Science fair.png";                shot "app-photos-$x" 4;     stop_apps
+  cmd launch:camera;                                    shot "app-camera-$x" 5;     stop_apps
+  cmd "open:music|$HOME/Music/Vande Mataram.ogg";       shot "app-music-$x" 4;      stop_apps
+  cmd "open:videos|$HOME/Videos/Class 7 - Light and shadow.webm"; shot "app-videos-$x" 5; stop_apps
+  alive
+}
+PAGES="network display sound language access updates family profiles about"
+settings_pages() { # <lang> <suffix>
+  local l=$1 x=$2
+  KHOJ_SETTINGS_PIN= khoj-settings --lang="$l" --page=network > "$OUT/settings-$x.log" 2>&1 &
+  sleep 4
+  for p in $PAGES; do
+    khoj-settings --page="$p"
+    shot "settings-$p-$x" 2.5
+  done
+  stop_apps
+  # The parental controls page unlocked, as after the guardian PIN (checked by policyd, here the stand-in).
+  KHOJ_SETTINGS_PIN=2468 khoj-settings --lang="$l" --page=family >> "$OUT/settings-$x.log" 2>&1 &
+  shot "settings-family-unlocked-$x" 5
+  stop_apps
+  alive
+}
+
+for t in light dark; do
+  cmd "theme:$t"
+  sleep 1.5
+  gsettings get org.gnome.desktop.interface color-scheme
+  apps "$t"
+  settings_pages en "$t"
+  cmd quick; shot "quick-settings-$t"; cmd close
+done
+
+# Hindi (the apps' own translations, with our names), light.
+cmd theme:light
+cmd lang:hi
+sleep 1
+cmd "open:files|$HOME"; shot app-files-hi-light 3; stop_apps
+cmd launch:calc; shot app-calculator-hi-light 3; stop_apps
+cmd "open:videos|$HOME/Videos/Class 7 - Light and shadow.webm"; shot app-videos-hi-light 5; stop_apps
+settings_pages hi hi-light
+cmd start; shot start-hi-light; cmd close
+cmd lang:en
+
+# School mode, then exam mode: the family page becomes School, and Camera is refused.
+state 's["mode"]="school"; s["server_name"]="Kendriya Vidyalaya No. 2"; s["linked"]=True'
+khoj-settings --lang=en --page=family > /dev/null 2>&1 &
+shot settings-school-light 4
+stop_apps
+state 's["policy"]["exam_mode"]=True'
+cmd refresh
+khoj-settings --lang=en --page=family > /dev/null 2>&1 &
+shot settings-school-exam-light 4
+stop_apps
+cmd launch:camera
+shot camera-exam-refused-light 2
+stop_apps
+state 's["mode"]="home"; s["linked"]=False; s["policy"]["exam_mode"]=False'
+
+# Screenshot: Print takes the whole screen, saves it to Pictures/Screenshots and says so.
+cmd launch:screenshot
+shot screenshot-toast-light 2
+ls -l "$HOME/Pictures/Screenshots/" || { echo "no screenshot was saved"; fails=$((fails + 1)); }
+cmd start; shot start-light; cmd close
+
+alive
+grep -E 'window: |command: |start: |CRITICAL|WARNING|error' "$OUT/session.log" | head -120
+for f in "$OUT"/settings-*.log; do echo "== $f"; grep -E 'CRITICAL|WARNING|error|Gtk-' "$f" | sort | uniq -c | head -30; done
+kill $session 2>/dev/null
+sleep 1
+echo "screens: $fails failures"
+[ $fails = 0 ]

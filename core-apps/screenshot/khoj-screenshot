@@ -1,0 +1,30 @@
+#!/bin/sh
+# Screenshot for the Khoj desktop: grim (and slurp to pick a part of the screen), saved as a PNG in
+# ~/Pictures/Screenshots, copied to the clipboard, and shown with a notification from khoj-shell.
+#   khoj-screenshot --full     the whole screen (Print Screen, and Start's Screenshot app)
+#   khoj-screenshot --area     a part of the screen (Windows key + Shift + S)
+#   khoj-screenshot --open     the whole screen, then open it in Photos
+set -eu
+dir=$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")
+[ -d "$dir" ] || dir=$HOME/Pictures
+dir=$dir/Screenshots
+mkdir -p "$dir"
+file=$dir/Screenshot-$(date +%Y-%m-%d-%H%M%S).png
+mode=${1:---full}
+say() { khoj-shell --cmd "toast:$1|$2" >/dev/null 2>&1 || true; }
+case "$mode" in
+  --area)
+    # Slurp in the Khoj colours: Khoj Neel border, a light veil over the rest of the screen.
+    geom=$(slurp -d -b 0a1a3f55 -c 1446a0ff -s 1446a022 -w 2 2>/dev/null) || exit 0
+    grim -g "$geom" "$file" ;;
+  --full|--open)
+    sleep 0.3   # let Start or the menu close first
+    grim "$file" ;;
+  *) echo "usage: khoj-screenshot [--full|--area|--open]" >&2; exit 2 ;;
+esac
+if command -v wl-copy >/dev/null 2>&1; then wl-copy --type image/png < "$file" 2>/dev/null || true; fi
+case "${KHOJ_LANG:-${LANG:-en}}" in
+  hi*|mr*|gu*) say "स्क्रीनशॉट सहेजा गया" "चित्र > Screenshots में, और कॉपी भी हो गया" ;;
+  *) say "Screenshot saved" "In Pictures > Screenshots, and copied" ;;
+esac
+if [ "$mode" = --open ]; then exec loupe "$file"; fi

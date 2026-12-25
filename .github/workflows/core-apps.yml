@@ -1,0 +1,102 @@
+name: Core apps and Settings
+# core-apps/: Debian's GTK 4 apps restyled for Khoj OS (Files, Calculator, Notes, Documents, Photos, Camera, Music,
+# Videos, Screenshot) and Khoj Settings. Builds the desktop and the core apps (desktop/ci-prebuild.sh,
+# core-apps/ci-prebuild.sh), installs both into a debian:trixie container with their install-into-rootfs.sh
+# (ROOTDIR=/), runs the session on labwc's headless backend with stand-ins for the services, and uploads screenshots
+# of every app and every Settings page in light and dark, English and Hindi (artifact "core-apps-shots").
+on:
+  push:
+    branches: [main]
+    paths:
+      - "core-apps/**"
+      - "desktop/**"
+      - ".github/workflows/core-apps.yml"
+      - "web/www/shared/khoj-os.css"
+      - "design/desktop/2-abhrak/**"
+  workflow_dispatch:
+concurrency:
+  group: core-apps-${{ github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  apps:
+    name: Build, install and screenshots (headless)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      KHOJ_STRICT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Syntax
+        run: |
+          bash -n core-apps/ci-prebuild.sh core-apps/ci/trixie-prebuild.sh core-apps/ci/headless-test.sh \
+            core-apps/ci/screens.sh
+          sh -n core-apps/install-into-rootfs.sh core-apps/session/50-core-apps.sh core-apps/screenshot/khoj-screenshot \
+            core-apps/apps/khoj-videos
+          python3 -m py_compile core-apps/theme/gen-gtk-css.py core-apps/icons/gen-icons.py core-apps/apps/gen-desktop.py \
+            core-apps/ci/mock-services.py core-apps/ci/mock-bluez.py core-apps/ci/make-samples.py
+          python3 -I -c 'import json,sys; [json.load(open(f)) for f in sys.argv[1:]]' \
+            core-apps/apps/core-apps.json core-apps/ci/services-state.json core-apps/settings/i18n/*.json
+          # Every key the Settings sources use is in en.json and hi.json.
+          python3 -I - <<'PY'
+          import json, re, glob
+          used = set()
+          for f in glob.glob("core-apps/settings/src/*.c"):
+              used |= set(re.findall(r'"((?:about|access|app|bt|common|display|error|fam|lang|nav|net|pin|prof|school|sound|time|typing|upd|who)\.[a-z0-9_.]+)"', open(f).read()))
+          for loc in ("en", "hi"):
+              cat = json.load(open(f"core-apps/settings/i18n/{loc}.json"))
+              missing = sorted(k for k in used if k not in cat)
+              assert not missing, f"{loc}.json is missing {missing}"
+          print(len(used), "keys used, all in en and hi")
+          PY
+      - uses: actions/cache@v4
+        with:
+          path: desktop/.work/debs-cache
+          key: desktop-debs-${{ hashFiles('desktop/packages.txt') }}
+          restore-keys: desktop-debs-
+      - uses: actions/cache@v4
+        with:
+          path: core-apps/.work/debs-cache
+          key: core-apps-debs-${{ hashFiles('core-apps/packages.txt') }}
+          restore-keys: core-apps-debs-
+      - name: Prebuild the desktop
+        run: bash -eu desktop/ci-prebuild.sh
+      - name: Prebuild the core apps (theme, icons, khoj-settings, Debian packages, names)
+        run: |
+          bash -eu core-apps/ci-prebuild.sh
+      - name: Outputs
+        run: |
+          find core-apps/dist -maxdepth 3 -not -name '*.deb' | sort | head -80
+          head -c 2500 core-apps/dist/theme/gtk.css; echo
+          for f in core-apps/dist/applications/*.desktop; do echo "== $f"; grep -E '^(Name|Icon|Exec)' "$f" | head -12; done
+      - name: Sizes
+        run: |
+          {
+            echo "### What each app adds on top of the desktop session"
+            echo
+            echo "| App | Packages | Added (MiB) |"
+            echo "|---|---|---|"
+            tail -n +2 core-apps/dist/sizes.tsv | awk -F'\t' '{printf "| %s | %s | %s |\n", $1, $2, $3}'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat core-apps/dist/sizes.tsv
+      - name: Session on labwc's headless backend, with screenshots
+        run: |
+          # Photos (glycin) decodes in a bubblewrap sandbox: user namespaces must be allowed.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          sudo modprobe snd-dummy 2>/dev/null || true
+          docker run --rm --privileged --shm-size=1g -v "$PWD:/src" -w /src debian:trixie bash core-apps/ci/headless-test.sh
+      - name: Sizes and logs into the shots
+        if: always()
+        run: |
+          mkdir -p core-apps/.work/shots
+          cp core-apps/dist/sizes.tsv core-apps/.work/shots/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-apps-shots
+          path: core-apps/.work/shots/
+          retention-days: 14

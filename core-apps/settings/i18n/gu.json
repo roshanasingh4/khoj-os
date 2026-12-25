@@ -1,0 +1,24 @@
+{
+ "@meta": {
+  "component": "core-apps/settings",
+  "locale": "gu"
+ },
+ "app.title": "સેટિંગ્સ",
+ "nav.network": "વાઇ-ફાઇ અને બ્લૂટૂથ",
+ "nav.display": "સ્ક્રીન",
+ "nav.sound": "અવાજ",
+ "nav.language": "ભાષા અને ટાઇપિંગ",
+ "nav.access": "સુલભતા",
+ "nav.updates": "સૉફ્ટવેર અપડેટ",
+ "nav.family": "માતા-પિતાનું નિયંત્રણ",
+ "nav.school": "શાળા",
+ "nav.profiles": "પ્રોફાઇલ",
+ "nav.about": "આ કમ્પ્યુટર વિશે",
+ "nav.find": "સેટિંગ શોધો",
+ "who.student": "વિદ્યાર્થી",
+ "who.this_computer": "આ કમ્પ્યુટર",
+ "common.cancel": "રદ કરો",
+ "common.saved": "સાચવ્યું",
+ "lang.title": "ભાષા",
+ "lang.changed": "ભાષા બદલાઈ. ખુલ્લી એપ્સ ફરી ખોલતાં બદલાશે."
+}

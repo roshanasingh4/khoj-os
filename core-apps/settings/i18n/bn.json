@@ -1,0 +1,24 @@
+{
+ "@meta": {
+  "component": "core-apps/settings",
+  "locale": "bn"
+ },
+ "app.title": "সেটিংস",
+ "nav.network": "ওয়াই-ফাই ও ব্লুটুথ",
+ "nav.display": "স্ক্রিন",
+ "nav.sound": "শব্দ",
+ "nav.language": "ভাষা ও টাইপিং",
+ "nav.access": "সহজ ব্যবহার",
+ "nav.updates": "সফটওয়্যার আপডেট",
+ "nav.family": "অভিভাবকের নিয়ন্ত্রণ",
+ "nav.school": "স্কুল",
+ "nav.profiles": "প্রোফাইল",
+ "nav.about": "এই কম্পিউটার সম্পর্কে",
+ "nav.find": "সেটিং খুঁজুন",
+ "who.student": "ছাত্র/ছাত্রী",
+ "who.this_computer": "এই কম্পিউটার",
+ "common.cancel": "বাতিল",
+ "common.saved": "সেভ হয়েছে",
+ "lang.title": "ভাষা",
+ "lang.changed": "ভাষা বদলেছে। খোলা অ্যাপ আবার খুললে বদলাবে।"
+}

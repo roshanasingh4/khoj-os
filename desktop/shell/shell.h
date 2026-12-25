@@ -51,6 +51,10 @@ typedef struct {
   char **exec;      /* argv; "@browser" is replaced by the Khoj browser and its desktop flags */
   char **match;     /* substrings of a window's app_id that belong to this app */
   gboolean pinned;
+  GHashTable *names;   /* language code -> name, from "name" (any of the eight) */
+  gboolean hidden;     /* not in Start or the taskbar: started only with launch:<id> */
+  gboolean exam_off;   /* refused in exam mode, and closed when exam mode starts (Camera) */
+  char *pending_arg;   /* one argument for the next start (a file, --page=...) */
 } KApp;
 void apps_load(const char *path);
 char **apps_browser_argv(const char *const *extra);
@@ -60,6 +64,13 @@ KApp *apps_find(const char *id);
 KApp *apps_for_window(const char *app_id);
 const char *app_name(const KApp *app);
 void apps_launch(KApp *app);                /* asks policyd first, then starts it or says why not */
+void apps_launch_arg(KApp *app, const char *arg);   /* the same, with one more argument (open:, settings:) */
+void apps_exam_changed(gboolean exam);      /* policy.c: closes the exam_off apps when exam mode starts */
+/* Other components' apps and icons (docs/contracts.md, "Desktop session"): <dir>/apps/*.json, <dir>/icons/ */
+#define KHOJ_DESKTOP_EXTRA_DEFAULT "/usr/share/khoj-os/desktop.d"
+const char *shell_extra_dir(void);
+void shell_typing(const char *method);      /* typing:<method>|toggle (Fcitx5), main.c */
+gboolean shell_lang_saved(void);            /* the student chose a language (settings.ini "lang"): it wins over policyd's */
 
 /* ---- policyd state (policy.c) ---- */
 typedef struct {

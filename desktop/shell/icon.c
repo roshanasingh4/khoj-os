@@ -22,7 +22,8 @@ static const char *svg_source(const char *name) {
   if (src) return src;
   g_autofree char *file = g_strdup_printf("%s.svg", name);
   g_autofree char *path = g_build_filename(shell_data_dir(), "icons", file, NULL);
-  if (!g_file_get_contents(path, &src, NULL, NULL)) {
+  g_autofree char *extra = g_build_filename(shell_extra_dir(), "icons", file, NULL);
+  if (!g_file_get_contents(path, &src, NULL, NULL) && !g_file_get_contents(extra, &src, NULL, NULL)) {
     g_warning("icon %s missing", path);
     src = g_strdup("");
   }

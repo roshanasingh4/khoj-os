@@ -1,0 +1,9 @@
+#!/bin/sh
+# Videos (Showtime) with hardware video decoding first. GStreamer's "va" decoders use the VA-API driver the image
+# carries (hardware/: i965 for Intel Sandy Bridge to Coffee Lake, intel-media for Broadwell and later, mesa for AMD);
+# they are only registered when a driver works, so on a PC without one the software decoders (gstreamer1.0-libav)
+# play the file as before. Old Intel GPUs need i965, which libva picks on its own; KHOJ_VA_DRIVER overrides it.
+GST_PLUGIN_FEATURE_RANK="vah264dec:MAX,vah265dec:MAX,vavp8dec:MAX,vavp9dec:MAX,vaav1dec:MAX,vampeg2dec:MAX,vavc1dec:MAX${GST_PLUGIN_FEATURE_RANK:+,$GST_PLUGIN_FEATURE_RANK}"
+export GST_PLUGIN_FEATURE_RANK
+if [ -n "${KHOJ_VA_DRIVER:-}" ]; then export LIBVA_DRIVER_NAME="$KHOJ_VA_DRIVER"; fi
+exec showtime "$@"

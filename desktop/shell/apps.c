@@ -10,8 +10,15 @@ static char **browser_flags;
 
 GPtrArray *apps_all(void) { return apps; }
 
+const char *shell_extra_dir(void) {
+  const char *e = g_getenv("KHOJ_DESKTOP_EXTRA");
+  return e && *e ? e : KHOJ_DESKTOP_EXTRA_DEFAULT;
+}
+
 const char *app_name(const KApp *a) {
-  /* apps.json has English and Hindi names; Marathi and Gujarati fall back to Hindi, as the catalogs do. */
+  const char *own = a->names ? g_hash_table_lookup(a->names, shell_lang()) : NULL;
+  if (own && *own) return own;
+  /* Otherwise English and Hindi; Marathi and Gujarati fall back to Hindi, as the catalogs do. */
   const char *l = shell_lang();
   gboolean deva = !strcmp(l, "hi") || !strcmp(l, "mr") || !strcmp(l, "gu");
   return (deva && a->name_hi) ? a->name_hi : a->name_en;
@@ -48,6 +55,40 @@ static char **strv_member(JsonObject *o, const char *name) {
   return v;
 }
 
+static int cmp_paths(const char **a, const char **b) { return strcmp(*a, *b); }
+
+static void load_entries(JsonArray *arr) {
+  for (guint i = 0; arr && i < json_array_get_length(arr); i++) {
+    JsonObject *o = json_array_get_object_element(arr, i);
+    /* "when": the app is offered only if one of these paths exists (an enabled unit, an installed service). */
+    g_auto(GStrv) when = strv_member(o, "when");
+    gboolean present = !when;
+    for (char **w = when; w && *w && !present; w++) present = g_file_test(*w, G_FILE_TEST_EXISTS);
+    if (!present) continue;
+    KApp *a = g_new0(KApp, 1);
+    a->id = g_strdup(json_object_get_string_member(o, "id"));
+    a->policy_id = g_strdup(json_object_get_string_member_with_default(o, "policy_id", a->id));
+    a->icon = g_strdup(json_object_get_string_member_with_default(o, "icon", "khoj"));
+    JsonObject *name = json_object_get_object_member(o, "name");
+    a->name_en = g_strdup(json_object_get_string_member_with_default(name, "en", a->id));
+    a->name_hi = g_strdup(json_object_get_string_member_with_default(name, "hi", a->name_en));
+    a->names = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
+    GList *langs = name ? json_object_get_members(name) : NULL;
+    for (GList *l = langs; l; l = l->next)
+      g_hash_table_insert(a->names, g_strdup(l->data), g_strdup(json_object_get_string_member(name, l->data)));
+    g_list_free(langs);
+    a->hidden = json_object_get_boolean_member_with_default(o, "hidden", FALSE);
+    a->exam_off = json_object_get_boolean_member_with_default(o, "exam_off", FALSE);
+    a->exec = strv_member(o, "exec");
+    a->match = strv_member(o, "match");
+    a->pinned = json_object_get_boolean_member_with_default(o, "pinned", FALSE) && !a->hidden;
+    gboolean replaced = FALSE;
+    for (guint j = 0; j < apps->len && !replaced; j++)
+      if (!strcmp(((KApp *)apps->pdata[j])->id, a->id)) { apps->pdata[j] = a; replaced = TRUE; }
+    if (!replaced) g_ptr_array_add(apps, a);
+  }
+}
+
 void apps_load(const char *path) {
   apps = g_ptr_array_new();
   JsonParser *p = json_parser_new();
@@ -74,27 +115,30 @@ void apps_load(const char *path) {
     g_strfreev(browser_flags);
     browser_flags = (char **)g_ptr_array_free(all, FALSE);
   }
-  JsonArray *arr = json_object_get_array_member(root, "apps");
-  for (guint i = 0; arr && i < json_array_get_length(arr); i++) {
-    JsonObject *o = json_array_get_object_element(arr, i);
-    /* "when": the app is offered only if one of these paths exists (an enabled unit, an installed service). */
-    g_auto(GStrv) when = strv_member(o, "when");
-    gboolean present = !when;
-    for (char **w = when; w && *w && !present; w++) present = g_file_test(*w, G_FILE_TEST_EXISTS);
-    if (!present) continue;
-    KApp *a = g_new0(KApp, 1);
-    a->id = g_strdup(json_object_get_string_member(o, "id"));
-    a->policy_id = g_strdup(json_object_get_string_member_with_default(o, "policy_id", a->id));
-    a->icon = g_strdup(json_object_get_string_member_with_default(o, "icon", "khoj"));
-    JsonObject *name = json_object_get_object_member(o, "name");
-    a->name_en = g_strdup(json_object_get_string_member_with_default(name, "en", a->id));
-    a->name_hi = g_strdup(json_object_get_string_member_with_default(name, "hi", a->name_en));
-    a->exec = strv_member(o, "exec");
-    a->match = strv_member(o, "match");
-    a->pinned = json_object_get_boolean_member_with_default(o, "pinned", FALSE);
-    g_ptr_array_add(apps, a);
-  }
+  load_entries(json_object_get_array_member(root, "apps"));
   g_object_unref(p);
+  /* Then the other components' apps (desktop.d/apps/*.json, in name order): a known id replaces that entry. */
+  g_autofree char *dir = g_build_filename(shell_extra_dir(), "apps", NULL);
+  GDir *d = g_dir_open(dir, 0, NULL);
+  GPtrArray *files = g_ptr_array_new_with_free_func(g_free);
+  for (const char *n; d && (n = g_dir_read_name(d));)
+    if (g_str_has_suffix(n, ".json")) g_ptr_array_add(files, g_build_filename(dir, n, NULL));
+  if (d) g_dir_close(d);
+  g_ptr_array_sort(files, (GCompareFunc)cmp_paths);
+  for (guint i = 0; i < files->len; i++) {
+    JsonParser *xp = json_parser_new();
+    GError *xe = NULL;
+    if (json_parser_load_from_file(xp, files->pdata[i], &xe) && JSON_NODE_HOLDS_OBJECT(json_parser_get_root(xp))) {
+      JsonObject *xr = json_node_get_object(json_parser_get_root(xp));
+      if (json_object_has_member(xr, "apps")) load_entries(json_object_get_array_member(xr, "apps"));
+      g_message("apps from %s", (char *)files->pdata[i]);
+    } else {
+      g_warning("apps %s: %s", (char *)files->pdata[i], xe ? xe->message : "not an object");
+      g_clear_error(&xe);
+    }
+    g_object_unref(xp);
+  }
+  g_ptr_array_free(files, TRUE);
   g_message("%u apps from %s", apps->len, path);
 }
 
@@ -107,7 +151,25 @@ static const char *browser_path(void) {
   return NULL;
 }
 
-static gboolean spawn(char **exec) {
+/* The student's language for the app: LANG and LANGUAGE (Marathi and Gujarati fall back to Hindi, as the
+ * catalogs do), and KHOJ_LANG. */
+static char **app_env(void) {
+  static const struct { const char *code, *locale, *language; } L[] = {
+    { "en", "en_IN.UTF-8", "en_IN:en" }, { "hi", "hi_IN.UTF-8", "hi" }, { "mr", "mr_IN.UTF-8", "mr:hi" },
+    { "bn", "bn_IN.UTF-8", "bn" }, { "ta", "ta_IN.UTF-8", "ta" }, { "te", "te_IN.UTF-8", "te" },
+    { "gu", "gu_IN.UTF-8", "gu:hi" }, { "kn", "kn_IN.UTF-8", "kn" },
+  };
+  char **env = g_get_environ();
+  for (guint i = 0; i < G_N_ELEMENTS(L); i++)
+    if (!strcmp(L[i].code, shell_lang())) {
+      env = g_environ_setenv(env, "LANG", L[i].locale, TRUE);
+      env = g_environ_setenv(env, "LANGUAGE", L[i].language, TRUE);
+      env = g_environ_setenv(env, "KHOJ_LANG", L[i].code, TRUE);
+    }
+  return env;
+}
+
+static gboolean spawn(char **exec, const char *extra) {
   GPtrArray *argv = g_ptr_array_new();
   for (char **e = exec; e && *e; e++) {
     if (!strcmp(*e, "@browser")) {
@@ -119,12 +181,14 @@ static gboolean spawn(char **exec) {
       g_ptr_array_add(argv, *e);
     }
   }
+  if (extra && argv->len) g_ptr_array_add(argv, (gpointer)extra);
   g_ptr_array_add(argv, NULL);
   if (!argv->pdata[0]) { g_ptr_array_free(argv, TRUE); return FALSE; }
   GError *err = NULL;
   g_autofree char *line = g_strjoinv(" ", (char **)argv->pdata);
   g_message("start: %s", line);
-  gboolean ok = g_spawn_async(NULL, (char **)argv->pdata, NULL, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, &err);
+  g_auto(GStrv) env = app_env();
+  gboolean ok = g_spawn_async(NULL, (char **)argv->pdata, env, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, &err);
   if (!ok) { g_warning("start failed: %s", err->message); g_error_free(err); }
   g_ptr_array_free(argv, TRUE);
   return ok;
@@ -156,9 +220,12 @@ static void allowed_answer(int status, const char *body, gpointer d) {
   }
   g_message("policyd: %s (%s) -> HTTP %d allowed=%d reason=%s", a->id, a->policy_id, status, allowed,
             reason ? reason : "-");
+  if (allowed && a->exam_off && policy()->exam_mode) { allowed = FALSE; reason = "exam_mode"; status = 200; }
+  g_autofree char *arg = g_steal_pointer(&a->pending_arg);
   if (allowed) {
-    /* If the app already has a window, bring it forward instead of opening another one. */
-    GPtrArray *tops = toplevels();
+    /* If the app already has a window, bring it forward instead of opening another one (not when it is asked
+     * to open something). */
+    GPtrArray *tops = arg ? NULL : toplevels();
     for (guint i = 0; tops && i < tops->len; i++) {
       KTop *t = tops->pdata[i];
       if (t->ready && apps_for_window(t->app_id) == a) {
@@ -167,7 +234,7 @@ static void allowed_answer(int status, const char *body, gpointer d) {
         return;
       }
     }
-    if (!spawn(a->exec)) toast("alert", tr("launch_failed"), app_name(a));
+    if (!spawn(a->exec, arg)) toast("alert", tr("launch_failed"), app_name(a));
   } else if (status != 200) {
     toast("alert", app_name(a), tr("policy_down"));
   } else {
@@ -183,4 +250,24 @@ void apps_launch(KApp *a) {
   g_autofree char *esc = g_uri_escape_string(a->policy_id, NULL, FALSE);
   g_autofree char *path = g_strdup_printf("/v1/apps/allowed?app=%s", esc);
   http_request("GET", 8731, path, NULL, allowed_answer, a);
+}
+
+void apps_launch_arg(KApp *a, const char *arg) {
+  g_free(a->pending_arg);
+  a->pending_arg = g_strdup(arg);
+  apps_launch(a);
+}
+
+void apps_exam_changed(gboolean exam) {
+  if (!exam) return;
+  GPtrArray *tops = toplevels();
+  for (guint i = 0; tops && i < tops->len; i++) {
+    KTop *t = tops->pdata[i];
+    KApp *a = t->ready ? apps_for_window(t->app_id) : NULL;
+    if (a && a->exam_off) {
+      g_message("exam mode: closing %s", a->id);
+      toplevel_close(t);
+      toast("lock", app_name(a), tr("exam_mode"));
+    }
+  }
 }

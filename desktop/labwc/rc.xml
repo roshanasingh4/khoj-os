@@ -52,6 +52,13 @@
     <keybind key="XF86AudioRaiseVolume"><action name="Execute" command="khoj-shell --cmd volume:up" /></keybind>
     <keybind key="XF86AudioLowerVolume"><action name="Execute" command="khoj-shell --cmd volume:down" /></keybind>
     <keybind key="XF86AudioMute"><action name="Execute" command="khoj-shell --cmd volume:mute" /></keybind>
+    <!-- Magnifier (Settings, Accessibility): Windows key and + or -, Windows+Alt+M on or off -->
+    <keybind key="W-equal"><action name="ZoomIn" /></keybind>
+    <keybind key="W-minus"><action name="ZoomOut" /></keybind>
+    <keybind key="W-A-m"><action name="ToggleMagnify" /></keybind>
+    <!-- Screenshots (core-apps/screenshot/khoj-screenshot): the whole screen, or an area -->
+    <keybind key="Print"><action name="Execute" command="khoj-screenshot --full" /></keybind>
+    <keybind key="W-S-s"><action name="Execute" command="khoj-screenshot --area" /></keybind>
     <keybind key="XF86PowerOff"><action name="Execute" command="khoj-shell --cmd power" /></keybind>
   </keyboard>
   <mouse>
@@ -93,4 +100,11 @@
   <libinput>
     <device category="touchpad"><tap>yes</tap><naturalScroll>yes</naturalScroll></device>
   </libinput>
+  <magnifier>
+    <width>-1</width>
+    <height>-1</height>
+    <initScale>2</initScale>
+    <increment>0.5</increment>
+    <useFilter>yes</useFilter>
+  </magnifier>
 </labwc_config>

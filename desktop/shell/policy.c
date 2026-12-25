@@ -43,11 +43,13 @@ static void got_state(int status, const char *body, gpointer d) {
   st.exam_mode = FALSE;
   JsonObject *pol = json_object_has_member(o, "policy") ? json_object_get_object_member(o, "policy") : NULL;
   if (pol) st.exam_mode = json_object_get_boolean_member_with_default(pol, "exam_mode", FALSE);
+  static gboolean was_exam;
+  if (st.exam_mode != was_exam) { was_exam = st.exam_mode; apps_exam_changed(st.exam_mode); }
   const char *lang = json_object_get_string_member_with_default(o, "language", "en");
   g_strlcpy(st.lang, lang, sizeof st.lang);
   if (strcmp(last_lang, st.lang)) {
     g_strlcpy(last_lang, st.lang, sizeof last_lang);
-    shell_set_lang(st.lang);
+    if (!shell_lang_saved()) shell_set_lang(st.lang);   /* the student's own choice (Settings) wins */
   }
   g_object_unref(p);
 

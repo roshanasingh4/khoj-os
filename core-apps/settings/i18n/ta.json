@@ -1,0 +1,24 @@
+{
+ "@meta": {
+  "component": "core-apps/settings",
+  "locale": "ta"
+ },
+ "app.title": "அமைப்புகள்",
+ "nav.network": "வைஃபை & புளூடூத்",
+ "nav.display": "திரை",
+ "nav.sound": "ஒலி",
+ "nav.language": "மொழி & தட்டச்சு",
+ "nav.access": "அணுகல்தன்மை",
+ "nav.updates": "மென்பொருள் புதுப்பிப்பு",
+ "nav.family": "பெற்றோர் கட்டுப்பாடு",
+ "nav.school": "பள்ளி",
+ "nav.profiles": "சுயவிவரங்கள்",
+ "nav.about": "இந்தக் கணினி பற்றி",
+ "nav.find": "அமைப்பைத் தேடு",
+ "who.student": "மாணவர்",
+ "who.this_computer": "இந்தக் கணினி",
+ "common.cancel": "ரத்து",
+ "common.saved": "சேமிக்கப்பட்டது",
+ "lang.title": "மொழி",
+ "lang.changed": "மொழி மாறியது. திறந்த செயலிகள் மீண்டும் திறக்கும்போது மாறும்."
+}

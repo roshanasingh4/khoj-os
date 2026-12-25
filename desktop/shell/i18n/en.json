@@ -147,5 +147,8 @@
   "mshort.8": "Sep",
   "mshort.9": "Oct",
   "mshort.10": "Nov",
-  "mshort.11": "Dec"
+  "mshort.11": "Dec",
+  "typing": "Hindi typing",
+  "typing_phonetic": "By sound",
+  "typing_inscript": "InScript"
 }

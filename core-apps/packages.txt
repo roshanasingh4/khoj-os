@@ -1,0 +1,47 @@
+# Debian trixie packages for the everyday apps (core-apps/ci/trixie-prebuild.sh fetches them with their whole
+# dependency closure; install-into-rootfs.sh installs them offline with apt, --no-install-recommends). Recommends are
+# never installed, so nothing online comes along: no gvfs-backends (network shares in Files), no grilo or tracker
+# plugins, no online accounts. Sizes per app are measured in CI (the "sizes" table of core-apps.yml).
+
+# The apps
+nautilus                 # Files
+gnome-calculator         # Calculator
+gnome-text-editor        # Notes
+papers                   # Documents (PDF), GNOME 48's document viewer
+loupe                    # Photos (image viewer)
+gnome-snapshot           # Camera (photos and videos with the webcam)
+showtime                 # Videos (GNOME 48's video player: Python and GStreamer, 0.5 MB of its own)
+amberol                  # Music (a small player for local files; no stores, no streaming)
+grim                     # Screenshot: the shell's grim + slurp flow (khoj-screenshot)
+slurp
+wl-clipboard
+
+# What the apps need at run time to look and behave like one system
+gsettings-desktop-schemas
+dconf-gsettings-backend
+dconf-service
+xdg-user-dirs
+# No xdg-desktop-portal: khoj-shell is the session's Settings portal (light and dark), GTK's own file chooser is
+# used, and Snapshot opens the camera through PipeWire directly when there is no camera portal.
+pipewire                 # the camera goes through PipeWire (Snapshot)
+wireplumber
+gstreamer1.0-pipewire
+gstreamer1.0-libcamera
+gstreamer1.0-plugins-good
+gstreamer1.0-plugins-bad # includes "va": hardware video decoding with the VA-API drivers from hardware/
+gstreamer1.0-libav       # software decoding when there is no VA-API driver (H.264, AAC, MP3)
+gstreamer1.0-gtk4
+gstreamer1.0-gl
+glycin-loaders           # Photos' image decoders (run in a bubblewrap sandbox)
+fonts-noto-core
+fonts-noto-ui-core
+fonts-noto-mono
+adwaita-icon-theme       # the symbolic UI icons the Khoj icon theme inherits
+
+# Settings (khoj-settings) and its pages
+libadwaita-1-0
+libjson-glib-1.0-0
+librsvg2-2
+libgtk-4-media-gstreamer # the "Play a sound" button (GtkMediaFile)
+bluez                    # Bluetooth (Settings and quick settings talk to org.bluez)
+wtype                    # the magnifier buttons (they press labwc's zoom keys)

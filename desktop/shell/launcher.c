@@ -18,10 +18,11 @@ static void on_tile(GtkButton *b, gpointer d) {
 
 static gboolean matches(KApp *a) {
   const char *q = gtk_editable_get_text(GTK_EDITABLE(search));
+  if (a->hidden) return FALSE;
   if (!q || !*q) return show_all || a->pinned;
   g_autofree char *ql = g_utf8_casefold(q, -1);
-  const char *names[] = { a->name_en, a->name_hi, a->id };
-  for (int i = 0; i < 3; i++) {
+  const char *names[] = { a->name_en, a->name_hi, a->id, app_name(a) };
+  for (int i = 0; i < 4; i++) {
     if (!names[i]) continue;
     g_autofree char *n = g_utf8_casefold(names[i], -1);
     if (strstr(n, ql)) return TRUE;

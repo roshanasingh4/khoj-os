@@ -60,6 +60,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `perf/`, `.github/workflows/perf.yml` | Performance budgets for 4 GB, 2-core PCs: the QEMU benchmark, `perf/budgets.json`, `perf/baseline.json`, and tuning installed by `perf/install-into-rootfs.sh` (sysctl, unit drop-ins) |
 | `profiles/`, `.github/workflows/profiles.yml` | Family profiles: one Linux user per family member, the profile picker, the Parent corner and fair turns (`khoj-profiles`, Go) |
 | `desktop/`, `.github/workflows/desktop.yml` | The desktop session (Abhrak): labwc with the Khoj window theme, `khoj-shell` (taskbar, Start, quick settings, notifications, lock screen), apps as windows |
+| `core-apps/`, `.github/workflows/core-apps.yml` | The everyday desktop apps: Debian's GTK 4 apps restyled for Khoj OS (Files, Calculator, Notes, Documents, Photos, Camera, Music, Videos, Screenshot), the Khoj icon theme, and Khoj Settings (`khoj-settings`, GTK 4 + libadwaita, C) |
 | `a11y/`, `.github/workflows/a11y.yml` | The screen reader: Orca with eSpeak NG (English and Hindi), labwc rebuilt with `org.freedesktop.a11y.KeyboardMonitor`, the on/off keys and switch, the key list (`a11y/README.md`) |
 | `lab/`, `.github/workflows/lab.yml` | School-lab resilience: lab mode, power cuts and UPS, GRUB recovery entries, mass imaging (`lab/README.md`) |
 | `apps/reader-mode/`, `.github/workflows/reader-mode.yml` | The reading layer: read-aloud with word and syllable highlighting, line focus, spacing, reader view, Hindi-English word help, OS-wide high contrast and large text (JS module, eSpeak NG voice, contrast extension) |
@@ -82,7 +83,7 @@ Each component has its own workflow, `.github/workflows/<component>.yml`, runnin
 To get into the image, each component provides `<folder>/install-into-rootfs.sh`. The image build runs it with `ROOTDIR` set
 to the image root, before the OSTree commit. The script may only copy files into `$ROOTDIR/usr/...` and enable systemd units.
 It may not write to `/etc` or `/var`; use `/usr/lib/...`, tmpfiles.d and sysusers.d instead. One exception: `lang/`,
-`desktop/`, `hardware/`, `store/` and `a11y/` install Debian trixie packages with apt inside `$ROOTDIR`, offline, from a local repository
+`desktop/`, `core-apps/`, `hardware/`, `store/` and `a11y/` install Debian trixie packages with apt inside `$ROOTDIR`, offline, from a local repository
 their prebuilds made (see "Indian languages" and "Hardware support" below). Those packages put their own files where Debian does, as `recipes/rootfs.yaml` does; the
 component's own files still go only into `/usr`. LibreOffice for `apps/skills-typing/` is in the image's package list
 (`recipes/rootfs.yaml`, see "Typing and office skills" below), not installed by a hook. Before debos runs, the image
@@ -1405,9 +1406,25 @@ for the local apps).
   `POST /api/system/power` (no `Origin`), with NetworkManager and logind directly as the fallback. App windows open
   `http://127.0.0.1:8730/<app>/?khoj-session=desktop`. **Request to web:** with `khoj-session=desktop`, a page
   should leave out its own system bar (the taskbar is the shell's), and keep the setting for later navigation.
-- **Control.** `khoj-shell --cmd <start|quick|notify|power|lock|close|refresh|launch:<id>|volume:up|down|mute|lang:en|hi|theme:light|dark>`
-  over `$XDG_RUNTIME_DIR/khoj-shell.sock` (labwc's key bindings use it). Student settings (theme) are kept in
-  `~/.config/khoj-desktop/settings.ini`.
+- **Control.** `khoj-shell --cmd <command>` over `$XDG_RUNTIME_DIR/khoj-shell.sock` (labwc's key bindings and Khoj
+  Settings use it): `start`, `quick`, `notify`, `power`, `lock`, `close`, `refresh`, `launch:<id>`, `open:<id>|<file>`
+  (the app with one file), `settings:<page>` (Khoj Settings at a page), `volume:up|down|mute`, `lang:<code>` (the eight),
+  `theme:light|dark|toggle`, `toast:<title>|<body>`, `night:`, `contrast:`, `bt:`, `reader:` (each `on|off|toggle`),
+  `text:large|normal|toggle`, `typing:<Fcitx5 method>|toggle`. Student settings are kept in
+  `~/.config/khoj-desktop/settings.ini`, section `[desktop]`: `theme`, `lang` (set by `lang:`; once set it wins over
+  policyd's `language`, so the student's choice in Settings stays) and `typing_hindi` (`hi` or `keyboard-in`, the
+  Hindi method `typing:toggle`, Ctrl+Space's twin on the quick settings tile, switches to).
+- **High contrast and large text for the GTK apps.** The shell also writes GNOME's `text-scaling-factor` (1.25) and
+  `org.gnome.desktop.a11y.interface high-contrast`, so the core apps follow the same switch.
+- **Extra apps (`/usr/share/khoj-os/desktop.d`).** Other components add apps to Start and the taskbar without editing
+  `desktop/`: after `apps.json` the shell reads every `desktop.d/apps/*.json` in name order (`{ "apps": [...] }`, the
+  same entry form); an entry with a known `id` replaces that entry in place. Entries may also have `"name"` in any of
+  the eight languages, `"hidden": true` (not in Start or the taskbar, only `launch:<id>`) and `"exam_off": true`
+  (refused while the policy is in exam mode, and its windows closed when exam mode starts). Icons not in the shell's
+  own `icons/` are looked up in `desktop.d/icons/`. Every app starts with `LANG`, `LANGUAGE` and `KHOJ_LANG` for the
+  student's language (`mr_IN.UTF-8` with `LANGUAGE=mr:hi`, and so on).
+- **Session hooks.** `khoj-desktop-session` sources `/usr/lib/khoj-os/desktop/session.d/*.sh` as the student before
+  labwc starts. A hook must be quick and must never fail the session.
 
 ## Khoj Apps (`store/`)
 
@@ -1639,6 +1656,66 @@ Orca 48 (Debian trixie) with speech-dispatcher and eSpeak NG, in English and Hin
   - Serve `/usr/share/khoj-os/a11y/www/` at `/a11y/` (the key list is `/a11y/keys/`).
 - **Asked of `policyd/` and `safety/`:** keep `AccessibilityImageLabelsEnabled` false (it sends images to Google), and
   never block Insert, Ctrl+Alt+N or Super+Alt+S in the browser's key handling.
+
+## Core apps and Settings (`core-apps/`)
+
+The everyday apps are Debian trixie's GNOME/GTK 4 apps, restyled; only Khoj Settings is built here. They are installed
+offline with apt from the prebuild's local repository (`core-apps/packages.txt`, no Recommends: no network shares, no
+online accounts, no stores or streaming plugins, no xdg-desktop-portal).
+
+| Khoj name | Package | Window `app_id` |
+|---|---|---|
+| Files | nautilus | `org.gnome.Nautilus` |
+| Calculator | gnome-calculator | `org.gnome.Calculator` |
+| Notes | gnome-text-editor | `org.gnome.TextEditor` |
+| Documents | papers | `org.gnome.Papers` |
+| Photos | loupe | `org.gnome.Loupe` |
+| Camera | gnome-snapshot | `org.gnome.Snapshot` |
+| Music | amberol | `io.bassi.Amberol` |
+| Videos | showtime, through `/usr/lib/khoj-os/core-apps/khoj-videos` | `org.gnome.Showtime` |
+| Screenshot | grim, slurp (`khoj-screenshot`) | none |
+| Settings | khoj-settings | `in.khoj.Settings` |
+
+- **Names.** Plain names in the eight languages: `/usr/share/applications/<app id>.desktop` is replaced (Debian's is
+  kept aside with `dpkg-divert --rename`), and the shell entries are `desktop.d/apps/50-core-apps.json`. Its `settings`
+  entry replaces the desktop's (the guardian page) with `khoj-settings`.
+- **Look.** `/usr/share/khoj-os/core-apps/gtk-4.0/gtk.css`, generated from the shared tokens, is linked as
+  `~/.config/gtk-4.0/gtk.css` by the session hook (a student's own file is left alone). It sets libadwaita's colour
+  variables for light and dark in one file (picked by libadwaita's own `--window-fg-color`, so they follow the shell's
+  portal live), radii and type, and the `--k-*` colours Settings uses. GSettings defaults
+  (`90_khoj-core-apps.gschema.override`): Noto fonts, the `Khoj` icon theme (`/usr/share/icons/Khoj`, inherits
+  Adwaita), `org.gnome.desktop.lockdown disable-command-line`, no autorun, no recent files, Calculator without
+  exchange-rate downloads.
+- **Saved files.** Camera saves to `~/Pictures/Camera`, screenshots go to `~/Pictures/Screenshots`; the session hook
+  makes the usual home folders.
+- **Video decoding.** `khoj-videos` ranks GStreamer's `va` decoders first (VA-API with `hardware/`'s drivers:
+  `i965-va-driver` for old Intel GPUs, `intel-media-va-driver`, `mesa-va-drivers`); `KHOJ_VA_DRIVER` sets
+  `LIBVA_DRIVER_NAME`. Software decoding (`gstreamer1.0-libav`) is the fallback.
+- **Settings.** `khoj-settings [--page=network|display|sound|language|access|updates|family|profiles|about] [--lang=<code>]`
+  (also `wifi`, `bluetooth`, `school`, `typing`); `khoj-shell --cmd settings:<page>` opens it. It keeps no state of its
+  own: khoj-web (`/api/system/status`, `wifi`, `wifi/connect`, `volume`, `power`), policyd (`/v1/state`, `/v1/pin/check`,
+  `PUT /v1/policy`, `POST /v1/extend`, `POST /v1/pin`, `/v1/update`), khoj-profiles (`/v1/profiles`,
+  `POST /v1/session/end`), a11y/'s `127.0.0.1:8751/v1/screen-reader`, the shell commands above, BlueZ on the system bus
+  (adapter power, discovery, `Pair`, `Connect`, `Disconnect`, `RemoveDevice`; no pairing agent yet, so only "just
+  works" devices pair), logind `SetBrightness`, `fcitx5-remote` and GSettings. The guardian PIN is kept in memory for 5
+  minutes, never on disk. The family page is Parental controls in home mode (behind the PIN; read-only while `linked`)
+  and School in school mode (read-only). Catalogs: `core-apps/settings/i18n/<locale>.json` (every key in en and hi).
+- **Update now.** Settings calls `POST /v1/update/check` on policyd; until policyd has it, it starts
+  `khoj-update.service` over systemd's D-Bus API, which `/usr/share/polkit-1/rules.d/50-khoj-core-apps.rules` allows
+  the user of the active local session (that unit only).
+
+**Asked of `policyd/`:**
+- Know the core apps' policy ids. Today they start as `khoj-browser` (always allowed). Proposed: `khoj-files`,
+  `khoj-camera`, `khoj-media`, `khoj-settings`; once policyd has them, `50-core-apps.json` switches.
+- Exam mode turns the camera off: refuse `khoj-camera` in `/v1/apps/allowed` with `exam_mode`, and take the student's
+  access to `/dev/video*` away while `exam_mode` is true (a udev rule or ACL), so no app can use it. Until then the shell
+  refuses Camera and closes it when exam mode starts (`exam_off`).
+- `POST /v1/update/check` (no PIN, `202`): start `khoj-update.service`. And `GET`/`PUT /v1/update` as asked in "OS updates".
+
+**Asked of `web/`:** `PUT /api/system/a11y` (`{ "contrast", "large" }`), as asked in "Reading layer"; the shell already
+sends it.
+
+**Asked of `recipes/`:** mount `/var/home` with `noexec`, so a file a student downloads cannot be run from Files.
 
 ## OS updates (`updates/`)
 

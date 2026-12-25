@@ -2,7 +2,10 @@
  * session scripts can drive the running shell:
  *   khoj-shell                       run the shell
  *   khoj-shell --cmd <command>       start | quick | notify | power | lock | close | refresh | launch:<app-id> |
- *                                    volume:up|down|mute | lang:<code> (en hi mr bn ta te gu kn) | theme:light|dark | toast:<text>
+ *                                    volume:up|down|mute | lang:<code> (en hi mr bn ta te gu kn) | theme:light|dark|toggle |
+ *                                    toast:<title>|<body> | settings:<page> | open:<app-id>|<file> |
+ *                                    night:on|off|toggle | contrast:on|off|toggle | text:large|normal|toggle |
+ *                                    bt:on|off|toggle | reader:on|off|toggle | typing:<fcitx5 method>|toggle
  * The socket is $XDG_RUNTIME_DIR/khoj-shell.sock (the runtime dir is private to the student). */
 #include "shell.h"
 #include <gtk4-layer-shell.h>
@@ -74,6 +77,56 @@ void shell_changed(void) {
 /* ---- light and dark ---- */
 static char *settings_path(void) {
   return g_build_filename(g_get_user_config_dir(), "khoj-desktop", "settings.ini", NULL);
+}
+
+static char *ini_get(const char *key) {
+  GKeyFile *k = g_key_file_new();
+  g_autofree char *path = settings_path();
+  char *v = g_key_file_load_from_file(k, path, G_KEY_FILE_NONE, NULL) ? g_key_file_get_string(k, "desktop", key, NULL)
+                                                                     : NULL;
+  g_key_file_unref(k);
+  return v;
+}
+static void ini_set(const char *key, const char *value) {
+  GKeyFile *k = g_key_file_new();
+  g_autofree char *path = settings_path();
+  g_key_file_load_from_file(k, path, G_KEY_FILE_KEEP_COMMENTS, NULL);
+  g_key_file_set_string(k, "desktop", key, value);
+  g_autofree char *dir = g_path_get_dirname(path);
+  g_mkdir_with_parents(dir, 0700);
+  g_key_file_save_to_file(k, path, NULL);
+  g_key_file_unref(k);
+}
+gboolean shell_lang_saved(void) {
+  g_autofree char *l = ini_get("lang");
+  return l && *l;
+}
+
+/* on|off|toggle (and the given synonyms) against the current value */
+static gboolean switch_arg(const char *v, gboolean cur, const char *on_word, const char *off_word) {
+  if (!strcmp(v, "toggle")) return !cur;
+  return !strcmp(v, "on") || (on_word && !strcmp(v, on_word)) ? TRUE : (!strcmp(v, "off") || (off_word && !strcmp(v, off_word))) ? FALSE : cur;
+}
+
+/* Hindi typing (lang/'s Fcitx5): typing:<method> switches to it, typing:toggle between English and the Hindi method
+ * the student picked in Settings (settings.ini "typing_hindi", default the phonetic "hi"). */
+void shell_typing(const char *v) {
+  g_autofree char *pref = ini_get("typing_hindi");
+  const char *hindi = pref && *pref ? pref : "hi";
+  const char *im = v;
+  if (!strcmp(v, "toggle")) {
+    g_autofree char *out = NULL;
+    const char *q[] = { "fcitx5-remote", "-n", NULL };
+    g_spawn_sync(NULL, (char **)q, NULL, G_SPAWN_SEARCH_PATH | G_SPAWN_STDERR_TO_DEV_NULL, NULL, NULL, &out, NULL,
+                 NULL, NULL);
+    im = out && g_str_has_prefix(out, "keyboard-us") ? hindi : "keyboard-us";
+    const char *argv[] = { "fcitx5-remote", "-s", im, NULL };
+    g_spawn_async(NULL, (char **)argv, NULL, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, NULL);
+    return;
+  }
+  if (strcmp(v, "keyboard-us")) ini_set("typing_hindi", v);
+  const char *argv[] = { "fcitx5-remote", "-s", im, NULL };
+  g_spawn_async(NULL, (char **)argv, NULL, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, NULL);
 }
 
 static char *css_loaded;
@@ -150,8 +203,27 @@ static void run_command(const char *cmd) {
     else if (!strcmp(v, "down")) audio_step(-5);
     else if (!strcmp(v, "mute")) audio_set_muted(!audio_muted());
     osd_volume();
-  } else if (g_str_has_prefix(cmd, "lang:")) shell_set_lang(cmd + 5);
-  else if (g_str_has_prefix(cmd, "theme:")) shell_set_dark(!strcmp(cmd + 6, "dark"));
+  } else if (g_str_has_prefix(cmd, "lang:")) {
+    shell_set_lang(cmd + 5);
+    ini_set("lang", shell_lang());   /* the student's choice, kept over policyd's from now on */
+  } else if (g_str_has_prefix(cmd, "theme:")) shell_set_dark(!strcmp(cmd + 6, "toggle") ? !dark : !strcmp(cmd + 6, "dark"));
+  else if (g_str_has_prefix(cmd, "settings:")) {   /* Khoj Settings at a page: settings:bluetooth */
+    KApp *a = apps_find("settings");
+    if (a) { g_autofree char *arg = g_strdup_printf("--page=%s", cmd + 9); apps_launch_arg(a, arg); }
+  } else if (g_str_has_prefix(cmd, "open:")) {   /* open:<app-id>|<file>: an app with one file */
+    char **p = g_strsplit(cmd + 5, "|", 2);
+    KApp *a = p[0] ? apps_find(p[0]) : NULL;
+    if (a && p[1] && *p[1]) apps_launch_arg(a, p[1]); else g_warning("bad %s", cmd);
+    g_strfreev(p);
+  } else if (g_str_has_prefix(cmd, "night:")) {
+    if (nightlight_available()) nightlight_set(switch_arg(cmd + 6, nightlight_on(), NULL, NULL));
+  } else if (g_str_has_prefix(cmd, "contrast:")) a11y_set(switch_arg(cmd + 9, a11y_contrast(), NULL, NULL), a11y_large());
+  else if (g_str_has_prefix(cmd, "text:")) a11y_set(a11y_contrast(), switch_arg(cmd + 5, a11y_large(), "large", "normal"));
+  else if (g_str_has_prefix(cmd, "bt:")) {
+    if (sys()->bt_adapter) system_set_bluetooth(switch_arg(cmd + 3, sys()->bt_powered, NULL, NULL));
+  } else if (g_str_has_prefix(cmd, "reader:")) {
+    if (screenreader_available()) screenreader_set(switch_arg(cmd + 7, screenreader_on(), NULL, NULL));
+  } else if (g_str_has_prefix(cmd, "typing:")) shell_typing(cmd + 7);
   else if (g_str_has_prefix(cmd, "toast:")) {
     char **p = g_strsplit(cmd + 6, "|", 2);
     toast("bell", p[0], p[0] ? p[1] : NULL);
@@ -271,6 +343,8 @@ static void activate(GtkApplication *app, gpointer d) {
   classroom_init();
   screenreader_init();
   labwc_theme();
+  g_autofree char *saved_lang = ini_get("lang");   /* the student's language (Settings), over policyd's */
+  if (saved_lang && *saved_lang) shell_set_lang(saved_lang);
   shell_changed();
   g_print("khoj-shell: ready\n");
 }
@@ -289,7 +363,8 @@ int main(int argc, char **argv) {
   }
   if (argc > 1) {
     g_printerr("usage: khoj-shell [--cmd start|quick|notify|power|lock|close|refresh|launch:<id>|volume:up|down|mute|"
-               "lang:<code>|theme:light|dark] | --setup | --version\n");
+               "lang:<code>|theme:light|dark|toggle|toast:|settings:<page>|open:<id>|<file>|night:|contrast:|text:|bt:|"
+               "reader:|typing:] | --setup | --version\n");
     return 2;
   }
   data_dir = g_getenv("KHOJ_DESKTOP_DATA");

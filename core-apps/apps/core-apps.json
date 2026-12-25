@@ -1,0 +1,303 @@
+{
+ "@comment": [
+  "The everyday apps on the Khoj desktop. One file for two readers:",
+  "khoj-shell reads it from /usr/share/khoj-os/desktop.d/apps/50-core-apps.json (id, policy_id, icon, name, exec,",
+  "match, pinned, hidden, exam_off); core-apps/apps/gen-desktop.py reads desktop, name and comment to write the",
+  ".desktop overrides, so the apps have the same plain names in all 8 languages everywhere (Start, the taskbar,",
+  "Open With, the window list). policy_id is khoj-browser (allowed whenever the computer is) until khoj-policyd",
+  "knows the apps' own ids (docs/contracts.md, Core apps). The camera is off in exam mode (exam_off)."
+ ],
+ "apps": [
+  {
+   "id": "files",
+   "desktop": "org.gnome.Nautilus",
+   "policy_id": "khoj-browser",
+   "icon": "core-files",
+   "pinned": true,
+   "exec": [
+    "nautilus",
+    "--new-window"
+   ],
+   "match": [
+    "org.gnome.Nautilus"
+   ],
+   "name": {
+    "en": "Files",
+    "hi": "फ़ाइलें",
+    "mr": "फाइल्स",
+    "bn": "ফাইল",
+    "ta": "கோப்புகள்",
+    "te": "ఫైళ్లు",
+    "gu": "ફાઇલો",
+    "kn": "ಫೈಲ್‌ಗಳು"
+   },
+   "comment": {
+    "en": "Your documents, pictures and USB sticks",
+    "hi": "आपके दस्तावेज़, चित्र और USB स्टिक"
+   }
+  },
+  {
+   "id": "notes",
+   "desktop": "org.gnome.TextEditor",
+   "policy_id": "khoj-browser",
+   "icon": "core-notes",
+   "pinned": true,
+   "exec": [
+    "gnome-text-editor",
+    "--new-window"
+   ],
+   "match": [
+    "org.gnome.TextEditor"
+   ],
+   "name": {
+    "en": "Notes",
+    "hi": "नोट्स",
+    "mr": "नोंदी",
+    "bn": "নোট",
+    "ta": "குறிப்புகள்",
+    "te": "నోట్స్",
+    "gu": "નોંધો",
+    "kn": "ಟಿಪ್ಪಣಿಗಳು"
+   },
+   "comment": {
+    "en": "Write notes and homework",
+    "hi": "नोट्स और गृहकार्य लिखें"
+   }
+  },
+  {
+   "id": "calc",
+   "desktop": "org.gnome.Calculator",
+   "policy_id": "khoj-browser",
+   "icon": "core-calc",
+   "pinned": true,
+   "exec": [
+    "gnome-calculator"
+   ],
+   "match": [
+    "org.gnome.Calculator"
+   ],
+   "name": {
+    "en": "Calculator",
+    "hi": "कैलकुलेटर",
+    "mr": "कॅल्क्युलेटर",
+    "bn": "ক্যালকুলেটর",
+    "ta": "கால்குலேட்டர்",
+    "te": "కాలిక్యులేటర్",
+    "gu": "કેલ્ક્યુલેટર",
+    "kn": "ಕ್ಯಾಲ್ಕುಲೇಟರ್"
+   },
+   "comment": {
+    "en": "Sums, fractions and science calculations",
+    "hi": "जोड़-घटाव, भिन्न और विज्ञान के हिसाब"
+   }
+  },
+  {
+   "id": "documents",
+   "desktop": "org.gnome.Papers",
+   "policy_id": "khoj-browser",
+   "icon": "core-documents",
+   "exec": [
+    "papers"
+   ],
+   "match": [
+    "org.gnome.Papers"
+   ],
+   "name": {
+    "en": "Documents",
+    "hi": "दस्तावेज़",
+    "mr": "दस्तऐवज",
+    "bn": "নথি",
+    "ta": "ஆவணங்கள்",
+    "te": "పత్రాలు",
+    "gu": "દસ્તાવેજો",
+    "kn": "ದಾಖಲೆಗಳು"
+   },
+   "comment": {
+    "en": "Read PDF files",
+    "hi": "PDF फ़ाइलें पढ़ें"
+   }
+  },
+  {
+   "id": "photos",
+   "desktop": "org.gnome.Loupe",
+   "policy_id": "khoj-browser",
+   "icon": "core-photos",
+   "exec": [
+    "loupe"
+   ],
+   "match": [
+    "org.gnome.Loupe"
+   ],
+   "name": {
+    "en": "Photos",
+    "hi": "फ़ोटो",
+    "mr": "फोटो",
+    "bn": "ছবি",
+    "ta": "படங்கள்",
+    "te": "ఫోటోలు",
+    "gu": "ફોટા",
+    "kn": "ಫೋಟೋಗಳು"
+   },
+   "comment": {
+    "en": "Look at pictures and photos",
+    "hi": "चित्र और फ़ोटो देखें"
+   }
+  },
+  {
+   "id": "camera",
+   "desktop": "org.gnome.Snapshot",
+   "policy_id": "khoj-browser",
+   "icon": "core-camera",
+   "exam_off": true,
+   "exec": [
+    "snapshot"
+   ],
+   "match": [
+    "org.gnome.Snapshot"
+   ],
+   "name": {
+    "en": "Camera",
+    "hi": "कैमरा",
+    "mr": "कॅमेरा",
+    "bn": "ক্যামেরা",
+    "ta": "கேமரா",
+    "te": "కెమెరా",
+    "gu": "કૅમેરા",
+    "kn": "ಕ್ಯಾಮೆರಾ"
+   },
+   "comment": {
+    "en": "Take photos and videos for your projects",
+    "hi": "प्रोजेक्ट के लिए फ़ोटो और वीडियो लें"
+   }
+  },
+  {
+   "id": "music",
+   "desktop": "io.bassi.Amberol",
+   "policy_id": "khoj-browser",
+   "icon": "core-music",
+   "exec": [
+    "amberol"
+   ],
+   "match": [
+    "io.bassi.Amberol"
+   ],
+   "name": {
+    "en": "Music",
+    "hi": "संगीत",
+    "mr": "संगीत",
+    "bn": "গান",
+    "ta": "இசை",
+    "te": "సంగీతం",
+    "gu": "સંગીત",
+    "kn": "ಸಂಗೀತ"
+   },
+   "comment": {
+    "en": "Play songs and recordings on this computer",
+    "hi": "इस कंप्यूटर के गाने और रिकॉर्डिंग चलाएँ"
+   }
+  },
+  {
+   "id": "videos",
+   "desktop": "org.gnome.Showtime",
+   "policy_id": "khoj-browser",
+   "icon": "core-videos",
+   "exec": [
+    "/usr/lib/khoj-os/core-apps/khoj-videos"
+   ],
+   "match": [
+    "org.gnome.Showtime"
+   ],
+   "name": {
+    "en": "Videos",
+    "hi": "वीडियो",
+    "mr": "व्हिडिओ",
+    "bn": "ভিডিও",
+    "ta": "வீடியோக்கள்",
+    "te": "వీడియోలు",
+    "gu": "વિડિયો",
+    "kn": "ವೀಡಿಯೊಗಳು"
+   },
+   "comment": {
+    "en": "Watch videos on this computer",
+    "hi": "इस कंप्यूटर के वीडियो देखें"
+   }
+  },
+  {
+   "id": "screenshot",
+   "desktop": "in.khoj.Screenshot",
+   "policy_id": "khoj-browser",
+   "icon": "core-screenshot",
+   "exec": [
+    "khoj-screenshot",
+    "--full"
+   ],
+   "match": [],
+   "name": {
+    "en": "Screenshot",
+    "hi": "स्क्रीनशॉट",
+    "mr": "स्क्रीनशॉट",
+    "bn": "স্ক্রিনশট",
+    "ta": "திரைப்பிடிப்பு",
+    "te": "స్క్రీన్‌షాట్",
+    "gu": "સ્ક્રીનશૉટ",
+    "kn": "ಸ್ಕ್ರೀನ್‌ಶಾಟ್"
+   },
+   "comment": {
+    "en": "Save a picture of the screen (Print Screen key)",
+    "hi": "स्क्रीन का चित्र सहेजें (Print Screen बटन)"
+   }
+  },
+  {
+   "id": "settings",
+   "desktop": "in.khoj.Settings",
+   "policy_id": "khoj-browser",
+   "icon": "core-settings",
+   "pinned": true,
+   "exec": [
+    "khoj-settings"
+   ],
+   "match": [
+    "in.khoj.Settings"
+   ],
+   "name": {
+    "en": "Settings",
+    "hi": "सेटिंग्स",
+    "mr": "सेटिंग्ज",
+    "bn": "সেটিংস",
+    "ta": "அமைப்புகள்",
+    "te": "సెట్టింగ్‌లు",
+    "gu": "સેટિંગ્સ",
+    "kn": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು"
+   },
+   "comment": {
+    "en": "Wi-Fi, display, sound, language, updates and parental controls",
+    "hi": "वाई-फ़ाई, स्क्रीन, आवाज़, भाषा, अपडेट और अभिभावक नियंत्रण"
+   }
+  },
+  {
+   "id": "profiles-manage",
+   "policy_id": "khoj-browser",
+   "icon": "settings",
+   "hidden": true,
+   "exec": [
+    "@browser",
+    "--window-size=900,640",
+    "--app=http://127.0.0.1:8740/manage/"
+   ],
+   "match": [
+    "127.0.0.1:8740__manage",
+    "127.0.0.1__manage"
+   ],
+   "name": {
+    "en": "Profiles",
+    "hi": "प्रोफ़ाइल",
+    "mr": "प्रोफाइल",
+    "bn": "প্রোফাইল",
+    "ta": "சுயவிவரங்கள்",
+    "te": "ప్రొఫైల్‌లు",
+    "gu": "પ્રોફાઇલ",
+    "kn": "ಪ್ರೊಫೈಲ್‌ಗಳು"
+   }
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "@meta": {
+  "component": "core-apps/settings",
+  "locale": "te"
+ },
+ "app.title": "సెట్టింగ్‌లు",
+ "nav.network": "వై-ఫై & బ్లూటూత్",
+ "nav.display": "స్క్రీన్",
+ "nav.sound": "శబ్దం",
+ "nav.language": "భాష & టైపింగ్",
+ "nav.access": "సౌలభ్యం",
+ "nav.updates": "సాఫ్ట్‌వేర్ అప్‌డేట్‌లు",
+ "nav.family": "తల్లిదండ్రుల నియంత్రణ",
+ "nav.school": "పాఠశాల",
+ "nav.profiles": "ప్రొఫైల్‌లు",
+ "nav.about": "ఈ కంప్యూటర్ గురించి",
+ "nav.find": "సెట్టింగ్ వెతకండి",
+ "who.student": "విద్యార్థి",
+ "who.this_computer": "ఈ కంప్యూటర్",
+ "common.cancel": "రద్దు",
+ "common.saved": "సేవ్ అయింది",
+ "lang.title": "భాష",
+ "lang.changed": "భాష మారింది. తెరిచిన యాప్‌లు మళ్లీ తెరిచినప్పుడు మారతాయి."
+}

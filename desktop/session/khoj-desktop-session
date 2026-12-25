@@ -39,5 +39,11 @@ fi
 export XDG_CURRENT_DESKTOP=Khoj:wlroots XDG_SESSION_DESKTOP=khoj XDG_SESSION_TYPE=wayland
 # GTK and the browser look up the theme, icons and cursors here.
 export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+# Other components' session hooks (docs/contracts.md, "Desktop session"): quick, as the student, never fatal.
+for hook in "${KHOJ_DESKTOP_LIBEXEC:-/usr/lib/khoj-os/desktop}"/session.d/*.sh; do
+  [ -f "$hook" ] || continue
+  # shellcheck disable=SC1090 # the hooks are installed by other components
+  . "$hook" || echo "khoj-desktop: session hook $hook failed" >&2
+done
 echo "khoj-desktop: starting labwc ($(labwc --version 2>/dev/null | head -1))"
 exec labwc -C "$cfg"

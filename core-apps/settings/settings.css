@@ -1,0 +1,94 @@
+/* Khoj Settings. Colours come from the Khoj variables in core-apps' gtk.css (--k-*, light and dark live) on top of
+ * libadwaita's own. Shape and spacing follow Abhrak: 8 px cards, 6 px controls, a 4 px spacing grid, 44 px targets.
+ * No coloured side stripes anywhere: the selected section is a soft fill and semibold text. */
+
+/* ---- sidebar ---- */
+.ks-side { padding: 4px 10px 12px; }
+.ks-who { padding: 8px 8px 16px; }
+.ks-who-name { font-size: 15px; font-weight: 600; }
+.ks-sub { color: var(--k-ink-2); font-size: 13px; }
+.ks-find { margin: 0 2px 10px; min-height: 36px; }
+.ks-nav { background: transparent; }
+.ks-nav > row { min-height: 44px; padding: 0 12px; margin: 1px 0; border-radius: 6px; }
+.ks-nav > row:selected { background: var(--k-primary-soft); color: var(--window-fg-color); font-weight: 600; }
+.ks-nav > row:selected .ks-icon, .ks-nav > row:selected image { color: var(--k-primary); }
+.ks-nav > row label { font-size: 14px; }
+
+/* ---- page ---- */
+.ks-page { padding: 8px 24px 40px; }
+.ks-h1 { font-size: 26px; font-weight: 600; margin: 4px 0 0; }
+.ks-hero {
+  background: var(--card-bg-color);
+  border-radius: 8px;
+  padding: 18px 20px;
+  box-shadow: 0 0 0 1px var(--k-hairline), 0 1px 2px rgb(0 0 0 / .04);
+}
+.ks-disc {
+  min-width: 52px; min-height: 52px; border-radius: 26px;
+  background: var(--k-primary-soft); color: var(--k-primary);
+}
+.ks-hero-title { font-size: 18px; font-weight: 600; }
+.ks-hero-sub { color: var(--k-ink-2); font-size: 14px; }
+.ks-btn { min-height: 36px; padding: 0 16px; }
+.ks-row-icon { color: var(--k-ink-2); }
+.ks-accent { color: var(--k-primary); }
+.ks-num { font-feature-settings: "tnum"; color: var(--k-ink-2); }
+.ks-note { color: var(--k-ink-2); font-size: 13px; margin: 0 4px; }
+.ks-error { color: var(--k-danger); font-weight: 600; }
+.ks-chip {
+  background: var(--k-primary-soft); color: var(--k-primary);
+  border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600;
+}
+preferencesgroup > box > box.header .heading, preferencesgroup .heading { font-size: 15px; }
+row.ks-lang .title { font-size: 15px; }
+.ks-try { min-height: 44px; font-size: 16px; }
+.ks-icon-btn { min-width: 36px; min-height: 36px; padding: 0; }
+
+/* ---- the light and dark choice ---- */
+.ks-themes { margin-top: 4px; }
+button.ks-theme {
+  padding: 10px 10px 12px; border-radius: 8px;
+  background: var(--card-bg-color);
+  box-shadow: 0 0 0 1px var(--k-line);
+}
+button.ks-theme:hover { background: var(--k-surface-2); }
+button.ks-theme:checked { box-shadow: 0 0 0 2px var(--k-primary); background: var(--card-bg-color); }
+button.ks-theme:checked .ks-theme-label { font-weight: 600; }
+.ks-mini { min-height: 104px; border-radius: 6px; padding: 10px 14px 0; }
+.ks-mini.light { background: #EDF1F7; }
+.ks-mini.dark { background: #131826; }
+.ks-mini-win { border-radius: 5px 5px 0 0; padding: 7px 8px 8px; }
+.ks-mini.light .ks-mini-win { background: #F7F9FC; box-shadow: 0 0 0 1px rgb(20 30 50 / .08); }
+.ks-mini.dark .ks-mini-win { background: #1E2433; box-shadow: 0 0 0 1px rgb(255 255 255 / .06); }
+.ks-mini-line { min-height: 6px; border-radius: 3px; margin-right: 50%; }
+.ks-mini.light .ks-mini-line { background: #D5DCE7; }
+.ks-mini.dark .ks-mini-line { background: #3A4254; }
+.ks-mini-card { border-radius: 4px; padding: 7px; }
+.ks-mini.light .ks-mini-card { background: #FFFFFF; }
+.ks-mini.dark .ks-mini-card { background: #262D3E; }
+.ks-mini-accent { min-height: 6px; border-radius: 3px; margin-right: 60%; }
+.ks-mini.light .ks-mini-accent { background: #2156D9; }
+.ks-mini.dark .ks-mini-accent { background: #8DB2FF; }
+.ks-mini-text { min-height: 5px; border-radius: 3px; }
+.ks-mini.light .ks-mini-text { background: #E1E6EE; }
+.ks-mini.dark .ks-mini-text { background: #343C4E; }
+.ks-mini-task { min-height: 12px; margin: 0 -14px; border-radius: 0 0 6px 6px; }
+.ks-mini.light .ks-mini-task { background: rgb(255 255 255 / .85); }
+.ks-mini.dark .ks-mini-task { background: rgb(30 36 51 / .9); }
+.ks-theme-label { font-size: 14px; }
+
+/* ---- the guardian PIN ---- */
+.ks-gate {
+  background: var(--card-bg-color); border-radius: 8px; padding: 20px;
+  box-shadow: 0 0 0 1px var(--k-hairline);
+}
+.ks-pin { min-height: 44px; font-size: 18px; letter-spacing: 4px; }
+.ks-gate-row button { min-height: 44px; }
+.ks-pinbar {
+  background: var(--k-primary-soft); border-radius: 8px; padding: 10px 12px 10px 16px;
+  color: var(--window-fg-color);
+}
+
+/* ---- about ---- */
+.ks-about { padding: 8px 0 4px; }
+.ks-about-name { font-size: 22px; font-weight: 600; }

@@ -1,0 +1,64 @@
+# Khoj OS defaults for the GTK apps (core-apps/). Installed into /usr/share/glib-2.0/schemas and compiled at image
+# build. Keys an app version does not have are ignored by glib-compile-schemas.
+
+[org.gnome.desktop.interface]
+font-name='Noto Sans 10.5'
+document-font-name='Noto Serif 11'
+monospace-font-name='Noto Sans Mono 10'
+# Crisp on the 1366x768 and 1024x600 panels of school PCs: greyscale antialiasing (no colour fringes on cheap
+# panels or projectors) and slight hinting, which keeps Devanagari matras on the pixel grid without distorting them.
+font-antialiasing='grayscale'
+font-hinting='slight'
+font-rgba-order='rgb'
+icon-theme='Khoj'
+cursor-theme='Adwaita'
+cursor-size=24
+accent-color='blue'
+color-scheme='default'
+clock-format='12h'
+enable-hot-corners=false
+gtk-enable-primary-paste=false
+
+[org.gnome.desktop.wm.preferences]
+# The same buttons, in the same order, as labwc's title bars on the Khoj windows.
+button-layout=':minimize,maximize,close'
+
+[org.gnome.desktop.lockdown]
+disable-command-line=true
+
+[org.gnome.desktop.privacy]
+report-technical-problems=false
+send-software-usage-stats=false
+remove-old-temp-files=true
+remove-old-trash-files=true
+old-files-age=30
+
+[org.gnome.desktop.media-handling]
+autorun-never=true
+
+[org.gnome.nautilus.preferences]
+default-folder-viewer='icon-view'
+show-create-link=false
+show-delete-permanently=false
+recursive-search='local-only'
+show-image-thumbnails='local-only'
+show-directory-item-counts='local-only'
+click-policy='double'
+show-hidden-files=false
+
+[org.gnome.calculator]
+# No exchange-rate downloads (they go to the ECB and IMF): the calculator never connects anywhere.
+refresh-interval=0
+button-mode='basic'
+source-currency='INR'
+target-currency='USD'
+
+[org.gnome.TextEditor]
+# Notes: a reading font, not a programmer's one.
+use-system-font=false
+custom-font='Noto Sans 12'
+show-line-numbers=false
+show-map=false
+highlight-current-line=false
+spellcheck=true
+restore-session=true

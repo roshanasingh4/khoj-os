@@ -8,6 +8,7 @@
 static Panel *panel;
 static GtkWidget *stack, *t_wifi, *t_wifi_sub, *t_dark, *t_dark_sub, *t_lang, *t_lang_sub;
 static GtkWidget *t_bt, *t_bt_sub, *t_night, *t_night_sub, *t_sr, *t_sr_sub, *t_hc, *t_hc_sub, *t_lt, *t_lt_sub, *tile_grid;
+static GtkWidget *t_ty, *t_ty_sub;
 static GtkWidget *lang_list, *lang_head;
 static char *lang_sig;
 static char *tiles_sig;
@@ -70,7 +71,7 @@ static void set_tile(GtkWidget *qt, gboolean on, const char *name) {
 
 /* Three to a row, in a fixed order; a tile whose hardware is missing (Bluetooth) leaves no hole. */
 static void lay_tiles(void) {
-  GtkWidget *all[] = { t_wifi, t_bt, t_dark, t_night, t_lang, t_sr, t_hc, t_lt };
+  GtkWidget *all[] = { t_wifi, t_bt, t_dark, t_night, t_lang, t_ty, t_sr, t_hc, t_lt };
   GString *sig = g_string_new(NULL);
   for (guint i = 0; i < G_N_ELEMENTS(all); i++) g_string_append_c(sig, gtk_widget_get_visible(all[i]) ? '1' : '0');
   if (!g_strcmp0(sig->str, tiles_sig)) { g_string_free(sig, TRUE); return; }
@@ -95,6 +96,24 @@ static void back(GtkButton *b, gpointer d) {
   gtk_stack_set_visible_child_name(GTK_STACK(stack), "main");
 }
 static void toggle_dark(GtkButton *b, gpointer d) { (void)b; (void)d; shell_set_dark(!shell_dark()); }
+/* Hindi typing (lang/'s Fcitx5): the tile switches English and Hindi, as Ctrl+Space does; its arrow opens Settings'
+ * Language & typing page (phonetic or InScript). */
+static char *typing_now(void) {
+  char *out = NULL;
+  const char *q[] = { "fcitx5-remote", "-n", NULL };
+  if (!g_spawn_sync(NULL, (char **)q, NULL, G_SPAWN_SEARCH_PATH | G_SPAWN_STDERR_TO_DEV_NULL, NULL, NULL, &out, NULL,
+                    NULL, NULL)) return NULL;
+  if (out) g_strstrip(out);
+  if (out && !*out) g_clear_pointer(&out, g_free);
+  return out;
+}
+static void toggle_typing(GtkButton *b, gpointer d);
+static void typing_settings(GtkButton *b, gpointer d) {
+  (void)b; (void)d;
+  quick_show(FALSE);
+  KApp *a = apps_find("settings");
+  if (a) apps_launch_arg(a, "--page=language");
+}
 static void toggle_bt(GtkButton *b, gpointer d) { (void)b; (void)d; system_set_bluetooth(!sys()->bt_powered); }
 static void toggle_sr(GtkButton *b, gpointer d) {
   (void)b; (void)d;
@@ -328,6 +347,14 @@ void quick_update(void) {
   gtk_label_set_text(GTK_LABEL(t_hc_sub), tr(a11y_contrast() ? "on" : "off"));
   set_tile(t_lt, a11y_large(), tr("large_text"));
   gtk_label_set_text(GTK_LABEL(t_lt_sub), tr(a11y_large() ? "on" : "off"));
+  if (quick_visible()) {
+    g_autofree char *im = typing_now();
+    gtk_widget_set_visible(t_ty, im != NULL);
+    gboolean hindi = im && strcmp(im, "keyboard-us");
+    set_tile(t_ty, hindi, tr("typing"));
+    gtk_label_set_text(GTK_LABEL(t_ty_sub), hindi ? tr(!strcmp(im, "keyboard-in") ? "typing_inscript" : "typing_phonetic")
+                                                  : tr("off"));
+  }
   set_tile(t_lang, FALSE, tr("language"));
   gtk_label_set_text(GTK_LABEL(t_lang_sub), lang_display_name(shell_lang()));
   if (!g_strcmp0(gtk_stack_get_visible_child_name(GTK_STACK(stack)), "lang")) build_langs();
@@ -413,10 +440,12 @@ void quick_init(void) {
   tile("palette", FALSE, &t_hc, &l, &t_hc_sub, G_CALLBACK(toggle_hc), NULL);
   tile("textsize", FALSE, &t_lt, &l, &t_lt_sub, G_CALLBACK(toggle_lt), NULL);
   tile("access", FALSE, &t_sr, &l, &t_sr_sub, G_CALLBACK(toggle_sr), NULL);
-  GtkWidget *own[] = { t_wifi, t_bt, t_dark, t_night, t_lang, t_sr, t_hc, t_lt };
+  tile("keyboard", TRUE, &t_ty, &l, &t_ty_sub, G_CALLBACK(toggle_typing), G_CALLBACK(typing_settings));
+  GtkWidget *own[] = { t_wifi, t_bt, t_dark, t_night, t_lang, t_ty, t_sr, t_hc, t_lt };
   for (guint i = 0; i < G_N_ELEMENTS(own); i++) g_object_ref_sink(own[i]);
   gtk_widget_set_visible(t_bt, FALSE);
   gtk_widget_set_visible(t_sr, FALSE);
+  gtk_widget_set_visible(t_ty, FALSE);
   lay_tiles();
   gtk_box_append(GTK_BOX(page), tile_grid);
   gtk_box_append(GTK_BOX(page), slider("sun", &row_bright, &s_bright, &v_bright, G_CALLBACK(on_bright), NULL, NULL));
@@ -549,4 +578,13 @@ void quick_show_lang(void) {
 void quick_show_wifi(void) {
   quick_show(TRUE);
   open_wifi(NULL, NULL);
+}
+
+static gboolean typing_redraw(gpointer d) { (void)d; quick_update(); return G_SOURCE_REMOVE; }
+static void toggle_typing(GtkButton *b, gpointer d) {
+  (void)b; (void)d;
+  g_autofree char *im = typing_now();
+  if (!im) return;
+  shell_typing("toggle");   /* knows the student's Hindi method */
+  g_timeout_add(400, typing_redraw, NULL);
 }

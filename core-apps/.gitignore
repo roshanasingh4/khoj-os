@@ -1,0 +1,6 @@
+bin/
+dist/
+.work/
+settings/khoj-settings
+settings/src/*.o
+__pycache__/

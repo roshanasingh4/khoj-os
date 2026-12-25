@@ -1,0 +1,40 @@
+{
+ "state": {
+  "onboarded": true, "mode": "home", "language": "en", "linked": false, "dashboard_url": null, "server_name": null,
+  "device_id": "ci-test", "device_name": "Khoj PC",
+  "policy": {
+   "version": 1, "install_allowed": false,
+   "run_hours": [{"days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "start": "06:00", "end": "21:00"}],
+   "daily_limit_minutes": 120,
+   "allowed_apps": ["khoj-browser", "khoj-books", "khoj-tutor", "khoj-wiki", "khoj-coding"],
+   "blocked_sites": [], "allowed_sites_only": false, "allowed_sites": [],
+   "safe_search": true, "family_filter": true, "exam_mode": false, "exam_sites": [], "lab_mode": false,
+   "update_channel": "stable", "updates_paused": false, "update_night_only": false
+  },
+  "now_allowed": true, "next_change": null, "blocked_reason": null,
+  "used_minutes_today": 40, "time_left_minutes": 80, "shutdown_at": null, "events": []
+ },
+ "update": {
+  "state": "idle", "message": null, "updated_at": "2026-12-25T06:10:00+05:30", "booted": "khoj-os/stable/x86_64",
+  "booted_version": "2026.12.1", "staged": null, "staged_version": null, "source": "internet",
+  "reboot_approved": false, "channel": "stable", "paused": false
+ },
+ "web": {
+  "network": {"state": "connected", "kind": "wifi", "ssid": "Sharma Home", "strength": 78},
+  "volume": {"percent": 60, "muted": false},
+  "networks": [
+   {"ssid": "Sharma Home", "strength": 78, "secure": true, "active": true},
+   {"ssid": "School-Lab", "strength": 52, "secure": true, "active": false},
+   {"ssid": "JioFi_4G", "strength": 30, "secure": false, "active": false}
+  ],
+  "a11y": {"contrast": false, "large": false}
+ },
+ "profiles": [
+  {"id": "student", "name": "Anaya", "kind": "student", "avatar": "owl", "active": true, "used_minutes_today": 40,
+   "daily_limit_minutes": 120, "time_left_minutes": 80, "now_allowed": true},
+  {"id": "kabir", "name": "Kabir", "kind": "student", "avatar": "tiger", "active": false, "used_minutes_today": 15,
+   "daily_limit_minutes": 90, "time_left_minutes": 75, "now_allowed": true},
+  {"id": "parent", "name": "", "kind": "parent", "avatar": "lotus", "active": false, "used_minutes_today": 0,
+   "daily_limit_minutes": null, "time_left_minutes": null, "now_allowed": true}
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "@meta": {
+  "component": "core-apps/settings",
+  "locale": "mr"
+ },
+ "app.title": "सेटिंग्ज",
+ "nav.network": "वाय-फाय आणि ब्लूटूथ",
+ "nav.display": "स्क्रीन",
+ "nav.sound": "आवाज",
+ "nav.language": "भाषा आणि टायपिंग",
+ "nav.access": "सुलभता",
+ "nav.updates": "सॉफ्टवेअर अपडेट",
+ "nav.family": "पालक नियंत्रण",
+ "nav.school": "शाळा",
+ "nav.profiles": "प्रोफाइल",
+ "nav.about": "या संगणकाबद्दल",
+ "nav.find": "सेटिंग शोधा",
+ "who.student": "विद्यार्थी",
+ "who.this_computer": "हा संगणक",
+ "common.cancel": "रद्द करा",
+ "common.saved": "जतन झाले",
+ "lang.title": "भाषा",
+ "lang.changed": "भाषा बदलली. उघडे अ‍ॅप्स पुन्हा उघडल्यावर बदलतील."
+}

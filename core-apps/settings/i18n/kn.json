@@ -1,0 +1,24 @@
+{
+ "@meta": {
+  "component": "core-apps/settings",
+  "locale": "kn"
+ },
+ "app.title": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+ "nav.network": "ವೈ-ಫೈ ಮತ್ತು ಬ್ಲೂಟೂತ್",
+ "nav.display": "ಪರದೆ",
+ "nav.sound": "ಧ್ವನಿ",
+ "nav.language": "ಭಾಷೆ ಮತ್ತು ಟೈಪಿಂಗ್",
+ "nav.access": "ಪ್ರವೇಶಸಾಧ್ಯತೆ",
+ "nav.updates": "ಸಾಫ್ಟ್‌ವೇರ್ ಅಪ್‌ಡೇಟ್‌ಗಳು",
+ "nav.family": "ಪೋಷಕರ ನಿಯಂತ್ರಣ",
+ "nav.school": "ಶಾಲೆ",
+ "nav.profiles": "ಪ್ರೊಫೈಲ್‌ಗಳು",
+ "nav.about": "ಈ ಕಂಪ್ಯೂಟರ್ ಬಗ್ಗೆ",
+ "nav.find": "ಸೆಟ್ಟಿಂಗ್ ಹುಡುಕಿ",
+ "who.student": "ವಿದ್ಯಾರ್ಥಿ",
+ "who.this_computer": "ಈ ಕಂಪ್ಯೂಟರ್",
+ "common.cancel": "ರದ್ದುಮಾಡಿ",
+ "common.saved": "ಉಳಿಸಲಾಗಿದೆ",
+ "lang.title": "ಭಾಷೆ",
+ "lang.changed": "ಭಾಷೆ ಬದಲಾಗಿದೆ. ತೆರೆದ ಆ್ಯಪ್‌ಗಳು ಮತ್ತೆ ತೆರೆದಾಗ ಬದಲಾಗುತ್ತವೆ."
+}

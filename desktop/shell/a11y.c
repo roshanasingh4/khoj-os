@@ -48,8 +48,28 @@ static void apply_contrast(void) {
   gtk_style_context_add_provider_for_display(d, GTK_STYLE_PROVIDER(hc), GTK_STYLE_PROVIDER_PRIORITY_USER + 10);
 }
 
+/* The GTK apps (core-apps/: Files, Notes, Settings...) follow the same choice through GNOME's settings, when the
+ * schemas are installed. */
+static void gtk_apps_follow(void) {
+  GSettingsSchemaSource *src = g_settings_schema_source_get_default();
+  struct { const char *schema, *key; } K[] = { { "org.gnome.desktop.interface", "text-scaling-factor" },
+                                               { "org.gnome.desktop.a11y.interface", "high-contrast" } };
+  for (guint i = 0; src && i < G_N_ELEMENTS(K); i++) {
+    g_autoptr(GSettingsSchema) sc = g_settings_schema_source_lookup(src, K[i].schema, TRUE);
+    if (!sc || !g_settings_schema_has_key(sc, K[i].key)) continue;
+    g_autoptr(GSettings) g = g_settings_new(K[i].schema);
+    if (i == 0) {
+      double want = large ? 1.25 : 1.0;
+      if (g_settings_get_double(g, K[i].key) != want) g_settings_set_double(g, K[i].key, want);
+    } else if (g_settings_get_boolean(g, K[i].key) != contrast) {
+      g_settings_set_boolean(g, K[i].key, contrast);
+    }
+  }
+}
+
 void a11y_apply(void) {
   if (ever && applied_contrast == contrast && applied_large == large && applied_dark == shell_dark()) return;
+  if (!ever || applied_contrast != contrast || applied_large != large) gtk_apps_follow();
   if (!ever || applied_large != large)   /* GTK's font scale: 96 dpi is 1.0 */
     g_object_set(gtk_settings_get_default(), "gtk-xft-dpi", (int)(96 * 1024 * (large ? 1.25 : 1.0)), NULL);
   ever = TRUE;
