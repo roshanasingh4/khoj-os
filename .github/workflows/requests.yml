@@ -56,8 +56,12 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: 22
-      - name: Catalogs (keys, placeholders, en and hi complete)
-        run: node i18n/tools/check.mjs
+      - name: Catalogs (keys, placeholders, en and hi complete) for requests/ and the screens it touches
+        # The whole repo is checked by i18n.yml; this job fails only on the catalogs requests/ owns or edited.
+        run: |
+          node i18n/tools/check.mjs > "$RUNNER_TEMP/i18n.txt" || true
+          tail -1 "$RUNNER_TEMP/i18n.txt"
+          if grep -E '^::error file=(\./)?(requests/|web/www/shared/i18n/|dashboard/i18n/)' "$RUNNER_TEMP/i18n.txt" | grep -E 'requests|time\.ask|nav\.requests|file=(\./)?requests/'; then exit 1; fi
       - name: Shell scripts
         run: shellcheck requests/ci-prebuild.sh requests/install-into-rootfs.sh
 
