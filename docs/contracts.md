@@ -2506,10 +2506,11 @@ online accounts, no stores or streaming plugins, no xdg-desktop-portal).
   checked. Try again in a minute.", and `503 update_unavailable` (or no answer) "Can't check right now. Try again
   later.". The page says "Last checked 20 minutes ago" from `GET /v1/update`'s `checked_at` ("Not checked yet" while
   it is null).
-- **On-screen keyboard.** On a screen under 1100x720 the window opens maximized and can be 200 px tall, so the
-  keyboard's exclusive zone makes it shorter; once the size settles, the focused text field is scrolled into view in
+- **On-screen keyboard.** On a screen up to 1366x768 (or narrower or shorter) the window opens maximized and can be
+  200 px tall, so the keyboard's exclusive zone makes it shorter; once the size settles, the focused text field is scrolled into view in
   its nearest scrolled window (pages, and the Wi-Fi password and PIN dialogs), as `desktop/shell/panel.c` does.
-  core-apps.yml checks every text field at 1024x600 with 330 px kept for the keyboard.
+  core-apps.yml checks every text field at 1024x600 and 1366x768 with 330 px kept for the keyboard. The other core
+  apps are Debian's and keep their own window sizes.
 - **App actions** (`org.gtk.Actions` on the session bus at `/in/khoj/Settings`): `check-updates` opens Software
   updates and checks; `focus` (a string) opens and focuses a field: `wifi-password:<ssid>`, `pin-dialog`, `new-pin`,
   `pin` (the PIN card) or `typing-try`.

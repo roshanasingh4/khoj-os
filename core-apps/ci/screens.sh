@@ -2,7 +2,8 @@
 # Runs as "student" inside dbus-run-session, started by headless-test.sh: the desktop session on labwc's headless
 # backend at 1366x768 with the core apps installed. Each app is opened through khoj-shell (as from Start), shot with
 # grim, and closed; then every Settings page, in light and dark, English and Hindi. Then "Check for updates" and its
-# answers, and every Settings text field at 1024x600 with the on-screen keyboard open. Shots go to $OUT/*.png.
+# answers, and every Settings text field at 1024x600 and 1366x768 with the on-screen keyboard open.
+# Shots go to $OUT/*.png.
 set -uo pipefail
 : "${OUT:?}" "${SRC:?}"
 export WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 WLR_HEADLESS_OUTPUTS=1
@@ -162,38 +163,39 @@ khoj-settings --lang=hi --page=updates > /dev/null 2>&1 &
 shot settings-updates-checked-hi-light 4
 stop_apps
 
-# The on-screen keyboard at 1024x600: the bottom 330 px are kept for it (the shell's stand-in keyboard, an exclusive
-# zone as osk/ has). Settings opens maximized there, so the window gets shorter; every text field it has must then be
-# fully in view, above the keyboard, in its scroll and in the window (inview.c logs where it put it).
-wlr-randr --output "$out" --custom-mode 1024x600 || echo "wlr-randr failed"
-sleep 2
-osk_field() { # <name> <page> <focus> [PIN]
-  local name=$1 log=$OUT/settings-osk-$1.log line
-  KHOJ_SETTINGS_PIN=${4:-} khoj-settings --lang=en --page="$2" > "$log" 2>&1 &
+# The on-screen keyboard at 1024x600 and 1366x768 (the usual old laptop): the bottom 330 px are kept for it (the
+# shell's stand-in keyboard, an exclusive zone as osk/ has). Settings opens maximized there, so the window gets
+# shorter; every text field it has must then be fully in view, above the keyboard, in its scroll and in the window
+# (inview.c logs where it put it), and the window must end above the keyboard.
+osk_field() { # <W>x<H> <name> <page> <focus> [PIN]
+  local size=$1 name=$2 log=$OUT/settings-osk-$2-$1.log line above=$(( ${1#*x} - 330 ))
+  KHOJ_SETTINGS_PIN=${5:-} khoj-settings --lang=en --page="$3" > "$log" 2>&1 &
   sleep 4
-  act focus "[<'$3'>]"
+  act focus "[<'$4'>]"
   sleep 1.5
   cmd test-osk:330
-  shot "settings-osk-$name-1024x600" 2.5
+  shot "settings-osk-$name-$size" 2.5
   line=$(grep "settings: focus at" "$log" | tail -1)
-  echo "keyboard ($name): ${line:-$(grep 'settings: no ' "$log" | tail -1)}"
+  echo "keyboard ($name, $size): ${line:-$(grep 'settings: no ' "$log" | tail -1)}"
   # shellcheck disable=SC2046   # six numbers, split on purpose
   set -- $(printf '%s\n' "$line" | sed -n 's/.*focus at \(-*[0-9]*\)-\(-*[0-9]*\) of \([0-9]*\) px in its scroll, \(-*[0-9]*\)-\(-*[0-9]*\) of the \([0-9]*\) px window.*/\1 \2 \3 \4 \5 \6/p')
-  if [ $# = 6 ] && [ "$1" -ge 0 ] && [ "$2" -le "$3" ] && [ "$4" -ge 0 ] && [ "$5" -le "$6" ] && [ "$6" -le 270 ]; then
-    echo "ok: keyboard ($name): the field is fully in view above the keyboard"
+  if [ $# = 6 ] && [ "$1" -ge 0 ] && [ "$2" -le "$3" ] && [ "$4" -ge 0 ] && [ "$5" -le "$6" ] && [ "$6" -le "$above" ]; then
+    echo "ok: keyboard ($name, $size): the field is fully in view above the keyboard"
   else
-    echo "FAILED: keyboard ($name): the focused field is not fully in view above the keyboard"; fails=$((fails + 1))
+    echo "FAILED: keyboard ($name, $size): the focused field is not fully in view above the keyboard"; fails=$((fails + 1))
   fi
   cmd test-osk:0
   stop_apps
 }
-osk_field wifi-password network "wifi-password:School-Lab"
-osk_field pin-card family pin
-osk_field pin-dialog updates pin-dialog
-osk_field new-pin family new-pin 2468
-osk_field typing-try language typing-try
-wlr-randr --output "$out" --custom-mode 1366x768 || echo "wlr-randr failed"
-sleep 1
+for size in 1024x600 1366x768; do
+  wlr-randr --output "$out" --custom-mode "$size" || echo "wlr-randr failed"
+  sleep 2
+  osk_field "$size" wifi-password network "wifi-password:School-Lab"
+  osk_field "$size" pin-card family pin
+  osk_field "$size" pin-dialog updates pin-dialog
+  osk_field "$size" new-pin family new-pin 2468
+  osk_field "$size" typing-try language typing-try
+done
 
 alive
 grep -E 'window: |command: |start: |CRITICAL|WARNING|error' "$OUT/session.log" | head -120

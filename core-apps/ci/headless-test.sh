@@ -28,6 +28,12 @@ khoj-shell --version
 khoj-settings --version
 # Photos' HEIF/AVIF decoding: libheif1 Depends on its decoder plugins, so they must come from the local repository.
 dpkg-query -W -f='${Package} ${Version} ${Status}\n' glycin-loaders libheif1 libheif-plugin-dav1d libheif-plugin-libde265
+# Kept out, with the desktop installed too (as in the image): GNOME's portal backends and Files' network shares.
+dpkg-query -W -f='${Package} ${Version} ${Status}\n' khoj-portal-backend khoj-no-gvfs-backends xdg-desktop-portal-wlr
+for p in xdg-desktop-portal-gnome xdg-desktop-portal-gtk gvfs-backends; do
+  if dpkg-query -W -f='${Status}\n' "$p" 2>/dev/null | grep -q ' installed$'; then echo "FAILED: $p is installed"; exit 1; fi
+  echo "ok: $p is not installed"
+done
 for b in nautilus gnome-calculator gnome-text-editor papers loupe snapshot amberol showtime grim slurp; do
   printf '%-18s %s\n' "$b" "$(command -v "$b" || echo MISSING)"
 done

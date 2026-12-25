@@ -27,6 +27,42 @@ else
 fi
 
 mapfile -t pkgs < <(sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^$/d' /core/packages.txt)
+
+# Stand-ins, built here (packages.txt: khoj-*), for two Depends that bring what Khoj OS keeps out:
+#   khoj-portal-backend    gnome-snapshot Depends on xdg-desktop-portal-gnome | xdg-desktop-portal-backend; the Khoj
+#                          session's backends are xdg-desktop-portal-wlr and khoj-shell (desktop/), so not GNOME's
+#                          (and its xdg-desktop-portal-gtk)
+#   khoj-no-gvfs-backends  nautilus Depends on gvfs-backends (network shares, phones, online accounts); Files keeps
+#                          USB drives and Trash from gvfs-daemons
+STAND=/tmp/stand-ins
+stand_in() { # <name> <description> <control lines...>: an empty package in $CACHE/<name>_1_all.deb
+  local n=$1 desc=$2 d=$STAND/$1
+  shift 2
+  rm -rf "$d" && mkdir -p "$d/DEBIAN" "$d/usr/share/doc/$n"
+  {
+    printf 'Package: %s\nVersion: 1\nArchitecture: all\nSection: misc\nPriority: optional\n' "$n"
+    printf 'Maintainer: Khoj OS core-apps <noreply@khoj-os.invalid>\n'
+    printf '%s\n' "$@"
+    printf 'Description: %s\n' "$desc"
+  } > "$d/DEBIAN/control"
+  printf 'An empty stand-in from Khoj OS core-apps (core-apps/ci/trixie-prebuild.sh).\n' > "$d/usr/share/doc/$n/README"
+  dpkg-deb --root-owner-group -Zxz -b "$d" "$CACHE/${n}_1_all.deb" > /dev/null
+}
+stand_ins() {
+  local gv
+  gv=$(apt-cache policy gvfs-backends | awk '$1 == "Candidate:" {print $2}')
+  [ -n "$gv" ] || { echo "no gvfs-backends candidate" >&2; return 1; }
+  stand_in khoj-portal-backend "stand-in for xdg-desktop-portal-gnome (Khoj OS)" \
+    "Provides: xdg-desktop-portal-backend" "Conflicts: xdg-desktop-portal-gnome, xdg-desktop-portal-gtk" || return 1
+  stand_in khoj-no-gvfs-backends "stand-in for gvfs-backends (Khoj OS: no network shares)" \
+    "Provides: gvfs-backends (= $gv)" "Conflicts: gvfs-backends" "Replaces: gvfs-backends" || return 1
+  echo "stand-ins: khoj-portal-backend, khoj-no-gvfs-backends (gvfs-backends $gv)"
+}
+# apt takes the stand-ins as files; the other names from the mirror.
+apt_args=()
+for p in "${pkgs[@]}"; do
+  case $p in khoj-*) apt_args+=("$CACHE/${p}_1_all.deb") ;; *) apt_args+=("$p") ;; esac
+done
 empty=$(mktemp -d)
 touch "$empty/status"
 apt_closure() {
@@ -40,8 +76,9 @@ inst_list() {   # "Inst pkg (ver ... [arch])" lines of a simulated install from 
 
 debs() {
   apt-get install -y -qq --no-install-recommends apt-utils dpkg-dev ca-certificates python3 >/dev/null || return 1
-  apt_closure -qq --download-only "${pkgs[@]}" >/dev/null || return 1
-  apt_closure --simulate "${pkgs[@]}" > /tmp/simulate
+  stand_ins || return 1
+  apt_closure -qq --download-only "${apt_args[@]}" >/dev/null || return 1
+  apt_closure --simulate "${apt_args[@]}" > /tmp/simulate
   inst_list < /tmp/simulate > /tmp/closure
   [ "$(grep -c '^Inst ' /tmp/simulate)" = "$(wc -l < /tmp/closure)" ] ||
     { echo "closure: some Inst lines were not understood" >&2; grep '^Inst ' /tmp/simulate | head >&2; return 1; }
@@ -68,6 +105,9 @@ debs() {
     { echo "the local repository cannot install packages.txt by itself:" >&2; tail -20 /tmp/local-simulate >&2; return 1; }
   for p in libheif1 libheif-plugin-dav1d libheif-plugin-libde265; do
     grep -q "^Inst $p " /tmp/local-simulate || { echo "the local repository does not install $p" >&2; return 1; }
+  done
+  for p in xdg-desktop-portal-gnome xdg-desktop-portal-gtk gvfs-backends; do   # kept out (the stand-ins)
+    ! grep -q "^Inst $p " /tmp/local-simulate || { echo "the core apps would install $p" >&2; return 1; }
   done
   echo "debs: the repository installs packages.txt by itself ($(grep -c '^Inst ' /tmp/local-simulate) packages)"
   # Which packages bring a portal (Khoj OS wants none: khoj-shell answers the Settings portal itself)
@@ -116,7 +156,8 @@ sizes() {
              "Photos:loupe" "Camera:gnome-snapshot gstreamer1.0-libcamera" "Videos:showtime" "Music:amberol" \
              "Screenshot:grim slurp wl-clipboard" "Settings:bluez wtype libjson-glib-1.0-0 librsvg2-2 libgtk-4-media-gstreamer"; do
       name=${a%%:*}; read -r -a ps <<< "${a#*:}"
-      k=$(apt_closure --simulate "${ps[@]}" | inst_list | sum_new)
+      # with the stand-ins, as in the image (Files without gvfs-backends, Camera without GNOME's portal)
+      k=$(apt_closure --simulate "${ps[@]}" "$CACHE"/khoj-*_1_all.deb | inst_list | sum_new)
       printf '%s\t%s\t%s\n' "$name" "${ps[*]}" "$((k / 1024))"
     done
   } > /core/dist/sizes.tsv

@@ -1,7 +1,8 @@
 # Debian trixie packages for the everyday apps (core-apps/ci/trixie-prebuild.sh fetches them with their whole
 # dependency closure; install-into-rootfs.sh installs them offline with apt, --no-install-recommends). Recommends are
 # never installed, so nothing online comes along: no gvfs-backends (network shares in Files), no grilo or tracker
-# plugins, no online accounts. Sizes per app are measured in CI (the "sizes" table of core-apps.yml).
+# plugins, no online accounts. Hard Depends on such packages are met by the khoj-* stand-ins below. Sizes per app are
+# measured in CI (the "sizes" table of core-apps.yml).
 
 # The apps
 nautilus                 # Files
@@ -37,6 +38,10 @@ fonts-noto-core
 fonts-noto-ui-core
 fonts-noto-mono
 adwaita-icon-theme       # the symbolic UI icons the Khoj icon theme inherits
+
+# Stand-ins built by ci/trixie-prebuild.sh (empty packages): they meet two Depends without what Khoj OS keeps out.
+khoj-portal-backend      # gnome-snapshot's portal backend; the session's are xdg-desktop-portal-wlr and khoj-shell
+khoj-no-gvfs-backends    # nautilus' gvfs-backends (network shares, phones); USB drives and Trash are gvfs-daemons
 
 # Settings (khoj-settings) and its pages
 libadwaita-1-0

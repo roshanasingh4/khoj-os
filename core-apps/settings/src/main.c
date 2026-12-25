@@ -284,14 +284,14 @@ static void build_window(GtkApplication *app) {
   gtk_window_set_default_size(GTK_WINDOW(win), 980, 640);
   /* Short enough for the space the on-screen keyboard leaves on a 1024x600 screen (about 220 px). */
   gtk_widget_set_size_request(win, 360, 200);
-  /* On a small screen the window is maximized, so the keyboard's exclusive zone makes it shorter (labwc resizes only
-   * maximized windows) and the focused field can be scrolled into view above it (inview.c). */
+  /* Up to 1366x768 (the usual old laptop) the window is maximized, so the keyboard's exclusive zone makes it shorter
+   * (labwc resizes only maximized windows) and the focused field can be scrolled into view above it (inview.c). */
   GListModel *mons = gdk_display_get_monitors(gdk_display_get_default());
   GdkMonitor *mon = g_list_model_get_n_items(mons) ? g_list_model_get_item(mons, 0) : NULL;
   if (mon) {
     GdkRectangle geo;
     gdk_monitor_get_geometry(mon, &geo);
-    if (geo.height < 720 || geo.width < 1100) gtk_window_maximize(GTK_WINDOW(win));
+    if (geo.width <= 1366 || geo.height <= 768) gtk_window_maximize(GTK_WINDOW(win));
     g_object_unref(mon);
   }
   ks_keep_field_in_view(GTK_WINDOW(win));
