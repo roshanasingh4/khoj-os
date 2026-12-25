@@ -3,7 +3,7 @@
 Kept by the CI watcher. The table is the latest *completed* run of each workflow on `main`; it is refreshed
 about every 15 minutes. Open items for component owners are below it, newest first.
 
-Last updated: 2026-12-25 07:52 UTC (table from 07:40; the GitHub API is rate-limiting this account)
+Last updated: 2026-12-25 08:05 UTC (table from 07:40: the GitHub API limit for this account is used up until 08:14 UTC)
 
 | Workflow | Last result | Commit | Owner | Notes |
 |---|---|---|---|---|
@@ -42,6 +42,39 @@ Last updated: 2026-12-25 07:52 UTC (table from 07:40; the GitHub API is rate-lim
   Note: `apps/practice` and `apps/welcome-tour` do not exist on main yet; they are picked up automatically once they land with hooks.
 - 04d7e4f: gofmt `policyd/internal/enforce/chromium.go` (policyd workflow red on 4af7af1).
 - e479007: `build.yml` prebuild loop line was 134 characters; wrapped so yamllint passes (Lint and privacy red on dbcec6f).
+
+## Security review follow-ups (from docs/security-review.md)
+
+- **H1 (hub) - done by the CI watcher (2fc6aff).** `khoj-hub-net up` refuses to start the hub network when `nft` is
+  missing or the ruleset fails to load, takes the link back down, and writes `no_firewall` to `run/error` (teacher view
+  explains it in English and Hindi). `hub/tests/netns.sh` checks both cases. nftables is in `recipes/rootfs.yaml`.
+- **H2 (hub owner; policyd for the exam-mode part).** The teacher view shows the hotspot password and its QR code to
+  whoever sits at the kiosk, without the PIN. Suggested design: `GET /v1/status` drops `password`; a new
+  `POST /v1/wifi` `{guardian_pin}` (checked through policyd like `/v1/start`) returns `{ssid, password}`; the teacher
+  view shows "Show the Wi-Fi code" and asks for the PIN, then shows the code until the page is left or after 10 minutes.
+  Update `docs/contracts.md` (`/v1/status` fields) and `hub/tests/screens.mjs`. policyd: do not allow
+  `http://127.0.0.1:8736` in exam mode (`policyd/internal/enforce/chromium.go:82`). Not done here: it changes the
+  teacher flow and its screenshots, and the hub owner is active.
+- **S1 (web agent).** School labs share one browser profile, so one child's history and sign-ins are left for the next.
+  Password manager, autofill and sign-in are off since a9d991e; still open: a fresh profile per session in school mode
+  (for example a profile directory on tmpfs, `--user-data-dir` under `/run/user/<uid>`, wiped at logout).
+- **S2 - done by the CI watcher.** README's privacy section now says the family DNS filter sends site names to Cloudflare
+  for Families and that a guardian can turn it off. Still open for setup/web: the same sentence on the setup screen's
+  privacy step; for policyd: an optional school resolver address in the policy.
+- **D1 (dashboard-commands agent).** Re-linking takes over an existing computer entry by its self-reported device id
+  (`docs/security-review.md`, D1). Bind the entry to the device token issued at the first link; a new link with a known
+  id must create a new entry (or need the parent to confirm the replacement) instead of taking over the old one.
+- **I4/R1 (user-guides agent).** Add a step to the setup guides for guardians and lab admins: set a firmware (BIOS/UEFI)
+  setup password, turn USB and network boot off (or put the internal disk first), then turn Secure Boot on. Setup/web
+  owner: the same advice on the guardian setup screen.
+- **R1 (image owner, with secureboot, updates and installer).** GRUB finds the root with `search --label khoj-root`, so a
+  USB stick with a partition labelled `khoj-root` can be picked instead. Use `search --fs-uuid <root uuid>` everywhere the
+  line is written, together, or a later grub.cfg rewrite puts the label back: `scripts/install-bootloader.sh:32`,
+  `secureboot/install-esp.sh:31` (the ESP stub), `updates/device/khoj-grub-cfg:51` (rebuilds grub.cfg after each deploy;
+  read the UUID of the mounted sysroot), `installer/ci/live-finish.sh:8-17` (rewrites the label for the live stick) and the
+  installer itself (give each installed disk a fresh root UUID and rewrite the stub, or every PC from one image shares it).
+  Tests that match the label: `.github/workflows/installer.yml:75`, `updates/ci/test-grub-cfg.sh:31`. Not done by the CI
+  watcher: five components and the installer flow.
 
 ## Review follow-ups by owner (from docs/review-notes.md)
 
