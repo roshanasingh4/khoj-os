@@ -20,3 +20,15 @@ id = "khoj-device-token"
 description = "Dashboard device token or claim token pasted as a literal"
 regex = '''(?i)\b(device_token|claim_token)["']?\s*[:=]\s*["'][A-Za-z0-9_\-]{20,}["']'''
 keywords = ["device_token", "claim_token"]
+
+[[allowlists]]
+description = "beta/ scrubber test data: a made-up JWT in the sample journal, there to prove the scrubber removes it"
+targetRules = ["jwt"]
+paths = ['''^beta/scrub/testdata/journal-sample\.jsonl$''']
+
+[[allowlists]]
+description = "fleet e2e: the Authorization header is read from a file the test wrote ($(cat ...)), not a literal"
+targetRules = ["curl-auth-header"]
+paths = ['''^fleet/tests/e2e\.sh$''']
+regexTarget = "line"
+regexes = ['''Bearer \$\(cat ''']

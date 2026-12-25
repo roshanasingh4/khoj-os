@@ -62,7 +62,7 @@ func writeSigned(t *testing.T, dir string, k Key, f map[string]any, tamper bool)
 
 func fileFields() map[string]any {
 	return map[string]any{"school_url": "https://school.example.in", "school_name": "Sunrise School", "lab_name": "Lab 2",
-		"enrolment_token": "tok-0123456789abcdef", "ownership": "school_lab", "language": "hi"}
+		"enrolment_token": "tok-0123456789abcdef", "ownership": "school_lab", "language": "hi"} // gitleaks:allow (made-up enrolment token)
 }
 
 func TestSignedEnrolmentFile(t *testing.T) {
@@ -91,7 +91,7 @@ func TestSignedEnrolmentFile(t *testing.T) {
 	}
 	// Unsigned files are refused.
 	raw, _ := json.Marshal(map[string]any{"khoj_enrolment": 1, "school_url": "https://school.example.in",
-		"enrolment_token": "tok-0123456789abcdef", "ownership": "school_lab"})
+		"enrolment_token": "tok-0123456789abcdef", "ownership": "school_lab"}) // gitleaks:allow (made-up enrolment token)
 	_ = os.WriteFile(p, raw, 0o644)
 	if _, err := ReadSigned(p, "", now); !errors.Is(err, ErrUnsigned) {
 		t.Errorf("unsigned: %v", err)

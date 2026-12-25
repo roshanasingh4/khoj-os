@@ -13,7 +13,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 STRICT="${KHOJ_STRICT:-0}"
 FLATHUB_KEY_URL=https://dl.flathub.org/repo/flathub.flatpakrepo
-FLATHUB_KEY_SHA256=8bdc20abc4e19c0796460beb5bfe0e7aa4138716999e19c6f2dbdd78cc41aeaa
+FLATHUB_KEY_SHA256=8bdc20abc4e19c0796460beb5bfe0e7aa4138716999e19c6f2dbdd78cc41aeaa  # gitleaks:allow (sha256 of the public Flathub repo file)
 
 warn_or_die() {
   if [ "$STRICT" = 1 ]; then echo "error: store: $*" >&2; exit 1; fi

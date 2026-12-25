@@ -20,7 +20,7 @@ var planted = []string{
 }
 
 // Things that help a developer and are not personal; they must stay.
-var kept = []string{"2026.12.24.3", "10.42.0.1", "status 139", "Microcode SW error", "wrong fs type", "WRONG_KEY",
+var kept = []string{"2026.12.24.3", "10.42.0.1", "status 139", "Microcode SW error", "wrong fs type", "WRONG_KEY", // gitleaks:allow (a made-up hash the scrubber must keep)
 	"3b5f1e0c9a8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e0d9c8b7a6f5e4d3c2b1", "http://127.0.0.1:8730/books/"}
 
 func deviceScrubber() *scrub.Scrubber {
