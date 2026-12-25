@@ -1321,6 +1321,25 @@ for the local apps).
   `~/.config/khoj-shell/night-light`; "Not on this screen" when the output has no gamma tables) and language;
   brightness and volume sliders. Other components that add quick settings (the a11y toggles, Settings) ask here: the
   tiles are three to a row, icon, name and state inside, the accent fill when on.
+- **Screen reader** (`a11y/`'s requests, done): labwc's `rc.xml` has Ctrl+Alt+N and Super+Alt+S
+  (`allowWhenLocked="yes"`); `khoj-desktop-session` exports `/usr/share/khoj-os/a11y/session.env`; every browser start
+  adds `/usr/share/khoj-os/a11y/browser-flags`; quick settings has "Screen reader" / "स्क्रीन रीडर" on
+  `http://127.0.0.1:8751/v1/screen-reader` (hidden when the switch does not answer, greyed when `available` is false).
+  The install leaves an installed `labwc` `+khoj1` in place and fails if it was replaced.
+- **First-boot setup on labwc.** While setup is still to do (khoj-policyd's `state.json` missing or `"onboarded":
+  false`), `khoj-desktop-setup.service` runs instead of the kiosk or the desktop (both get
+  `61-khoj-setup.conf`, an `ExecCondition` the other way round): labwc with only the browser full screen
+  (`--kiosk`) on `KHOJ_START_URL` (`http://127.0.0.1:8730/setup/`), so Orca works from the first screen. When
+  `/v1/state` says `onboarded: true` it ends, and `graphical.target` starts the usual session. Without labwc or
+  khoj-shell in the image, the kiosk runs setup as before.
+- **Teacher lock.** khoj-shell reads the classroom agent's `GET http://127.0.0.1:8742/api/classroom/state` every 3 s
+  (every 30 s while nothing answers). While `lock` is an object, its lock screen covers every window, with
+  "Your teacher has paused this computer" / "आपके शिक्षक ने यह कंप्यूटर रोका है" and `lock.message` (no unlock, no PIN);
+  it lifts when `lock` is null. Time over (policyd) and the teacher's lock can both be up; the screen goes when both
+  have ended. **Request to classroom:** keep `lock: null|{message}` in that response (and loopback with no `Origin`
+  allowed) as the interface; a lock that should last through a restart of the agent is the agent's to keep.
+- **Classroom teacher screen.** An app entry for `http://127.0.0.1:8745/classroom/display/`, shown only where
+  `khoj-classroom-teacher.service` is enabled (its `multi-user.target.wants` link in `/etc` or `/run`).
 - **Fonts.** `FONTCONFIG_FILE=/usr/share/khoj-os/desktop/fonts.conf` for the whole session: Noto Sans and Noto Sans
   Devanagari for every generic family, DejaVu rejected, greyscale antialiasing with slight hinting.
 - **khoj-policyd.** Every app start asks `GET /v1/apps/allowed?app=<policy id>` first (ids: `khoj-browser`, `khoj-books`,

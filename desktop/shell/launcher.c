@@ -37,6 +37,9 @@ static gboolean relayout(void) {
   }
   GtkWidget *c;
   while ((c = gtk_widget_get_first_child(grid))) gtk_box_remove(GTK_BOX(grid), c);
+  /* Search results read from the left, under the search field; the app grid is centred. */
+  const char *q = gtk_editable_get_text(GTK_EDITABLE(search));
+  GtkAlign align = q && *q ? GTK_ALIGN_START : GTK_ALIGN_CENTER;
   GtkWidget *row = NULL;
   guint n = 0;
   for (guint i = 0; tiles && i < tiles->len; i++) {
@@ -44,16 +47,12 @@ static gboolean relayout(void) {
     if (!matches(g_object_get_data(G_OBJECT(t), "app"))) continue;
     if (n % cols == 0) {
       row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
-      gtk_widget_set_halign(row, GTK_ALIGN_CENTER);
+      gtk_widget_set_halign(row, align);
       gtk_box_append(GTK_BOX(grid), row);
     }
     gtk_box_append(GTK_BOX(row), t);
     n++;
   }
-  /* A full first row fills the width; a short one (a search) starts at the left, under the search field. */
-  GtkWidget *first = gtk_widget_get_first_child(grid);
-  const char *q = gtk_editable_get_text(GTK_EDITABLE(search));
-  if (first && q && *q) gtk_widget_set_halign(first, GTK_ALIGN_START);
   return n > 0;
 }
 
@@ -111,6 +110,9 @@ static void build(void) {
     GtkWidget *l = gtk_label_new(app_name(a));
     gtk_label_set_ellipsize(GTK_LABEL(l), PANGO_ELLIPSIZE_END);
     gtk_label_set_max_width_chars(GTK_LABEL(l), 11);
+    gtk_label_set_wrap(GTK_LABEL(l), TRUE);
+    gtk_label_set_lines(GTK_LABEL(l), 2);
+    gtk_label_set_justify(GTK_LABEL(l), GTK_JUSTIFY_CENTER);
     gtk_box_append(GTK_BOX(box), l);
     gtk_button_set_child(GTK_BUTTON(b), box);
     g_signal_connect(b, "clicked", G_CALLBACK(on_tile), a);

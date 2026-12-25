@@ -13,6 +13,7 @@ for q in sans-serif system-ui "Noto Sans:weight=600" "Segoe UI"; do
   case $got in Noto*) ;; *) echo "font $q is not Noto"; exit 1 ;; esac
 done
 if FONTCONFIG_FILE=/usr/share/khoj-os/desktop/fonts.conf fc-list | grep -qi dejavu; then echo "DejaVu is visible to the session"; exit 1; fi
+python3 -I "$SRC/desktop/ci/mock-agents.py" > "$OUT/mock-agents.log" 2>&1 &
 /usr/lib/khoj-os/desktop/khoj-desktop-session > "$OUT/session.log" 2>&1 &
 session=$!
 for _ in $(seq 60); do [ -S "$XDG_RUNTIME_DIR/khoj-shell.sock" ] && break; sleep 0.5; done
@@ -61,6 +62,11 @@ round() { # light|dark
   alive
 }
 round light
+# The class teacher's lock over every window (classroom agent), then lifted.
+echo "Put your pens down and look at the board." > /tmp/teacher-lock
+shot teacher-lock-light 5
+rm -f /tmp/teacher-lock
+sleep 5
 round dark
 cmd theme:light
 cmd lang:hi

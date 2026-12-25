@@ -61,11 +61,24 @@ APT_OPTS="-o Dir::Etc::SourceList=$REPO/sources.list -o Dir::Etc::SourceParts=/n
  -o Dir::State::Lists=$REPO/lists -o Dir::Cache::Archives=$REPO/archives -o Dir::Cache::pkgcache=
  -o Dir::Cache::srcpkgcache= -o APT::Get::List-Cleanup=0 -o Acquire::Languages=none"
 pkgs=$(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$HERE/packages.txt" | tr '\n' ' ')
+# a11y/ installs labwc rebuilt with the screen reader's KeyboardMonitor (version "+khoj1", above trixie's). Keep it:
+# leave labwc out here when that build is already in, and check afterwards that it is still the one installed.
+# shellcheck disable=SC2016 # dpkg-query's own format, not a shell expansion
+labwc_was=$(inroot dpkg-query -W -f '${Version}' labwc 2>/dev/null || true)
+case $labwc_was in
+  # shellcheck disable=SC2086
+  *+khoj*) pkgs=$(printf '%s\n' $pkgs | grep -vx labwc | tr '\n' ' '); echo "desktop: keeping labwc $labwc_was" ;;
+esac
 # shellcheck disable=SC2086 # word splitting of the option and package lists is intended
 inroot apt-get -q $APT_OPTS update
 # shellcheck disable=SC2086
 inroot apt-get -q -y $APT_OPTS install --no-install-recommends $pkgs
 rm -rf "$R$REPO"
+# shellcheck disable=SC2016
+labwc_now=$(inroot dpkg-query -W -f '${Version}' labwc 2>/dev/null || true)
+case $labwc_was in
+  *+khoj*) [ "$labwc_now" = "$labwc_was" ] || { echo "desktop: labwc $labwc_was was replaced by $labwc_now" >&2; exit 1; } ;;
+esac
 if [ -n "$R" ]; then
   rm -rf "$R"/var/cache/apt/*.bin "$R"/var/lib/apt/lists/*
 fi
@@ -105,6 +118,13 @@ else
   install -m 0644 "$HERE/session/kiosk-manual.conf" "$UNITS/khoj-kiosk.service.d/60-khoj-desktop.conf"
 fi
 # Hindi typing (lang/), when the image has it, runs with the desktop as with the kiosk.
+# First-boot setup on labwc, for the screen reader (khoj-desktop-setup.service); the kiosk and the desktop wait for it.
+install -m 0755 "$HERE/session/khoj-setup-pending" "$LIB/khoj-setup-pending"
+install -m 0644 "$HERE/session/khoj-desktop-setup.service" "$UNITS/khoj-desktop-setup.service"
+install -d -m 0755 "$UNITS/khoj-desktop.service.d" "$UNITS/graphical.target.wants"
+install -m 0644 "$HERE/session/setup-condition.conf" "$UNITS/khoj-kiosk.service.d/61-khoj-setup.conf"
+install -m 0644 "$HERE/session/setup-condition.conf" "$UNITS/khoj-desktop.service.d/61-khoj-setup.conf"
+ln -sf ../khoj-desktop-setup.service "$UNITS/graphical.target.wants/khoj-desktop-setup.service"
 if [ -f "$UNITS/khoj-ime.service" ]; then
   install -d -m 0755 "$UNITS/khoj-desktop.service.wants"
   ln -sf ../khoj-ime.service "$UNITS/khoj-desktop.service.wants/khoj-ime.service"

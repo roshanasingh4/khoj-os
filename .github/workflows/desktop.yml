@@ -59,9 +59,10 @@ jobs:
       - name: Syntax
         run: |
           bash -n desktop/ci-prebuild.sh desktop/ci/trixie-prebuild.sh desktop/ci/headless-test.sh desktop/ci/screens.sh
-          sh -n desktop/install-into-rootfs.sh desktop/session/khoj-desktop-session desktop/session/khoj-desktop-autostart
+          sh -n desktop/install-into-rootfs.sh desktop/session/khoj-desktop-session desktop/session/khoj-desktop-autostart \
+            desktop/session/khoj-setup-pending
           python3 -m py_compile desktop/theme/gen-theme.py desktop/theme/gen-desktop-entries.py \
-            desktop/ci/mock-policyd.py desktop/ci/mock-system-bus.py
+            desktop/ci/mock-policyd.py desktop/ci/mock-system-bus.py desktop/ci/mock-agents.py
           python3 -I -c 'import json,sys; [json.load(open(f)) for f in sys.argv[1:]]' \
             desktop/session/apps.json desktop/ci/policy-state.json
           python3 -I -c 'import sys, xml.etree.ElementTree as E; [E.parse(f) for f in sys.argv[1:]]' \

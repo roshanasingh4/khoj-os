@@ -26,6 +26,16 @@ export KHOJ_LABWC_CONFIG="$cfg"
 # Noto Sans and Noto Sans Devanagari for everything in the session (the shell, labwc's titles, the apps), never
 # DejaVu; greyscale antialiasing with slight hinting.
 if [ -f "$data/fonts.conf" ]; then export FONTCONFIG_FILE="$data/fonts.conf"; fi
+# Accessibility switches (a11y/'s session.env: KEY=value lines, read without a shell) for labwc and every app.
+a11y_env=/usr/share/khoj-os/a11y/session.env
+if [ -f "$a11y_env" ]; then
+  while IFS= read -r line || [ -n "$line" ]; do
+    case $line in ''|'#'*) continue ;; *=*) ;; *) continue ;; esac
+    key=${line%%=*}
+    case $key in *[!A-Za-z0-9_]*|'') continue ;; esac
+    export "$key=${line#*=}"
+  done < "$a11y_env"
+fi
 export XDG_CURRENT_DESKTOP=Khoj:wlroots XDG_SESSION_DESKTOP=khoj XDG_SESSION_TYPE=wayland
 # GTK and the browser look up the theme, icons and cursors here.
 export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"

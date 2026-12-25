@@ -13,11 +13,22 @@ static GtkWindow *win;
 static GtkWidget *pic, *time_l, *date_l, *name_l, *cls_l, *msg_t, *msg_b, *unlock_btn, *unlock_l, *pin_box, *pin;
 static GtkWidget *err_l, *pill, *pill_ring, *pill_l, *guard_btn, *guard_l, *lang_l, *bat_box, *bat_l, *net_icon;
 static gboolean active, time_over, guardian_mode;
+static char *teacher_msg;        /* the class teacher's lock (classroom.c), NULL when none */
+static gboolean teacher_raised;  /* the teacher's lock put the lock screen up (it was not already locked) */
 static guint tick_id;
 
 gboolean lock_active(void) { return active; }
 
 static void set_mode(void) {
+  if (teacher_msg) {   /* nothing to unlock with: it lifts when the teacher unlocks */
+    gtk_widget_set_visible(unlock_btn, FALSE);
+    gtk_widget_set_visible(pin_box, FALSE);
+    gtk_widget_set_visible(guard_btn, FALSE);
+    gtk_widget_set_visible(msg_t, TRUE);
+    gtk_widget_set_visible(msg_b, TRUE);
+    gtk_widget_set_visible(err_l, FALSE);
+    return;
+  }
   gboolean pinmode = time_over || guardian_mode;
   gtk_widget_set_visible(unlock_btn, !pinmode);
   gtk_widget_set_visible(pin_box, pinmode);
@@ -44,7 +55,10 @@ void lock_update(void) {
   gtk_label_set_text(GTK_LABEL(name_l), tr("student"));
   gtk_label_set_text(GTK_LABEL(cls_l), ps->device_name && *ps->device_name ? ps->device_name : tr("khoj_os"));
   gtk_label_set_text(GTK_LABEL(msg_t), tr("time_over_title"));
-  if (ps->shutdown_at) {
+  if (teacher_msg) {
+    gtk_label_set_text(GTK_LABEL(msg_t), tr("teacher_lock"));
+    gtk_label_set_text(GTK_LABEL(msg_b), *teacher_msg ? teacher_msg : tr("teacher_lock_body"));
+  } else if (ps->shutdown_at) {
     GDateTime *local = g_date_time_to_local(ps->shutdown_at);
     g_autofree char *at = fmt_clock(local);
     g_autofree char *m = g_strdup_printf(tr("shutdown_in"), at);
@@ -107,16 +121,43 @@ static void really_unlock(void) {
 }
 
 void lock_unlock(void) {
-  if (active && !time_over) really_unlock();
+  if (active && !time_over && !teacher_msg) really_unlock();
 }
 
 void lock_hide(void) {
-  if (active && time_over) really_unlock();
+  if (!active || !time_over) return;
+  if (teacher_msg) { time_over = FALSE; teacher_raised = TRUE; set_mode(); lock_update(); return; }
+  really_unlock();
+}
+
+/* The class teacher's lock, over every window, with the teacher's message; message NULL lifts it. */
+void lock_teacher(const char *message) {
+  if (!win || !g_strcmp0(message, teacher_msg)) return;
+  gboolean was = teacher_msg != NULL;
+  g_free(teacher_msg);
+  teacher_msg = g_strdup(message);
+  if (teacher_msg) {
+    if (!was) teacher_raised = !active;
+    g_message("lock: the teacher locked this computer");
+    if (!active) {
+      shell_close_panels();
+      active = TRUE;
+      guardian_mode = FALSE;
+      gtk_window_present(win);
+      if (!tick_id) tick_id = g_timeout_add_seconds(10, tick, NULL);
+    }
+    set_mode();
+    lock_update();
+  } else if (active) {
+    g_message("lock: the teacher unlocked this computer");
+    if (time_over || !teacher_raised) { set_mode(); lock_update(); }
+    else really_unlock();
+  }
 }
 
 static void on_unlock(GtkButton *b, gpointer d) {
   (void)b; (void)d;
-  if (!time_over) really_unlock();
+  if (!time_over && !teacher_msg) really_unlock();
 }
 
 static void on_guardian(GtkButton *b, gpointer d) {

@@ -57,9 +57,28 @@ void apps_load(const char *path) {
   }
   JsonObject *root = json_node_get_object(json_parser_get_root(p));
   browser_flags = strv_member(root, "browser_flags");
+  /* a11y/'s flags for every Chromium window (--force-renderer-accessibility), one per line, when installed. */
+  g_autofree char *extra = NULL;
+  if (g_file_get_contents("/usr/share/khoj-os/a11y/browser-flags", &extra, NULL, NULL)) {
+    GPtrArray *all = g_ptr_array_new();
+    for (char **f = browser_flags; f && *f; f++) g_ptr_array_add(all, g_strdup(*f));
+    g_auto(GStrv) lines = g_strsplit(extra, "\n", -1);
+    for (char **l = lines; *l; l++) {
+      g_strstrip(*l);
+      if (**l == '-') g_ptr_array_add(all, g_strdup(*l));
+    }
+    g_ptr_array_add(all, NULL);
+    g_strfreev(browser_flags);
+    browser_flags = (char **)g_ptr_array_free(all, FALSE);
+  }
   JsonArray *arr = json_object_get_array_member(root, "apps");
   for (guint i = 0; arr && i < json_array_get_length(arr); i++) {
     JsonObject *o = json_array_get_object_element(arr, i);
+    /* "when": the app is offered only if one of these paths exists (an enabled unit, an installed service). */
+    g_auto(GStrv) when = strv_member(o, "when");
+    gboolean present = !when;
+    for (char **w = when; w && *w && !present; w++) present = g_file_test(*w, G_FILE_TEST_EXISTS);
+    if (!present) continue;
     KApp *a = g_new0(KApp, 1);
     a->id = g_strdup(json_object_get_string_member(o, "id"));
     a->policy_id = g_strdup(json_object_get_string_member_with_default(o, "policy_id", a->id));
@@ -106,6 +125,18 @@ static gboolean spawn(char **exec) {
   if (!ok) { g_warning("start failed: %s", err->message); g_error_free(err); }
   g_ptr_array_free(argv, TRUE);
   return ok;
+}
+
+/* The browser and its flags, then `extra` (NULL-terminated); NULL without a browser. Free with g_strfreev. */
+char **apps_browser_argv(const char *const *extra) {
+  const char *b = browser_path();
+  if (!b) return NULL;
+  GPtrArray *a = g_ptr_array_new();
+  g_ptr_array_add(a, g_strdup(b));
+  for (char **f = browser_flags; f && *f; f++) g_ptr_array_add(a, g_strdup(*f));
+  for (const char *const *e = extra; e && *e; e++) g_ptr_array_add(a, g_strdup(*e));
+  g_ptr_array_add(a, NULL);
+  return (char **)g_ptr_array_free(a, FALSE);
 }
 
 static void allowed_answer(int status, const char *body, gpointer d) {

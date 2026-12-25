@@ -266,6 +266,8 @@ static void activate(GtkApplication *app, gpointer d) {
   audio_init();
   system_init();
   policy_init();
+  classroom_init();
+  screenreader_init();
   labwc_theme();
   shell_changed();
   g_print("khoj-shell: ready\n");
@@ -279,9 +281,13 @@ int main(int argc, char **argv) {
            gtk_layer_get_micro_version());
     return 0;
   }
+  if (argc == 2 && !strcmp(argv[1], "--setup")) {
+    const char *d = g_getenv("KHOJ_DESKTOP_DATA");
+    return setup_main(d && *d ? d : KHOJ_DATA_DIR_DEFAULT);
+  }
   if (argc > 1) {
     g_printerr("usage: khoj-shell [--cmd start|quick|notify|power|lock|close|refresh|launch:<id>|volume:up|down|mute|"
-               "lang:en|hi|theme:light|dark]\n");
+               "lang:en|hi|theme:light|dark] | --setup | --version\n");
     return 2;
   }
   data_dir = g_getenv("KHOJ_DESKTOP_DATA");

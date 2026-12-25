@@ -1,6 +1,10 @@
 #!/bin/sh
 # Started by labwc's autostart: keep khoj-shell running, then open the first window.
 shell=${KHOJ_SHELL:-/usr/bin/khoj-shell}
+# First-boot setup (khoj-desktop-setup.service): only the setup pages, full screen, until the computer is set up.
+if [ "${KHOJ_DESKTOP_MODE:-}" = setup ]; then
+  exec "$shell" --setup
+fi
 (
   n=0
   while :; do

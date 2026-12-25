@@ -47,6 +47,8 @@ typedef struct {
   gboolean pinned;
 } KApp;
 void apps_load(const char *path);
+char **apps_browser_argv(const char *const *extra);
+int setup_main(const char *data_dir);   /* khoj-shell --setup (setup.c) */
 GPtrArray *apps_all(void);
 KApp *apps_find(const char *id);
 KApp *apps_for_window(const char *app_id);
@@ -153,6 +155,16 @@ void power_show(gboolean show);
 void lock_init(void);
 void lock_show(gboolean time_over);        /* time_over: the guardian PIN unlocks (POST /v1/extend) */
 void lock_hide(void);
+void lock_teacher(const char *message);  /* NULL lifts the teacher's lock */
+void classroom_init(void);
+
+/* ---- the screen reader switch (screenreader.c, a11y/'s 127.0.0.1:8751) ---- */
+void screenreader_init(void);
+void screenreader_refresh(void);
+gboolean screenreader_known(void);       /* the switch answered: a11y/ is installed */
+gboolean screenreader_available(void);   /* Orca can run here */
+gboolean screenreader_on(void);
+void screenreader_set(gboolean on);
 void lock_unlock(void);
 gboolean lock_active(void);
 void lock_update(void);

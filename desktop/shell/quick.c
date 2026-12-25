@@ -7,7 +7,7 @@
 
 static Panel *panel;
 static GtkWidget *stack, *t_wifi, *t_wifi_sub, *t_dark, *t_dark_sub, *t_lang, *t_lang_sub;
-static GtkWidget *t_bt, *t_bt_sub, *t_night, *t_night_sub, *tile_grid;
+static GtkWidget *t_bt, *t_bt_sub, *t_night, *t_night_sub, *t_sr, *t_sr_sub, *tile_grid;
 static char *tiles_sig;
 static GtkWidget *row_bright, *s_bright, *v_bright, *row_vol, *s_vol, *v_vol, *vol_icon;
 static GtkWidget *time_card, *time_ring, *time_b, *time_s, *bat_box, *bat_icon, *bat_l;
@@ -68,7 +68,7 @@ static void set_tile(GtkWidget *qt, gboolean on, const char *name) {
 
 /* Three to a row, in a fixed order; a tile whose hardware is missing (Bluetooth) leaves no hole. */
 static void lay_tiles(void) {
-  GtkWidget *all[] = { t_wifi, t_bt, t_dark, t_night, t_lang };
+  GtkWidget *all[] = { t_wifi, t_bt, t_dark, t_night, t_lang, t_sr };
   GString *sig = g_string_new(NULL);
   for (guint i = 0; i < G_N_ELEMENTS(all); i++) g_string_append_c(sig, gtk_widget_get_visible(all[i]) ? '1' : '0');
   if (!g_strcmp0(sig->str, tiles_sig)) { g_string_free(sig, TRUE); return; }
@@ -94,6 +94,10 @@ static void back(GtkButton *b, gpointer d) {
 }
 static void toggle_dark(GtkButton *b, gpointer d) { (void)b; (void)d; shell_set_dark(!shell_dark()); }
 static void toggle_bt(GtkButton *b, gpointer d) { (void)b; (void)d; system_set_bluetooth(!sys()->bt_powered); }
+static void toggle_sr(GtkButton *b, gpointer d) {
+  (void)b; (void)d;
+  if (screenreader_available()) screenreader_set(!screenreader_on());
+}
 static void toggle_night(GtkButton *b, gpointer d) {
   (void)b; (void)d;
   if (nightlight_available()) nightlight_set(!nightlight_on());
@@ -274,6 +278,12 @@ void quick_update(void) {
   gtk_label_set_text(GTK_LABEL(t_night_sub), !nl ? tr("night_none") : tr(nightlight_on() ? "on" : "off"));
   if (nl) gtk_widget_remove_css_class(t_night, "off"); else gtk_widget_add_css_class(t_night, "off");
   gtk_widget_set_sensitive(t_night, nl);
+  gtk_widget_set_visible(t_sr, screenreader_known());
+  gboolean sra = screenreader_available();
+  set_tile(t_sr, sra && screenreader_on(), tr("screen_reader"));
+  gtk_label_set_text(GTK_LABEL(t_sr_sub), !sra ? tr("sr_none") : tr(screenreader_on() ? "on" : "off"));
+  if (sra) gtk_widget_remove_css_class(t_sr, "off"); else gtk_widget_add_css_class(t_sr, "off");
+  gtk_widget_set_sensitive(t_sr, sra);
   set_tile(t_lang, FALSE, tr("language"));
   gtk_label_set_text(GTK_LABEL(t_lang_sub), tr("lang_name"));
   lay_tiles();
@@ -354,9 +364,11 @@ void quick_init(void) {
   tile("moon", FALSE, &t_dark, &l, &t_dark_sub, G_CALLBACK(toggle_dark), NULL);
   tile("night", FALSE, &t_night, &l, &t_night_sub, G_CALLBACK(toggle_night), NULL);
   tile("globe", FALSE, &t_lang, &l, &t_lang_sub, G_CALLBACK(toggle_lang), NULL);
-  GtkWidget *own[] = { t_wifi, t_bt, t_dark, t_night, t_lang };
+  tile("access", FALSE, &t_sr, &l, &t_sr_sub, G_CALLBACK(toggle_sr), NULL);
+  GtkWidget *own[] = { t_wifi, t_bt, t_dark, t_night, t_lang, t_sr };
   for (guint i = 0; i < G_N_ELEMENTS(own); i++) g_object_ref_sink(own[i]);
   gtk_widget_set_visible(t_bt, FALSE);
+  gtk_widget_set_visible(t_sr, FALSE);
   lay_tiles();
   gtk_box_append(GTK_BOX(page), tile_grid);
   gtk_box_append(GTK_BOX(page), slider("sun", &row_bright, &s_bright, &v_bright, G_CALLBACK(on_bright), NULL, NULL));
@@ -453,6 +465,7 @@ void quick_show(gboolean show) {
     gtk_label_set_text(GTK_LABEL(hl), tr("networks"));
     quick_update();
     system_refresh();
+    screenreader_refresh();
     panel_show(panel, TRUE);
   } else {
     panel_show(panel, FALSE);
