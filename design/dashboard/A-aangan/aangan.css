@@ -536,3 +536,35 @@ html[lang="hi"] .vid .cap { line-height: 1.55; }
 .wide .pane > header { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
 .wide .pane > header h1 { font-size: 26px; margin: 0; font-weight: 750; flex: 1; line-height: 1.3; }
 .wide .col { display: flex; flex-direction: column; gap: 16px; }
+
+/* ---------- Pass 1 ---------- */
+a { color: inherit; text-decoration: none; }
+h1, h2, .say, .t { text-wrap: balance; }
+.kid .ring .track { stroke: var(--surface-3); }
+.kid .ring .left { stroke: var(--go-fill); }
+.appface { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; flex: none; display: block; }
+.appface svg { width: 100%; height: 100%; display: block; }
+.child.compact { padding: 16px; }
+.child .cmp { display: flex; gap: 16px; align-items: center; }
+.halo.sm { width: 104px; height: 104px; margin: 0; flex: none; }
+.halo.sm svg.ring { width: 104px; height: 104px; }
+.halo.sm .face { inset: 10px; }
+.child.compact .status { text-align: left; margin: 0; min-width: 0; }
+.child.compact .status .live { height: 28px; font-size: 13px; padding: 0 10px 0 8px; margin-bottom: 8px; }
+.child.compact .status .say { font-size: 15px; }
+.child.compact .status .big { font-size: 26px; }
+html[lang="hi"] .child.compact .status .big { font-size: 24px; }
+.child.compact .status .big small { display: block; margin: 0; font-size: 14px; }
+.child.compact .actions { margin-top: 14px; }
+.child.compact .act { min-height: 92px; padding: 12px 4px 10px; }
+.child.compact .act .disc { width: 44px; height: 44px; }
+.stepper .v { min-width: 56px; }
+.bars .limit span { right: auto; left: 0; top: -22px; padding: 0 6px 0 0; }
+.scan .hint { z-index: 2; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+.pick .p .f { display: block; }
+.banner button { width: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%; }
+.receipt .mark { position: relative; }
+.receipt .mark .ok { position: absolute; right: 2px; bottom: 6px; width: 36px; height: 36px; border-radius: 50%; background: #E9A21F; color: #2E1E00; display: grid; place-items: center; box-shadow: 0 0 0 4px var(--rc-bg); }
+.receipt .mark .ok svg { width: 20px; height: 20px; stroke-width: 3; }
+.split .s .v { font-size: 20px; }
+html[lang="hi"] .split .s .v { font-size: 19px; }

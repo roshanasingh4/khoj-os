@@ -35,7 +35,7 @@ const I = {
   calendar: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
   exam: '<path d="M6 3.5h8.5L18 7v13.5H6z"/><path d="M14 3.5V7.5h4M9 12h6M9 15.5h4"/>',
-  school: '<path d="M7 8V6.5a5 5 0 0 1 10 0V8"/><rect x="4.5" y="8" width="15" height="12" rx="3"/><path d="M9 13h6"/>',
+  school: '<path d="M3.5 20.5h17M5 20.5v-9l7-4.5 7 4.5v9"/><path d="M10 20.5v-4.5h4v4.5"/><path d="M12 7V3.5l3 1.2-3 1.2"/><path d="M8 13h.01M16 13h.01"/>',
   apps: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/>',
   play: '<path d="M7 4.5v15l12-7.5z"/>',
   phone: '<path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/>',
@@ -168,13 +168,26 @@ const mins = (m) => {
 };
 
 /* ---------------- Pieces ---------------- */
-function childHero(k, state = 'go') {
+function childHero(k, state = 'go', compact = false) {
   const K = kids[k];
   const sayGo = t(`${K.name()} can use the computer now`, `${K.name()} अभी कंप्यूटर चला ${can(k)} है`);
   const sayStop = t('Locked by you at 10:43', 'आपने 10:43 पर लॉक किया');
   const liveGo = t('On the computer now', 'अभी कंप्यूटर पर है');
   const liveStop = t('Computer locked', 'कंप्यूटर लॉक है');
   const frac = 70 / 180;
+  const acts = `<div class="actions">
+    ${state === 'stop'
+      ? `<button class="act lock"><span class="disc">${ic('unlock', 's28')}</span>${t('Unlock', 'अनलॉक करें')}</button>`
+      : `<button class="act lock"><span class="disc">${ic('lock', 's28')}</span>${t('Lock now', 'अभी लॉक करें')}</button>`}
+    <button class="act time"><span class="disc">${ic('addtime', 's28')}</span>${t('Add time', 'समय बढ़ाएँ')}</button>
+    <button class="act net"><span class="disc">${ic('wifioff', 's28')}</span>${t('Pause internet', 'इंटरनेट रोकें')}</button>
+  </div>`;
+  if (compact) return `<section class="child compact ${state}" aria-label="${K.name()}">
+  <div class="cmp"><div class="halo sm">${ring(104, 8, frac)}<div class="face">${face[k]}</div></div>
+  <div class="status"><span class="live"><span class="dot"></span>${state === 'stop' ? liveStop : liveGo}</span>
+    <p class="say">${state === 'stop' ? sayStop : sayGo}</p><p class="big">${mins(70)}<small>${t('left today', 'आज बाकी')}</small></p></div></div>
+  ${acts}
+</section>`;
   return `<section class="child ${state}" aria-label="${K.name()}">
   <div class="top"><span class="live"><span class="dot"></span>${state === 'stop' ? liveStop : liveGo}</span>
     <button class="listen" aria-label="${t('Listen', 'सुनें')}">${ic('speaker', 's20')}${t('Listen', 'सुनें')}</button></div>
@@ -182,13 +195,7 @@ function childHero(k, state = 'go') {
   <div class="who"><p class="name">${K.name()}</p><p class="meta">${K.cls()}, ${pcName()}</p></div>
   <div class="status"><p class="say">${state === 'stop' ? sayStop : sayGo}</p>
     <p class="big">${mins(70)}<small>${t('left today', 'आज बाकी')}</small></p></div>
-  <div class="actions">
-    ${state === 'stop'
-      ? `<button class="act lock"><span class="disc">${ic('unlock', 's28')}</span>${t('Unlock', 'अनलॉक करें')}</button>`
-      : `<button class="act lock"><span class="disc">${ic('lock', 's28')}</span>${t('Lock now', 'अभी लॉक करें')}</button>`}
-    <button class="act time"><span class="disc">${ic('addtime', 's28')}</span>${t('Add time', 'समय बढ़ाएँ')}</button>
-    <button class="act net"><span class="disc">${ic('wifioff', 's28')}</span>${t('Pause internet', 'इंटरनेट रोकें')}</button>
-  </div>
+  ${acts}
 </section>`;
 }
 
@@ -204,7 +211,7 @@ function appbarHome() {
 }
 function appbarBack(title, sub = '', extra = '') {
   return `<header class="appbar"><button class="iconbtn" aria-label="${t('Back', 'वापस')}">${ic('back')}</button>
-  <div class="title"><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${extra}${helpbtn()}</header>`;
+  ${extra}<div class="title"><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${helpbtn()}</header>`;
 }
 function appbarTab(title, sub = '') {
   return `<header class="appbar"><div class="title"><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${langpill()}${helpbtn()}</header>`;
@@ -224,9 +231,9 @@ S.home = () => `<div class="phone">${statusbar()}${appbarHome()}
 S.child = () => {
   const A = apps();
   const total = A.reduce((s, a) => s + a.min, 0);
-  return `<div class="phone">${statusbar()}${appbarBack(kids.riya.name(), `${kids.riya.cls()}, ${pcName()}`)}
+  return `<div class="phone">${statusbar()}${appbarBack(kids.riya.name(), `${kids.riya.cls()}, ${pcName()}`, `<span class="appface">${face.riya}</span>`)}
 <main>
-  ${childHero('riya')}
+  ${childHero('riya', 'go', true)}
   <div class="card">
     <h3>${t('Today', 'आज')}</h3>
     <div class="big-num" style="margin-top:6px">${mins(total)} <small>${t('used of 3 h', '3 घंटे में से चलाया')}</small></div>
@@ -359,7 +366,7 @@ S['confirm-net'] = () => `${S.home()}<div class="scrim"></div>
 
 S.done = () => `<div class="receipt done">${statusbar()}<header class="appbar"><button class="iconbtn" aria-label="${t('Close', 'बंद करें')}">${ic('x')}</button><div class="title"></div><button class="iconbtn" aria-label="${t('Listen', 'सुनें')}">${ic('speaker')}</button></header>
 <div class="body">
-  <div class="mark"><div class="inner">${ic('lock')}</div></div>
+  <div class="mark"><div class="inner">${ic('lock')}</div><span class="ok">${ic('check')}</span></div>
   <h1>${t('Home computer is locked', 'घर का कंप्यूटर लॉक हो गया')}</h1>
   <p class="when">${t('Today, 10:43 am', 'आज, सुबह 10:43')}</p>
   <div class="slip">
@@ -381,7 +388,7 @@ S.waiting = () => `<div class="receipt wait">${statusbar()}<header class="appbar
     <div class="ln"><span class="k">${t('Sent', 'भेजा')}</span><span class="v">${t('10:43 am', 'सुबह 10:43')}</span></div>
   </div>
 </div>
-<div class="foot"><button class="btn on-rc">${t('OK', 'ठीक है')}</button><button class="btn on-rc-quiet">${t('Cancel the lock', 'लॉक रद्द करें')}</button></div></div>`;
+<div class="foot"><button class="btn on-rc">${t('OK', 'ठीक है')}</button><button class="btn on-rc-quiet">${t('Go to home', 'होम पर जाएँ')}</button></div></div>`;
 
 S.locked = () => `<div class="phone">${statusbar()}${appbarHome()}
 <main>
@@ -390,7 +397,7 @@ S.locked = () => `<div class="phone">${statusbar()}${appbarHome()}
 </main>${tabbar('home')}</div>`;
 
 S.report = () => {
-  const week = [[95, 40], [120, 30], [80, 35], [0, 0], [110, 50], [130, 45], [150, 55]];
+  const week = [[95, 30], [110, 30], [80, 25], [0, 0], [120, 40], [130, 45], [120, 35]];
   const max = 240;
   const dn = L === 'hi' ? ['सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि', 'रवि'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   return `<div class="phone">${statusbar()}${appbarTab(t('Weekly report', 'हफ़्ते की रिपोर्ट'))}
@@ -413,8 +420,8 @@ S.report = () => {
     <p class="lede" style="margin-top:10px">${t('Thursday: the computer was not used.', 'गुरुवार: कंप्यूटर नहीं चला।')}</p>
   </div>
   <div class="split">
-    <div class="s" style="--c:var(--accent)"><div class="k">${t('Study', 'पढ़ाई')}</div><div class="v">${t('11 h 25 min', '11 घं 25 मि')}</div><div class="p">${t('Books, Ask, Coding', 'किताबें, पूछो, कोडिंग')}</div></div>
-    <div class="s" style="--c:var(--warn-fill)"><div class="k">${t('Internet', 'इंटरनेट')}</div><div class="v">${t('2 h 55 min', '2 घं 55 मि')}</div><div class="p">${t('Websites and videos', 'वेबसाइटें, वीडियो')}</div></div>
+    <div class="s" style="--c:var(--accent)"><div class="k">${t('Study', 'पढ़ाई')}</div><div class="v">${t('10 h 55 min', '10 घंटे 55 मिनट')}</div><div class="p">${t('Books, Ask, Coding', 'किताबें, पूछो, कोडिंग')}</div></div>
+    <div class="s" style="--c:var(--warn-fill)"><div class="k">${t('Internet', 'इंटरनेट')}</div><div class="v">${t('3 h 25 min', '3 घंटे 25 मिनट')}</div><div class="p">${t('Websites and videos', 'वेबसाइटें, वीडियो')}</div></div>
   </div>
   <div class="tonight"><span class="ic">${ic('heart')}</span><div><div class="t">${t('Tonight, 15 minutes', 'आज रात, 15 मिनट')}</div><div class="d">${t('Ask Riya to show you one chapter she read in Books this week.', 'रिया से कहें कि इस हफ़्ते किताबें में पढ़ा एक पाठ आपको दिखाए।')}</div></div></div>
   <button class="btn outline">${ic('share', 's20')}${t('Send to family', 'परिवार को भेजें')}</button>
@@ -528,7 +535,7 @@ S.empty = () => `<div class="phone">${statusbar()}${appbarHome()}
 
 S.offline = () => `<div class="phone">${statusbar()}${appbarHome()}
 <main>
-  <div class="banner">${ic('cloudoff')}<div><div class="t">${t('No internet on this phone', 'इस फ़ोन पर इंटरनेट नहीं है')}</div>${t('Showing what we knew at 10:31 am', 'सुबह 10:31 की जानकारी दिख रही है')}</div><button>${t('Try again', 'फिर कोशिश करें')}</button></div>
+  <div class="banner">${ic('cloudoff')}<div><div class="t">${t('No internet on this phone', 'फ़ोन पर इंटरनेट नहीं है')}</div>${t('Last update 10:31 am', 'आखिरी जानकारी सुबह 10:31 की')}</div><button>${ic('refresh', 's20')}<span class="sr">${t('Try again', 'फिर कोशिश करें')}</span></button></div>
   <div class="stale">${childHero('riya')}</div>
   <div class="notice"><span class="ic blue">${ic('info')}</span><div><div class="t">${t('The rules still work', 'नियम चालू रहेंगे')}</div><div class="d">${t('The computer follows its rules without the internet. Lock and Add time need the internet on this phone.', 'कंप्यूटर बिना इंटरनेट भी नियम मानता है। लॉक और समय बढ़ाने के लिए इस फ़ोन पर इंटरनेट चाहिए।')}</div></div></div>
 </main>${tabbar('home')}</div>`;
@@ -541,8 +548,7 @@ S['wide-home'] = () => {
   return `<div class="wide"><nav class="rail"><div class="brand"><span class="mk" style="color:var(--accent-ink)">${ic('compass')}</span>${t('Khoj family', 'खोज परिवार')}</div>
   ${nav.map(([k, l], i) => `<a href="#"${i === 0 ? ' aria-current="page"' : ''}>${ic(k)}${l}</a>`).join('')}
   <span class="sp"></span>${langpill()}<div class="who">${ic('family')}${t('Sharma family', 'शर्मा परिवार')}</div></nav>
-<div class="pane"><header><h1>${t('Namaste', 'नमस्ते')}</h1>
-  <div class="forwho"><button class="p" aria-checked="true"><span class="f">${face.riya}</span>${kids.riya.name()}</button><button class="p" aria-checked="false"><span class="f">${face.aman}</span>${kids.aman.name()}</button></div></header>
+<div class="pane"><header><h1>${t('Namaste', 'नमस्ते')}</h1><button class="iconbtn tinted" aria-label="${t('Updates', 'सूचनाएँ')}">${ic('bell')}</button></header>
   <div class="col">${childHero('riya')}</div>
   <div class="col">
     <div class="card"><h3>${t('Today', 'आज')}</h3><div class="big-num" style="margin-top:6px">${mins(total)} <small>${t('used of 3 h', '3 घंटे में से चलाया')}</small></div>
