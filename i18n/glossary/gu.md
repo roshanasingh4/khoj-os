@@ -27,6 +27,7 @@ every catalog that uses it.
 | computer | કમ્પ્યુટર | Neuter: આ કમ્પ્યુટર, જોડાયેલું છે. |
 | app, apps | ઍપ | Feminine, and the same in the plural: આ ઍપ, બધી ઍપ. |
 | guardian | વાલી | Covers parent and guardian. "Guardian PIN" is વાલી PIN. "Guardian settings" is વાલી સેટિંગ્સ. |
+| PIN (kept secret) | PIN (ગુપ્ત રાખેલો) | Setup's privacy screen and CONSENT Layer 1 since the web UX round. |
 | parent, parents | વાલી; માતા-પિતા when both are meant | |
 | legal guardian | કાયદેસર વાલી | In consent text say "બાળકની માતા, પિતા કે કાયદેસર વાલી". Never "બાળકનો માતા-પિતા": માતા-પિતા is plural. |
 | teacher | શિક્ષક | |
