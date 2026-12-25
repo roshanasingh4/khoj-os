@@ -60,13 +60,13 @@ button.ks-theme:checked .ks-theme-label { font-weight: 600; }
 .ks-mini-win { border-radius: 5px 5px 0 0; padding: 7px 8px 8px; }
 .ks-mini.light .ks-mini-win { background: #F7F9FC; box-shadow: 0 0 0 1px rgb(20 30 50 / .08); }
 .ks-mini.dark .ks-mini-win { background: #1E2433; box-shadow: 0 0 0 1px rgb(255 255 255 / .06); }
-.ks-mini-line { min-height: 6px; border-radius: 3px; margin-right: 50%; }
+.ks-mini-line { min-height: 6px; border-radius: 3px; margin-right: 70px; }
 .ks-mini.light .ks-mini-line { background: #D5DCE7; }
 .ks-mini.dark .ks-mini-line { background: #3A4254; }
 .ks-mini-card { border-radius: 4px; padding: 7px; }
 .ks-mini.light .ks-mini-card { background: #FFFFFF; }
 .ks-mini.dark .ks-mini-card { background: #262D3E; }
-.ks-mini-accent { min-height: 6px; border-radius: 3px; margin-right: 60%; }
+.ks-mini-accent { min-height: 6px; border-radius: 3px; margin-right: 110px; }
 .ks-mini.light .ks-mini-accent { background: #2156D9; }
 .ks-mini.dark .ks-mini-accent { background: #8DB2FF; }
 .ks-mini-text { min-height: 5px; border-radius: 3px; }
