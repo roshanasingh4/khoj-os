@@ -302,6 +302,10 @@ deltas from $PAGES_URL/repo instead." "$rel"/*
 
   cmd_site "$repo" "$site"
   mkdir -p "$site/keys"; cp "$HERE"/../keys/*.asc "$site/keys/" 2>/dev/null || true
+  # Made by Khoj, Khoj's own apps (store/made-by-khoj/), at apps/repo/: the latest made-by-khoj-* release.
+  if [ -x "$HERE/../../store/made-by-khoj/site.sh" ]; then
+    "$HERE/../../store/made-by-khoj/site.sh" "$site/apps" || say "warning: Made by Khoj was not added to the site"
+  fi
   cp "$WORK/rollout.conf" "$site/rollout.conf"
   {
     echo "tag=$tag"

@@ -7,7 +7,7 @@
 #   polkit     /usr/share/polkit-1/rules.d/40-khoj-store.rules: only khoj-store may change Flatpak apps
 #   data       /usr/share/khoj-os/store/{catalog.json,filters/<remote>.filter,flathub.gpg,meta/,www/}
 #              Made by Khoj (Khoj's own apps) is signed with the OS key that updates/ installs in
-#              /usr/share/khoj-os/updates/keys/; until that key exists the remote is not added.
+#              /usr/share/khoj-os/updates/keys/ (khoj-os-updates.asc).
 # Apps themselves are never in the image: they install into /var/lib/flatpak on the device.
 # A missing prebuild output is skipped with a warning, so the image still builds; KHOJ_STRICT=1 makes it fatal.
 # ROOTDIR=/ installs into the running system (CI containers).

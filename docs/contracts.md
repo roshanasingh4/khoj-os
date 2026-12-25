@@ -2061,7 +2061,8 @@ read-only) from two remotes, and only apps in `/usr/share/khoj-os/store/catalog.
 - **Filters:** each remote has a Flatpak filter (`/usr/share/khoj-os/store/filters/<remote>.filter`, `deny *` then
   `allow app/<id>` for its catalog apps and the runtimes they need), so even Flatpak itself can't see other apps.
   `khoj-store setup` (root, `ExecStartPre=+` of `khoj-store.service`) adds or repairs both remotes on every start; a
-  remote whose signing key is missing is not added (Made by Khoj until `updates/keys/` has the public key).
+  remote whose signing key is missing is not added. Made by Khoj uses the OS key (`updates/keys/khoj-os-updates.asc`,
+  fingerprint `045FF61667843CFC000808F7ADC1AA63D3C5B87F`), so it is on in every image.
 - **Who may change Flatpak apps:** `/usr/share/polkit-1/rules.d/40-khoj-store.rules` (read before policyd's
   `49-khoj-policyd.rules`) lets only the `khoj-store` system user install, update and remove apps and runtimes, and
   refuses every Flatpak change to everyone else, students and parents included (no password prompt). Adding remotes,
@@ -2122,8 +2123,10 @@ the store copies it with `ostree pull --mirror` into `/var/cache/khoj-store/hub`
   `http://127.0.0.1:8747/` as a Khoj page (like `127.0.0.1:8730`). The store's own launcher id is `khoj-store`.
 - **web/ and desktop/:** a "Khoj Apps" tile and Start entry opening `http://127.0.0.1:8747/`
   (`/usr/share/khoj-os/apps.d/khoj-store.json` can come from `store/` once the format allows another port).
-- **updates/:** serve the latest `made-by-khoj-*` release's repository (`made-by-khoj-repo.tar.zst`) at `apps/repo/` on
-  the Pages site, and install only catalog apps from `<stick>/khoj-update/flatpaks.list`, through `khoj-store`.
+- **updates/:** `publish.sh` puts the latest `made-by-khoj-*` release at `apps/repo/` on the Pages site when it
+  assembles the site (`store/made-by-khoj/site.sh`: checks `SHA256SUMS` and that the summary is signed by a key in
+  `updates/keys/`). A new Made by Khoj release reaches Pages with the next site publish; a site-only refresh mode in
+  `updates.yml` would let Made by Khoj keep its own cadence (asked of `updates/`). Also install only catalog apps from `<stick>/khoj-update/flatpaks.list`, through `khoj-store`.
 - **dashboard/ and requests/:** show `app_install` requests with the app's name and icon
   (`/usr/share/khoj-os/store/meta/icons/<id>.png` on the device; the catalog is public in `store/catalog.json`).
 - **hub/:** serve a teacher's `export-usb` folder at `/apps/` on `http://khoj.lan`.

@@ -66,12 +66,12 @@ export GNUPGHOME=$T/gnupg
 mkdir -p "$GNUPGHOME" && chmod 0700 "$GNUPGHOME"
 gpg --batch --quiet --passphrase '' --quick-gen-key 'Khoj Apps CI test <ci@invalid>' ed25519 sign never
 KEYID=$(gpg --list-keys --with-colons | awk -F: '/^fpr/ {print $10; exit}')
-gpg --export "$KEYID" > "$T/mbk.gpg"
+gpg --armor --export "$KEYID" > "$T/mbk.asc"  # armored, like updates/keys/*.asc on a computer
 
 step "remotes (khoj-store setup, as root)"
 # Flathub's real key from ci-prebuild.sh; the Made by Khoj test remote is served below.
 /usr/lib/khoj-os/store/khoj-store setup -catalog "$CAT" -filters "$T/filters" -strict=false \
-  -url made-by-khoj=http://127.0.0.1:8098/repo/ -key made-by-khoj="$T/mbk.gpg"
+  -url made-by-khoj=http://127.0.0.1:8098/repo/ -key made-by-khoj="$T/mbk.asc"
 flatpak remotes --system --show-details
 grep -q '^khoj-apps' <<<"$(flatpak remotes --system)" || fail "khoj-apps remote missing"
 flatpak remote-ls --system khoj-apps --app --columns=application | sort > "$T/visible.txt" || true
@@ -211,6 +211,14 @@ step "exam mode refuses"
 setstate true true
 test "$(code -X POST -d '{"app":"org.kde.kig"}' http://127.0.0.1:8747/v1/install)" = 403
 grep -q exam_mode "$T/body"
+
+step "the image's setup: Made by Khoj is on with the OS key from updates/keys/"
+install -d /usr/share/khoj-os/updates/keys
+install -m 0644 /src/updates/keys/*.asc /usr/share/khoj-os/updates/keys/
+/usr/lib/khoj-os/store/khoj-store setup -strict
+flatpak remotes --system --show-details
+grep -q '^made-by-khoj.*roshanasingh4.github.io/khoj-os/apps/repo/' <<<"$(flatpak remotes --system --show-details)" ||
+  fail "the made-by-khoj remote is not set up for the Pages site"
 
 echo
 echo "E2E=ok"
