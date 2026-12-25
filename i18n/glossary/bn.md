@@ -43,7 +43,7 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | Coding (app) | কোডিং | |
 | Khoj browser | Khoj ব্রাউজার | |
 | Life skills | জীবনের দক্ষতা | |
-| Parent corner | অভিভাবক কর্নার | কর্নার is the everyday loanword (as in কিডস কর্নার); কোণ reads as a geometric corner. |
+| Parent corner | বাবা-মায়ের কর্নার | Plain word for parents (বাবা-মা), as hi माता-पिता का कोना; কর্নার is the everyday loanword (as in কিডস কর্নার); কোণ reads as a geometric corner. |
 | resume | বায়োডেটা | What job seekers in West Bengal call it; রেজ্যুমে is office English. |
 | government scheme | সরকারি প্রকল্প | As in কন্যাশ্রী প্রকল্প. |
 | turn (taking turns) | পালা | "{name}-এর পালা". |
