@@ -28,7 +28,7 @@ every catalog that uses it.
 | computer | कॉम्प्युटर | Masculine: हा कॉम्प्युटर, तो जोडलेला आहे. Not संगणक. |
 | app, apps | ॲप, ॲप्स | Neuter: हे ॲप, ती ॲप्स. |
 | guardian | पालक | Covers parent and guardian. "Guardian PIN" is पालक PIN. "Guardian settings" is पालक सेटिंग्ज. |
-| PIN (kept secret) | PIN (गुप्त ठेवलेला) | Setup's privacy screen and CONSENT Layer 1 since the web UX round. The consent tick is "या मुलाचे आई, वडील किंवा कायदेशीर पालक म्हणून मला हे मान्य आहे", which avoids gender agreement on आई/वडील. |
+| PIN (stored only in scrambled form, never the PIN itself) | PIN (फक्त बदललेल्या स्वरूपात, खरा PIN कधीच नाही) | Setup's privacy screen and CONSENT Layer 1 since eef72e14. The PIN is stored only as a scrambled hash: never गुप्त/ગુપ્ત (secret) or encrypted. The consent tick is "या मुलाचे आई, वडील किंवा कायदेशीर पालक म्हणून मला हे मान्य आहे", which avoids gender agreement on आई/वडील. |
 | parent | पालक | Use आई-वडील only when both parents are meant. |
 | legal guardian | कायदेशीर पालक | In consent text say "आई, वडील किंवा कायदेशीर पालक" (पालक alone covers both, which loses the distinction). |
 | teacher | शिक्षक | |
