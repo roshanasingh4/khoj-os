@@ -656,4 +656,3 @@ func (d *Daemon) getAppAllowed(_ http.ResponseWriter, r *http.Request, _ bool) (
 	}
 	return AppResponse{App: app, Allowed: ok, Reason: strPtr(reason)}, nil
 }
-
