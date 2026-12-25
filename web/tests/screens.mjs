@@ -66,6 +66,13 @@ for (const size of Object.keys(sizes)) {
         await p.waitForFunction(() => document.querySelector('#rd-canvas')?.width > 0 || /\S/.test(document.querySelector('#rd-status')?.textContent || ''), null, { timeout: 60000 });
         await p.waitForTimeout(1500);
         await shot(p, `reader-${lang}-${size}`);
+        if (size === 'desktop' && lang === 'en') {
+          for (let i = 0; i < 40 && !(await p.$eval('#rd-next', b => b.disabled || b.querySelector('.rd-edge').textContent !== '')); i++) await p.click('#rd-next');
+          await p.waitForTimeout(800);
+          await shot(p, 'reader-last-page-en');
+          const label = (await p.textContent('#rd-next')).trim();
+          if (!label) problems.push('[reader] the last page has no "Next chapter" or "End of book" label');
+        }
         const st = await p.textContent('#rd-status');
         if (st.trim()) problems.push(`[${size} ${lang}] reader: ${st}`);
       } else problems.push(`[${size} ${lang}] search found nothing`);
@@ -149,13 +156,18 @@ if (fresh) {
   await p.setInputFiles('.gb [data-import]', files);
   await shot(p, 'getbooks-importing-en');
   try {
-    await p.waitForSelector('.bk-spine', { timeout: 300000 });
+    // The shelf shows the imported books at once (readable now); search follows when the indexer is done.
+    await p.waitForSelector('.bk-spine', { timeout: 30000 });
+    await shot(p, 'getbooks-shelf-early-en');
+    await p.waitForSelector('#bk-q:not([disabled])', { timeout: 300000 });
     await shot(p, 'getbooks-indexed-en');
     await p.fill('#bk-q', 'what is a map');
     await p.click('#bk-go');
     await p.waitForSelector('.bk-hit, .bk-empty', { timeout: 120000 });
     await shot(p, 'getbooks-search-en');
     if (!(await p.$('.bk-hit'))) problems.push('[fresh] search over the books indexed on the device found nothing');
+    await p.click('[data-allbooks]');
+    await p.waitForSelector('.bk-spine', { timeout: 5000 }).catch(() => problems.push('[fresh] "All books" did not go back to the shelf'));
   } catch (e) {
     await shot(p, 'getbooks-failed-en');
     problems.push(`[fresh] indexing in the browser did not finish: ${e.message.split('\n')[0]}`);

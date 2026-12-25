@@ -89,5 +89,23 @@
   "subject.home_science": "Home Science",
   "subject.health_and_physical_education": "Health and Physical Education",
   "subject.fine_art": "Fine Art",
-  "subject.informatics_practices": "Informatics Practices"
+  "subject.informatics_practices": "Informatics Practices",
+  "books.chapters.n": "{n, plural, one {# chapter} other {# chapters}}",
+  "books.readnow": "You can read your books now. Search will work a little later.",
+  "reader.prevch": "Previous chapter",
+  "reader.nextch": "Next chapter",
+  "reader.start": "Start of chapter",
+  "reader.end": "End of book",
+  "get.downloading.n": "Downloading your books: {a} of {b, plural, one {# chapter} other {# chapters}}",
+  "get.now.chapter": "Now: {book}, chapter {n}",
+  "get.now.book": "Now: {book}",
+  "get.size.more": "about {mb} MB more",
+  "get.download.size": "Download (about {mb} MB)",
+  "get.wifi": "Connect to Wi-Fi",
+  "@notes": {
+    "books.readnow": "Shown while books are on the shelf but the search index is not ready yet.",
+    "reader.start": "A greyed page-turn button on the first page of a chapter that has no chapter before it.",
+    "reader.end": "A greyed page-turn button on the last page of the last chapter.",
+    "get.now.chapter": "Under the download progress: the book and chapter being downloaded now."
+  }
 }

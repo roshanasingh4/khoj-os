@@ -89,5 +89,17 @@
   "subject.home_science": "गृह विज्ञान",
   "subject.health_and_physical_education": "स्वास्थ्य और शारीरिक शिक्षा",
   "subject.fine_art": "ललित कला",
-  "subject.informatics_practices": "सूचना विज्ञान"
+  "subject.informatics_practices": "सूचना विज्ञान",
+  "books.chapters.n": "{n, plural, one {# अध्याय} other {# अध्याय}}",
+  "books.readnow": "आप अपनी किताबें अभी पढ़ सकते हैं। खोज थोड़ी देर बाद काम करेगी।",
+  "reader.prevch": "पिछला अध्याय",
+  "reader.nextch": "अगला अध्याय",
+  "reader.start": "अध्याय की शुरुआत",
+  "reader.end": "किताब का अंत",
+  "get.downloading.n": "आपकी किताबें डाउनलोड हो रही हैं: {b} में से {a, plural, one {# अध्याय} other {# अध्याय}}",
+  "get.now.chapter": "अभी: {book}, अध्याय {n}",
+  "get.now.book": "अभी: {book}",
+  "get.size.more": "लगभग {mb} MB और",
+  "get.download.size": "डाउनलोड करें (लगभग {mb} MB)",
+  "get.wifi": "Wi-Fi से जोड़ें"
 }

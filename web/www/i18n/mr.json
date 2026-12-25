@@ -8,7 +8,7 @@
   "home.morning": "सुप्रभात!",
   "home.afternoon": "नमस्कार!",
   "home.evening": "शुभ संध्याकाळ!",
-  "home.device": "हा {name} आहे",
+  "home.device": "हा संगणक: {name}",
   "home.left": "आज कॉम्प्युटरचा वेळ {t} बाकी",
   "home.ends": "कॉम्प्युटरचा वेळ {time} वाजता संपेल",
   "home.limit": "रोजचा कॉम्प्युटर वेळ: {t}",

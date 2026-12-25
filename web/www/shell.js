@@ -105,7 +105,7 @@ function renderApps() {
     if (icon) el.querySelector('img').src = icon;
     el.querySelector('.tile-name').textContent = a.name[lang] || a.name.en;
     el.querySelector('.tile-desc').textContent = (a.description && (a.description[lang] || a.description.en)) || '';
-    const soon = SOON_FOR[a.id] && nav.querySelector(`.tile--soon[href="${SOON_FOR[a.id]}"]`);
+    const soon = SOON_FOR[a.id] && nav.querySelector(`.tile--soon[data-soon="${SOON_FOR[a.id]}"]`);
     if (soon) { soon.hidden = true; soon.before(el); } else nav.querySelector('.tile--settings').before(el);
   }
 }
