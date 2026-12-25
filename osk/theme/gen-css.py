@@ -35,8 +35,6 @@ ROLES = {
     "accent": ("primary", "primary", "primary"),              # Enter, the "on" choices
     "on-accent": ("on-primary", "on-primary", "on-primary"),
     "join": ("mark", "mark", "mark"),                         # the join (halant) key
-    "haldi": ("accent", "accent", "accent"),                  # the join key while a letter waits for its partner
-    "on-haldi": ("on-accent", "on-accent", "on-accent"),
     "focus": ("focus", "focus", "focus"),                     # switch scanning
     "press": ("primary-soft", "primary-soft", "primary-soft"),
     "sheet": ("sheet-solid", "sheet-solid", "sheet-solid"),

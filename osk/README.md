@@ -49,15 +49,16 @@ that take whatever characters the text needs, as wtype does.
   - The vowels are on a tinted shelf at the top. The consonants are grouped by varga: one row per varga pair, with
     the semivowels, the sibilants and the common conjuncts (क्ष त्र ज्ञ श्र) after them.
   - After a consonant, each vowel key shows the sign on that letter (का कि की …), and the अ key becomes ् (halant).
-  - The **join key** (◌्) joins the next consonant. After it, the consonant keys show the joined letters (क्त, क्ष …).
-  - The toolbar shows the letter being formed, large, with a short hint: "Add a vowel sign, or press ् to join".
-  - The marks (ं ः ँ ़), the danda and the punctuation are on the bottom row.
+  - The **join key** (◌् with the word "Join" / "जोड़ें", haldi yellow) joins the next consonant. After it, the consonant keys show the joined letters (क्त, क्ष …).
+  - The toolbar shows the letter being formed, large, with a short hint: "Add a vowel sign, or press Join for a joined letter".
+  - The marks (ं ः ँ), the danda and the punctuation are on the bottom row; the rarer nukta (़, for क़ ज़ फ़) is on
+    the symbols page.
 - **InScript layouts** mirror the standard Indian keyboard printed on school keyboards. The other scripts are the
   Devanagari table moved by Unicode block, so every script has the same key positions. The shifted letter is shown
   small in each key's corner, and the Latin key name at the bottom.
 - **Numbers and symbols** are on their own page (₹ included). The number row can also be turned on. Indian digits
   (०१२ …) are a setting, with a key on the symbols page to switch.
-- **The globe key** switches between the last two layouts. The language button in the toolbar opens a picker with
+- **The globe key** switches between the last two layouts; its caption says what it switches to ("ABC", "अ आ"). The language button in the toolbar opens a picker with
   all eight languages, each written in its own script, and the easy or InScript choice for the current language.
 - **The language stays in step everywhere:**
   - The shell's language sets the strings and the layout.

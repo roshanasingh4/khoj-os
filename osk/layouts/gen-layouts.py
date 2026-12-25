@@ -179,7 +179,7 @@ def native_digits(offset):
     return "".join(chr(0x0966 + offset + i) for i in range(10)) if offset is not None else None
 
 
-def symbols_page(lang, digits, letters_label, danda):
+def symbols_page(lang, digits, letters_label, danda, rare=()):
     row1 = []
     for i, d in enumerate("1234567890"):
         k = {"t": d, "id": d}
@@ -191,6 +191,8 @@ def symbols_page(lang, digits, letters_label, danda):
     row3 = []
     if digits:
         row3.append(fn("digits", 1.5))
+    # Rare signs (the nukta, for क़ ज़ फ़) live here, out of the letters' rows.
+    row3 += [char_key(m, c="mark", l="\u25cc" + m) for m in rare]
     row3 += [char_key(c) for c in "* \" ' : ; ! ? / _".split()]
     row4 = [fn("page:main", 1.5, l=letters_label), fn("globe"), fn("left"), fn("space", 4.0), fn("right")]
     row4 += [char_key(c) for c in ([danda] if danda else []) + [",", "."]]
@@ -220,7 +222,9 @@ def easy_layout(code, name, short, script, font, offset, letters):
         rows.append({"keys": keys})
     danda = "।" if "।" in d["punct"].split() else None
     bottom = [fn("page:sym", 1.5, l="123", nl=(digits[1:4] if digits else None)), fn("globe")]
-    bottom += [char_key(m, c="mark", l="\u25cc" + m) for m in d["marks"].split()]
+    marks = d["marks"].split()
+    rare = [m for m in marks if ord(m) & 0x7F == 0x3C]   # the nukta (U+093C, U+09BC, ...)
+    bottom += [char_key(m, c="mark", l="\u25cc" + m) for m in marks if m not in rare]
     bottom.append(fn("space", 4.0))
     bottom += [char_key(p) for p in d["punct"].split()]
     rows.append({"keys": bottom})
@@ -228,7 +232,7 @@ def easy_layout(code, name, short, script, font, offset, letters):
         "id": f"{code}-easy", "lang": code, "style": "easy", "name": name, "short": short, "script": script,
         "font": font, "halant": signs[0], "digits": digits, "letters": letters,
         "classes": classes(vowels, signs[1:] + d["marks"].split(), consonants, signs[0]),
-        "pages": [{"id": "main", "rows": rows}, symbols_page(code, digits, letters, danda)],
+        "pages": [{"id": "main", "rows": rows}, symbols_page(code, digits, letters, danda, rare)],
     }
 
 

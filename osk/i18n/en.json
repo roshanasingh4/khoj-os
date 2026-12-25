@@ -1,5 +1,8 @@
 {
-  "@meta": { "component": "osk", "locale": "en" },
+  "@meta": {
+    "component": "osk",
+    "locale": "en"
+  },
   "@notes": {
     "hint.cons": "Under the toolbar of the on-screen keyboard after a consonant. About 48 characters of room.",
     "hint.join": "After the join key (halant): the keys now show the joined letters.",
@@ -7,7 +10,12 @@
     "typing.dwell": "Pressing a key by holding the pointer still on it (dwell click), for students who cannot click.",
     "typing.scan": "Pressing keys with one or two switches (big buttons) while the keyboard highlights rows in turn.",
     "style.easy": "The child-friendly layout: vowels on top, consonants grouped by varga.",
-    "style.inscript": "The standard Indian typing layout, as printed on school keyboards. Keep the word InScript."
+    "style.inscript": "The standard Indian typing layout, as printed on school keyboards. Keep the word InScript.",
+    "bar.move_word": "One word under the toolbar's move icon (moves the keyboard to the top or bottom). About 8 characters.",
+    "bar.settings_word": "One word under the toolbar's gear icon. About 8 characters.",
+    "bar.hide_word": "One word under the toolbar's hide icon: closes the keyboard. About 8 characters.",
+    "key.join_word": "Printed under the halant on the join key, which joins two consonants. One short word.",
+    "settings.auto": "Settings row title: whether the keyboard opens by itself when a text box is tapped."
   },
   "osk.title": "On-screen keyboard",
   "bar.language": "Choose a language",
@@ -15,7 +23,7 @@
   "bar.settings": "Keyboard settings",
   "bar.hide": "Hide the keyboard",
   "bar.done": "Done",
-  "hint.cons": "Add a vowel sign, or press ् to join the next letter",
+  "hint.cons": "Add a vowel sign, or press Join for a joined letter",
   "hint.join": "Now pick the letter to join",
   "key.backspace": "Delete",
   "key.enter": "Enter",
@@ -40,7 +48,7 @@
   "look.auto": "Like the desktop",
   "look.light": "Light",
   "look.dark": "Dark",
-  "look.contrast": "High contrast",
+  "look.contrast": "Strong colours",
   "settings.typing": "Press keys by",
   "typing.touch": "Touch or click",
   "typing.dwell": "Resting the pointer",
@@ -62,11 +70,15 @@
   "off": "Off",
   "settings.numrow": "Number row",
   "settings.digits": "Numbers",
-  "settings.auto": "Opens by itself",
+  "settings.auto": "Open when I tap a box",
   "auto.touch": "On touch screens",
   "auto.always": "Always",
   "auto.never": "Never",
   "settings.position": "Place",
   "position.bottom": "Bottom",
-  "position.top": "Top"
+  "position.top": "Top",
+  "bar.move_word": "Move",
+  "bar.settings_word": "Settings",
+  "bar.hide_word": "Close",
+  "key.join_word": "Join"
 }

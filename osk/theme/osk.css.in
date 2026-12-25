@@ -19,7 +19,8 @@ label { color: inherit; }
 
 /* ---------- toolbar: language, what you are typing, and the keyboard's own controls ---------- */
 .osk-bar { min-height: 44px; margin-bottom: 2px; }
-.bar-btn { min-height: 40px; min-width: 44px; color: {{ink-2}}; }
+.bar-btn { min-height: 44px; min-width: 56px; padding: 2px 8px; color: {{ink-2}}; }
+.bar-btn .word { font-size: 12px; font-weight: 600; color: {{ink-2}}; }
 .bar-btn:hover { background-color: {{fn}}; }
 .bar-btn:active, .bar-btn.pressed { background-color: {{press}}; }
 .bar-lang { padding: 0 12px 0 10px; }
@@ -47,7 +48,9 @@ label { color: inherit; }
 .key.enter:hover { background-color: mix({{accent}}, {{ink}}, 0.14); }
 .key.join { background-color: {{join}}; color: {{ink}}; }
 .key.join:hover { background-color: mix({{join}}, {{ink}}, 0.06); }
-.key.join.armed { background-color: {{haldi}}; color: {{on-haldi}}; }
+/* Armed (a letter waits for its partner): still haldi, deeper, with a ring, never the blue of Enter. */
+.key.join.armed { background-color: mix({{join}}, {{ink}}, 0.14); color: {{ink}}; box-shadow: inset 0 0 0 3px {{ink}}; }
+.key.join .word { font-size: 13px; font-weight: 600; color: {{ink}}; }
 .key.cons.preview { color: {{accent}}; }
 .key.latched { background-color: {{press}}; color: {{accent}}; box-shadow: inset 0 0 0 2px {{accent}}; }
 .key.locked { background-color: {{accent}}; color: {{on-accent}}; box-shadow: none; }
@@ -56,8 +59,8 @@ label { color: inherit; }
 .key .legend { color: {{ink-2}}; }
 .key.enter .corner, .key.enter .legend, .key.locked .corner { color: {{on-accent}}; }
 .key .fnlabel { font-weight: 600; }
-.key .caption { color: {{ink-2}}; }
-.key.space .caption { font-size: 13px; }
+.key .caption { color: {{ink}}; font-weight: 600; }
+.key.space .caption { font-size: 15px; font-weight: 500; color: {{ink-2}}; }
 
 /* the scripts on the keys, each in its own Noto face */
 .latn .glyph { font-family: "Noto Sans"; }

@@ -29,12 +29,17 @@
     return { text: t.value, focus: document.hasFocus() && document.activeElement === t,
              bottom: r.bottom, inner: window.innerHeight, type: t.type };
   };
+  // A new box of the type asked for, as a real form has (a box changing its type in place keeps Chromium's old
+  // text-input content type).
   window.oskClear = (type) => {
-    const t = document.getElementById('t');
-    t.blur();
+    const old = document.getElementById('t');
+    old.blur();
+    const t = document.createElement('input');
+    for (const a of ['autocomplete', 'spellcheck']) t.setAttribute(a, old.getAttribute(a));
+    t.id = 't';
     t.type = type || 'text';
-    t.value = '';
-    setTimeout(() => t.focus(), 100);
+    old.replaceWith(t);
+    setTimeout(() => t.focus(), 150);
     return true;
   };
 </script>

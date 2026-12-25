@@ -31,7 +31,7 @@ static gboolean shown, by_auto, contrast;
 static guint32 fflags;
 static guint hide_id;
 static char *restore_layout;   /* the layout to go back to after an email or web address field */
-static int built_width;
+static int built_width, built_h;
 static char *state_sig;
 static char theme_in_use[16] = "light";
 static double ptr_x = -1, ptr_y = -1;   /* the pointer over the keyboard, in its own coordinates (tests find it) */
@@ -108,7 +108,7 @@ static void load_metrics(void) {
     ".key .corner, .key .legend { font-size: %dpx; }\n.key .fnlabel { font-size: %dpx; }\n"
     ".key .caption { font-size: %dpx; }\n.preview { font-size: %dpx; }\n",
     g, (int)(h * 0.36 + .5), (int)(h * 0.29 + .5), MAX(11, (int)(h * 0.21 + .5)), MAX(13, (int)(h * 0.26 + .5)),
-    MAX(11, (int)(h * 0.2 + .5)), 26);
+    MAX(13, (int)(h * 0.25 + .5)), 26);
   gtk_css_provider_load_from_string(metric_css, css);
 }
 
@@ -187,7 +187,9 @@ static void face(KeyW *kw) {
       gtk_label_set_text(GTK_LABEL(kw->glyph), settings()->native_digits ? "123" : nat);
     } else if (!strcmp(a, "globe") && kw->caption) {
       Layout *t = globe_target();
-      gtk_label_set_text(GTK_LABEL(kw->caption), t ? t->short_name : "");
+      /* What it switches to, the same on every screen: ABC, or the language's first letters (अ आ). */
+      gtk_label_set_text(GTK_LABEL(kw->caption),
+                         !t ? "" : !strcmp(t->lang, "en") ? "ABC" : t->letters ? t->letters : t->short_name);
     } else if (!strcmp(a, "space") && kw->caption) {
       gtk_label_set_text(GTK_LABEL(kw->caption), lay ? lay->name : "");
     }
@@ -200,7 +202,7 @@ static void face(KeyW *kw) {
     gtk_label_set_text(GTK_LABEL(kw->glyph), label);
     glong n = g_utf8_strlen(label, -1);
     set_class(kw->glyph, "long", n >= 4 && n < 6);
-    set_class(kw->glyph, "longer", n >= 6);
+    set_class(kw->glyph, "longer", n >= 6 || (a && !strcmp(a, "join")));
   }
   if (kw->corner) {
     /* InScript: the other half of the key, small in the corner. */
@@ -370,9 +372,22 @@ static GtkWidget *make_key(Key *k, const char *page, double unit) {
     kw->caption = gtk_label_new(NULL);
     gtk_widget_add_css_class(kw->caption, "caption");
     gtk_overlay_set_child(GTK_OVERLAY(ov), kw->caption);
+  } else if (a && !strcmp(a, "join")) {
+    /* The halant with its word: "Join" / "जोड़ें". */
+    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    gtk_widget_set_halign(box, GTK_ALIGN_CENTER);
+    gtk_widget_set_valign(box, GTK_ALIGN_CENTER);
+    kw->glyph = gtk_label_new(k->label ? k->label : k->text);
+    gtk_widget_add_css_class(kw->glyph, "glyph");
+    gtk_widget_add_css_class(kw->glyph, "longer");   /* smaller, to leave room for the word */
+    gtk_box_append(GTK_BOX(box), kw->glyph);
+    GtkWidget *w = gtk_label_new(tr("key.join_word"));
+    gtk_widget_add_css_class(w, "word");
+    gtk_box_append(GTK_BOX(box), w);
+    gtk_overlay_set_child(GTK_OVERLAY(ov), box);
   } else {
     kw->glyph = gtk_label_new(k->label ? k->label : k->text);
-    gtk_widget_add_css_class(kw->glyph, (a && strcmp(a, "join")) ? "fnlabel" : "glyph");
+    gtk_widget_add_css_class(kw->glyph, a ? "fnlabel" : "glyph");
     gtk_overlay_set_child(GTK_OVERLAY(ov), kw->glyph);
   }
   if (k->shift && k->legend) {   /* InScript: the shifted letter in the corner, the Latin key at the bottom */
@@ -467,6 +482,7 @@ static void build_keys(void) {
   if (kws) g_ptr_array_unref(kws);
   kws = g_ptr_array_new_with_free_func(kw_free);
   built_width = monitor_width();
+  built_h = key_h();
   if (!lay) return;
   for (guint i = 0; i < lay->pages->len; i++) {
     Page *pg = lay->pages->pdata[i];
@@ -478,6 +494,14 @@ static void build_keys(void) {
   }
   gtk_stack_set_visible_child_name(GTK_STACK(keys_stack), page_id);
 }
+
+static gboolean fit_idle(gpointer d) {
+  (void)d;
+  if (win) gtk_window_set_default_size(win, 1, 1);
+  return G_SOURCE_REMOVE;
+}
+static void fit_window(void) { g_idle_add(fit_idle, NULL); }
+static void fit_cb(GObject *o, GParamSpec *ps, gpointer d) { (void)o; (void)ps; (void)d; fit_window(); }
 
 static void show_page(const char *id) {
   g_free(page_id);
@@ -556,8 +580,24 @@ static GtkWidget *bar_button(const char *id, GtkWidget *child, const char *tip_k
   return b;
 }
 
+/* A bar button's face: its icon with its word under it (touch screens never show tooltips). */
+static GtkWidget *icon_word(const char *icon, int size, const char *word) {
+  GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 1);
+  gtk_widget_set_valign(box, GTK_ALIGN_CENTER);
+  GtkWidget *i = osk_icon_new(icon, size);
+  gtk_widget_set_halign(i, GTK_ALIGN_CENTER);
+  gtk_box_append(GTK_BOX(box), i);
+  GtkWidget *l = gtk_label_new(tr(word));
+  gtk_widget_add_css_class(l, "word");
+  g_object_set_data(G_OBJECT(l), "osk-word", (gpointer)word);
+  gtk_box_append(GTK_BOX(box), l);
+  return box;
+}
+
 static void bar_tips(GtkWidget *w) {
   for (GtkWidget *c = gtk_widget_get_first_child(w); c; c = gtk_widget_get_next_sibling(c)) {
+    const char *word = g_object_get_data(G_OBJECT(c), "osk-word");
+    if (word) gtk_label_set_text(GTK_LABEL(c), tr(word));
     const char *t = g_object_get_data(G_OBJECT(c), "osk-tip");
     if (t) {
       gtk_widget_set_tooltip_text(c, tr(t));
@@ -606,9 +646,9 @@ static void build_bar(void) {
   gtk_box_append(GTK_BOX(b_center), b_preview);
   gtk_box_append(GTK_BOX(b_center), b_hint);
   gtk_box_append(GTK_BOX(bar_keys), b_center);
-  gtk_box_append(GTK_BOX(bar_keys), bar_button("move", osk_icon_new("move", 20), "bar.move"));
-  gtk_box_append(GTK_BOX(bar_keys), bar_button("settings", osk_icon_new("gear", 20), "bar.settings"));
-  gtk_box_append(GTK_BOX(bar_keys), bar_button("hide", osk_icon_new("hide", 22), "bar.hide"));
+  gtk_box_append(GTK_BOX(bar_keys), bar_button("move", icon_word("move", 20, "bar.move_word"), "bar.move"));
+  gtk_box_append(GTK_BOX(bar_keys), bar_button("settings", icon_word("gear", 20, "bar.settings_word"), "bar.settings"));
+  gtk_box_append(GTK_BOX(bar_keys), bar_button("hide", icon_word("hide", 22, "bar.hide_word"), "bar.hide"));
   gtk_stack_add_named(GTK_STACK(bar), bar_keys, "keys");
 
   bar_page = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
@@ -938,7 +978,8 @@ void kbd_show(gboolean manual) {
   if (hide_id) { g_source_remove(hide_id); hide_id = 0; }
   if (!shown) {
     if (!strcmp(settings()->theme, "auto")) kbd_apply_theme();   /* the desktop's theme may have changed meanwhile */
-    if (monitor_width() != built_width) kbd_rebuild();
+    /* The screen may have changed (or was not known when the keys were built): the 55% limit holds when shown. */
+    if (monitor_width() != built_width || key_h() != built_h) kbd_rebuild();
     kbd_position_changed();
     gtk_window_present(win);
     shown = TRUE;
@@ -1059,6 +1100,7 @@ void kbd_set_ui_lang(const char *code) {
 
 void kbd_rebuild(void) {
   if (!win) return;
+  fit_window();
   load_metrics();
   const char *vis = visible_page_name();
   g_autofree char *keep = g_strdup(vis);
@@ -1212,6 +1254,10 @@ void kbd_init(void) {
   gtk_widget_set_margin_top(picker_page, 4);
   gtk_widget_set_margin_bottom(picker_page, 6);
   gtk_stack_add_named(GTK_STACK(pages), picker_page, "picker");
+  /* A window keeps its height when its content gets shorter (back from Settings, symbols to letters): make it fit
+   * the page shown, so no empty band stays under the keys. */
+  g_signal_connect(pages, "notify::visible-child", G_CALLBACK(fit_cb), NULL);
+  g_signal_connect(keys_stack, "notify::visible-child", G_CALLBACK(fit_cb), NULL);
   gtk_box_append(GTK_BOX(root), pages);
   gtk_window_set_child(win, root);
   gtk_accessible_update_property(GTK_ACCESSIBLE(win), GTK_ACCESSIBLE_PROPERTY_LABEL, tr("osk.title"), -1);

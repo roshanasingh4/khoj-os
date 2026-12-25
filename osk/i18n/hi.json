@@ -1,12 +1,15 @@
 {
-  "@meta": { "component": "osk", "locale": "hi" },
+  "@meta": {
+    "component": "osk",
+    "locale": "hi"
+  },
   "osk.title": "स्क्रीन कीबोर्ड",
   "bar.language": "भाषा चुनें",
   "bar.move": "कीबोर्ड ऊपर या नीचे ले जाएँ",
   "bar.settings": "कीबोर्ड की सेटिंग",
   "bar.hide": "कीबोर्ड छिपाएँ",
   "bar.done": "हो गया",
-  "hint.cons": "मात्रा लगाएँ, या अगला अक्षर जोड़ने के लिए ् दबाएँ",
+  "hint.cons": "मात्रा लगाएँ, या संयुक्त अक्षर के लिए जोड़ें दबाएँ",
   "hint.join": "अब जोड़ने वाला अक्षर चुनें",
   "key.backspace": "मिटाएँ",
   "key.enter": "एंटर",
@@ -31,7 +34,7 @@
   "look.auto": "डेस्कटॉप जैसा",
   "look.light": "हल्का",
   "look.dark": "गहरा",
-  "look.contrast": "हाई कंट्रास्ट",
+  "look.contrast": "गहरे रंग",
   "settings.typing": "बटन कैसे दबाएँ",
   "typing.touch": "छूकर या क्लिक से",
   "typing.dwell": "पॉइंटर रोककर",
@@ -53,11 +56,15 @@
   "off": "बंद",
   "settings.numrow": "अंकों की पंक्ति",
   "settings.digits": "अंक",
-  "settings.auto": "अपने आप खुले",
+  "settings.auto": "बॉक्स छूने पर खुले",
   "auto.touch": "टच स्क्रीन पर",
   "auto.always": "हमेशा",
   "auto.never": "कभी नहीं",
   "settings.position": "जगह",
   "position.bottom": "नीचे",
-  "position.top": "ऊपर"
+  "position.top": "ऊपर",
+  "bar.move_word": "खिसकाएँ",
+  "bar.settings_word": "सेटिंग",
+  "bar.hide_word": "बंद करें",
+  "key.join_word": "जोड़ें"
 }
