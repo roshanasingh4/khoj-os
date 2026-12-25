@@ -188,13 +188,14 @@ jobs:
           mkdir -p debs out
           gh release download -R roshanasingh4/khoj-browser --pattern 'khoj-linux-x64.deb' -O debs/khoj.deb
           echo "ROOTFS_KEY=rootfs-v1-$(cat recipes/rootfs.yaml debs/khoj.deb | sha256sum | cut -c1-24)" >> "$GITHUB_ENV"
-      - name: Look up the cached rootfs (shared with build.yml)
+      # The cache is only a speed-up (shared with build.yml, and often evicted: the repo's cache is near its 10 GB
+      # limit). The image jobs get the rootfs from this job's artifact, so an eviction in between cannot fail them.
+      - name: Restore the cached rootfs (shared with build.yml)
         id: rootfs
         uses: actions/cache/restore@v4
         with:
           path: out/rootfs.tar.gz
           key: ${{ env.ROOTFS_KEY }}
-          lookup-only: true
       - name: Build the rootfs
         if: steps.rootfs.outputs.cache-hit != 'true'
         run: |
@@ -206,6 +207,14 @@ jobs:
         with:
           path: out/rootfs.tar.gz
           key: ${{ env.ROOTFS_KEY }}
+      - name: Pass the rootfs to the image jobs
+        uses: actions/upload-artifact@v4
+        with:
+          name: rootfs
+          path: out/rootfs.tar.gz
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
 
   image:
     needs: [discover, prebuild, rootfs]
@@ -275,12 +284,11 @@ jobs:
           gh release download -R roshanasingh4/khoj-browser --pattern 'khoj-linux-x64.deb' -O debs/khoj.deb
           dpkg-deb -f debs/khoj.deb Package Version | tee browser-version.txt
           echo "ROOTFS_KEY=rootfs-v1-$(cat recipes/rootfs.yaml debs/khoj.deb | sha256sum | cut -c1-24)" >> "$GITHUB_ENV"
-      - name: Restore the cached rootfs
-        uses: actions/cache/restore@v4
+      - name: The rootfs from the rootfs job (an artifact, not the cache, which may be evicted meanwhile)
+        uses: actions/download-artifact@v4
         with:
-          path: out/rootfs.tar.gz
-          key: ${{ env.ROOTFS_KEY }}
-          fail-on-cache-miss: true
+          name: rootfs
+          path: out
       - name: Host tools
         run: |
           sudo apt-get update -qq
