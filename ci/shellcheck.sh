@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# shellcheck every tracked shell script: *.sh files, and files without an extension that start with a sh/bash shebang.
+# Run ShellCheck on every tracked shell script: *.sh files, and files without an extension that start with a sh/bash shebang.
 # STRICT=1 fails on findings; otherwise findings are warnings (see ci/README.md).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
