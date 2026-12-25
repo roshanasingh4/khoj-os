@@ -45,16 +45,23 @@ func (s *server) routes() http.Handler {
 	// khoj-os.js asks every screen's origin for policyd's state. The live installer has no policy: "null" is the
 	// design system's answer for "no policyd", so no lock screen and no time warnings.
 	mux.HandleFunc("GET /api/policyd/v1/state", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, nil) })
-	// The shared runtime imports the classroom hook on every screen; the live stick has no classroom, so it is empty
-	// (as khoj-web serves it without classroom/).
-	mux.HandleFunc("GET /classroom/hook.js", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
-		_, _ = w.Write([]byte("export {};\n"))
-	})
+	// The shared runtime imports optional modules of other components on every screen (the classroom hook, the
+	// reading layer's theme). The installer has none of them, so each is an empty module, as khoj-web serves them
+	// when the component is missing.
+	for _, p := range optionalModules {
+		mux.HandleFunc("GET "+p, func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+			_, _ = w.Write([]byte("export {};\n"))
+		})
+	}
 	mux.Handle("GET /shared/", http.StripPrefix("/shared/", http.FileServer(http.Dir(s.shared))))
 	mux.Handle("GET /", http.FileServerFS(s.www))
 	return guard(mux)
 }
+
+// optionalModules are the import() paths in web/www/shared/khoj-os.js (screens.mjs fails on any 404, so a new one
+// shows up in CI).
+var optionalModules = []string{"/classroom/hook.js", "/reader-mode/theme.js"}
 
 var loopbackHost = regexp.MustCompile(`^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$`)
 
