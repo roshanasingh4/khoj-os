@@ -41,6 +41,22 @@
   background: var(--k-accent); color: var(--k-on-accent); font-weight: var(--k-w-bold); font-size: var(--k-t-s);
 }
 
+/* Learner picker: names as chips, wrapping; the list scrolls inside the dialog when a class shares one account. */
+.sk-learners { width: min(34rem, calc(100vw - 2rem)); }
+.sk-learner-find { margin-top: var(--k-s4); }
+.sk-learner-list { list-style: none; margin: var(--k-s4) 0 0; padding: 2px; display: flex; flex-wrap: wrap; gap: var(--k-s2);
+  max-height: min(18rem, 45vh); overflow-y: auto; }
+.sk-learner-list li[hidden] { display: none; }
+.sk-learner-chip { min-height: 2.75rem; padding: 0 var(--k-s3) 0 var(--k-s1); gap: var(--k-s2); font-size: var(--k-t-m); }
+.sk-learner-chip .sk-avatar { width: 2rem; height: 2rem; }
+.sk-learner-chip:hover { border-color: var(--k-ink-2); }
+.sk-learner-chip[aria-current="true"] { border: 2px solid var(--k-primary); }
+.sk-learner-chip.is-remove { padding-left: var(--k-s3); }
+.sk-learner-chip.is-remove .k-icon { width: 1rem; height: 1rem; color: var(--k-danger); }
+.sk-learner-chip.is-remove:hover { border-color: var(--k-danger); }
+.sk-learner-none { margin-top: var(--k-s3); }
+.sk-learners .k-dialog-actions .k-btn { gap: var(--k-s1); min-height: 2.75rem; }
+
 /* ---------- Typing home ---------- */
 .sk-home { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: var(--k-s6); align-items: start; }
 .sk-layouts { margin-bottom: var(--k-s2); }

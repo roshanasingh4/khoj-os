@@ -65,6 +65,15 @@ export function switchLearner(id) {
   if (d.learners[id]) { d.active = id; save(d); }
 }
 
+/** Delete a learner and their progress. If it was the active one, another learner (or a new one) takes over. */
+export function removeLearner(id) {
+  const d = load();
+  if (!d.learners[id]) return;
+  delete d.learners[id];
+  if (d.active === id) d.active = Object.keys(d.learners)[0] || null;
+  save(d);
+}
+
 export function update(fn) {
   learner(); // makes sure there is an active learner
   const d = load();

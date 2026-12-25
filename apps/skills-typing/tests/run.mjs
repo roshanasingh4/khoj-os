@@ -225,6 +225,41 @@ async function typing() {
   await page.locator('[data-learner]').click();
   await shot(page, 'learner-dialog');
   await page.keyboard.press('Escape');
+
+  // Many learners on one account: a search field, Cancel last, and removing a name asks first.
+  await page.evaluate(() => {
+    const k = Object.keys(localStorage).find(x => x.startsWith('khoj.skills.v1:'));
+    const d = JSON.parse(localStorage.getItem(k));
+    for (let i = 1; i <= 12; i++) d.learners['t' + i] = { name: 'Pupil ' + i, created: '', lessons: {}, keys: {}, tests: [], tasks: {}, layout: 'en' };
+    localStorage.setItem(k, JSON.stringify(d));
+  });
+  await page.reload();
+  await page.locator('[data-learner]').click();
+  ok(await page.locator('.sk-learners [data-find]').count() === 1, 'many learners get a search field');
+  ok(await page.locator('.sk-learners .k-dialog-actions .k-btn').last().getAttribute('data-act') === 'cancel', 'Cancel is the last button');
+  await page.locator('.sk-learners [data-find]').fill('pupil 7');
+  ok(await page.locator('.sk-learner-chip:visible').count() === 1, 'search narrows the names to one');
+  await page.locator('.sk-learners [data-find]').fill('');
+  await shot(page, 'learner-dialog-many');
+  await page.locator('.sk-learners [data-act="remove"]').click();
+  await page.locator('.sk-learners [data-find]').fill('pupil 7');
+  await page.locator('.sk-learner-chip:visible').click();
+  await page.locator('.k-dialog--danger').waitFor();
+  await shot(page, 'learner-remove-confirm');
+  await Promise.all([page.waitForEvent('load'), page.locator('.k-dialog--danger button[value="ok"]').click()]);
+  const names = await page.evaluate(() => {
+    const k = Object.keys(localStorage).find(x => x.startsWith('khoj.skills.v1:'));
+    return Object.values(JSON.parse(localStorage.getItem(k)).learners).map(l => l.name);
+  });
+  ok(names.length === 12 && !names.includes('Pupil 7'), `Pupil 7 removed (left: ${names.length})`);
+
+  // Backspace does nothing, and the first press says why.
+  await page.goto(base + '/practice.html?lesson=en-01&lang=en');
+  await page.locator('.sk-key').first().waitFor();
+  await page.keyboard.press(await page.evaluate(() => window.__skills.keysFor()[0].code));
+  await page.keyboard.press('Backspace');
+  ok(await page.locator('#hint').isVisible() && /No need to delete/.test(await page.locator('#hint').textContent()), 'first Backspace shows the no-delete hint');
+  ok(await page.evaluate(() => window.__skills.session.pos === 1), 'Backspace does not move back');
   await ctx.close();
 
   // Real time (no fake clock): WPM against the wall clock.

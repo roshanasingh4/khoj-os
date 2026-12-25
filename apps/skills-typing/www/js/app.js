@@ -1,5 +1,5 @@
 // Shared start-up for every screen of the app: strings, language, the app header with its tabs, and the learner.
-import { addStrings, setLang, t, esc, icon, dialog, setRouter, onLang } from '/shared/khoj-os.js';
+import { addStrings, setLang, t, esc, icon, dialog, confirm, setRouter, onLang } from '/shared/khoj-os.js';
 import { STRINGS } from './strings.js';
 import * as store from './store.js';
 
@@ -57,13 +57,73 @@ export function appMark(cls = 'sk-mark') {
     <text x="19" y="21" font-size="10" font-weight="700" fill="var(--k-accent)" font-family="Noto Sans, sans-serif">a</text></svg>`;
 }
 
+// More names than this get a search field above the list.
+const SEARCH_AT = 8;
+
+/** Who is practising: the names as a compact list (searchable when there are many), then rename, remove and add. */
+function pickLearner() {
+  return new Promise(resolve => {
+    const all = store.learners();
+    const others = all.filter(x => !x.active);
+    let removing = false;
+    const d = document.createElement('dialog');
+    d.className = 'k-dialog sk-learners';
+    d.setAttribute('aria-labelledby', 'sk-lrn-t');
+    const done = (v) => { resolve(v); d.close(); };
+    const draw = () => {
+      const list = removing ? all : others;
+      d.innerHTML = `${icon(removing ? 'alert' : 'user', 'k-dialog-icon')}
+        <h2 class="k-dialog-title" id="sk-lrn-t">${esc(removing ? t('learner.remove.pick') : t('learner.title'))}</h2>
+        <p class="k-dialog-body">${esc(removing ? t('learner.remove.body.pick') : t('learner.body'))}</p>
+        ${list.length > SEARCH_AT ? `<label class="k-field sk-learner-find"><span class="k-field-label">${esc(t('learner.search'))}</span>
+          <input class="k-input" type="search" autocomplete="off" spellcheck="false" data-find></label>` : ''}
+        ${list.length ? `<ul class="sk-learner-list" role="list">${list.map(x => `<li data-name="${esc(x.name.toLowerCase())}">
+          <button type="button" class="k-chip sk-learner-chip${removing ? ' is-remove' : ''}" data-id="${esc(x.id)}" ${x.active ? 'aria-current="true"' : ''}
+            aria-label="${esc(removing ? t('learner.remove.one', { name: x.name }) : t('learner.switch.to', { name: x.name }))}">
+            ${removing ? icon('close') : `<span class="sk-avatar" aria-hidden="true">${esc(initials(x.name))}</span>`}<span>${esc(x.name)}</span></button></li>`).join('')}</ul>
+          <p class="sk-muted sk-learner-none" hidden>${esc(t('learner.nomatch'))}</p>` : ''}
+        <div class="k-dialog-actions">${removing
+          ? `<button type="button" class="k-btn" data-act="back">${esc(t('cancel'))}</button>`
+          : `<button type="button" class="k-btn k-btn--quiet" data-act="rename">${icon('edit')}${esc(t('learner.rename'))}</button>
+            ${all.length > 1 ? `<button type="button" class="k-btn k-btn--quiet" data-act="remove">${esc(t('learner.remove'))}</button>` : ''}
+            <button type="button" class="k-btn k-btn--primary" data-act="add">${icon('plus')}${esc(t('learner.add'))}</button>
+            <button type="button" class="k-btn" data-act="cancel">${esc(t('cancel'))}</button>`}</div>`;
+      d.querySelectorAll('[data-id]').forEach(b => b.addEventListener('click', () => {
+        const x = all.find(l => l.id === b.dataset.id);
+        done(removing ? { remove: x } : { switchTo: x.id });
+      }));
+      d.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => {
+        const a = b.dataset.act;
+        if (a === 'remove' || a === 'back') { removing = a === 'remove'; draw(); (d.querySelector('[data-find]') || d.querySelector('[data-id]'))?.focus(); return; }
+        done(a === 'cancel' ? {} : { action: a });
+      }));
+      const find = d.querySelector('[data-find]');
+      find?.addEventListener('input', () => {
+        const q = find.value.trim().toLowerCase();
+        let shown = 0;
+        d.querySelectorAll('.sk-learner-list li').forEach(li => { li.hidden = !!q && !li.dataset.name.includes(q); if (!li.hidden) shown++; });
+        d.querySelector('.sk-learner-none').hidden = shown > 0;
+      });
+    };
+    draw();
+    d.addEventListener('cancel', () => resolve({}));
+    d.addEventListener('close', () => { d.remove(); resolve({}); });
+    document.body.append(d);
+    d.showModal();
+    (d.querySelector('[data-find]') || d.querySelector('[data-id]') || d.querySelector('[data-act="add"]'))?.focus();
+  });
+}
+
 async function learnerDialog() {
-  const all = store.learners();
-  const actions = [...all.filter(x => !x.active).map(x => ({ id: 'sw:' + x.id, label: t('learner.switch') + ': ' + x.name })),
-    { id: 'cancel', label: t('cancel') }, { id: 'rename', label: t('learner.rename') }, { id: 'add', label: t('learner.add'), kind: 'primary' }];
-  const r = await dialog({ title: t('learner.title'), body: t('learner.body'), iconName: 'info', actions });
+  const r = await pickLearner();
+  if (r.switchTo) { store.switchLearner(r.switchTo); location.reload(); return; }
+  if (r.remove) {
+    const yes = await confirm({ title: t('learner.remove.title', { name: r.remove.name }), body: t('learner.remove.body'),
+      ok: t('learner.remove.ok'), danger: true });
+    if (yes) { store.removeLearner(r.remove.id); location.reload(); }
+    return;
+  }
   if (!r.action) return;
-  if (r.action.startsWith('sw:')) { store.switchLearner(r.action.slice(3)); location.reload(); return; }
   const isAdd = r.action === 'add';
   const r2 = await dialog({ title: isAdd ? t('learner.new.title') : t('learner.rename'),
     fields: [{ id: 'name', label: t('learner.name'), type: 'text', minlength: 1 }],
