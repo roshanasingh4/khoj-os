@@ -568,3 +568,10 @@ html[lang="hi"] .child.compact .status .big { font-size: 24px; }
 .receipt .mark .ok svg { width: 20px; height: 20px; stroke-width: 3; }
 .split .s .v { font-size: 20px; }
 html[lang="hi"] .split .s .v { font-size: 19px; }
+
+/* ---------- Pass 2 ---------- */
+.t { text-wrap: wrap; }
+.stale { opacity: .72; filter: saturate(.35); }
+.ob .art { height: 272px; }
+.ob .points { gap: 14px; margin-top: 22px; }
+.child.stop .status .big small { color: var(--stop); }
