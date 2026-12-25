@@ -1,0 +1,16 @@
+#!/bin/sh
+# Offline Wikipedia for phones (khoj-hub-wiki.service): a second kiwix-serve, on 127.0.0.1:8737 and rooted at
+# /wiki, so the hub proxy can serve it at http://khoj.lan/wiki/ without rewriting pages. Same ZIM files and the
+# same checks as khoj-wiki (apps/wiki/khoj-wiki-start).
+set -eu
+DIR=${KHOJ_WIKI_DIR:-/usr/share/khoj-os/wiki}
+set --
+while read -r f; do
+  case "$f" in ''|*/*) continue ;; esac
+  [ -f "$DIR/$f" ] && set -- "$@" "$DIR/$f"
+done < "$DIR/zims.list"
+[ "$#" -gt 0 ] || { echo "khoj-hub-wiki: no ZIM files in $DIR" >&2; exit 1; }
+exec "${KHOJ_KIWIX:-/usr/lib/khoj-os/wiki/kiwix-serve}" \
+  --address=127.0.0.1 --port="${KHOJ_HUB_WIKI_PORT:-8737}" --urlRootLocation=/wiki \
+  --threads=4 --blockexternal --nodatealiases \
+  "$@"

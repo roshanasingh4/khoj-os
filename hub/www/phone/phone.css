@@ -1,0 +1,99 @@
+/* Khoj classroom hub: pages for phones. Tokens come from /shared/khoj-os.css; nothing here uses raw colours
+   except through them. The one bold element is the board at the top of the home page. */
+
+.ph { background: var(--k-bg); min-height: 100%; }
+.ph-wrap { max-width: 34rem; margin: 0 auto; }
+
+/* Language switch and the way home: the same small bar on every phone page. */
+.ph-top { display: flex; align-items: center; gap: var(--k-s2); min-height: 3.5rem; padding: var(--k-s2) var(--k-s4); }
+.ph-brand { display: inline-flex; align-items: center; gap: var(--k-s2); font-weight: var(--k-w-bold); text-decoration: none; min-height: var(--k-target); }
+.ph-brand .k-icon { width: 1.75rem; height: 1.75rem; }
+.ph-lang {
+  margin-left: auto; min-height: var(--k-target); padding: 0 var(--k-s4); border-radius: var(--k-r-pill);
+  border: 2px solid currentColor; background: transparent; font-weight: var(--k-w-bold); cursor: pointer;
+}
+.ph-bar { background: var(--k-bar-bg); color: var(--k-bar-ink); position: sticky; top: 0; z-index: 5; }
+.ph-bar .ph-lang { border-color: rgb(255 255 255 / .35); }
+
+/* ---------- Home: the board ---------- */
+.ph-board {
+  background: var(--k-bar-bg); color: var(--k-bar-ink);
+  padding-bottom: var(--k-s6);
+  border-radius: 0 0 var(--k-r-l) var(--k-r-l);
+}
+.ph-board .ph-top { padding-top: var(--k-s3); }
+.ph-board .ph-lang { border-color: rgb(255 255 255 / .35); }
+.ph-hello { padding: var(--k-s5) var(--k-s5) 0; }
+.ph-room { font-size: var(--k-t-s); opacity: .85; }
+.ph-title {
+  font-size: clamp(var(--k-t-2xl), 9vw, var(--k-t-3xl)); line-height: 1.12; font-weight: var(--k-w-bold);
+  letter-spacing: -.01em; margin-top: var(--k-s2); max-width: 12em;
+}
+:root:lang(hi) .ph-title { line-height: 1.3; letter-spacing: 0; }
+/* A stroke of chalk under the question. */
+.ph-chalk { display: block; width: 11rem; height: .9rem; margin-top: var(--k-s3); color: var(--k-accent); }
+.ph-chalk path { stroke-dasharray: 260; stroke-dashoffset: 260; animation: ph-draw 700ms var(--k-ease) 150ms forwards; }
+@keyframes ph-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .ph-chalk path { animation: none; stroke-dashoffset: 0; } }
+.ph-sub { margin-top: var(--k-s4); font-size: var(--k-t-m); opacity: .9; max-width: 26em; }
+
+/* ---------- Home: the apps ---------- */
+.ph-apps { list-style: none; margin: 0; padding: var(--k-s5) var(--k-s4) 0; display: grid; gap: var(--k-s3); }
+.ph-app {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--k-s4);
+  min-height: 4.5rem; padding: var(--k-s4); text-decoration: none;
+  background: var(--k-surface); border: 2px solid var(--k-line); border-radius: var(--k-r-m);
+}
+.ph-app:active { background: var(--k-surface-2); }
+.ph-app-icon { width: 2.75rem; height: 2.75rem; border-radius: var(--k-r-m); display: grid; place-items: center;
+  background: var(--k-surface-2); color: var(--k-primary); }
+.ph-app-name { font-weight: var(--k-w-bold); font-size: var(--k-t-l); line-height: var(--k-lh-tight); }
+.ph-app-desc { display: block; font-size: var(--k-t-s); color: var(--k-ink-2); margin-top: 2px; }
+.ph-app-note { display: block; font-size: var(--k-t-s); color: var(--k-danger); font-weight: var(--k-w-bold); margin-top: 2px; }
+.ph-app > .k-icon:last-child { color: var(--k-ink-2); }
+/* Books is what most students open: it leads, larger and filled. */
+.ph-app--lead { background: var(--k-primary); border-color: var(--k-primary); color: var(--k-on-primary); min-height: 6rem; }
+.ph-app--lead .ph-app-icon { background: rgb(255 255 255 / .14); color: var(--k-on-primary); width: 3.25rem; height: 3.25rem; }
+.ph-app--lead .ph-app-desc, .ph-app--lead > .k-icon:last-child { color: inherit; opacity: .88; }
+.ph-app--lead:active { background: color-mix(in srgb, var(--k-primary) 88%, black); }
+
+.ph-foot { padding: var(--k-s6) var(--k-s5) var(--k-s7); color: var(--k-ink-2); font-size: var(--k-t-s); display: grid; gap: var(--k-s3); }
+.ph-addr { color: var(--k-ink); }
+.ph-addr b { font-size: var(--k-t-m); }
+
+/* ---------- Books on a phone (khoj-web's books UI, narrowed) ---------- */
+.ph-books .bk { padding: var(--k-s4); gap: var(--k-s3); }
+.ph-books .bk-head { align-items: start; }
+.ph-books .k-h1 { font-size: var(--k-t-2xl); }
+.ph-books .bk-shelf { grid-template-columns: 1fr; }
+.ph-books .bk-spine { min-height: 5.5rem; }
+.ph-books .bk-search { flex-wrap: wrap; }
+.ph-books .bk-search-field { flex-basis: 100%; }
+.ph-books .bk-search .k-btn { flex: 1; }
+.ph-books .rd-bar { flex-wrap: wrap; }
+.ph-books .rd-tools { flex-wrap: wrap; }
+.ph-books .rd-desk canvas { max-width: 100%; height: auto !important; }
+
+/* ---------- Ask ---------- */
+.ph-page { padding: var(--k-s4) var(--k-s4) var(--k-s7); display: grid; gap: var(--k-s4); }
+.ph-page h1 { font-size: var(--k-t-2xl); line-height: var(--k-lh-tight); }
+.ph-lede { color: var(--k-ink-2); }
+.ph-form { display: grid; gap: var(--k-s3); }
+.ph-q { min-height: 6.5rem; resize: vertical; font-size: var(--k-t-l); line-height: 1.4; padding: var(--k-s3); }
+.ph-form .k-btn--primary { min-height: 3.25rem; font-size: var(--k-t-l); }
+.ph-status { color: var(--k-ink-2); min-height: 1.5rem; display: grid; gap: var(--k-s2); }
+.ph-answer { background: var(--k-surface); border: 2px solid var(--k-line); border-radius: var(--k-r-m); padding: var(--k-s4); display: grid; gap: var(--k-s3); }
+.ph-answer-text { white-space: pre-wrap; font-size: var(--k-t-m); line-height: 1.6; }
+.ph-answer.is-refused { border-color: var(--k-accent); }
+.ph-cite { font-size: var(--k-t-xs); vertical-align: super; font-weight: var(--k-w-bold); color: var(--k-primary); text-decoration: none; padding: 0 2px; }
+.ph-sources { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--k-s2); border-top: 1px solid var(--k-line); padding-top: var(--k-s3); }
+.ph-sources a { display: flex; gap: var(--k-s2); align-items: start; min-height: var(--k-target); text-decoration: none; font-size: var(--k-t-s); }
+.ph-sources b { color: var(--k-primary); min-width: 1.5em; }
+.ph-help { background: var(--k-mark); border-radius: var(--k-r-m); padding: var(--k-s3) var(--k-s4); font-weight: var(--k-w-bold); }
+
+/* ---------- Small notices (403, 429, 503 pages from the proxy) ---------- */
+.ph-note { max-width: 30rem; margin: 0 auto; padding: var(--k-s7) var(--k-s5); display: grid; gap: var(--k-s3); }
+.ph-note h1 { font-size: var(--k-t-xl); line-height: var(--k-lh-tight); }
+.ph-note h1[lang="hi"] { margin-top: var(--k-s4); }
+.ph-note p { color: var(--k-ink-2); }
+.ph-note .k-btn { margin-top: var(--k-s4); }

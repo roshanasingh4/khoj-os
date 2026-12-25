@@ -27,6 +27,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `dashboard/` | Device-policy extension and parent dashboard UI for the self-hosted Khoj dashboard (Go) |
 | `apps/`, `.github/workflows/apps.yml` | Offline Wikipedia (`apps/wiki/`, kiwix-serve) and offline coding (`apps/coding/`, Python and blocks) |
 | `tutor/`, `.github/workflows/tutor.yml` | `khoj-tutor`, the local tutor service (Go), supervising llama.cpp `llama-server` |
+| `hub/`, `.github/workflows/hub.yml` | Classroom hub mode: hotspot, DHCP and DNS, the LAN proxy for phones, phone pages and the teacher view (Go) |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
@@ -48,6 +49,11 @@ only in GitHub Actions.
 | `khoj-tutor` HTTP API | `http://127.0.0.1:8733/` | `tutor/` |
 | Offline Wikipedia (`khoj-wiki.service`, kiwix-serve) | `http://127.0.0.1:8734/` | `apps/wiki/` |
 | Offline coding (`khoj-coding.service`, static files) | `http://127.0.0.1:8735/` | `apps/coding/` |
+| Classroom hub switch and teacher view (`khoj-hub-ctl.service`) | `http://127.0.0.1:8736/` | `hub/` |
+| Wikipedia for phones (`khoj-hub-wiki.service`, kiwix-serve rooted at `/wiki`) | `http://127.0.0.1:8737/wiki/` | `hub/` |
+
+The one exception to loopback-only is hub mode's proxy (`khoj-hub.service`), which listens on the classroom network's
+own address (`10.42.0.1:80`) while the hub is on. See "Classroom hub mode" below.
 
 `khoj-web` URL layout:
 
@@ -228,6 +234,10 @@ Optional fields, with their defaults when missing:
 - `"exam_sites": []`: the sites that open in exam mode. Exam mode also keeps Khoj's own pages (home, books) open, turns the
   tutor off and turns off downloads. Developer tools, private and guest windows are off in every mode.
 - `"family_filter": true`: the family DNS filter (Cloudflare for Families, as the browser's ADR 0005).
+- `"hub": "teacher"`: classroom hub mode. `"off"`: the hub never runs on this computer. `"teacher"`: a teacher may start
+  and stop it with the guardian PIN (teacher view). `"on"`: it runs whenever the computer is on (the teacher can't stop
+  it). Exam mode keeps it off in every case. khoj-policyd keeps this field and returns it in `/v1/state`'s `policy`;
+  the dashboard accepts it and offers it for school devices. Other values count as `"teacher"`.
 
 Rules: site patterns are `example.com` (that host only) or `*.example.com` (the host and its subdomains), lower-case ASCII
 (punycode). `run_hours` times are wall-clock times in the device's zone (Asia/Kolkata); `end` may be `24:00`, and an `end`
@@ -325,6 +335,75 @@ one day, 1 to 7 distinct days each, `start` `00:00` to `23:59`, no two ranges ov
 the next day); at most 100 distinct `allowed_apps` (`khoj-*` names or Flatpak ids), always including `khoj-browser`; at
 most 500 distinct patterns in each site list. A newly linked computer gets the example policy with every day allowed from
 06:00 to 21:00.
+
+## Classroom hub mode (`hub/`)
+
+One PC serves the books, Wikipedia, coding and the tutor to the students' phones in a classroom over its own Wi-Fi,
+with no internet. Phones can't reach anything else on the PC.
+
+**Units** (installed by `hub/install-into-rootfs.sh` into `/usr/lib/khoj-os/hub/` and `/usr/lib/systemd/system/`):
+
+| Unit | What it does |
+|---|---|
+| `khoj-hub-ctl.service` | Always on (multi-user). The switch and the teacher view on `127.0.0.1:8736`. It starts and stops `khoj-hub.service` (polkit rule `50-khoj-hub.rules`: this dynamic user, this unit, start/stop only). |
+| `khoj-hub.service` | Off by default. The LAN proxy for phones on `<hub address>:80`. Starting it pulls in the three below; stopping it stops them (`PartOf`). |
+| `khoj-hub-net.service` | Oneshot, root: picks the interface, brings up the hotspot with NetworkManager (a runtime profile in `/run/NetworkManager/system-connections/`, never `/etc`), adds the `inet khoj_hub` nftables table, writes `/run/khoj-hub/hub.env`. |
+| `khoj-hub-dns.service` | dnsmasq: DHCP (10.42.0.10 to .250, router and DNS = the hub) and DNS that answers every name with the hub's address. Nothing is forwarded upstream. |
+| `khoj-hub-wiki.service` | A second kiwix-serve on `127.0.0.1:8737` with `--urlRootLocation=/wiki`, over the same ZIM files as `khoj-wiki`. |
+
+**The switch.** The hub runs when the policy's `hub` is `"on"`, or it is `"teacher"` (the default) and a teacher started it
+in the teacher view with the guardian PIN. It is off in exam mode, when `hub` is `"off"`, and when khoj-policyd can't be
+reached (fail closed). khoj-hub-ctl checks `GET /v1/state` every 10 s and starts or stops `khoj-hub.service` to match. The
+teacher's choice is kept in `/var/lib/khoj-hub-ctl/switch`, so it survives a restart.
+
+**Network.** A USB Wi-Fi adapter that can run an access point is preferred; onboard Wi-Fi (Pi, Intel) is used only when
+there is none, with at most 10 phones, because those cards manage about 8 to 12. A separate access point on an Ethernet
+port is `KHOJ_HUB_MODE=ethernet` with `KHOJ_HUB_IFACE` in `/etc/khoj/hub.conf` (defaults and comments in
+`/usr/lib/khoj-os/hub/hub.conf`). The hub's address is `10.42.0.1/24`; WPA2 network `Khoj-XXXX` with a 10-digit password,
+made once by khoj-hub-ctl (`/var/lib/khoj-hub-ctl/wifi.env`) and shown in the teacher view with a join QR code. There is
+no NAT and no forwarding: the firewall drops everything from the hub interface except DHCP, DNS and TCP 80 to the hub,
+and drops all forwarding to and from it. Image packages hub mode needs: `network-manager`, `dnsmasq-base`, `nftables`,
+`iw` (plus `libnss-systemd`, already required).
+
+**What phones can reach** (`http://khoj.lan/`, or the hub's address). Everything else is 404, and any write is 405:
+
+| Path | What it serves |
+|---|---|
+| `/` | The phone home (English and Hindi): Books, Ask the tutor, Wikipedia, Coding |
+| `/books/`, `/books/page` | khoj-web's books UI (`/books/books.js`, `search.js`, `books.css` from `/usr/share/khoj-os/www/books`) in a phone page |
+| `/books/data/index/*`, `/books/data/pdf/*`, `/books/data/vendor/pdfjs/*` | Book data, read from disk. Not the search model or transformers.js: phones search by words |
+| `/ask/` | Ask the tutor from a phone |
+| `/tutor/v1/status` (GET), `/tutor/v1/ask` (POST) | Proxied to khoj-tutor. The phone sends `{ class, question, language, passages: [ { id } ] }`; the hub fills in each passage's text, book, chapter and page from the books index on the PC, so a phone can't hand the tutor its own text. The hub sends no `Origin`. |
+| `/wiki/*` | Proxied to `127.0.0.1:8737` |
+| `/coding/*` | Proxied to khoj-coding (`127.0.0.1:8735`), prefix removed |
+| `/shared/*`, `/phone/*` | The design system and the phone pages' own files |
+
+- **Never reachable from a phone:** khoj-policyd (8731) and its admin socket, khoj-web (8730) and its `/api/*`, the
+  setup, guardian and time-over screens, the teacher view (8736). The proxy has no route to them; the paths `/api`,
+  `/setup`, `/guardian`, `/blocked`, `/teacher`, `/hub`, `/v1` (any case) get 403. A `Host` that isn't the hub's gets the
+  captive portal, never a forward.
+- **Captive portal.** Requests for any other host name are redirected to `http://khoj.lan/`. The phones' internet checks
+  (`/generate_204`, `/hotspot-detect.html`, `/connecttest.txt`, `/ncsi.txt`, `/success.txt`) get the portal until that
+  phone has opened the home page, then the "online" answer, so phones stay on the classroom Wi-Fi.
+- **Limits per phone** (by address, in memory only): 40 requests a second (bursts of 200), 24 open connections, one
+  question at a time and about 3 a minute; 8 questions at once for the whole class. Over a limit: 429 with `Retry-After`
+  (`{ "error": "rate_limited", "retry_after": s }` for JSON).
+- Phone pages follow the `khoj-web` rules (shared design system, CSP with no inline scripts, COOP and COEP).
+
+**Teacher view and API** (`http://127.0.0.1:8736/`; `Host` must be `127.0.0.1:8736` or `localhost:8736`, else 421; writes
+need `Content-Type: application/json` and, from a browser, the same origin):
+- `GET /v1/status` returns `{ "state": "off"|"starting"|"on"|"stopping"|"failed", "allowed": bool, "reason": null|"policy_unavailable"|"exam_mode"|"policy_off"|"no_adapter"|"no_ap_support"|"network_failed", "policy": "off"|"teacher"|"on", "switch": bool, "clients": int, "max_clients": int|null, "adapter": "usb-wifi"|"onboard-wifi"|"ethernet"|null, "ssid", "password", "address": "http://khoj.lan/", "ip": string|null, "device_name" }`.
+  `clients` is the number of devices on the hub network (complete ARP entries on its interface). No phone is ever listed,
+  named or logged; the proxy logs only totals.
+- `POST /v1/start` and `POST /v1/stop` with `{ "guardian_pin" }`. The PIN is checked with khoj-policyd's
+  `POST /v1/pin/check`, and its errors (`403 pin_wrong`, `429 rate_limited`, ...) are passed on. Also
+  `409 { "error": "not_allowed", "reason" }` (start when not allowed) and `409 policy_on` (stop when the policy says
+  `"on"`). Both return the new status.
+- It also passes `GET /api/policyd/v1/state` and `/api/system/*` through to khoj-web, so the system bar works.
+
+**Asked of other components:** the guardian screen (`web/www/guardian/`) shows a "Classroom hub" item in school mode that
+opens `http://127.0.0.1:8736/`; khoj-policyd's browser policy treats `http://127.0.0.1:8736` as one of Khoj's own pages;
+khoj-policyd and the dashboard keep and validate the policy's `hub` field; the image adds the packages above.
 
 ## Privacy rules (all components)
 

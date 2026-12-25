@@ -1,0 +1,190 @@
+name: hub (classroom hub mode)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'hub/**'
+      # The phone pages use the design system and khoj-web's books UI.
+      - 'web/www/shared/**'
+      - 'web/www/books/**'
+      - '.github/workflows/hub.yml'
+  workflow_dispatch:
+concurrency:
+  # Keyed on the commit, so pushes to main never cancel each other's runs.
+  group: hub-${{ github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: hub/go.mod
+          cache: false
+      - name: gofmt
+        working-directory: hub
+        run: test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
+      - name: go vet
+        working-directory: hub
+        run: go vet ./...
+      - name: go test
+        working-directory: hub
+        run: go test -count=1 -race ./...
+      - name: Shell scripts parse
+        run: |
+          bash -n hub/ci-prebuild.sh hub/install-into-rootfs.sh hub/sbin/khoj-hub-net hub/tests/smoke.sh hub/tests/netns.sh
+          sh -n hub/sbin/khoj-hub-dns-start hub/sbin/khoj-hub-wiki-start hub/tests/systemctl-fake
+      - name: ci-prebuild.sh
+        run: hub/ci-prebuild.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hub-bin
+          path: hub/bin/
+          retention-days: 3
+
+  install:
+    needs: go
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with: {name: hub-bin, path: hub/bin}
+      - name: install-into-rootfs.sh into a scratch root
+        run: |
+          chmod +x hub/bin/khoj-hub
+          root=$RUNNER_TEMP/root
+          ROOTDIR=$root hub/install-into-rootfs.sh
+          find "$root" | sort
+          outside=$(find "$root" -mindepth 1 -maxdepth 1 ! -name usr)
+          if [ -n "$outside" ]; then echo "wrote outside /usr: $outside"; exit 1; fi
+          test -L "$root/usr/lib/systemd/system/multi-user.target.wants/khoj-hub-ctl.service"
+          # The hub itself must not be enabled: it starts only when a teacher or the policy asks.
+          if find "$root/usr/lib/systemd/system" -path '*.wants/khoj-hub.service' | grep -q .; then echo "khoj-hub.service is enabled"; exit 1; fi
+      - name: systemd-analyze (units and their sandboxing)
+        run: |
+          root=$RUNNER_TEMP/root
+          for u in "$root"/usr/lib/systemd/system/khoj-hub*.service; do
+            echo "== $(basename "$u")"
+            # Missing binaries in the scratch root are expected; syntax errors are not.
+            out=$(systemd-analyze verify --root="$root" "$u" 2>&1 || true)
+            echo "$out"
+            if grep -Ei 'unknown (key|section)|failed to parse|invalid' <<<"$out"; then exit 1; fi
+          done
+
+  phones:
+    needs: go
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with: {name: hub-bin, path: hub/bin}
+      - name: Start the stand-in services, the hub proxy and the teacher view
+        run: |
+          chmod +x hub/bin/khoj-hub
+          T=$RUNNER_TEMP
+          mkdir -p "$T/fakes" "$T/run" "$T/ctl"
+          python3 -I hub/tests/make_books.py "$T/books"
+          cat > "$T/fakes/state.json" <<'JSON'
+          {"onboarded":true,"mode":"school","language":"en","linked":false,"dashboard_url":null,"device_id":"lab-pc-01",
+           "device_name":"Class 6 computer","policy":{"version":1,"exam_mode":false},"now_allowed":true,"next_change":null}
+          JSON
+          python3 -I hub/tests/fakes.py "$T/fakes" > "$T/fakes.log" 2>&1 &
+          # What khoj-hub-net writes on a real hub, and a kernel ARP table with 23 phones on the hub's interface.
+          printf 'IFACE=wlx0\nKIND=usb-wifi\nADDR=10.42.0.1\nMAX_CLIENTS=60\n' > "$T/run/hub.env"
+          { echo 'IP address       HW type     Flags       HW address            Mask     Device'
+            for i in $(seq 10 32); do printf '10.42.0.%d 0x1 0x2 02:00:00:00:00:%02x * wlx0\n' "$i" "$i"; done
+            echo '192.168.1.1 0x1 0x2 02:00:00:00:01:01 * eth0'; } > "$T/arp"
+          hub/bin/khoj-hub proxy -listen 127.0.0.1:8090 -hosts 10.42.0.1 -env /nonexistent \
+            -phone hub/www/phone -shared web/www/shared -books-ui web/www/books -books "$T/books" > "$T/proxy.log" 2>&1 &
+          FAKE_UNIT_STATE=$T/unit hub/bin/khoj-hub ctl -www hub/www/teacher -shared web/www/shared -state "$T/ctl" \
+            -run "$T/run" -arp "$T/arp" -systemctl "$PWD/hub/tests/systemctl-fake" -every 2s > "$T/ctl.log" 2>&1 &
+          echo "FAKE_UNIT_STATE=$T/unit" >> "$GITHUB_ENV"
+          for _ in $(seq 40); do
+            curl -fs -o /dev/null --connect-to khoj.lan:80:127.0.0.1:8090 http://khoj.lan/phone/phone.css &&
+              curl -fs -o /dev/null http://127.0.0.1:8736/v1/status && break
+            sleep 0.5
+          done
+          curl -fsS http://127.0.0.1:8736/v1/status; echo
+          curl -sSI --connect-to khoj.lan:80:127.0.0.1:8090 http://khoj.lan/ | grep -iE '^(content-security|cross-origin)'
+      - name: Phone pages are reachable; admin endpoints are blocked
+        run: hub/tests/smoke.sh 127.0.0.1:8090 "$RUNNER_TEMP/fakes"
+      - name: The teacher view is loopback-only and needs the PIN
+        run: |
+          set -u
+          code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+          test "$(code -H 'Host: 10.42.0.1' http://127.0.0.1:8736/v1/status)" = 421
+          test "$(code -X POST -H 'Content-Type: application/json' -H 'Origin: http://khoj.lan' -d '{"guardian_pin":"4826"}' http://127.0.0.1:8736/v1/start)" = 403
+          test "$(code -X POST -H 'Content-Type: application/json' -d '{"guardian_pin":"0000"}' http://127.0.0.1:8736/v1/start)" = 403
+          test "$(cat "$FAKE_UNIT_STATE" 2>/dev/null || echo inactive)" = inactive
+          echo "teacher view checks passed"
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: hub/tests/package.json}
+      - name: Fonts the OS ships
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core >/dev/null
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('hub/tests/package.json') }}-chromium-shell
+      - name: Playwright (headless shell; only system libraries on a cache hit)
+        working-directory: hub/tests
+        env:
+          PW_CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
+        run: |
+          npm install --no-audit --no-fund
+          if [ "$PW_CACHE_HIT" = true ]; then npx playwright install-deps chromium >/dev/null
+          else npx playwright install --with-deps --only-shell chromium >/dev/null; fi
+      - name: Screenshots at phone width (and the teacher view)
+        working-directory: hub/tests
+        run: node screens.mjs 127.0.0.1:8090 http://127.0.0.1:8736 out
+      - name: Exam mode turns the hub off
+        working-directory: hub/tests
+        run: |
+          sed -i 's/"exam_mode":false/"exam_mode":true/' "$RUNNER_TEMP/fakes/state.json"
+          node screens.mjs 127.0.0.1:8090 http://127.0.0.1:8736 out exam
+          test "$(cat "$FAKE_UNIT_STATE")" = inactive
+          curl -fsS http://127.0.0.1:8736/v1/status; echo
+      - name: Logs
+        if: always()
+        run: tail -n 50 "$RUNNER_TEMP"/proxy.log "$RUNNER_TEMP"/ctl.log "$RUNNER_TEMP"/fakes.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hub-screenshots
+          path: hub/tests/out/
+
+  network:
+    needs: go
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with: {name: hub-bin, path: hub/bin}
+      - name: Tools (dnsmasq as in the image, a DHCP client and dig for the "phone")
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq dnsmasq-base busybox dnsutils nftables >/dev/null
+          getent passwd dnsmasq || true
+      - name: DHCP, DNS, captive portal and firewall through a network namespace
+        run: |
+          chmod +x hub/bin/khoj-hub
+          python3 -I hub/tests/make_books.py "$RUNNER_TEMP/books"
+          sudo hub/tests/netns.sh "$PWD/hub/bin/khoj-hub" -phone "$PWD/hub/www/phone" -shared "$PWD/web/www/shared" \
+            -books-ui "$PWD/web/www/books" -books "$RUNNER_TEMP/books"

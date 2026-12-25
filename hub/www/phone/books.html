@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-khoj-no-bar data-khoj-no-lock>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#15382E">
+<title>Khoj</title>
+<style>html{background:#F3F5F4}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/books/books.css">
+<link rel="stylesheet" href="/phone/phone.css">
+<link rel="modulepreload" href="/books/books.js">
+<link rel="modulepreload" href="/books/search.js">
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/phone/books.js"></script>
+</head>
+<body class="ph ph-books">
+<div class="ph-bar"><div class="ph-top">
+  <a class="ph-brand" href="/"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#khoj"></use></svg><span data-i18n="nav.home"></span></a>
+  <button class="ph-lang" id="lang" type="button" data-i18n="bar.lang" data-i18n-attr="aria-label:bar.lang.label"></button>
+</div></div>
+<main>
+  <section data-view="books" aria-labelledby="books-title"></section>
+  <section data-view="reader" aria-labelledby="reader-title" hidden></section>
+</main>
+</body>
+</html>

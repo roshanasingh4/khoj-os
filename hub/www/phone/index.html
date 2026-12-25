@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-khoj-no-bar data-khoj-no-lock>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#15382E">
+<title>Khoj</title>
+<style>html{background:#15382E}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/phone/phone.css">
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/phone/home.js"></script>
+</head>
+<body class="ph">
+<header class="ph-board">
+  <div class="ph-wrap">
+    <div class="ph-top">
+      <span class="ph-brand"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#khoj"></use></svg>Khoj</span>
+      <button class="ph-lang" id="lang" type="button" lang="hi" data-i18n="bar.lang" data-i18n-attr="aria-label:bar.lang.label"></button>
+    </div>
+    <div class="ph-hello">
+      <p class="ph-room" data-i18n="home.room"></p>
+      <h1 class="ph-title" data-i18n="home.title"></h1>
+      <svg class="ph-chalk" viewBox="0 0 176 14" aria-hidden="true" preserveAspectRatio="none">
+        <path d="M3 9.5c20-4 45-6.5 72-6 30 .5 52 3 70 2.5 10-.3 19-1.8 28-3.2" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <p class="ph-sub" data-i18n="home.sub"></p>
+    </div>
+  </div>
+</header>
+<main class="ph-wrap">
+  <ul class="ph-apps" data-i18n-attr="aria-label:home.apps">
+    <li><a class="ph-app ph-app--lead" href="/books/">
+      <span class="ph-app-icon"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#books"></use></svg></span>
+      <span><span class="ph-app-name" data-i18n="app.books"></span><span class="ph-app-desc" data-i18n="app.books.desc"></span></span>
+      <svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#chevron-right"></use></svg></a></li>
+    <li><a class="ph-app" href="/ask/" id="app-ask">
+      <span class="ph-app-icon"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#ask"></use></svg></span>
+      <span><span class="ph-app-name" data-i18n="app.ask"></span><span class="ph-app-desc" data-i18n="app.ask.desc"></span>
+        <span class="ph-app-note" id="ask-note" hidden data-i18n="app.ask.exam"></span></span>
+      <svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#chevron-right"></use></svg></a></li>
+    <li><a class="ph-app" href="/wiki/">
+      <span class="ph-app-icon"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#wiki"></use></svg></span>
+      <span><span class="ph-app-name" data-i18n="app.wiki"></span><span class="ph-app-desc" data-i18n="app.wiki.desc"></span></span>
+      <svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#chevron-right"></use></svg></a></li>
+    <li><a class="ph-app" href="/coding/">
+      <span class="ph-app-icon"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#code"></use></svg></span>
+      <span><span class="ph-app-name" data-i18n="app.coding"></span><span class="ph-app-desc" data-i18n="app.coding.desc"></span></span>
+      <svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#chevron-right"></use></svg></a></li>
+  </ul>
+</main>
+<footer class="ph-foot ph-wrap">
+  <p class="ph-addr"><span data-i18n="home.back"></span> <b>khoj.lan</b></p>
+  <p data-i18n="home.private"></p>
+</footer>
+</body>
+</html>

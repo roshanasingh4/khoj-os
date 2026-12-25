@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-khoj-no-bar data-khoj-no-lock>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#15382E">
+<title>Khoj</title>
+<style>html{background:#F3F5F4}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/phone/phone.css">
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/phone/ask.js"></script>
+</head>
+<body class="ph">
+<div class="ph-bar"><div class="ph-top">
+  <a class="ph-brand" href="/"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#khoj"></use></svg><span data-i18n="nav.home"></span></a>
+  <button class="ph-lang" id="lang" type="button" data-i18n="bar.lang" data-i18n-attr="aria-label:bar.lang.label"></button>
+</div></div>
+<main class="ph-wrap ph-page">
+  <div>
+    <h1 data-i18n="ask.title" tabindex="-1"></h1>
+    <p class="ph-lede" data-i18n="ask.lede"></p>
+  </div>
+  <div class="k-field">
+    <span class="k-field-label" id="cls-label" data-i18n="ask.class"></span>
+    <div class="k-seg" role="radiogroup" aria-labelledby="cls-label" id="classes"></div>
+  </div>
+  <form class="ph-form" id="form" autocomplete="off">
+    <label class="k-field">
+      <span class="k-field-label" data-i18n="ask.q"></span>
+      <textarea class="k-input ph-q" id="q" maxlength="500" data-i18n-attr="placeholder:ask.q.ph" disabled></textarea>
+      <span class="k-field-hint" data-i18n="ask.english"></span>
+    </label>
+    <button class="k-btn k-btn--primary" id="go" type="submit" disabled><span data-i18n="ask.go"></span></button>
+  </form>
+  <div class="ph-status" id="status" role="status" aria-live="polite"></div>
+  <section class="ph-answer" id="answer" hidden aria-live="polite"></section>
+</main>
+</body>
+</html>

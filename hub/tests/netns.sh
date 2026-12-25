@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# The classroom network end to end, as root on a CI runner: a "phone" in its own network namespace is wired to
+# the hub over a veth pair (the hub's side stands in for the access point port, KHOJ_HUB_MODE=ethernet).
+# It checks DHCP, that every name resolves to the hub, the captive portal, the firewall (only DNS, DHCP and
+# port 80), and that the hub gives phones no route to the internet.
+#   sudo tests/netns.sh <path to khoj-hub binary> <proxy flags...>
+set -euo pipefail
+HUBBIN=${1:?}; shift
+HERE=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(cd "$HERE/.." && pwd)
+WORK=$(mktemp -d)
+fails=0
+check() { if "$@"; then echo "ok    ${CHECK:-$*}"; else echo "FAIL  ${CHECK:-$*}"; fails=$((fails + 1)); fi; }
+cleanup() {
+  set +e
+  kill "${PIDS[@]}" 2>/dev/null
+  KHOJ_HUB_CONF="$WORK/hub.conf" KHOJ_HUB_RUN="$WORK/run" "$ROOT/sbin/khoj-hub-net" down
+  ip netns del phone 2>/dev/null
+  ip link del khub0 2>/dev/null
+  rm -rf "$WORK"
+}
+PIDS=()
+trap cleanup EXIT
+
+ip link add khub0 type veth peer name kphone0
+ip netns add phone
+ip link set kphone0 netns phone
+ip -n phone link set lo up
+ip -n phone link set kphone0 up
+
+cat > "$WORK/hub.conf" <<CONF
+KHOJ_HUB_MODE=ethernet
+KHOJ_HUB_IFACE=khub0
+KHOJ_HUB_NM=0
+KHOJ_HUB_MAX_CLIENTS=5
+CONF
+export KHOJ_HUB_CONF="$WORK/hub.conf" KHOJ_HUB_RUN="$WORK/run" KHOJ_HUB_WIFI_ENV=/nonexistent
+"$ROOT/sbin/khoj-hub-net" up
+cat "$WORK/run/hub.env"
+nft list table inet khoj_hub
+
+KHOJ_HUB_DNSMASQ=$(command -v dnsmasq) "$ROOT/sbin/khoj-hub-dns-start" > "$WORK/dnsmasq.log" 2>&1 &
+PIDS+=($!)
+"$HUBBIN" proxy -env "$WORK/run/hub.env" "$@" > "$WORK/proxy.log" 2>&1 &
+PIDS+=($!)
+sleep 2
+
+echo "== DHCP"
+cat > "$WORK/udhcpc.sh" <<'SH'
+#!/bin/sh
+case "$1" in bound|renew)
+  ip addr flush dev "$interface"; ip addr add "$ip/${mask:-24}" dev "$interface"
+  for r in $router; do ip route replace default via "$r" dev "$interface"; done
+  : > /etc/netns/phone/resolv.conf; for d in $dns; do echo "nameserver $d" >> /etc/netns/phone/resolv.conf; done
+  echo "lease $ip router=$router dns=$dns" ;;
+esac
+SH
+chmod +x "$WORK/udhcpc.sh"
+mkdir -p /etc/netns/phone
+CHECK="phone got a lease from the hub" check ip netns exec phone busybox udhcpc -i kphone0 -n -q -t 5 -s "$WORK/udhcpc.sh"
+ip -n phone addr show kphone0 | grep inet
+cat /etc/netns/phone/resolv.conf
+
+echo "== DNS: every name is the hub"
+for name in khoj.lan connectivitycheck.gstatic.com www.google.com example.org; do
+  got=$(ip netns exec phone dig +short +time=2 +tries=1 "$name" @10.42.0.1 | tail -1)
+  CHECK="$name -> $got" check test "$got" = 10.42.0.1
+done
+
+echo "== web through the classroom network"
+code() { ip netns exec phone curl -s -o /dev/null -m 5 -w '%{http_code}' "$@"; }
+CHECK="Android check before the home page is the portal" check test "$(code http://connectivitycheck.gstatic.com/generate_204)" = 302
+CHECK="home page by name" check test "$(code http://khoj.lan/)" = 200
+CHECK="Android check after is 204" check test "$(code http://connectivitycheck.gstatic.com/generate_204)" = 204
+CHECK="books page" check test "$(code http://khoj.lan/books/)" = 200
+CHECK="policyd path is 403" check test "$(code http://khoj.lan/api/policyd/v1/state)" = 403
+
+echo "== firewall: only DNS, DHCP and port 80 on the hub"
+for port in 8730 8731 8733 8736 22 443; do
+  CHECK="port $port closed to phones" check test "$(code "http://10.42.0.1:$port/")" = 000
+done
+# A local service bound to every address must still be unreachable from the classroom network.
+python3 -m http.server 8799 --bind 0.0.0.0 > /dev/null 2>&1 &
+PIDS+=($!)
+sleep 1
+CHECK="a service on 0.0.0.0:8799 is reachable from the hub itself" check test "$(curl -s -o /dev/null -m 3 -w '%{http_code}' http://10.42.0.1:8799/)" = 200
+CHECK="but not from a phone" check test "$(code http://10.42.0.1:8799/)" = 000
+
+echo "== no internet through the hub"
+CHECK="phone can't reach 1.1.1.1" check test "$(code http://1.1.1.1/)" = 000
+CHECK="phone can't ping 8.8.8.8" check bash -c '! ip netns exec phone ping -c1 -W2 8.8.8.8 >/dev/null 2>&1'
+
+echo "== logs"
+tail -5 "$WORK/dnsmasq.log" "$WORK/proxy.log"
+echo
+if [ "$fails" -ne 0 ]; then echo "$fails network checks failed"; exit 1; fi
+echo "network checks passed"

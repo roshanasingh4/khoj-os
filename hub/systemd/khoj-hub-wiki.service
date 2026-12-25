@@ -1,0 +1,46 @@
+# Offline Wikipedia for phones: kiwix-serve on 127.0.0.1:8737, rooted at /wiki. Part of khoj-hub.service.
+[Unit]
+Description=Khoj classroom hub Wikipedia (kiwix-serve)
+PartOf=khoj-hub.service
+ConditionPathExists=/usr/lib/khoj-os/wiki/kiwix-serve
+ConditionPathExists=/usr/share/khoj-os/wiki/zims.list
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/khoj-os/hub/khoj-hub-wiki-start
+Restart=on-failure
+RestartSec=3
+DynamicUser=yes
+UMask=0077
+Nice=5
+MemoryHigh=384M
+MemoryMax=640M
+TasksMax=48
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateUsers=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+IPAddressDeny=any
+IPAddressAllow=localhost
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources

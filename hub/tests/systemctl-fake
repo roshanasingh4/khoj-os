@@ -1,0 +1,11 @@
+#!/bin/sh
+# A stand-in for systemctl in CI: keeps khoj-hub.service's state in $FAKE_UNIT_STATE.
+f=${FAKE_UNIT_STATE:?}
+for a; do
+  case $a in
+    is-active) cat "$f" 2>/dev/null || echo inactive; exit 0 ;;
+    start) echo active > "$f"; exit 0 ;;
+    stop) echo inactive > "$f"; exit 0 ;;
+  esac
+done
+exit 1

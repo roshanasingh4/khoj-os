@@ -1,0 +1,49 @@
+# Khoj classroom hub switch and teacher view, on 127.0.0.1:8736. Always on; khoj-hub.service itself is off
+# until the teacher (with the guardian PIN) or the policy turns it on.
+[Unit]
+Description=Khoj classroom hub switch and teacher view
+After=network.target dbus.service khoj-policyd.service
+Wants=dbus.service
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/khoj-os/hub/khoj-hub ctl
+Restart=on-failure
+RestartSec=2
+# Starts and stops khoj-hub.service through systemd's D-Bus API; allowed for this user, and for that unit
+# only, by /usr/share/polkit-1/rules.d/50-khoj-hub.rules.
+DynamicUser=yes
+User=khoj-hub-ctl
+StateDirectory=khoj-hub-ctl
+StateDirectoryMode=0700
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+ProtectProc=invisible
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

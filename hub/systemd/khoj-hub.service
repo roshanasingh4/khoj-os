@@ -1,0 +1,53 @@
+# Khoj OS hub mode: serves the books, Wikipedia, coding and the tutor to phones on the classroom Wi-Fi.
+# Off by default. khoj-hub-ctl.service starts and stops it (teacher view with the guardian PIN, or the policy's
+# "hub" field). Starting it brings up the network (khoj-hub-net), DHCP and DNS (khoj-hub-dns) and the phones'
+# Wikipedia (khoj-hub-wiki); stopping it stops them all.
+[Unit]
+Description=Khoj classroom hub (phone pages on the classroom network)
+Documentation=https://github.com/roshanasingh4/khoj-os/blob/main/docs/contracts.md
+Requires=khoj-hub-net.service
+After=khoj-hub-net.service khoj-web.service khoj-tutor.service
+Wants=khoj-hub-dns.service khoj-hub-wiki.service
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/khoj-os/hub/khoj-hub proxy -env /run/khoj-hub/hub.env
+Restart=on-failure
+RestartSec=2
+DynamicUser=yes
+User=khoj-hub
+# Port 80 on the hub address only; nothing else.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# Loopback (the local services) and private networks (the phones).
+IPAddressDeny=any
+IPAddressAllow=localhost 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0077
+MemoryHigh=192M
+MemoryMax=320M
+TasksMax=256
+LimitNOFILE=4096

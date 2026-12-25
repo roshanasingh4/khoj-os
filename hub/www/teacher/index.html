@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="color-scheme" content="light">
+<title>Khoj</title>
+<style>html{background:#F3F5F4}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/teacher.css">
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/teacher.js"></script>
+</head>
+<body>
+<main class="k-screen"><div class="k-page th">
+  <header class="th-head">
+    <div>
+      <h1 class="k-h1" data-i18n="th.title" tabindex="-1"></h1>
+      <p class="k-lede th-lede" data-i18n="th.lede"></p>
+    </div>
+    <button class="k-btn k-btn--primary th-action" id="action" type="button" disabled></button>
+  </header>
+
+  <div class="th-grid">
+    <section class="th-now" aria-labelledby="now-title" id="now">
+      <h2 class="k-visually-hidden" id="now-title" data-i18n="th.now"></h2>
+      <p class="th-state" id="state"><span class="th-dot" aria-hidden="true"></span><span id="state-text"></span></p>
+      <p class="th-count"><span class="th-n" id="count">0</span><span class="th-n-label" id="count-label"></span></p>
+      <p class="th-reason" id="reason" hidden></p>
+      <p class="th-meta" id="meta"></p>
+    </section>
+
+    <section class="th-join" aria-labelledby="join-title">
+      <h2 class="k-h2" id="join-title" data-i18n="th.join"></h2>
+      <div class="th-join-body">
+        <div class="th-qr" id="qr"></div>
+        <ol class="th-steps">
+          <li><span data-i18n="th.step1"></span>
+            <dl class="th-creds"><dt data-i18n="th.ssid"></dt><dd id="ssid" lang="en"></dd>
+            <dt data-i18n="th.password"></dt><dd id="password" class="th-pass" lang="en"></dd></dl></li>
+          <li><span data-i18n="th.step2"></span> <b class="th-addr" lang="en">khoj.lan</b></li>
+        </ol>
+      </div>
+    </section>
+  </div>
+
+  <p class="th-privacy">
+    <svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#eye"></use></svg>
+    <span data-i18n="th.privacy"></span>
+  </p>
+</div></main>
+</body>
+</html>
