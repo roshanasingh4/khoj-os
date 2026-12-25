@@ -104,9 +104,11 @@ await run('ask guardian', async () => {
   await p.waitForSelector('dialog[open] input[type="password"]');
   await p.fill('dialog[open] input[type="password"]', '1111');
   await shot(p, 'pin-dialog-en');
-  await p.click('dialog[open] button[value="ok"]');
-  await p.waitForSelector('.k-toast');
+  await p.click('dialog[open] button[type="submit"]');
+  // A wrong PIN keeps the dialog open and says what to do next.
+  await p.waitForSelector('dialog[open] #st-pin-err:not(:empty)');
   await shot(p, 'pin-wrong-en');
+  await p.click('dialog[open] button[value="cancel"]');
   await p.goto(base + '/requests'); await ready(p);
   await shot(p, 'requests-en');
 });

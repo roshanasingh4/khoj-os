@@ -37,8 +37,9 @@ export function sprite() {
   return defs;
 }
 
-/** A subject's tile. */
+/** A subject's tile. Made by Khoj shows the Khoj logo itself: never in a tile, never folded (design/IDENTITY.md). */
 export function catTile(cat, cls = '') {
+  if (cat === 'khoj') return `<img class="st-tile st-logo ${cls}" src="/shared/khoj-logo.svg" alt="" draggable="false">`;
   const c = CATS[cat] || CATS.tools;
   return `<svg class="st-tile ${cls}" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
     <path d="${TILE}" transform="translate(0 1)" fill="#0A1430" fill-opacity=".16"/>
@@ -60,10 +61,7 @@ export function plate(app, size = 56, state = '') {
     <path class="st-plate-fold" d="${FOLD}"/></svg>${img}</span>`;
 }
 
-/** The store's own mark: three tiles, the front one folded. */
+/** The store's mark in the rail: the Khoj logo, unchanged. */
 export function mark() {
-  return `<svg class="st-mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-    <rect x="4" y="14" width="26" height="26" rx="7" fill="#2CCDB8" transform="rotate(-10 17 27)"/>
-    <rect x="12" y="9" width="26" height="26" rx="7" fill="#FFD45C" transform="rotate(6 25 22)"/>
-    <g transform="translate(14 14) scale(.64)"><path d="${TILE}" fill="url(#st-g-khoj)"/><path d="${FOLD}" fill="#fff" fill-opacity=".55"/></g></svg>`;
+  return '<img class="st-mark" src="/shared/khoj-logo.svg" alt="" draggable="false">';
 }

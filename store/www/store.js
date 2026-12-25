@@ -169,7 +169,7 @@ function action(a) {
   }
   const sz = size(needed(a));
   const installBtn = (label = sz ? t('app.install.size', { size: sz }) : t('app.install')) =>
-    `<button class="k-btn k-btn--primary" data-act="install">${icon('chevron-down')}${esc(label)}</button>`;
+    `<button class="k-btn k-btn--primary" data-act="install">${esc(label)}</button>`;
   if (d.install === 'blocked' || d.install === 'unavailable') {
     return `<button class="k-btn k-btn--primary" disabled>${esc(t('app.install'))}</button><p class="st-act-note">${esc(t(`lock.${d.install}.${d.reason}`))}</p>`;
   }
@@ -185,7 +185,7 @@ function action(a) {
   return `${r?.state === 'denied' ? `<p class="st-act-note">${esc(t('app.denied'))}</p>` : ''}
     <button class="k-btn k-btn--primary" data-act="ask">${icon('ask')}${esc(r?.state === 'denied' ? t('app.ask.again') : t('app.ask'))}</button>
     <button class="k-btn k-btn--quiet" data-act="pin">${esc(t('app.ask.pin'))}</button>
-    ${sz ? `<p class="st-act-note">${esc(t('fact.download'))}: ${esc(sz)}</p>` : ''}`;
+`;
 }
 
 function pageApp(id) {
@@ -204,8 +204,8 @@ function pageApp(id) {
         <p class="st-hero-sum">${esc(L(a.summary))}</p></div>
       <div class="st-act" id="st-act" aria-live="polite">${action(a)}</div></header>
     <dl class="st-facts">
-      <div class="st-fact"><dt>${esc(t('fact.download'))}</dt><dd class="k-num">${esc(size(a.download_size) || '–')}</dd>
-        ${a.installed_size ? `<dd class="st-fact-sub">${esc(t('fact.disk', { size: size(a.installed_size) }))}</dd>` : ''}</div>
+      <div class="st-fact"><dt>${esc(t('fact.download'))}</dt><dd class="k-num">${esc(size(needed(a)) || '–')}</dd>
+        ${rt && !a.runtime_installed && a.runtime_download_size ? `<dd class="st-fact-sub">${esc(t('fact.download.platform', { name: rt }))}</dd>` : ''}</div>
       <div class="st-fact"><dt>${esc(t('fact.ages'))}</dt><dd>${esc(a.ages <= 3 ? t('fact.ages.all') : t('fact.ages.v', { n: a.ages }))}</dd>
         <dd class="st-fact-sub">${esc(t('fact.ages.sub', { n: a.ages }))}</dd></div>
       <div class="st-fact st-fact--offline"><dt>${esc(t('fact.offline'))}</dt><dd>${esc(a.offline === 'yes' ? t('fact.offline.yes') : t('fact.offline.partly'))}</dd>
@@ -213,7 +213,6 @@ function pageApp(id) {
       <div class="st-fact"><dt>${esc(t('fact.licence'))}</dt><dd>${esc(licFree ? t('fact.licence.free') : L(a.licence_note))}</dd>
         <dd class="st-fact-sub">${esc(licFree ? a.licence : '')}</dd></div>
     </dl>
-    ${rt ? `<p class="st-runtime">${icon('info')}<span>${esc(a.runtime_installed ? t('runtime.have', { name: rt }) : t('runtime.note', { name: rt, size: size(a.runtime_download_size) || '' }))}</span></p>` : ''}
     ${shots.length ? `<section class="st-shots" aria-labelledby="h-shots"><h2 class="k-h2" id="h-shots">${esc(t('shots'))}</h2>
       <figure class="st-shot-main"><img id="st-shot" src="/meta/${esc(shots[0])}" alt="${esc(t('shot.n', { n: 1, total: shots.length }))}" decoding="async"></figure>
       ${shots.length > 1 ? `<div class="st-thumbs" role="group" aria-label="${esc(t('shots'))}">${shots.map((s, i) => `<button class="st-thumb" data-shot="${i}" aria-current="${i === 0}" aria-label="${esc(t('shot.n', { n: i + 1, total: shots.length }))}"><img src="/meta/${esc(s)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
@@ -281,7 +280,7 @@ function pageOffline() {
     </div>
     <section class="st-section" style="margin-top:var(--k-s6)"><h2 class="k-h2">${esc(t('offline.make'))}</h2>
       <p class="st-row-sub" style="margin:var(--k-s2) 0">${esc(t('offline.make.body'))}</p>
-      <pre class="st-code k-selectable">sudo /usr/lib/khoj-os/store/khoj-store export-usb /media/usb org.kde.kbruch org.tuxpaint.Tuxpaint</pre></section></div>`;
+</section></div>`;
 }
 
 function pageSearch(q) {
@@ -405,14 +404,72 @@ function announce(j) {
 setInterval(async () => { await Promise.all([load(), loadRequests()]); refreshLive(); }, 20000);
 
 /* ---------- Actions ---------- */
-async function askPIN(a, verb) {
-  const r = await dialog({
-    title: t('pin.title'), body: t(verb === 'remove' ? 'pin.remove' : 'pin.install', { name: a.name }), iconName: 'lock',
-    fields: [{ id: 'pin', label: t('pin.label'), type: 'password', minlength: 4 }],
-    actions: [{ id: 'cancel', label: t('cancel') }, { id: 'ok', label: t(verb === 'remove' ? 'pin.ok.remove' : 'pin.ok.install'), kind: verb === 'remove' ? 'danger' : 'primary' }],
+/**
+ * The PIN dialog. send(pin) makes the request; a wrong PIN (or too many) keeps the dialog open with the reason under
+ * the field, so the parent or teacher can try again. Resolves with the answer, or null when cancelled or failed.
+ */
+function withPIN(a, verb, send) {
+  return new Promise(resolve => {
+    const d = document.createElement('dialog');
+    d.className = 'k-dialog' + (verb === 'remove' ? ' k-dialog--danger' : '');
+    d.setAttribute('aria-labelledby', 'st-pin-t');
+    d.setAttribute('aria-describedby', 'st-pin-b');
+    d.innerHTML = `${icon('lock', 'k-dialog-icon')}
+      <h2 class="k-dialog-title" id="st-pin-t">${esc(t('pin.title'))}</h2>
+      <p class="k-dialog-body" id="st-pin-b">${esc(t(verb === 'remove' ? 'pin.remove' : 'pin.install', { name: a.name }))}</p>
+      <form class="st-pin-form" novalidate>
+        <div class="k-dialog-fields"><label class="k-field"><span class="k-field-label">${esc(t('pin.label'))}</span>
+          <input class="k-input" name="pin" type="password" inputmode="numeric" autocomplete="off" spellcheck="false" aria-describedby="st-pin-err">
+          <span class="k-field-error" id="st-pin-err" role="alert"></span></label></div>
+        <div class="k-dialog-actions">
+          <button type="button" class="k-btn" value="cancel">${esc(t('cancel'))}</button>
+          <button type="submit" class="k-btn ${verb === 'remove' ? 'k-btn--danger' : 'k-btn--primary'}">${esc(t(verb === 'remove' ? 'pin.ok.remove' : 'pin.ok.install'))}</button>
+        </div></form>`;
+    const input = d.querySelector('input');
+    const err = d.querySelector('#st-pin-err');
+    const ok = d.querySelector('button[type="submit"]');
+    let result = null;
+    d.querySelector('button[value="cancel"]').addEventListener('click', () => d.close());
+    d.querySelector('form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const pin = input.value.trim();
+      if (pin.length < 4) { err.textContent = t('err.pin_wrong'); input.focus(); return; }
+      ok.disabled = true;
+      const label = ok.textContent;
+      ok.textContent = t('pin.checking');
+      try {
+        result = await send(pin);
+        d.close();
+      } catch (ex) {
+        if (ex.code === 'pin_wrong' || ex.code === 'rate_limited') {
+          err.textContent = errText(ex);
+          input.value = '';
+          input.setAttribute('aria-invalid', 'true');
+          input.focus();
+        } else {
+          d.close();
+          toast({ kind: 'error', title: t(verb === 'remove' ? 'failed.remove' : 'failed.install', { name: a.name }), body: errText(ex), timeout: 8000 });
+        }
+      } finally {
+        ok.disabled = false;
+        ok.textContent = label;
+      }
+    });
+    d.addEventListener('close', () => { d.remove(); resolve(result); });
+    document.body.append(d);
+    d.showModal();
+    input.focus();
   });
-  return r.action === 'ok' && r.values.pin ? r.values.pin : null;
 }
+
+function jobStarted(r) {
+  if (r?.job) state.jobs = [...state.jobs.filter(j => j.id !== r.job.id), r.job];
+  refreshLive();
+  poll();
+}
+
+/** Install with the PIN of the parent or teacher at the computer. */
+const installWithPIN = (a, extra = {}) => withPIN(a, 'install', pin => post('/v1/install', { app: a.id, ...extra, guardian_pin: pin })).then(r => r && jobStarted(r));
 
 async function doInstall(a, extra = {}) {
   try {
@@ -432,18 +489,15 @@ async function onAction(btn) {
   const a = app(id);
   switch (btn.dataset.act) {
     case 'install': return a && doInstall(a);
-    case 'pin': {
-      const pin = a && await askPIN(a, 'install');
-      if (pin) await doInstall(a, { guardian_pin: pin });
+    case 'pin':
+      if (a) await installWithPIN(a);
       return;
-    }
     case 'ask': {
       if (!a) return;
       const r = await dialog({ title: t('ask.title', { name: a.name }), body: t('ask.body'), iconName: 'ask',
         actions: [{ id: 'here', label: t('ask.here') }, { id: 'send', label: t('ask.send'), kind: 'primary' }] });
       if (r.action === 'here') {
-        const pin = await askPIN(a, 'install');
-        if (pin) await doInstall(a, { guardian_pin: pin });
+        await installWithPIN(a);
       } else if (r.action === 'send') {
         try {
           await post('/v1/requests', { app: a.id });
@@ -466,16 +520,13 @@ async function onAction(btn) {
       if (!a) return;
       const ok = await confirm({ title: t('remove.title', { name: a.name }), body: t('remove.body'), ok: t('app.remove'), danger: true });
       if (!ok) return;
-      let body = { app: a.id };
       if (state.data.install !== 'allowed') {
-        const pin = await askPIN(a, 'remove');
-        if (!pin) return;
-        body = { ...body, guardian_pin: pin };
+        const r = await withPIN(a, 'remove', pin => post('/v1/remove', { app: a.id, guardian_pin: pin }));
+        if (r) jobStarted(r);
+        return;
       }
       try {
-        const r = await post('/v1/remove', body);
-        if (r.job) state.jobs = [...state.jobs.filter(j => j.id !== r.job.id), r.job];
-        refreshLive(); poll();
+        jobStarted(await post('/v1/remove', { app: a.id }));
       } catch (e) { toast({ kind: 'error', title: t('failed.remove', { name: a.name }), body: errText(e), timeout: 8000 }); }
       return;
     }
@@ -489,13 +540,8 @@ async function onAction(btn) {
     case 'install-from': {
       if (!a) return;
       const source = btn.dataset.kind === 'usb' ? { kind: 'usb', path: btn.dataset.path } : { kind: 'hub', url: btn.dataset.url };
-      let extra = { source };
-      if (state.data.install !== 'allowed' && !a.approved) {
-        const pin = await askPIN(a, 'install');
-        if (!pin) return;
-        extra = { ...extra, guardian_pin: pin };
-      }
-      await doInstall(a, extra);
+      if (state.data.install !== 'allowed' && !a.approved) await installWithPIN(a, { source });
+      else await doInstall(a, { source });
       return;
     }
   }
