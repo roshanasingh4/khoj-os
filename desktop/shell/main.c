@@ -144,7 +144,21 @@ char *shell_typing_label(void) {   /* "{lang} typing", the language in the deskt
   g_auto(GStrv) parts = g_strsplit(tr("typing.native"), "{lang}", -1);
   return g_strjoinv(name, parts);
 }
+/* Only talk to a Fcitx5 that khoj-ime started: fcitx5-remote would D-Bus-start a plain one (without Khoj's
+ * XDG_CONFIG_DIRS), which saves an English-only profile over Khoj's defaults. */
+gboolean shell_fcitx_running(void) {
+  GDBusConnection *bus = g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, NULL);
+  if (!bus) return FALSE;
+  GVariant *r = g_dbus_connection_call_sync(bus, "org.freedesktop.DBus", "/org/freedesktop/DBus",
+                                            "org.freedesktop.DBus", "NameHasOwner", g_variant_new("(s)", "org.fcitx.Fcitx5"),
+                                            G_VARIANT_TYPE("(b)"), G_DBUS_CALL_FLAGS_NONE, 500, NULL, NULL);
+  gboolean has = FALSE;
+  if (r) { g_variant_get(r, "(b)", &has); g_variant_unref(r); }
+  g_object_unref(bus);
+  return has;
+}
 static char *fcitx_current(void) {
+  if (!shell_fcitx_running()) return NULL;
   char *out = NULL;
   const char *q[] = { "fcitx5-remote", "-n", NULL };
   if (!g_spawn_sync(NULL, (char **)q, NULL, G_SPAWN_SEARCH_PATH | G_SPAWN_STDERR_TO_DEV_NULL, NULL, NULL, &out, NULL,
@@ -154,6 +168,7 @@ static char *fcitx_current(void) {
   return out;
 }
 static void fcitx(const char *a1, const char *a2) {
+  if (!shell_fcitx_running()) return;
   const char *argv[] = { "fcitx5-remote", a1, a2, NULL };
   g_spawn_sync(NULL, (char **)argv, NULL, G_SPAWN_SEARCH_PATH | G_SPAWN_STDOUT_TO_DEV_NULL | G_SPAWN_STDERR_TO_DEV_NULL,
                NULL, NULL, NULL, NULL, NULL, NULL);
@@ -167,7 +182,10 @@ void shell_typing_follow(void) {
   fcitx("-s", want);
   if (english) fcitx("-c", NULL);
 }
-static gboolean typing_follow_once(gpointer d) { (void)d; shell_typing_follow(); return G_SOURCE_REMOVE; }
+static void fcitx_appeared(GDBusConnection *c, const char *name, const char *owner, gpointer d) {
+  (void)c; (void)name; (void)owner; (void)d;
+  shell_typing_follow();   /* khoj-ime started Fcitx5: Ctrl+Space types the desktop's language */
+}
 
 /* typing:toggle (English or the language), english, native, phonetic, inscript, or an Fcitx5 method name. */
 void shell_typing(const char *v) {
@@ -417,7 +435,8 @@ static void activate(GtkApplication *app, gpointer d) {
   labwc_theme();
   g_autofree char *saved_lang = ini_get("lang");   /* the student's language (Settings), over policyd's */
   if (saved_lang && *saved_lang) shell_set_lang(saved_lang);
-  g_timeout_add_seconds(6, typing_follow_once, NULL);   /* Fcitx5 (khoj-ime) starts with the session */
+  g_bus_watch_name(G_BUS_TYPE_SESSION, "org.fcitx.Fcitx5", G_BUS_NAME_WATCHER_FLAGS_NONE, fcitx_appeared, NULL, NULL,
+                   NULL);   /* Fcitx5 (khoj-ime) starts with the session; never auto-started from here */
   shell_changed();
   g_print("khoj-shell: ready\n");
 }

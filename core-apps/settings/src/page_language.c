@@ -59,7 +59,7 @@ static void pick_im(GtkCheckButton *c, gpointer d) {
   if (updating || !gtk_check_button_get_active(c)) return;
   int which = GPOINTER_TO_INT(d);
   g_autofree char *cmd = g_strdup_printf("typing:%s", IM_WORDS[which]);
-  if (ks_shell(cmd)) return;
+  if (ks_shell(cmd) || !ks_fcitx_running()) return;
   /* without the shell: the same, by hand */
   if (which != IM_ENGLISH) ks_ini_set("typing_style", IM_WORDS[which]);
   guint i = typing_index();
@@ -126,7 +126,7 @@ void language_refresh(void) {
   for (guint i = 0; i < G_N_ELEMENTS(LANGS); i++)
     if (!strcmp(LANGS[i].code, ks_lang())) gtk_check_button_set_active(GTK_CHECK_BUTTON(lang_checks[i]), TRUE);
   const char *argv[] = { "fcitx5-remote", "-n", NULL };
-  g_autofree char *cur = ks_run(argv);
+  g_autofree char *cur = ks_fcitx_running() ? ks_run(argv) : NULL;
   gboolean have = cur && *cur;
   gtk_widget_set_sensitive(g_typing, have);
   gtk_widget_set_visible(typing_note, !have);

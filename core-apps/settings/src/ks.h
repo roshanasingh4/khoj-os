@@ -51,6 +51,7 @@ char *ks_ini_get(const char *key);         /* ~/.config/khoj-desktop/settings.in
 void ks_ini_set(const char *key, const char *value);
 GSettings *ks_gs(const char *schema);      /* NULL when the schema is not installed */
 gboolean ks_gs_has(GSettings *g, const char *key);
+gboolean ks_fcitx_running(void);           /* Fcitx5 is on the session bus (never D-Bus-started from here) */
 char *ks_run(const char *const *argv);     /* stdout of a short command, stripped, or NULL */
 void ks_spawn(const char *const *argv);
 

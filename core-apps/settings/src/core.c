@@ -428,6 +428,19 @@ void ks_icon_set(GtkWidget *icon, const char *name) {
 }
 
 /* ================================================================ shell, settings.ini, GSettings, commands */
+/* fcitx5-remote would D-Bus-start a plain Fcitx5 without Khoj's defaults, which then saves an English-only profile. */
+gboolean ks_fcitx_running(void) {
+  GDBusConnection *bus = g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, NULL);
+  if (!bus) return FALSE;
+  GVariant *r = g_dbus_connection_call_sync(bus, "org.freedesktop.DBus", "/org/freedesktop/DBus",
+                                            "org.freedesktop.DBus", "NameHasOwner", g_variant_new("(s)", "org.fcitx.Fcitx5"),
+                                            G_VARIANT_TYPE("(b)"), G_DBUS_CALL_FLAGS_NONE, 500, NULL, NULL);
+  gboolean has = FALSE;
+  if (r) { g_variant_get(r, "(b)", &has); g_variant_unref(r); }
+  g_object_unref(bus);
+  return has;
+}
+
 char *ks_run(const char *const *argv) {
   g_autofree char *out = NULL;
   int status = 0;

@@ -99,6 +99,7 @@ static void toggle_dark(GtkButton *b, gpointer d) { (void)b; (void)d; shell_set_
 /* Typing in the desktop's language (lang/'s Fcitx5, main.c): the tile switches English and that language, as
  * Ctrl+Space does; its arrow opens Settings' Language & typing page (by sound or InScript). */
 static char *typing_now(void) {
+  if (!shell_fcitx_running()) return NULL;
   char *out = NULL;
   const char *q[] = { "fcitx5-remote", "-n", NULL };
   if (!g_spawn_sync(NULL, (char **)q, NULL, G_SPAWN_SEARCH_PATH | G_SPAWN_STDERR_TO_DEV_NULL, NULL, NULL, &out, NULL,
