@@ -1,0 +1,12 @@
+# Emulated device sets for the CI compatibility matrix (hardware.yml runs one job per row, qemu-compat.sh reads it).
+# machine: q35 (ICH9 chipset, about 2009 onwards) or pc (i440FX + PIIX, older). firmware: uefi or bios.
+# cpu: a QEMU CPU model (SandyBridge stands in for the 2011-2013 lab PCs) or host. mem in MB.
+# usb: xhci (USB 3), ich9 (EHCI with UHCI companions, as on 2008-2014 Intel PCs) or uhci (PIIX3, USB 1.1).
+# disk: ide (AHCI on q35, PIIX IDE on pc) or virtio. expect_net and expect_gpu are extended regexps for the driver.
+# name	machine	firmware	cpu	mem	nic	audio	vga	usb	disk	expect_net	expect_gpu	what it stands for
+q35-uefi-e1000e-ich9hda-std	q35	uefi	host	4096	e1000e	ich9-intel-hda	VGA	xhci	ide	^e1000e$	^bochs(-drm)?$	2014-2018 business desktop (OptiPlex, ThinkCentre, ProDesk) with Intel Ethernet, UEFI
+q35-uefi-e1000-intelhda-qxl	q35	uefi	host	4096	e1000	intel-hda	qxl-vga	xhci	ide	^e1000$	^qxl$	UEFI desktop with an older Intel NIC
+q35-bios-rtl8139-ich9hda-virtio	q35	bios	host	4096	rtl8139	ich9-intel-hda	virtio-vga	ich9	virtio	^8139(cp|too)$	^virtio[-_]gpu$	Legacy-BIOS boot on a newer chipset (CSM on), Realtek NIC, USB 2
+pc-bios-rtl8139-intelhda-std	pc	bios	SandyBridge	2048	rtl8139	intel-hda	VGA	uhci	ide	^8139(cp|too)$	^bochs(-drm)?$	2011-2013 lab PC: Sandy Bridge CPU, 2 GB, BIOS only, IDE disk
+pc-uefi-e1000-ich9hda-qxl	pc	uefi	SandyBridge	3072	e1000	ich9-intel-hda	qxl-vga	ich9	ide	^e1000$	^qxl$	Early UEFI PC with 3 GB and USB 2
+pc-bios-e1000-intelhda-virtio	pc	bios	host	4096	e1000	intel-hda	virtio-vga	xhci	virtio	^e1000$	^virtio[-_]gpu$	Older chipset with a USB 3 add-in card

@@ -1,0 +1,19 @@
+# Khoj OS hardware check for the CI device matrix (hardware/). Runs only in a VM, and does nothing unless QEMU passes
+# -fw_cfg name=opt/khoj/hwcheck (see khoj-hwcheck). Prints to the serial console; nothing leaves the computer.
+[Unit]
+Description=Khoj OS hardware check (CI device matrix, QEMU only)
+ConditionVirtualization=vm
+ConditionPathExists=/dev/ttyS0
+After=khoj-kiosk.service NetworkManager.service khoj-boot-report.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/khoj-os/hardware/khoj-hwcheck
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/ttyS0
+TimeoutStartSec=420
+
+[Install]
+WantedBy=graphical.target

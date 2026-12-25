@@ -1,0 +1,297 @@
+name: Hardware (firmware, drivers, device matrix)
+# hardware/: the firmware, microcode, Wi-Fi, audio, video decoding and printing packages real school PCs need,
+# khoj-hwreport for testers, and a QEMU compatibility matrix: one job per emulated device set in
+# hardware/ci/device-sets.tsv (q35 and i440FX, UEFI and BIOS, e1000/e1000e/rtl8139, intel-hda/ich9, std/qxl/virtio,
+# USB 1.1/2/3 tablet and keyboard). Each job boots the image and checks the kiosk, display mode, network, sound and
+# input, and that khoj-hwreport's report is anonymised.
+# The pushed image is a hardware-only build (the base OS, the kiosk and the browser, plus hardware/), so it shows
+# what hardware/ changes. Run by hand with "release" to put the latest full development release through the matrix,
+# as the weekly run does.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "hardware/**"
+      - ".github/workflows/hardware.yml"
+      - ".github/ISSUE_TEMPLATE/hardware-report.yml"
+  workflow_dispatch:
+    inputs:
+      image:
+        description: "Image for the device matrix: build (hardware-only, from this commit) or release (v0.0.1-dev)"
+        type: choice
+        options: [build, release]
+        default: build
+  schedule:
+    - cron: '0 22 * * 0'   # Monday 03:30 IST: the device matrix on the latest development release
+concurrency:
+  # Keyed on the commit and the event, so pushes to main never cancel each other's runs.
+  group: hardware-${{ github.sha }}-${{ github.event_name }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+env:
+  DEBOS_IMAGE: godebos/debos:latest
+  RELEASE_TAG: v0.0.1-dev
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      sets: ${{ steps.sets.outputs.sets }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell syntax
+        run: |
+          for f in hardware/ci-prebuild.sh hardware/ci/trixie-prebuild.sh hardware/ci/qemu-compat.sh \
+                   hardware/khoj-hwreport hardware/tests/hwreport-test.sh; do bash -n "$f"; done
+          for f in hardware/install-into-rootfs.sh hardware/ci/khoj-hwcheck; do sh -n "$f"; done
+      - name: Device sets (the matrix)
+        id: sets
+        run: |
+          sets=$(awk -F'\t' '!/^#/ && NF { if (NF != 13) { print "bad row: " $1 > "/dev/stderr"; exit 1 } print $1 }' \
+            hardware/ci/device-sets.tsv | jq -Rsc 'split("\n") | map(select(length > 0))')
+          echo "sets=$sets" >> "$GITHUB_OUTPUT"
+          echo "$sets" | jq .
+      - name: The issue form parses
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml; }
+          python3 - <<'PY'
+          import yaml
+          f = yaml.safe_load(open(".github/ISSUE_TEMPLATE/hardware-report.yml"))
+          ids = [b.get("id") for b in f["body"] if b.get("id")]
+          assert len(ids) == len(set(ids)), "duplicate ids"
+          assert "report" in ids, "no report field"
+          print("issue form:", f["name"], ids)
+          PY
+      - name: khoj-hwreport (anonymiser, and a report on this runner as a user and as root)
+        run: hardware/tests/hwreport-test.sh
+      - name: Without prebuild outputs the install still works (and KHOJ_STRICT=1 fails)
+        run: |
+          root=$(mktemp -d)
+          ROOTDIR=$root sh hardware/install-into-rootfs.sh
+          test -x "$root/usr/bin/khoj-hwreport"
+          test -L "$root/usr/lib/systemd/system/graphical.target.wants/khoj-hwcheck.service"
+          root2=$(mktemp -d)
+          if KHOJ_STRICT=1 ROOTDIR=$root2 sh hardware/install-into-rootfs.sh; then echo "KHOJ_STRICT=1 must fail"; exit 1; fi
+
+  prebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      KHOJ_STRICT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: hardware/.work
+          key: >-
+            hardware-work-${{ hashFiles('hardware/packages.txt', 'hardware/ci-prebuild.sh',
+            'hardware/ci/trixie-prebuild.sh') }}
+          restore-keys: hardware-work-
+      - name: Prebuild (Debian trixie packages with their dependencies, from main and non-free-firmware)
+        run: hardware/ci-prebuild.sh
+      - name: Pack the outputs
+        run: tar -C hardware -cf hardware-out.tar out && ls -lh hardware-out.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hardware-out
+          path: hardware-out.tar
+          compression-level: 0
+          retention-days: 3
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### hardware/ prebuild"; echo '```'
+            du -sh hardware/out/debs 2>/dev/null
+            echo "$(($(wc -l < hardware/out/debs/manifest.tsv) - 1)) packages"
+            sed -e 's/#.*//' -e '/^[[:space:]]*$/d' hardware/packages.txt | while read -r p; do
+              grep -P "^$p\t" hardware/out/debs/manifest.tsv | cut -f1,2
+            done
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  install-test:
+    # The same install script the image build runs, into a debian:trixie container (ROOTDIR=/).
+    needs: prebuild
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container:
+      image: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: hardware-out
+      - name: Install
+        env:
+          KHOJ_STRICT: "1"
+        run: |
+          tar -C hardware -xf hardware-out.tar && rm hardware-out.tar
+          ROOTDIR=/ sh hardware/install-into-rootfs.sh
+      - name: Check what landed
+        run: |
+          set -e
+          test ! -e /usr/sbin/policy-rc.d
+          if dpkg-query -W cups-browsed >/dev/null 2>&1; then echo "cups-browsed must not be installed"; exit 1; fi
+          for f in rtw88/rtw8822c_fw.bin rtw88/rtw8821c_fw.bin rtlwifi/rtl8723befw_36.bin rtl_nic/rtl8168h-2.fw \
+                   ath10k/QCA9377 ath10k/QCA6174 brcm intel/sof i915 amdgpu mediatek/WIFI_RAM_CODE_MT7961_1.bin \
+                   intel-ucode amd-ucode regulatory.db; do
+            ls -d "/usr/lib/firmware/$f"* >/dev/null || { echo "missing /usr/lib/firmware/$f"; exit 1; }
+          done
+          echo "iwlwifi firmware files: $(find /usr/lib/firmware -maxdepth 1 -name 'iwlwifi-*.ucode' | wc -l)"
+          ls /usr/lib/x86_64-linux-gnu/dri/*_drv_video.so
+          test -f /usr/lib/dracut/dracut.conf.d/90-khoj-hardware.conf
+          test -f /usr/lib/tmpfiles.d/khoj-hardware.conf
+          systemd-tmpfiles --create --dry-run /usr/lib/tmpfiles.d/khoj-hardware.conf 2>&1 || true
+          du -sh /usr/lib/firmware
+      - name: khoj-hwreport inside the container (as root)
+        run: |
+          khoj-hwreport --out /tmp/report.md
+          bash hardware/tests/hwreport-test.sh /tmp/report.md
+          cat /tmp/report.md
+
+  image:
+    # A hardware-only image: other components' install hooks are left out, so the matrix tests the base OS, the
+    # kiosk and the browser with hardware/ (and runs in about the time of one image build).
+    needs: prebuild
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.image == 'build')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h /
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/download-artifact@v4
+        with:
+          name: hardware-out
+      - name: Only the hardware/ install hook
+        run: |
+          tar -C hardware -xf hardware-out.tar && rm hardware-out.tar
+          for s in */install-into-rootfs.sh; do
+            case $s in hardware/*) ;; *) echo "left out: $s"; rm "$s" ;; esac
+          done
+      - name: Get the Khoj browser package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p debs out
+          gh release download -R roshanasingh4/khoj-browser --pattern 'khoj-linux-x64.deb' -O debs/khoj.deb
+          dpkg-deb -f debs/khoj.deb Package Version
+          echo "ROOTFS_KEY=rootfs-v1-$(cat recipes/rootfs.yaml debs/khoj.deb | sha256sum | cut -c1-24)" >> "$GITHUB_ENV"
+      - name: Restore the cached rootfs (shared with build.yml and integration.yml)
+        id: rootfs
+        uses: actions/cache/restore@v4
+        with:
+          path: out/rootfs.tar.gz
+          key: ${{ env.ROOTFS_KEY }}
+      - name: Host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ostree
+          docker pull -q "$DEBOS_IMAGE"
+      - name: Build the rootfs (cache miss)
+        if: steps.rootfs.outputs.cache-hit != 'true'
+        run: ./scripts/debos.sh recipes/rootfs.yaml && ls -lh out
+      - name: Save the rootfs cache
+        if: steps.rootfs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: out/rootfs.tar.gz
+          key: ${{ env.ROOTFS_KEY }}
+      - name: Build the image (recipes/khoj-os.yaml)
+        run: |
+          rm -rf out/repo && ostree init --repo=out/repo --mode=archive
+          ./scripts/debos.sh recipes/khoj-os.yaml
+          rm -rf out/repo out/rootfs.tar.gz
+          ls -lhs out
+      - name: Pack the image
+        run: zstd -T0 -3 --sparse out/khoj-os.img -o khoj-os.img.zst && rm out/khoj-os.img && ls -lh khoj-os.img.zst
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hardware-image
+          path: khoj-os.img.zst
+          compression-level: 0
+          retention-days: 2
+
+  matrix:
+    needs: [tests, image]
+    # The hardware-only image on pushes and "build" runs; the development release on "release" and weekly runs.
+    if: >-
+      ${{ !cancelled() && needs.tests.result == 'success' && (needs.image.result == 'success' ||
+      (needs.image.result == 'skipped' && (github.event_name == 'schedule' || inputs.image == 'release'))) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        set: ${{ fromJSON(needs.tests.outputs.sets) }}
+    name: compat (${{ matrix.set }})
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 ovmf imagemagick socat jq
+      - uses: actions/download-artifact@v4
+        if: needs.image.result == 'success'
+        with:
+          name: hardware-image
+      - name: The development release image
+        if: needs.image.result == 'skipped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" --pattern 'khoj-os.img.zst*' --pattern SHA256SUMS
+          sha256sum -c SHA256SUMS
+          if [ ! -f khoj-os.img.zst ]; then cat khoj-os.img.zst.part-* > khoj-os.img.zst && rm khoj-os.img.zst.part-*; fi
+      - name: Boot with ${{ matrix.set }}
+        run: |
+          zstd -d --sparse khoj-os.img.zst -o khoj-os.img && rm khoj-os.img.zst
+          hardware/ci/qemu-compat.sh khoj-os.img "${{ matrix.set }}"
+      - name: Step summary
+        if: always()
+        run: cat "test-out/compat/${{ matrix.set }}/summary.md" >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compat-${{ matrix.set }}
+          path: |
+            test-out/compat/
+            !test-out/compat/**/disk.img
+          retention-days: 7
+
+  summary:
+    needs: matrix
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: compat-*
+          path: compat
+          merge-multiple: true
+      - name: Compatibility matrix
+        run: |
+          shopt -s nullglob
+          {
+            echo "### Device compatibility matrix"; echo
+            echo "| Device set | Stands for | Result | Failed checks |"; echo "|---|---|---|---|"
+            for f in compat/*/results.json; do
+              jq -r '"| `\(.set)` | \(.what) | \(if .passed then "pass" else "FAIL" end) | " +
+                ([.checks[] | select(.required and (.ok | not)) | .name] | join(", ")) + " |"' "$f"
+            done
+            echo; echo "Each set's checks are in its job summary and its compat-<set> artifact."
+          } | tee -a "$GITHUB_STEP_SUMMARY"

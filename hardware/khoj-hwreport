@@ -1,0 +1,327 @@
+#!/usr/bin/env bash
+# khoj-hwreport: an anonymised hardware report for Khoj OS testers (see hardware/REPORTING.md).
+#
+# Run it on the PC you are testing, from Khoj OS or from a Debian 13 live USB (same kernel and firmware as Khoj OS):
+#   sudo bash khoj-hwreport            writes khoj-hwreport-<date>.md in the current folder
+#   sudo bash khoj-hwreport --out F    writes the report to F (a file, or a folder such as a USB stick)
+#   bash khoj-hwreport --stdout        prints the report instead (without sudo the kernel log may be missing)
+#   bash khoj-hwreport --scrub         reads text on stdin and prints it anonymised (used by the tests)
+#   --remove WORD                      also removes WORD everywhere, e.g. your school's name (repeatable;
+#                                      KHOJ_HWREPORT_REMOVE="word1 word2" does the same)
+#
+# What it collects: the PC's make and model, CPU, memory, boot mode, PCI and USB devices with their drivers,
+# graphics, network, sound, input and camera devices, kernel errors and missing firmware.
+# What it never collects: serial numbers, asset tags, UUIDs, MAC addresses, IP addresses, the computer's name,
+# user names, Wi-Fi network names, files or browsing data. Everything passes through scrub() before it is written,
+# so a serial number or address that a driver prints into the kernel log is removed too.
+# Nothing is sent anywhere: you read the file, then paste it into the GitHub issue form yourself.
+set -u
+VERSION=1
+export LC_ALL=C
+
+usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; }
+
+# ------------------------------------------------------------------------------------------------- anonymiser
+# Hostname and user names to remove, besides the patterns below. Generic names are kept, because they say nothing.
+generic_name() {
+  case $1 in ''|localhost|root|student|khoj-os|debian|ubuntu|user|live|runner|nobody) return 0 ;; esac
+  return 1
+}
+SCRUB_WORDS=""
+add_word() { generic_name "$1" || SCRUB_WORDS="$SCRUB_WORDS $1"; }
+add_word "$(cat /proc/sys/kernel/hostname 2>/dev/null || hostname 2>/dev/null || true)"
+add_word "${SUDO_USER:-}"
+add_word "${USER:-}"
+add_word "$(id -un 2>/dev/null || true)"
+for w in ${KHOJ_HWREPORT_REMOVE:-}; do add_word "$w"; done
+
+scrub() {
+  KHOJ_SCRUB_WORDS="$SCRUB_WORDS" perl -pe '
+    BEGIN { @w = grep { length($_) >= 3 } split(" ", $ENV{KHOJ_SCRUB_WORDS} // ""); }
+    # MAC addresses (also EUI-64 and Bluetooth addresses), and interface names made from them (enx..., wlx...)
+    s/\b(?:[0-9A-Fa-f]{2}[:-]){7}[0-9A-Fa-f]{2}\b/XX:XX:XX:XX:XX:XX:XX:XX/g;
+    s/\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b/XX:XX:XX:XX:XX:XX/g;
+    s/\b(en|wl|ww)x[0-9A-Fa-f]{12}\b/${1}xXXXXXXXXXXXX/g;
+    # UUIDs, partition and filesystem ids, 32-digit ids (machine-id, boot id)
+    s/\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\b/<uuid>/g;
+    s/\b((?:PART)?UUID|LABEL|PARTLABEL)=("[^"]*"|\S+)/$1=<removed>/gi;
+    s/\b[0-9a-f]{32}\b/<id>/g;
+    # Serial numbers, asset tags and similar values printed by drivers or tools
+    # ("Serial bus controller" and "Serial IO" in lspci are device classes and stay.)
+    s/\b(serial[ _-]?(?:number|no\.?|num)|s\/n|asset[ _-]?tag|iSerial)(\s*[:=#]\s*|\s+)("[^"]*"|[^\s"]+)/$1$2<removed>/gi;
+    s/\b(serial|sn|uniq)(\s*=\s*)("[^"]*"|[^\s"]+)/$1$2<removed>/gi;
+    s/\b(serial)(\s+)(0x[0-9A-Fa-f]+)/$1$2<removed>/gi;
+    # IP addresses
+    s/(?<![\w.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\w.])/x.x.x.x/g;
+    s/(?<![\w:])(?=[0-9A-Fa-f:]*::)(?:[0-9A-Fa-f]{1,4}:){1,7}:?(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4})*)?(?![\w:])/x:x::x/g;
+    s/(?<![\w:])(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}(?![\w:])/x:x::x/g;
+    # E-mail addresses
+    s/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/<email>/g;
+    # Home folders, the computer name and the user names
+    s{/home/[^/\s]+}{/home/<user>}g;
+    for my $x (@w) { my $q = quotemeta($x); s/(?<![\w-])$q(?![\w-])/<removed>/gi; }
+  '
+}
+
+command -v perl >/dev/null 2>&1 || { echo "khoj-hwreport: perl is needed (Debian's perl-base)" >&2; exit 1; }
+OUTPUT=""
+TO_STDOUT=0
+SCRUB_ONLY=0
+while [ $# -gt 0 ]; do
+  case $1 in
+    --scrub) SCRUB_ONLY=1; shift ;;
+    --remove) add_word "${2:?--remove needs a word}"; shift 2 ;;
+    --out) OUTPUT=${2:?--out needs a file or folder}; shift 2 ;;
+    --stdout) TO_STDOUT=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "khoj-hwreport: unknown option $1" >&2; usage >&2; exit 2 ;;
+  esac
+done
+if [ $SCRUB_ONLY = 1 ]; then scrub; exit 0; fi
+
+# ------------------------------------------------------------------------------------------------- helpers
+have() { command -v "$1" >/dev/null 2>&1; }
+rd() { [ -r "$1" ] && tr -d '\0' < "$1" 2>/dev/null | head -c 200 | tr '\n' ' ' | sed 's/ *$//'; }
+section() { printf '\n## %s\n\n' "$1"; }
+code() { printf '```\n'; cat; printf '```\n'; }
+WARN=()
+warn() { WARN+=("$1"); }
+
+# Kernel log: dmesg needs root on Debian (kernel.dmesg_restrict). journalctl -k is the fallback.
+KLOG=$(dmesg 2>/dev/null || true)
+[ -n "$KLOG" ] || KLOG=$(journalctl -k -b --no-pager -o cat 2>/dev/null || true)
+KLOG_LEVELS=$(dmesg --level=emerg,alert,crit,err 2>/dev/null || journalctl -k -b -p err --no-pager -o cat 2>/dev/null || true)
+
+fw_package() { # firmware path -> the Debian package that ships it
+  case $1 in
+    iwlwifi-*|intel/iwlwifi*) echo firmware-iwlwifi ;;
+    rtl_nic/*|rtlwifi/*|rtw88/*|rtw89/*|rtl_bt/*|rtl8*) echo firmware-realtek ;;
+    ath9k_htc/*|htc_*) echo firmware-ath9k-htc ;;
+    ath*|qca/*|ar3k/*|qcom/*) echo firmware-atheros ;;
+    brcm/*|b43*) echo "firmware-brcm80211 (b43 needs firmware-b43-installer, see TARGETS.md)" ;;
+    intel/sof*|intel/avs/*) echo firmware-sof-signed ;;
+    intel/*sst*|intel/fw_sst*|intel/dsp_fw*|intel/IntcSST*) echo firmware-intel-sound ;;
+    i915/*|xe/*) echo firmware-intel-graphics ;;
+    amdgpu/*|radeon/*|amdtee/*) echo firmware-amd-graphics ;;
+    nvidia/*) echo firmware-nvidia-graphics ;;
+    mediatek/*|mt76*|mt7601u*) echo firmware-mediatek ;;
+    intel-ucode/*) echo intel-microcode ;;
+    amd-ucode/*|amd/*) echo amd64-microcode ;;
+    regulatory.db*) echo wireless-regdb ;;
+    *) echo "firmware-misc-nonfree (or not packaged)" ;;
+  esac
+}
+fw_exists() { # a firmware name a module asks for -> found in one of the kernel's firmware folders?
+  local d f
+  for d in /lib/firmware/updates /lib/firmware /usr/lib/firmware; do
+    for f in "$d/$1" "$d/$1.zst" "$d/$1.xz"; do [ -e "$f" ] && return 0; done
+    # Some modules list a glob or a folder (amdgpu/*, nvidia/...)
+    case $1 in *'*'*) compgen -G "$d/$1" >/dev/null && return 0 ;; esac
+  done
+  return 1
+}
+
+# ------------------------------------------------------------------------------------------------- report
+report() {
+  local date; date=$(date -u +%Y-%m-%d)
+  echo "# Khoj OS hardware report"
+  echo
+  echo "khoj-hwreport v$VERSION, $date. Anonymised: no serial numbers, MAC or IP addresses, UUIDs or names."
+  [ "$(id -u)" = 0 ] || echo "Run without sudo: the kernel log and some device details may be missing."
+
+  section "Computer"
+  local d=/sys/class/dmi/id chassis form
+  chassis=$(rd $d/chassis_type)
+  case $chassis in
+    3|4|5|6|7|13|15|16|24|35|36) form=desktop ;; 8|9|10|14|31|32) form=laptop ;; 30) form=tablet ;;
+    11) form=handheld ;; 34) form="embedded PC" ;; 17|23|28|29) form=server ;; '') form=unknown ;; *) form="type $chassis" ;;
+  esac
+  {
+    echo "Vendor:        $(rd $d/sys_vendor)"
+    echo "Model:         $(rd $d/product_name)"
+    echo "Model version: $(rd $d/product_version)"
+    echo "Family:        $(rd $d/product_family)"
+    echo "Board:         $(rd $d/board_vendor) $(rd $d/board_name) $(rd $d/board_version)"
+    echo "BIOS:          $(rd $d/bios_vendor) $(rd $d/bios_version) ($(rd $d/bios_date))"
+    echo "Form factor:   $form"
+  } | code
+
+  section "Firmware and boot"
+  local mode bits sb sbfile
+  if [ -d /sys/firmware/efi ]; then
+    mode=UEFI; bits=$(rd /sys/firmware/efi/fw_platform_size); bits=${bits:-64}
+    [ "$bits" = 32 ] && warn "32-bit UEFI: the Khoj OS image has only a 64-bit UEFI loader. Boot in legacy BIOS mode if the PC offers it."
+    sb=unknown
+    for sbfile in /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c; do
+      [ -r "$sbfile" ] || continue
+      case $(od -An -t u1 -j4 -N1 "$sbfile" 2>/dev/null | tr -d ' ') in 1) sb=on ;; 0) sb=off ;; esac
+    done
+    [ "$sb" = on ] && warn "Secure Boot is on. If Khoj OS does not start, turn Secure Boot off in the firmware setup (signed boot is being added)."
+  else
+    mode="legacy BIOS"; bits=-; sb=-
+  fi
+  local osname kernel ostree=no
+  # shellcheck disable=SC1091 # the running system's os-release
+  osname=$(. /etc/os-release 2>/dev/null && echo "${PRETTY_NAME:-unknown}")
+  kernel=$(uname -r)
+  [ -e /run/ostree-booted ] && ostree=yes
+  {
+    echo "Boot mode:     $mode (UEFI bits: $bits, Secure Boot: $sb)"
+    echo "OS:            $osname"
+    echo "Kernel:        $kernel"
+    echo "OSTree:        $ostree"
+    if [ $ostree = yes ] && have ostree; then
+      echo "Deployment:    $(ostree admin status 2>/dev/null | sed -n 's/^\* \(.*\)/\1/p' | head -1)"
+    fi
+  } | code
+
+  section "CPU and memory"
+  local cpu cores threads flags memkb v2=no v3=no
+  cpu=$(sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo | head -1)
+  threads=$(grep -c '^processor' /proc/cpuinfo)
+  cores=$(awk -F': ' '/^core id/ {c[$2]=1} /^physical id/ {p[$2]=1} END {n=0; for (i in c) n++; m=0; for (j in p) m++; print n*(m?m:1)}' /proc/cpuinfo)
+  flags=" $(sed -n 's/^flags[[:space:]]*: //p' /proc/cpuinfo | head -1) "
+  case $flags in *" sse4_2 "*) case $flags in *" popcnt "*) v2=yes ;; esac ;; esac
+  case $flags in *" avx2 "*) case $flags in *" fma "*) v3=yes ;; esac ;; esac
+  memkb=$(sed -n 's/^MemTotal: *\([0-9]*\) kB/\1/p' /proc/meminfo)
+  {
+    echo "CPU:           $cpu"
+    echo "Cores/threads: $cores/$threads"
+    printf 'Features:      SSE4.2 %s, AVX %s, AVX2 %s, AVX-512 %s (x86-64-v2: %s, v3: %s)\n' \
+      "$(case $flags in *" sse4_2 "*) echo yes ;; *) echo no ;; esac)" \
+      "$(case $flags in *" avx "*) echo yes ;; *) echo no ;; esac)" \
+      "$(case $flags in *" avx2 "*) echo yes ;; *) echo no ;; esac)" \
+      "$(case $flags in *" avx512f "*) echo yes ;; *) echo no ;; esac)" "$v2" "$v3"
+    awk -v k="${memkb:-0}" 'BEGIN { printf "Memory:        %.1f GB\n", k/1048576 }'
+    if [ -r /sys/block/zram0/disksize ]; then echo "zram:          $(( $(cat /sys/block/zram0/disksize) / 1048576 )) MB"; fi
+  } | code
+  [ "${memkb:-0}" -lt 3500000 ] && warn "Less than 4 GB of memory: the browser and the tutor will be slow; the tutor may not start."
+  [ $v2 = no ] && warn "The CPU lacks SSE4.2/POPCNT (older than about 2009): some software in Khoj OS may not run."
+
+  section "Storage"
+  if have lsblk; then
+    lsblk -d -n -e 1,7,11,251,252 -o NAME,SIZE,ROTA,TRAN,MODEL 2>/dev/null | sed 's/  *$//' | code
+    echo "ROTA 1 means a spinning hard disk."
+  fi
+
+  section "Graphics"
+  {
+    if have lspci; then lspci -nnk -d '::0300'; lspci -nnk -d '::0302'; lspci -nnk -d '::0380'; fi
+    local c
+    for c in /sys/class/drm/card*-*; do
+      [ -e "$c/status" ] || continue
+      printf '%s: %s, %s, first mode %s\n' "${c##*/}" "$(rd "$c/status")" "$(rd "$c/enabled")" "$(head -1 "$c/modes" 2>/dev/null)"
+    done
+    for c in /sys/class/drm/card[0-9]; do
+      [ -e "$c/device/driver" ] && echo "${c##*/} driver: $(basename "$(readlink "$c/device/driver")")"
+    done
+  } | code
+  if have lspci && [ -n "$(lspci -d '::0300' 2>/dev/null)" ] && ! lspci -k -d '::0300' | grep -q 'Kernel driver in use'; then
+    warn "The graphics chip has no kernel driver: the screen runs on the slow firmware framebuffer."
+  fi
+
+  section "Network"
+  {
+    local n dev drv bus ids kind
+    for n in /sys/class/net/*; do
+      dev=${n##*/}; [ "$dev" = lo ] && continue
+      [ -e "$n/device" ] || continue
+      kind=ethernet; [ -e "$n/wireless" ] || [ -e "$n/phy80211" ] && kind=wifi
+      drv=$(basename "$(readlink "$n/device/driver" 2>/dev/null)" 2>/dev/null)
+      bus=$(basename "$(readlink "$n/device/subsystem" 2>/dev/null)" 2>/dev/null)
+      case $bus in
+        pci) ids="$(rd "$n/device/vendor"):$(rd "$n/device/device")"; ids=${ids//0x/} ;;
+        usb) ids="$(rd "$n/device/../idVendor"):$(rd "$n/device/../idProduct")" ;;
+        *) ids=- ;;
+      esac
+      echo "$dev: $kind, bus $bus, id $ids, driver ${drv:-none}, state $(rd "$n/operstate")"
+    done
+    if have lspci; then echo; lspci -nnk -d '::0200'; lspci -nnk -d '::0280'; fi
+    if have rfkill; then echo; rfkill list 2>/dev/null; fi
+  } | code
+  if have lspci; then
+    lspci -nn -d '::0280' 2>/dev/null | grep -qiE '\[14e4:(4365|43b1|43a0|4359|4357|4727)\]' &&
+      warn "Broadcom Wi-Fi that needs the proprietary wl driver (or works poorly without it): see TARGETS.md, Broadcom. A USB Wi-Fi dongle is the easy fix."
+    if [ -n "$(lspci -d '::0280' 2>/dev/null)" ] && ! lspci -k -d '::0280' | grep -q 'Kernel driver in use'; then
+      warn "The Wi-Fi chip has no kernel driver."
+    fi
+  fi
+
+  section "Sound"
+  {
+    cat /proc/asound/cards 2>/dev/null || echo "no sound cards"
+    local cc
+    for cc in /proc/asound/card*/codec#*; do [ -r "$cc" ] && echo "${cc#/proc/asound/}: $(sed -n 's/^Codec: //p' "$cc")"; done
+    if have lspci; then echo; lspci -nnk -d '::0403'; lspci -nnk -d '::0401'; fi
+  } | code
+  [ -e /proc/asound/card0 ] || warn "No sound card found."
+
+  section "Input devices and cameras"
+  {
+    sed -n 's/^N: Name="\(.*\)"$/\1/p' /proc/bus/input/devices 2>/dev/null
+    local v
+    for v in /sys/class/video4linux/video*; do [ -e "$v/name" ] && echo "camera: $(rd "$v/name")"; done
+  } | code
+
+  section "PCI devices"
+  if have lspci; then lspci -nnk | code; else echo "lspci not found (install pciutils)"; fi
+
+  section "USB devices"
+  if have lsusb; then { lsusb; echo; lsusb -t; } 2>/dev/null | code; else echo "lsusb not found (install usbutils)"; fi
+
+  section "Missing firmware"
+  local fwtmp; fwtmp=$(mktemp)
+  {
+    printf '%s\n' "$KLOG" | grep -E 'Direct firmware load for .* failed|firmware: failed to load|[Ff]ailed to load firmware|no suitable firmware|failed to request firmware' | sort -u | head -40
+    local m fws f any missing_list=""
+    for m in $(cut -d' ' -f1 /proc/modules 2>/dev/null); do
+      fws=$(modinfo -F firmware "$m" 2>/dev/null) || continue
+      [ -n "$fws" ] || continue
+      any=no
+      for f in $fws; do fw_exists "$f" && { any=yes; break; }; done
+      if [ $any = no ]; then
+        f=$(printf '%s\n' "$fws" | head -1)
+        missing_list="$missing_list $m"
+        echo "module $m: none of its $(printf '%s\n' "$fws" | wc -l) firmware files are installed, e.g. $f -> package $(fw_package "$f")"
+      fi
+    done
+    printf '%s\n' "$KLOG" | sed -n 's/.*Direct firmware load for \([^ ]*\) failed.*/\1/p; s/.*firmware: failed to load \([^ ]*\) .*/\1/p' |
+      sort -u | while read -r f; do echo "needs $f -> package $(fw_package "$f")"; done
+  } > "$fwtmp" 2>/dev/null
+  if [ -s "$fwtmp" ]; then
+    code < "$fwtmp"
+    warn "Some firmware is missing (see Missing firmware)."
+  else
+    echo "None found."
+  fi
+  rm -f "$fwtmp"
+
+  section "Kernel errors"
+  if [ -n "$KLOG_LEVELS$KLOG" ]; then
+    {
+      printf '%s\n' "$KLOG_LEVELS" | sed '/^$/d' | tail -60
+      echo "-- driver warnings"
+      printf '%s\n' "$KLOG" | grep -iE 'iwlwifi|rtw8|rtw89|rtl8|r8169|ath[0-9]|brcm|b43|wl:|snd_|sof|i915|amdgpu|radeon|nouveau|drm|xhci|firmware|ucode|touchpad|i2c_hid|psmouse|uvcvideo' |
+        grep -iE 'error|fail|warn|timeout|unable|cannot|not supported|bug' | tail -40
+    } | code
+  else
+    echo "The kernel log could not be read. Run again with sudo."
+  fi
+
+  section "Things to check"
+  if [ ${#WARN[@]} -eq 0 ]; then
+    echo "Nothing found."
+  else
+    local w; for w in "${WARN[@]}"; do echo "- $w"; done
+  fi
+}
+
+text=$(report 2>/dev/null | scrub)
+if [ $TO_STDOUT = 1 ]; then printf '%s\n' "$text"; exit 0; fi
+if [ -z "$OUTPUT" ]; then OUTPUT=.; fi
+if [ -d "$OUTPUT" ]; then OUTPUT="$OUTPUT/khoj-hwreport-$(date -u +%Y%m%d-%H%M%S).md"; fi
+printf '%s\n' "$text" > "$OUTPUT" || { echo "khoj-hwreport: cannot write $OUTPUT" >&2; exit 1; }
+[ -n "${SUDO_UID:-}" ] && chown "$SUDO_UID:${SUDO_GID:-$SUDO_UID}" "$OUTPUT" 2>/dev/null
+echo "Report written to $OUTPUT"
+echo "Read it, then paste it into the hardware report form:"
+echo "  https://github.com/roshanasingh4/khoj-os/issues/new?template=hardware-report.yml"

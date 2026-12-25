@@ -43,14 +43,15 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `apps/reader-mode/`, `.github/workflows/reader-mode.yml` | The reading layer: read-aloud with word and syllable highlighting, line focus, spacing, reader view, Hindi-English word help, OS-wide high contrast and large text (JS module, eSpeak NG voice, contrast extension) |
 | `school/`, `.github/workflows/school.yml` | The school dashboard `khoj-school` (Go): staff, classes and rosters, labs and enrolment, policies, remote actions, exams and updates admin, reports |
 | `i18n/`, `web/www/shared/i18n/`, `.github/workflows/i18n.yml` | Translations: the shared catalog format (`<component>/i18n/<locale>.json`, ICU MessageFormat), the JS loader, the Go package and the catalog and overflow checks (see `docs/i18n.md`). Each component still owns its own `i18n/` folder |
+| `hardware/`, `.github/workflows/hardware.yml`, `.github/ISSUE_TEMPLATE/hardware-report.yml` | Real school PCs: firmware, microcode, Wi-Fi, audio, VA-API and printing packages, `khoj-hwreport`, the QEMU device matrix |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
 To get into the image, each component provides `<folder>/install-into-rootfs.sh`. The image build runs it with `ROOTDIR` set
 to the image root, before the OSTree commit. The script may only copy files into `$ROOTDIR/usr/...` and enable systemd units.
-It may not write to `/etc` or `/var`; use `/usr/lib/...`, tmpfiles.d and sysusers.d instead. One exception: `lang/`
-and `desktop/` install Debian trixie packages with apt inside `$ROOTDIR`, offline, from a local repository its prebuild made (see
-"Indian languages" below). Those packages put their own files where Debian does, as `recipes/rootfs.yaml` does; the
+It may not write to `/etc` or `/var`; use `/usr/lib/...`, tmpfiles.d and sysusers.d instead. One exception: `lang/`,
+`desktop/` and `hardware/` install Debian trixie packages with apt inside `$ROOTDIR`, offline, from a local repository
+their prebuilds made (see "Indian languages" and "Hardware support" below). Those packages put their own files where Debian does, as `recipes/rootfs.yaml` does; the
 component's own files still go only into `/usr`. A second exception: `apps/skills-typing/` installs LibreOffice from the Debian mirror with
 apt in a chroot of `$ROOTDIR` (see "Typing and office skills" below). Before debos runs, the image
 workflow runs `<folder>/ci-prebuild.sh` if it exists (from the repo root, on the Ubuntu runner, with Go installed). Use it to build
@@ -1426,6 +1427,65 @@ These are the calls `school/` makes; the owning components confirm or change the
 - **updates/**: the per-lab channel, pause and rollout rings reach khoj-update as the policy's `update_channel` and `updates_paused`
   (policyd returns them in `/v1/state`'s `policy`). Versions per channel come from the update site
   (`-updates-url`, `latest.txt` per channel) for display only.
+
+## Hardware support (`hardware/`)
+
+**What gets into the image.** `hardware/ci-prebuild.sh` fetches the Debian trixie packages in `hardware/packages.txt`
+(components `main` and `non-free-firmware`) with their whole dependency closure into `hardware/out/debs/`.
+`hardware/install-into-rootfs.sh` installs them with apt, offline, in the same way as `lang/`. The packages:
+
+- firmware: `firmware-linux-nonfree`, `-misc-nonfree`, `-realtek`, `-iwlwifi`, `-atheros`, `-brcm80211`,
+  `-mediatek`, `-intel-sound`, `-sof-signed` and `-ath9k-htc`
+- microcode: `intel-microcode`, `amd64-microcode`
+- Wi-Fi: `wpasupplicant`, `wireless-regdb`, `iw`, `rfkill` and `usb-modeswitch`. `rootfs.yaml` installs
+  NetworkManager without recommends, so without `hardware/` the image has no WPA supplicant.
+- audio: `alsa-ucm-conf`, `alsa-topology-conf`
+- VA-API: `mesa-va-drivers`, `intel-media-va-driver`, `i965-va-driver`
+- printing and scanning: `cups`, `cups-filters`, `ipp-usb`, `printer-driver-hpcups`, `-escpr`, `-brlaser`,
+  `sane-airscan`, `sane-utils`, and `avahi-daemon`, which these pull in. `cups-browsed` must never be installed.
+- tools: `pciutils`, `usbutils`
+
+`recipes/` may move any of these into `rootfs.yaml`; the install then has nothing left to do for them. Without the
+prebuild output the hook skips the packages with a warning; `KHOJ_STRICT=1` (in `hardware.yml`) makes that fatal.
+
+Khoj's own files, all under `/usr`:
+
+- `/usr/bin/khoj-hwreport`, the anonymised hardware report (see `hardware/REPORTING.md`)
+- `khoj-hwcheck.service`, wanted by `graphical.target`. It runs `/usr/lib/khoj-os/hardware/khoj-hwcheck`, which prints
+  `khoj-hw: ...` lines to `ttyS0`. It does nothing unless the machine is a VM and QEMU passed
+  `-fw_cfg name=opt/khoj/hwcheck,string=1`, so it never runs on a real PC.
+- `/usr/lib/dracut/dracut.conf.d/90-khoj-hardware.conf`: `omit_drivers+=" amdgpu radeon nouveau "`. This keeps their
+  firmware, over 100 MB, out of the initramfs, and those drivers load from the OS. `scripts/build-initramfs.sh` runs
+  after the component hooks, so the setting applies to it.
+- `/usr/lib/tmpfiles.d/khoj-hardware.conf`: the CUPS spool and cache folders, and `/var/ipp-usb`
+- `/usr/share/doc/khoj-os-hardware/` with `LICENSES.md`, `TARGETS.md` and `packages.tsv`
+
+**Device matrix.** `hardware.yml` builds a hardware-only image: only `hardware/install-into-rootfs.sh` runs, on the
+cached rootfs. It then boots that image in parallel QEMU jobs, one per row of `hardware/ci/device-sets.tsv`, using
+`hardware/ci/qemu-compat.sh`. Each job checks:
+
+- `khoj-os: kiosk starting` and `khoj-os: browser running` (the boot report)
+- the display mode, which must match the QMP screenshot
+- the network driver and DHCP
+- the HDA playback device
+- the USB tablet and keyboard
+- an anonymised `khoj-hwreport`
+
+Run by hand with `image: release`, or weekly, it boots the `v0.0.1-dev` release image instead.
+
+**Asked of other components** (open points from `hardware/TARGETS.md`):
+
+- `recipes/` (with `secureboot/` for the ESP):
+  - `BOOTIA32.EFI` (`grub-efi-ia32-bin`) for 32-bit-UEFI Atom laptops.
+  - Turning tap-to-click on in the kiosk session. Cage leaves libinput's default, which is off; the desktop session
+    (labwc) already turns it on.
+- `branding/`: on AMD and NVIDIA PCs the splash runs on simpledrm until the GPU driver loads from the OS, because of
+  the `omit_drivers` setting above.
+- `recipes/` and `lang/`: a sound server that applies ALSA UCM profiles (PipeWire and WirePlumber). Without one,
+  Intel SOF and AMD ACP laptops may have no speaker output. Today `khoj-tts` and Chromium play straight to ALSA.
+- `policyd/` and `hub/`: `avahi-daemon` (mDNS, UDP 5353) now runs so that driverless printers can be found. The
+  nftables rules should allow it on lab networks. Hub mode should keep it off the hotspot interface
+  (`deny-interfaces`).
 
 ## Privacy rules (all components)
 

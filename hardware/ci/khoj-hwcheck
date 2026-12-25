@@ -1,0 +1,95 @@
+#!/bin/sh
+# Khoj OS hardware check for the CI device matrix (hardware/ci/qemu-compat.sh). Started by khoj-hwcheck.service.
+# It does nothing unless QEMU passes "-fw_cfg name=opt/khoj/hwcheck,string=1", so it never runs on a real PC
+# (and exits within seconds in any other VM). It prints "khoj-hw: ..." lines to the serial console:
+#   display  the DRM driver, the connected connector and the mode the kiosk set
+#   net      the interface's driver, and whether DHCP gave it a default route
+#   audio    the sound driver, the HDA codec and a playback device
+#   input    the USB tablet and keyboard
+#   report   khoj-hwreport's anonymised report, each line prefixed "khoj-hwr| " (the CI checks it has no serials)
+modprobe qemu_fw_cfg 2>/dev/null || true
+F=/sys/firmware/qemu_fw_cfg/by_name/opt/khoj/hwcheck/raw
+i=0
+while [ ! -e $F ] && [ $i -lt 3 ]; do sleep 1; i=$((i+1)); done
+[ -e $F ] || exit 0
+say() { echo "khoj-hw: $*"; }
+say "start (kernel $(uname -r))"
+
+drv_of() { d=$(readlink "$1" 2>/dev/null) && basename "$d"; }
+
+# ---------------------------------------------------------------- kiosk and display (wait up to 180 s)
+mountpoint -q /sys/kernel/debug || mount -t debugfs none /sys/kernel/debug 2>/dev/null || true
+mode="" conn="" i=0
+while [ $i -lt 90 ]; do
+  if pgrep -x cage >/dev/null; then
+    for c in /sys/class/drm/card*-*; do
+      [ "$(cat "$c/status" 2>/dev/null)" = connected ] && [ "$(cat "$c/enabled" 2>/dev/null)" = enabled ] && conn=${c##*/}
+    done
+    mode=$(grep -h -o 'mode: "[0-9]*x[0-9]*"' /sys/kernel/debug/dri/*/state 2>/dev/null | head -1 | tr -dc '0-9x')
+    [ -n "$conn" ] && [ -n "$mode" ] && break
+  fi
+  i=$((i+1)); sleep 2
+done
+if pgrep -x cage >/dev/null; then say "kiosk cage running"; else say "kiosk cage NOT running"; fi
+src=debugfs
+if [ -n "$conn" ] && [ -z "$mode" ]; then
+  mode=$(head -1 "/sys/class/drm/$conn/modes" 2>/dev/null); src=connector
+fi
+card=${conn%%-*}
+gdrv=$(drv_of "/sys/class/drm/${card:-card0}/device/driver")
+if [ -n "$conn" ] && [ -n "$mode" ]; then
+  say "display ok driver=${gdrv:-none} connector=${conn#*-} mode=$mode source=$src"
+else
+  say "display FAILED driver=${gdrv:-none} connector=${conn:-none} mode=${mode:-none}"
+  for c in /sys/class/drm/card*-*; do say "  ${c##*/}: $(cat "$c/status" 2>/dev/null) $(cat "$c/enabled" 2>/dev/null)"; done
+fi
+
+# ---------------------------------------------------------------- network (wait up to 90 s for DHCP)
+i=0 iface=""
+while [ $i -lt 45 ]; do
+  iface=$(awk 'NR > 1 && $2 == "00000000" { print $1; exit }' /proc/net/route)
+  [ -n "$iface" ] && break
+  i=$((i+1)); sleep 2
+done
+for n in /sys/class/net/*; do
+  dev=${n##*/}; [ -e "$n/device" ] || continue
+  ndrv=$(drv_of "$n/device/driver")
+  if [ "$dev" = "$iface" ]; then
+    say "net ok iface=$dev driver=${ndrv:-none} dhcp=yes state=$(cat "$n/operstate")"
+  else
+    say "net device iface=$dev driver=${ndrv:-none} state=$(cat "$n/operstate")"
+  fi
+done
+[ -n "$iface" ] || say "net FAILED no default route"
+
+# ---------------------------------------------------------------- audio
+if [ -e /proc/asound/card0 ]; then
+  adrv=$(drv_of /sys/class/sound/card0/device/driver)
+  codec=$(sed -n 's/^Codec: //p' /proc/asound/card0/codec#0 2>/dev/null | head -1)
+  if ls /dev/snd/pcmC0D*p >/dev/null 2>&1; then
+    say "audio ok driver=${adrv:-none} codec=\"${codec:-none}\" playback=yes"
+  else
+    say "audio FAILED driver=${adrv:-none} codec=\"${codec:-none}\" playback=no"
+  fi
+else
+  say "audio FAILED no sound card"
+fi
+
+# ---------------------------------------------------------------- input
+tablet=no keyboard=no
+grep -q 'Name=".*USB Tablet"' /proc/bus/input/devices && tablet=yes
+grep -q 'Name=".*USB Keyboard"' /proc/bus/input/devices && keyboard=yes
+if [ $tablet = yes ] && [ $keyboard = yes ]; then say "input ok tablet=yes keyboard=yes"
+else say "input FAILED tablet=$tablet keyboard=$keyboard"; fi
+
+# ---------------------------------------------------------------- image facts
+fw=$(find /usr/lib/firmware -type f 2>/dev/null | wc -l)
+initrd=$(find /boot/ostree -name 'initramfs-*.img' 2>/dev/null | head -1)
+say "firmware files=$fw initramfs=$( [ -n "$initrd" ] && du -m "$initrd" | cut -f1)MB"
+if grep -q microcode /proc/cpuinfo; then say "microcode $(sed -n 's/^microcode[[:space:]]*: //p' /proc/cpuinfo | head -1)"; fi
+
+# ---------------------------------------------------------------- the anonymised report
+say "report begin"
+/usr/bin/khoj-hwreport --stdout 2>&1 | sed 's/^/khoj-hwr| /'
+say "report end"
+say "done"
