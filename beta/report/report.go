@@ -44,6 +44,9 @@ const (
 	MaxPayload      = 6 << 20 // bytes of JSON
 )
 
+// Languages a report may be written in: the eight Khoj OS languages (docs/i18n.md).
+var Languages = []string{"en", "hi", "mr", "bn", "ta", "te", "gu", "kn"}
+
 // Categories a person can choose, with the label the receiver writes on the issue.
 var Categories = []string{"books", "ask", "wifi", "sound", "screen", "slow", "updates", "rules", "linking", "typing",
 	"other", "idea"}
@@ -228,7 +231,7 @@ func (f *Feedback) Validate() error {
 		return ErrBad("bad_role")
 	case f.HowOften != "" && !oneOf(f.HowOften, "once", "sometimes", "always"):
 		return ErrBad("bad_how_often")
-	case !oneOf(f.Language, "en", "hi"):
+	case !oneOf(f.Language, Languages...):
 		return ErrBad("bad_language")
 	case !utf8.ValidString(f.Description) || utf8.RuneCountInString(f.Description) > MaxDescription:
 		return ErrBad("bad_description")

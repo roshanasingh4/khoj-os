@@ -409,6 +409,23 @@ async function main() {
     ok(!JSON.stringify(sum).match(/127\.0\.0\.1|device|machine/), 'the summary holds totals only');
   }
 
+  // ---------- Catalogs: the screens read beta/www/i18n/<code>.json, with the fallback chain ----------
+  {
+    for (const [lang, text] of [['mr', 'हे कशाबद्दल आहे?'], ['gu', 'આ શેના વિશે છે?']]) {
+      const page = await newPage({ lang });
+      await page.goto('http://127.0.0.1:8756/feedback/');
+      await page.waitForSelector('#view h2');
+      ok((await page.locator('#view').innerText()).includes(text), `feedback screen shows its ${lang} catalog`);
+      if (lang === 'mr') await shot(page, 'feedback-mr');
+      await page.goto('http://127.0.0.1:8756/updates/');
+      await page.waitForFunction(() => document.body.innerText.includes('सॉफ़्टवेयर अपडेट'), null, { timeout: 10000 })
+        .catch(() => {});
+      ok((await page.locator('body').innerText()).includes('सॉफ़्टवेयर अपडेट'),
+        `updates screen in ${lang} falls back to Hindi for keys not yet translated`);
+      await page.context().close();
+    }
+  }
+
   const csp = consoleErrors.filter(e => /Content Security Policy|Refused to/i.test(e));
   ok(csp.length === 0, `no CSP violations (${csp.join(' | ').slice(0, 300)})`);
   fs.writeFileSync(path.join(OUT, 'console-errors.txt'), consoleErrors.join('\n'));

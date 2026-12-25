@@ -8,6 +8,7 @@ on:
       - "web/www/shared/khoj-os.js"
       - "web/www/shared/khoj-os.css"
       - "web/www/shared/icons.svg"
+      - "web/www/shared/i18n/i18n.js"
       - ".github/workflows/beta.yml"
   workflow_dispatch:
 concurrency:

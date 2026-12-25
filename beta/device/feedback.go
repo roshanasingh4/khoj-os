@@ -14,6 +14,7 @@ import (
 	"image/png"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -120,7 +121,7 @@ func (s *Server) prepare(w http.ResponseWriter, r *http.Request) {
 	hidden := scrub.Counts{}
 	desc, c := sc.UserText(strings.TrimSpace(req.Description))
 	hidden.Add(c)
-	if req.Language != "hi" {
+	if !slices.Contains(report.Languages, req.Language) {
 		req.Language = "en"
 	}
 	f := &report.Feedback{

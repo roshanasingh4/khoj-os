@@ -10,7 +10,8 @@ beta/
   report/     the report formats: feedback, the saved-file wrapper, daily health counts
   device/     khoj-beta, 127.0.0.1:8756 (Go, stdlib only)
   server/     khoj-feedback-receiver: reports to private GitHub issues, the USB upload page, health totals
-  www/        the pages: /feedback/ (Send feedback) and /updates/ (Settings > Software updates)
+  www/        the pages: /feedback/ (Send feedback) and /updates/ (Settings > Software updates);
+              their strings are in www/i18n/<code>.json, one catalog for both (docs/i18n.md)
   systemd/    khoj-beta.service (DynamicUser, hardened) and the polkit rule
   launcher/   the launcher entry and .desktop files
   tests/      Playwright flow test (CI only)

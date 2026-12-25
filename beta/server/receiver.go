@@ -285,8 +285,8 @@ func issueText(f *report.Feedback, via, shotLink string) (string, string, []stri
 	if f.Screenshot != nil && shotLink != "" {
 		labels = append(labels, "has-screenshot")
 	}
-	if f.Language == "hi" {
-		labels = append(labels, "lang:hi")
+	if f.Language != "en" {
+		labels = append(labels, "lang:"+f.Language)
 	}
 
 	var b strings.Builder
@@ -297,7 +297,7 @@ func issueText(f *report.Feedback, via, shotLink string) (string, string, []stri
 	if f.Role != "" {
 		fmt.Fprintf(&b, " · **From:** a %s", f.Role)
 	}
-	fmt.Fprintf(&b, " · **Written in:** %s · **Sent:** %s", map[string]string{"en": "English", "hi": "Hindi"}[f.Language],
+	fmt.Fprintf(&b, " · **Written in:** %s · **Sent:** %s", languageNames[f.Language],
 		map[string]string{"device": "from the computer", "usb": "from a saved file"}[via])
 	b.WriteString("\n\n### In their words\n\n")
 	if strings.TrimSpace(f.Description) == "" {
@@ -447,3 +447,7 @@ func (l *limiter) allow(key string, n int, per time.Duration) bool {
 	l.hits[key] = append(ts, now)
 	return true
 }
+
+// languageNames are the report languages in English, for the issue text the team reads.
+var languageNames = map[string]string{"en": "English", "hi": "Hindi", "mr": "Marathi", "bn": "Bengali",
+	"ta": "Tamil", "te": "Telugu", "gu": "Gujarati", "kn": "Kannada"}
