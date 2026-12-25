@@ -1,9 +1,14 @@
 # Children's requests on this computer (requests/README.md): more time, an app, a website, extra time on a day.
 # Sends them to the parent dashboard or the school and carries out the answers through khoj-policyd's admin socket
 # (root only, so this runs as root, in a tight sandbox). API on 127.0.0.1:8748, proxied by khoj-web at /api/requests/.
+# Not started at boot: khoj-requests.socket holds the port and starts this on the first request. It exits after 10
+# minutes without one (-idle-exit), but not while a request still has work here (waiting for its answer, being
+# carried out or reported); the state is in /var/lib/khoj-requests. Restart= is on-failure so an idle exit (status
+# 0) is not restarted.
 [Unit]
 Description=Khoj requests (more time, apps, sites)
-After=network.target khoj-policyd.service
+Requires=khoj-requests.socket
+After=khoj-requests.socket network.target khoj-policyd.service
 Wants=khoj-policyd.service
 
 [Service]
@@ -46,4 +51,4 @@ SystemCallFilter=~@privileged
 UMask=0077
 
 [Install]
-WantedBy=multi-user.target
+Also=khoj-requests.socket

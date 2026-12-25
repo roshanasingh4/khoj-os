@@ -107,7 +107,10 @@ jobs:
             test -s /usr/share/khoj-os/store/filters/khoj-apps.filter
             test -s /usr/share/khoj-os/store/flathub.gpg
             ls /usr/share/khoj-os/store/meta/icons | head
-            test -L /usr/lib/systemd/system/multi-user.target.wants/khoj-store.service'
+            # Started on the first request: the socket is enabled, the service is not.
+            test -L /usr/lib/systemd/system/sockets.target.wants/khoj-store.socket
+            test ! -e /usr/lib/systemd/system/multi-user.target.wants/khoj-store.service
+            test -f /usr/lib/systemd/system/khoj-store-setup.service'
       - name: Only /usr in a scratch root (files part)
         run: |
           root=$RUNNER_TEMP/root
@@ -119,7 +122,9 @@ jobs:
       - name: systemd-analyze
         run: |
           root=$RUNNER_TEMP/root
-          out=$(systemd-analyze verify --root="$root" "$root/usr/lib/systemd/system/khoj-store.service" 2>&1 || true)
+          u=$root/usr/lib/systemd/system
+          out=$(systemd-analyze verify --root="$root" "$u/khoj-store.socket" "$u/khoj-store.service" \
+            "$u/khoj-store-setup.service" 2>&1 || true)
           echo "$out"
           if grep -Ei 'unknown (key|section)|failed to parse|invalid' <<<"$out"; then exit 1; fi
 
@@ -170,6 +175,26 @@ jobs:
           for _ in $(seq 40); do curl -fs -o /dev/null http://127.0.0.1:8747/v1/apps && break; sleep 0.3; done
           curl -fsS http://127.0.0.1:8747/v1/apps | head -c 600; echo
           curl -sSI http://127.0.0.1:8747/ | grep -iE '^(content-security|cross-origin)'
+      - name: Socket activation (khoj-store.socket) starts the store on the first request; it exits when idle
+        run: |
+          if ! command -v systemd-socket-activate >/dev/null; then
+            echo "::warning::systemd-socket-activate is not on this runner; socket activation not tested"; exit 0
+          fi
+          S=$RUNNER_TEMP/activated
+          mkdir -p "$S/state" "$S/cache"
+          systemd-socket-activate -l 127.0.0.1:18747 store/bin/khoj-store serve -listen 127.0.0.1:18747 \
+            -catalog store/out/meta/catalog.json -meta store/out/meta -www store/www -shared web/www/shared \
+            -helper "$PWD/store/tests/fake-flatpak" -state "$S/state" -cache "$S/cache" -idle-exit 3s \
+            > "$S/store.log" 2>&1 &
+          pid=$!
+          sleep 1
+          curl -fsS -o /dev/null http://127.0.0.1:18747/v1/apps
+          for _ in $(seq 40); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+          if kill -0 "$pid" 2>/dev/null; then cat "$S/store.log"; echo "still running after -idle-exit"; exit 1; fi
+          wait "$pid" || { cat "$S/store.log"; echo "the idle exit was not status 0"; exit 1; }
+          cat "$S/store.log"
+          grep -q 'socket_activated=true' "$S/store.log"
+          grep -q 'no request for 3s' "$S/store.log"
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - name: Fonts the OS ships

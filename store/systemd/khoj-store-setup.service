@@ -1,0 +1,15 @@
+# Adds or repairs the filtered Khoj Apps remotes (Flathub's and Made by Khoj) in the system Flatpak installation,
+# as root (khoj-store setup). It used to run before every start of khoj-store.service (ExecStartPre=+) and took
+# seconds at boot; now khoj-store.service pulls it in on its first start, and RemainAfterExit keeps it from running
+# again until the next boot. Only the store uses these remotes. A failure is logged, not fatal: the store's pages
+# say why installs can't work, and the next boot tries again.
+[Unit]
+Description=Khoj Apps Flatpak remotes
+After=network.target dbus.service
+Wants=dbus.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/khoj-os/store/khoj-store setup
+Environment=LC_ALL=C.UTF-8

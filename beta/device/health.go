@@ -244,13 +244,37 @@ func (s *Server) countCrashes(ctx context.Context, day string, h *report.Health)
 
 // ---------- sending ----------
 
-func (s *Server) healthLoop() {
-	time.Sleep(time.Duration(10+rand.IntN(50)) * time.Minute)
+// healthLoop sends the counts about once an hour, the first time 10 to 60 minutes after the start, or at once when
+// now is set: a socket-activated khoj-beta exits when idle, and khoj-beta-health.timer starts it about once an hour
+// for this.
+func (s *Server) healthLoop(now bool) {
+	if !now {
+		time.Sleep(time.Duration(10+rand.IntN(50)) * time.Minute)
+	}
 	for {
+		s.sending.Store(true)
 		s.sendHealth(context.Background())
+		s.sending.Store(false)
 		// About once an hour, at a different minute each time.
 		time.Sleep(time.Duration(50+rand.IntN(20)) * time.Minute)
 	}
+}
+
+// busy reports work going on without a request open: health counts being sent, or a report shown to the person
+// and kept in memory for Send or Save (preparedTTL). A socket-activated khoj-beta does not exit for being idle while
+// it is true.
+func (s *Server) busy() bool {
+	if s.sending.Load() {
+		return true
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, pr := range s.prepared {
+		if s.now().Sub(pr.at) <= preparedTTL {
+			return true
+		}
+	}
+	return false
 }
 
 // sendHealth sends the counts of every whole day since the last one sent (at most 7), if counts are on.

@@ -1,0 +1,13 @@
+# Send feedback and Settings > Software updates on 127.0.0.1:8756 (beta/README.md). The service starts on the first
+# request and exits when idle, so it is not on the boot path.
+[Unit]
+Description=Khoj OS feedback and software updates page socket
+
+[Socket]
+ListenStream=127.0.0.1:8756
+NoDelay=true
+IPAddressAllow=localhost
+IPAddressDeny=any
+
+[Install]
+WantedBy=sockets.target

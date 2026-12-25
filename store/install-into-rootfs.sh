@@ -2,8 +2,10 @@
 # Installs Khoj Apps into the image root ($ROOTDIR), from the outputs of ci-prebuild.sh.
 #   packages   flatpak, polkitd, python3-gi, gir1.2-flatpak-1.0, ostree (packages.txt), with apt, offline, from the
 #              local repository in out/debs. Their own files land where Debian puts them, as for rootfs.yaml.
-#   service    /usr/lib/khoj-os/store/{khoj-store,khoj-store-flatpak}, khoj-store.service (enabled, wants link
-#              in /usr), the khoj-store system user (sysusers.d), /var/lib/flatpak (tmpfiles.d)
+#   service    /usr/lib/khoj-os/store/{khoj-store,khoj-store-flatpak}, khoj-store.socket (enabled, wants link
+#              in /usr; it starts khoj-store.service on the first request), khoj-store.service,
+#              khoj-store-setup.service (the remotes, once per boot, pulled in by the service), the khoj-store
+#              system user (sysusers.d), /var/lib/flatpak (tmpfiles.d)
 #   polkit     /usr/share/polkit-1/rules.d/40-khoj-store.rules: only khoj-store may change Flatpak apps
 #   data       /usr/share/khoj-os/store/{catalog.json,filters/<remote>.filter,flathub.gpg,meta/,www/}
 #              Made by Khoj (Khoj's own apps) is signed with the OS key that updates/ installs in
@@ -77,16 +79,20 @@ fi
 
 # ---------------------------------------------------------------- service
 echo "== store: khoj-store"
-install -d -m 0755 "$LIB" "$SHARE" "$UNITS" "$UNITS/multi-user.target.wants"
+install -d -m 0755 "$LIB" "$SHARE" "$UNITS" "$UNITS/sockets.target.wants"
 install -m 0755 "$HERE/bin/khoj-store" "$LIB/khoj-store"
 install -m 0755 "$HERE/lib/khoj-store-flatpak" "$LIB/khoj-store-flatpak"
-install -m 0644 "$HERE/systemd/khoj-store.service" "$UNITS/khoj-store.service"
-ln -sf ../khoj-store.service "$UNITS/multi-user.target.wants/khoj-store.service"
+for u in khoj-store.socket khoj-store.service khoj-store-setup.service; do
+  install -m 0644 "$HERE/systemd/$u" "$UNITS/$u"
+done
+# Started on the first request, not at boot: only the socket is enabled.
+ln -sf ../khoj-store.socket "$UNITS/sockets.target.wants/khoj-store.socket"
+rm -f "$UNITS/multi-user.target.wants/khoj-store.service"
 install -D -m 0644 "$HERE/systemd/khoj-store.sysusers" "$R/usr/lib/sysusers.d/khoj-store.conf"
 install -D -m 0644 "$HERE/systemd/khoj-store.tmpfiles" "$R/usr/lib/tmpfiles.d/khoj-store.conf"
 install -D -m 0644 "$HERE/polkit/40-khoj-store.rules" "$R/usr/share/polkit-1/rules.d/40-khoj-store.rules"
 install -D -m 0644 /dev/stdin "$R/usr/lib/systemd/system-preset/80-khoj-store.preset" <<'PRESET'
-enable khoj-store.service
+enable khoj-store.socket
 PRESET
 
 # ---------------------------------------------------------------- catalog, filter, key, pages

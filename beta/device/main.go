@@ -13,6 +13,10 @@
 // Health counts (opt-in only, off by default): once a day, if a guardian or the school turned them on, it sends the
 // counts for the day before: boots, good boots, first boots of a new version, rollbacks, and crashes per khoj-*
 // service. No id, no address, no time of day.
+//
+// khoj-beta.socket holds the port and starts the service on the first request; it exits after -idle-exit without
+// one (not while a prepared report waits for Send or health counts are being sent). khoj-beta-health.timer starts it
+// about once an hour so the health counts still go out.
 package main
 
 import (
@@ -41,6 +45,7 @@ func main() {
 	flag.StringVar(&cfg.OSRelease, "os-release", "/usr/lib/os-release", "os-release (IMAGE_VERSION, when khoj-update has none)")
 	conf := flag.String("conf", "/usr/lib/khoj-os/beta/beta.conf:/etc/khoj/beta.conf", "settings files, : separated")
 	noHealthLoop := flag.Bool("no-health-loop", false, "do not send health counts in the background (tests)")
+	idleExit := flag.Duration("idle-exit", 10*time.Minute, "with socket activation, exit after this long without a request (0: never)")
 	flag.Parse()
 
 	if !loopbackAddr(cfg.Addr) {
@@ -53,9 +58,14 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if !*noHealthLoop {
-		go srv.healthLoop()
+	ln, activated, err := listen(cfg.Addr)
+	if err != nil {
+		log.Fatal(err)
 	}
+	if !*noHealthLoop {
+		go srv.healthLoop(activated && *idleExit > 0)
+	}
+	idleBusy = srv.busy
 	hs := &http.Server{
 		Addr:              cfg.Addr,
 		Handler:           srv,
@@ -65,8 +75,10 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 		MaxHeaderBytes:    16 << 10,
 	}
-	log.Printf("khoj-beta on http://%s/ (sending feedback: %v)", cfg.Addr, cfg.FeedbackURL != "")
-	log.Fatal(hs.ListenAndServe())
+	log.Printf("khoj-beta on http://%s/ (sending feedback: %v, socket-activated: %v)", cfg.Addr, cfg.FeedbackURL != "", activated)
+	if err := serve(hs, ln, activated, *idleExit); err != nil {
+		log.Fatal(err)
+	}
 }
 
 func loopbackAddr(a string) bool {

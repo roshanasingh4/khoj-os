@@ -4,7 +4,8 @@
 
 // Command khoj-store is the Khoj Apps backend.
 //
-//	khoj-store [serve]            the pages and API on 127.0.0.1:8747 (khoj-store.service, user khoj-store)
+//	khoj-store [serve]            the pages and API on 127.0.0.1:8747 (khoj-store.socket starts khoj-store.service,
+//	                              user khoj-store, on the first request; it exits when idle)
 //	khoj-store setup              add or repair the filtered remotes, Flathub's and Made by Khoj (root)
 //	khoj-store filter             the Flatpak remote filters made from the catalog
 //	khoj-store export-usb DIR ID… copy installed apps to a USB stick for other computers (root; flatpak create-usb)
@@ -16,7 +17,6 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
-	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -43,7 +43,7 @@ func main() {
 	var err error
 	switch cmd {
 	case "serve":
-		err = serve(ctx, log, args)
+		err = serveCmd(ctx, log, args)
 	case "setup":
 		err = setup(log, args)
 	case "filter":
@@ -59,7 +59,10 @@ func main() {
 	}
 }
 
-func serve(ctx context.Context, log *slog.Logger, args []string) error {
+// serveCmd runs the pages and the API. Started by khoj-store.socket, it exits after -idle-exit without a request,
+// but not while an install or removal is queued or running, or a guardian request waits for its answer
+// (Server.Busy): those go on without a page open.
+func serveCmd(ctx context.Context, log *slog.Logger, args []string) error {
 	fs := flag.NewFlagSet("serve", flag.ExitOnError)
 	var c store.Config
 	media := fs.String("media", "/run/media/*/*,/media/*/*,/media/*,/mnt/*", "comma-separated globs where USB sticks are mounted")
@@ -77,6 +80,7 @@ func serve(ctx context.Context, log *slog.Logger, args []string) error {
 	fs.StringVar(&c.Ostree, "ostree", "ostree", "ostree, for copying from a school hub")
 	fs.StringVar(&c.Hub, "hub", "", "the school hub's apps folder (default: the hub this computer enrolled with, or one found by mDNS, at :8765/apps/)")
 	fs.DurationVar(&c.Every, "every", 30*time.Second, "how often to sync guardian requests")
+	idleExit := fs.Duration("idle-exit", 10*time.Minute, "with socket activation, exit after this long without a request (0: never)")
 	_ = fs.Parse(args)
 	for _, g := range strings.Split(*media, ",") {
 		if g = strings.TrimSpace(g); g != "" {
@@ -90,7 +94,7 @@ func serve(ctx context.Context, log *slog.Logger, args []string) error {
 	if err != nil {
 		return err
 	}
-	ln, err := net.Listen("tcp", c.Listen)
+	ln, activated, err := listen(c.Listen)
 	if err != nil {
 		return err
 	}
@@ -102,14 +106,16 @@ func serve(ctx context.Context, log *slog.Logger, args []string) error {
 		defer cancel()
 		_ = hs.Shutdown(sctx)
 	}()
-	log.Info("Khoj Apps on http://" + c.Listen + "/")
-	if err := hs.Serve(ln); !errors.Is(err, http.ErrServerClosed) {
+	idleBusy = srv.Busy
+	log.Info("Khoj Apps on http://"+c.Listen+"/", "socket_activated", activated)
+	if err := serve(hs, ln, activated, *idleExit); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
 	return nil
 }
 
-// setup adds or repairs the remote. A failure is logged, not fatal, so the pages still start and say why.
+// setup adds or repairs the remote (khoj-store-setup.service, once per boot, before the store's first start). A
+// failure is logged, not fatal, so the pages still start and say why.
 func setup(log *slog.Logger, args []string) error {
 	fs := flag.NewFlagSet("setup", flag.ExitOnError)
 	cat := fs.String("catalog", share+"/catalog.json", "the catalog")

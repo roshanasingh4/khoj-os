@@ -1,8 +1,13 @@
 # The Khoj OS beta programme on the computer: Send feedback, Settings > Software updates, and the opt-in daily
 # health counts. 127.0.0.1:8756 only. See beta/README.md and docs/contracts.md ("Beta programme").
+# Not started at boot: khoj-beta.socket holds the port and starts this on the first request, and
+# khoj-beta-health.timer about once an hour (it sends the health counts, if they are on, as soon as it starts). It
+# exits after 10 minutes without a request (-idle-exit), not while a prepared report waits for Send. Restart= is
+# on-failure so an idle exit (status 0) is not restarted.
 [Unit]
 Description=Khoj OS feedback and software updates page
-After=network.target khoj-policyd.service
+Requires=khoj-beta.socket
+After=khoj-beta.socket network.target khoj-policyd.service
 
 [Service]
 Type=exec
@@ -48,4 +53,4 @@ SystemCallFilter=@system-service
 SystemCallFilter=~@privileged @resources
 
 [Install]
-WantedBy=multi-user.target
+Also=khoj-beta.socket khoj-beta-health.timer

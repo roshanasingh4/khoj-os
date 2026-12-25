@@ -1,0 +1,13 @@
+# Khoj Apps' pages and API on 127.0.0.1:8747 (store/README.md). The store starts on the first request and exits
+# when idle, so it is not on the boot path and takes no memory until someone opens Khoj Apps.
+[Unit]
+Description=Khoj Apps (curated app store) socket
+
+[Socket]
+ListenStream=127.0.0.1:8747
+NoDelay=true
+IPAddressAllow=localhost
+IPAddressDeny=any
+
+[Install]
+WantedBy=sockets.target

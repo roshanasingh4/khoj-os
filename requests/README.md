@@ -7,7 +7,7 @@ on a day** (with an optional short reason). The contract is in [docs/contracts.m
 | Part | What it is |
 |---|---|
 | `requests` (this folder's Go package) | The model, routing by device mode, rate limits, expiry, automatic answers, the audit log, the device and approver APIs and the approver pages. Mounted by `dashboard/` (and by `school/`). |
-| `device/`, `cmd/khoj-requests` | The service on the computer (`khoj-requests.service`, root, sandboxed, `127.0.0.1:8748`): takes the child's asks, sends them to the parent dashboard or the school, long-polls for the answer and carries it out through khoj-policyd's admin socket. |
+| `device/`, `cmd/khoj-requests` | The service on the computer (`khoj-requests.service`, root, sandboxed, `127.0.0.1:8748`): takes the child's asks, sends them to the parent dashboard or the school, long-polls for the answer and carries it out through khoj-policyd's admin socket. Not started at boot: `khoj-requests.socket` starts it on the first request, and it exits after 10 minutes without one once no request has work left on the computer (waiting for an answer, being carried out or reported). |
 | `www/` | `rq.js` (the Ask pieces for the time-over screen, the 5-minute warning and the blocked-site screen), **My requests** (`/requests/`) and the offline "a grown-up answers here" PIN dialog. |
 | `i18n/` | The catalogs for both sides, in the shared format ([docs/i18n.md](../docs/i18n.md)). |
 | `cmd/requests-demo` | The package as a parent dashboard and a school's at once, with made-up accounts: CI's end-to-end run only. |

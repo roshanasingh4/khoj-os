@@ -121,8 +121,12 @@ jobs:
           sudo cp -R web/www/shared /usr/share/khoj-os/www/shared
           sudo -E ROOTDIR=/ beta/install-into-rootfs.sh
           sudo systemctl daemon-reload
-          sudo systemctl start khoj-beta.service
+          # Socket activation: only the socket (and the timer) are enabled; the first request starts the service.
+          systemctl is-enabled khoj-beta.socket khoj-beta-health.timer
+          sudo systemctl start khoj-beta.socket
+          if systemctl is-active --quiet khoj-beta.service; then echo "khoj-beta.service started before a request"; exit 1; fi
           for _ in $(seq 1 30); do curl -fs http://127.0.0.1:8756/healthz && break; sleep 1; done
+          systemctl is-active khoj-beta.service
           systemctl status --no-pager khoj-beta.service ||
             { sudo journalctl -u khoj-beta.service --no-pager | tail -40; exit 1; }
           python3 -m json.tool /usr/share/khoj-os/apps.d/khoj-feedback.json >/dev/null

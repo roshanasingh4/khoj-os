@@ -14,6 +14,7 @@ import (
 	"path"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -40,6 +41,7 @@ type Server struct {
 	prepared map[string]*prepared // reports shown to the person, waiting for Send or Save
 	state    *stateFile
 	now      func() time.Time
+	sending  atomic.Bool // health counts are being sent
 }
 
 // Pages may be framed only by the khoj-web shell. Screenshots are drawn into a canvas from blob: and data: URLs.

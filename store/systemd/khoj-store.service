@@ -1,17 +1,20 @@
 # Khoj Apps, the curated app store: pages and API on 127.0.0.1:8747 (store/README.md).
 # Installs go through Flatpak's system helper into /var/lib/flatpak; polkit lets only this user ask for them
 # (40-khoj-store.rules), and this service checks the device policy (khoj-policyd) before every change.
+# Not started at boot: khoj-store.socket holds the port and starts this on the first request. It exits after 10
+# minutes without one (-idle-exit), but not while an install runs or a guardian request waits for its answer, and
+# starts again on the next. Restart= is on-failure so an idle exit (status 0) is not restarted.
+# khoj-store-setup.service sets up the Flatpak remotes once per boot, before the first start.
 [Unit]
 Description=Khoj Apps (curated app store)
-After=network.target dbus.service khoj-policyd.service
-Wants=dbus.service
+Requires=khoj-store.socket
+After=khoj-store.socket network.target dbus.service khoj-policyd.service khoj-store-setup.service
+Wants=dbus.service khoj-store-setup.service
 
 [Service]
 Type=exec
 User=khoj-store
 Group=khoj-store
-# As root (the "+"): add or repair the filtered Khoj Apps remote in the system installation.
-ExecStartPre=+/usr/lib/khoj-os/store/khoj-store setup
 ExecStart=/usr/lib/khoj-os/store/khoj-store serve
 Restart=on-failure
 RestartSec=2
@@ -47,4 +50,4 @@ SystemCallFilter=@system-service
 UMask=0022
 
 [Install]
-WantedBy=multi-user.target
+Also=khoj-store.socket

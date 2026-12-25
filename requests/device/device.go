@@ -439,6 +439,29 @@ func (s *Service) Run(ctx context.Context) {
 	}
 }
 
+// Busy reports whether a request still has work here that Run does without
+// anyone asking: a pending one (sent, long-polled for its answer, expired),
+// an approval to carry out or extra hours waiting for their day, a decision
+// or result not yet reported, or an answer not yet shown. A socket-activated
+// khoj-requests does not exit for being idle while it is true
+// (cmd/khoj-requests).
+func (s *Service) Busy() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, r := range s.reqs {
+		switch {
+		case r.State == requests.Pending,
+			r.State == requests.Approved && r.Applied == "",
+			r.Applied == ApplyWaiting,
+			r.Relay == RelaySent && r.State.Final() && !r.DecidedReported,
+			r.Relay == RelaySent && !r.AppliedReported && (r.Applied == requests.AppliedDone || r.Applied == requests.AppliedFailed),
+			r.State.Final() && !r.Notified && r.State != requests.Cancelled:
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Service) waitingOn(target string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -12,7 +12,7 @@ beta/
   server/     khoj-feedback-receiver: reports to private GitHub issues, the USB upload page, health totals
   www/        the pages: /feedback/ (Send feedback) and /updates/ (Settings > Software updates);
               their strings are in www/i18n/<code>.json, one catalog for both (docs/i18n.md)
-  systemd/    khoj-beta.service (DynamicUser, hardened) and the polkit rule
+  systemd/    khoj-beta.service (DynamicUser, hardened), its socket and health timer, and the polkit rule
   launcher/   the launcher entry and .desktop files
   tests/      Playwright flow test (CI only)
   release-gate.py   reads the health totals for a release decision
@@ -21,7 +21,10 @@ beta/
 ## On the computer: khoj-beta
 
 `khoj-beta.service` runs as a dynamic user with the `systemd-journal` group (to read error lines for the system
-report), loopback only, with the same host, origin and CSP rules as the other local services. It serves:
+report), loopback only, with the same host, origin and CSP rules as the other local services. It is not started at
+boot: `khoj-beta.socket` starts it on the first request, and `khoj-beta-health.timer` about once an hour so the
+opt-in health counts are still sent. It exits after 10 minutes without a request, but not while a prepared report
+waits for Send. It serves:
 
 | Path | What |
 |---|---|

@@ -141,7 +141,7 @@ func (l *limitWriter) Write(p []byte) (int, error) {
 
 // Setup makes sure the system installation has each catalog remote, configured exactly as the image says: its
 // URL and signing keys, its collection id (so apps can be copied to and installed from USB sticks), and the filter
-// that allows only catalog apps (filterDir/<remote>.filter). It runs as root (ExecStartPre=+ in khoj-store.service).
+// that allows only catalog apps (filterDir/<remote>.filter). It runs as root (khoj-store-setup.service, once per boot).
 // A remote whose keys are missing (Made by Khoj before the signing key is published) is skipped, not added
 // unsigned. Errors are collected so one remote's failure does not stop the others.
 func Setup(c *Catalog, filterDir string, run func(args ...string) error) error {

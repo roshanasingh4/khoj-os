@@ -1,0 +1,13 @@
+# Starts khoj-beta.service about once an hour, at a different minute each time, so the opt-in daily health counts
+# are sent although the service exits when idle (it sends them, if they are on and due, as soon as it starts, then
+# exits after -idle-exit). With the counts off it starts, finds nothing to send and exits again.
+[Unit]
+Description=Khoj OS health counts (opt-in), about once an hour
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=1h
+Unit=khoj-beta.service
+
+[Install]
+WantedBy=timers.target

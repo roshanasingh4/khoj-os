@@ -95,6 +95,13 @@ jobs:
           bash requests/ci-prebuild.sh
           ROOTDIR="$RUNNER_TEMP/rootfs" KHOJ_STRICT=1 sh requests/install-into-rootfs.sh
           find "$RUNNER_TEMP/rootfs" -type f | sort
+          # Started on the first request: the socket is enabled, the service is not.
+          u="$RUNNER_TEMP/rootfs/usr/lib/systemd/system"
+          test -L "$u/sockets.target.wants/khoj-requests.socket" && test -f "$u/khoj-requests.socket"
+          test ! -e "$u/multi-user.target.wants/khoj-requests.service"
+          out=$(systemd-analyze verify --root="$RUNNER_TEMP/rootfs" "$u/khoj-requests.socket" "$u/khoj-requests.service" 2>&1 || true)
+          echo "$out"
+          if grep -Ei 'unknown (key|section)|failed to parse|invalid' <<<"$out"; then exit 1; fi
       - name: Start the services
         run: |
           T="$RUNNER_TEMP"
@@ -115,6 +122,26 @@ jobs:
             for _ in $(seq 1 50); do curl -fsS "$u" >/dev/null 2>&1 && break; sleep 0.2; done
             curl -fsS "$u"
           done
+      - name: Socket activation (khoj-requests.socket) starts the service on the first request; it exits when idle
+        run: |
+          if ! command -v systemd-socket-activate >/dev/null; then
+            echo "::warning::systemd-socket-activate is not on this runner; socket activation not tested"; exit 0
+          fi
+          T="$RUNNER_TEMP"
+          S="$T/activated"
+          mkdir -p "$S/rq" "$S/notify"
+          systemd-socket-activate -l 127.0.0.1:18748 "$T/bin/khoj-requests" -listen 127.0.0.1:18748 -state-dir "$S/rq" \
+            -policyd http://127.0.0.1:8731 -policyd-socket "$T/policyd.sock" -policyd-state "$T/pd" \
+            -catalog store/catalog.json -notify-dir "$S/notify" -idle-exit 3s > "$S/requests.log" 2>&1 &
+          pid=$!
+          sleep 1
+          curl -fsS http://127.0.0.1:18748/healthz
+          for _ in $(seq 40); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
+          if kill -0 "$pid" 2>/dev/null; then cat "$S/requests.log"; echo "still running after -idle-exit"; exit 1; fi
+          wait "$pid" || { cat "$S/requests.log"; echo "the idle exit was not status 0"; exit 1; }
+          cat "$S/requests.log"
+          grep -q 'socket_activated=true' "$S/requests.log"
+          grep -q 'no request for 3s' "$S/requests.log"
       - name: Install Playwright (Chromium headless shell)
         working-directory: requests/ci
         run: |

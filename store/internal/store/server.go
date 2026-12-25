@@ -121,6 +121,25 @@ func (s *Server) Run(ctx context.Context) {
 	}
 }
 
+// Busy reports work that goes on without a page open: an install or removal queued or running, or a guardian
+// request still pending or approved (Run asks the requests service for the answer and installs the app). A
+// socket-activated store does not exit for being idle while it is true (cmd/khoj-store).
+func (s *Server) Busy() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, j := range s.jobs {
+		if !finished(j.State) {
+			return true
+		}
+	}
+	for _, r := range s.requests {
+		if r.State == "pending" || r.State == "approved" {
+			return true
+		}
+	}
+	return false
+}
+
 /* ---------- HTTP plumbing ---------- */
 
 func (s *Server) hostOK(r *http.Request) bool {

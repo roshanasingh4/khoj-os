@@ -30,7 +30,7 @@ The curated app store of Khoj OS: learning apps picked by Khoj, free to use, ins
 | `lib/khoj-store-flatpak` | The Flatpak worker (Python, libflatpak): install, uninstall, list, with progress as JSON lines |
 | `www/` | The store pages (Abhrak design system, English and Hindi) |
 | `catalog.json` | The curated list |
-| `polkit/`, `systemd/` | The polkit rule, the service, its user and `/var/lib/flatpak` |
+| `polkit/`, `systemd/` | The polkit rule, the socket and the service, the remotes' setup, its user and `/var/lib/flatpak`. Not started at boot: `khoj-store.socket` starts the service on the first request, and it exits after 10 minutes without one, but not while an install runs or a guardian request waits for its answer. `khoj-store-setup.service` (root) adds or repairs the remotes once per boot, before the first start. |
 | `ci-prebuild.sh`, `ci/` | Build, filters, Flathub key, metadata and pictures, Debian packages (trixie), remote check |
 | `install-into-rootfs.sh` | Installs the packages offline and the files into `/usr` |
 | `made-by-khoj/` | Khoj's own apps: manifests and the signed repository build |

@@ -1,0 +1,13 @@
+# The Requests API on 127.0.0.1:8748 (requests/README.md), also proxied by khoj-web at /api/requests/. The service
+# starts on the first request and exits when it has nothing left to do, so it is not on the boot path.
+[Unit]
+Description=Khoj requests (more time, apps, sites) socket
+
+[Socket]
+ListenStream=127.0.0.1:8748
+NoDelay=true
+IPAddressAllow=localhost
+IPAddressDeny=any
+
+[Install]
+WantedBy=sockets.target
