@@ -25,7 +25,7 @@ test("full onboarding in English, linked by QR code", async ({ page, request }, 
   expect(await decodeQr(page)).toBe(`https://dashboard.example.in/link?c=${st.link.token}`);
 
   await request.post("/__mock/approve");
-  await expect(page.getByText("Linked to dashboard.example.in")).toBeVisible();
+  await expect(page.locator("#lk-ok")).toHaveText("Linked to dashboard.example.in");
   await expectStep(page, "ready");
   await expect(page.locator("#ready-lead")).toContainText("is linked to dashboard.example.in");
   const rules = page.getByTestId("ready-rules");
