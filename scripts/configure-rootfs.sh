@@ -40,7 +40,7 @@ passwd -l root
 # zram: 50% of RAM, zstd (4 GB lab PCs).
 printf 'ALGO=zstd\nPERCENT=50\nPRIORITY=100\n' > /etc/default/zramswap
 
-systemctl enable khoj-kiosk.service khoj-session-pick.service khoj-boot-report.service NetworkManager.service systemd-resolved.service zramswap.service
+systemctl enable khoj-kiosk.service khoj-session-pick.service khoj-ssl-cert.service khoj-boot-report.service NetworkManager.service systemd-resolved.service zramswap.service
 systemctl set-default graphical.target
 systemctl mask apt-daily.timer apt-daily-upgrade.timer || true
 # Nothing on tty1 but the kiosk, and no text logins on other VTs (see also logind.conf.d/khoj-os.conf).

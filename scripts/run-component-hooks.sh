@@ -29,3 +29,15 @@ if [ -n "$bad" ]; then
   exit 1
 fi
 echo "kept out: xdg-desktop-portal-gnome, xdg-desktop-portal-gtk, gvfs-backends"
+
+# No private key ships in the image: a key made at build time (ssl-cert's snakeoil pair, made when a hook installs
+# it) would be the same on every computer. khoj-ssl-cert.service makes each computer's own on first boot.
+rm -f "$ROOTDIR/etc/ssl/private/ssl-cert-snakeoil.key" "$ROOTDIR/etc/ssl/certs/ssl-cert-snakeoil.pem"
+find "$ROOTDIR/etc/ssl/certs" -maxdepth 1 -type l -lname '*ssl-cert-snakeoil*' -delete 2>/dev/null || true
+keys=$(find "$ROOTDIR/etc/ssl/private" -name '*.key' 2>/dev/null | sed "s#^$ROOTDIR##")
+if [ -n "$keys" ]; then
+  echo "error: the image holds private keys (they would be the same on every computer):" >&2
+  echo "$keys" >&2
+  exit 1
+fi
+echo "no private keys in /etc/ssl/private"

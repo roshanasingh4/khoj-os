@@ -1,0 +1,17 @@
+# Each computer makes its own "snakeoil" TLS key and certificate (ssl-cert) on first boot. The image ships none: one
+# made at build time would be the same private key on every Khoj OS computer (release dry run 51794350721).
+# CUPS links its server certificate to this pair (/etc/cups/ssl); it listens only on its local socket here.
+# /etc/ssl/private stays on this computer: OSTree keeps local /etc files across updates.
+[Unit]
+Description=Khoj OS: this computer's own self-signed TLS key (ssl-cert snakeoil)
+ConditionPathExists=/usr/sbin/make-ssl-cert
+ConditionPathExists=!/etc/ssl/private/ssl-cert-snakeoil.key
+Before=cups.service exim4.service postfix.service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/make-ssl-cert generate-default-snakeoil --force-overwrite
+
+[Install]
+WantedBy=multi-user.target
