@@ -9,6 +9,9 @@
 #   KHOJ_BOOKS_CLASSES="6 8"  an explicit list of classes
 #   KHOJ_BOOKS_WORK=dir       download and scratch folder (default web/.work; cache it between runs)
 #   KHOJ_SKIP_BOOKS=1         build the binary and runtimes only, no books
+#   KHOJ_BOOKS_MIRROR=url     download from a mirror with ncert.nic.in's layout (<url>/<book>dd.zip, <url>/<file>.pdf)
+#   KHOJ_BOOKS_REQUIRED=1     fail if no books could be built (default: warn and ship without books)
+#   KHOJ_BOOKS_DEMO=1         CI tests only: index a small made-up demo book instead of NCERT
 set -euo pipefail
 cd "$(dirname "$0")/.."
 WEB=$PWD/web
@@ -107,31 +110,50 @@ cp -r "$P/cmaps" "$P/standard_fonts" "$OUT/vendor/pdfjs/"
 cp "$P/LICENSE" "$OUT/vendor/pdfjs/LICENSE.txt"
 (cd "$OUT/vendor" && sha256sum pdfjs/pdf.min.mjs pdfjs/pdf.worker.min.mjs ./*.js ./*.mjs ./*.wasm)
 
-if [ "${KHOJ_SKIP_BOOKS:-0}" = 1 ]; then
+echo '[]' > "$OUT/index/manifest.json"   # replaced below when books are built
+if [ "${KHOJ_SKIP_BOOKS:-0}" = 1 ]; then log "books skipped (KHOJ_SKIP_BOOKS=1)"; exit 0; fi
+
+# No books is not a build failure (the books screen then says they aren't installed), unless KHOJ_BOOKS_REQUIRED=1.
+no_books() {
+  echo "::warning::$1"
   echo '[]' > "$OUT/index/manifest.json"
-  log "books skipped (KHOJ_SKIP_BOOKS=1)"; exit 0
-fi
+  if [ "${KHOJ_BOOKS_REQUIRED:-0}" = 1 ]; then exit 1; fi
+  log "continuing without books"; exit 0
+}
 
 log "Python tools"
 python3 -m venv "$WORK/venv"
 "$WORK/venv/bin/pip" install -q --disable-pip-version-check --only-binary=:all: "${PY_PACKAGES[@]}"
 PY=$WORK/venv/bin/python
+P=$WEB/books-pipeline
+CATALOG=$P/catalog.json
 
-log "NCERT books for classes: $CLASSES"
-# shellcheck disable=SC2086
-"$WEB/books-pipeline/fetch_books.sh" "$WORK" $CLASSES
+if [ "${KHOJ_BOOKS_DEMO:-0}" = 1 ]; then
+  # CI only: a tiny made-up book (our own text, not NCERT) that exercises the whole pipeline and the UI.
+  log "demo book (KHOJ_BOOKS_DEMO=1)"
+  rm -rf "$WORK/pdf" && mkdir -p "$WORK/pdf"
+  "$PY" "$P/make_demo_book.py" "$WORK"
+  CATALOG=$WORK/catalog_demo.json
+  awk '{print}' <<<"demo1 3" > "$WORK/want.txt"
+else
+  log "NCERT books for classes: $CLASSES (from ${KHOJ_BOOKS_MIRROR:-ncert.nic.in})"
+  # shellcheck disable=SC2086
+  "$P/fetch_books.sh" "$WORK" $CLASSES
+  n=$(find "$WORK/pdf" -name '*.pdf' | wc -l)
+  [ "$n" -gt 0 ] || no_books "no NCERT PDFs could be downloaded (ncert.nic.in may refuse this network; set KHOJ_BOOKS_MIRROR)"
+fi
 
 log "extract, split and index"
-P=$WEB/books-pipeline
-rm -f "$WORK/pages.jsonl" "$WORK/chunks.jsonl"
-# Only the classes asked for, even if the cache holds more.
+rm -f "$WORK/sel/pages.jsonl" "$WORK/sel/chunks.jsonl"
+# Only the books asked for, even if the cache holds more.
 want=$(awk '{print $1}' "$WORK/want.txt")
 mkdir -p "$WORK/sel" && rm -rf "$WORK/sel/pdf" && mkdir -p "$WORK/sel/pdf"
 for k in $want; do
   if [ -d "$WORK/pdf/$k" ]; then ln -s "$WORK/pdf/$k" "$WORK/sel/pdf/$k"; fi
 done
-"$PY" "$P/extract.py" "$P/catalog.json" "$WORK/sel"
+"$PY" "$P/extract.py" "$CATALOG" "$WORK/sel"
 "$PY" "$P/chunk.py" "$WORK/sel"
+[ -s "$WORK/sel/chunks.jsonl" ] || no_books "no text could be read from the downloaded books"
 "$PY" "$P/build_index.py" "$WORK/sel" "$MODEL_SRC" "$OUT"
 "$PY" "$P/set_examples.py" "$OUT/index/manifest.json"
 
@@ -139,7 +161,7 @@ log "book pages (PDFs of the indexed chapters)"
 "$PY" - "$WORK/sel" "$OUT" <<'PYEOF'
 import json, os, shutil, sys
 work, out = sys.argv[1:3]
-files = sorted({(json.loads(l)['book'], json.loads(l)['file']) for l in open(os.path.join(work, 'chunks.jsonl'))})
+files = sorted({(c['book'], c['file']) for c in map(json.loads, open(os.path.join(work, 'chunks.jsonl')))})
 for book, f in files:
     shutil.copyfile(os.path.join(work, 'pdf', book, f + '.pdf'), os.path.join(out, 'pdf', f + '.pdf'))
 print(len(files), 'chapter PDFs')

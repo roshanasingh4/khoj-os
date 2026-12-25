@@ -7,8 +7,12 @@ on:
     paths: ['web/**', '.github/workflows/web.yml']
   workflow_dispatch:
     inputs:
+      ncert:
+        description: 'Try the real NCERT download (ncert.nic.in refuses GitHub runners today) instead of the demo book'
+        type: boolean
+        default: false
       full:
-        description: 'Build the books for all of Classes 3-12'
+        description: 'With ncert: all of Classes 3-12'
         type: boolean
         default: false
 concurrency:
@@ -45,11 +49,9 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: |
-            web/.work/pdf
             web/.work/models
             web/.work/*.tgz
-          key: books-${{ hashFiles('web/books-pipeline/catalog.json') }}-${{ inputs.full && 'full' || 'small' }}
-          restore-keys: books-${{ hashFiles('web/books-pipeline/catalog.json') }}-
+          key: web-models-${{ hashFiles('web/ci-prebuild.sh') }}
       - name: Probe ncert.nic.in
         continue-on-error: true
         run: |
@@ -57,6 +59,7 @@ jobs:
           curl -s4 --max-time 10 https://ifconfig.co/country || true
       - name: ci-prebuild.sh
         env:
+          KHOJ_BOOKS_DEMO: ${{ inputs.ncert && '0' || '1' }}
           KHOJ_BOOKS_FULL: ${{ inputs.full && '1' || '0' }}
         run: ./web/ci-prebuild.sh
       - name: install-into-rootfs.sh (dry run into a scratch root)

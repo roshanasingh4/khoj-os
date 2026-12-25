@@ -16,13 +16,15 @@ echo "books to fetch: $(wc -l < "$work/want.txt")"
 
 fetch() {
   work=$1 k=$2 n=$3
+  base=${KHOJ_BOOKS_MIRROR:-https://ncert.nic.in/textbook/pdf}
+  base=${base%/}
   d="$work/pdf/$k"
   if [ -f "$d/.done" ]; then echo "have $k"; return 0; fi
   mkdir -p "$d"
   ua="Mozilla/5.0 (X11; Linux x86_64) KhojOS-build"
   z="$work/zip/$k.zip"
   for try in 1 2 3; do
-    if curl -sfL -A "$ua" --retry 3 --connect-timeout 20 --max-time 900 -o "$z.part" "https://ncert.nic.in/textbook/pdf/${k}dd.zip" \
+    if curl -sfL -A "$ua" --retry 3 --connect-timeout 20 --max-time 900 -o "$z.part" "$base/${k}dd.zip" \
        && unzip -tq "$z.part" >/dev/null 2>&1; then
       unzip -oqj "$z.part" '*.pdf' -d "$d" && rm -f "$z.part" && touch "$d/.done" && echo "zip $k" && return 0
     fi
@@ -34,7 +36,7 @@ fetch() {
   for i in $(seq 1 "$n"); do
     f=$(printf '%s/%s%02d.pdf' "$d" "$k" "$i")
     [ -s "$f" ] && { got=$((got+1)); continue; }
-    curl -sfL -A "$ua" --retry 3 --connect-timeout 20 --max-time 300 -o "$f" "https://ncert.nic.in/textbook/pdf/$(basename "$f")" || true
+    curl -sfL -A "$ua" --retry 3 --connect-timeout 20 --max-time 300 -o "$f" "$base/$(basename "$f")" || true
     if head -c 4 "$f" 2>/dev/null | grep -q '%PDF'; then got=$((got+1)); else rm -f "$f"; fi
   done
   echo "chapters $k $got/$n"
