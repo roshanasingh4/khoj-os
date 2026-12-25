@@ -284,7 +284,7 @@ func PartPath(diskPath string, n int) string {
 }
 
 // Kargs is the installed system's kernel command line, from the live one: the live stick's own arguments
-// (root=, ostree=, khoj.live, the installer's test flag, GRUB's BOOT_IMAGE) are dropped.
+// (root=, ostree=, khoj.live, khoj.session=kiosk, the installer's test flag, GRUB's BOOT_IMAGE) are dropped.
 func Kargs(cmdline string) []string {
 	var out []string
 	for _, a := range strings.Fields(cmdline) {
@@ -293,7 +293,8 @@ func Kargs(cmdline string) []string {
 			k = a[:i]
 		}
 		switch {
-		case k == "root", k == "ostree", k == "BOOT_IMAGE", k == "initrd", k == "khoj.live", strings.HasPrefix(k, "khoj.installer"):
+		case k == "root", k == "ostree", k == "BOOT_IMAGE", k == "initrd", k == "khoj.live", k == "khoj.session",
+			strings.HasPrefix(k, "khoj.installer"):
 			continue
 		}
 		out = append(out, a)

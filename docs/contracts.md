@@ -1585,7 +1585,8 @@ so the stick and an installed PC run the same OSTree commit. Details: `installer
 - **Labels.** The stick's root partition is `khoj-live`; an installed disk's is `khoj-root` (GRUB on an installed
   disk searches for `khoj-root`, so the stick's label must never be `khoj-root`). Installed layout, the same as the
   image: GPT with BIOS boot (1 MiB), `EFI` (256 MiB, FAT32) and `khoj-root` (ext4, the rest).
-- **`khoj.live`** on the kernel command line marks the live session. `installer/install-into-rootfs.sh` puts the
+- **`khoj.live`** on the kernel command line marks the live session (with `khoj.session=kiosk`, so the stick shows
+  the installer even in an image whose default session is the desktop). `installer/install-into-rootfs.sh` puts the
   installer into every image, but its units (`khoj-installer.service`, `khoj-live-overlay.service`) have
   `ConditionKernelCommandLine=khoj.live`, so they never run on an installed PC. In the live session:
   - `/var` is an overlay on tmpfs (`/run/khoj-live/var`): nothing written there survives a restart.
@@ -1594,7 +1595,7 @@ so the stick and an installed PC run the same OSTree commit. Details: `installer
     goes to `http://127.0.0.1:8730/` as usual.
 - **`khoj.installer.test=<serial>:<en|hi>`** (CI only): the installer screens walk themselves through an install
   onto the disk with that serial and announce each screen on the serial port as `khoj-installer: screen <name>`.
-- **Kernel arguments.** An installed PC gets the stick's arguments minus `khoj.live`, `khoj.installer.*`, `root=`,
+- **Kernel arguments.** An installed PC gets the stick's arguments minus `khoj.live`, `khoj.session`, `khoj.installer.*`, `root=`,
   `ostree=` and `BOOT_IMAGE=`, plus `root=UUID=<its root>`. So a change to the image's `append-kernel-cmdline`
   reaches installed PCs.
 - **Bootloader.** The installer runs the image's `scripts/install-bootloader.sh` unchanged against the new disk

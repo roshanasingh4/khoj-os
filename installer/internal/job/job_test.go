@@ -16,7 +16,7 @@ import (
 
 func TestKargs(t *testing.T) {
 	got := strings.Join(Kargs("BOOT_IMAGE=/boot/ostree/khoj-1/vmlinuz root=UUID=abc rw console=tty0 console=ttyS0,115200 "+
-		"ostree=/ostree/boot.1/khoj/x/0 khoj.live khoj.installer.test=KHOJTEST01:en quiet splash"), " ")
+		"ostree=/ostree/boot.1/khoj/x/0 khoj.live khoj.session=kiosk khoj.installer.test=KHOJTEST01:en quiet splash"), " ")
 	if got != "rw console=tty0 console=ttyS0,115200 quiet splash" {
 		t.Errorf("got %q", got)
 	}

@@ -65,7 +65,7 @@ func TestWriteAndRead(t *testing.T) {
 			t.Errorf("names %v", names)
 		}
 		root := got.Parts[2]
-		if root.Start != 258*MiB || root.End%MiB != 0 || root.End > size-MiB || size-root.End > 2*MiB {
+		if root.Start != 258*MiB || root.End%MiB != 0 || root.End > (tab.LastUsable()+1)*ss || size-root.End > 2*MiB {
 			t.Errorf("root %d-%d of %d", root.Start, root.End, size)
 		}
 		if got.Parts[1].Type != TypeESP || got.Parts[0].Type != TypeBIOSBoot || root.Type != TypeLinux {
