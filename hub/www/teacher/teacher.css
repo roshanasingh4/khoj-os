@@ -42,3 +42,8 @@
 .th-addr { display: block; font-size: var(--k-t-xl); margin-top: var(--k-s1); }
 
 .th-privacy { display: flex; gap: var(--k-s2); align-items: start; color: var(--k-ink-2); font-size: var(--k-t-s); max-width: 48em; }
+
+/* The PIN dialog: what went wrong shows under the field, and the dialog stays open. */
+.th-pin .k-btn, .th-pin .k-check { min-height: 2.75rem; }
+.th-pin-input { font-size: var(--k-t-l); letter-spacing: .12em; }
+.th-pin-err { margin: calc(-1 * var(--k-s2)) 0 0; font-size: var(--k-t-m); }

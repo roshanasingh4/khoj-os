@@ -112,14 +112,17 @@ if (mode === 'all') await run('teacher', async () => {
   await shot(p, 'teacher-on-en');
   const ph = await teacherPage('hi');
   await shot(ph, 'teacher-on-hi');
-  // A wrong PIN does not stop it.
+  // A wrong PIN does not stop it: the dialog stays open and says how many tries are left.
   await p.click('#action');
   await p.waitForSelector('dialog.k-dialog input');
   p.allowFail = u => u.pathname === '/v1/stop';
   await p.fill('dialog.k-dialog input', '1111');
   await p.keyboard.press('Enter');
-  await p.waitForSelector('.k-toast');
+  await p.waitForSelector('dialog.k-dialog .th-pin-err:not([hidden])');
+  const said = await p.textContent('dialog.k-dialog .th-pin-err');
+  if (!/4 tries left/.test(said)) problems.push(`wrong PIN message: ${said}`);
   await shot(p, 'teacher-wrong-pin-en');
+  await p.keyboard.press('Escape');
   const st = await (await p.request.get(teacher + '/v1/status')).json();
   if (st.state !== 'on') problems.push(`a wrong PIN stopped the hub: ${st.state}`);
 });

@@ -36,8 +36,8 @@
   "th.pin.body": "Enter the guardian PIN.",
   "th.pin.stop.body": "Phones will lose the books and the tutor. Enter the guardian PIN.",
   "th.pin": "Guardian PIN",
-  "th.pin.wrong": "That PIN isn't right.",
-  "th.pin.left": "That PIN isn't right. {n} tries left.",
+  "th.pin.wrong": "Wrong PIN.",
+  "th.pin.left": "Wrong PIN. {n} tries left.",
   "th.pin.wait": "Too many wrong PINs. Try again in {n} minutes.",
   "th.err": "That didn't work. Try again."
 }

@@ -1,6 +1,6 @@
 // Teacher view of the classroom hub (http://127.0.0.1:8736/): how many phones are connected, how they join,
 // and starting or stopping the hub with the guardian PIN. It never shows which phones they are.
-import { t, addStrings, onLang, dialog, toast, api, setRouter } from '/shared/khoj-os.js';
+import { t, addStrings, onLang, api, setRouter, esc, icon } from '/shared/khoj-os.js';
 import { qrSvg } from './qr.js';
 
 addStrings({
@@ -29,7 +29,7 @@ addStrings({
     'th.privacy': 'Khoj only counts phones. It doesn\'t see whose they are, and it keeps no record of what anyone reads or asks.',
     'th.pin.start': 'Start the classroom hub?', 'th.pin.stop': 'Stop the classroom hub?',
     'th.pin.body': 'Enter the guardian PIN.', 'th.pin.stop.body': 'Phones will lose the books and the tutor. Enter the guardian PIN.',
-    'th.pin': 'Guardian PIN', 'th.pin.wrong': 'That PIN isn\'t right.', 'th.pin.left': 'That PIN isn\'t right. {n} tries left.',
+    'th.pin': 'Guardian PIN', 'th.pin.wrong': 'Wrong PIN.', 'th.pin.left': 'Wrong PIN. {n} tries left.',
     'th.pin.wait': 'Too many wrong PINs. Try again in {n} minutes.', 'th.err': 'That didn\'t work. Try again.',
   },
   hi: {
@@ -57,7 +57,7 @@ addStrings({
     'th.privacy': 'Khoj सिर्फ़ फ़ोन गिनता है। उसे नहीं पता कि फ़ोन किसके हैं, और वह कोई रिकॉर्ड नहीं रखता कि किसने क्या पढ़ा या पूछा।',
     'th.pin.start': 'कक्षा हब चालू करें?', 'th.pin.stop': 'कक्षा हब बंद करें?',
     'th.pin.body': 'अभिभावक PIN डालें।', 'th.pin.stop.body': 'फ़ोन पर किताबें और ट्यूटर बंद हो जाएँगे। अभिभावक PIN डालें।',
-    'th.pin': 'अभिभावक PIN', 'th.pin.wrong': 'PIN सही नहीं है।', 'th.pin.left': 'PIN सही नहीं है। {n} कोशिश बाकी।',
+    'th.pin': 'अभिभावक PIN', 'th.pin.wrong': 'पिन गलत है।', 'th.pin.left': 'पिन गलत है। {n} बार और कोशिश कर सकते हैं।',
     'th.pin.wait': 'बहुत बार गलत PIN। {n} मिनट बाद कोशिश करें।', 'th.err': 'यह नहीं हो पाया। फिर कोशिश करें।',
   },
 });
@@ -104,25 +104,78 @@ async function refresh() {
   try { st = await api('/v1/status', { timeout: 6000 }); render(); } catch { /* keep the last state */ }
 }
 
-async function toggle() {
-  const start = !(st.state === 'on' || st.state === 'starting');
-  const r = await dialog({
-    title: t(start ? 'th.pin.start' : 'th.pin.stop'), body: t(start ? 'th.pin.body' : 'th.pin.stop.body'), iconName: 'lock',
-    fields: [{ id: 'pin', label: t('th.pin'), type: 'password' }],
-    actions: [{ id: 'cancel', label: t('cancel') }, { id: 'ok', label: t(start ? 'th.start' : 'th.stop'), kind: start ? 'primary' : 'danger' }],
-  });
-  if (r.action !== 'ok' || !r.values.pin) return;
-  $('action').disabled = true;
+// Like the shared api(), but keeps the server's reply on the error (attempts_left, retry_after), which the
+// wrong-PIN message needs.
+async function post(path, body, timeout) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeout);
   try {
-    st = await api(start ? '/v1/start' : '/v1/stop', { method: 'POST', body: { guardian_pin: r.values.pin }, timeout: 15000 });
-    render();
-  } catch (e) {
-    let title = t('th.err');
-    if (e.code === 'pin_wrong') title = Number.isFinite(e.data?.attempts_left) ? t('th.pin.left', { n: e.data.attempts_left }) : t('th.pin.wrong');
-    else if (e.code === 'rate_limited') title = t('th.pin.wait', { n: 15 });
-    else if (e.code === 'not_allowed') { await refresh(); return; }
-    toast({ kind: 'error', title });
-  } finally { refresh(); }
+    const res = await fetch(path, {
+      method: 'POST', signal: ctl.signal, cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(data.error || res.statusText), { status: res.status, code: data.error, data });
+    return data;
+  } finally { clearTimeout(timer); }
+}
+
+function pinError(e) {
+  const d = e.data || {};
+  const wait = () => t('th.pin.wait', { n: Math.max(1, Math.ceil((d.retry_after || 900) / 60)) });
+  if (e.code === 'rate_limited' || (e.code === 'pin_wrong' && d.attempts_left === 0 && d.retry_after)) return wait();
+  if (e.code === 'pin_wrong') return Number.isFinite(d.attempts_left) ? t('th.pin.left', { n: d.attempts_left }) : t('th.pin.wrong');
+  return t('th.err');
+}
+
+// The PIN dialog stays open until the PIN is right (or the teacher cancels), and says what went wrong inside it.
+function toggle() {
+  const start = !(st.state === 'on' || st.state === 'starting');
+  const d = document.createElement('dialog');
+  d.className = 'k-dialog th-pin';
+  d.setAttribute('aria-labelledby', 'pin-t');
+  d.setAttribute('aria-describedby', 'pin-b');
+  d.innerHTML = `${icon('lock', 'k-dialog-icon')}
+    <h2 class="k-dialog-title" id="pin-t">${esc(t(start ? 'th.pin.start' : 'th.pin.stop'))}</h2>
+    <p class="k-dialog-body" id="pin-b">${esc(t(start ? 'th.pin.body' : 'th.pin.stop.body'))}</p>
+    <form class="th-pin-form" novalidate>
+      <div class="k-dialog-fields">
+        <label class="k-field"><span class="k-field-label">${esc(t('th.pin'))}</span>
+          <input class="k-input th-pin-input" name="pin" type="password" autocomplete="off" spellcheck="false"
+            aria-describedby="pin-err" required></label>
+        <p class="k-field-error th-pin-err" id="pin-err" role="alert" hidden></p>
+        <label class="k-check"><input type="checkbox" name="show"> ${esc(t('net.show'))}</label>
+      </div>
+      <div class="k-dialog-actions">
+        <button class="k-btn" type="button" value="cancel">${esc(t('cancel'))}</button>
+        <button class="k-btn ${start ? 'k-btn--primary' : 'k-btn--danger'}" type="submit">${esc(t(start ? 'th.start' : 'th.stop'))}</button>
+      </div>
+    </form>`;
+  const form = d.querySelector('form'), input = d.querySelector('.th-pin-input'), err = d.querySelector('.th-pin-err');
+  const ok = form.querySelector('[type="submit"]');
+  d.querySelector('[name="show"]').addEventListener('change', e => { input.type = e.target.checked ? 'text' : 'password'; });
+  d.querySelector('[value="cancel"]').addEventListener('click', () => d.close());
+  d.addEventListener('close', () => { d.remove(); refresh(); });
+  const say = msg => { err.textContent = msg; err.hidden = !msg; input.setAttribute('aria-invalid', msg ? 'true' : 'false'); };
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (ok.disabled) return;
+    const pin = input.value;
+    if (!pin) { input.focus(); return; }
+    ok.disabled = true; say('');
+    try {
+      st = await post(start ? '/v1/start' : '/v1/stop', { guardian_pin: pin }, 15000);
+      render();
+      d.close();
+    } catch (e) {
+      if (e.code === 'not_allowed') { d.close(); return; }
+      say(pinError(e));
+      input.value = ''; input.focus();
+    } finally { ok.disabled = false; }
+  });
+  document.body.append(d);
+  d.showModal();
+  input.focus();
 }
 
 $('action').addEventListener('click', toggle);
