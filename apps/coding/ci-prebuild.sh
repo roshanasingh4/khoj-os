@@ -59,7 +59,7 @@ b=$tmp/bl/package
 cp "$b/blockly_compressed.js" "$b/blocks_compressed.js" "$b/python_compressed.js" "$b/LICENSE" "$VENDOR/blockly/"
 mkdir -p "$VENDOR/blockly/msg"
 cp "$b/msg/en.js" "$b/msg/hi.js" "$VENDOR/blockly/msg/"
-cp -r "$b/media" "$VENDOR/blockly/media"
+cp -R "$b/media" "$VENDOR/blockly/media"
 
 printf 'pyodide %s\nblockly %s\n' "$PYODIDE_VERSION" "$BLOCKLY_VERSION" > "$VENDOR/VERSIONS"
 du -sh "$VENDOR/pyodide" "$VENDOR/blockly" "$HERE/www"

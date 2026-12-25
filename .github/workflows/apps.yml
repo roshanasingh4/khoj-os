@@ -38,7 +38,7 @@ jobs:
           sudo -E ROOTDIR=/ apps/wiki/install-into-rootfs.sh
           sudo systemctl daemon-reload
           sudo systemctl start khoj-wiki.service
-          for i in $(seq 1 60); do curl -fs -o /dev/null http://127.0.0.1:8734/ && break; sleep 1; done
+          for _ in $(seq 1 60); do curl -fs -o /dev/null http://127.0.0.1:8734/ && break; sleep 1; done
           systemctl status --no-pager khoj-wiki.service || { sudo journalctl -u khoj-wiki.service --no-pager | tail -40; exit 1; }
           systemd-analyze security --no-pager khoj-wiki.service | tail -3
       - name: Search smoke test
@@ -47,7 +47,9 @@ jobs:
           book=$(head -1 /usr/share/khoj-os/wiki/zims.list); book=${book%.zim}
           curl -fsS http://127.0.0.1:8734/catalog/v2/entries > catalog.xml
           grep -o '<title>[^<]*</title>' catalog.xml
-          if grep -Eiq '<category>[^<]*(nsfw|adult)|tags[^>]*(nsfw|adult)' catalog.xml; then echo "explicit-content ZIM served"; exit 1; fi
+          if grep -Eiq '<category>[^<]*(nsfw|adult)|tags[^>]*(nsfw|adult)' catalog.xml; then
+            echo "explicit-content ZIM served"; exit 1
+          fi
           q=$(python3 -c 'import urllib.parse; print(urllib.parse.quote("भारत"))')
           curl -fsS "http://127.0.0.1:8734/search?content=$book&pattern=$q" > search.html
           grep -o '<a href="[^"]*"' search.html | head -5
@@ -60,7 +62,9 @@ jobs:
       - name: Size added to the image
         if: always()
         run: |
-          { echo "### Offline Wikipedia"; echo '```'; du -sh /usr/lib/khoj-os/wiki /usr/share/khoj-os/wiki 2>/dev/null; ls -lhL /usr/share/khoj-os/wiki 2>/dev/null; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo "### Offline Wikipedia"; echo '```'
+            du -sh /usr/lib/khoj-os/wiki /usr/share/khoj-os/wiki 2>/dev/null; ls -lhL /usr/share/khoj-os/wiki 2>/dev/null
+            echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -87,8 +91,9 @@ jobs:
           sudo -E ROOTDIR=/ apps/coding/install-into-rootfs.sh
           sudo systemctl daemon-reload
           sudo systemctl start khoj-coding.service
-          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8735/healthz && break; sleep 1; done
-          systemctl status --no-pager khoj-coding.service || { sudo journalctl -u khoj-coding.service --no-pager | tail -40; exit 1; }
+          for _ in $(seq 1 30); do curl -fs http://127.0.0.1:8735/healthz && break; sleep 1; done
+          systemctl status --no-pager khoj-coding.service ||
+            { sudo journalctl -u khoj-coding.service --no-pager | tail -40; exit 1; }
           curl -fsSI http://127.0.0.1:8735/vendor/pyodide/pyodide.asm.wasm | grep -i '^content-type: application/wasm'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8735/vendor/)" = 404
           systemd-analyze security --no-pager khoj-coding.service | tail -3
@@ -117,7 +122,9 @@ jobs:
       - name: Size added to the image
         if: always()
         run: |
-          { echo "### Offline coding"; echo '```'; du -sh /usr/lib/khoj-os/coding /usr/share/khoj-os/apps/coding /usr/share/khoj-os/apps/coding/vendor/* 2>/dev/null; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo "### Offline coding"; echo '```'
+            du -sh /usr/lib/khoj-os/coding /usr/share/khoj-os/apps/coding /usr/share/khoj-os/apps/coding/vendor/* 2>/dev/null
+            echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

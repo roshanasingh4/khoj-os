@@ -18,13 +18,13 @@ import (
 
 func TestNormalizeURL(t *testing.T) {
 	good := map[string]string{
-		"https://dash.example.in":         "https://dash.example.in",
-		"https://dash.example.in/":        "https://dash.example.in",
-		" HTTPS://Dash.Example.in/khoj/ ": "https://dash.example.in/khoj",
-		"http://127.0.0.1:8080":           "http://127.0.0.1:8080",
-		"http://localhost:8080/":          "http://localhost:8080",
-		"http://[::1]:9000":               "http://[::1]:9000",
-		"https://192.168.1.10:8443":       "https://192.168.1.10:8443",
+		"https://dash.example.com":         "https://dash.example.com",
+		"https://dash.example.com/":        "https://dash.example.com",
+		" HTTPS://Dash.Example.com/khoj/ ": "https://dash.example.com/khoj",
+		"http://127.0.0.1:8080":            "http://127.0.0.1:8080",
+		"http://localhost:8080/":           "http://localhost:8080",
+		"http://[::1]:9000":                "http://[::1]:9000",
+		"https://192.168.1.10:8443":        "https://192.168.1.10:8443",
 	}
 	for in, want := range good {
 		got, err := NormalizeURL(in)
@@ -32,8 +32,8 @@ func TestNormalizeURL(t *testing.T) {
 			t.Errorf("NormalizeURL(%q) = %q, %v; want %q", in, got, err, want)
 		}
 	}
-	for _, in := range []string{"", "dash.example.in", "http://dash.example.in", "ftp://dash.example.in",
-		"https://user:pw@dash.example.in", "https://dash.example.in/?x=1", "https://dash.example.in/#f",
+	for _, in := range []string{"", "dash.example.com", "http://dash.example.com", "ftp://dash.example.com",
+		"https://user:pw@dash.example.com", "https://dash.example.com/?x=1", "https://dash.example.com/#f",
 		"https://", "javascript:alert(1)", "http://192.168.1.10"} {
 		if got, err := NormalizeURL(in); err == nil {
 			t.Errorf("NormalizeURL(%q) = %q, accepted", in, got)

@@ -23,12 +23,12 @@ fetch() {
   mkdir -p "$d"
   ua="Mozilla/5.0 (X11; Linux x86_64) KhojOS-build"
   z="$work/zip/$k.zip"
-  for try in 1 2 3; do
+  for _ in 1 2 3; do
     if curl -sfL -A "$ua" --retry 3 --connect-timeout 20 --max-time 900 -o "$z.part" "$base/${k}dd.zip" \
        && unzip -tq "$z.part" >/dev/null 2>&1; then
       unzip -oqj "$z.part" '*.pdf' -d "$d" && rm -f "$z.part" && touch "$d/.done" && echo "zip $k" && return 0
     fi
-    head -c 2 "$z.part" 2>/dev/null | grep -q PK || break   # not a zip at all: NCERT has no zip for this book
+    [ "$(head -c 2 "$z.part" 2>/dev/null)" = PK ] || break   # not a zip at all: NCERT has no zip for this book
     sleep 5
   done
   rm -f "$z.part"
@@ -37,7 +37,7 @@ fetch() {
     f=$(printf '%s/%s%02d.pdf' "$d" "$k" "$i")
     [ -s "$f" ] && { got=$((got+1)); continue; }
     curl -sfL -A "$ua" --retry 3 --connect-timeout 20 --max-time 300 -o "$f" "$base/$(basename "$f")" || true
-    if head -c 4 "$f" 2>/dev/null | grep -q '%PDF'; then got=$((got+1)); else rm -f "$f"; fi
+    if [ "$(head -c 4 "$f" 2>/dev/null)" = '%PDF' ]; then got=$((got+1)); else rm -f "$f"; fi
   done
   echo "chapters $k $got/$n"
   [ "$got" -gt 0 ] && touch "$d/.done" || true

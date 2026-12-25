@@ -21,7 +21,7 @@ session=$(echo "$exec_line" | awk '{print $NF}')
 FLAGS='--remote-debugging-port=9222 --user-data-dir=/tmp/khoj-test-profile'
 if grep -q -- '--kiosk' "$ROOTDIR$session"; then
   sed "s|--kiosk|--kiosk $FLAGS|" "$ROOTDIR$session" > "$T/khoj-session"
-elif grep -q 'exec "\$b"' "$ROOTDIR$session"; then
+elif grep -q "exec \"\\\$b\"" "$ROOTDIR$session"; then
   sed "s|exec \"\\\$b\"|exec \"\$b\" $FLAGS|" "$ROOTDIR$session" > "$T/khoj-session"
 else
   echo "zz-integration-test: no place to add the remote debugging flags in $session" >&2; exit 1
@@ -54,7 +54,7 @@ Description=Integration test forward $2 -> $3
 [Service]
 ExecStart=/usr/lib/systemd/systemd-socket-proxyd $3
 UNIT
-  ln -sf ../khoj-test-fwd-$1.socket "$U/sockets.target.wants/khoj-test-fwd-$1.socket"
+  ln -sf "../khoj-test-fwd-$1.socket" "$U/sockets.target.wants/khoj-test-fwd-$1.socket"
 }
 fwd web 18730 127.0.0.1:8730
 fwd policyd 18731 127.0.0.1:8731

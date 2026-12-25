@@ -158,7 +158,7 @@ func TestAskStreamsCitedAnswer(t *testing.T) {
 	// The prompt sent to the model has the rules and numbered passages.
 	body, _ := os.ReadFile(filepath.Join(h.dir, "req.json"))
 	var sent struct {
-		Messages []ChatMessage `json:"messages"`
+		Messages []ChatMessage  `json:"messages"`
 		Stream   bool           `json:"stream"`
 		Kwargs   map[string]any `json:"chat_template_kwargs"`
 	}

@@ -16,14 +16,17 @@ jobs:
           uname -srm
           nproc; free -h | head -2
           df -h /srv | tail -1
-          if [ -e /dev/kvm ]; then echo "KVM: present (unexpected)"; else echo "KVM: absent (expected; keep KVM jobs on ubuntu-24.04)"; fi
+          if [ -e /dev/kvm ]; then echo "KVM: present (unexpected)"
+          else echo "KVM: absent (expected; keep KVM jobs on ubuntu-24.04)"; fi
       - name: Persistent cache
         run: |
           : "${KHOJ_CACHE:?KHOJ_CACHE is not set}"
           echo "KHOJ_CACHE=$KHOJ_CACHE"
           for d in ncert zim models llama.cpp registry; do
             test -d "$KHOJ_CACHE/$d" || { echo "missing $KHOJ_CACHE/$d"; exit 1; }
-            printf '%-10s %8s  %s files\n' "$d" "$(du -sh "$KHOJ_CACHE/$d" 2>/dev/null | cut -f1)" "$(find "$KHOJ_CACHE/$d" -type f 2>/dev/null | wc -l)"
+            size=$(du -sh "$KHOJ_CACHE/$d" 2>/dev/null | cut -f1)
+            files=$(find "$KHOJ_CACHE/$d" -type f 2>/dev/null | wc -l)
+            printf '%-10s %8s  %s files\n' "$d" "$size" "$files"
           done
           probe="$KHOJ_CACHE/.smoke-$GITHUB_RUN_ID"
           echo ok > "$probe" && cat "$probe" && rm -f "$probe"

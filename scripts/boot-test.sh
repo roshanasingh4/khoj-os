@@ -9,6 +9,8 @@ if [ "$MODE" = uefi ]; then
   cp /usr/share/OVMF/OVMF_VARS_4M.fd "$OUT/vars.fd"
   FW="-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=$OUT/vars.fd"
 fi
+# $FW is a list of firmware options, split on purpose
+# shellcheck disable=SC2086
 qemu-system-x86_64 -machine q35 -enable-kvm -cpu host -smp 2 -m 4096 $FW \
   -drive file="$OUT/disk.img",format=raw,if=virtio -device virtio-vga -display none \
   -serial file:"$OUT/serial.log" -qmp unix:"$OUT/qmp.sock",server,nowait -nic user,model=virtio-net-pci &
@@ -35,4 +37,4 @@ fail=0
 for want in "khoj-os: kiosk starting" "khoj-os: ostree-status ok" "khoj-os: browser running"; do
   if has "$want"; then echo "OK   $want"; else echo "MISS $want"; fail=1; fi
 done
-[ $fail = 0 ] && echo "BOOT TEST $MODE: passed" || { echo "BOOT TEST $MODE: failed"; exit 1; }
+if [ $fail = 0 ]; then echo "BOOT TEST $MODE: passed"; else echo "BOOT TEST $MODE: failed"; exit 1; fi

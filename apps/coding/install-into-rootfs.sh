@@ -18,7 +18,7 @@ install -m 0755 "$HERE/bin/khoj-coding" "$ROOTDIR/usr/lib/khoj-os/coding/khoj-co
 install -m 0644 "$HERE/systemd/khoj-coding.service" "$ROOTDIR/usr/lib/systemd/system/khoj-coding.service"
 rm -rf "$SHARE"
 install -d -m 0755 "$SHARE"
-cp -r "$HERE/www/." "$SHARE/"
+cp -R "$HERE/www/." "$SHARE/"
 find "$SHARE" -type d -exec chmod 0755 {} + && find "$SHARE" -type f -exec chmod 0644 {} +
 
 if [ "$ROOTDIR" = / ]; then

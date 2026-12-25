@@ -31,7 +31,7 @@ for _ in $(seq 100); do curl -fs http://127.0.0.1:8733/v1/status >/dev/null && b
 curl -fsS http://127.0.0.1:8733/v1/status; echo
 rc=0
 python3 tutor/ci/integration.py http://127.0.0.1:8733 "$EXAM" "$LABEL" "$OUT/results-$LABEL.json" $QUICK || rc=$?
-sudo journalctl -u khoj-tutor --no-pager -o cat --since "-30min" > "$OUT/journal-$LABEL.log" || true
+sudo journalctl -u khoj-tutor --no-pager -o cat --since "-30min" | tee "$OUT/journal-$LABEL.log" >/dev/null || true
 tail -n 40 "$OUT/journal-$LABEL.log"
 sudo systemctl stop khoj-tutor
 exit $rc

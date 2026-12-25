@@ -41,7 +41,7 @@ jobs:
           echo "prebuild=$json" >> "$GITHUB_OUTPUT"
           echo "count=$(echo "$json" | jq length)" >> "$GITHUB_OUTPUT"
           echo "$json" | jq .
-          echo "Install hooks:"; ls -1 */install-into-rootfs.sh */*/install-into-rootfs.sh 2>/dev/null || true
+          echo "Install hooks:"; ls -1 -- */install-into-rootfs.sh */*/install-into-rootfs.sh 2>/dev/null || true
 
   prebuild:
     needs: discover
@@ -72,7 +72,9 @@ jobs:
         run: bash -eu "${{ matrix.dir }}/ci-prebuild.sh"
       - name: Pack the outputs (also after a failed prebuild, so the parts that did build still reach the image)
         if: ${{ !cancelled() }}
-        run: tar -cf "prebuild-${{ matrix.name }}.tar" --exclude=.work --exclude=node_modules "${{ matrix.dir }}" && ls -lh ./*.tar
+        run: |
+          tar -cf "prebuild-${{ matrix.name }}.tar" --exclude=.work --exclude=node_modules "${{ matrix.dir }}"
+          ls -lh ./*.tar
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
@@ -168,8 +170,8 @@ jobs:
           docker pull -q "$DEBOS_IMAGE"
       - name: Integration hooks (${{ matrix.flavor }})
         run: |
-          cp -r ci/integration/nested-hooks zy-nested-hooks
-          if [ "${{ matrix.flavor }}" = test ]; then cp -r ci/integration/rootfs-hook zz-integration-test; fi
+          cp -R ci/integration/nested-hooks zy-nested-hooks
+          if [ "${{ matrix.flavor }}" = test ]; then cp -R ci/integration/rootfs-hook zz-integration-test; fi
           {
             for s in */install-into-rootfs.sh */*/install-into-rootfs.sh; do
               [ -f "$s" ] || continue
@@ -180,7 +182,9 @@ jobs:
           } | tee components.txt
       - name: Build the image (recipes/khoj-os.yaml)
         run: |
-          if [ "${{ matrix.flavor }}" = release ] && [ -e zz-integration-test ]; then echo "test hooks in a release build" >&2; exit 1; fi
+          if [ "${{ matrix.flavor }}" = release ] && [ -e zz-integration-test ]; then
+            echo "test hooks in a release build" >&2; exit 1
+          fi
           rm -rf out/repo && ostree init --repo=out/repo --mode=archive
           ./scripts/debos.sh recipes/khoj-os.yaml
           rm -rf out/repo out/rootfs.tar.gz
@@ -229,7 +233,9 @@ jobs:
           f=test-out/e2e/results.json
           [ -f "$f" ] || exit 0
           { echo "### End-to-end checks"; echo; echo "| Check | Result | Detail |"; echo "|---|---|---|"
-            jq -r '.checks[] | "| \(.name)\(if .required then "" else " (info)" end) | \(if .ok then "pass" else "FAIL" end) | \(.detail | gsub("\\|"; "/") | gsub("\n"; " ") | .[0:160]) |"' "$f"
+            jq -r '.checks[] | "| \(.name)\(if .required then "" else " (info)" end)" +
+              " | \(if .ok then "pass" else "FAIL" end)" +
+              " | \(.detail | gsub("\\|"; "/") | gsub("\n"; " ") | .[0:160]) |"' "$f"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()

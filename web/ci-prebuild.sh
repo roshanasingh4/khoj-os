@@ -66,7 +66,8 @@ fetch_npm() { # package version integrity dest.tgz
   local name=${1##*/}
   if [ ! -f "$4" ] || [ "sha512-$(openssl dgst -sha512 -binary "$4" | base64 -w0)" != "$3" ]; then
     curl -fsSL --retry 4 --retry-delay 5 -o "$4.part" "https://registry.npmjs.org/$1/-/$name-$2.tgz"
-    local got="sha512-$(openssl dgst -sha512 -binary "$4.part" | base64 -w0)"
+    local got
+    got="sha512-$(openssl dgst -sha512 -binary "$4.part" | base64 -w0)"
     if [ "$got" != "$3" ]; then echo "integrity mismatch for $1@$2: $got" >&2; rm -f "$4.part"; exit 1; fi
     mv "$4.part" "$4"
   fi
@@ -81,10 +82,14 @@ rm -rf "$OUT" && mkdir -p "$OUT/vendor" "$OUT/models/bge-small" "$OUT/index" "$O
 log "search model ($HF_MODEL @ $HF_REV)"
 MODEL_SRC=$WORK/models/bge-small
 for entry in "${HF_FILES[@]}" "$HF_BUILD_ONLY"; do
+  # entries are "<file> <sha256>", split on purpose
+  # shellcheck disable=SC2086
   set -- $entry
   fetch_pinned "https://huggingface.co/$HF_MODEL/resolve/$HF_REV/$1" "$MODEL_SRC/$1" "$2"
 done
 for entry in "${HF_FILES[@]}"; do
+  # entries are "<file> <sha256>", split on purpose
+  # shellcheck disable=SC2086
   set -- $entry
   install -Dm644 "$MODEL_SRC/$1" "$OUT/models/bge-small/$1"
 done
@@ -93,6 +98,8 @@ log "transformers.js $TJS_VERSION"
 fetch_npm @huggingface/transformers "$TJS_VERSION" "$TJS_INTEGRITY" "$WORK/transformers.tgz"
 rm -rf "$WORK/tjs" && mkdir -p "$WORK/tjs" && tar -xzf "$WORK/transformers.tgz" -C "$WORK/tjs"
 for entry in "${TJS_FILES[@]}"; do
+  # entries are "<file> <sha256>", split on purpose
+  # shellcheck disable=SC2086
   set -- $entry
   f="$WORK/tjs/package/$1"
   sha_ok "$f" "$2" || { echo "sha256 mismatch for transformers.js $1" >&2; exit 1; }
@@ -106,7 +113,7 @@ rm -rf "$WORK/pdfjs" && mkdir -p "$WORK/pdfjs" && tar -xzf "$WORK/pdfjs.tgz" -C 
 P=$WORK/pdfjs/package
 mkdir -p "$OUT/vendor/pdfjs"
 cp "$P/build/pdf.min.mjs" "$P/build/pdf.worker.min.mjs" "$OUT/vendor/pdfjs/"
-cp -r "$P/cmaps" "$P/standard_fonts" "$OUT/vendor/pdfjs/"
+cp -R "$P/cmaps" "$P/standard_fonts" "$OUT/vendor/pdfjs/"
 cp "$P/LICENSE" "$OUT/vendor/pdfjs/LICENSE.txt"
 (cd "$OUT/vendor" && sha256sum pdfjs/pdf.min.mjs pdfjs/pdf.worker.min.mjs ./*.js ./*.mjs ./*.wasm)
 

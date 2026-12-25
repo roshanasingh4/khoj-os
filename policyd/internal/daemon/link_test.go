@@ -122,7 +122,7 @@ func TestLinkWithPairingCode(t *testing.T) {
 	link := func(code string) result {
 		return e.do("POST", "/v1/link/code", map[string]string{"guardian_pin": testPIN, "dashboard_url": f.srv.URL, "pairing_code": code})
 	}
-	e.want(e.do("POST", "/v1/link/code", map[string]string{"guardian_pin": testPIN, "dashboard_url": "http://dash.example.in", "pairing_code": "ABCD-EFGH"}), 400, "bad_dashboard_url")
+	e.want(e.do("POST", "/v1/link/code", map[string]string{"guardian_pin": testPIN, "dashboard_url": "http://dash.example.com", "pairing_code": "ABCD-EFGH"}), 400, "bad_dashboard_url")
 	e.want(link("nope"), 400, "bad_pairing_code")
 	e.want(link("ZZZZ-ZZZZ"), 404, "code_invalid")
 	e.want(e.do("POST", "/v1/link/code", map[string]string{"dashboard_url": f.srv.URL, "pairing_code": "ABCD-EFGH"}), 401, "pin_required")

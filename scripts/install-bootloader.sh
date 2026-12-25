@@ -4,7 +4,8 @@
 # $IMAGE = the disk device.
 set -eux
 M="$IMAGEMNTDIR"
-DEP=$(ls -d "$M"/ostree/deploy/khoj/deploy/*.0 | head -1)
+DEP=; for d in "$M"/ostree/deploy/khoj/deploy/*.0; do [ -d "$d" ] && DEP=$d && break; done
+[ -n "$DEP" ] || { echo "no OSTree deployment found" >&2; exit 1; }
 cat "$DEP/etc/fstab"
 ls -la "$M/boot" "$M"/boot/loader/entries
 cat "$M"/boot/loader/entries/*.conf
@@ -32,6 +33,9 @@ CFG="$M/boot/grub/grub.cfg"
   echo 'serial --unit=0 --speed=115200'
   echo 'terminal_input console serial'
   echo 'terminal_output console serial'
+  # Newest entry first: ostree-<n>-khoj.conf with the highest n is the default deployment.
+  # entry names are ostree-<n>-<os>.conf, no spaces
+  # shellcheck disable=SC2045,SC2012
   for e in $(ls -r "$M"/boot/loader/entries/*.conf); do
     title=$(sed -n 's/^title //p' "$e"); linux=$(sed -n 's/^linux //p' "$e")
     initrd=$(sed -n 's/^initrd //p' "$e"); opts=$(sed -n 's/^options //p' "$e")
@@ -42,4 +46,4 @@ CFG="$M/boot/grub/grub.cfg"
   done
 } > "$CFG"
 cat "$CFG"
-ls -R "$M/boot/efi" | head -20
+find "$M/boot/efi" | head -20
