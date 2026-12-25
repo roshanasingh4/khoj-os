@@ -1,17 +1,16 @@
 // Render key screens in each language and flag text that is clipped, cut by an ellipsis, hidden by a parent's
 // overflow, or pushed off the screen. Screenshots go to out/<locale>/<screen>-<viewport>.png.
 //
-// Screens whose code already knows the language (en, hi) render natively. For the six new languages, until each
-// screen loads its catalog (docs/i18n.md, migration notes), the page is rendered in English and every text that equals
-// an English catalog message is swapped for the translation (with the fallback chain), which is what the screen will
-// show once it switches. Messages with placeholders are left in English.
+// Every language goes through the real runtime, as on the device: policyd's state carries the language and
+// localStorage['khoj.lang'] holds it (web/www/shared/khoj-os.js), and each screen loads its own catalog through the
+// shared loader (/shared/i18n/i18n.js). Nothing is swapped in by the test. A screen in a language other than English
+// must show text in that language's script, or it fails (it would be English with a different file name).
 const { test, expect } = require("@playwright/test");
 const fs = require("fs");
 const path = require("path");
 
 const ALL = ["en", "hi", "mr", "bn", "ta", "te", "gu", "kn"];
 const LOCALES = process.env.KHOJ_LOCALE ? [process.env.KHOJ_LOCALE] : ALL;
-const CATALOGS = ["/shared/i18n/", "/setup/i18n/", "/i18n/", "/books/i18n/"];
 const PIN = "4826";
 const WEB = "http://127.0.0.1:8750";
 const soon = s => new Date(Date.now() + s * 1000).toISOString();
@@ -26,32 +25,11 @@ const SCREENS = [
   { name: "books", path: "/books/", base: WEB, ready: ".bk-spine", state: { onboarded: true, pin: PIN } },
 ];
 
-async function swapToLocale(page, loc) {
-  return page.evaluate(async ({ loc, CATALOGS }) => {
-    const { chain, messages, format } = await import("/shared/i18n/i18n.js");
-    const map = new Map();
-    for (const base of CATALOGS) {
-      const get = async l => { try { const r = await fetch(`${base}${l}.json`); return r.ok ? messages(await r.json()) : {}; } catch { return {}; } };
-      const en = await get("en");
-      const order = chain(loc).filter(l => l !== "en");
-      const dicts = await Promise.all(order.map(get));
-      for (const [k, v] of Object.entries(en)) {
-        if (v.includes("{")) continue;
-        const i = dicts.findIndex(d => d[k] != null);
-        if (i >= 0 && !map.has(v.trim())) map.set(v.trim(), format(dicts[i][k], {}, order[i]));
-      }
-    }
-    let n = 0;
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const t = node.textContent.trim();
-      if (t && map.has(t)) { node.textContent = node.textContent.replace(t, map.get(t)); n++; }
-    }
-    for (const el of document.querySelectorAll("[placeholder]")) { const t = el.placeholder.trim(); if (map.has(t)) el.placeholder = map.get(t); }
-    document.documentElement.lang = loc;
-    return n;
-  }, { loc, CATALOGS });
-}
+// Letters of each language's script, to tell a translated screen from an English one.
+const SCRIPT = {
+  hi: /[\u0900-\u097F]/, mr: /[\u0900-\u097F]/, bn: /[\u0980-\u09FF]/, ta: /[\u0B80-\u0BFF]/,
+  te: /[\u0C00-\u0C7F]/, gu: /[\u0A80-\u0AFF]/, kn: /[\u0C80-\u0CFF]/,
+};
 
 function findOverflow(page) {
   return page.evaluate(() => {
@@ -109,14 +87,14 @@ for (const loc of LOCALES) {
   test.describe(`${loc}`, () => {
     for (const s of SCREENS) {
       test(`${s.name}`, async ({ page, request }, info) => {
-        const native = loc === "en" || loc === "hi";
-        await request.post("/__mock/reset", { data: { ...s.state, language: native ? loc : "en" } });
-        await page.addInitScript(l => { try { localStorage.setItem("khoj.lang", l); localStorage.setItem("khoj.effects", "solid"); } catch { /* */ } }, native ? loc : "en");
+        await request.post("/__mock/reset", { data: { ...s.state, language: loc } });
+        await page.addInitScript(l => {
+          try { localStorage.setItem("khoj.lang", l); localStorage.setItem("khoj.effects", "solid"); } catch { /* */ }
+        }, loc);
         const res = await page.goto(s.base ? new URL(s.path, s.base).href : s.path);
         expect(res?.status(), `${s.name} answered`).toBeLessThan(400);
         await page.waitForLoadState("networkidle").catch(() => {});
         await page.evaluate(() => document.fonts.ready);
-        if (!native) await swapToLocale(page, loc);
         await page.evaluate(() => document.fonts.ready);
         const dir = path.join(__dirname, "out", loc);
         fs.mkdirSync(dir, { recursive: true });
@@ -126,6 +104,8 @@ for (const loc of LOCALES) {
         const body = (await page.locator("body").innerText()).trim();
         expect(body, `${s.name} in ${loc} is a stub or an error page`).not.toMatch(/test stub|^not found$|^404/i);
         expect(body.length, `${s.name} in ${loc} shows almost no text`).toBeGreaterThan(20);
+        expect(await page.evaluate(() => document.documentElement.lang), `${s.name}: <html lang>`).toBe(loc);
+        if (SCRIPT[loc]) expect(SCRIPT[loc].test(body), `${s.name} in ${loc} shows no ${loc} text (still English?)`).toBe(true);
         const found = await findOverflow(page);
         for (const f of found) console.log(`::warning title=Overflow ${loc} ${s.name} ${info.project.name}::${f.el}: ${f.why}${f.text ? ` ("${f.text}")` : ""}`);
         fs.appendFileSync(path.join(__dirname, "out", `overflow-${loc}.tsv`), found.map(f => [loc, s.name, info.project.name, f.el, f.why, f.text || ""].join("\t") + "\n").join(""));
