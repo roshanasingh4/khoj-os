@@ -283,7 +283,9 @@ Pages are in `/usr/share/khoj-os/apps/life-skills/`. It works with no network.
   (`time_left_minutes`, optional: minutes left today under `daily_limit_minutes`; null or absent when there is no limit.
   The UI shows time left and the 10, 5 and 1 minute warnings from it and from `next_change`.)
   khoj-policyd also returns `"server_name": string|null` (the linked dashboard's name),
-  `"blocked_reason": "run_hours"|"daily_limit"|"state_error"|null` and `"used_minutes_today": int`. `state_error`: the
+  `"blocked_reason": "run_hours"|"daily_limit"|"locked"|"state_error"|null` and `"used_minutes_today": int`. `locked`: a
+  guardian locked the computer from the dashboard (see "Instant commands" below); it stays locked, without the shutdown
+  countdown, until it is unlocked from the dashboard or with the PIN on `/blocked`. `state_error`: the
   state file could not be read; the computer stays blocked (no shutdown, no onboarding, PIN writes answer
   `503 state_error`) until root repairs or removes `/var/lib/khoj-policyd/state.json`. Before onboarding `now_allowed` is
   always true. `next_change` is the next moment `now_allowed` may change.
@@ -309,11 +311,23 @@ Pages are in `/usr/share/khoj-os/apps/life-skills/`. It works with no network.
 - `POST /v1/pin` with `{ "guardian_pin", "new_pin" }` changes the PIN. On the admin socket `guardian_pin` is not needed, so
   root can reset a forgotten PIN (`khoj-policyd ctl POST /v1/pin '{"new_pin":"..."}'`). PINs are 4 to 64 characters.
 - `GET /v1/apps/allowed?app=<id>` (no PIN, for the session launcher) returns
-  `{ "app": string, "allowed": bool, "reason": "not_listed"|"exam_mode"|"time_over"|null }`. Exam mode turns `khoj-tutor`
+  `{ "app": string, "allowed": bool, "reason": "not_listed"|"exam_mode"|"time_over"|"app_limit"|"app_hours"|null }`
+  (`app_limit`, `app_hours`: the app's own rule in `app_rules`, below). Exam mode turns `khoj-tutor`
   off; outside the allowed time nothing may start. Apps that are not allowed are also blocked in the browser policy
   (their local addresses), so a link cannot open them.
 - `GET /v1/state` also returns `"shutdown_at": RFC3339|null`: when the computer will power off during the 5-minute grace
-  period, otherwise `null`. The time-over screen counts down to it.
+  period, otherwise `null` (always `null` while `locked`). The time-over screen counts down to it.
+- `GET /v1/state` also returns `"locked": bool`, `"internet_paused": bool`, `"focus": null | { "app": string|null,
+  "minutes_left": int|null, "warning": bool }` (the foreground app, below) and `"apps": { "<app id>": { "used_minutes_today":
+  int, "allowed": bool, "reason": null|"app_limit"|"app_hours", "minutes_left": int|null } }`, one entry for each app with
+  an `app_rules` entry. `minutes_left` is the time until the app's limit or the end of its hours, whichever is first
+  (`null` when neither applies).
+- `POST /v1/unlock` with `{ "guardian_pin" }` ends a dashboard lock on the computer itself and returns the new `/v1/state`
+  body (also when it was not locked). The dashboard learns it from the next command poll.
+- `POST /v1/focus` (no PIN) with `{ "source": "shell"|"session", "app": string|null }` reports the app in front. See
+  "Foreground app reports" below. Returns `{ "app": string|null, "allowed": bool, "reason": null|"not_listed"|"exam_mode"|
+  "time_over"|"app_limit"|"app_hours", "minutes_left": int|null, "warning": bool }` for that app. `400 bad_app` for an
+  id that is not an app id, `400 bad_source`.
 - Every write except onboarding needs `{ "guardian_pin" }`, or must come from the admin socket. That includes
   `/v1/link/start` and `/v1/link/code`.
 - Errors are `{ "error": "<code>" }` with a matching HTTP status. The UI relies on these codes:
@@ -353,6 +367,15 @@ Optional fields, with their defaults when missing:
   it). Exam mode keeps it off in every case. khoj-policyd keeps this field and returns it in `/v1/state`'s `policy`;
   the dashboard accepts it and offers it for school devices. Other values count as `"teacher"`.
 
+- `"app_rules": {}`: per-app limits and hours, keyed by app id (`khoj-*` names or Flatpak ids such as
+  `org.gnome.Calculator`). For example
+  `{ "khoj-wiki": { "daily_limit_minutes": 30, "run_hours": [ { "days": ["sat","sun"], "start": "10:00", "end": "12:00" } ] } }`.
+  Each rule has two optional fields: `daily_limit_minutes` (1 to 1440 or `null`, minutes of that app in front per local
+  day) and `run_hours` (the same form and rules as the top-level `run_hours`; missing or empty means any time the
+  computer itself is allowed). A rule only narrows: an app must still be in `allowed_apps`, and nothing runs outside the
+  computer's own hours. `khoj-browser` cannot have a rule (it is the session itself). At most 100 rules. The dashboard
+  leaves the field out when it is empty, so existing policies keep their JSON and ETag.
+
 Rules: site patterns are `example.com` (that host only) or `*.example.com` (the host and its subdomains), lower-case ASCII
 (punycode). `run_hours` times are wall-clock times in the device's zone (Asia/Kolkata); `end` may be `24:00`, and an `end`
 at or before `start` runs past midnight into the next day. An empty `run_hours` allows any time. `daily_limit_minutes` is
@@ -364,6 +387,16 @@ midnight. Unknown fields are ignored and missing fields take the defaults.
   powers the computer off.
 - **Install lock:** it blocks Flatpak installs and app changes.
 - **Allowed apps:** only listed apps can start.
+- **Per-app rules:** it counts the minutes each app is in front (from the foreground app reports below). An app outside
+  its `run_hours` or over its `daily_limit_minutes` is refused by `/v1/apps/allowed`, its local addresses are added to the
+  browser's `URLBlocklist` (khoj-* apps), and, if it is in front, it is closed: Flatpak apps with `flatpak kill <id>` run as
+  the student, web apps by the shell going home when `/v1/focus` answers `allowed: false`. Five minutes before an app's
+  limit or the end of its hours, `/v1/focus` answers `warning: true` and the reporter shows a warning.
+- **Lock (dashboard command):** the computer shows `/blocked` with `blocked_reason: "locked"` and is not powered off.
+- **Pause internet (dashboard command):** an nftables table `inet khoj_policyd_pause` rejects every outgoing connection
+  except loopback, answers to connections made to this computer (classroom hub phones), the hub network `10.42.0.0/24`,
+  DNS (still limited by the family filter), DHCP, ICMPv6 and khoj-policyd's own connections (marked with `SO_MARK`
+  `0x4b484a`), so commands still arrive. Books, practice, Wikipedia, coding and the tutor are local and keep working.
 - **Browser policy:** it writes `/etc/khoj/policies/managed/khoj-os.json` (Chromium policy format) for sites, SafeSearch and
   exam mode.
 - **DNS filtering:** it applies a DNS filter and nftables rules.
@@ -435,12 +468,17 @@ most 64 KiB; unknown fields are refused. Errors are `{ "error": "<code>" }` with
   unknown fields are refused. Optional `If-Match: <ETag>` gives `412 precondition_failed` if the policy changed meanwhile.
   A bad policy gives `400 { "error": "invalid_policy", "field", "reason" }`. Only an admin or a member of the device's
   group may set it (others get `404`).
-- `POST /api/devices/usage` (device) sends daily totals only (minutes per day), as in the browser's ADR 0010. Nothing else is sent.
-  Body: `{ "schema": 1, "days": [ { "date": "YYYY-MM-DD", "minutes": 0..1440 } ] }`, 1 to 31 days in the device's local time:
+- `POST /api/devices/usage` (device) sends daily totals only (minutes per day, and optionally minutes per app per day),
+  as in the browser's ADR 0010. Nothing else is sent: no addresses, window titles or screenshots.
+  Body: `{ "schema": 1, "days": [ { "date": "YYYY-MM-DD", "minutes": 0..1440, "apps"?: { "<app id>": 0..1440 } } ] }`, 1 to 31 days in the device's local time:
   today and every day since the last successful report, at most once an hour. Each day replaces what the dashboard holds
   for that device and date. Reply `200` or `204`; a `404` means the dashboard does not take usage, and is not an error.
   The dashboard replies `200 { "accepted_days": n }`; `schema` may be left out; dates may be one day in the future or up to
-  61 days back; unknown fields are refused (`400`); at most 60 reports an hour.
+  61 days back; unknown fields are refused (`400`); at most 60 reports an hour. `apps` (optional) holds at most 50 app
+  ids (valid `allowed_apps` ids, plus `khoj-browser` for time in the browser and on the home screen) with whole minutes;
+  a day with `apps` replaces that day's per-app minutes. A dashboard from before `apps` answers `400`: the device then
+  sends the same report without `apps`, and does not send `apps` again until it restarts.
+- Instant commands, the per-app rules editor and per-app usage: see "Instant commands" below.
 - Linking with a pairing code uses the browser protocol's `POST /api/v1/enroll` with `"platform": "linux"`; its
   `device_token` is used for the endpoints above too.
 - Safety counts ride on the usage report. Each day may also carry `"safety_events": 0..1000` (warning screens shown
@@ -456,6 +494,78 @@ one day, 1 to 7 distinct days each, `start` `00:00` to `23:59`, no two ranges ov
 the next day); at most 100 distinct `allowed_apps` (`khoj-*` names or Flatpak ids), always including `khoj-browser`; at
 most 500 distinct patterns in each site list. A newly linked computer gets the example policy with every day allowed from
 06:00 to 21:00.
+
+### Instant commands (dashboard to device)
+
+A guardian can act on a linked computer at once from the dashboard: **Lock now**, **Unlock**, **Add 15, 30 or 60
+minutes**, **Pause internet** and **Resume internet**. The computer holds one long-poll open to the dashboard (outbound only,
+so it works behind NAT), so a command arrives within a few seconds when the computer is online. The 5-minute ETag policy
+poll stays as it is.
+
+**Commands.** `{ "id": uuid, "type": "lock"|"unlock"|"add_time"|"pause_internet"|"resume_internet", "minutes"?: 15|30|60,
+"issued_at": RFC3339, "expires_at": RFC3339, "ttl_seconds": int }`. `minutes` only for `add_time`. A command expires 10
+minutes after it is issued: it is never delivered after that, and `ttl_seconds` is the time left when it was sent, so the
+computer does not depend on its own clock. Commands are delivered oldest first.
+
+Device endpoints (`Authorization: Bearer <device_token>`, Khoj OS devices only; others get `401`):
+- `POST /api/devices/commands/poll` with `{ "wait": 0..25, "state"?: State }` answers `200 { "commands": [Command] }` as
+  soon as a command is waiting, or after `wait` seconds with `"commands": []`. `State` is
+  `{ "locked": bool, "internet_paused": bool, "now_allowed": bool, "blocked_reason": string|null, "time_left_minutes": int|null }`
+  (unknown fields in it are ignored); the dashboard keeps the last one to show the computer's state, and each poll counts
+  as the computer being seen. A command that was sent but not acknowledged is sent again on the next poll. At most 720
+  polls an hour per device. The computer polls again at once after an answer, and after an error waits 5 seconds,
+  doubling up to 60.
+- `POST /api/devices/commands/{id}/ack` with `{ "result": "done"|"failed"|"expired", "error"?: string, "state"?: State }`
+  answers `200 { "id", "result" }`. The first acknowledgement is kept; repeating it (or sending another) answers `200` with
+  the kept result. An id that is unknown or belongs to another device gives `404`. `error` (for `failed`):
+  `extend_limit`, `not_onboarded`, `unsupported` or `bad_command`.
+
+Guardian endpoints (dashboard session cookie plus `X-CSRF-Token`, as `PUT /api/devices/{id}/policy`; only an admin or a
+member of the device's group, others get `404` for the device and its commands):
+- `POST /api/devices/{id}/commands` with `{ "type", "minutes"?, "request_id"?: uuid }` answers `201 CommandStatus`. The
+  same `request_id` from the same guardian for the same device answers `200` with the command it made, so a retried tap
+  sends one command. `400 bad_request` for an unknown type or minutes; at most 60 commands an hour per guardian.
+- `GET /api/devices/{id}/commands/{cid}` answers `CommandStatus`:
+  `{ "id", "type", "minutes"?, "state": "pending"|"delivered"|"done"|"failed"|"expired", "error"?, "issued_at",
+  "expires_at", "delivered_at"?, "acked_at"? }`.
+- `GET /api/devices/{id}/remote` answers `{ "online": bool, "seen_at": RFC3339|null, "locked": bool, "internet_paused": bool,
+  "state_at": RFC3339|null }`. `online`: a poll in the last 60 seconds.
+- Without JavaScript the computer page posts a form to `POST /computers/{id}/command` (fields `type`, `minutes`, `csrf`)
+  and shows the result after a redirect.
+
+**On the computer (khoj-policyd).** While linked it keeps the poll open (with its own `SO_MARK`, so Pause internet does not
+cut it). For each command it acts, then acknowledges with the result and its new state. It remembers the ids it carried
+out (with their results) for a day, so a command sent again is acknowledged again but never carried out twice; `add_time`
+uses the same rules as `POST /v1/extend` (at most 240 extra minutes a day). `lock` and `pause_internet` are kept in
+`state.json`, so they survive a restart, until `unlock` (or the PIN on `/blocked`) and `resume_internet`. A command
+received with `ttl_seconds` of 0 or less is acknowledged as `expired` and not carried out.
+
+**Lock screen.** `/blocked` with `blocked_reason: "locked"` shows "Locked by your guardian" / "आपके अभिभावक ने लॉक किया है",
+no countdown, and a "Guardian: unlock" button that asks for the PIN and calls `POST /v1/unlock`.
+
+**Dashboard UI.** The computer page has a "Right now" card at the top: the computer's state (online, locked, internet
+paused), Lock now or Unlock, Add 15, 30 or 60 minutes, and Pause or Resume internet, with each command's progress
+("Sending", "Done on the computer", "Will arrive when the computer is online", "Expired"). The rules editor's apps
+section has a daily limit and optional hours for each allowed app. The usage card lists minutes per app, today and over
+the last 7 days, as a simple bar list.
+
+### Foreground app reports (asked of `web/` and the session in `desktop/`)
+
+Per-app minutes and limits need to know which app is in front. khoj-policyd never looks at the screen, window titles or
+addresses; it is told only an app id:
+- **The shell** (`web/`, the kiosk's home page) posts `POST /api/policyd/v1/focus` with `{ "source": "shell", "app": id }`
+  for the view in front: `khoj-books` (books and the reader), `khoj-tutor` (Ask), `khoj-wiki`, `khoj-coding`, or `null` for
+  home and settings. It posts on every change and every 15 seconds while the screen is in use. When the answer has
+  `warning: true` it shows a quiet notice with `minutes_left` ("Wikipedia: 5 minutes left today"); when it has
+  `allowed: false` it goes back home and says why.
+- **The session** (`desktop/`: Cage today, labwc later) runs a small reporter that watches the focused toplevel
+  (`wlr-foreign-toplevel-management`; a Flatpak app's Wayland `app_id` is its Flatpak id) and posts
+  `{ "source": "session", "app": app_id }` to `http://127.0.0.1:8731/v1/focus` on every change and every 15 seconds,
+  with `null` when nothing is focused. It shows the warning as a notification and closes the app's windows when the
+  answer has `allowed: false`; khoj-policyd also runs `flatpak kill`.
+- A report counts for 45 seconds. The app in front is the session's app if it is not `khoj-browser`, else the shell's
+  app, else `khoj-browser`. Minutes count only while the kiosk session is active and the computer is allowed, like the
+  computer's own time. Without any reporter, all time counts as `khoj-browser` and no app rule can be broken.
 
 ## Classroom hub mode (`hub/`)
 
@@ -620,6 +730,7 @@ consent record from `/v1/state`, and "Delete my child's data", with a confirmati
 
 - There is no Khoj cloud and no telemetry. Nothing leaves the device except to the dashboard the family or school links,
   and that is limited to the endpoints above.
-- No browsing history, screenshots, keystrokes or questions are sent anywhere.
+- No browsing history, screenshots, keystrokes or questions are sent anywhere. Per-app usage is whole minutes per app id
+  per day, nothing more: no addresses, window titles or screenshots.
 - Logs stay on the device. A guardian can erase them.
 - Public repo: never commit personal names, emails, local paths, keys or unpublished project details.
