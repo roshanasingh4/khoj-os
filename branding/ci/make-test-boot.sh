@@ -18,7 +18,7 @@ plymouth-set-default-theme
 ls /usr/lib/x86_64-linux-gnu/plymouth/ /usr/lib/x86_64-linux-gnu/plymouth/renderers/ || true
 dpkg-query -W plymouth dracut linux-image-amd64 | tee "$OUT/versions.txt"
 
-cp -r branding/ci/khojshot /usr/lib/dracut/modules.d/99khojshot
+cp -R branding/ci/khojshot /usr/lib/dracut/modules.d/99khojshot
 chmod 0755 /usr/lib/dracut/modules.d/99khojshot/*.sh
 # kernel version folder names are plain
 # shellcheck disable=SC2012
@@ -32,7 +32,7 @@ cp "/boot/vmlinuz-$K" "$OUT/vmlinuz"
 # GRUB: an ISO that shows the menu with the theme, as it looks when someone presses Esc at start-up.
 G=$(mktemp -d)
 mkdir -p "$G/boot/grub/themes"
-cp -r /usr/share/grub/themes/khoj "$G/boot/grub/themes/khoj"
+cp -R /usr/share/grub/themes/khoj "$G/boot/grub/themes/khoj"
 {
   echo 'search --no-floppy --file /boot/grub/themes/khoj/theme.txt --set root'
   sed -e 's/^set timeout_style=hidden/set timeout_style=menu/' -e 's/^set timeout=0/set timeout=30/' \

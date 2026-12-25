@@ -13,6 +13,6 @@ sleep 1
 plymouth change-mode --shutdown; sleep 2.5; mark shutdown
 plymouth change-mode --reboot; sleep 2.5; mark reboot
 plymouth change-mode --updates; plymouth system-update --progress=45; sleep 2.5; mark updates
-mark done
+mark finished
 sleep 3
 echo o > /proc/sysrq-trigger

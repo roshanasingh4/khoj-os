@@ -100,7 +100,7 @@ def splash(w, h, theme):
             if not ln.startswith('KHOJSHOT '):
                 continue
             name = ln.split()[1]
-            if name == 'done':
+            if name == 'finished':
                 done = True
                 break
             shot(qmp, f'{tag}-{name}')

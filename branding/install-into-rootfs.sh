@@ -6,6 +6,7 @@ set -euo pipefail
 : "${ROOTDIR:?ROOTDIR must be the image root}"
 B=$(cd "$(dirname "$0")" && pwd)
 U="$ROOTDIR/usr"
+if [ ! -f "$B/plymouth/khoj/khoj.script" ]; then echo "branding: generated files not committed yet, skipping"; exit 0; fi
 put() { install -D -m 0644 "$1" "$2"; }
 putdir() { mkdir -p "$2" && cp -R "$1"/. "$2"/ && find "$2" -type f -exec chmod 0644 {} + && find "$2" -type d -exec chmod 0755 {} +; }
 

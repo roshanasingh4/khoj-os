@@ -5,8 +5,10 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends python3 python3-fonttools python3-uharfbuzz python3-pil librsvg2-bin \
+apt-get install -y -qq --no-install-recommends python3 python3-fonttools python3-pip python3-pil librsvg2-bin \
   grub-common sox libsox-fmt-all bc nodejs fonts-noto-core fontconfig ca-certificates >/dev/null
+# HarfBuzz for Python (shaping the Devanagari wordmark) is not packaged in Debian.
+pip install -q --break-system-packages 'uharfbuzz>=0.37,<1'
 # The sheet's captions use the identity's own fonts.
 mkdir -p /usr/local/share/fonts/khoj && cp design/desktop/fonts/*.ttf /usr/local/share/fonts/khoj/ && fc-cache -f >/dev/null
 rm -rf /tmp/committed && cp -a branding /tmp/committed
