@@ -39,7 +39,7 @@
       askA1: 'Plants use the energy of sunlight to make food. In the leaves, <b>chlorophyll</b> traps sunlight and uses it to turn water and carbon dioxide into food. This is called <b>photosynthesis</b>.',
       askA2: 'Oxygen is given out at the same time. Without sunlight a plant cannot make new food, so it slowly uses up what it has stored.',
       citeT: 'Science, Class 7', citeS: 'Chapter 1, Nutrition in Plants, page 3', openPage: 'Open page',
-      fromBooks: 'Answered from the NCERT books on this computer', composer: 'Ask about your books', newChat: 'New question',
+      fromBooks: 'Answered from the NCERT books on this computer', composer: 'Ask about your books', sugg: ['Explain with an example', 'Quiz me on this', 'Say it in Hindi'], newChat: 'New question',
       lsearch: 'Search apps, books and settings', pinned: 'All apps', recentH: 'Continue where you left off', showAll: 'Show all',
       recent: [['books', 'Science, Class 7', 'Chapter 1, page 3'], ['python', 'shapes.py', 'Edited 20 minutes ago'], ['notes', 'Homework, Tuesday', 'Edited at 3:10 pm']],
       user: 'Aarav', userSub: 'Class 7, student account', lock: 'Lock', power: 'Power',
@@ -50,7 +50,7 @@
       days: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
       n: [
         ['time', 'Computer time', 'now', dark ? '20 minutes left today' : '1 hour 25 minutes left today', dark ? 'Save your work. The computer locks at 8:00 pm.' : 'The computer locks at 6:00 pm. A parent can add more time.', 'Ask a parent for more time'],
-        ['books', 'Books', '3:58 pm', 'New book: Mathematics, Class 7', 'Copied from the school lab server. It works offline.', 'Open'],
+        ['books', 'Books', '3:58 pm', 'New book: Mathematics, Class 7', 'Copied from the school lab server. It works offline.', ''],
         ['notes', 'Notes', '3:10 pm', 'Science homework for Wednesday', 'Write five lines on photosynthesis, with a drawing of a leaf.', ''],
         ['settings', 'Updates', '9:02 am', 'Khoj OS is up to date', 'Security fixes were installed last night. Nothing else to do.', ''],
       ],
@@ -64,7 +64,7 @@
       warn: 'Warn 10 minutes before', warnS: 'Shows a reminder to save work', hm: (h, m) => `${h} h${m ? ` ${m} min` : ''}`,
       instH: 'Install lock', instS: 'Ask for the parent PIN to install or remove apps', pinChange: 'Change PIN',
       appsH: 'Allowed apps', appsS: 'Turned off apps stay installed but will not open.',
-      appRows: [['browser', 'Browser', 'Safe search on', 1], ['books', 'Books', 'All classes', 1], ['ask', 'Ask', 'Answers from books', 1], ['wiki', 'Wikipedia', 'Offline copy', 1], ['python', 'Python', 'Always', 1], ['blocks', 'Blocks', 'Always', 1], ['paint', 'Paint', 'Weekends only', 1], ['typing', 'Typing', 'Always', 1], ['clock', 'Games', 'Off on school days', 0], ['atlas', 'Atlas', 'Always', 1]],
+      appRows: [['browser', 'Browser', 'Safe search', 1], ['books', 'Books', 'All classes', 1], ['ask', 'Ask', 'From your books', 1], ['wiki', 'Wikipedia', 'Offline copy', 1], ['python', 'Python', 'Always', 1], ['blocks', 'Blocks', 'Always', 1], ['paint', 'Paint', 'Weekends only', 1], ['typing', 'Typing', 'Always', 1], ['clock', 'Games', 'Weekends', 0], ['atlas', 'Atlas', 'Always', 1]],
     },
     hi: {
       browser: 'ब्राउज़र', books: 'किताबें', ask: 'पूछें', wiki: 'विकिपीडिया', python: 'पायथन', blocks: 'ब्लॉक्स', files: 'फ़ाइलें', settings: 'सेटिंग्स', calc: 'कैलकुलेटर', notes: 'नोट्स',
@@ -91,7 +91,7 @@
       askA1: 'पादप सूर्य के प्रकाश की ऊर्जा से भोजन बनाते हैं। पत्तियों में <b>क्लोरोफ़िल</b> प्रकाश को सोखता है और पानी व कार्बन डाइऑक्साइड को भोजन में बदलता है। इसे <b>प्रकाश संश्लेषण</b> कहते हैं।',
       askA2: 'इसी समय ऑक्सीजन निकलती है। प्रकाश के बिना पादप नया भोजन नहीं बना पाता और धीरे-धीरे जमा भोजन खर्च करता है।',
       citeT: 'विज्ञान, कक्षा 7', citeS: 'अध्याय 1, पादपों में पोषण, पृष्ठ 3', openPage: 'पृष्ठ खोलें',
-      fromBooks: 'इस कंप्यूटर में रखी NCERT किताबों से उत्तर', composer: 'अपनी किताबों के बारे में पूछें', newChat: 'नया सवाल',
+      fromBooks: 'इस कंप्यूटर में रखी NCERT किताबों से उत्तर', composer: 'अपनी किताबों के बारे में पूछें', sugg: ['उदाहरण से समझाएँ', 'इस पर सवाल पूछें', 'अंग्रेज़ी में बताएँ'], newChat: 'नया सवाल',
       lsearch: 'ऐप, किताबें और सेटिंग्स खोजें', pinned: 'सभी ऐप', recentH: 'जहाँ छोड़ा था, वहीं से', showAll: 'सब देखें',
       recent: [['books', 'विज्ञान, कक्षा 7', 'अध्याय 1, पृष्ठ 3'], ['python', 'shapes.py', '20 मिनट पहले बदली'], ['notes', 'गृहकार्य, मंगलवार', 'दोपहर 3:10 पर बदला']],
       user: 'आरव', userSub: 'कक्षा 7, विद्यार्थी खाता', lock: 'लॉक', power: 'पावर',
@@ -102,7 +102,7 @@
       days: ['सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि', 'रवि'],
       n: [
         ['time', 'कंप्यूटर का समय', 'अभी', dark ? 'आज 20 मिनट बाकी' : 'आज 1 घंटा 25 मिनट बाकी', dark ? 'अपना काम सहेज लें। रात 8:00 बजे कंप्यूटर लॉक होगा।' : 'शाम 6:00 बजे कंप्यूटर लॉक होगा। माता-पिता समय बढ़ा सकते हैं।', 'और समय माँगें'],
-        ['books', 'किताबें', '3:58', 'नई किताब: गणित, कक्षा 7', 'स्कूल लैब के सर्वर से आई। बिना इंटरनेट चलती है।', 'खोलें'],
+        ['books', 'किताबें', '3:58', 'नई किताब: गणित, कक्षा 7', 'स्कूल लैब के सर्वर से आई। बिना इंटरनेट चलती है।', ''],
         ['notes', 'नोट्स', '3:10', 'बुधवार का विज्ञान गृहकार्य', 'प्रकाश संश्लेषण पर पाँच पंक्तियाँ लिखें, पत्ती का चित्र भी बनाएँ।', ''],
         ['settings', 'अपडेट', '9:02', 'Khoj OS अप-टू-डेट है', 'कल रात सुरक्षा सुधार लग गए। और कुछ नहीं करना है।', ''],
       ],
@@ -116,7 +116,7 @@
       warn: '10 मिनट पहले बताएँ', warnS: 'काम सहेजने की याद दिलाता है', hm: (h, m) => `${h} घंटे${m ? ` ${m} मिनट` : ''}`,
       instH: 'इंस्टॉल लॉक', instS: 'ऐप इंस्टॉल करने या हटाने के लिए अभिभावक PIN माँगें', pinChange: 'PIN बदलें',
       appsH: 'चलने वाले ऐप', appsS: 'बंद किए गए ऐप इंस्टॉल रहते हैं, पर खुलते नहीं।',
-      appRows: [['browser', 'ब्राउज़र', 'सुरक्षित खोज चालू', 1], ['books', 'किताबें', 'सभी कक्षाएँ', 1], ['ask', 'पूछें', 'किताबों से उत्तर', 1], ['wiki', 'विकिपीडिया', 'ऑफ़लाइन कॉपी', 1], ['python', 'पायथन', 'हमेशा', 1], ['blocks', 'ब्लॉक्स', 'हमेशा', 1], ['paint', 'पेंट', 'सिर्फ़ सप्ताहांत', 1], ['typing', 'टाइपिंग', 'हमेशा', 1], ['clock', 'गेम', 'स्कूल के दिन बंद', 0], ['atlas', 'एटलस', 'हमेशा', 1]],
+      appRows: [['browser', 'ब्राउज़र', 'सुरक्षित खोज', 1], ['books', 'किताबें', 'सभी कक्षाएँ', 1], ['ask', 'पूछें', 'किताबों से', 1], ['wiki', 'विकिपीडिया', 'ऑफ़लाइन कॉपी', 1], ['python', 'पायथन', 'हमेशा', 1], ['blocks', 'ब्लॉक्स', 'हमेशा', 1], ['paint', 'पेंट', 'सिर्फ़ सप्ताहांत', 1], ['typing', 'टाइपिंग', 'हमेशा', 1], ['clock', 'गेम', 'सप्ताहांत', 0], ['atlas', 'एटलस', 'हमेशा', 1]],
     },
   };
   const t = S[lang];
@@ -210,19 +210,33 @@
 
   /* ---------------- wallpaper: Sahyadri, painted in layers ---------------- */
   function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
-  function ridge(base, amp, seed, mesa, W = 1600, H = 900) {
+  // A ridge line as heights every 10 units; mesa clamps the tops flat, like the Deccan plateaus.
+  function ridgeY(base, amp, seed, mesa, W = 1600) {
     const r = rng(seed);
     const waves = [0, 1, 2, 3].map((k) => ({ f: (0.0016 + r() * 0.002) * (k + 1) * 1.6, p: r() * 6.28, a: amp / (k + 1.2) }));
-    const top = base - amp * mesa;
-    let d = `M0 ${H} L0 `;
-    for (let x = 0; x <= W; x += 10) {
+    const top = base - amp * mesa, ys = [];
+    for (let x = 0; x <= W + 10; x += 10) {
       let y = base;
       for (const w of waves) y -= w.a * Math.sin(x * w.f + w.p);
       y += (r() - 0.5) * amp * 0.06;
       if (mesa) y = Math.max(y, top);
-      d += `${y.toFixed(1)} L${x + 10} `;
+      ys.push(y);
     }
-    return d.replace(/ L\d+ $/, '') + ` L${W} ${H} Z`;
+    return ys;
+  }
+  const ridgePath = (ys, W = 1600, H = 900) => `M0 ${H} ` + ys.map((y, i) => `L${i * 10} ${y.toFixed(1)}`).join(' ') + ` L${W} ${H} Z`;
+  const at = (ys, x) => ys[Math.max(0, Math.min(ys.length - 1, Math.round(x / 10)))];
+  // A hill fort on the longest flat top of a ridge: walls with round bastions, in the ridge colour.
+  function fort(ys, colour) {
+    let best = [0, 0], run = 0;
+    for (let i = 1; i < ys.length; i++) { if (Math.abs(ys[i] - ys[i - 1]) < 0.5) { run++; if (run > best[1] && i * 10 > 250 && i * 10 < 1350) best = [i - run, run]; } else run = 0; }
+    const x0 = best[0] * 10 + 30, w = Math.min(best[1] * 10 - 60, 220), y = ys[best[0]] + 0.5;
+    if (w < 80) return '';
+    let d = `<g fill="${colour}"><rect x="${x0}" y="${y - 9}" width="${w}" height="10"/>`;
+    for (let k = 0; k <= 4; k++) { const bx = x0 + (w * k) / 4; d += `<rect x="${bx - 6}" y="${y - 15}" width="12" height="16" rx="5"/>`; }
+    d += `<rect x="${x0 + w * 0.42}" y="${y - 26}" width="${w * 0.16}" height="18" rx="2"/><path d="M${x0 + w * 0.5 - 8} ${y - 26} q8 -12 16 0z"/>`;
+    for (let k = 0; k < Math.floor(w / 9); k++) d += `<rect x="${x0 + 3 + k * 9}" y="${y - 12}" width="5" height="4"/>`;
+    return d + '</g>';
   }
   function wallpaper() {
     const W = 1600, H = 900;
@@ -248,19 +262,25 @@
     if (dark) {
       const r = rng(7);
       for (let i = 0; i < 170; i++) { const x = r() * W, y = r() * 420, z = r(); s += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(0.5 + z * 1.1).toFixed(2)}" fill="#fff" opacity="${(0.25 + z * 0.6 * (1 - y / 520)).toFixed(2)}"/>`; }
-      s += `<circle cx="1190" cy="170" r="34" fill="#F4F1FF"/><circle cx="1206" cy="160" r="31" fill="${P.sky[1]}"/>`;
+      s += `<mask id="moon"><rect width="${W}" height="${H}" fill="#fff"/><circle cx="1206" cy="160" r="31" fill="#000"/></mask><circle cx="1190" cy="170" r="60" fill="#C9CCFF" opacity=".10"/><circle cx="1190" cy="170" r="34" fill="#F4F1FF" mask="url(#moon)"/>`;
     } else {
       s += `<circle cx="1088" cy="452" r="46" fill="#FFF7E8"/><circle cx="1088" cy="452" r="70" fill="#FFF2DA" opacity=".35"/>`;
-      s += `<g fill="#fff" opacity=".55"><ellipse cx="320" cy="250" rx="220" ry="16"/><ellipse cx="420" cy="270" rx="160" ry="10"/><ellipse cx="1300" cy="300" rx="200" ry="12"/></g>`;
+      s += `<filter id="cl" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="7"/></filter><g fill="#fff" opacity=".6" filter="url(#cl)"><ellipse cx="300" cy="240" rx="230" ry="14"/><ellipse cx="430" cy="262" rx="170" ry="9"/><ellipse cx="220" cy="258" rx="90" ry="8"/><ellipse cx="1320" cy="300" rx="210" ry="10"/><ellipse cx="1240" cy="316" rx="120" ry="7"/></g>`;
       s += `<g fill="none" stroke="#3B4A82" stroke-width="2.2" stroke-linecap="round" opacity=".55"><path d="M860 330q8-7 15 0q7-7 15 0"/><path d="M900 352q6-5 11 0q6-5 11 0"/><path d="M836 362q5-4 9 0q5-4 9 0"/></g>`;
     }
+    const ys = P.layers.map((c, i) => ridgeY(bases[i], amps[i], 11 + i * 17, mesas[i]));
     P.layers.forEach((c, i) => {
-      s += `<path d="${ridge(bases[i], amps[i], 11 + i * 17, mesas[i])}" fill="${c}"/>`;
-      if (i === 3) s += `<path d="M640 900 C 700 800, 840 760, 900 700 S 1040 640, 1088 610 L1100 612 C 1060 650, 980 700, 960 760 S 860 860, 900 900 Z" fill="url(#river)"/>`;
+      s += `<path d="${ridgePath(ys[i])}" fill="${c}"/>`;
+      if (i === 1) s += fort(ys[i], c);
       if (i < P.layers.length - 1) s += `<rect x="0" y="${bases[i] - 30}" width="${W}" height="110" fill="url(#mist)"/>`;
-      if (dark && i === 4) {
-        const r = rng(3);
-        for (let k = 0; k < 26; k++) { const x = 120 + r() * 1360, y = bases[i] + 40 + r() * 50; s += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="9" fill="url(#lamp)"/><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="1.4" fill="#FFE3A6"/>`; }
+      if (dark && (i === 3 || i === 4)) {
+        const r = rng(3 + i);
+        for (let k = 0; k < 40; k++) {
+          const x = 60 + r() * 1480, y0 = at(ys[i], x) + 10, y1 = at(ys[i + 1], x) - 8;
+          if (y1 - y0 < 6) continue;
+          const y = y0 + r() * Math.min(30, y1 - y0);
+          s += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="8" fill="url(#lamp)" opacity=".8"/><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="1.3" fill="#FFE3A6"/>`;
+        }
       }
     });
     return s + '</svg>';
@@ -294,11 +314,11 @@
   }
   function winCtl() { return `<div class="ctl"><span>${g('min')}</span><span>${g('max')}</span><span class="x">${g('close')}</span></div>`; }
   function booksWin(back) {
-    return `<section class="win ${back ? 'back' : ''}" style="${compact ? 'left:10px;top:10px;width:660px;height:512px' : 'left:30px;top:28px;width:860px;height:606px'}">
+    return `<section class="win ${back ? 'back' : ''}" style="${compact ? 'left:10px;top:10px;width:660px;height:512px' : 'left:28px;top:26px;width:820px;height:574px'}">
       <header class="bar">
         <div class="title">${ic('books')}${t.books}</div>
         <span class="tb">${g('left')}</span><span class="tb dim">${g('right')}</span>
-        <div class="grow" style="text-align:center;color:var(--text-2);font-size:var(--sm)">${t.bookTitle}, ${t.chapter}</div>
+        <div class="crumb">${t.bookTitle}, ${t.chapter}</div>
         <div class="search focus" style="width:270px">${g('search')}<span class="q">${t.q}</span><span class="n">${t.results}</span><span class="step"><span>${g('up')}</span><span>${g('down')}</span></span></div>
         ${winCtl()}
       </header>
@@ -324,7 +344,7 @@
     </section>`;
   }
   function askWin(back) {
-    return `<section class="win ask ${back ? 'back' : ''}" style="${compact ? 'left:592px;top:52px;width:424px;height:476px' : 'left:796px;top:112px;width:540px;height:560px'}">
+    return `<section class="win ask ${back ? 'back' : ''}" style="${compact ? 'left:592px;top:52px;width:424px;height:476px' : 'left:770px;top:96px;width:520px;height:520px'}">
       <header class="bar"><div class="title">${ic('ask')}${t.ask}</div><div class="grow"></div><span class="btn">${g('plus')}${t.newChat}</span>${winCtl()}</header>
       <div class="chat">
         <div class="qbub">${t.askQ}</div>
@@ -335,6 +355,7 @@
             <div class="note">${g('check')}${t.fromBooks}</div>
           </div>
         </div>
+        <div class="sugg">${t.sugg.map((x) => `<span>${x}</span>`).join('')}</div>
       </div>
       <div class="composer"><span class="ph">${t.composer}</span><span class="round">${g('mic')}</span><span class="round go">${g('send')}</span></div>
     </section>`;
@@ -371,18 +392,18 @@
   }
   function notif() {
     const weeks = [[30, 1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11, 12, 13], [14, 15, 16, 17, 18, 19, 20], [21, 22, 23, 24, 25, 26, 27], [28, 29, 30, 31, 1, 2, 3]];
-    const cal = `<div class="card glass strong cal"><div class="mh"><b>${t.month}</b><span>${t.dateLong}</span></div><table><tr>${t.days.map((d) => `<th>${d}</th>`).join('')}</tr>${weeks.map((w, wi) => `<tr>${w.map((d) => { const o = (wi === 0 && d > 20) || (wi === 4 && d < 7); const cls = o ? 'o' : d === 8 ? 't' : [11, 18, 24].includes(d) ? 'ev' : ''; return `<td class="${cls}">${d === 8 && !o ? `<span>${d}</span>` : d}</td>`; }).join('')}</tr>`).join('')}</table></div>`;
+    const cal = `<div class="card cal"><div class="mh"><b>${t.month}</b><span>${t.dateLong}</span></div><table><tr>${t.days.map((d) => `<th>${d}</th>`).join('')}</tr>${weeks.map((w, wi) => `<tr>${w.map((d) => { const o = (wi === 0 && d > 20) || (wi === 4 && d < 7); const cls = o ? 'o' : d === 8 ? 't' : [11, 18, 24].includes(d) ? 'ev' : ''; return `<td class="${cls}">${d === 8 && !o ? `<span>${d}</span>` : d}</td>`; }).join('')}</tr>`).join('')}</table></div>`;
     const card = (n, i) => {
       const icon = n[0] === 'time' ? `<div style="width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:var(--north-soft)">${ring(frac, 24, 3.4)}</div>` : ic(n[0]);
-      return `<div class="card glass strong ncard ${i === 1 ? 'stack' : ''}">${icon}<div class="c"><div class="top"><b>${n[1]}</b><span>${n[2]}</span></div><h6>${n[3]}</h6><p>${n[4]}</p>${n[5] ? `<div class="acts"><span class="btn">${n[5]}</span></div>` : ''}</div></div>`;
+      return `<div class="card ncard ">${icon}<div class="c"><div class="top"><b>${n[1]}</b><span>${n[2]}</span></div><h6>${n[3]}</h6><p>${n[4]}</p>${n[5] ? `<div class="acts"><span class="btn">${n[5]}</span></div>` : ''}</div></div>`;
     };
-    return `<div class="panel nc">${cal}<div class="nhead"><b>${t.notifications}</b><span class="glass">${t.clearAll}</span></div>${t.n.map(card).join('')}</div>`;
+    return `<div class="panel nc glass strong">${cal}<div class="nhead"><b>${t.notifications}</b><span>${t.clearAll}</span></div>${t.n.map(card).join('')}</div>`;
   }
   function lock() {
     return wallpaper() + `<div class="lockdim"></div>
       <div class="lockclock"><div class="d">${t.dateLong}</div><div class="t">${t.timeBig}</div></div>
       <div class="lockuser"><div class="avatar">${lang === 'hi' ? 'आ' : 'A'}</div><div class="nm">${t.user}</div><div class="cls">${lang === 'hi' ? 'कक्षा 7' : 'Class 7'}</div>
-        <div class="pw"><span>${lang === 'hi' ? 'पासवर्ड डालें' : 'Enter password'}</span><span class="go">${g('right')}</span></div>
+        <div class="pw"><span class="ph">${lang === 'hi' ? 'पासवर्ड डालें' : 'Enter password'}</span><span class="go">${g('right')}</span></div>
         <div class="left glass strong">${ring(frac, 30, 4)}<div><b>${t.leftLock}</b><span>${t.leftLockVal}</span></div></div>
       </div>
       <div class="lockbar"><span class="lchip">${lang === 'hi' ? 'हि' : 'EN'}</span><span class="lchip">${g('wifi')}${g('battery')}82%</span><span class="pbtn">${g('power')}</span></div>`;
@@ -394,7 +415,7 @@
     const fmt = (h) => { const hh = Math.floor(h), mm = Math.round((h - hh) * 60); return t.hm(hh, mm); };
     const week = sched.map((b, i) => `<span class="dn ${i > 4 ? 'we' : ''}">${t.wd[i]}</span><div class="tr">${b.map(([a, c]) => `<i style="left:${pos(a)}%;width:${pos(c) - pos(a)}%"></i>`).join('')}</div><span class="tot">${fmt(dur(b))}</span>`).join('');
     const axis = `<span></span><div class="axis">${t.axis.map((a, i) => `<span style="left:${(i * 3 / 16) * 100}%;${i === 0 ? 'transform:none' : ''}">${a}</span>`).join('')}</div><span></span>`;
-    return wallpaper() + `<section class="win settings" style="left:58px;top:22px;width:1250px;height:652px">
+    return wallpaper() + `<section class="win settings" style="left:48px;top:14px;width:1270px;height:672px">
       <header class="bar"><div class="title">${ic('settings')}${t.settings}</div><div class="grow"></div>${winCtl()}</header>
       <div class="body">
         <aside class="side"><div class="search">${g('search')}<span>${t.searchSettings}</span></div>
@@ -406,9 +427,6 @@
           <div class="cols">
             <div>
               <div class="group"><h3>${t.runH}<span>${t.edit}</span></h3><div class="sub">${t.runS}</div><div class="week">${axis}${week}</div></div>
-              <div class="group"><h3>${t.instH}<span>${t.pinChange}</span></h3>
-                <div class="srow"><div class="c"><b>${t.instS}</b></div><span class="tog on"></span></div>
-              </div>
             </div>
             <div>
               <div class="group"><h3>${t.limH}</h3><div class="sub" style="margin-bottom:2px">${t.limS}</div>
@@ -416,10 +434,13 @@
                 <div class="limit"><div><b>${t.weekend}</b><span class="s">${t.weekendS}</span></div><div class="stepper"><span>${g('minus')}</span><b>${t.hm(4, 0)}</b><span>${g('plus')}</span></div></div>
                 <div class="limit"><div><b>${t.warn}</b><span class="s">${t.warnS}</span></div><span class="tog on"></span></div>
               </div>
+              <div class="group"><h3>${t.instH}<span>${t.pinChange}</span></h3>
+                <div class="srow"><div class="c"><b>${t.instS}</b></div><span class="tog on"></span></div>
+              </div>
             </div>
           </div>
           <div class="group" style="margin-top:12px"><h3>${t.appsH}</h3><div class="sub" style="margin-bottom:2px">${t.appsS}</div>
-            <div class="apps" style="grid-template-columns:repeat(5,1fr)">${t.appRows.map(([i, n, s, on]) => `<div class="srow">${ic(i)}<div class="c"><b>${n}</b><span class="s">${s}</span></div><span class="tog ${on ? 'on' : ''}"></span></div>`).join('')}</div>
+            <div class="apps">${t.appRows.map(([i, n, s, on]) => `<div class="srow">${ic(i)}<div class="c"><b>${n}</b><span class="s">${s}</span></div><span class="tog ${on ? 'on' : ''}"></span></div>`).join('')}</div>
           </div>
         </div>
       </div>
