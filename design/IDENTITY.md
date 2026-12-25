@@ -194,7 +194,7 @@ text directly on blur: text sits on a surface or a near-opaque sheet.
   - `app-<name>` is the 48 grid, for 32 px and larger. `app-<name>-s` is the 24 grid, for 16 to 24 px.
   - The Browser is the exception. Its icon is the Khoj logo disc, with no tile and no fold (rule 2).
   - Every glyph must be recognisable at 16 px without its colour. Python, for example, is two interlocking
-    snake curls, blue and yellow, each with a head. It is not a letter.
+    snakes, a blue one and a yellow one, each with an eye. It is not a letter.
 - **System glyphs** (`web/www/shared/icons.svg`, linked as `/shared/icons.svg#name`).
   - One monoline set on a 24 grid with a 1.6 px stroke and round caps and joins, in `currentColor`.
   - Draw them at 16, 20 or 24 px. Tray glyphs come from the same set at 16 px.
