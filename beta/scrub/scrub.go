@@ -102,9 +102,9 @@ var (
 	reHex32       = regexp.MustCompile(`(?i)\b[0-9a-f]{32}\b`)
 	reIPv6        = regexp.MustCompile(`(?i)(?:\b|::)(?:[0-9a-f]{1,4}:){4,7}[0-9a-f]{1,4}\b|\b(?:[0-9a-f]{1,4}:){1,6}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,5})?(?:\b|$)`)
 	reIPv4        = regexp.MustCompile(`\b(?:\d{1,3}\.){3}\d{1,3}\b`)
-	reHome        = regexp.MustCompile(`/(?:var/)?home/([^/\s'"]+)`)
-	reMedia       = regexp.MustCompile(`/(?:run/)?media/([^/\s'"]+)/([^/\s'"]+)`)
-	reProfile     = regexp.MustCompile(`\bkp-[a-z][a-z0-9]{0,15}\b`)
+	reHome        = regexp.MustCompile(`/(?:var/)?home/([^/\s'":]+)(/[^'":\n]*)?`)
+	reMedia       = regexp.MustCompile(`/(?:run/)?media/([^/\s'"]+)/([^'":\n]+)`)
+	reProfile     = regexp.MustCompile(`\bkp-(?:[a-z][a-z0-9]{0,15}\b|<[a-z-]+>)`) // also after a known name was hidden
 	reLoginFor    = regexp.MustCompile(`(?i)\b(for user|of user|by user|username|logname)(\s*[=:]\s*|\s+)'?([a-z_][a-z0-9_.-]{1,31})'?`)
 	reLoginEq     = regexp.MustCompile(`(?i)\b(user|login|account|ruser|luser)(\s*[=:]\s*)'?([a-z_][a-z0-9_.-]{1,31})'?`)
 	rePhone       = regexp.MustCompile(`(?:\+91[\s-]?|\b0)?\b[6-9]\d{4}[\s-]?\d{5}\b`)
