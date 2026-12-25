@@ -78,6 +78,10 @@ Plug the stick into each computer while it is on. It checks the update, copies i
 
 ### 1. The signing key (once)
 
+**Done.** The key in use: `updates/keys/khoj-os-updates.asc`, fingerprint
+`045F F616 6784 3CFC 0008  08F7 ADC1 AA63 D3C5 B87F` (`045FF61667843CFC000808F7ADC1AA63D3C5B87F`), secret
+`KHOJ_SIGNING_KEY`. To check a download by hand: `gpg --show-keys updates/keys/khoj-os-updates.asc`.
+
 One GPG key signs both the OS images (`release/`, `release.yml`) and the OSTree commits here (docs/contracts.md,
 "Signing"). Make it on a computer you trust, not in CI. Keep the private key only in the Actions secret and in an offline backup.
 

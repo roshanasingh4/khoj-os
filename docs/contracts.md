@@ -1591,8 +1591,8 @@ for a guardian or an admin.
 - **Private key:** only in the Actions secret **`KHOJ_SIGNING_KEY`** (ASCII-armored) and an offline backup kept by the
   owner. Never in the repo, never on a runner's disk after the job (import into a temporary `GNUPGHOME`).
 - **Public key:** `updates/keys/khoj-os-updates.asc` (installed in `/usr/share/khoj-os/updates/keys/`, published as
-  `keys/` on Pages and with each `updates-*` release). `release/` uses the same file and puts its fingerprint in
-  `docs/releasing.md`. Every workflow that signs checks that the secret's key is in `updates/keys/` before it signs.
+  `keys/` on Pages and with each `updates-*` release), fingerprint **`045FF61667843CFC000808F7ADC1AA63D3C5B87F`**.
+  `release/` uses the same file and puts its fingerprint in `docs/releasing.md`. Every workflow that signs checks that the secret's key is in `updates/keys/` before it signs.
 - **Rotation:** add the new public key to `updates/keys/`, publish one update signed with the old key (so computers learn
   the new key), then switch the secret.
 - How to create the key: `updates/README.md`, "The signing key".
