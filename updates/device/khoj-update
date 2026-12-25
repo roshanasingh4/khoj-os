@@ -757,7 +757,9 @@ cmd_approve() {
 kiosk_running() {
   { systemctl is-active --quiet khoj-kiosk.service || systemctl is-active --quiet khoj-desktop.service ||
     systemctl is-active --quiet khoj-desktop-setup.service; } &&
-    pgrep -u student -f '/opt/khoj/' >/dev/null
+    # The student's browser, or the sign-in screen's (profiles/: the kiosk runs as khoj-greeter until someone signs
+    # in). pgrep fails on a user that does not exist, so one call each.
+    { pgrep -u student -f '/opt/khoj/' >/dev/null 2>&1 || pgrep -u khoj-greeter -f '/opt/khoj/' >/dev/null 2>&1; }
 }
 
 rollback() { # BAD_CHECKSUM: GRUB started the previous version because BAD did not boot
