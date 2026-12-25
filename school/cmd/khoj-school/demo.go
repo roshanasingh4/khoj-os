@@ -194,7 +194,7 @@ func seedDemo(st *store.Store, key *auth.Key, base, out string) error {
 		if i == 1 {
 			o.DeviceID = id
 		}
-		st.SetUpdateStatus(id, versions[i%4], "stable", "idle")
+		st.SetUpdateStatus(id, versions[i%4], "stable", "idle", "", now.Add(-time.Duration(i%7) * time.Hour))
 		seen := now.Add(-time.Duration(i%5) * time.Minute)
 		if i%7 == 0 {
 			seen = now.Add(-time.Duration(i) * time.Hour)
@@ -220,7 +220,7 @@ func seedDemo(st *store.Store, key *auth.Key, base, out string) error {
 			return err
 		}
 		st.UpdateDevice(org, id, "Take-home "+strconv.Itoa(i+1), 0, students[i].ID)
-		st.SetUpdateStatus(id, "2026.12.2", "stable", "idle")
+		st.SetUpdateStatus(id, "2026.12.2", "stable", "idle", "", now.Add(-3*time.Hour))
 		if i == 0 {
 			o.IssuedID = id
 			tok := auth.Token(18)

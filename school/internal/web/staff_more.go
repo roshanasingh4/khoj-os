@@ -185,8 +185,8 @@ type updatesData struct {
 	OpenRing int
 	Latest   map[string]string
 	Versions map[string]map[string]int // lab name -> version -> computers
-	States   map[string]int // update status message key -> computers
-	Channels []string       // offered for labs: stable and beta, and canary when the advanced setting is on
+	States   map[string]int            // update status message key -> computers
+	Channels []string                  // offered for labs: stable and beta, and canary when the advanced setting is on
 	Canary   bool
 	Connect  bool
 	Devices  []devRow
