@@ -43,8 +43,8 @@ terminal-height: "80%"
   top = 100%-72
   width = 100%
   align = "center"
-  color = "#8A93A5"
-  font = "Khoj Sans Regular 14"
+  color = "#B5BDCB"
+  font = "Khoj Sans Regular 16"
   text = "Use the arrow keys to choose, then press Enter"
 }
 + label {
@@ -53,7 +53,7 @@ terminal-height: "80%"
   top = 100%-44
   width = 100%
   align = "center"
-  color = "#8A93A5"
-  font = "Khoj Sans Regular 14"
-  text = "Starting the highlighted entry in %d s"
+  color = "#B5BDCB"
+  font = "Khoj Sans Regular 16"
+  text = "Starting in %d s"
 }

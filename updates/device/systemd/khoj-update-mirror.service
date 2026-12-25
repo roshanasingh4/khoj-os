@@ -6,5 +6,7 @@ ConditionPathExists=/run/ostree-booted
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/khoj-update mirror-sync
+# The server skips start-up while there is nothing to serve; start it once the first sync made something.
+ExecStartPost=-/bin/sh -c 'if systemctl is-active -q khoj-hub.service; then systemctl --no-block start khoj-update-serve.service; fi'
 Nice=15
 IOSchedulingClass=idle

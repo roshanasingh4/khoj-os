@@ -131,6 +131,14 @@ CHECK="the firewall opens 8765 only off the phone network" check bash -c \
 CHECK="the apps folder is served to the computer itself" check bash -c \
   "curl -fsS -m 3 http://127.0.0.1:8765/apps/khoj-apps.txt | grep -q org.example.App"
 CHECK="the apps port 8765 is closed to phones" check test "$(code http://10.42.0.1:8765/apps/khoj-apps.txt)" = 000
+# The OS update mirror (8750, khoj-update-serve): open to the lab LAN, closed to phones.
+CHECK="the firewall opens 8750 only off the phone network" check bash -c \
+  "nft list table inet khoj_hub | grep -E 'iifname != .*khub0.*tcp dport 8750 accept' >/dev/null"
+python3 -m http.server 8750 --bind 0.0.0.0 > /dev/null 2>&1 &
+PIDS+=($!)
+sleep 1
+CHECK="the update mirror is served to the computer itself" check test "$(curl -s -o /dev/null -m 3 -w '%{http_code}' http://127.0.0.1:8750/)" = 200
+CHECK="the update mirror port 8750 is closed to phones" check test "$(code http://10.42.0.1:8750/)" = 000
 
 echo "== no internet through the hub"
 CHECK="phone can't reach 1.1.1.1" check test "$(code http://1.1.1.1/)" = 000

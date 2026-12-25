@@ -1922,6 +1922,15 @@ Details and reasons are in `secureboot/README.md`.
   modules from disk. Kernel and initramfs paths stay as OSTree writes them (`/boot/ostree/...`).
 - **The kernel is Debian's signed `linux-image-amd64`, byte for byte.** Nothing may rebuild, strip or modify
   `vmlinuz`. Only signed kernel modules load under Secure Boot (lockdown): no DKMS or out-of-tree modules.
+- **`install-esp.sh` is in the image** at `/usr/lib/khoj-os/secureboot/install-esp.sh` (always; it changes nothing
+  without a signed chain), so `updates/` can run it after a confirmed boot.
+- **32-bit UEFI (Atom laptops: 64-bit CPU, 32-bit firmware):** when Debian ships them, the prebuild also fetches
+  `shim-signed:i386` (Microsoft-signed `shimia32.efi`), `shim-helpers-i386-signed:i386` (`mmia32.efi`) and
+  `grub-efi-ia32-signed:i386` (`grubia32.efi`) and checks their signers; the image carries them in
+  `/usr/lib/khoj-os/secureboot/`, and `install-esp.sh` writes `EFI/BOOT/BOOTIA32.EFI`, `grubia32.efi` and `mmia32.efi`
+  next to the x64 files (Debian's ia32 GRUB starts the amd64 kernel in EFI mixed mode). Without them the ESP has the
+  x64 chain only. `secureboot.yml` boots the image with OVMF ia32 (`ovmf-ia32`) when the ESP has `BOOTIA32.EFI`; that
+  step is reported, not yet required.
 - **No firmware variable writes** beyond, at most, one standard `Boot####` entry for `\EFI\BOOT\BOOTX64.EFI` from the
   installer. No `fbx64.efi`, no key or MOK enrolment, `grub-install --no-nvram`.
 - **Packages:** like `lang/`, `secureboot/install-into-rootfs.sh` installs a Debian trixie package (`mokutil`) with
@@ -2522,12 +2531,15 @@ See `updates/README.md`. What other components can rely on, and what they are as
   `<halted>` is 1. Rollout commits older than the one a computer has are refused. Sticks ignore the percent.
 - **LAN mirror on a hub:** `khoj-update-serve.service` (off by default) serves `/var/lib/khoj-update/mirror` read-only on
   **TCP 8750 on all interfaces**, an exception to "127.0.0.1 only": it hands out signed, public files and nothing else.
-  `khoj-update-mirror.timer` keeps it up to date (the hub's own channel and the rollout). The same server serves
+  `khoj-update-mirror.timer` keeps it up to date (the hub's own channel and the rollout). In hub mode,
+  `khoj-hub.service` wants `khoj-update-serve.service`, `khoj-update-mirror.timer` and a first
+  `khoj-update-mirror.service` run (the server and the timer are `PartOf=khoj-hub.service`, so they stop with it),
+  and the hub firewall (`inet khoj_hub`) accepts TCP 8750 only off the phone network (`iifname != <hotspot>`), like
+  8761, 8762 and 8765. The same server serves
   `http://<hub>:8750/khoj-voices/` from `/var/lib/khoj-update/voices/khoj-voices/`, which `khoj-update mirror-sync`
   refreshes with `khoj-tts export-voices` (replaced in one rename, only when `SHA256SUMS` changed); no folder listings.
   `khoj-update-stick` also puts `khoj-voices/` on update sticks (`--voices DIR`; by default exported from the computer
-  making the stick when it has khoj-tts; `--no-voices` to leave out), checked against its `SHA256SUMS`. **Asked of `hub/`:** enable both
-  in hub mode and let 8750 through the hub firewall (on the classroom network and the school LAN).
+  making the stick when it has khoj-tts; `--no-voices` to leave out), checked against its `SHA256SUMS`.
 - **Bootloader:** khoj-update sets `sysroot.bootloader=none` in `/ostree/repo/config`, so OSTree never runs grub-mkconfig.
   `/usr/lib/khoj-os/updates/khoj-grub-cfg` rewrites `/boot/grub/grub.cfg` after every deploy (and from
   `khoj-update-grub.path` when `/boot/loader` changes) and at every boot. It keeps the header that
@@ -2554,18 +2566,16 @@ See `updates/README.md`. What other components can rely on, and what they are as
     `set theme=`, `insmod gfxterm`, `insmod png`, `terminal_output gfxterm`, `set gfxmode=`, `set menu_color_*`).
   - The old files stay in `EFI/khoj-previous/` and `/boot/grub/themes/khoj.previous/` until the next boot is
     confirmed; `khoj-update boot-files --restore` puts them back.
-  - **Asked of `secureboot/`:** install `install-esp.sh` at `/usr/lib/khoj-os/secureboot/install-esp.sh` from
-    `secureboot/install-into-rootfs.sh`, and keep its `<deployment> <esp>` arguments and that it writes nothing but
-    files under `<esp>/EFI` (it may be given an empty folder). **Asked of `branding/`:** keep `grub-theme.cfg` to plain
+  - `secureboot/install-into-rootfs.sh` installs `install-esp.sh` at `/usr/lib/khoj-os/secureboot/install-esp.sh`.
+    Keep its `<deployment> <esp>` arguments and that it writes nothing but files under `<esp>/EFI` (it may be given an
+    empty folder). **Asked of `branding/`:** keep `grub-theme.cfg` to plain
     commands that are safe to run twice.
 - **Esc window:** `khoj-grub-cfg` ends its block with `if [ "${timeout}" = "0" ]; then set timeout_style=hidden;
   set timeout=1; fi`, after the header (so after `grub-theme.cfg`): every boot waits 1 second in which Esc, F4 or F8
   opens the menu, because many UEFI firmwares never report Shift. A held Shift (`timeout=-1`) still wins.
-  **Asked of `branding/`** (theme files are yours): the two hint labels in `grub/khoj/theme.txt` are 14 px `#8A93A5`
-  on `#0D1838`; make them at least 18 px (a `khoj-small-18.pf2`) in `#C9D0DC` or lighter (about 11:1 contrast). Keep
-  them English: GRUB draws
-  PF2 bitmap glyphs one by one with no shaping, so Devanagari conjuncts and vowel signs would come out wrong. Change
-  `__timeout__`'s text to "Starting in %d s" (the countdown now shows only when the menu is open).
+  The menu's two hint labels (`branding/grub/khoj/theme.txt`) use the menu's 16 px font in `#B5BDCB` (about 9:1 on
+  `#0D1838`; they were 14 px `#8A93A5`), and the countdown reads "Starting in %d s". English only: GRUB draws PF2
+  bitmap glyphs one at a time with no shaping, so Devanagari conjuncts and vowel signs would come out wrong.
 - **Boot counting:** GRUB environment variable `khoj_trial` in `/boot/grub/grubenv` (only khoj-update and GRUB write it). A
   boot is good when `khoj-kiosk.service` or `khoj-desktop.service` is active and a `/opt/khoj/` process of `student` has run for 20 seconds. Staged
   deployments get the kernel arguments `panic=30` and `rd.emergency=reboot` if they are missing.

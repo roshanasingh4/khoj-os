@@ -1,5 +1,6 @@
 [Unit]
 Description=Khoj OS updates: refresh the LAN mirror every hour (hubs)
+PartOf=khoj-hub.service
 
 [Timer]
 OnBootSec=15min

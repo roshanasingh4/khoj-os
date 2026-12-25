@@ -1,5 +1,7 @@
 #!/bin/sh
 # Puts the signed boot chain and the Secure Boot report into the image root ($ROOTDIR), before the OSTree commit.
+#   /usr/lib/khoj-os/secureboot/install-esp.sh                the ESP tool (always; the updater runs it too)
+#   /usr/lib/khoj-os/secureboot/{shim,mm,grub}ia32.efi        the 32-bit UEFI chain, when the prebuild found it
 #   /usr/lib/khoj-os/secureboot/{shimx64,mmx64,grubx64}.efi   from ci-prebuild.sh (out/efi); install-esp.sh copies
 #                                                             them from the deployed tree onto the ESP
 #   mokutil                                                   Debian package, with apt from the local repository
@@ -17,6 +19,10 @@ R=${ROOTDIR%/}
 LIB=$R/usr/lib/khoj-os/secureboot
 UNITS=$R/usr/lib/systemd/system
 
+# The ESP tool goes in always: the updater (khoj-update) runs it from the booted tree after each confirmed boot, and it
+# changes nothing when the tree has no signed chain.
+install -D -m 0755 "$HERE/install-esp.sh" "$R/usr/lib/khoj-os/secureboot/install-esp.sh"
+
 if [ ! -s "$OUT/efi/shimx64.efi" ] || [ ! -s "$OUT/efi/grubx64.efi" ] || [ ! -s "$OUT/efi/mmx64.efi" ]; then
   echo "secureboot: no signed boot chain in secureboot/out/efi (run secureboot/ci-prebuild.sh); image keeps unsigned GRUB" >&2
   if [ "${KHOJ_STRICT:-0}" = 1 ]; then exit 1; fi
@@ -25,6 +31,10 @@ fi
 
 install -d -m 0755 "$LIB" "$UNITS/multi-user.target.wants"
 for b in shimx64 mmx64 grubx64; do install -m 0644 "$OUT/efi/$b.efi" "$LIB/$b.efi"; done
+# The 32-bit UEFI chain (Atom laptops), when the prebuild found it: all three or none.
+if [ -s "$OUT/efi/shimia32.efi" ] && [ -s "$OUT/efi/mmia32.efi" ] && [ -s "$OUT/efi/grubia32.efi" ]; then
+  for b in shimia32 mmia32 grubia32; do install -m 0644 "$OUT/efi/$b.efi" "$LIB/$b.efi"; done
+fi
 install -m 0644 "$OUT/efi/manifest.tsv" "$OUT/efi/signers.txt" "$LIB/"
 install -m 0755 "$HERE/rootfs/sb-report" "$LIB/sb-report"
 install -m 0644 "$HERE/rootfs/khoj-secureboot-report.service" "$UNITS/"

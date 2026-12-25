@@ -42,6 +42,32 @@ for b in mmx64 grubx64; do
     { echo "$b.efi is not signed by Debian" >&2; exit 1; }
 done
 
+echo "== 32-bit UEFI chain (Atom laptops: 64-bit CPU, 32-bit firmware), if Debian ships it"
+# Debian builds the ia32 shim and GRUB for i386; they boot the amd64 kernel through EFI mixed mode. Optional: without
+# them the image has only the x64 chain, as before.
+IA32=0
+if dpkg --add-architecture i386 && apt-get update -qq &&
+    (mkdir -p "$WORK/ia32" && cd "$WORK/ia32" &&
+     apt-get download -q shim-signed:i386 shim-helpers-i386-signed:i386 grub-efi-ia32-signed:i386); then
+  for d in "$WORK"/ia32/*.deb; do dpkg-deb -x "$d" "$WORK/ia32/x"; done
+  find "$WORK/ia32/x" -name '*.efi*' | sort
+  pick32() { for f in "$@"; do if [ -f "$WORK/ia32/x/$f" ] && [ ! -L "$WORK/ia32/x/$f" ]; then echo "$WORK/ia32/x/$f"; return 0; fi; done; return 1; }
+  if s32=$(pick32 usr/lib/shim/shimia32.efi.signed.latest usr/lib/shim/shimia32.efi.signed) &&
+     m32=$(pick32 usr/lib/shim/mmia32.efi.signed.latest usr/lib/shim/mmia32.efi.signed) &&
+     g32=$(pick32 usr/lib/grub/i386-efi-signed/grubia32.efi.signed) &&
+     grep -q 'Microsoft.*UEFI CA' <<<"$(sbverify --list "$s32")" &&
+     grep -qi 'Debian Secure Boot' <<<"$(sbverify --list "$m32")" &&
+     grep -qi 'Debian Secure Boot' <<<"$(sbverify --list "$g32")"; then
+    cp "$s32" "$OUT/efi/shimia32.efi"; cp "$m32" "$OUT/efi/mmia32.efi"; cp "$g32" "$OUT/efi/grubia32.efi"
+    mv "$WORK"/ia32/*.deb "$WORK/"
+    IA32=1
+    for b in shimia32 mmia32 grubia32; do
+      { echo "== $b.efi"; sbverify --list "$OUT/efi/$b.efi"; } | tee -a "$OUT/efi/signers.txt"
+    done
+  fi
+fi
+if [ $IA32 = 0 ]; then echo "warning: no signed 32-bit UEFI chain from Debian; the image has the x64 chain only" >&2; fi
+
 echo "== mokutil (local apt repository)"
 empty=$(mktemp -d); touch "$empty/status"
 CACHE=$WORK/cache; mkdir -p "$CACHE/partial"
@@ -58,7 +84,9 @@ closure --simulate | sed -n 's/^Inst \([^ ]*\) (\([^ ]*\) .*\[\([a-z0-9]*\)\])$/
   for d in ./*.deb "$OUT"/debs/*.deb; do
     printf '%s\t%s\t%s\n' "$(dpkg-deb -f "$d" Package)" "$(dpkg-deb -f "$d" Version)" "$(sha256sum "$d" | cut -d' ' -f1)"
   done
-  for b in shimx64 mmx64 grubx64; do printf '%s.efi\t-\t%s\n' "$b" "$(sha256sum "$OUT/efi/$b.efi" | cut -d' ' -f1)"; done
+  for b in shimx64 mmx64 grubx64 shimia32 mmia32 grubia32; do
+    if [ -f "$OUT/efi/$b.efi" ]; then printf '%s.efi\t-\t%s\n' "$b" "$(sha256sum "$OUT/efi/$b.efi" | cut -d' ' -f1)"; fi
+  done
 } > "$OUT/manifest.tsv"
 cp "$OUT/manifest.tsv" "$OUT/efi/manifest.tsv"
 [ -z "${OWNER:-}" ] || chown -R "$OWNER" "$OUT"

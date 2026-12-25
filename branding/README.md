@@ -98,10 +98,13 @@ The same line is in `boot/cmdline.txt` and installed as `/usr/share/khoj-os/bran
 
 ### GRUB
 
-`grub/khoj/theme.txt`: the night background, the logo and name, a 520 px menu with a Khoj Neel selection, and one hint
-line. English only, because GRUB cannot shape Devanagari. The menu stays hidden: `grub/grub-theme.cfg` (installed as
-`/usr/share/khoj-os/branding/grub-theme.cfg`) sets `timeout_style=hidden` and `timeout=0`; Esc at start-up (or Shift
-on BIOS PCs) shows it. GRUB reads its theme from `/boot`, so the bootloader step copies
+`grub/khoj/theme.txt`: the night background, the logo and name, a 520 px menu with a Khoj Neel selection, and two hint
+lines in the menu's own 16 px font and `#B5BDCB` (about 9:1 on the night background; they were 14 px `#8A93A5`).
+English only: GRUB draws PF2 bitmap glyphs one at a time with no shaping, so Devanagari conjuncts and vowel signs
+would come out wrong. The menu stays hidden: `grub/grub-theme.cfg` (installed as
+`/usr/share/khoj-os/branding/grub-theme.cfg`) sets `timeout_style=hidden` and `timeout=0`, and `updates/`'s
+`khoj-grub-cfg` turns that into a 1-second hidden wait, so Esc (or F4, F8) at start-up shows it even on UEFI firmware
+that never reports Shift. GRUB reads its theme from `/boot`, so the bootloader step copies
 `/usr/share/grub/themes/khoj` to `/boot/grub/themes/khoj` and adds the lines of `grub-theme.cfg` to `grub.cfg` (see
 `docs/contracts.md`, "Branding and boot"). This keeps the security review's GRUB lock (superusers, `--unrestricted`
 entries) as it is.

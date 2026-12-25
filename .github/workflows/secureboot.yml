@@ -49,6 +49,15 @@ jobs:
             sbverify --list "$esp/EFI/BOOT/grubx64.efi" | grep -qi "Debian Secure Boot"
             sbverify --list "$esp/EFI/BOOT/mmx64.efi" | grep -qi "Debian Secure Boot"
             test ! -e "$esp/EFI/BOOT/fbx64.efi"
+            if [ -f /usr/lib/khoj-os/secureboot/shimia32.efi ]; then
+              sbverify --list "$esp/EFI/BOOT/BOOTIA32.EFI" | grep -q "Microsoft.*UEFI CA"
+              sbverify --list "$esp/EFI/BOOT/grubia32.efi" | grep -qi "Debian Secure Boot"
+              sbverify --list "$esp/EFI/BOOT/mmia32.efi" | grep -qi "Debian Secure Boot"
+              echo "32-bit UEFI chain: on the ESP"
+            else
+              echo "::warning::no 32-bit UEFI chain from Debian; the ESP has the x64 chain only"
+            fi
+            test -x /usr/lib/khoj-os/secureboot/install-esp.sh
             grep -qx "configfile \$prefix/grub.cfg" "$esp/EFI/debian/grub.cfg"
             test -L /usr/lib/systemd/system/multi-user.target.wants/khoj-secureboot-report.service
             /usr/lib/khoj-os/secureboot/sb-report
@@ -130,15 +139,23 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 ovmf sbsigntool imagemagick socat zstd
+          sudo apt-get install -y -qq --no-install-recommends ovmf-ia32 || echo "::warning::no ovmf-ia32 package"
           ls -l /usr/share/OVMF/OVMF_CODE_4M.secboot.fd /usr/share/OVMF/OVMF_VARS_4M.ms.fd
       - name: Boot with Secure Boot on (OVMF secboot + Microsoft keys, q35 + SMM)
         if: steps.image.outputs.found == 'yes'
         run: |
           zstd -d --sparse img/khoj-os.img.zst -o khoj-os.img && rm -rf img
           sh secureboot/ci/boot-test-sb.sh khoj-os.img
+      - name: Boot with 32-bit UEFI (OVMF ia32, EFI mixed mode; skipped without BOOTIA32.EFI or ovmf-ia32)
+        if: steps.image.outputs.found == 'yes'
+        # New: reported, not yet required, until it has passed on main.
+        continue-on-error: true
+        run: sh secureboot/ci/boot-test-ia32.sh khoj-os.img
       - uses: actions/upload-artifact@v4
         if: always() && steps.image.outputs.found == 'yes'
         with:
           name: secureboot-boot-test
-          path: test-out/secureboot/
+          path: |
+            test-out/secureboot/
+            test-out/secureboot-ia32/
           retention-days: 14

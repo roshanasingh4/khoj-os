@@ -116,6 +116,10 @@ table inet khoj_hub {
     # Khoj Apps for the lab computers (khoj-hub-apps, TCP 8765, read-only): the lab LAN only, never the phones.
     iifname "$DEV" tcp dport 8765 drop
     iifname != { "$DEV", "lo" } tcp dport 8765 accept
+    # The OS update mirror and the voices (khoj-update-serve, TCP 8750, read-only, signed or checksummed files;
+    # docs/contracts.md "OS updates"): the lab LAN only, never the phones.
+    iifname "$DEV" tcp dport 8750 drop
+    iifname != { "$DEV", "lo" } tcp dport 8750 accept
     iifname "$DEV" drop
   }
   chain forward {

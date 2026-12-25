@@ -4,6 +4,8 @@
 [Unit]
 Description=Khoj OS updates: LAN mirror server
 After=network.target
+# Started by khoj-hub.service (hub mode), and stopped with it; the hub firewall keeps port 8750 off the phone network.
+PartOf=khoj-hub.service
 ConditionPathExists=|/var/lib/khoj-update/mirror/config
 ConditionPathExists=|/var/lib/khoj-update/voices/khoj-voices/SHA256SUMS
 

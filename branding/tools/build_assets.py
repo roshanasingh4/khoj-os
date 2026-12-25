@@ -479,8 +479,8 @@ terminal-height: "80%"
   top = 100%-72
   width = 100%
   align = "center"
-  color = "{DINK3}"
-  font = "{names['small']}"
+  color = "{DINK2}"
+  font = "{names['item']}"
   text = "Use the arrow keys to choose, then press Enter"
 }}
 + label {{
@@ -489,9 +489,9 @@ terminal-height: "80%"
   top = 100%-44
   width = 100%
   align = "center"
-  color = "{DINK3}"
-  font = "{names['small']}"
-  text = "Starting the highlighted entry in %d s"
+  color = "{DINK2}"
+  font = "{names['item']}"
+  text = "Starting in %d s"
 }}
 ''')
     return names
