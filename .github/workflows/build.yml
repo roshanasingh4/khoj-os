@@ -1,0 +1,56 @@
+name: Build and boot-test image
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+      - name: Get the Khoj browser package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p debs
+          gh release download -R roshanasingh4/khoj-browser --pattern 'khoj-linux-x64.deb' -O debs/khoj.deb
+          dpkg-deb -I debs/khoj.deb | head -20
+          dpkg-deb -c debs/khoj.deb | grep -E 'usr/bin|opt/khoj/[^/]*$' | head -20
+      - name: Build image with debos
+        run: |
+          docker run --rm --device /dev/kvm --user $(id -u) --workdir /work \
+            --mount type=bind,source=$PWD,destination=/work --security-opt label=disable \
+            --tmpfs /scratch:exec --env TMP=/scratch \
+            godebos/debos --memory=4G --cpus=4 --scratchsize=20G --artifactdir=out recipes/khoj-os.yaml
+          ls -lh out
+      - name: Boot test (UEFI and BIOS)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 ovmf imagemagick socat
+          ./scripts/boot-test.sh out/khoj-os.img uefi
+          ./scripts/boot-test.sh out/khoj-os.img bios
+      - name: Compress image
+        if: always()
+        run: |
+          [ -f out/khoj-os.img ] && zstd -T0 -10 out/khoj-os.img -o out/khoj-os.img.zst || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-test
+          path: |
+            test-out/
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: khoj-os-image
+          path: out/khoj-os.img.zst
+          retention-days: 7

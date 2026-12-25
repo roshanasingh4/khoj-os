@@ -1,0 +1,122 @@
+# Khoj OS image: Debian trixie (amd64) -> OSTree commit -> bootable disk (UEFI + BIOS GRUB).
+# Built only in GitHub Actions (see .github/workflows/build.yml). Expects debs/khoj.deb next to this file's parent.
+{{- $suite := or .suite "trixie" -}}
+{{- $image := or .image "khoj-os.img" -}}
+{{- $branch := or .branch "khoj-os/amd64/dev" -}}
+architecture: amd64
+
+actions:
+  - action: debootstrap
+    description: Debian base
+    suite: {{ $suite }}
+    components: [main, contrib, non-free-firmware]
+    mirror: https://deb.debian.org/debian
+    variant: minbase
+
+  - action: apt
+    description: System, kiosk session, fonts, OSTree boot support
+    recommends: false
+    packages:
+      - systemd
+      - systemd-sysv
+      - systemd-resolved
+      - udev
+      - dbus
+      - dbus-user-session
+      - libpam-systemd
+      - linux-image-amd64
+      - dracut
+      - ostree
+      - ostree-boot
+      - grub-efi-amd64-bin
+      - grub-pc-bin
+      - grub-common
+      - e2fsprogs
+      - dosfstools
+      - network-manager
+      - ca-certificates
+      - locales
+      - cage
+      - xwayland
+      - libgl1-mesa-dri
+      - libegl1
+      - fonts-noto-core
+      - fonts-noto-color-emoji
+      - fonts-noto-ui-core
+      - zram-tools
+
+  - action: overlay
+    description: Khoj browser package
+    source: ../debs
+    destination: /opt/khoj-debs
+
+  - action: run
+    description: Install Khoj browser
+    chroot: true
+    command: >-
+      apt-get install -y --no-install-recommends /opt/khoj-debs/khoj.deb &&
+      rm -rf /opt/khoj-debs &&
+      rm -f /etc/apt/sources.list.d/google-chrome.list /etc/cron.daily/khoj-browser* &&
+      ls -l /opt/khoj
+
+  - action: overlay
+    description: Khoj OS files (kiosk session, user, tmpfiles)
+    source: ../overlay/rootfs
+
+  - action: run
+    description: Configure the system
+    chroot: true
+    script: ../scripts/configure-rootfs.sh
+
+  - action: run
+    description: Reshape the tree for OSTree (/etc in /usr, kernel in /usr/lib/modules, /var empty)
+    chroot: false
+    script: ../scripts/ostree-prepare-tree.sh
+
+  - action: ostree-commit
+    description: Commit the tree
+    repository: repo
+    branch: {{ $branch }}
+    subject: "Khoj OS {{ $suite }} build"
+
+  - action: image-partition
+    imagename: {{ $image }}
+    imagesize: 8GB
+    partitiontype: gpt
+    mountpoints:
+      - mountpoint: /
+        partition: root
+      - mountpoint: /boot/efi
+        partition: EFI
+        options: [ x-systemd.automount ]
+    partitions:
+      - name: BIOS
+        fs: none
+        start: 1MiB
+        end: 2MiB
+        flags: [ bios_grub ]
+      - name: EFI
+        fs: vfat
+        start: 2MiB
+        end: 258MiB
+        flags: [ boot, esp ]
+      - name: root
+        fs: ext4
+        start: 258MiB
+        end: 100%
+        fslabel: khoj-root
+
+  - action: ostree-deploy
+    description: Deploy the commit into the disk image
+    repository: repo
+    remote_repository: "https://example.invalid/khoj-os/repo"
+    branch: {{ $branch }}
+    os: khoj
+    setup-fstab: true
+    setup-kernel-cmdline: true
+    appendkernelcmdline: "console=tty0 console=ttyS0,115200 rw"
+
+  - action: run
+    description: Install GRUB (UEFI + BIOS) and write grub.cfg from the OSTree boot entries
+    chroot: false
+    script: ../scripts/install-bootloader.sh {{ $image }}

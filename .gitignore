@@ -1,0 +1,6 @@
+private/
+out/
+debs/
+test-out/
+*.img
+*.img.zst
