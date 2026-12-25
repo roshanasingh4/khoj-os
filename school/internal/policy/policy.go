@@ -49,6 +49,7 @@ type Policy struct {
 	UpdateChannel     string             `json:"update_channel"`
 	UpdatesPaused     bool               `json:"updates_paused"`
 	UpdateNightOnly   bool               `json:"update_night_only"`
+	HealthReports     bool               `json:"health_reports"` // beta programme: daily health counts, off by default
 }
 
 // RunHours is one allowed range.
@@ -66,7 +67,15 @@ type AppRule struct {
 }
 
 // Channels are the update channels.
-var Channels = []string{"stable", "beta", "dev"}
+var Channels = []string{"stable", "beta", "canary"}
+
+// NormChannel reads the old name "dev" as "canary" (docs/contracts.md, "Beta programme").
+func NormChannel(c string) string {
+	if c == "dev" {
+		return "canary"
+	}
+	return c
+}
 
 // Apps a school can allow.
 var KnownApps = []string{"khoj-browser", "khoj-books", "khoj-tutor", "khoj-coding", "khoj-wiki", "khoj-typing", "libreoffice-writer", "libreoffice-calc"}

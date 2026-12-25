@@ -224,7 +224,8 @@ func (s *Server) updatesLab(w http.ResponseWriter, r *http.Request, c *Ctx) {
 	if err := s.St.SetLabUpdates(c.Org.ID, id(r, "id"), ch, r.FormValue("paused") == "1", ring); s.notFound(w, r, c, err) {
 		return
 	}
-	s.St.Audit(c.Org.ID, c.User.ID, "updates.lab", fmt.Sprintf("lab %s: %s ring %d", r.PathValue("id"), ch, ring))
+	s.St.SetLabHealth(c.Org.ID, id(r, "id"), r.FormValue("health") == "1")
+	s.St.Audit(c.Org.ID, c.User.ID, "updates.lab", fmt.Sprintf("lab %s: %s ring %d health %v", r.PathValue("id"), ch, ring, r.FormValue("health") == "1"))
 	done(w, r, "/updates", "saved")
 }
 

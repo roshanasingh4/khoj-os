@@ -68,6 +68,7 @@ CREATE TABLE labs (
   channel TEXT NOT NULL DEFAULT 'stable',
   updates_paused INTEGER NOT NULL DEFAULT 0,
   ring INTEGER NOT NULL DEFAULT 2,
+  health_reports INTEGER NOT NULL DEFAULT 0,
   restore_on_reboot INTEGER NOT NULL DEFAULT 1,
   guest INTEGER NOT NULL DEFAULT 1,
   exam_until INTEGER NOT NULL DEFAULT 0,
@@ -124,6 +125,7 @@ CREATE TABLE devices (
   state_at INTEGER NOT NULL DEFAULT 0,
   enrolled_at INTEGER NOT NULL,
   last_seen INTEGER NOT NULL DEFAULT 0,
+  health_reports INTEGER NOT NULL DEFAULT -1, -- -1: as its lab, 0: off, 1: on
   UNIQUE (org_id, hw_id)
 ) STRICT;
 CREATE INDEX devices_parent ON devices(parent_hash);

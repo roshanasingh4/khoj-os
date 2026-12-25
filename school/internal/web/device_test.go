@@ -316,6 +316,25 @@ func TestConfigCascade(t *testing.T) {
 	if p, _ = pol(); p["updates_paused"] != false {
 		t.Fatalf("ring open: %v", p)
 	}
+	// Daily health counts: off by default, on for the lab, off again for one computer.
+	if p["health_reports"] != false {
+		t.Fatalf("health counts on by default: %v", p)
+	}
+	admin.post("/updates/labs/"+itoa(f.lab), url.Values{"channel": {"beta"}, "ring": {"2"}, "health": {"1"}})
+	if p, _ = pol(); p["health_reports"] != true {
+		t.Fatalf("lab health counts: %v", p)
+	}
+	admin.post("/devices/"+itoa(f.device), url.Values{"name": {"PC 01"}, "lab": {itoa(f.lab)}, "health": {"off"}})
+	if p, _ = pol(); p["health_reports"] != false {
+		t.Fatalf("computer health counts: %v", p)
+	}
+	// "dev" from an older computer is read as canary.
+	if s, _, _ := e.api("POST", "update-status", f.token, map[string]any{"schema": 1, "channel": "dev", "version": "2026.12.2", "state": "idle"}); s != 204 {
+		t.Fatalf("dev channel: %d", s)
+	}
+	if dv := e.deviceByHW(f.org, "hw-northschool-01"); dv.Channel != "canary" {
+		t.Fatalf("channel %q", dv.Channel)
+	}
 	// Exam switch: exam mode on, hub off.
 	admin.post("/labs/"+itoa(f.lab)+"/exam", url.Values{"minutes": {"60"}, "sites": {"exam.example.org"}, "back": {"/exams"}})
 	s, out, _ := e.api("GET", "config", f.token, nil)

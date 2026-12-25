@@ -2146,7 +2146,10 @@ with `Retry-After`. Bodies are at most 64 KiB; unknown fields are refused.
   - `policy` is the result of the cascade school, lab, class, device (each always, or only in some timetable periods; a
     class applies to a lab computer while the timetable puts it in that lab, and to a take-home computer always). It
     uses the optional fields under "Policy" (`app_rules`, `hub`, ...) and "Policy fields for updates"
-    (`update_channel`, `updates_paused`), plus one more: `lab_mode` (bool, the lab's shared-computer mode).
+    (`update_channel`, `updates_paused`), plus `lab_mode` (bool, the lab's shared-computer mode) and `health_reports`
+    ("Beta programme": the lab's "Help test Khoj OS: send daily health counts" switch on the Updates page, unless the
+    computer's page sets it on or off for that computer; false by default and for a take-home computer without its own
+    setting). `update_channel` is `stable`, `beta` or `canary`; a computer reporting `dev` is stored as `canary`.
   - `valid_until` is the next period start or end: the config may change then without anything being edited, so fetch it
     again at that moment (as well as every 5 minutes). `Cache-Control: max-age` says the same in seconds.
   - `roster`: a lab computer gets the classes booked into its lab; a take-home computer its own student. `id` is

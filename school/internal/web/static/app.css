@@ -192,7 +192,7 @@ td select { min-width: 7.5em; }
 .card strong { font-size: var(--k-t-body-l); }
 
 /* ---------- Tables ---------- */
-.table-wrap { overflow-x: auto; margin: 0 calc(var(--k-s5) * -1); padding: 0 var(--k-s5); }
+.table-wrap { position: relative; overflow-x: auto; margin: 0 calc(var(--k-s5) * -1); padding: 0 var(--k-s5); }
 .panel.flush .table-wrap { margin: 0; padding: 0; }
 table { width: 100%; border-collapse: collapse; font-size: var(--k-t-s); line-height: var(--k-lh-s); }
 html:lang(hi) table { font-size: var(--k-t-m); line-height: 22px; }

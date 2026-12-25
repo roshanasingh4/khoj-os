@@ -49,6 +49,7 @@ type Lab struct {
 	Channel         string
 	UpdatesPaused   bool
 	Ring            int
+	HealthReports   bool // send daily health counts (beta programme), off by default
 	RestoreOnReboot bool
 	Guest           bool
 	ExamUntil       time.Time
@@ -58,17 +59,17 @@ type Lab struct {
 	Online          int
 }
 
-const labCols = `l.id, l.org_id, l.name, l.room, l.channel, l.updates_paused, l.ring, l.restore_on_reboot, l.guest, l.exam_until, l.exam_sites, l.pair_until,
+const labCols = `l.id, l.org_id, l.name, l.room, l.channel, l.updates_paused, l.ring, l.health_reports, l.restore_on_reboot, l.guest, l.exam_until, l.exam_sites, l.pair_until,
 	(SELECT COUNT(*) FROM devices d WHERE d.lab_id = l.id AND d.released = 0),
 	(SELECT COUNT(*) FROM devices d WHERE d.lab_id = l.id AND d.released = 0 AND d.last_seen > ?)`
 
 func (s *Store) scanLab(sc interface{ Scan(...any) error }) (Lab, error) {
 	var l Lab
-	var paused, restore, guest int
+	var paused, health, restore, guest int
 	var exam, pair int64
 	var sites string
-	err := sc.Scan(&l.ID, &l.OrgID, &l.Name, &l.Room, &l.Channel, &paused, &l.Ring, &restore, &guest, &exam, &sites, &pair, &l.Devices, &l.Online)
-	l.UpdatesPaused, l.RestoreOnReboot, l.Guest = paused == 1, restore == 1, guest == 1
+	err := sc.Scan(&l.ID, &l.OrgID, &l.Name, &l.Room, &l.Channel, &paused, &l.Ring, &health, &restore, &guest, &exam, &sites, &pair, &l.Devices, &l.Online)
+	l.UpdatesPaused, l.HealthReports, l.RestoreOnReboot, l.Guest = paused == 1, health == 1, restore == 1, guest == 1
 	l.ExamUntil, l.PairUntil = unix(exam), unix(pair)
 	json.Unmarshal([]byte(sites), &l.ExamSites)
 	return l, err
@@ -118,6 +119,19 @@ func (s *Store) UpdateLab(l Lab) error {
 func (s *Store) SetLabUpdates(orgID, id int64, channel string, paused bool, ring int) error {
 	return affected(s.DB.Exec(`UPDATE labs SET channel=?, updates_paused=?, ring=? WHERE org_id=? AND id=?`,
 		channel, b2i(paused), ring, orgID, id))
+}
+
+// SetLabHealth turns the lab's daily health counts on or off.
+func (s *Store) SetLabHealth(orgID, id int64, on bool) error {
+	return affected(s.DB.Exec(`UPDATE labs SET health_reports=? WHERE org_id=? AND id=?`, b2i(on), orgID, id))
+}
+
+// SetDeviceHealth sets a computer's daily health counts: -1 as its lab, 0 off, 1 on.
+func (s *Store) SetDeviceHealth(orgID, id int64, v int) error {
+	if v < -1 || v > 1 {
+		v = -1
+	}
+	return affected(s.DB.Exec(`UPDATE devices SET health_reports=? WHERE org_id=? AND id=?`, v, orgID, id))
 }
 
 // SetLabExam turns the lab's exam switch on until a time (zero: off).
@@ -409,6 +423,7 @@ type Device struct {
 	StateAt     time.Time
 	EnrolledAt  time.Time
 	LastSeen    time.Time
+	Health      int // daily health counts: -1 as its lab, 0 off, 1 on
 }
 
 // Online reports whether the computer called recently.
@@ -416,7 +431,7 @@ func (d Device) Online(now time.Time) bool { return now.Sub(d.LastSeen) < Online
 
 const deviceCols = `d.id, d.org_id, COALESCE(d.lab_id, 0), COALESCE(l.name, ''), d.hw_id, d.name, d.ownership, d.released,
 	COALESCE(d.student_id, 0), COALESCE(st.name, ''), COALESCE(st.class_id, 0), d.os_version, d.channel, d.update_state,
-	d.locked, d.internet_paused, d.state_at, d.enrolled_at, d.last_seen`
+	d.locked, d.internet_paused, d.state_at, d.enrolled_at, d.last_seen, d.health_reports`
 const deviceFrom = ` FROM devices d LEFT JOIN labs l ON l.id = d.lab_id LEFT JOIN students st ON st.id = d.student_id`
 
 func scanDevice(sc interface{ Scan(...any) error }) (Device, error) {
@@ -424,7 +439,7 @@ func scanDevice(sc interface{ Scan(...any) error }) (Device, error) {
 	var rel, locked, paused int
 	var st, en, seen int64
 	err := sc.Scan(&d.ID, &d.OrgID, &d.LabID, &d.LabName, &d.HWID, &d.Name, &d.Ownership, &rel, &d.StudentID, &d.StudentName, &d.ClassID,
-		&d.OSVersion, &d.Channel, &d.UpdateState, &locked, &paused, &st, &en, &seen)
+		&d.OSVersion, &d.Channel, &d.UpdateState, &locked, &paused, &st, &en, &seen, &d.Health)
 	d.Released, d.EnrolledAt, d.LastSeen = rel == 1, unix(en), unix(seen)
 	d.Locked, d.InetPaused, d.StateAt = locked == 1, paused == 1, unix(st)
 	return d, err

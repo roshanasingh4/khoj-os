@@ -13,7 +13,8 @@
   <dl class="facts cols">
     <div><dt>{{.T "dev.health"}}</dt><dd>{{if $v.Fleet}}{{template "health" $v.Fleet.Health}}{{else}}<span class="muted">{{.T "fleet.off"}}</span>{{end}}</dd></div>
     <div><dt>{{.T "dev.os"}}</dt><dd class="mono">{{if $v.OSVersion}}{{$v.OSVersion}}{{else}}–{{end}}</dd></div>
-    <div><dt>{{.T "dev.channel"}}</dt><dd>{{$d.Eff.Result.Policy.UpdateChannel}}{{if $d.Eff.Result.Policy.UpdatesPaused}}, {{.T "paused"}}{{end}}{{if $v.UpdateState}} ({{$v.UpdateState}}){{end}}</dd></div>
+    <div><dt>{{.T "dev.channel"}}</dt><dd>{{.T (print "channel." $d.Eff.Result.Policy.UpdateChannel)}}{{if $d.Eff.Result.Policy.UpdatesPaused}}, {{.T "paused"}}{{end}}{{if $v.UpdateState}} ({{$v.UpdateState}}){{end}}</dd></div>
+    <div><dt>{{.T "health.short"}}</dt><dd>{{if $d.Eff.Result.Policy.HealthReports}}{{.T "on"}}{{else}}{{.T "off"}}{{end}}</dd></div>
     <div><dt>{{.T "dev.seen"}}</dt><dd>{{.Ago $v.LastSeen}}</dd></div>
     <div><dt>{{.T "dev.enrolled"}}</dt><dd>{{.Date $v.EnrolledAt}}</dd></div>
     <div><dt>{{.T "dev.id"}}</dt><dd class="mono small" translate="no">{{$v.HWID}}</dd></div>
@@ -54,6 +55,11 @@
     {{if eq $v.Ownership "school_issued"}}
     <label><span>{{.T "dev.student"}}</span><select name="student"><option value="0">{{.T "none"}}</option>{{range $d.Students}}<option value="{{.ID}}"{{if eq .ID $v.StudentID}} selected{{end}}>{{.Name}} ({{.ClassName}}, {{.Roll}})</option>{{end}}</select></label>
     {{end}}
+    <label><span>{{.T "health.switch"}}</span><select name="health">
+      <option value="lab"{{if lt $v.Health 0}} selected{{end}}>{{if $v.LabID}}{{.T "health.aslab"}}{{else}}{{.T "health.default"}}{{end}}</option>
+      <option value="on"{{if eq $v.Health 1}} selected{{end}}>{{.T "on"}}</option>
+      <option value="off"{{if eq $v.Health 0}} selected{{end}}>{{.T "off"}}</option>
+    </select><small class="muted">{{.T "health.help"}}</small></label>
     <button class="btn primary" type="submit">{{.T "save"}}</button>
   </form>
   {{if eq $v.Ownership "school_issued"}}

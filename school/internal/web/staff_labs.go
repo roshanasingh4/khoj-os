@@ -465,6 +465,10 @@ func (s *Server) deviceUpdate(w http.ResponseWriter, r *http.Request, c *Ctx) {
 	if err := s.St.UpdateDevice(c.Org.ID, dev.ID, name, formID(r, "lab"), st); s.notFound(w, r, c, err) {
 		return
 	}
+	if h, ok := map[string]int{"lab": -1, "off": 0, "on": 1}[r.FormValue("health")]; ok && h != dev.Health {
+		s.St.SetDeviceHealth(c.Org.ID, dev.ID, h)
+		s.St.Audit(c.Org.ID, c.User.ID, "device.health", fmt.Sprintf("device %d: %s", dev.ID, r.FormValue("health")))
+	}
 	done(w, r, "/devices/"+r.PathValue("id"), "saved")
 }
 

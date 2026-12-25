@@ -46,4 +46,4 @@ if bad:
     sys.exit("not as expected: " + ", ".join(bad))
 PY
 grep -qi "panic" "$out/server.log" && { echo "server panicked"; cat "$out/server.log"; exit 1; }
-echo "ok: $(ls "$out/shots" | wc -l) screenshots"
+echo "ok: $(find "$out/shots" -name "*.png" | wc -l) screenshots"

@@ -453,6 +453,13 @@ func (s *Server) effective(d store.Device) (Effective, error) {
 	if ring > org.OpenRing {
 		p.UpdatesPaused = true
 	}
+	// Daily health counts (beta programme): the lab's switch, unless the
+	// computer has its own; off by default.
+	p.HealthReports = e.Lab.ID != 0 && e.Lab.HealthReports
+	if d.Health >= 0 {
+		p.HealthReports = d.Health == 1
+	}
+	p.UpdateChannel = policy.NormChannel(p.UpdateChannel)
 	if !slices.Contains(policy.Channels, p.UpdateChannel) {
 		p.UpdateChannel = "stable"
 	}
@@ -578,6 +585,7 @@ func (s *Server) apiUpdateStatus(w http.ResponseWriter, r *http.Request, d store
 	if req.Version != nil {
 		v = clean(*req.Version, 40)
 	}
+	req.Channel = policy.NormChannel(req.Channel)
 	if req.Channel != "" && !slices.Contains(policy.Channels, req.Channel) {
 		jsonErr(w, http.StatusBadRequest, "bad_request")
 		return

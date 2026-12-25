@@ -231,7 +231,12 @@ app.libreoffice-writer|Writer|राइटर
 app.libreoffice-calc|Calc|कैल्क
 channel.stable|Stable|स्थिर
 channel.beta|Beta|बीटा
-channel.dev|Dev|डेव
+channel.canary|Canary (test computers only)|कैनरी (केवल परीक्षण कंप्यूटर)
+health.switch|Help test Khoj OS: send daily health counts|Khoj OS की जाँच में मदद करें: रोज़ के स्वास्थ्य आँकड़े भेजें
+health.short|Daily health counts|रोज़ के स्वास्थ्य आँकड़े
+health.help|Once a day: how many starts, updates and crashes, for the version in use. No names, no times, nothing a student did.|दिन में एक बार: चल रहे संस्करण के लिए कितनी बार शुरू हुआ, अपडेट हुआ और रुका। कोई नाम नहीं, कोई समय नहीं, छात्र ने क्या किया यह भी नहीं।
+health.aslab|As its lab|लैब के अनुसार
+health.default|Off (default)|बंद (डिफ़ॉल्ट)
 cmd.lock|Lock screens|स्क्रीन लॉक करें
 cmd.unlock|Unlock|अनलॉक करें
 cmd.pause|Pause internet (40 min)|इंटरनेट रोकें (40 मिनट)
