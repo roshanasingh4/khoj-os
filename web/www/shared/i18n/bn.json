@@ -69,5 +69,9 @@
   "time.evening": "সন্ধ্যা {t}",
   "time.night": "রাত {t}",
   "time.lateNight": "রাত {t}",
-  "bar.lang.pick": "ভাষা"
+  "bar.lang.pick": "ভাষা",
+  "net.paused.pill": "ইন্টারনেট থামানো",
+  "net.paused.title": "তোমার বাবা-মা বা শিক্ষক ইন্টারনেট থামিয়েছেন।",
+  "net.paused.body": "বই আর অনুশীলন এখনও চলে।",
+  "time.added": "{n, plural, other {তোমার বাবা-মা বা শিক্ষক # মিনিট যোগ করেছেন}}"
 }
