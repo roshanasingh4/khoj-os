@@ -24,9 +24,19 @@ func TestClassroomPortsInSchoolModeOnly(t *testing.T) {
 		t.Fatalf("not loaded: %q", got)
 	}
 	home := readFile(t, s, ClassroomNftPath)
-	if !strings.Contains(home, "tcp dport { 8743, 8744 } drop") || strings.Contains(home, "accept\n\t\tip") ||
-		strings.Contains(home, "5353") || !strings.Contains(home, "iifname \"lo\" accept") {
+	if !strings.Contains(home, "tcp dport { 8743, 8744 } drop") || strings.Contains(home, "8744 } accept") ||
+		!strings.Contains(home, "iifname \"lo\" accept") {
 		t.Errorf("home rules:\n%s", home)
+	}
+	// mDNS (printer discovery) from the home LAN, never from the hub hotspot.
+	for _, rules := range []string{home} {
+		hub := strings.Index(rules, "ip saddr 10.42.0.0/24 udp dport 5353 drop")
+		lan := strings.Index(rules, "ip saddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16 } udp dport 5353 accept")
+		lan6 := strings.Index(rules, "ip6 saddr { fe80::/10, fc00::/7 } udp dport 5353 accept")
+		rest := strings.Index(rules, "\t\tudp dport 5353 drop")
+		if hub < 0 || lan < 0 || lan6 < 0 || rest < 0 || hub > lan || lan6 > rest {
+			t.Errorf("mDNS rules:\n%s", rules)
+		}
 	}
 
 	d.School = true
@@ -47,8 +57,12 @@ func TestClassroomPortsInSchoolModeOnly(t *testing.T) {
 			t.Errorf("school rules lack %q:\n%s", want, school)
 		}
 	}
-	// The accepts come before the drops.
-	if strings.Index(school, "accept\n\t\tip6 saddr") > strings.Index(school, "} drop") {
+	// The hub network is dropped first, then the lab accepts, then the
+	// rest is dropped.
+	hub := strings.Index(school, "ip saddr 10.42.0.0/24 tcp dport { 8743, 8744 } drop")
+	acc := strings.Index(school, "ip6 saddr { fe80::/10, fc00::/7 } tcp dport { 8743, 8744 } accept")
+	rest := strings.Index(school, "\t\ttcp dport { 8743, 8744 } drop")
+	if hub < 0 || hub > acc || acc > rest || !strings.Contains(school, "ip saddr 10.42.0.0/24 udp dport 5353 drop") {
 		t.Errorf("order:\n%s", school)
 	}
 	_ = s.Apply(ctx, d)

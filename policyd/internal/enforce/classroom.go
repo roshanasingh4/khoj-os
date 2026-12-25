@@ -37,22 +37,24 @@ func join(xs []string) string {
 	return out
 }
 
-// ClassroomNftRules replaces the classroom table. In school mode the lab
-// network may reach TCP 8743 and 8744 and UDP 5353 (mDNS); nothing else may
-// reach 8743 or 8744, and outside school mode nobody may (loopback always
+// ClassroomNftRules replaces the classroom table. mDNS (UDP 5353, for
+// avahi's printer discovery and the classroom tools) is let in from the home
+// or school LAN only, never from the hub's hotspot network (HubNet). In
+// school mode the lab network may also reach TCP 8743 and 8744; nothing
+// else may reach them, and outside school mode nobody may (loopback always
 // can).
 func ClassroomNftRules(school bool) string {
-	rules := "\t\tiifname \"lo\" accept\n"
+	rules := "\t\tiifname \"lo\" accept\n" +
+		"\t\tip saddr " + HubNet + " udp dport 5353 drop\n"
 	if school {
-		rules += "\t\tip saddr { " + join(labNets4) + " } tcp dport { " + classroomTCP + " } accept\n" +
-			"\t\tip6 saddr { " + join(labNets6) + " } tcp dport { " + classroomTCP + " } accept\n" +
-			"\t\tip saddr { " + join(labNets4) + " } udp dport 5353 accept\n" +
-			"\t\tip6 saddr { " + join(labNets6) + " } udp dport 5353 accept\n"
+		rules += "\t\tip saddr " + HubNet + " tcp dport { " + classroomTCP + " } drop\n" +
+			"\t\tip saddr { " + join(labNets4) + " } tcp dport { " + classroomTCP + " } accept\n" +
+			"\t\tip6 saddr { " + join(labNets6) + " } tcp dport { " + classroomTCP + " } accept\n"
 	}
-	rules += "\t\ttcp dport { " + classroomTCP + " } drop\n"
-	if school {
-		rules += "\t\tudp dport 5353 drop\n"
-	}
+	rules += "\t\tip saddr { " + join(labNets4) + " } udp dport 5353 accept\n" +
+		"\t\tip6 saddr { " + join(labNets6) + " } udp dport 5353 accept\n" +
+		"\t\ttcp dport { " + classroomTCP + " } drop\n" +
+		"\t\tudp dport 5353 drop\n"
 	return "table inet " + ClassroomNftTable + "\n" +
 		"delete table inet " + ClassroomNftTable + "\n" +
 		"table inet " + ClassroomNftTable + " {\n" +
