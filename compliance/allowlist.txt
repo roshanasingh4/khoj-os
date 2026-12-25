@@ -3,3 +3,6 @@
 # Keep this short. Every entry needs a reason, and anything that sends data must also be in compliance/DATA-MAP.md.
 
 # Example addresses in UI text use reserved names (*.example, example.org), which the scan allows; they need no entry.
+
+# Reading coach credits: the CC BY licence address is shown as attribution text (scheme stripped), never loaded.
+third-party apps/reading-coach/www/js/app.js creativecommons.org
