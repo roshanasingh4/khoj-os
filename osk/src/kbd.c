@@ -1229,6 +1229,27 @@ static void on_switch_click(GtkGestureClick *g, int n, double x, double y, gpoin
   access_switch("select");
 }
 
+/* The screen changed size (another resolution, a projector): build the keys again for its width and height now,
+ * not at the next show, so nothing runs off the edge while the keyboard is open. */
+static gboolean geometry_idle(gpointer d) {
+  (void)d;
+  if (win && (monitor_width() != built_width || key_h() != built_h)) {
+    g_message("screen %d px wide: keys rebuilt", monitor_width());
+    kbd_rebuild();
+  }
+  return G_SOURCE_REMOVE;
+}
+static void geometry_changed(GObject *o, GParamSpec *ps, gpointer d) { (void)o; (void)ps; (void)d; g_idle_add(geometry_idle, NULL); }
+static void watch_monitors(GListModel *m, guint pos, guint removed, guint added, gpointer d) {
+  (void)removed; (void)d;
+  for (guint i = pos; i < pos + added; i++) {
+    GdkMonitor *mon = g_list_model_get_item(m, i);
+    g_signal_connect(mon, "notify::geometry", G_CALLBACK(geometry_changed), NULL);
+    g_object_unref(mon);
+  }
+  g_idle_add(geometry_idle, NULL);
+}
+
 void kbd_init(void) {
   cluster = g_string_new(NULL);
   theme_css = gtk_css_provider_new();
@@ -1242,6 +1263,9 @@ void kbd_init(void) {
   gtk_application_add_window(GTK_APPLICATION(g_application_get_default()), win);
   gtk_window_set_title(win, "Khoj on-screen keyboard");
   gtk_layer_init_for_window(win);
+  GListModel *mons = gdk_display_get_monitors(gdk_display_get_default());
+  g_signal_connect(mons, "items-changed", G_CALLBACK(watch_monitors), NULL);
+  watch_monitors(mons, 0, 0, g_list_model_get_n_items(mons), NULL);
   gtk_layer_set_namespace(win, "khoj-osk");
   gtk_layer_set_layer(win, GTK_LAYER_SHELL_LAYER_TOP);
   gtk_layer_set_keyboard_mode(win, GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);

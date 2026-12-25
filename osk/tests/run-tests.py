@@ -703,6 +703,13 @@ def hint_suite(field, size):
     if out:
         subprocess.run(["wlr-randr", "--output", out[0], "--custom-mode", f"{w}x{h}"], capture_output=True)
         time.sleep(1.5)
+    show_layout("hi-easy")
+    osk("show")
+    time.sleep(0.8)
+    keys = geometry()["keys"]
+    right = max(k["x"] + k["w"] for k in keys)
+    record(f"fit:{w}", right <= w and state()["width"] <= w,
+           f"keyboard {state()['width']} px wide, rightmost key ends at {right} on a {w} px screen")
     for code in UI_LANGS:
         osk(f"lang:{code}")
         lid = "hi-easy" if code == "en" else f"{code}-easy"
