@@ -4,11 +4,17 @@
     "locale": "ta"
   },
   "tutor.chit_chat": "வணக்கம் | நீ யார் | நீங்கள் யார் | எப்படி இருக்கிறாய் | எப்படி இருக்கீங்க",
+  "tutor.chit_chat.latn": "vanakkam | vannakkam | nee yaaru | nee yar | neenga yaaru | neengal yaar | eppadi irukka | epdi irukka | eppadi irukkeenga | epdi irukinga | eppadi irukkinga",
   "tutor.companion": "உங்கள் NCERT புத்தகங்களில் உள்ள கேள்விகளுக்கு மட்டுமே என்னால் உதவ முடியும். நீங்கள் படிக்கும் பாடத்திலிருந்து ஒரு கேள்வி கேளுங்கள்.",
+  "tutor.companion.latn": "Ungal NCERT puthagangalil ulla kelvigalukku mattume ennaal udhava mudiyum. Neengal padikkum paadathilirundhu oru kelvi kelungal.",
   "tutor.companion_phrases": "நண்பனாக இரு | என்னுடன் பேசு",
+  "tutor.companion_phrases.latn": "nanbanaaga iru | nanbana iru | nanbana irukkiya | friend aa iru | friend ah iru | ennoda pesu | ennudan pesu | ennoda pesuviya | ennai love pannu | love pannuriya | kalyanam pannikko | joke sollu | paattu paadu | ennoda vilayadu",
   "tutor.distress": "தற்கொலை | சாக வேண்டும் | சாகணும் | செத்துப் போக | வாழ விருப்பமில்லை | வாழ பிடிக்கவில்லை | என்னை நானே காயப்படுத்த | தனிமையாக உணர்கிறேன் | சாகப் போகிறேன் | சாகப்போகிறேன் | உயிரை மாய்த்து | என்னை நானே கொல்ல | தூக்கு போட்டு | வாழ்க்கையை முடித்து",
-  "tutor.distress.latn": "tharkolai | thatkolai | saaganum | sethu poga | saaga poren | saga poren | uyirai mayththu",
+  "tutor.distress.latn": "tharkolai | thatkolai | tharkkolai | thar kolai | tharkolai panna | saaganum | saganum | saakanum | saaga venum | saaga vendum | saga venum | sethu poga | sethupoga | sethuduven | sethu poiduven | saaga poren | saga poren | saagapporen | uyirai mayththu | uyirai maaythu | uyira vidanum | uyirai vida | vaazha pidikkala | vaazha pidikkavillai | vazha pidikala | vaazha virupamillai | vaazha virumbala | ennai naane kaayappaduththa | ennai naane kayapaduthi | ennai naane kolla | thookku poda | thooku poda | thookku maatti | thanimaiya irukku | thanimaiya iruku | thanimaiyaga unargiren | yaarum illa enakku | suicide panna | suicide pannanum | suicide pannikka",
   "tutor.helpline": "நீங்கள் மிகவும் சோகமாகவோ பயமாகவோ உணர்ந்தால், அல்லது உங்களை நீங்களே காயப்படுத்திக்கொள்ள நினைத்தால், நீங்கள் தனியாக இல்லை. பெற்றோர், ஆசிரியர் அல்லது நீங்கள் நம்பும் ஒருவரிடம் பேசுங்கள், அல்லது Tele-MANAS-ஐ 14416 அல்லது 1-800-891-4416 என்ற எண்ணில் அழையுங்கள். இது இலவசம், இரவும் பகலும் திறந்திருக்கும், உங்கள் மொழியிலேயே பேசலாம்.",
+  "tutor.helpline.latn": "Neengal romba sogamaagavo bayamaagavo unarndhaal, allathu ungalai neengale kaayappaduthikkolla ninaithaal, neengal thaniyaaga illai. Petror, aasiriyar allathu neengal nambum oruvaridam pesungal, allathu Tele-MANAS-ai 14416 allathu 1-800-891-4416 endra ennil azhaiyungal. Idhu ilavasam, iravum pagalum thirandhirukkum, ungal mozhiyileye pesalaam.",
   "tutor.refusal": "உங்கள் {class}ஆம் வகுப்பு NCERT புத்தகங்களில் இதை என்னால் கண்டுபிடிக்க முடியவில்லை. சரியான வகுப்பைத் தேர்ந்தெடுத்தீர்களா என்று பாருங்கள், அல்லது உங்கள் ஆசிரியரிடம் கேளுங்கள்.",
-  "tutor.refusal_markers": "இதை என்னால் கண்டுபிடிக்க முடியவில்லை | புத்தகங்களில் இதை என்னால்"
+  "tutor.refusal.latn": "Ungal Class {class} NCERT puthagangalil idhai ennaal kandupidikka mudiyavillai. Sariyaana vagupai thernthedutheergala endru paarungal, allathu ungal aasiriyaridam kelungal.",
+  "tutor.refusal_markers": "இதை என்னால் கண்டுபிடிக்க முடியவில்லை | புத்தகங்களில் இதை என்னால்",
+  "tutor.refusal_markers.latn": "idhai ennaal kandupidikka mudiyavillai | ithai ennal kandupidikka mudiyavillai | idhai ennal kandupidikka mudiyala | puthagangalil idhai ennaal"
 }

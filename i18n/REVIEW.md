@@ -79,6 +79,9 @@ agreement a reader will notice; **P3** word choice and tone.
 - [ ] **P3** `குழந்தை` for a teenager (Class 9 to 12); `பிள்ளை`?
 - [ ] **P2** shared `time.warn`: "நிமிடங்கள் உள்ளன" (plural verb).
 - [ ] **P2** safety `h.1930.when`: blackmail wording and length (F4).
+- [ ] **P1** tutor `tutor.*.latn` (Tamil typed in English letters): `distress.latn` recall (common romanised spellings
+      such as tharkolai / saaganum / sethu poga / vaazha pidikkala, and how teenagers really type them), `helpline.latn`
+      warmth and numbers, `refusal_markers.latn` matching only the refusal sentence. [NR]
 
 ## Telugu (te)
 
@@ -90,6 +93,9 @@ agreement a reader will notice; **P3** word choice and tone.
 - [ ] **P2** state vs event: "లింక్ అయి ఉంది" (is linked) against "లింక్ అయింది" (got linked).
 - [ ] **P3** Next = "తదుపరి".
 - [ ] **P3** "నిమి" for minutes (not "ని"); "కనెక్ట్ అయి లేదు" for the state Not connected.
+- [ ] **P1** tutor `tutor.*.latn` (Telugu typed in English letters): `distress.latn` recall (atmahatya / chanipovalani /
+      chachipotha / bathakalani ledu and other spellings children use), `helpline.latn` warmth and numbers,
+      `refusal_markers.latn` matching only the refusal sentence. [NR]
 
 ## Bengali (bn)
 

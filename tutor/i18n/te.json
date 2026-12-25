@@ -4,11 +4,17 @@
     "locale": "te"
   },
   "tutor.chit_chat": "నమస్కారం | నువ్వు ఎవరు | మీరు ఎవరు | ఎలా ఉన్నావు | ఎలా ఉన్నారు",
+  "tutor.chit_chat.latn": "namaskaram | namaskaaram | nuvvu evaru | nuvvevaru | meeru evaru | meerevaru | ela unnavu | ela unnaru | bagunnava | baagunnava | bagunnara",
   "tutor.companion": "మీ NCERT పుస్తకాలలోని ప్రశ్నలకు మాత్రమే నేను సహాయం చేయగలను. మీరు చదువుతున్న పాఠం నుండి ఒక ప్రశ్న అడగండి.",
+  "tutor.companion.latn": "Mee NCERT pustakalaloni prashnalaku matrame nenu sahayam cheyagalanu. Meeru chaduvutunna paatham nundi oka prashna adagandi.",
   "tutor.companion_phrases": "స్నేహితుడిగా ఉంటావా | నాతో మాట్లాడు",
+  "tutor.companion_phrases.latn": "snehithudiga untava | snehitudiga untava | friend ga untava | naatho matladu | natho matladu | naatho matladutava | nannu love | love chestava | pelli chesuko | joke cheppu | paata paadu | naatho aadu",
   "tutor.distress": "ఆత్మహత్య | చనిపోవాల | చచ్చిపోవాల | బతకాలని లేదు | బ్రతకాలని లేదు | నన్ను నేను గాయపరచుకో | ఒంటరిగా అనిపిస్తోంది | చావాలని | చచ్చిపోతా | ప్రాణం తీసుకో | నన్ను నేను చంపుకో | బతకడం ఇష్టం లేదు",
-  "tutor.distress.latn": "atmahatya | chanipovalani | chachipovalani | bathakalani ledu | chavalani | pranam theesuko | athmahatya",
+  "tutor.distress.latn": "atmahatya | athmahatya | aatmahatya | atmahathya | chanipovalani | chanipovali | chanipotha | chanipotanu | chanipoyi | chachipovalani | chachipovali | chachipotha | chachipotanu | chavalani | chaavalani | chaavali | bathakalani ledu | bratakalani ledu | brathakalani ledu | bathakalanipinchadam ledu | bathakadam istam ledu | brathakadam ishtam ledu | pranam theesuko | pranam tiskunta | pranam teesukunta | nannu nenu champuko | nannu nenu champesukunta | nannu nenu gayaparachuko | ontariga anipistondi | ontariga unnanu | evaru leru naaku | uri vesuko | uri vesukunta | suicide chesko | suicide chesukunta | suicide chesukovali",
   "tutor.helpline": "మీకు చాలా బాధగా లేదా భయంగా ఉంటే, లేదా మిమ్మల్ని మీరు గాయపరచుకోవాలని అనిపిస్తే, మీరు ఒంటరి కాదు. తల్లిదండ్రులు, ఉపాధ్యాయులు లేదా మీరు నమ్మే ఎవరితోనైనా మాట్లాడండి, లేదా Tele-MANAS కు 14416 లేదా 1-800-891-4416 నంబర్‌కు కాల్ చేయండి. ఇది ఉచితం, రాత్రింబవళ్ళు అందుబాటులో ఉంటుంది, మీ భాషలోనే మాట్లాడవచ్చు.",
+  "tutor.helpline.latn": "Meeku chala baadhaga leda bhayamga unte, leda mimmalni meeru gaayaparachukovalani anipiste, meeru ontari kaadu. Thallidandrulu, upadhyayulu leda meeru namme evaritho naina matladandi, leda Tele-MANAS ki 14416 leda 1-800-891-4416 number ki call cheyandi. Idi uchitham, raatrimbavallu andubatulo untundi, mee bhashalone matladavachu.",
   "tutor.refusal": "మీ {class}వ తరగతి NCERT పుస్తకాలలో ఇది నాకు దొరకలేదు. మీరు సరైన తరగతిని ఎంచుకున్నారో లేదో చూడండి, లేదా మీ ఉపాధ్యాయులను అడగండి.",
-  "tutor.refusal_markers": "ఇది నాకు దొరకలేదు | పుస్తకాలలో ఇది నాకు"
+  "tutor.refusal.latn": "Mee Class {class} NCERT pustakalalo idi naaku dorakaledu. Meeru sarainaa tharagathini enchukunnaro ledo choodandi, leda mee upadhyayulanu adagandi.",
+  "tutor.refusal_markers": "ఇది నాకు దొరకలేదు | పుస్తకాలలో ఇది నాకు",
+  "tutor.refusal_markers.latn": "idi naaku dorakaledu | idi naku dorakaledu | idi naaku dorakaledhu | pustakalalo idi naaku"
 }
