@@ -192,6 +192,7 @@
     <div class="card-head">
       <h2 id="unlink-h">{{.T "os.unlink.h"}}</h2>
       <p class="muted">{{.T "os.unlink.body"}}</p>
+      <p class="muted os-consent">{{if $d.ConsentBy}}{{.T "os.consent.line" $d.ConsentBy ($.Date $d.ConsentAt)}}{{else}}{{.T "os.consent.none"}}{{end}}</p>
     </div>
     <form method="post" action="/computers/{{$d.ID}}/unlink" class="card-foot unlink">
       <input type="hidden" name="csrf" value="{{.CSRF}}">

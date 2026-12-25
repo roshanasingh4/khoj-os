@@ -74,6 +74,18 @@
       {{else}}
       {{range $d.Groups}}<input type="hidden" name="group" value="{{.ID}}"><p class="muted">{{$.T "link.group.one" .Name}}</p>{{end}}
       {{end}}
+      <section class="consent" aria-labelledby="consent-h">
+        <h2 id="consent-h">{{.T "link.consent.h"}}</h2>
+        <ul class="consent-list">
+          <li>{{.T "link.consent.stored"}}</li>
+          <li>{{.T "link.consent.sent"}}</li>
+          <li>{{.T "link.consent.rights"}}</li>
+        </ul>
+        <div class="check">
+          <input type="checkbox" id="consent" name="consent" value="yes" required{{if eq $d.Error "os.err.consent"}} aria-describedby="form-error" aria-invalid="true"{{end}}>
+          <label for="consent">{{.T "link.consent.label"}}</label>
+        </div>
+      </section>
       {{if $d.Error}}<p class="field-error" id="form-error" role="alert">{{.T $d.Error}}</p>{{end}}
       <button class="btn btn-primary btn-block btn-big" type="submit" name="decision" value="approve">{{.T "link.approve.submit"}}</button>
       <button class="btn btn-secondary btn-block btn-big" type="submit" name="decision" value="deny" formnovalidate>{{.T "link.deny.submit"}}</button>

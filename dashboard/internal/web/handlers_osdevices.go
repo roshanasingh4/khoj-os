@@ -273,6 +273,12 @@ func (w *Web) linkDecide(rw http.ResponseWriter, r *http.Request, st *reqState) 
 		w.showLink(rw, r, code, http.StatusBadRequest, "os.err.nickname", form)
 		return
 	}
+	// The guardian's declaration and consent (compliance/CONSENT.md). The
+	// approval, with who and when, is the consent record.
+	if r.PostFormValue("consent") != "yes" {
+		w.showLink(rw, r, code, http.StatusBadRequest, "os.err.consent", form)
+		return
+	}
 	var g store.Group
 	if gid, err := strconv.ParseInt(r.PostFormValue("group"), 10, 64); err == nil && gid > 0 {
 		form.GroupID = gid
@@ -972,10 +978,12 @@ func (w *Web) computerUnlink(rw http.ResponseWriter, r *http.Request, st *reqSta
 		w.renderComputer(rw, r, st, d, nil, http.StatusBadRequest, "err.confirm")
 		return
 	}
-	if err := w.st.DeleteDevice(r.Context(), d.ID); err != nil && !errors.Is(err, store.ErrNotFound) {
-		w.internal(rw, r, "unlink computer", err)
+	// "Delete this child's data": unlink and erase everything held about
+	// the computer. The audit entry names it by its id only.
+	if err := w.st.EraseOSDevice(r.Context(), d.ID); err != nil && !errors.Is(err, store.ErrNotFound) {
+		w.internal(rw, r, "erase computer", err)
 		return
 	}
-	w.audit(r, "device.unlink", fmt.Sprintf("%s (%s)", d.Nickname, d.GroupName))
+	w.audit(r, "device.unlink", d.ID)
 	redirect(rw, r, "/computers", "os_unlinked")
 }

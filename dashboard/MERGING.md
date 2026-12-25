@@ -16,6 +16,7 @@ needs are copied here, trimmed. **Do not merge the copies**; the server already 
 | `internal/store/devicepolicy.go` | new | `internal/store/devicepolicy.go` |
 | `internal/store/sqlite/devicepolicy.go` | new | `internal/store/sqlite/devicepolicy.go` |
 | `internal/store/sqlite/migrations/0004_os_devices.sql` | new | `internal/store/sqlite/migrations/`, renumbered after the last migration there |
+| `internal/store/sqlite/migrations/0005_os_consent.sql` | new | the same, after 0004: the guardian's consent record on `os_devices` |
 | `internal/api/devicepolicy.go` | new | `internal/api/devicepolicy.go` |
 | `internal/web/handlers_osdevices.go`, `messages_osdevices.go` | new | `internal/web/` |
 | `internal/web/templates/link.html`, `computers.html`, `computer.html` | new | `internal/web/templates/` |
@@ -79,6 +80,17 @@ borders, Noto Sans and Noto Sans Devanagari, and light and dark themes. `layout.
   (`setTheme` in `i18n.go`, registered next to `/lang/{lang}`) sets it to `light` or `dark`, or clears it for
   `system`. The `<html>` element gets `data-theme` only when one is chosen.
 - The CSP needs no change: no web fonts, no inline styles or scripts.
+
+## Consent and erasure (`compliance/CONSENT.md`)
+
+- Approving a computer on `/link` needs the consent tick (`consent=yes`); the approval's account, time and notice version
+  are stored on `os_devices` (`consent_by`, `consent_at`, `consent_notice`). That record is the consent artefact.
+- "Delete this child's data" (the computer page's danger card, `POST /computers/{id}/unlink`) and the device endpoint
+  `POST /api/devices/erase` call `EraseOSDevice`: the device and its rows by cascade, every claim for it, and its names in
+  old audit entries (replaced with "erased computer"). New audit entries for unlinking and erasing name the computer by id.
+- The database runs with `secure_delete` on, and an erase checkpoints the WAL, so erased rows do not stay in the files.
+  Keep the pragma in the server's DSN when merging.
+- The pairing-code page in `server/` should show the same notice and tick before it makes a code.
 
 ## Design decisions to keep
 

@@ -243,7 +243,7 @@ func (e *env) approve(c *http.Client, link string, gid int64, nick string) resp 
 	e.t.Helper()
 	page := e.do(c, http.MethodGet, "/link?c="+url.QueryEscape(link), "")
 	e.want(page, 200, "link page")
-	return e.form(c, "/link/decide", url.Values{"csrf": {csrfOf(e.t, page.body)}, "c": {link}, "decision": {"approve"},
+	return e.form(c, "/link/decide", url.Values{"csrf": {csrfOf(e.t, page.body)}, "c": {link}, "decision": {"approve"}, "consent": {"yes"},
 		"group": {fmt.Sprint(gid)}, "nickname": {nick}})
 }
 
@@ -301,7 +301,7 @@ func TestClaimFlow(t *testing.T) {
 	}
 
 	// Approve. The computer collects its token exactly once.
-	r = e.form(phone, "/link/decide", url.Values{"csrf": {csrfOf(t, page.body)}, "c": {link}, "decision": {"approve"}, "group": {fmt.Sprint(gid)}, "nickname": {"Asha's computer"}})
+	r = e.form(phone, "/link/decide", url.Values{"csrf": {csrfOf(t, page.body)}, "c": {link}, "decision": {"approve"}, "consent": {"yes"}, "group": {fmt.Sprint(gid)}, "nickname": {"Asha's computer"}})
 	e.want(r, http.StatusSeeOther, "approve")
 	s := e.status(claim)
 	if s.State != "linked" || len(s.DeviceToken) != 43 {
@@ -382,7 +382,7 @@ func TestClaimExpires(t *testing.T) {
 	if s := e.status(claim); s.State != "expired" {
 		t.Fatalf("status after 10 minutes: %+v", s)
 	}
-	r := e.form(phone, "/link/decide", url.Values{"csrf": {csrf}, "c": {link}, "decision": {"approve"}, "group": {fmt.Sprint(gid)}, "nickname": {"x"}})
+	r := e.form(phone, "/link/decide", url.Values{"csrf": {csrf}, "c": {link}, "decision": {"approve"}, "consent": {"yes"}, "group": {fmt.Sprint(gid)}, "nickname": {"x"}})
 	e.want(r, http.StatusConflict, "approve after expiry")
 	if s := e.status(claim); s.State != "expired" || s.DeviceToken != "" {
 		t.Fatalf("expired claim was approved: %+v", s)
@@ -421,13 +421,13 @@ func TestApproveNeedsMembershipAndCSRF(t *testing.T) {
 	page := e.do(phone, http.MethodGet, "/link?c="+link, "")
 	csrf := csrfOf(t, page.body)
 	// Into someone else's group: refused.
-	r := e.form(phone, "/link/decide", url.Values{"csrf": {csrf}, "c": {link}, "decision": {"approve"}, "group": {fmt.Sprint(gb)}, "nickname": {"PC"}})
+	r := e.form(phone, "/link/decide", url.Values{"csrf": {csrf}, "c": {link}, "decision": {"approve"}, "consent": {"yes"}, "group": {fmt.Sprint(gb)}, "nickname": {"PC"}})
 	e.want(r, http.StatusBadRequest, "approve into another group")
 	// Without the CSRF token: refused.
-	r = e.form(phone, "/link/decide", url.Values{"c": {link}, "decision": {"approve"}, "group": {fmt.Sprint(gb)}, "nickname": {"PC"}})
+	r = e.form(phone, "/link/decide", url.Values{"c": {link}, "decision": {"approve"}, "consent": {"yes"}, "group": {fmt.Sprint(gb)}, "nickname": {"PC"}})
 	e.want(r, http.StatusForbidden, "approve without csrf")
 	// Not signed in: sent to sign in.
-	r = e.form(nil, "/link/decide", url.Values{"c": {link}, "decision": {"approve"}})
+	r = e.form(nil, "/link/decide", url.Values{"c": {link}, "decision": {"approve"}, "consent": {"yes"}})
 	e.want(r, http.StatusSeeOther, "approve signed out")
 	if s := e.status(claim); s.State != "waiting" {
 		t.Fatalf("claim changed: %+v", s)
@@ -444,7 +444,7 @@ func TestNewDashboardAdminCreatesFamily(t *testing.T) {
 	if !strings.Contains(page.body, `name="group_name"`) {
 		t.Fatalf("no family name field for an admin without groups: %.600s", page.body)
 	}
-	r := e.form(phone, "/link/decide", url.Values{"csrf": {csrfOf(t, page.body)}, "c": {link}, "decision": {"approve"}, "group_name": {"Our home"}, "nickname": {"PC"}})
+	r := e.form(phone, "/link/decide", url.Values{"csrf": {csrfOf(t, page.body)}, "c": {link}, "decision": {"approve"}, "consent": {"yes"}, "group_name": {"Our home"}, "nickname": {"PC"}})
 	e.want(r, http.StatusSeeOther, "approve with new family")
 	if s := e.status(claim); s.State != "linked" {
 		t.Fatalf("status: %+v", s)
@@ -465,7 +465,7 @@ func TestViewerWithoutGroupCannotApprove(t *testing.T) {
 	if strings.Contains(page.body, `value="approve"`) {
 		t.Fatal("viewer with no group is offered approval")
 	}
-	r := e.form(phone, "/link/decide", url.Values{"csrf": {csrfOf(t, page.body)}, "c": {link}, "decision": {"approve"}, "group_name": {"Mine"}, "nickname": {"PC"}})
+	r := e.form(phone, "/link/decide", url.Values{"csrf": {csrfOf(t, page.body)}, "c": {link}, "decision": {"approve"}, "consent": {"yes"}, "group_name": {"Mine"}, "nickname": {"PC"}})
 	e.want(r, http.StatusBadRequest, "viewer creating a group")
 }
 
@@ -987,4 +987,117 @@ func TestHealthz(t *testing.T) {
 	e := newEnv(t)
 	e.want(e.do(nil, http.MethodGet, "/healthz", ""), 200, "healthz")
 	e.want(e.do(nil, http.MethodGet, "/api/nothing", ""), http.StatusNotFound, "unknown api")
+}
+
+// --- guardian consent and erasure (compliance/CONSENT.md) ---
+
+func TestApproveNeedsConsent(t *testing.T) {
+	e := newEnv(t)
+	uid := e.user("guardian@example.com", store.RoleViewer)
+	gid := e.group("Home", uid)
+	claim, link := e.startClaim("machine-0001", "khoj-pc")
+	phone := e.client()
+	e.login(phone, "guardian@example.com")
+	page := e.do(phone, http.MethodGet, "/link?c="+link, "")
+	for _, want := range []string{`name="consent"`, "daily totals only", "parent or legal guardian"} {
+		if !strings.Contains(page.body, want) {
+			t.Fatalf("link page has no %q: %.800s", want, page.body)
+		}
+	}
+	r := e.form(phone, "/link/decide", url.Values{"csrf": {csrfOf(t, page.body)}, "c": {link}, "decision": {"approve"},
+		"group": {fmt.Sprint(gid)}, "nickname": {"PC"}})
+	e.want(r, http.StatusBadRequest, "approve without consent")
+	if !strings.Contains(r.body, "Tick the box to agree") {
+		t.Fatalf("no consent error: %.800s", r.body)
+	}
+	if s := e.status(claim); s.State != "waiting" {
+		t.Fatalf("claim changed without consent: %+v", s)
+	}
+	// Saying it is not my computer needs no consent.
+	r = e.form(phone, "/link/decide", url.Values{"csrf": {csrfOf(t, r.body)}, "c": {link}, "decision": {"deny"}})
+	e.want(r, http.StatusSeeOther, "deny without consent")
+}
+
+func TestConsentRecorded(t *testing.T) {
+	e := newEnv(t)
+	uid := e.user("guardian@example.com", store.RoleViewer)
+	gid := e.group("Home", uid)
+	phone := e.client()
+	e.login(phone, "guardian@example.com")
+	id, _ := e.linkComputer(phone, "machine-0001", gid)
+	d, err := e.st.OSDevice(context.Background(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.ConsentBy != "guardian@example.com" || !d.ConsentAt.Equal(start.Truncate(time.Second)) || d.ConsentNotice != store.ConsentNotice {
+		t.Fatalf("consent record: by %q at %v notice %q", d.ConsentBy, d.ConsentAt, d.ConsentNotice)
+	}
+	page := e.do(phone, http.MethodGet, "/computers/"+id, "")
+	if !strings.Contains(page.body, "Consent given by guardian@example.com") {
+		t.Fatalf("computer page does not show the consent: %.600s", page.body)
+	}
+}
+
+// assertErased checks that nothing names the computer any more: no claim,
+// no audit entry, and not even a deleted row left in the database files.
+func (e *env) assertErased(osID string, names ...string) {
+	e.t.Helper()
+	if err := e.st.Close(); err != nil {
+		e.t.Fatal(err)
+	}
+	for _, f := range []string{e.dbp, e.dbp + "-wal"} {
+		b, _ := os.ReadFile(f)
+		for _, n := range append(names, osID) {
+			if bytes.Contains(b, []byte(n)) {
+				e.t.Errorf("%q is still in %s after erasing", n, filepath.Base(f))
+			}
+		}
+	}
+}
+
+func TestDeleteChildDataOnDashboard(t *testing.T) {
+	e := newEnv(t)
+	g := e.user("g@example.com", store.RoleViewer)
+	gid := e.group("Home", g)
+	phone := e.client()
+	e.login(phone, "g@example.com")
+	claim, link := e.startClaim("machine-asha-0001", "asha-laptop-77")
+	e.want(e.approve(phone, link, gid, "Asha Study Computer"), http.StatusSeeOther, "approve")
+	s := e.status(claim)
+	id, tok := s.DeviceID, s.DeviceToken
+	e.want(e.do(nil, http.MethodPost, "/api/devices/usage", `{"days":[{"date":"2026-12-18","minutes":30}]}`, bearer(tok)...), 200, "usage")
+	page := e.do(phone, http.MethodGet, "/computers/"+id, "")
+	if !strings.Contains(page.body, "Delete this child&#39;s data") {
+		t.Fatalf("no delete control: %.600s", page.body)
+	}
+	r := e.form(phone, "/computers/"+id+"/unlink", url.Values{"csrf": {csrfOf(t, page.body)}, "confirm": {"yes"}})
+	e.want(r, http.StatusSeeOther, "delete data")
+	e.want(e.do(nil, http.MethodGet, "/api/devices/policy", "", bearer(tok)...), http.StatusUnauthorized, "policy after erase")
+	e.assertErased("machine-asha-0001", "Asha Study Computer", "asha-laptop-77")
+}
+
+func TestDeviceErase(t *testing.T) {
+	e := newEnv(t)
+	g := e.user("g@example.com", store.RoleViewer)
+	gid := e.group("Home", g)
+	phone := e.client()
+	e.login(phone, "g@example.com")
+	claim, link := e.startClaim("machine-asha-0002", "asha-laptop-78")
+	e.want(e.approve(phone, link, gid, "Asha Home PC"), http.StatusSeeOther, "approve")
+	s := e.status(claim)
+	id, tok := s.DeviceID, s.DeviceToken
+	e.want(e.do(nil, http.MethodPost, "/api/devices/usage", `{"days":[{"date":"2026-12-18","minutes":30}]}`, bearer(tok)...), 200, "usage")
+	// A second, unfinished claim from the same computer goes too.
+	e.startClaim("machine-asha-0002", "asha-laptop-78")
+
+	e.want(e.do(nil, http.MethodPost, "/api/devices/erase", ""), http.StatusUnauthorized, "erase without token")
+	e.want(e.do(nil, http.MethodGet, "/api/devices/erase", ""), http.StatusMethodNotAllowed, "GET erase")
+	e.want(e.do(nil, http.MethodPost, "/api/devices/erase", "", bearer(tok)...), http.StatusNoContent, "erase")
+	// Done is done: a retry is 401, which the computer takes as final.
+	e.want(e.do(nil, http.MethodPost, "/api/devices/erase", "", bearer(tok)...), http.StatusUnauthorized, "erase again")
+	e.want(e.do(phone, http.MethodGet, "/computers/"+id, ""), http.StatusNotFound, "page after erase")
+	if days, _ := e.st.Usage(context.Background(), id, "2026-01-01", "2026-12-31"); len(days) != 0 {
+		t.Fatalf("usage kept after erase: %+v", days)
+	}
+	e.assertErased("machine-asha-0002", "Asha Home PC", "asha-laptop-78")
 }

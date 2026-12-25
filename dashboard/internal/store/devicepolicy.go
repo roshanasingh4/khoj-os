@@ -29,6 +29,14 @@ const (
 	ClaimUsed     = "used"     // the device collected its token
 )
 
+// ConsentNotice is the version of the guardian notice shown on the link
+// page (compliance/CONSENT.md); Khoj OS setup shows the same version.
+const ConsentNotice = "2026-12-v1"
+
+// ErasedName replaces a computer's name in old audit entries when its
+// data is erased.
+const ErasedName = "erased computer"
+
 // Retention of device policy data.
 const (
 	// DeviceClaimRetention is how long decided or expired claims are kept.
@@ -62,6 +70,13 @@ type OSDevice struct {
 	UpdatedBy  string // email of the guardian who saved the policy, "" for the default
 	UpdatedAt  time.Time
 	LastSeenAt time.Time // last policy fetch; zero if never
+
+	// The guardian's consent, recorded when the link was approved: their
+	// email, the time and the notice version. Empty for computers linked
+	// before consent was recorded.
+	ConsentBy     string
+	ConsentAt     time.Time
+	ConsentNotice string
 }
 
 // UsageDay is one day of computer time reported by a Khoj OS computer.
@@ -112,6 +127,11 @@ type DevicePolicyStore interface {
 	// Usage returns the device's days from from to to (inclusive), oldest
 	// first. Days with no report are left out.
 	Usage(ctx context.Context, deviceID, from, to string) ([]UsageDay, error)
+	// EraseOSDevice deletes a Khoj OS computer and everything held about
+	// it: the device and, by cascade, its policy, usage and consent
+	// record; every claim for it; and its names in old audit entries,
+	// replaced with ErasedName. ErrNotFound if there is no such computer.
+	EraseOSDevice(ctx context.Context, id string) error
 	// PurgeOSDevices deletes usage older than retentionDays and claims
 	// that ended more than DeviceClaimRetention ago.
 	PurgeOSDevices(ctx context.Context, now time.Time, retentionDays int) (claims, usage int64, err error)

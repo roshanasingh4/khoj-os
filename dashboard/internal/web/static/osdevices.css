@@ -302,3 +302,10 @@ details.more .field { padding-bottom: 8px; }
   .unlink { display: grid; }
   .linksteps { margin-bottom: 16px; }
 }
+
+/* Guardian consent on the link page (compliance/CONSENT.md) */
+.consent { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 4px; }
+.consent h2 { font-size: 1rem; margin: 0 0 8px; }
+.consent-list { margin: 0 0 12px; padding-inline-start: 1.2em; display: grid; gap: 6px; }
+.consent .check { align-items: flex-start; }
+.consent .check label { font-weight: 600; }

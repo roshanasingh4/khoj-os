@@ -103,6 +103,7 @@ func (a *API) registerDevicePolicy(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/devices/claim/status", a.claimStatus)
 	mux.HandleFunc("GET /api/devices/policy", a.devicePolicy)
 	mux.HandleFunc("POST /api/devices/usage", a.deviceUsage)
+	mux.HandleFunc("POST /api/devices/erase", a.deviceErase)
 	mux.HandleFunc("PUT /api/devices/{id}/policy", a.putDevicePolicy)
 }
 
@@ -110,7 +111,7 @@ func (a *API) registerDevicePolicy(mux *http.ServeMux) {
 // "" if path is not one.
 func devicePolicyAllow(path string) string {
 	switch path {
-	case "/api/devices/claim/start", "/api/devices/usage":
+	case "/api/devices/claim/start", "/api/devices/usage", "/api/devices/erase":
 		return http.MethodPost
 	case "/api/devices/claim/status", "/api/devices/policy":
 		return "GET, HEAD"
@@ -414,6 +415,29 @@ func (a *API) deviceUsage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]int{"accepted_days": len(days)})
+}
+
+// deviceErase is the computer's "Delete my child's data", and what it asks
+// for when it is unlinked on the computer: delete it and everything held
+// about it (docs/contracts.md, "Guardian consent and erasure"). The audit
+// entry has no name in it. A retry after success gets 401, which the
+// computer also takes as done.
+func (a *API) deviceErase(w http.ResponseWriter, r *http.Request) {
+	dev, ok := a.authOSDevice(w, r)
+	if !ok {
+		return
+	}
+	if err := a.Store.EraseOSDevice(r.Context(), dev.ID); err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			writeError(w, http.StatusUnauthorized, errUnauthorized)
+			return
+		}
+		a.internal(w, "erase computer", err)
+		return
+	}
+	a.Log.Info("khoj os device erased its data", "device", dev.ID)
+	a.audit(r.Context(), "device.erase", dev.ID)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // --- policy, for the guardian ---

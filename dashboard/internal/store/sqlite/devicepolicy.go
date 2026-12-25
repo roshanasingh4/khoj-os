@@ -66,12 +66,12 @@ func (s *DB) CollectDeviceClaim(ctx context.Context, claimHash, tokenHash []byte
 		return store.OSDevice{}, err
 	}
 	defer tx.Rollback()
-	var claimID, groupID int64
+	var claimID, groupID, decidedAt int64
 	var osID, name, nickname, by string
 	err = tx.QueryRowContext(ctx, `UPDATE device_claims SET state = 'used'
 		WHERE claim_hash = ? AND state = 'approved' AND expires_at > ? AND group_id IS NOT NULL
-		RETURNING id, group_id, os_device_id, device_name, nickname, decided_by`, claimHash, unix(now)).
-		Scan(&claimID, &groupID, &osID, &name, &nickname, &by)
+		RETURNING id, group_id, os_device_id, device_name, nickname, decided_by, COALESCE(decided_at, 0)`, claimHash, unix(now)).
+		Scan(&claimID, &groupID, &osID, &name, &nickname, &by, &decidedAt)
 	if err != nil {
 		return store.OSDevice{}, notFound(err)
 	}
@@ -100,6 +100,11 @@ func (s *DB) CollectDeviceClaim(ctx context.Context, claimHash, tokenHash []byte
 	default:
 		return store.OSDevice{}, err
 	}
+	// The approval is the guardian's consent (compliance/CONSENT.md).
+	if _, err := tx.ExecContext(ctx, `UPDATE os_devices SET consent_by = ?, consent_at = ?, consent_notice = ? WHERE device_id = ?`,
+		by, decidedAt, store.ConsentNotice, id); err != nil {
+		return store.OSDevice{}, err
+	}
 	if _, err := tx.ExecContext(ctx, `UPDATE device_claims SET device_id = ? WHERE id = ?`, id, claimID); err != nil {
 		return store.OSDevice{}, err
 	}
@@ -112,16 +117,20 @@ func (s *DB) CollectDeviceClaim(ctx context.Context, claimHash, tokenHash []byte
 
 const osDeviceSelect = `SELECT d.id, d.group_id, d.nickname, d.device_name, d.platform, d.khoj_version, d.created_at,
 	COALESCE(d.last_report_at, 0), g.name, o.os_device_id, o.policy, o.revision, o.updated_by, o.updated_at,
-	COALESCE(o.last_seen_at, 0)
+	COALESCE(o.last_seen_at, 0), o.consent_by, COALESCE(o.consent_at, 0), o.consent_notice
 	FROM devices d JOIN os_devices o ON o.device_id = d.id JOIN groups g ON g.id = d.group_id`
 
 func scanOSDevice(r scanner) (store.OSDevice, error) {
 	var d store.OSDevice
-	var created, report, updated, seen int64
+	var created, report, updated, seen, consentAt int64
 	var pol string
 	if err := r.Scan(&d.ID, &d.GroupID, &d.Nickname, &d.DeviceName, &d.Platform, &d.KhojVersion, &created, &report,
-		&d.GroupName, &d.OSDeviceID, &pol, &d.Revision, &d.UpdatedBy, &updated, &seen); err != nil {
+		&d.GroupName, &d.OSDeviceID, &pol, &d.Revision, &d.UpdatedBy, &updated, &seen,
+		&d.ConsentBy, &consentAt, &d.ConsentNotice); err != nil {
 		return d, notFound(err)
+	}
+	if consentAt != 0 {
+		d.ConsentAt = fromUnix(consentAt)
 	}
 	d.Policy = []byte(pol)
 	d.CreatedAt, d.UpdatedAt = fromUnix(created), fromUnix(updated)
@@ -224,6 +233,47 @@ func (s *DB) Usage(ctx context.Context, id, from, to string) ([]store.UsageDay, 
 		out = append(out, d)
 	}
 	return out, rows.Err()
+}
+
+// EraseOSDevice deletes a Khoj OS computer and everything about it, then
+// checkpoints the WAL so the deleted rows (overwritten in the database file
+// by secure_delete) do not linger in it either.
+func (s *DB) EraseOSDevice(ctx context.Context, id string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var nickname, name, group, osID string
+	err = tx.QueryRowContext(ctx, `SELECT d.nickname, d.device_name, g.name, o.os_device_id
+		FROM devices d JOIN os_devices o ON o.device_id = d.id JOIN groups g ON g.id = d.group_id
+		WHERE d.id = ? AND d.platform = ?`, id, store.PlatformKhojOS).Scan(&nickname, &name, &group, &osID)
+	if err != nil {
+		return notFound(err)
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM device_claims WHERE device_id = ? OR os_device_id = ?`, id, osID); err != nil {
+		return err
+	}
+	// Audit entries name a computer as "nickname (group)", or by the name
+	// the computer gave itself (a denied link).
+	erased := store.ErasedName + " (" + group + ")"
+	for _, old := range []string{nickname + " (" + group + ")", name + " (" + group + ")"} {
+		if _, err := tx.ExecContext(ctx, `UPDATE audit_log SET detail = ? WHERE detail = ?`, erased, old); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE audit_log SET detail = ? WHERE action = 'device.deny' AND detail IN (?, ?)`,
+		store.ErasedName, name, nickname); err != nil {
+		return err
+	}
+	if err := affected(tx.ExecContext(ctx, `DELETE FROM devices WHERE id = ?`, id)); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	_, _ = s.db.ExecContext(ctx, `PRAGMA wal_checkpoint(TRUNCATE)`)
+	return nil
 }
 
 // PurgeOSDevices deletes old usage and finished claims.
