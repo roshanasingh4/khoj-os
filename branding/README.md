@@ -119,9 +119,9 @@ peak under -1.5 dBFS. `sounds/levels.txt` has the measured levels. The desktop p
 ## Wallpapers
 
 The identity's own wallpapers, packaged, not redrawn: `tools/build_assets.py` copies `web/www/shared/wallpapers/*.svg`
-(design/IDENTITY.md section 8) as they are. Sahyadri (dawn and night ridges with flat Deccan-trap tops; the default) and
-Abhrak (mica sheets, used for setup), each a light and dark pair, plus `lock-rings.svg`, the compass rings the lock screen
-draws over Sahyadri. Installed in `/usr/share/backgrounds/khoj-os/` as SVG and as 1920 x 1080 and 2560 x 1440 JPEG, with
+(design/IDENTITY.md section 8) as they are. Sahyadri (dawn and night ridges with flat Deccan-trap tops) is the one
+wallpaper, a light and dark pair, plus `lock-rings.svg` and `lock-rings-dark.svg`, the compass rings the lock screen
+draws over it. Installed in `/usr/share/backgrounds/khoj-os/` as SVG and as 1920 x 1080 and 2560 x 1440 JPEG, with
 `/usr/share/gnome-background-properties/khoj-os.xml` pairing light and dark. A change to the shared files reaches the
 OS at the next asset build.
 

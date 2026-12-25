@@ -500,7 +500,6 @@ terminal-height: "80%"
 # ---------------------------------------------------------------- wallpapers
 WALLPAPERS = {  # name: (title, light primary, dark secondary colour for pickers)
     'sahyadri': ('Sahyadri', '#9DBEEB', '#163A80'),
-    'abhrak': ('Abhrak', '#EEF3FA', '#1B2132'),
 }
 
 

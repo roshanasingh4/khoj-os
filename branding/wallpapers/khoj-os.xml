@@ -11,13 +11,4 @@
     <pcolor>#9DBEEB</pcolor>
     <scolor>#163A80</scolor>
   </wallpaper>
-  <wallpaper deleted="false">
-    <name>Abhrak</name>
-    <filename>/usr/share/backgrounds/khoj-os/abhrak-light.svg</filename>
-    <filename-dark>/usr/share/backgrounds/khoj-os/abhrak-dark.svg</filename-dark>
-    <options>zoom</options>
-    <shade_type>solid</shade_type>
-    <pcolor>#EEF3FA</pcolor>
-    <scolor>#1B2132</scolor>
-  </wallpaper>
 </wallpapers>

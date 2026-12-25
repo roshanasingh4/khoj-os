@@ -1572,7 +1572,7 @@ for the local apps).
   - The haze bands in `sahyadri-*.svg` are clipped to their ridges, and the night lamps are uneven dots with no halos.
   - `lock-rings-dark.svg` (10%) is new, for the dark lock screen.
   - The Abhrak glass wallpapers (`abhrak-*.svg`) are gone, and Sahyadri is the only wallpaper. Branding: drop them from
-    `branding/wallpapers/` and `khoj-os.xml`.
+    `branding/wallpapers/` and `khoj-os.xml`. **Done** (branding): Sahyadri and both lock-rings files only.
 - **App windows.** Each app in `desktop/session/apps.json` lists its windows' Wayland app ids (`"wmclass"`, Chromium's
   `chrome-<host>__<path>-Default`); the install adds a hidden desktop entry per id (`khoj-desktop-*.desktop`,
   `StartupWMClass`) and the tiles as hicolor icons (`khoj-tile-<name>`), which give the title bar its icon. The title
@@ -2560,7 +2560,7 @@ and committed; it only copies files into `/usr`.
 | `/usr/share/khoj-os/branding/logo/*.svg`, `favicon.*`, `apple-touch-icon.png` | The Khoj logo unchanged (`khoj-os-symbol.svg`, `-small`, `-black`, `-white`), the lockups (`khoj-os-lockup-<bg>.svg`: logo and "Khoj"; `khoj-os-lockup-name-<bg>.svg`: logo and "Khoj OS") and wordmarks. The name is Latin "Khoj OS" in every language | setup, web, desktop, installer |
 | `/usr/share/icons/hicolor/*/apps/khoj-os.png`, `scalable/apps/khoj-os.svg`, `symbolic/apps/khoj-os-symbolic.svg` | The OS app icon (`Icon=khoj-os`, `LOGO=khoj-os` in os-release) | desktop, settings |
 | `/usr/share/sounds/khoj/` | Sound theme `khoj`: `desktop-login`, `message-new-instant`, `dialog-error`, `device-added`, `device-removed`, `screen-capture` | desktop |
-| `/usr/share/backgrounds/khoj-os/{sahyadri,abhrak}-{light,dark}.svg` (and `-1920x1080.jpg`, `-2560x1440.jpg`), `lock-rings.svg` | The identity's wallpapers, copied unchanged from `web/www/shared/wallpapers/` | desktop, lock screen, greeter |
+| `/usr/share/backgrounds/khoj-os/sahyadri-{light,dark}.svg` (and `-1920x1080.jpg`, `-2560x1440.jpg`), `lock-rings.svg`, `lock-rings-dark.svg` | The identity's wallpapers, copied unchanged from `web/www/shared/wallpapers/` | desktop, lock screen, greeter |
 | `/usr/lib/environment.d/60-khoj-cursor.conf` | `XCURSOR_THEME=Adwaita`, `XCURSOR_SIZE=24` | user sessions |
 
 **Requested of the image owner:**

@@ -35,9 +35,9 @@ ln -sf message-new-instant.oga "$S/dialog-information.oga"
 ln -sf dialog-error.oga "$S/dialog-warning.oga"
 ln -sf screen-capture.oga "$S/camera-shutter.oga"
 
-# Wallpapers (the Abhrak design's Sahyadri pair, light and dark).
+# Wallpapers (the Abhrak design's Sahyadri pair, light and dark, and the lock screen's rings).
 mkdir -p "$U/share/backgrounds/khoj-os"
-for f in "$B"/wallpapers/sahyadri-*; do put "$f" "$U/share/backgrounds/khoj-os/$(basename "$f")"; done
+for f in "$B"/wallpapers/*.svg "$B"/wallpapers/*.jpg; do put "$f" "$U/share/backgrounds/khoj-os/$(basename "$f")"; done
 put "$B/wallpapers/khoj-os.xml" "$U/share/gnome-background-properties/khoj-os.xml"
 
 # Pointer theme for every user session (systemd's user environment generator reads environment.d).
