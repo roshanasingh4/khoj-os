@@ -100,7 +100,7 @@
 .sk-practice-top h1 { flex: 1; }
 .sk-stats { display: flex; align-items: flex-end; gap: var(--k-s6); flex-wrap: wrap; }
 .sk-stats p { display: grid; }
-.sk-stat-label { font-size: var(--k-t-xs); color: var(--k-ink-2); }
+.sk-stat-label { font-size: var(--k-t-s); color: var(--k-ink-2); }
 .sk-stat { font-size: var(--k-t-xl); font-weight: var(--k-w-bold); font-variant-numeric: tabular-nums; line-height: 1.1; min-width: 3ch; }
 .sk-bar { flex: 1; max-width: none; align-self: center; margin-top: var(--k-s4); }
 

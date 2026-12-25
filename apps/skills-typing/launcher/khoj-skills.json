@@ -5,8 +5,8 @@
   "app_icon": "http://127.0.0.1:8741/img/app.svg",
   "name": { "en": "Typing and office skills", "hi": "टाइपिंग और ऑफ़िस कौशल" },
   "description": {
-    "en": "Learn to type in English and Hindi, and practise LibreOffice tasks for CBSE IT",
-    "hi": "अंग्रेज़ी और हिंदी में टाइप करना सीखें, और CBSE IT के लिए LibreOffice का अभ्यास करें"
+    "en": "Learn to type in English and Hindi, and practise LibreOffice for the Class 9 and 10 computer exam",
+    "hi": "अंग्रेज़ी और हिंदी में टाइप करना सीखें, और कक्षा 9-10 की कंप्यूटर परीक्षा के लिए LibreOffice का अभ्यास करें"
   },
   "category": "learn",
   "offline": true
