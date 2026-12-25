@@ -25,6 +25,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/roshanasingh4/khoj-os/exam/i18n"
 	"github.com/roshanasingh4/khoj-os/exam/internal/model"
 	"github.com/roshanasingh4/khoj-os/exam/internal/sign"
 	"github.com/roshanasingh4/khoj-os/exam/internal/store"
@@ -407,6 +408,7 @@ func (s *Server) Handler() http.Handler {
 	})
 	s.routes(admin)
 	admin.Handle("GET /shared/", http.StripPrefix("/shared/", static(s.opt.Shared)))
+	admin.Handle("GET /i18n/", http.StripPrefix("/i18n/", i18n.Handler()))
 	admin.Handle("GET /admin/", http.StripPrefix("/admin/", static(filepath.Join(s.opt.WWW, "admin"))))
 	admin.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFile(w, r, filepath.Join(s.opt.WWW, "admin", "index.html"))

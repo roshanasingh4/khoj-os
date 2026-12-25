@@ -1,109 +1,11 @@
 // Khoj OS exam page, served by the exam agent on this lab PC (127.0.0.1:8760). It polls the agent every second,
 // saves every answer to the agent at once (the agent writes it to disk, then sends it to the exam server), and
 // reports focus loss and idle time when the exam profile asks for them. There is no camera and no microphone.
-import { addStrings, t, getLang, setLang, onLang, applyI18n, esc, icon, confirm } from '/shared/khoj-os.js';
+import { addCatalog, t, getLang, setLang, onLang, applyI18n, esc, icon, confirm } from '/shared/khoj-os.js';
 import { mount as mountCalc } from './calc.js';
 
-addStrings({
-  en: {
-    'ex.lang': 'हिन्दी', 'ex.lang.label': 'Show the page in Hindi',
-    'ex.idle.title': 'No exam on this computer right now', 'ex.idle.body': 'When the invigilator starts the exam, it opens here.',
-    'ex.noserver.title': 'This computer is not set up for exams', 'ex.noserver.body': 'Ask the school admin to add the exam server.',
-    'ex.notinplan.title': 'This computer is not in the seat plan', 'ex.notinplan.body': 'Tell the invigilator the name of this computer: {host}.',
-    'ex.seat': 'Seat {seat}', 'ex.computer': 'Computer {host}',
-    'ex.roll': 'Your roll number', 'ex.roll.hint': 'Type it exactly as it is on your admit card.',
-    'ex.start': 'Start the exam', 'ex.checking': 'Checking…', 'ex.badroll': 'Use only letters, digits, / and -.',
-    'ex.pending.title': 'Waiting for the invigilator', 'ex.pending.roll_mismatch': 'Roll number {roll} is not the one on this seat. The invigilator will check it.',
-    'ex.pending.other_device': 'Roll number {roll} has started on another computer. The invigilator will move you here.',
-    'ex.pending.too_late': 'The time to start has passed. The invigilator can still let you in.',
-    'ex.notmine': 'Not your roll number?', 'ex.notmine.btn': 'Go back and type it again',
-    'ex.refused.title': 'You can’t start here', 'ex.refused.already_submitted': 'Roll number {roll} has already submitted.',
-    'ex.refused.key_changed': 'This computer’s exam key changed. Ask the school admin to accept it.',
-    'ex.refused.other': 'Ask the invigilator.',
-    'ex.rules': 'In this exam', 'ex.r.minutes': '{n} minutes', 'ex.r.extra': '{n} extra minutes for you',
-    'ex.r.internet.off': 'No internet', 'ex.r.internet.list': 'Only these websites: {sites}',
-    'ex.r.apps.none': 'No other apps', 'ex.r.apps': 'Apps you may use: {apps}',
-    'ex.r.calc.none': 'No calculator', 'ex.r.calc.basic': 'A basic calculator on this page', 'ex.r.calc.scientific': 'A scientific calculator on this page',
-    'ex.r.pad': 'A rough-work pad on this page', 'ex.r.usb': 'USB drives don’t work', 'ex.r.clip': 'Pasting from other apps doesn’t work',
-    'ex.r.back.no': 'You can’t go back to a question once you move on', 'ex.r.focus': 'Leaving this page is noted for the invigilator',
-    'ex.r.save': 'Your answers are saved on this computer as you type, and sent to the teacher every {n} seconds',
-    'app.khoj-books': 'Books', 'app.khoj-wiki': 'Wikipedia', 'app.khoj-coding': 'Coding', 'app.libreoffice-writer': 'Writer', 'app.libreoffice-calc': 'Calc',
-    'ex.q': 'Question {n} of {total}', 'ex.marks': '{n} marks', 'ex.mark1': '1 mark', 'ex.flag': 'Mark for review', 'ex.unflag': 'Remove the review mark',
-    'ex.flagged': 'Marked for review',
-    'ex.prev': 'Previous', 'ex.next': 'Next', 'ex.review': 'Review answers', 'ex.submit': 'Submit',
-    'ex.answer': 'Your answer', 'ex.number': 'Your answer (a number)', 'ex.code': 'Your program',
-    'ex.rubric': 'What the marker looks for',
-    'ex.saved': 'Saved', 'ex.saving': 'Saving…', 'ex.local': 'Saved on this computer', 'ex.left': 'left', 'ex.paused.short': 'paused',
-    'ex.paused.title': 'The exam is paused', 'ex.paused.body': 'Your time is stopped. Wait for the invigilator.',
-    'ex.break.title': 'Break', 'ex.break.body': 'Your time is stopped. The exam comes back by itself.',
-    'ex.offline': 'The teacher’s computer can’t be reached. Keep going: your answers are safe on this computer.',
-    'ex.time5': '5 minutes left.', 'ex.time1': '1 minute left. Your answers are saved.',
-    'ex.review.title': 'Check your answers', 'ex.review.body': '{done} of {total} answered.',
-    'ex.review.blank': 'Not answered', 'ex.review.done': 'Answered', 'ex.review.back': 'Back to the paper',
-    'ex.submit.q': 'Submit your answers?', 'ex.submit.body': 'You can’t change them after this.',
-    'ex.submit.blank': '{n} questions are not answered. You can’t change your answers after this.',
-    'ex.submitting.title': 'Sending your answers…', 'ex.submitting.body': 'They are saved on this computer. Don’t switch it off.',
-    'ex.submitted.title': 'Your answers are submitted', 'ex.submitted.body': 'You can leave your seat when the invigilator says so.',
-    'ex.timeup': 'Time is up. Your answers were submitted.',
-    'ex.score': 'Your score', 'ex.score.pending': '{n} answers are still to be marked by your teacher.',
-    'ex.ended.title': 'The exam has ended', 'ex.ended.body': 'This computer goes back to normal in a moment.',
-    'ex.tools.calc': 'Calculator', 'ex.tools.pad': 'Rough work', 'ex.pad.hint': 'Only on this computer. Not marked.',
-    'ex.read': 'Read aloud', 'ex.read.none': 'No voice is installed for reading aloud.',
-    'ex.larger': 'Larger text', 'ex.smaller': 'Normal text',
-    'calc.error': 'Can’t work that out',
-    'ex.paste': 'Pasting from outside the exam is turned off.',
-    'ex.locked': 'You have moved past this question.',
-  },
-  hi: {
-    'ex.lang': 'English', 'ex.lang.label': 'पेज अंग्रेज़ी में दिखाएँ',
-    'ex.idle.title': 'अभी इस कंप्यूटर पर कोई परीक्षा नहीं है', 'ex.idle.body': 'निरीक्षक परीक्षा शुरू करेंगे, तब वह यहीं खुलेगी।',
-    'ex.noserver.title': 'यह कंप्यूटर परीक्षा के लिए तैयार नहीं है', 'ex.noserver.body': 'स्कूल एडमिन से परीक्षा सर्वर जोड़ने को कहें।',
-    'ex.notinplan.title': 'यह कंप्यूटर सीट योजना में नहीं है', 'ex.notinplan.body': 'निरीक्षक को इस कंप्यूटर का नाम बताएँ: {host}।',
-    'ex.seat': 'सीट {seat}', 'ex.computer': 'कंप्यूटर {host}',
-    'ex.roll': 'आपका रोल नंबर', 'ex.roll.hint': 'ठीक वैसे ही लिखें जैसा आपके प्रवेश पत्र पर है।',
-    'ex.start': 'परीक्षा शुरू करें', 'ex.checking': 'जाँच हो रही है…', 'ex.badroll': 'केवल अक्षर, अंक, / और - लिखें।',
-    'ex.pending.title': 'निरीक्षक का इंतज़ार करें', 'ex.pending.roll_mismatch': 'रोल नंबर {roll} इस सीट का नहीं है। निरीक्षक इसे जाँचेंगे।',
-    'ex.pending.other_device': 'रोल नंबर {roll} किसी दूसरे कंप्यूटर पर शुरू हो चुका है। निरीक्षक आपको यहाँ ले आएँगे।',
-    'ex.pending.too_late': 'शुरू करने का समय निकल गया है। निरीक्षक अब भी आपको अनुमति दे सकते हैं।',
-    'ex.notmine': 'यह आपका रोल नंबर नहीं है?', 'ex.notmine.btn': 'वापस जाकर फिर से लिखें',
-    'ex.refused.title': 'आप यहाँ शुरू नहीं कर सकते', 'ex.refused.already_submitted': 'रोल नंबर {roll} के उत्तर पहले ही जमा हो चुके हैं।',
-    'ex.refused.key_changed': 'इस कंप्यूटर की परीक्षा कुंजी बदल गई है। स्कूल एडमिन से इसे स्वीकार करने को कहें।',
-    'ex.refused.other': 'निरीक्षक से पूछें।',
-    'ex.rules': 'इस परीक्षा में', 'ex.r.minutes': '{n} मिनट', 'ex.r.extra': 'आपके लिए {n} मिनट ज़्यादा',
-    'ex.r.internet.off': 'इंटरनेट नहीं', 'ex.r.internet.list': 'केवल ये वेबसाइटें: {sites}',
-    'ex.r.apps.none': 'कोई और ऐप नहीं', 'ex.r.apps': 'इन ऐप का उपयोग कर सकते हैं: {apps}',
-    'ex.r.calc.none': 'कैलकुलेटर नहीं', 'ex.r.calc.basic': 'इसी पेज पर साधारण कैलकुलेटर', 'ex.r.calc.scientific': 'इसी पेज पर वैज्ञानिक कैलकुलेटर',
-    'ex.r.pad': 'इसी पेज पर रफ़ काम की जगह', 'ex.r.usb': 'यूएसबी ड्राइव काम नहीं करेगी', 'ex.r.clip': 'दूसरे ऐप से पेस्ट नहीं होगा',
-    'ex.r.back.no': 'आगे बढ़ने के बाद पिछले प्रश्न पर नहीं लौट सकते', 'ex.r.focus': 'यह पेज छोड़ने पर निरीक्षक को पता चलता है',
-    'ex.r.save': 'आपके उत्तर लिखते ही इस कंप्यूटर पर सहेजे जाते हैं, और हर {n} सेकंड में शिक्षक के पास भेजे जाते हैं',
-    'app.khoj-books': 'किताबें', 'app.khoj-wiki': 'विकिपीडिया', 'app.khoj-coding': 'कोडिंग', 'app.libreoffice-writer': 'राइटर', 'app.libreoffice-calc': 'कैल्क',
-    'ex.q': 'प्रश्न {n} / {total}', 'ex.marks': '{n} अंक', 'ex.mark1': '1 अंक', 'ex.flag': 'दोबारा देखने के लिए चिह्नित करें', 'ex.unflag': 'चिह्न हटाएँ',
-    'ex.flagged': 'दोबारा देखना है',
-    'ex.prev': 'पिछला', 'ex.next': 'अगला', 'ex.review': 'उत्तर जाँचें', 'ex.submit': 'जमा करें',
-    'ex.answer': 'आपका उत्तर', 'ex.number': 'आपका उत्तर (एक संख्या)', 'ex.code': 'आपका प्रोग्राम',
-    'ex.rubric': 'जाँचने वाले क्या देखेंगे',
-    'ex.saved': 'सहेजा गया', 'ex.saving': 'सहेज रहे हैं…', 'ex.local': 'इस कंप्यूटर पर सहेजा गया', 'ex.left': 'बाकी', 'ex.paused.short': 'रुका हुआ',
-    'ex.paused.title': 'परीक्षा रुकी हुई है', 'ex.paused.body': 'आपका समय रुका है। निरीक्षक का इंतज़ार करें।',
-    'ex.break.title': 'विराम', 'ex.break.body': 'आपका समय रुका है। परीक्षा अपने आप लौट आएगी।',
-    'ex.offline': 'शिक्षक के कंप्यूटर से संपर्क नहीं हो पा रहा। लिखते रहें: आपके उत्तर इस कंप्यूटर पर सुरक्षित हैं।',
-    'ex.time5': '5 मिनट बचे हैं।', 'ex.time1': '1 मिनट बचा है। आपके उत्तर सहेजे जा चुके हैं।',
-    'ex.review.title': 'अपने उत्तर जाँचें', 'ex.review.body': '{total} में से {done} के उत्तर दिए।',
-    'ex.review.blank': 'उत्तर नहीं दिया', 'ex.review.done': 'उत्तर दिया', 'ex.review.back': 'प्रश्न-पत्र पर लौटें',
-    'ex.submit.q': 'अपने उत्तर जमा करें?', 'ex.submit.body': 'इसके बाद आप उन्हें बदल नहीं सकेंगे।',
-    'ex.submit.blank': '{n} प्रश्नों के उत्तर नहीं दिए गए। इसके बाद आप उत्तर बदल नहीं सकेंगे।',
-    'ex.submitting.title': 'आपके उत्तर भेजे जा रहे हैं…', 'ex.submitting.body': 'वे इस कंप्यूटर पर सहेजे हुए हैं। कंप्यूटर बंद न करें।',
-    'ex.submitted.title': 'आपके उत्तर जमा हो गए', 'ex.submitted.body': 'निरीक्षक के कहने पर आप अपनी सीट छोड़ सकते हैं।',
-    'ex.timeup': 'समय पूरा हुआ। आपके उत्तर जमा कर दिए गए।',
-    'ex.score': 'आपके अंक', 'ex.score.pending': '{n} उत्तर अभी शिक्षक जाँचेंगे।',
-    'ex.ended.title': 'परीक्षा समाप्त हो गई', 'ex.ended.body': 'यह कंप्यूटर कुछ ही देर में सामान्य हो जाएगा।',
-    'ex.tools.calc': 'कैलकुलेटर', 'ex.tools.pad': 'रफ़ काम', 'ex.pad.hint': 'केवल इसी कंप्यूटर पर। इसके अंक नहीं मिलते।',
-    'ex.read': 'पढ़कर सुनाएँ', 'ex.read.none': 'पढ़कर सुनाने के लिए कोई आवाज़ इंस्टॉल नहीं है।',
-    'ex.larger': 'बड़े अक्षर', 'ex.smaller': 'सामान्य अक्षर',
-    'calc.error': 'यह हल नहीं हो सका',
-    'ex.paste': 'परीक्षा के बाहर से पेस्ट करना बंद है।',
-    'ex.locked': 'आप इस प्रश्न से आगे बढ़ चुके हैं।',
-  },
-});
+// Strings: exam/i18n/<locale>.json, served at /i18n/ by the exam agent and the exam server.
+await addCatalog('/i18n/');
 
 const app = document.getElementById('app');
 const KEYS = 'ABCDEFGH';
@@ -162,7 +64,7 @@ function rulesList(p, extra) {
   r.push(['clock', t('ex.r.minutes', { n: p.timing.duration_minutes })]);
   if (extra > 0) r.push(['clock', t('ex.r.extra', { n: extra })]);
   r.push([p.internet.mode === 'allowlist' ? 'globe' : 'wifi-off', p.internet.mode === 'allowlist' ? t('ex.r.internet.list', { sites: p.internet.sites.join(', ') }) : t('ex.r.internet.off')]);
-  r.push(['grid', p.apps.length ? t('ex.r.apps', { apps: p.apps.map(a => t('app.' + a)).join(', ') }) : t('ex.r.apps.none')]);
+  r.push(['grid', p.apps.length ? t('ex.r.apps', { apps: p.apps.map(a => t('ex.app.' + a)).join(', ') }) : t('ex.r.apps.none')]);
   r.push([p.calculator === 'none' ? 'close' : 'plus', t('ex.r.calc.' + p.calculator)]);
   if (p.rough_pad) r.push(['edit', t('ex.r.pad')]);
   if (!p.devices.usb_storage) r.push(['shield', t('ex.r.usb')]);

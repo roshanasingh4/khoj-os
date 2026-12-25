@@ -3,11 +3,13 @@ package agent
 import (
 	"cmp"
 	"encoding/json"
+	"html"
 	"net/http"
 	"path/filepath"
 	"strings"
 	"time"
 
+	"github.com/roshanasingh4/khoj-os/exam/i18n"
 	"github.com/roshanasingh4/khoj-os/exam/internal/lockdown"
 	"github.com/roshanasingh4/khoj-os/exam/internal/model"
 	"github.com/roshanasingh4/khoj-os/exam/internal/server"
@@ -39,6 +41,7 @@ func (a *Agent) Handler() http.Handler {
 		writeJSON(w, 200, map[string]any{"onboarded": true, "now_allowed": true, "exam": true})
 	})
 	m.Handle("GET /shared/", http.StripPrefix("/shared/", static(a.opt.Shared)))
+	m.Handle("GET /i18n/", http.StripPrefix("/i18n/", i18n.Handler()))
 	// The shared runtime loads the classroom tools' hook on every page; classroom tools stay out of exams.
 	m.HandleFunc("GET /classroom/hook.js", emptyScript)
 	m.Handle("GET /student/", http.StripPrefix("/student/", static(filepath.Join(a.opt.WWW, "student"))))
@@ -340,12 +343,15 @@ func closedPage(w http.ResponseWriter) {
 	h.Set("Cache-Control", "no-store")
 	h.Set("X-Khoj-Exam", "closed")
 	w.WriteHeader(http.StatusForbidden)
-	_, _ = w.Write([]byte(closedHTML))
+	_, _ = w.Write([]byte(closedHTML()))
 }
 
-const closedHTML = `<!DOCTYPE html>
+func closedHTML() string {
+	e := func(key string) string { return html.EscapeString(i18n.T("en", key)) }
+	h := func(key string) string { return html.EscapeString(i18n.T("hi", key)) }
+	return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Closed during the exam</title>
+<title>` + e("closed.title") + `</title>
 <style>
 html { background: #eef1f8; color: #1a2233; font: 400 1.125rem/1.6 "Noto Sans", "Noto Sans Devanagari", sans-serif; }
 body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; box-sizing: border-box; }
@@ -358,10 +364,11 @@ a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1
 a:focus-visible { outline: 3px solid #1a2233; outline-offset: 2px; }
 </style></head>
 <body><main>
-<h1>This site is closed during the exam.</h1>
-<p>Only the exam page and the apps your teacher chose work until the exam ends. Your answers are safe.</p>
-<div class="hi" lang="hi"><h1>परीक्षा के दौरान यह साइट बंद है।</h1>
-<p>परीक्षा खत्म होने तक केवल परीक्षा का पेज और शिक्षक के चुने ऐप चलेंगे। आपके उत्तर सुरक्षित हैं।</p></div>
-<p><a href="http://127.0.0.1:8760/">Back to the exam / परीक्षा पर लौटें</a></p>
+<h1>` + e("closed.title") + `</h1>
+<p>` + e("closed.body") + `</p>
+<div class="hi" lang="hi"><h1>` + h("closed.title") + `</h1>
+<p>` + h("closed.body") + `</p></div>
+<p><a href="http://127.0.0.1:8760/">` + e("closed.back") + ` / <span lang="hi">` + h("closed.back") + `</span></a></p>
 </main></body></html>
 `
+}

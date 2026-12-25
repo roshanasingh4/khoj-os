@@ -115,6 +115,13 @@ the PC and go to the server when it is back.
 atomically and synced). When the PC comes back, the agent locks it down again before the page opens, and the student
 carries on from where they were, with the time the profile allows: paused while the PC was off, or not.
 
+## Translations
+
+The exam page and the console keep their words in `exam/i18n/<locale>.json` (the shared format, `docs/i18n.md`).
+English and Hindi are complete; the other six languages fall back as the shared loader does. The catalogs are built
+into `khoj-exam` and served at `/i18n/` by the agent and the server. Paper text is not in the catalogs: it comes from
+the question bank, in English, Hindi or both.
+
 ## Lockdown
 
 While an exam runs on a PC, the agent:
