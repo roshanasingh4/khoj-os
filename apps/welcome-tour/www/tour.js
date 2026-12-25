@@ -4,7 +4,7 @@
 //   things: wake the guide, point and click, scroll, type their name, find a chapter (in the real Books app when
 //   it has books), ask a doubt, find Help. It ends with a "Now I can…" card, not a score.
 // - After day 1: one short lesson a day (today.js puts it on the home screen), tips at the moment of need
-//   (tips.js), and the help hub "Explore Khoj" with every app and every lesson, re-openable any time.
+//   (tips.js), and the help hub "Explore Khoj OS" with every app and every lesson, re-openable any time.
 // - Lab mode for school labs: voice off by default, the teacher shows a stop and starts it on every computer,
 //   "Swap the mouse" between stops, a "wait for your teacher" screen, printable teacher cards, counts only.
 // - Every step: a picture of the move, a short caption, the same words spoken (never voice alone), the Khoj needle
@@ -13,10 +13,10 @@
 //
 // URL: /tour/ (language, then the trail), ?lesson=<id> (or ?module=), ?view=hub|lab|map|cando, ?from=setup|tip,
 // ?lab=1 (this computer is in a lab), ?real=0|1 (practice home or the real Books app for "Find a chapter").
-import { getState } from '/shared/khoj-os.js';
+import { getState, formatDuration } from '/shared/khoj-os.js';
 import { initI18n, t, lang, langInfo, setLang, onLang, spoken, voiceFor, LANGUAGES } from './lib/i18n.js';
 import { say, stop as stopVoice, sfx, setVoice, setSound, setVoiceDefault, voiceOn, soundOn, onVoice } from './lib/voice.js';
-import { wallpaper, sprite, tile, needle, ic, pictogram, SUN } from './lib/art.js';
+import { wallpaper, sprite, tile, needle, disc, ic, pictogram, SUN } from './lib/art.js';
 import { DAY1, DAY1_IDS, DAYS, LATER, find, titleOf } from './lib/lessons.js';
 import { progress, markDone, finishDay1, count, bucket, names as readNames, setName, isLab, setLab, isShared, setShared, tipState, touchDay } from './lib/store.js';
 import { APPS, STORE_URL, HOME_URL } from './lib/links.js';
@@ -124,7 +124,7 @@ async function openLang() {
   stopStep();
   await swap(() => show('lang'));
   $('lang-title').textContent = t('lang.title');
-  $('lang-mark').innerHTML = needle('lang-needle', 35);
+  $('lang-mark').innerHTML = disc('lang-disc');
   $('lang-grid').setAttribute('aria-labelledby', 'lang-title');
   const btns = langButtons($('lang-grid'), async code => { sessionStorage.setItem('khoj.tour.langPicked', '1'); await pickLang(code); if (view === 'lang') openMap(); });
   (btns.find(b => b.dataset.code === lang()) || btns[0]).focus({ preventScroll: true });
@@ -150,7 +150,11 @@ function swap(fn) {
 }
 
 /* ---------- The trail ---------- */
-const nextStop = () => DAY1_IDS.find(s => !progress().done.includes(s)) || null;
+const skippedStops = () => new Set(JSON.parse(sessionStorage.getItem('khoj.tour.skipped') || '[]'));
+const nextStop = () => {
+  const done = progress().done, sk = skippedStops();
+  return DAY1_IDS.find(s => !done.includes(s) && !sk.has(s)) || DAY1_IDS.find(s => !done.includes(s)) || null;
+};
 let justDone = null;
 function renderMap({ cheer = false } = {}) {
   const p = progress();
@@ -239,7 +243,7 @@ let offered = false;
 let afterStop = null;     // what to do when the stop ends instead of going back to the trail
 let canListen = false;    // speech-to-text on this computer (asked of lang/: GET /api/stt/v1/status)
 
-async function openModule(id, { then } = {}) {
+async function openModule(id, { then, at = 0 } = {}) {
   const m = find(id);
   if (!m) { openMap(); return; }
   stopStep();
@@ -247,7 +251,7 @@ async function openModule(id, { then } = {}) {
   const memo = {};
   const steps = await m.steps(makeCtx(null, null, memo));
   mod = { id, tile: m.tile, steps, memo };
-  stepIx = 0;
+  stepIx = Math.max(0, Math.min(steps.length - 1, at | 0));
   count(`stop.${id}.started`);
   if (id === DAY1_IDS[0] && !progress().done.length) count('tour.started');
   history.replaceState(null, '', `${location.pathname}?lesson=${id}`);
@@ -347,7 +351,7 @@ function makeCtx(stage, step, memo) {
     markDone: () => mod && markDone(mod.id),
     get state() { return getState(); },
     minutesLeft: () => { const s = getState(); return s && Number.isFinite(s.time_left_minutes) ? s.time_left_minutes : NaN; },
-    formatDuration: m => new Intl.NumberFormat(locale(), { style: 'unit', unit: m >= 60 ? 'hour' : 'minute', maximumFractionDigits: 1 }).format(m >= 60 ? m / 60 : m),
+    formatDuration,
     onCleanup(fn) { cleanup.push(fn); },
   };
   return ctx;
@@ -362,7 +366,7 @@ function complete(step, { quiet = false, delay = 1500, words } = {}) {
   count(`step.${sid}.t.${bucket(performance.now() - stepStarted)}`);
   $('stage').classList.add('is-done');
   const key = words || CHEERS[stepIx % CHEERS.length];
-  $('cheer').innerHTML = `<span class="cheer-mark">${needle('cheer-needle', 0)}</span><span class="cheer-word">${esc(t(key))}</span>`;
+  $('cheer').innerHTML = `<span class="cheer-mark">${disc('cheer-disc')}</span><span class="cheer-word">${esc(t(key))}</span>`;
   $('cheer').className = 'cheer is-on';
   $('play-next').disabled = false;
   $('play-dots').children[stepIx]?.classList.add('is-done');
@@ -394,9 +398,27 @@ function next() {
 }
 function skip() {
   if (!mod) return;
-  count(`step.${mod.id}.${mod.steps[stepIx].id}.skipped`);
+  const id = mod.id;
+  count(`step.${id}.${mod.steps[stepIx].id}.skipped`);
+  count(`stop.${id}.skipped`);
   sfx.tick();
-  next();
+  const sk = skippedStops(); sk.add(id);
+  sessionStorage.setItem('khoj.tour.skipped', JSON.stringify([...sk]));
+  stopStep();
+  mod = null;
+  const then = afterStop; afterStop = null;
+  if (then) { then(id); return; }
+  if (labFollowing) { openWait(); return; }
+  const go = DAY1_IDS.includes(id) ? openMap() : openHub();
+  Promise.resolve(go).then(() => toast(t('ui.skip.toast')));
+}
+let toastTimer = 0;
+function toast(text) {
+  const el = $('toast');
+  el.textContent = text;
+  el.classList.add('is-on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('is-on'), 5000);
 }
 function back() {
   if (!mod || stepIx === 0) return;
@@ -426,7 +448,7 @@ function replay() {
   sfx.tick();
   if (view === 'play' && mod) { const s = mod.steps[stepIx]; sayKey(stepKeys(s).say, s.sayVars); hintNow(); }
   else if (view === 'map') sayKey('map.say');
-  else if (view === 'cando') sayKey('cando.say');
+  else if (view === 'cando') sayKey(candoSay());
   else if (view === 'hub') sayKey('hub.say');
 }
 function hintNow() {
@@ -539,6 +561,7 @@ function burst(el) {
 
 /* ---------- "Now I can…" ---------- */
 const CANDO = [['point', 'mouse', 'cando.point'], ['scroll', 'scroll', 'cando.scroll'], ['type', 'keyboard', 'cando.type'], ['chapter', 'books', 'cando.chapter'], ['ask', 'ask', 'cando.ask'], ['help', 'help', 'cando.help']];
+const candoSay = () => (CANDO.every(([id]) => progress().done.includes(id)) ? 'cando.say' : 'cando.say.some');
 async function openCando() {
   stopStep();
   mod = null;
@@ -548,7 +571,7 @@ async function openCando() {
   history.replaceState(null, '', `${location.pathname}?view=cando`);
   $('cando-title').focus({ preventScroll: true });
   if (first) sfx.badge();
-  await sayKey('cando.say');
+  await sayKey(candoSay());
   if (!isLab() && view === 'cando') sayKey('cando.family.say');
 }
 function renderCando() {
@@ -557,7 +580,8 @@ function renderCando() {
   $('cando-title').textContent = name ? t('cando.title.name', { name }) : t('cando.title');
   $('cando-list').innerHTML = CANDO.map(([id, pic, key]) => {
     const did = p.done.includes(id);
-    return `<li class="${did ? 'is-done' : 'is-todo'}">${tile(pic)}<span>${esc(t(key))}</span>${did ? `<span class="cando-check">${ic('check')}<span class="k-visually-hidden">${esc(t('map.done'))}</span></span>` : ''}</li>`;
+    if (!did) return `<li class="is-todo"><button type="button" class="cando-try" data-stop="${id}">${tile(pic)}<span>${esc(t(key))}</span><span class="cando-try-go">${ic('play')}${esc(t('cando.try'))}</span></button></li>`;
+    return `<li class="is-done">${tile(pic)}<span>${esc(t(key))}</span><span class="cando-check">${ic('check')}<span class="k-visually-hidden">${esc(t('map.done'))}</span></span></li>`;
   }).join('');
   $('cando-family').hidden = isLab();
   $('cando-family-list').innerHTML = ['cando.f1', 'cando.f2', 'cando.f3'].map((k, i) => `<li>${tile(['books', 'ask', 'help'][i])}<span>${esc(t(k))}</span></li>`).join('');
@@ -568,10 +592,11 @@ function renderCando() {
   $('cando-home').innerHTML = `${ic('home')}<span>${esc(t('cando.home'))}</span>`;
 }
 $('cando-print').addEventListener('click', () => { count('cando.print'); print(); });
+$('cando-list').addEventListener('click', e => { const b = e.target.closest('.cando-try'); if (b) { sfx.tick(); openModule(b.dataset.stop); } });
 $('cando-hub').addEventListener('click', () => { sfx.tick(); openHub(); });
 $('cando-home').addEventListener('click', () => { sfx.tick(); leave(); });
 
-/* ---------- Explore Khoj (the help hub) ---------- */
+/* ---------- Explore Khoj OS (the help hub) ---------- */
 let installed;          // Set of launcher ids from /api/apps; null when the list can't be read (show every job)
 let storeApps = [];
 async function loadApps() {
@@ -757,7 +782,7 @@ async function openSwap(then) {
 }
 async function openWait() {
   await swap(() => show('wait'));
-  $('wait-pic').innerHTML = needle('wait-needle', 0);
+  $('wait-pic').innerHTML = disc('wait-disc');
   $('wait-title').textContent = t('wait.title');
   $('wait-line').textContent = t('wait.say');
   $('wait-extra').innerHTML = `${ic('star')}<span>${esc(t('wait.extra'))}</span>`;
@@ -773,12 +798,12 @@ function paintChrome() {
   $('play-replay').innerHTML = `${ic('replay')}<span class="say-bars" aria-hidden="true"><i></i><i></i><i></i></span>`;
   $('play-replay').setAttribute('aria-label', t('ui.replay'));
   $('play-back').innerHTML = `${ic('back')}<span>${esc(t('ui.back'))}</span>`;
-  $('play-skip').innerHTML = `<span>${esc(t('ui.skip'))}</span>${ic('skip')}`;
+  $('play-skip').innerHTML = `<span>${esc(t('ui.skip'))}</span>`;
   $('play-show').innerHTML = `${ic('hand')}<span>${esc(t('ui.showme'))}</span>`;
   $('play-next').innerHTML = `<span>${esc(t('ui.next'))}</span>${ic('next')}`;
   $('play-hand').innerHTML = `${ic('people')}<span>${esc(t('ui.hand'))}</span>`;
   $('play-hand').hidden = !isLab();
-  $('brand-needle').innerHTML = needle('brand-mark', 35);
+  $('brand-needle').innerHTML = disc('brand-mark');
   paintWords();
   paintTools();
 }
@@ -803,7 +828,7 @@ async function boot() {
   if (isLab()) { labPoll(); setInterval(labPoll, 4000); }
   const want = params.get('lesson') || params.get('module');
   const v = params.get('view');
-  if (want && find(want)) openModule(want);
+  if (want && find(want)) openModule(want, { at: Number(params.get('step')) || 0 });
   else if (v === 'hub') openHub();
   else if (v === 'lab') openLab();
   else if (v === 'cando') openCando();

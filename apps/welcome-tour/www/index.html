@@ -65,7 +65,7 @@
   </section>
   <section class="stage-wrap">
     <div class="stage" id="stage" role="group"></div>
-    <div class="guide" id="guide" aria-hidden="true"><div class="guide-ring"></div><div class="guide-needle"></div></div>
+    <div class="guide" id="guide" aria-hidden="true"><div class="guide-ring"></div><div class="guide-pin"><div class="guide-needle"></div><span class="guide-here" data-k="ui.here"></span></div></div>
     <div class="ghost" id="ghost" aria-hidden="true"></div>
     <div class="cheer" id="cheer" aria-hidden="true"></div>
   </section>
@@ -103,13 +103,15 @@
 <main id="cando" class="cando" hidden aria-labelledby="cando-title">
   <div class="map-wall" id="cando-wall"></div>
   <section class="cando-card k-sheet">
-    <h1 class="cando-title" id="cando-title" tabindex="-1"></h1>
-    <ul class="cando-list" id="cando-list"></ul>
-    <section class="cando-family" id="cando-family" hidden>
-      <h2 class="cando-family-title" data-k="cando.family"></h2>
-      <ol class="cando-family-list" id="cando-family-list"></ol>
-    </section>
-    <p class="cando-meta" id="cando-meta"></p>
+    <div class="cando-body">
+      <h1 class="cando-title" id="cando-title" tabindex="-1"></h1>
+      <ul class="cando-list" id="cando-list"></ul>
+      <section class="cando-family" id="cando-family" hidden>
+        <h2 class="cando-family-title" data-k="cando.family"></h2>
+        <ol class="cando-family-list" id="cando-family-list"></ol>
+      </section>
+      <p class="cando-meta" id="cando-meta"></p>
+    </div>
     <div class="cando-actions">
       <button class="t-btn t-btn--quiet" id="cando-print" type="button"></button>
       <button class="t-btn t-btn--quiet" id="cando-hub" type="button"></button>
@@ -118,7 +120,7 @@
   </section>
 </main>
 
-<!-- Explore Khoj: the help hub, re-openable any time -->
+<!-- Explore Khoj OS: the help hub, re-openable any time -->
 <main id="hub" class="hub" hidden aria-labelledby="hub-title">
   <header class="hub-top">
     <button class="t-icon" id="hub-back" type="button"></button>
@@ -146,5 +148,6 @@
 
 <p class="k-visually-hidden" aria-live="polite" id="live"></p>
 <p class="k-visually-hidden" aria-live="assertive" id="live-now"></p>
+<div class="t-toast" id="toast" role="status"></div>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // "Using Khoj OS": a small practice desktop in the Abhrak style (taskbar with the compass launcher, Start, windows,
 // quick settings and the time-left ring). Nothing here touches the real system: it's a safe place to try things.
-import { tile, needle, ic, wallpaper } from './art.js';
+import { tile, mark, ic, wallpaper } from './art.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const PINNED = ['books', 'ask', 'notes'];
@@ -54,7 +54,7 @@ export function createDesk(host, ctx, { timeText = '1 h 20 min', timePct = .6 } 
     </div>
     <nav class="desk-bar k-sheet" aria-label="${esc(t('d.taskbar'))}">
       <div class="db-mid">
-        <button type="button" class="db-btn db-launch" aria-expanded="false" aria-label="${esc(t('d.startbtn'))}">${needle('', 35)}</button>
+        <button type="button" class="db-btn db-launch" aria-expanded="false" aria-label="${esc(t('d.startbtn'))}">${mark()}</button>
         ${PINNED.map(a => `<button type="button" class="db-btn db-app" data-app="${a}" aria-label="${esc(t(`d.app.${a}`))}">${tile(a)}<i class="db-run"></i></button>`).join('')}
       </div>
       <div class="db-end">
@@ -226,21 +226,26 @@ export function osSteps() {
       const got = new Set();
       const order = ['volume', 'wifi', 'lang'];
       const target = k => ({ volume: d.quick.querySelector('.dq-vol'), wifi: d.quick.querySelector('[data-q="wifi"]'), lang: d.quick.querySelector('[data-q="lang"]') }[k]);
+      // One thing at a time: open the panel, then the sound, then Wi-Fi, then the language, each with its own words.
+      const SAY = { volume: 'o.quick.vol.say', wifi: 'o.quick.wifi.say', lang: 'o.quick.lang.say' };
+      let told = '';
       const aim = () => {
         if (d.quick.hidden) { ctx.point(d.trayBtn); return; }
         const k = order.find(x => !got.has(x));
-        if (k) ctx.point(target(k));
+        if (!k) return;
+        if (told !== k) { told = k; ctx.retitle('o.quick', SAY[k]); }
+        ctx.point(target(k));
       };
-      const mark = k => {
-        if (got.has(k)) return;
+      const tick = k => {
+        if (got.has(k) || order.find(x => !got.has(x)) !== k) return;
         got.add(k);
         ctx.good(target(k));
         if (got.size === order.length) ctx.done(); else aim();
       };
       d.on('quick', aim);
-      d.on('volume', () => mark('volume'));
-      d.on('wifi', () => mark('wifi'));
-      d.on('lang', () => mark('lang'));
+      d.on('volume', () => tick('volume'));
+      d.on('wifi', () => tick('wifi'));
+      d.on('lang', () => tick('lang'));
       ctx.on(d.trayBtn, 'click', () => setTimeout(aim, 0));
       aim();
     } },

@@ -24,8 +24,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 function wake(ctx) {
   const { t, stage } = ctx;
   stage.innerHTML = `<div class="ex ex-wake">
-    <button type="button" class="buddy" aria-label="${esc(t('h.awake'))}">
-      <span class="buddy-ring"></span><span class="buddy-face">${needle('buddy-needle', 200)}</span>
+    <button type="button" class="buddy">
+      <span class="k-visually-hidden">${esc(t('h.awake'))}</span><span class="buddy-ring"></span><span class="buddy-face">${needle('buddy-needle', 200)}</span>
       <span class="buddy-z" aria-hidden="true"><i>z</i><i>z</i><i>z</i></span></button>
     <p class="buddy-say" aria-hidden="true"></p>
     <div class="buddy-trail" aria-hidden="true"></div>
@@ -38,10 +38,8 @@ function wake(ctx) {
     awake = true;
     ex.classList.add('is-awake');
     ctx.sfx.ok();
-    stage.querySelector('.buddy-say').textContent = t('h.safe');
-    ctx.announce(`${t('h.awake')} ${t('h.safe')}`, true);
-    ctx.sayKey('h.safe').then(() => ctx.done({ quiet: true, delay: 900, words: 'h.awake' }));
-    ctx.later(() => ctx.done({ quiet: true, delay: 600, words: 'h.awake' }), 9000);
+    // Just hello: the safety words wait for their own lesson (day 3), so the first minute is only about the mouse.
+    ctx.done({ delay: 1600, words: 'h.awake' });
   };
   ctx.on(stage, 'pointermove', e => {
     if (awake) return;
@@ -167,7 +165,8 @@ function nameStep(ctx) {
     ctx.sfx.tick(); inp.focus(); paint();
   });
   ctx.later(() => { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }, 60);
-  ctx.point(inp);
+  ctx.stage.querySelector('.ex-keys').classList.add('ex-keys--name');
+  ctx.point(f.card.querySelector('.name-field'));     // the ring goes round the label too, not through it
   paint();
   ctx.on(inp, 'input', () => { ctx.sfx.tick(); paint(); });
   ctx.on(inp, 'keydown', e => {

@@ -86,7 +86,7 @@ html:not(.is-ready) main { visibility: hidden; }
   display: flex; align-items: center; justify-content: space-between; gap: 1rem;
 }
 .brand { display: inline-flex; align-items: center; gap: .625rem; font-weight: var(--k-w-bold); font-size: 1rem; color: var(--k-ink); }
-.brand .needle { width: 2rem; height: 2rem; }
+.brand .disc { width: 2rem; height: 2rem; }
 .map-tools, .play-tools {
   display: inline-flex; align-items: center; gap: .25rem; padding: .25rem;
   border-radius: var(--k-r-pill);
@@ -216,16 +216,31 @@ html:not(.is-ready) main { visibility: hidden; }
   transition: left var(--k-slow) var(--k-ease), top var(--k-slow) var(--k-ease), width var(--k-slow) var(--k-ease), height var(--k-slow) var(--k-ease);
   animation: t-breathe 2s var(--k-ease) infinite;
 }
-.guide-needle {
-  position: absolute; width: 2.75rem; height: 2.75rem;
-  left: calc(var(--gx, 0px) - 2.6rem); top: calc(var(--gy, 0px) - 2.6rem);
+.guide-pin {
+  /* The guide: a round badge with the Khoj needle pointing at the target, and a "Here" chip. Round and labelled,
+     so it is never mistaken for the mouse arrow. */
+  position: absolute; width: 3.25rem; height: 3.25rem;
+  left: calc(var(--gx, 0px) - 3.1rem); top: calc(var(--gy, 0px) - 3.1rem);
   transition: left var(--k-slow) var(--k-ease), top var(--k-slow) var(--k-ease);
-  --rot: 135deg; --bx: 4px; --by: 4px;
+  --rot: 135deg; --bx: 5px; --by: 5px;
+  animation: t-bob 1.6s ease-in-out infinite;
 }
-.guide[data-side="tr"] .guide-needle { left: calc(var(--gx, 0px) + var(--gw, 0px) - .2rem); --rot: 225deg; --bx: -4px; }
-.guide[data-side="bl"] .guide-needle { top: calc(var(--gy, 0px) + var(--gh, 0px) - .2rem); --rot: 45deg; --by: -4px; }
-.guide[data-side="br"] .guide-needle { left: calc(var(--gx, 0px) + var(--gw, 0px) - .2rem); top: calc(var(--gy, 0px) + var(--gh, 0px) - .2rem); --rot: -45deg; --bx: -4px; --by: -4px; }
-.guide-needle { background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='n' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%235EEAD4'/%3E%3Cstop offset='1' stop-color='%230D9488'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M16 1.5l5.6 14.5H10.4z' fill='url(%23n)'/%3E%3Cpath d='M16 30.5l5.6-14.5H10.4z' fill='%231446A0'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%23fff'/%3E%3C/svg%3E"); transform: rotate(var(--rot)); filter: drop-shadow(0 3px 4px rgb(10 24 64 / .3)); animation: t-bob 1.4s ease-in-out infinite; }
+.guide[data-side="tr"] .guide-pin { left: calc(var(--gx, 0px) + var(--gw, 0px) - .15rem); --rot: 225deg; --bx: -5px; }
+.guide[data-side="bl"] .guide-pin { top: calc(var(--gy, 0px) + var(--gh, 0px) - .15rem); --rot: 45deg; --by: -5px; }
+.guide[data-side="br"] .guide-pin { left: calc(var(--gx, 0px) + var(--gw, 0px) - .15rem); top: calc(var(--gy, 0px) + var(--gh, 0px) - .15rem); --rot: -45deg; --bx: -5px; --by: -5px; }
+.guide-needle {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: var(--k-surface) no-repeat center / 62% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='n' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%235EEAD4'/%3E%3Cstop offset='1' stop-color='%230D9488'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M16 1.5l5.6 14.5H10.4z' fill='url(%23n)'/%3E%3Cpath d='M16 30.5l5.6-14.5H10.4z' fill='%231446A0'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%23fff'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 0 3px var(--k-needle), 0 6px 14px rgb(10 24 64 / .28);
+  transform: rotate(var(--rot));
+}
+.guide-here {
+  position: absolute; left: 50%; bottom: calc(100% + .375rem); translate: -50% 0;
+  padding: .25rem .625rem; border-radius: var(--k-r-pill); white-space: nowrap;
+  background: var(--k-needle-ink); color: #fff; font-size: var(--k-t-s); font-weight: var(--k-w-bold); line-height: 1.2;
+  box-shadow: var(--k-shadow-1);
+}
+.guide[data-side^="b"] .guide-here { bottom: auto; top: calc(100% + .375rem); }
 .guide.is-hint .guide-ring { animation: t-flash 600ms var(--k-ease) 2, t-breathe 2s var(--k-ease) 1.2s infinite; }
 
 .cheer {
@@ -238,7 +253,7 @@ html:not(.is-ready) main { visibility: hidden; }
   transition: opacity var(--k-med) var(--k-ease), transform var(--k-slow) var(--t-ease-spring);
 }
 .cheer.is-on { opacity: 1; transform: translate(-50%, 0) scale(1); }
-.cheer-mark .needle { width: 2.25rem; height: 2.25rem; }
+.cheer-mark .disc { width: 2.25rem; height: 2.25rem; }
 .cheer.is-on .needle-arm { animation: t-spin 900ms var(--k-ease) both; }
 .burst { position: absolute; z-index: 6; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; pointer-events: none; box-shadow: 0 0 0 3px var(--k-needle); animation: t-burst 650ms var(--k-ease) forwards; }
 
@@ -419,6 +434,11 @@ html:not(.is-ready) main { visibility: hidden; }
 /* Keyboard */
 .ex-keys { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; align-items: center; padding: clamp(.5rem, 2vh, 1.25rem) 1rem; gap: clamp(.25rem, 1.5vh, 1rem); }
 .keys-card { display: grid; justify-items: center; align-content: center; gap: .75rem; min-height: 0; }
+/* The name step: words never run under the keyboard picture; on short screens the picture gives way (the real
+   keyboard is in front of the child, and the Enter key is named in the words). */
+.ex-keys--name { grid-template-rows: auto auto; align-content: center; }
+.ex-keys--name .name-field { padding: .25rem; }
+@media (max-height: 700px) { .ex-keys--name .kb { display: none; } }
 .kb {
   --u: clamp(1.75rem, 3.9vw, 2.875rem); --h: clamp(1.75rem, 5.4vh, 2.625rem); --g: clamp(3px, .45vw, 6px);
   display: grid; gap: var(--g); padding: clamp(.5rem, 1.2vw, .875rem); border-radius: var(--k-r-xl);
@@ -519,7 +539,7 @@ kbd { font: var(--k-w-bold) var(--k-t-s)/1 var(--k-font); padding: .3125rem .5re
 .db-btn { appearance: none; border: 0; background: transparent; cursor: pointer; position: relative; min-width: 3rem; height: 3rem; padding: 0 .5rem; border-radius: var(--k-r-l); display: inline-flex; align-items: center; justify-content: center; gap: .375rem; color: var(--k-bar-ink); font-size: var(--k-t-s); }
 .db-btn:hover, .db-btn[aria-expanded="true"] { background: var(--k-bar-hover); box-shadow: inset 0 0 0 1px var(--k-hairline); }
 .db-btn .tile { width: 2rem; height: 2rem; }
-.db-launch .needle { width: 2.125rem; height: 2.125rem; }
+.db-launch .mark { width: 1.875rem; height: 1.875rem; }
 .db-run { position: absolute; left: 50%; bottom: 2px; width: 5px; height: 5px; margin-left: -2.5px; transform: rotate(45deg) scale(0); background: var(--k-ink-3); border-radius: 1px; transition: transform var(--k-med) var(--k-ease), background-color var(--k-med) linear; }
 .db-app.is-running .db-run { transform: rotate(45deg) scale(1); }
 .db-app.is-front .db-run { background: var(--k-needle); transform: rotate(45deg) scale(1.3); }
@@ -606,6 +626,11 @@ kbd { font: var(--k-w-bold) var(--k-t-s)/1 var(--k-font); padding: .3125rem .5re
 .w-ask-send { width: 2.25rem; height: 2.25rem; border-radius: 50%; display: grid; place-items: center; background: var(--k-primary); color: var(--k-on-primary); }
 .w-ask-send .ic { width: 1.125rem; height: 1.125rem; }
 
+/* "You can come back to it on the trail." */
+.t-toast { position: fixed; z-index: 30; left: 50%; bottom: 1.5rem; translate: -50% 1rem; max-width: min(34rem, 92vw); padding: .75rem 1.25rem; border-radius: var(--k-r-l); background: var(--k-ink); color: var(--k-surface); font-weight: var(--k-w-bold); box-shadow: var(--k-shadow-3); opacity: 0; pointer-events: none; transition: opacity var(--k-med) var(--k-ease), translate var(--k-med) var(--k-ease); }
+.t-toast.is-on { opacity: 1; translate: -50% 0; }
+.t-toast:empty { display: none; }
+
 /* Safety */
 .ex-safe { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: 1fr auto; align-items: center; gap: .75rem clamp(1rem, 4vw, 3rem); padding: clamp(.75rem, 2.5vh, 1.5rem) clamp(1rem, 4vw, 3rem); }
 .phone { justify-self: end; width: min(17rem, 100%); max-height: 100%; display: grid; gap: .875rem; padding: 1rem 1rem 1.5rem; border-radius: 1.75rem; background: var(--k-surface); box-shadow: 0 0 0 .5rem #20263A, 0 0 0 calc(.5rem + 1px) rgb(255 255 255 / .1), var(--k-shadow-3); }
@@ -670,7 +695,7 @@ kbd { font: var(--k-w-bold) var(--k-t-s)/1 var(--k-font); padding: .3125rem .5re
   position: relative; z-index: 1; width: min(52rem, 96vw); padding: clamp(1.5rem, 4vh, 2.5rem) clamp(1.25rem, 3.5vw, 2.5rem);
   border-radius: var(--k-r-xl); display: grid; justify-items: center; gap: 1.25rem; animation: t-rise var(--k-window) var(--k-ease) both;
 }
-.lang-mark .needle { width: 3.5rem; height: 3.5rem; }
+.lang-mark .disc { width: 3.5rem; height: 3.5rem; }
 .lang-title { font-size: var(--t-title); font-weight: var(--k-w-bold); text-align: center; line-height: 1.25; }
 .lang-title:focus { outline: none; }
 .lang-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; width: 100%; }
@@ -701,7 +726,8 @@ kbd { font: var(--k-w-bold) var(--k-t-s)/1 var(--k-font); padding: .3125rem .5re
 .dev-opt[aria-pressed="true"] { background: var(--k-primary-soft); color: var(--k-ink); box-shadow: inset 0 0 0 2px var(--k-primary); }
 .dev-opt:focus-visible { outline: 3px solid var(--k-focus); outline-offset: 2px; }
 .t-btn--show { background: var(--k-surface); }
-.t-btn--show.is-offer { box-shadow: inset 0 0 0 2px var(--k-accent), 0 0 0 8px color-mix(in srgb, var(--k-accent) 22%, transparent); animation: t-breathe 1.8s var(--k-ease) infinite; }
+.t-btn--show.is-offer { box-shadow: inset 0 0 0 2px var(--k-accent), 0 0 0 8px color-mix(in srgb, var(--k-accent) 22%, transparent); animation: t-halo 1.8s var(--k-ease) infinite; }
+@keyframes t-halo { 50% { box-shadow: inset 0 0 0 2px var(--k-accent), 0 0 0 14px color-mix(in srgb, var(--k-accent) 10%, transparent); } }
 #play-hand.is-sent { color: var(--k-needle-ink); box-shadow: inset 0 0 0 2px var(--k-needle); }
 .ghost { position: absolute; z-index: 7; left: 0; top: 0; width: 2.25rem; height: 2.25rem; pointer-events: none; opacity: 0; transform: translate(var(--x0, 0), var(--y0, 0)); }
 .ghost.is-on { opacity: 1; transform: translate(var(--x1, 0), var(--y1, 0)); transition: transform 1s var(--k-ease), opacity .2s linear; }
@@ -782,7 +808,7 @@ kbd { font: var(--k-w-bold) var(--k-t-s)/1 var(--k-font); padding: .3125rem .5re
 .home { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: radial-gradient(90% 70% at 85% 0%, color-mix(in srgb, var(--k-accent) 14%, transparent), transparent 60%), radial-gradient(100% 80% at 0% 100%, color-mix(in srgb, var(--k-primary) 12%, transparent), transparent 60%), var(--k-surface-2); }
 .home-top { display: flex; align-items: center; gap: 1rem; padding: .875rem 1.25rem; }
 .home-brand { display: inline-flex; align-items: center; gap: .5rem; font-size: 1.0625rem; }
-.home-brand .needle { width: 1.75rem; height: 1.75rem; }
+.home-brand .disc { width: 1.75rem; height: 1.75rem; }
 .home-hi { color: var(--k-ink-2); }
 .home-clock { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--k-ink-2); font-weight: var(--k-w-bold); }
 .home-grid { align-self: center; justify-self: center; display: grid; grid-template-columns: repeat(5, minmax(0, 8.5rem)); gap: clamp(.5rem, 1.6vw, 1rem); padding: 1rem; }
@@ -895,7 +921,13 @@ kbd { font: var(--k-w-bold) var(--k-t-s)/1 var(--k-font); padding: .3125rem .5re
 
 /* ---------- v2: Now I can ---------- */
 .cando { display: grid; place-items: center; padding: 1rem; overflow-y: auto; }
-.cando-card { position: relative; z-index: 1; width: min(40rem, 94vw); padding: clamp(1.25rem, 4vh, 2.25rem) clamp(1.25rem, 4vw, 2.5rem); border-radius: var(--k-r-xl); display: grid; gap: 1rem; animation: t-rise var(--k-window) var(--k-ease) both; }
+.cando-card { position: relative; z-index: 1; width: min(40rem, 94vw); max-height: calc(100dvh - 2rem); padding: 0; border-radius: var(--k-r-xl); display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; animation: t-rise var(--k-window) var(--k-ease) both; }
+/* The words scroll if they must; the buttons stay on screen at every size and in every language. */
+.cando-body { display: grid; gap: 1rem; align-content: start; overflow-y: auto; padding: clamp(1.25rem, 4vh, 2.25rem) clamp(1.25rem, 4vw, 2.5rem) 1rem; }
+.cando-try { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; width: 100%; min-height: 2.75rem; display: flex; align-items: center; gap: .75rem; text-align: left; padding: 0; }
+.cando-try-go { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: .25rem; padding: .375rem .75rem; border-radius: var(--k-r-pill); background: var(--k-primary-soft); color: var(--k-ink); font-size: var(--k-t-s); }
+.cando-try-go .ic { width: .875rem; height: .875rem; }
+.cando-list li.is-todo:has(.cando-try:hover) { box-shadow: inset 0 0 0 2px var(--k-primary); }
 .cando-title { font-size: var(--t-display); line-height: 1.15; font-weight: var(--k-w-bold); text-wrap: balance; }
 :root[data-script="Deva"] .cando-title, :root[data-script="Beng"] .cando-title, :root[data-script="Taml"] .cando-title, :root[data-script="Telu"] .cando-title, :root[data-script="Knda"] .cando-title, :root[data-script="Gujr"] .cando-title { line-height: 1.4; }
 .cando-title:focus { outline: none; }
@@ -912,7 +944,7 @@ kbd { font: var(--k-w-bold) var(--k-t-s)/1 var(--k-font); padding: .3125rem .5re
 .cando-family-list li { display: flex; align-items: center; gap: .75rem; }
 .cando-family-list .tile { width: 2rem; height: 2rem; }
 .cando-meta { color: var(--k-ink-2); font-size: var(--k-t-s); }
-.cando-actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
+.cando-actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; padding: .75rem clamp(1.25rem, 4vw, 2.5rem) clamp(1rem, 3vh, 1.75rem); border-top: 1px solid var(--k-hairline); background: color-mix(in srgb, var(--k-surface) 70%, transparent); }
 
 /* ---------- v2: Explore Khoj (help hub) and the teacher page ---------- */
 .hub { position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: radial-gradient(120% 50% at 50% 0%, color-mix(in srgb, var(--k-primary) 7%, transparent), transparent 60%), var(--k-bg); }
@@ -982,7 +1014,7 @@ span.hub-tip { cursor: default; }
 .swap-card { width: min(32rem, 94vw); padding: 2rem; border-radius: var(--k-r-xl); display: grid; justify-items: center; text-align: center; gap: 1rem; animation: t-rise var(--k-window) var(--k-ease) both; }
 .swap-pic { position: relative; display: grid; place-items: center; }
 .swap-pic .tile { width: 6rem; height: 6rem; }
-.swap-pic .needle { width: 6rem; height: 6rem; }
+.swap-pic .needle, .swap-pic .disc { width: 6rem; height: 6rem; }
 .swap-arrow { position: absolute; top: 50%; width: 2.75rem; height: 2.75rem; margin-top: -1.375rem; border-radius: 50%; display: grid; place-items: center; background: var(--k-primary); color: var(--k-on-primary); animation: t-cue 1.4s ease-in-out infinite; }
 .swap-arrow--l { left: -3.5rem; } .swap-arrow--r { right: -3.5rem; }
 .swap-title { font-size: var(--t-title); font-weight: var(--k-w-bold); line-height: 1.25; }
@@ -994,7 +1026,9 @@ span.hub-tip { cursor: default; }
   html, body { height: auto; overflow: visible; background: #fff; }
   body > main:not(#cando), body > dialog, .map-wall, .cando-actions { display: none !important; }
   .cando { position: static; display: block; padding: 0; }
-  .cando-card { width: auto; box-shadow: none; background: #fff; animation: none; }
+  .cando-card { width: auto; max-height: none; overflow: visible; box-shadow: none; background: #fff; animation: none; }
+  .cando-body { overflow: visible; }
+  .cando-try-go { display: none; }
   .cando-list li { box-shadow: inset 0 0 0 1px #999; }
 }
 @media (max-width: 860px) {
@@ -1058,7 +1092,7 @@ span.hub-tip { cursor: default; }
 @keyframes t-rays { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .pic *, .guide-ring, .guide-needle, .stop-tile::before, .kb-key, .trainer-keys span, .scroll-cue, .bd-rays, .say-bars i, .w-dots i, .buddy-z i, .swap-arrow, .t-btn--show, .w-star { animation: none !important; }
+  .pic *, .guide-ring, .guide-needle, .guide-pin, .stop-tile::before, .kb-key, .trainer-keys span, .scroll-cue, .bd-rays, .say-bars i, .w-dots i, .buddy-z i, .swap-arrow, .t-btn--show, .w-star { animation: none !important; }
   .w-star { stroke-dashoffset: 0; }
   .ghost.is-on { transition: none; }
   .pic--click .pm-left, .pic--right .pm-right, .pic--drag .pm-left { fill: var(--k-primary); }

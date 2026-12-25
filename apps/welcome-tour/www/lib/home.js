@@ -1,7 +1,7 @@
 // A practice copy of the Khoj home screen: one picture per job, Help at the end, and small working copies of the
 // apps (a book with chapters, Ask, Practise, the encyclopedia, Notes and Files, Coding). Used when the real app
 // isn't on this computer yet, and for the lessons after day 1. Nothing here touches the real system.
-import { tile, ic, needle } from './art.js';
+import { tile, ic, disc } from './art.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -18,7 +18,7 @@ export function createHome(host, ctx, { jobs = JOBS.map(j => j.id), withTaskbar 
   const events = new EventTarget();
   const emit = (type, detail) => events.dispatchEvent(new CustomEvent(type, { detail }));
   host.innerHTML = `<div class="home">
-    <header class="home-top"><span class="home-brand">${needle('', 35)}<b>Khoj</b></span><span class="home-hi">${esc(t('home.title'))}</span><span class="home-clock" aria-hidden="true"></span></header>
+    <header class="home-top"><span class="home-brand">${disc()}<b>Khoj OS</b></span><span class="home-hi">${esc(t('home.title'))}</span><span class="home-clock" aria-hidden="true"></span></header>
     <nav class="home-grid" aria-label="${esc(t('home.title'))}">${JOBS.filter(j => jobs.includes(j.id)).map(j => `
       <button type="button" class="home-tile${j.id === 'help' ? ' home-tile--help' : ''}" data-job="${j.id}">
         ${tile(j.app)}<span class="home-job">${esc(t(`job.${j.id}`))}</span></button>`).join('')}
@@ -216,7 +216,7 @@ export function createHome(host, ctx, { jobs = JOBS.map(j => j.id), withTaskbar 
             <p><b>for</b> i <b>in</b> range(<button type="button" class="w-num k-num" aria-label="${n}">${n}</button>):</p>
             <p class="w-code-in">forward(100)</p><p class="w-code-in">right(${n === 5 ? 144 : 135})</p></div>
           <div class="w-code-out">${drawn ? star(n) : ''}</div>
-          <button type="button" class="t-btn t-btn--go w-run">${ic('play')}<span>${esc(t('cd.run'))}</span></button></div>`;
+          <button type="button" class="t-btn t-btn--go w-run">${ic('play')}<span>${esc(t('cd.run.btn'))}</span></button></div>`;
         el.querySelector('.w-run').addEventListener('click', () => { ctx.sfx.pop(); paint(true); emit('run', n); });
         el.querySelector('.w-num').addEventListener('click', () => { n = n === 5 ? 8 : 5; ctx.sfx.tick(); paint(false); emit('num', n); });
       };

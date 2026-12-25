@@ -35,7 +35,7 @@ function run(ctx) {
   const { t, stage } = ctx;
   stage.innerHTML = `<div class="dock">
     <iframe class="dock-frame" src="/" title="${t('home.title')}"></iframe>
-    <ol class="dock-goals" aria-label="${t('ch.real')}">${GOALS.map((g, i) => `<li data-goal="${g.id}" class="${i === 0 ? 'is-now' : ''}"><span class="dg-n k-num">${i + 1}</span><span>${t(g.title)}</span></li>`).join('')}</ol>
+    <ol class="dock-goals" aria-label="${t('ch.real')}">${GOALS.map((g, i) => `<li data-goal="${g.id}" class="${i === 0 ? 'is-now' : ''}"><span class="dg-n k-num" aria-hidden="true">${i + 1}</span><span>${t(g.title)}</span></li>`).join('')}</ol>
   </div>`;
   const frame = stage.querySelector('iframe');
   const items = [...stage.querySelectorAll('.dock-goals li')];

@@ -109,6 +109,7 @@ export function sprite() {
     s += `<symbol id="t-${k}" viewBox="0 0 48 48"><path d="${P}" transform="translate(0 1)" fill="#0A1430" fill-opacity=".16"/><path d="${P}" fill="url(#g-${k})"/><path d="${P}" fill="url(#g-sheen)"/>${glyph}<path d="${FOLD}" transform="translate(-.6 .8)" fill="#0A1430" fill-opacity=".18"/><path d="${FOLD}" fill="${k === 'wiki' ? '#C3CAD6' : '#fff'}" fill-opacity="${k === 'wiki' ? 1 : .5}"/></symbol>`;
   }
   // The finish stop and the badge keep the Khoj browser's round compass mark.
+  s += '<symbol id="k-khoj" viewBox="0 0 256 256"><circle cx="128" cy="128" r="92" fill="none" stroke="currentColor" stroke-width="18"/><g fill="currentColor"><rect x="119" y="14" width="18" height="30" rx="9"/><rect x="119" y="212" width="18" height="30" rx="9"/><rect x="14" y="119" width="30" height="18" rx="9"/><rect x="212" y="119" width="30" height="18" rx="9"/></g><g transform="rotate(35 128 128)" fill="currentColor"><path d="M128 52 L150 128 L106 128 Z"/><path d="M128 204 L150 128 L106 128 Z" fill-opacity=".45"/></g></symbol>';
   s += `<symbol id="t-finish" viewBox="0 0 48 48"><circle cx="24" cy="25" r="21" fill="#0A1430" fill-opacity=".16"/><circle cx="24" cy="24" r="21" fill="url(#g-khoj)"/><circle cx="24" cy="24" r="15.6" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="2"/><g fill="#fff" fill-opacity=".9"><rect x="23" y="5.5" width="2" height="4" rx="1"/><rect x="23" y="38.5" width="2" height="4" rx="1"/><rect x="5.5" y="23" width="4" height="2" rx="1"/><rect x="38.5" y="23" width="4" height="2" rx="1"/></g><g transform="rotate(35 24 24)"><path d="M24 11l4 13h-8z" fill="url(#g-north)"/><path d="M24 37l4-13h-8z" fill="#E6EEF9"/></g><circle cx="24" cy="24" r="2.3" fill="#0B2A66" stroke="#fff" stroke-width="1"/></symbol>`;
   s += `<symbol id="cover-sci" viewBox="0 0 38 50"><rect width="38" height="50" rx="3" fill="url(#g-cover)"/><rect width="5" height="50" rx="2" fill="#B44A17" fill-opacity=".55"/><circle cx="21.5" cy="23.5" r="6" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.4"/><path d="M21.5 17.5v12M15.5 23.5h12" stroke="#fff" stroke-opacity=".5" stroke-width="1"/></symbol>`;
   return s + '</svg>';
@@ -116,6 +117,10 @@ export function sprite() {
 
 export const tile = (k, cls = '') => `<svg class="tile ${cls}" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#t-${k}"/></svg>`;
 
+/** The Khoj OS mark (branding/logo/khoj-os-symbol.svg): the compass disc. Use it wherever the product is named. */
+export const disc = (cls = '') => `<svg class="disc ${cls}" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><use href="#t-finish"/></svg>`;
+/** The one-colour mark (the shared icons.svg #khoj), for the Start button. */
+export const mark = (cls = '') => `<svg class="mark ${cls}" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="#k-khoj"/></svg>`;
 /** The Khoj needle: teal north, Khoj blue south. `angle` in degrees, 0 = north. */
 export const needle = (cls = '', angle = 35) => `<svg class="needle ${cls}" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><g class="needle-arm" style="transform:rotate(${angle}deg)"><path d="M16 2.5l5.2 13.5H10.8z" fill="url(#g-north)"/><path d="M16 29.5l5.2-13.5H10.8z" fill="var(--k-primary)"/></g><circle cx="16" cy="16" r="2.4" fill="var(--k-surface)"/></svg>`;
 

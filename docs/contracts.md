@@ -46,7 +46,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `apps/`, `.github/workflows/apps.yml` | Offline Wikipedia (`apps/wiki/`, kiwix-serve) and offline coding (`apps/coding/`, Python and blocks) |
 | `apps/life-skills/`, `.github/workflows/life-skills.yml` | Real-life digital skills: practice missions and the My Documents folder (Go server plus static pages) |
 | `apps/reading-coach/`, `.github/workflows/reading-coach.yml` | Reading coach: the child reads a story aloud, on-device speech recognition follows along, gentle feedback and fluency over time (Go server, Vosk) |
-| `apps/welcome-tour/`, `.github/workflows/welcome-tour.yml` | The welcome tour: day-1 first steps, a lesson a day, tips, the Explore Khoj help hub, lab mode and teacher cards |
+| `apps/welcome-tour/`, `.github/workflows/welcome-tour.yml` | The welcome tour: day-1 first steps, a lesson a day, tips, the Explore Khoj OS help hub, lab mode and teacher cards |
 | `tutor/`, `.github/workflows/tutor.yml` | `khoj-tutor`, the local tutor service (Go), supervising llama.cpp `llama-server` |
 | `apps/skills-typing/`, `.github/workflows/skills-typing.yml` | Typing tutor (English, and InScript and phonetic for Hindi, Marathi, Gujarati, Bengali, Tamil, Telugu and Kannada) and LibreOffice practice for CBSE IT (402) |
 | `hub/`, `.github/workflows/hub.yml` | Classroom hub mode: hotspot, DHCP and DNS, the LAN proxy for phones, phone pages and the teacher view (Go) |
@@ -316,12 +316,14 @@ leaderboards, forms or per-child records. All 8 languages (see "Indian languages
 - **URL:**
   - `/tour/` opens the language screen the first time, then the trail;
   - `?lesson=<id>` opens a stop or a lesson (`hello` … `help`, `d2` … `d9`, `x.double` and the other later skills);
-    `?module=` is the same;
+    `?module=` is the same, and `&step=<n>` opens it at a step (0 is the first);
+  - "Skip this stop" leaves a stop or lesson without marking it done: the trail offers the next one and a note
+    says it can be done later. The "Now I can…" card lists only what was done; the rest are "Try it" buttons;
   - `?view=hub|lab|map|cando`;
   - `?from=setup|tip`;
   - `?lab=1` turns on lab mode on this computer;
   - `?real=0|1` forces the practice copy or the real Books app.
-- **Explore Khoj (`/tour/?view=hub`, the help hub; re-openable any time):** today's lesson, a "What's new" card
+- **Explore Khoj OS (`/tour/?view=hub`, the help hub; re-openable any time):** today's lesson, a "What's new" card
   (`news.json`; only here, never a pop-up), every app by its job (`/api/apps`; jobs not on the computer say so), more
   apps from Khoj Apps (`data/store.json`, written by the prebuild from `store/catalog.json`, linking to
   `http://127.0.0.1:8747/app/<id>`), every lesson, the tips seen so far, and the teacher's corner.

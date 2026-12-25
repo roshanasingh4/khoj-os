@@ -12,7 +12,7 @@
 import { initI18n, t, spoken } from './lib/i18n.js';
 import { say } from './lib/voice.js';
 import { tipState, count, progress } from './lib/store.js';
-import { needle, ic, sprite } from './lib/art.js';
+import { disc, ic, sprite } from './lib/art.js';
 
 const TIPS = {
   t1: { icon: 'mouse', lesson: 'point' }, t2: { icon: 'scroll', lesson: 'scroll' }, t3: { icon: 'mouse', lesson: 'x.right' },
@@ -52,7 +52,7 @@ export async function tip(id, { anchor } = {}) {
   card = document.createElement('aside');
   card.className = 'khoj-tip k-sheet';
   card.setAttribute('role', 'status');
-  card.innerHTML = `<span class="khoj-tip-mark">${needle('', 35)}</span>
+  card.innerHTML = `<span class="khoj-tip-mark">${disc()}</span>
     <div class="khoj-tip-words"><p class="khoj-tip-title">${t(`tip.${id}`)}</p><p class="khoj-tip-line">${t(`tip.${id}.say`)}</p></div>
     <div class="khoj-tip-actions">${def.lesson || def.href ? `<a class="k-btn k-btn--primary" href="${def.href || `/tour/?lesson=${def.lesson}&from=tip`}">${ic('play')}<span>${t('tip.show')}</span></a>` : ''}
     <button type="button" class="k-btn khoj-tip-ok">${ic('check')}<span>${t('tip.got')}</span></button></div>`;
