@@ -220,10 +220,18 @@ func (s *DB) ReplaceUsage(ctx context.Context, id string, days []store.UsageDay,
 		return err
 	}
 	for _, d := range days {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO os_usage(device_id, date, minutes, safety_alerts, clock_changes) VALUES (?, ?, ?, ?, ?)
+		var pm, ps sql.NullInt64
+		if p := d.Practice; p != nil {
+			pm = sql.NullInt64{Int64: int64(p.Minutes), Valid: true}
+			ps = sql.NullInt64{Int64: int64(p.SkillsMastered), Valid: true}
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO os_usage(device_id, date, minutes, safety_alerts, clock_changes, practice_minutes, practice_skills)
+			VALUES (?, ?, ?, ?, ?, ?, ?)
 			ON CONFLICT(device_id, date) DO UPDATE SET minutes = excluded.minutes, safety_alerts = excluded.safety_alerts,
-			clock_changes = excluded.clock_changes`,
-			id, d.Date, d.Minutes, d.SafetyAlerts, d.ClockChanges); err != nil {
+			clock_changes = excluded.clock_changes,
+			practice_minutes = coalesce(excluded.practice_minutes, practice_minutes),
+			practice_skills = coalesce(excluded.practice_skills, practice_skills)`,
+			id, d.Date, d.Minutes, d.SafetyAlerts, d.ClockChanges, pm, ps); err != nil {
 			return err
 		}
 	}
@@ -232,7 +240,7 @@ func (s *DB) ReplaceUsage(ctx context.Context, id string, days []store.UsageDay,
 
 // Usage returns reported days in a date range, oldest first.
 func (s *DB) Usage(ctx context.Context, id, from, to string) ([]store.UsageDay, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT date, minutes, safety_alerts, clock_changes FROM os_usage
+	rows, err := s.db.QueryContext(ctx, `SELECT date, minutes, safety_alerts, clock_changes, practice_minutes, practice_skills FROM os_usage
 		WHERE device_id = ? AND date >= ? AND date <= ? ORDER BY date`, id, from, to)
 	if err != nil {
 		return nil, err
@@ -241,8 +249,12 @@ func (s *DB) Usage(ctx context.Context, id, from, to string) ([]store.UsageDay, 
 	var out []store.UsageDay
 	for rows.Next() {
 		var d store.UsageDay
-		if err := rows.Scan(&d.Date, &d.Minutes, &d.SafetyAlerts, &d.ClockChanges); err != nil {
+		var pm, ps sql.NullInt64
+		if err := rows.Scan(&d.Date, &d.Minutes, &d.SafetyAlerts, &d.ClockChanges, &pm, &ps); err != nil {
 			return nil, err
+		}
+		if pm.Valid && ps.Valid {
+			d.Practice = &store.Practice{Minutes: int(pm.Int64), SkillsMastered: int(ps.Int64)}
 		}
 		out = append(out, d)
 	}

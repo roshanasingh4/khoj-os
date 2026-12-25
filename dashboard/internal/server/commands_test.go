@@ -646,3 +646,61 @@ func TestUsageProfiles(t *testing.T) {
 	// Up to 64 characters of any script is a name.
 	e.want(post(`{"days":[{"date":"2026-12-18","minutes":5}],"profiles":[{"id":"a","name":"`+strings.Repeat("आ", 64)+`",`+day+`}]}`), 200, "64 characters")
 }
+
+func TestUsagePractice(t *testing.T) {
+	e := newEnv(t)
+	c, _, id, tok := e.guardianComputer("g@example.com", "machine-0001")
+	post := func(body string) resp { return e.do(nil, http.MethodPost, "/api/devices/usage", body, bearer(tok)...) }
+	report := func() string {
+		return html.UnescapeString(e.do(c, http.MethodGet, "/computers/"+id+"/report", "").body)
+	}
+
+	// No practice reported: no practice card.
+	e.want(post(`{"days":[{"date":"2026-12-18","minutes":30}]}`), 200, "no practice")
+	if strings.Contains(report(), `id="sec-practice"`) {
+		t.Error("practice card without practice")
+	}
+
+	e.want(post(`{"schema":1,"days":[{"date":"2026-12-18","minutes":95,"practice":{"minutes":20,"skills_mastered":2}},`+
+		`{"date":"2026-12-17","minutes":60,"practice":{"minutes":0,"skills_mastered":0}},`+
+		`{"date":"2026-12-16","minutes":40,"practice":{"minutes":15,"skills_mastered":1}},`+
+		`{"date":"2026-12-05","minutes":40,"practice":{"minutes":50,"skills_mastered":9}}]}`), 200, "practice")
+	got, err := e.st.Usage(context.Background(), id, "2026-12-16", "2026-12-18")
+	if err != nil || len(got) != 3 || got[2].Practice == nil || got[2].Practice.Minutes != 20 || got[2].Practice.SkillsMastered != 2 {
+		t.Fatalf("stored practice %+v %v", got, err)
+	}
+	body := report()
+	for _, s := range []string{`id="sec-practice"`, "Maths practice: 2 days this week", "35 min in all.", "3 new skills learnt.", "The questions and answers stay on the computer."} {
+		if !strings.Contains(body, s) {
+			t.Errorf("report does not show %q", s)
+		}
+	}
+
+	// A day reported again without practice keeps it.
+	e.want(post(`{"days":[{"date":"2026-12-18","minutes":99}]}`), 200, "again")
+	if got, _ = e.st.Usage(context.Background(), id, "2026-12-18", "2026-12-18"); len(got) != 1 || got[0].Minutes != 99 || got[0].Practice == nil || got[0].Practice.Minutes != 20 {
+		t.Fatalf("practice lost by a day without it: %+v", got)
+	}
+
+	// A week whose practice is all zeros says so.
+	e2 := newEnv(t)
+	c2, _, id2, tok2 := e2.guardianComputer("h@example.com", "machine-0002")
+	e2.want(e2.do(nil, http.MethodPost, "/api/devices/usage", `{"days":[{"date":"2026-12-18","minutes":5,"practice":{"minutes":0,"skills_mastered":0}}]}`, bearer(tok2)...), 200, "zero")
+	if p := html.UnescapeString(e2.do(c2, http.MethodGet, "/computers/"+id2+"/report", "").body); !strings.Contains(p, "No maths practice this week") {
+		t.Error("zero practice week not said")
+	}
+
+	for name, day := range map[string]string{
+		"minutes over":  `"practice":{"minutes":1441,"skills_mastered":0}`,
+		"skills over":   `"practice":{"minutes":1,"skills_mastered":501}`,
+		"negative":      `"practice":{"minutes":-1,"skills_mastered":0}`,
+		"no skills":     `"practice":{"minutes":1}`,
+		"no minutes":    `"practice":{"skills_mastered":1}`,
+		"extra":         `"practice":{"minutes":1,"skills_mastered":0,"questions":12}`,
+		"not an object": `"practice":20`,
+	} {
+		if r := post(`{"days":[{"date":"2026-12-18","minutes":5,` + day + `}]}`); r.code != http.StatusBadRequest {
+			t.Errorf("%s: %d %s", name, r.code, r.body)
+		}
+	}
+}

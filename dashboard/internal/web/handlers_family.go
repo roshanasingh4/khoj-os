@@ -228,6 +228,18 @@ type weekView struct {
 	Limit    int
 	Top      int // the tallest bar, in minutes
 	Reported int // days with a report
+
+	// Practice is the week's maths practice; nil if no day of the week
+	// reported it.
+	Practice *practiceWeek
+}
+
+// practiceWeek is a week of maths practice totals, in plain words on
+// Report: on how many days, how long in all, and how many new skills.
+type practiceWeek struct {
+	Days    int // days with at least a minute or a skill
+	Minutes int
+	Skills  int
 }
 
 type weekDay struct {
@@ -288,10 +300,23 @@ func (w *Web) weekOf(r *http.Request, lang string, d store.OSDevice, limit int) 
 		return weekView{}, err
 	}
 	got := map[string]int{}
+	weekFrom := now.AddDate(0, 0, -6).Format(time.DateOnly)
+	var practice *practiceWeek
 	for _, u := range days {
 		got[u.Date] = u.Minutes
+		if p := u.Practice; p != nil && u.Date >= weekFrom {
+			if practice == nil {
+				practice = &practiceWeek{}
+			}
+			if p.Minutes > 0 || p.SkillsMastered > 0 {
+				practice.Days++
+			}
+			practice.Minutes += p.Minutes
+			practice.Skills += p.SkillsMastered
+		}
 	}
 	v := lastWeek(lang, now, got, limit)
+	v.Practice = practice
 	for i := 7; i < 14; i++ {
 		if m, ok := got[now.AddDate(0, 0, -i).Format(time.DateOnly)]; ok {
 			v.Previous = max(v.Previous, 0) + m

@@ -15,6 +15,18 @@
     <div class="wdays" aria-hidden="true">{{range $w.Days}}<span{{if .Today}} class="today"{{end}}>{{.Label}}</span>{{end}}</div>
     <p class="legend"><span>{{.T "rp.legend.day"}}</span>{{if $w.Limit}}<span class="lim">{{.T "rp.legend.limit" (.Minutes $w.Limit)}}</span>{{end}}<span class="over">{{.T "rp.legend.over"}}</span></p>
   </section>
+  {{with .Data.Week.Practice}}
+  <section class="card practice-card" id="sec-practice" aria-labelledby="practice-h">
+    <h2 id="practice-h" class="sublabel">{{$.T "rp.practice.h"}}</h2>
+    {{if .Days}}
+    <p class="practice-say">{{if eq .Days 1}}{{$.T "rp.practice.days.one"}}{{else}}{{$.T "rp.practice.days" .Days}}{{end}}</p>
+    <p class="muted">{{$.T "rp.practice.time" ($.Minutes .Minutes)}} {{if eq .Skills 1}}{{$.T "rp.practice.skills.one"}}{{else if .Skills}}{{$.T "rp.practice.skills" .Skills}}{{end}}</p>
+    {{else}}
+    <p class="practice-say">{{$.T "rp.practice.none"}}</p>
+    {{end}}
+    <p class="hint">{{$.T "rp.practice.hint"}}</p>
+  </section>
+  {{end}}
   {{if .Data.Kids}}
   <section class="card kids-card" id="sec-kids" aria-labelledby="kids-h">
     <h2 id="kids-h">{{.T "rp.kids.h"}}</h2>

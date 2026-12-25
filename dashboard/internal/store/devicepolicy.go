@@ -93,6 +93,16 @@ type UsageDay struct {
 	// not stored: it only triggers the guardian's "time is over"
 	// notification, once per computer and date.
 	TimeOver bool
+	// Practice is the day's maths practice totals; nil if the computer
+	// did not report them. A day reported without them keeps what is held.
+	Practice *Practice
+}
+
+// Practice is a day's maths practice totals, summed over everyone on the
+// computer: nothing but these two numbers.
+type Practice struct {
+	Minutes        int
+	SkillsMastered int
 }
 
 // AppUsage is one app's minutes on one day.

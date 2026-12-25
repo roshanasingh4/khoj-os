@@ -732,5 +732,13 @@
   "rp.kids.unnamed": "बच्चा {0}",
   "rp.kids.min": "मिनट",
   "rp.kids.unit": "संख्याएँ हर दिन के मिनट हैं। ऊपर का हफ़्ता इस कंप्यूटर पर सबका समय जोड़कर है।",
-  "os.upd.checked": "आखिरी जाँच: {0}।"
+  "os.upd.checked": "आखिरी जाँच: {0}।",
+  "rp.practice.h": "गणित अभ्यास",
+  "rp.practice.days": "गणित अभ्यास: इस हफ़्ते {0} दिन",
+  "rp.practice.days.one": "गणित अभ्यास: इस हफ़्ते 1 दिन",
+  "rp.practice.none": "इस हफ़्ते गणित का अभ्यास नहीं हुआ",
+  "rp.practice.time": "कुल {0}।",
+  "rp.practice.skills": "{0} नए कौशल सीखे।",
+  "rp.practice.skills.one": "1 नया कौशल सीखा।",
+  "rp.practice.hint": "इस कंप्यूटर पर सबका कुल। सवाल और जवाब कंप्यूटर पर ही रहते हैं।"
 }

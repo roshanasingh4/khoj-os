@@ -1489,9 +1489,10 @@ most 64 KiB; unknown fields are refused. Errors are `{ "error": "<code>" }` with
   sends the same report without `apps`, and does not send `apps` again until it restarts.
   A day may also carry `"practice"?: { "minutes": 0..1440, "skills_mastered": 0..500 }`: maths practice totals for
   that day, summed over everyone on the computer (see "Maths practice"). A dashboard from before `practice` answers
-  `400`: the device then sends the report without it, as for `apps`. The dashboard shows them on the device's page as
-  "Minutes of maths practice" / "गणित अभ्यास के मिनट" and "Skills learnt" / "सीखे कौशल". Asked of `dashboard/`
-  (policyd: done). When a dashboard answers `400`, the device sends the report again without each optional field in
+  `400`: the device then sends the report without it, as for `apps`. The dashboard (done) needs both numbers and refuses any
+  other field in `practice`; it stores them in `os_usage` (a day reported again without `practice` keeps them) and
+  Report says the week in words: "Maths practice: 3 days this week" / "गणित अभ्यास: इस हफ़्ते 3 दिन", then the minutes
+  in all and the new skills (policyd: done). When a dashboard answers `400`, the device sends the report again without each optional field in
   turn (`time_over`, `practice`, `clock_changes`, `safety_alerts`, `apps`), and drops only the one whose absence is
   taken; if none alone helps, it drops them one more at a time, newest first. A dropped field is not sent again until
   khoj-policyd restarts.

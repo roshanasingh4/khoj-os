@@ -448,6 +448,11 @@ ul.list, ol.list { list-style: none; margin: 0; padding: 0; }
 .legend span::before { content: ""; width: 12px; height: 12px; border-radius: 4px; background: var(--c, var(--accent)); }
 .legend .lim::before { height: 0; border-top: 2px dashed var(--ink-3); border-radius: 0; background: none; }
 
+/* The week's maths practice, in words */
+.practice-card { padding: 20px; display: grid; gap: 6px; }
+.practice-say { font-size: 20px; font-weight: 700; line-height: var(--k-lh-tight); }
+:lang(hi) .practice-say { line-height: 1.5; }
+
 /* Each child's week, when more than one child uses the computer */
 .kids-card { padding: 20px; display: grid; gap: 8px; }
 .kidweeks { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 12px; }

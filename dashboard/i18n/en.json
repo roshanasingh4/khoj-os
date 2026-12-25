@@ -732,5 +732,13 @@
   "rp.kids.unnamed": "Child {0}",
   "rp.kids.min": "minutes",
   "rp.kids.unit": "Numbers are minutes on each day. The week above adds up everyone on this computer.",
-  "os.upd.checked": "Last checked: {0}."
+  "os.upd.checked": "Last checked: {0}.",
+  "rp.practice.h": "Maths practice",
+  "rp.practice.days": "Maths practice: {0} days this week",
+  "rp.practice.days.one": "Maths practice: 1 day this week",
+  "rp.practice.none": "No maths practice this week",
+  "rp.practice.time": "{0} in all.",
+  "rp.practice.skills": "{0} new skills learnt.",
+  "rp.practice.skills.one": "1 new skill learnt.",
+  "rp.practice.hint": "Totals for everyone on this computer. The questions and answers stay on the computer."
 }

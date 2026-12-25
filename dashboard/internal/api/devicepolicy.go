@@ -363,7 +363,19 @@ type usageDay struct {
 	SafetyAlerts *int           `json:"safety_alerts"`
 	ClockChanges *int           `json:"clock_changes"`
 	TimeOver     bool           `json:"time_over"`
+
+	// Practice is the day's maths practice totals (optional).
+	Practice *usagePractice `json:"practice"`
 }
+
+type usagePractice struct {
+	Minutes        *int `json:"minutes"`
+	SkillsMastered *int `json:"skills_mastered"`
+}
+
+// MaxSkillsMastered is the most skills one day of practice may say were
+// learnt.
+const MaxSkillsMastered = 500
 
 type usageRequest struct {
 	Schema *int       `json:"schema"`
@@ -515,6 +527,13 @@ func ValidateUsage(req usageRequest, now time.Time) ([]store.UsageDay, map[strin
 			day.ClockChanges = *c
 		}
 		day.TimeOver = d.TimeOver
+		if p := d.Practice; p != nil {
+			if p.Minutes == nil || *p.Minutes < 0 || *p.Minutes > MaxUsageMinutes ||
+				p.SkillsMastered == nil || *p.SkillsMastered < 0 || *p.SkillsMastered > MaxSkillsMastered {
+				return nil, nil, fmt.Errorf("bad practice for %s", d.Date)
+			}
+			day.Practice = &store.Practice{Minutes: *p.Minutes, SkillsMastered: *p.SkillsMastered}
+		}
 		out = append(out, day)
 		if d.Apps == nil {
 			continue

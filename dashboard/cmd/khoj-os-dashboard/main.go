@@ -168,6 +168,10 @@ func seedDemo(ctx context.Context, st *sqlite.DB, cfg server.Config, out string)
 		}
 		days = append(days, store.UsageDay{Date: now.AddDate(0, 0, -i).Format(time.DateOnly), Minutes: m})
 	}
+	// Maths practice on three days this week (totals only).
+	for i, p := range map[int]store.Practice{0: {Minutes: 18, SkillsMastered: 1}, 1: {Minutes: 22, SkillsMastered: 2}, 3: {Minutes: 15}} {
+		days[i].Practice = &p
+	}
 	// Yesterday the student asked for help once (a count, nothing else).
 	if len(days) > 1 {
 		days[1].SafetyAlerts = 1
