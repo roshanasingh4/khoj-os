@@ -10,6 +10,6 @@ for s in */install-into-rootfs.sh; do
   [ -f "$s" ] || continue
   found=1
   echo "== component hook: $s"
-  ( cd "$(dirname "$s")" && sh -eu ./install-into-rootfs.sh )
+  ( cd "$(dirname "$s")" && bash -eu ./install-into-rootfs.sh )
 done
 [ $found = 1 ] || echo "no component hooks found"
