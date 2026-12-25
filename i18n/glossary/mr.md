@@ -7,6 +7,9 @@ every catalog that uses it.
 
 - Write for a parent who reads a little: short sentences and everyday words. Use the polite plural imperative:
   करा, निवडा, टाइप करा, पुन्हा प्रयत्न करा. Address the reader as तुम्ही.
+- **Child screens** (time over, blocked app, lock screen, home): short and warm, never commanding. Use the polite
+  तुम्ही, as Hindi uses आप. Give a reason or a kind next step (डोळ्यांना आराम द्या, पालकांना विचारा), not a bare
+  order.
 - For school words, use Maharashtra state board (Balbharati) words: इयत्ता, विषय, धडा, पाठ्यपुस्तक.
 - Where people say the English word, write the English loanword in Devanagari: कॉम्प्युटर, ॲप, वाय-फाय,
   डॅशबोर्ड, पासवर्ड, सेटिंग्ज. Avoid formal coinages a parent would not know (संगणक, उपयोजक, अनुप्रयोग).
@@ -25,7 +28,7 @@ every catalog that uses it.
 | legal guardian | कायदेशीर पालक | |
 | teacher | शिक्षक | |
 | student | विद्यार्थी | |
-| child, your child | मूल, तुमचे मूल; possessive तुमच्या मुलाची | |
+| child, your child | मूल, तुमचे मूल; possessive तुमच्या मुलाची | Native review: पाल्याची is the alternative (see below). |
 | school | शाळा | |
 | class (standard) | इयत्ता | "Class 6" is इयत्ता 6वी. Not वर्ग, which means the classroom. |
 | classroom | वर्ग | |
@@ -71,7 +74,7 @@ every catalog that uses it.
 | time is over | कॉम्प्युटरचा वेळ संपला | Use the same phrase on every screen. |
 | time slot, hours (when it can be used) | वेळ (feminine) | A clock time or slot is feminine: ही वेळ काढा, वेळ ठरवलेली नाही. |
 | daily limit | रोजची मर्यादा | |
-| minutes / hours | मिनिटे / तास | Short forms मि / ता. |
+| minutes / hours | मिनिटे / तास | Write तास in full, even in short forms (not ता). Short minutes: मि. Native review: see below. |
 | AM, morning / afternoon / evening / night | सकाळी / दुपारी / संध्याकाळी / रात्री | Before the time: सकाळी 6:00. |
 | at (a time) | {time} वाजता | |
 | today / tomorrow | आज / उद्या | |
@@ -84,6 +87,13 @@ every catalog that uses it.
 | warning | इशारा | |
 | step N of M | पायरी {n} / {total} | |
 | example | उदाहरण: | |
+
+## Needs native review
+
+- **तुमच्या मुलाची / पाल्याची**: the consent and data text (setup `privacy.*`, `g.data.*`) uses मुलाची (मुलगा and
+  मुलगी both, as मूल). पाल्य is the formal word for a ward, used on school forms, and is gender-neutral. Ask a
+  Marathi-speaking parent and teacher which reads better.
+- **Hour short form**: तास in full (not ता). Check that the taskbar fits it.
 
 ## Plurals
 

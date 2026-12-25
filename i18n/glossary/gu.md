@@ -7,10 +7,12 @@ every catalog that uses it.
 
 - Write for a parent who reads a little: short sentences and everyday words. Use the polite imperative: કરો, પસંદ
   કરો, ટાઇપ કરો, ફરી પ્રયાસ કરો. Address the reader as તમે.
-- For school words, use Gujarat state board (GSEB, GCERT) words: ધોરણ, વિષય, પાઠ, પાઠ્યપુસ્તક, મહાવરો.
+- For school words, use Gujarat state board (GSEB, GCERT) words: ધોરણ, વિષય, પાઠ, પાઠ્યપુસ્તક, સ્વાધ્યાય.
 - Where people say the English word, write the English loanword in Gujarati script: કમ્પ્યુટર, ઍપ, વાઇ-ફાઇ,
   ડેશબોર્ડ, પાસવર્ડ, સેટિંગ્સ. Avoid formal coinages a parent would not know (સંગણક, અનુપ્રયોગ).
 - Use ઍ for the English "a" in app and ઑ for "o" in August and lock: ઍપ, ઑગસ્ટ, લૉક.
+- **Child screens** (time over, blocked app, lock screen, home): short and warm, never commanding. Use the polite
+  તમે, as Hindi uses आप. Give a reason or a kind next step (આંખોને આરામ આપો, વાલીને કહો), not a bare order.
 - Write digits as 0-9. Keep PIN, QR, NCERT, SafeSearch, NGO, Khoj and Khoj OS in Latin.
 - Keep helpline numbers exactly as they are (1098, 112, 1930, 14416). Translate only the text around them.
 
@@ -35,7 +37,7 @@ every catalog that uses it.
 | Books (the app) | પુસ્તકો | |
 | Ask (tutor app) | પૂછો | "Ask (tutor)" is પૂછો (ટ્યુટર). |
 | tutor | ટ્યુટર | |
-| practice | મહાવરો | The school word (મહાવરો, as in textbook exercises). |
+| practice | પ્રેક્ટિસ | The everyday word. For textbook exercises use સ્વાધ્યાય. Not મહાવરો. Native review: see below. |
 | search (verb / noun) | શોધો / શોધ | |
 | exam, test | પરીક્ષા | |
 | exam mode | પરીક્ષા મોડ | |
@@ -74,7 +76,7 @@ every catalog that uses it.
 | minutes / hours | મિનિટ / કલાક | Short forms મિ / ક. |
 | morning / afternoon / evening / night | સવારે / બપોરે / સાંજે / રાત્રે | Before the time: સવારે 6:00. |
 | at (a time) | {time} વાગ્યે | |
-| today / tomorrow | આજે / કાલે | |
+| today / tomorrow | આજે / આવતીકાલે | Never કાલે alone, because it also means yesterday. "Tomorrow at 6" is આવતીકાલે {time} વાગ્યે. |
 | days | સોમ, મંગળ, બુધ, ગુરુ, શુક્ર, શનિ, રવિ; full સોમવાર … રવિવાર | |
 | months | જાન્યુઆરી, ફેબ્રુઆરી, માર્ચ, એપ્રિલ, મે, જૂન, જુલાઈ, ઑગસ્ટ, સપ્ટેમ્બર, ઑક્ટોબર, નવેમ્બર, ડિસેમ્બર | |
 | read aloud | મોટેથી વાંચો | |
@@ -84,6 +86,11 @@ every catalog that uses it.
 | warning | ચેતવણી | |
 | step N of M | પગલું {n} / {total} | |
 | example | ઉદાહરણ: | |
+
+## Needs native review
+
+- **practice**: પ્રેક્ટિસ or સ્વાધ્યાય (setup `welcome.body`, `wifi.body` use પ્રેક્ટિસ). Check with a Gujarati-medium
+  teacher which word parents and students use.
 
 ## Plurals
 
