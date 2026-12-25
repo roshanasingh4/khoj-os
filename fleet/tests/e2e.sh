@@ -123,8 +123,8 @@ line = re.sub(r'"active_minutes":(\d+)', lambda m: '"active_minutes":%d' % (int(
 open(sys.argv[2], 'w').write(line + "\n")
 PY
 out=$(curl -fsS -X POST --data-binary @"$WORK/edited.jsonl" http://127.0.0.1:8762/v1/records)
-echo "$out" | grep -q '"accepted":0' || fail "edited record accepted: $out"
-echo "$out" | grep -qi 'signature' || fail "no reason: $out"
+grep -q '"accepted":0' <<<"$out" || fail "edited record accepted: $out"
+grep -qi 'signature' <<<"$out" || fail "no reason: $out"
 ok "an edited record is refused: $out"
 
 step "status, then the ways a report leaves the school"
@@ -134,25 +134,27 @@ for i in 1 2 3; do grep -q "Lab PC $i" "$WORK/hub.html" || fail "hub page lacks 
 ok "hub page lists the three computers"
 
 out=$(curl -fsS -X POST -H "Origin: $HUBPAGE" "$HUBPAGE/upload")
-echo "$out" | grep -q 'Uploaded to the district server' || { echo "$out" | tail -40; fail "upload from the hub page"; }
+grep -q 'Uploaded to the district server' <<<"$out" || { tail -40 <<<"$out"; fail "upload from the hub page"; }
 ok "uploaded from the hub page"
 code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Origin: http://evil.example" "$HUBPAGE/upload")
 [ "$code" = 403 ] || fail "cross-origin upload: $code"
 ok "the hub page refuses another origin"
 
 out=$(curl -fsS -X POST -H "Origin: $HUBPAGE" --data-urlencode "stick=/media/khoj-e2e" "$HUBPAGE/usb")
-echo "$out" | grep -q 'Saved the report' || fail "save to USB"
+grep -q 'Saved the report' <<<"$out" || fail "save to USB"
 ls /media/khoj-e2e/lab-report-"$CODE"-*.khojfleet /media/khoj-e2e/lab-report-"$CODE"-*.pdf > /dev/null
-ok "saved to the USB stick: $(ls /media/khoj-e2e | tr '\n' ' ')"
+ok "saved to the USB stick: $(find /media/khoj-e2e -mindepth 1 -maxdepth 1 -printf '%f ')"
 
 khoj-fleet-collect export -dir "$WORK/hub" -config "$WORK/hub.conf" -o "$WORK/school.khojfleet"
 khoj-fleet-collect pdf -dir "$WORK/hub" -config "$WORK/hub.conf" -o "$WORK/school.pdf"
 khoj-fleet-collect qr -dir "$WORK/hub" -config "$WORK/hub.conf" -o "$WORK/qr" -days 7 -sheet "$WORK/qr-sheets.pdf"
 pdfinfo "$WORK/school.pdf" | grep -E '^(Title|Pages|Producer):'
-pdfdetach -list "$WORK/school.pdf" | grep -q '\.khojfleet' || fail "no attachment in the PDF"
+pdfdetach -list "$WORK/school.pdf" > "$WORK/attachments.txt"
+grep -q '\.khojfleet' "$WORK/attachments.txt" || fail "no attachment in the PDF"
 mkdir -p "$WORK/detached" && pdfdetach -save 1 -o "$WORK/detached/attached.khojfleet" "$WORK/school.pdf"
 khoj-fleet-verify "$WORK/detached/attached.khojfleet" > /dev/null || fail "the file pdfdetach took out does not verify"
-pdftotext "$WORK/school.pdf" - | grep -q 'SHA-256' || fail "the PDF does not print the attachment's hash"
+pdftotext "$WORK/school.pdf" "$WORK/school.txt"
+grep -q 'SHA-256' "$WORK/school.txt" || fail "the PDF does not print the attachment's hash"
 ok "PDF made with the signed records attached ($(pdfinfo "$WORK/school.pdf" | awk '/^Pages/{print $2}') pages)"
 
 khoj-fleet-verify "$WORK/school.khojfleet"
@@ -161,7 +163,7 @@ grep -q 'OK: every record verifies' "$WORK/verify-pdf.txt" || fail "PDF does not
 cp "$WORK/school.pdf" "$WORK/screens-report.pdf"
 ok "khoj-fleet-verify passes the bundle and the PDF"
 
-n=$(ls "$WORK/qr"/qr-*.png | wc -l)
+n=$(find "$WORK/qr" -maxdepth 1 -name 'qr-*.png' | wc -l)
 for f in "$WORK/qr"/qr-*.png; do zbarimg -q --raw "$f"; done > "$WORK/frames.txt"
 [ "$(wc -l < "$WORK/frames.txt")" = "$n" ] || fail "zbarimg read $(wc -l < "$WORK/frames.txt") of $n codes"
 head -c 60 "$WORK/frames.txt"; echo
@@ -170,15 +172,16 @@ ok "$n QR codes made and read back with zbarimg"
 step "QR codes and the USB file into the server's import page"
 jar="$WORK/cookies"
 curl -fsS -c "$jar" -b "$jar" -o /dev/null -d name=officer --data-urlencode "password=$PASSWORD" "$SERVER/login"
-csrf=$(curl -fsS -c "$jar" -b "$jar" "$SERVER/import" | grep -o 'name="csrf" value="[^"]*"' | head -1 | sed 's/.*value="//; s/"//')
+page=$(curl -fsS -c "$jar" -b "$jar" "$SERVER/import")
+csrf=$(sed -n 's/.*name="csrf" value="\([^"]*\)".*/\1/p' <<<"$page" | sed -n 1p)
 [ -n "$csrf" ] || fail "no CSRF token on the import page"
 # Shuffled order and a duplicate, as a phone would scan them.
 shuf "$WORK/frames.txt" > "$WORK/frames-shuf.txt"; head -1 "$WORK/frames.txt" >> "$WORK/frames-shuf.txt"
 out=$(curl -fsS -c "$jar" -b "$jar" -F "csrf=$csrf" -F "frames=<$WORK/frames-shuf.txt" "$SERVER/import")
-echo "$out" | grep -q 'Report checked and added' || { echo "$out" | grep -i -A3 'notice' | head; fail "QR import"; }
+grep -q 'Report checked and added' <<<"$out" || { grep -i -A3 'notice' <<<"$out" || true; fail "QR import"; }
 ok "QR import accepted"
-out=$(curl -fsS -c "$jar" -b "$jar" -F "csrf=$csrf" -F "file=@$(ls /media/khoj-e2e/*.pdf | head -1)" "$SERVER/import")
-echo "$out" | grep -q 'Report checked and added' || fail "PDF import"
+out=$(curl -fsS -c "$jar" -b "$jar" -F "csrf=$csrf" -F "file=@$(find /media/khoj-e2e -maxdepth 1 -name '*.pdf' -print -quit)" "$SERVER/import")
+grep -q 'Report checked and added' <<<"$out" || fail "PDF import"
 ok "PDF import accepted (records already held from the upload are counted as such)"
 grep -o '[0-9]* new records, [0-9]* already held' <<< "$out" || true
 
@@ -295,7 +298,8 @@ curl -fsS -b "$jar" "$SERVER/export/days.csv" > "$WORK/days.csv"
 head -2 "$WORK/days.csv" | cut -c1-200
 curl -fsS -b "$jar" -o "$WORK/district.pdf" "$SERVER/export/report.pdf"
 pdfinfo "$WORK/district.pdf" | grep -E '^Pages:'
-pdftotext "$WORK/district.pdf" - | head -20
+pdftotext -l 1 "$WORK/district.pdf" "$WORK/district.txt"
+sed -n 1,20p "$WORK/district.txt"
 ok "CSV and PDF exports for funders"
 
 printf '\n%d checks passed. Server %s, hub page %s, logs in %s\n' "$pass" "$SERVER" "$HUBPAGE" "$WORK"
