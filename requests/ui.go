@@ -5,11 +5,11 @@
 package requests
 
 import (
-	"fmt"
 	"context"
 	"crypto/subtle"
 	"embed"
 	"errors"
+	"fmt"
 	"html/template"
 	"io/fs"
 	"net/http"
