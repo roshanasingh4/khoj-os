@@ -145,8 +145,23 @@ void backend_key(const char *name) {
   vk_key(name);
 }
 
+/* The student picked a layout on the keyboard. The shell owns which method is on (docs/contracts.md, "Typing follows
+ * the language"), so ask it: `typing:<method>` also saves the style (by sound or InScript) for the next language
+ * change. Without khoj-shell, tell Fcitx5 directly. */
 void backend_set_im(const char *name) {
-  if (name && owner) call("SetInputMethod", g_variant_new("(s)", name), NULL, NULL);
+  if (!name) return;
+  g_autofree char *shell = g_find_program_in_path("khoj-shell");
+  if (shell) {
+    g_autofree char *cmd = g_strdup_printf("typing:%s", strcmp(name, "keyboard-us") ? name : "english");
+    const char *argv[] = { shell, "--cmd", cmd, NULL };
+    GError *e = NULL;
+    if (g_spawn_async(NULL, (char **)argv, NULL, G_SPAWN_STDOUT_TO_DEV_NULL | G_SPAWN_STDERR_TO_DEV_NULL, NULL, NULL,
+                      NULL, &e))
+      return;
+    g_warning("backend: khoj-shell %s: %s", cmd, e->message);
+    g_error_free(e);
+  }
+  if (owner) call("SetInputMethod", g_variant_new("(s)", name), NULL, NULL);
 }
 
 void backend_grab_switches(const char *csv) {

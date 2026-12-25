@@ -27,7 +27,10 @@ Fcitx5's own connection:
 - `Commit` and `Key` type into the focused field over the same path as Fcitx5's own Hindi typing. GTK apps and the
   browser get the text over `text-input-v3`, and the exact Unicode arrives whatever input method is on.
 - `FocusChanged` tells the keyboard when a field gets focus, and what kind of field it is (password, email, number).
-- `InputMethodChanged` and `SetInputMethod` keep the layout and the input method in step.
+- The keyboard follows Fcitx5 (`InputMethodChanged`): `<lang>-inscript` for a `keyboard-in*` method, `<lang>-easy` for
+  GoVarnam, `en` for English. A language change alone changes only the keyboard's look; the shell picks the method
+  (docs/contracts.md, "Typing follows the language"). A layout the student picks on the keyboard goes to the shell as
+  `khoj-shell --cmd typing:<method>`, which also saves the style; `SetInputMethod` is only used without khoj-shell.
 - `GrabSwitchKeys` lets switch boxes that send Space or Enter drive scanning.
 
 D-Bus is used instead of a socket because `khoj-ime.service` runs Fcitx5 with `ProtectSystem=strict` and

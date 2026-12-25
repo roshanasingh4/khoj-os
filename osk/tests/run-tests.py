@@ -565,10 +565,16 @@ def im_suite(field):
     fcitx("-s", "keyboard-us")
     wait_for("en", lambda: state()["layout"] == "en", 3)
     # The shell's language: the strings and the keyboard follow.
+    # The shell's language: the strings follow, and a student typing English keeps English (the shell only makes
+    # Hindi the Ctrl+Space language; khoj-osk never switches the method itself).
     shell("lang:hi")
     s = wait_for("Hindi from the shell", lambda: state()["ui_lang"] == "hi" and state(), 4)
-    record("lang:shell-hi", bool(s) and state()["layout"].startswith("hi-"),
-           f"ui_lang {state()['ui_lang']}, layout {state()['layout']}")
+    time.sleep(1)
+    record("lang:shell-hi", bool(s) and fcitx("-n") == "keyboard-us",
+           f"ui_lang {state()['ui_lang']}, method {fcitx('-n')!r}, layout {state()['layout']}")
+    shell("typing:native")
+    s = wait_for("hi layout after typing:native", lambda: state()["layout"].startswith("hi-") and state(), 4)
+    record("lang:typing-native", bool(s), f"method {fcitx('-n')!r}, layout {state()['layout']}")
     shot("osk-ui-hi-light", 0.8)
     shell("lang:en")
     wait_for("English from the shell", lambda: state()["ui_lang"] == "en", 4)

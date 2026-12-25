@@ -27,7 +27,7 @@ static GPtrArray *kws;
 static int tstate;
 static GString *cluster;
 static int shift;
-static gboolean shown, by_auto, first_im = TRUE, contrast;
+static gboolean shown, by_auto, contrast;
 static guint32 fflags;
 static guint hide_id;
 static char *restore_layout;   /* the layout to go back to after an email or web address field */
@@ -953,8 +953,8 @@ void kbd_focus(guint32 flags) {
 }
 
 void kbd_input_method(const char *im) {
-  /* The first report is Fcitx5's starting state (English): the keyboard keeps the student's language. */
-  if (first_im) { first_im = FALSE; return; }
+  /* The keyboard shows what Fcitx5 types: the shell picks the method (by sound or InScript, or English with
+   * Ctrl+Space), and a language change on its own only changes the keyboard's look. */
   if (!im || (lay && lay->im && !strcmp(lay->im, im))) return;
   const char *id = layout_for_im(im);
   if (id && (!lay || strcmp(lay->id, id))) {
