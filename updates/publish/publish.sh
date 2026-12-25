@@ -107,11 +107,11 @@ cmd_site() {
   init_repo "$site"
   # The rollout commit first, whole (it is tiny): pull-local would skip its files if the commit were copied already.
   if [ -n "$(rev "$repo" "$ROLLOUT_REF")" ]; then ostree pull-local --repo="$site" "$repo" "$ROLLOUT_REF" >/dev/null; fi
-  (cd "$repo" && find refs objects deltas delta-indexes -type f 2>/dev/null) | while IFS= read -r f; do
+  while IFS= read -r f; do
     case $f in objects/*.commit|objects/*.commitmeta|refs/heads/*|deltas/*|delta-indexes/*) ;; *) continue ;; esac
-    [ -e "$site/$f" ] && continue
+    if [ -e "$site/$f" ]; then continue; fi
     mkdir -p "$site/${f%/*}"; cp -p "$repo/$f" "$site/$f"
-  done
+  done < <(cd "$repo" && for d in refs objects deltas delta-indexes; do if [ -d "$d" ]; then find "$d" -type f; fi; done)
   # Only the channel refs and the rollout are offered (not khoj-publish/*).
   rm -rf "$site/refs/heads/khoj-publish"
   # Only deltas to a channel head.
