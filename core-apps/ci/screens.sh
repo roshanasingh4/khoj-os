@@ -113,6 +113,14 @@ shot camera-exam-refused-light 2
 stop_apps
 state 's["mode"]="home"; s["linked"]=False; s["policy"]["exam_mode"]=False'
 
+# Camera without GNOME's portal (khoj-portal-backend stands in for it): Snapshot itself must still open its window.
+# The CI machine has no camera, so this skips khoj-camera's "No camera found" check.
+KHOJ_CAMERA_SKIP_CHECK=1 /usr/lib/khoj-os/core-apps/khoj-camera > "$OUT/camera-no-portal.log" 2>&1 &
+shot camera-snapshot-no-portal-light 6
+if grep -q "window: app_id=org.gnome.Snapshot" "$OUT/session.log"; then echo "ok: Snapshot opens without GNOME's portal"
+else echo "FAILED: Snapshot did not open a window"; tail -20 "$OUT/camera-no-portal.log"; fails=$((fails + 1)); fi
+stop_apps
+
 # Screenshot: Print takes the whole screen, saves it to Pictures/Screenshots and says so.
 cmd launch:screenshot
 shot screenshot-toast-light 2
