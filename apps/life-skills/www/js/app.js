@@ -217,7 +217,7 @@ function renderMission(m) {
         tx('mission.tasks', 'h2', { class: 'k-h2', id: 'ls-tasks-h' }),
         list, lockedNote,
         h('div', { class: 'ls-guide-actions' }, quizBtn,
-          h('button', { class: 'k-btn k-btn--quiet', 'data-test': 'mission-restart', onclick: restart }, tx('mission.restart')))),
+          h('button', { class: 'k-btn', 'data-test': 'mission-restart', onclick: restart }, tx('mission.restart')))),
       stage)));
   drawTasks();
   const cleanup = m.render(stage, api);
