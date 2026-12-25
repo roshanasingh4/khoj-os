@@ -6,6 +6,7 @@ package report
 
 import (
 	"bufio"
+	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -133,9 +134,19 @@ const FileNote = "A Khoj OS feedback report. Upload it at the address the Khoj O
 
 // NewFile wraps payload bytes for a USB stick.
 func NewFile(payload []byte) ([]byte, error) {
+	if !json.Valid(payload) {
+		return nil, ErrBad("bad_payload")
+	}
 	sum := sha256.Sum256(payload)
-	return json.MarshalIndent(File{Schema: Schema, Kind: KindFile, Note: FileNote, SHA256: hex.EncodeToString(sum[:]),
-		Payload: json.RawMessage(payload)}, "", " ")
+	// Written by hand: json.Marshal would re-encode the payload (indent it, escape < and >), and the checksum is of
+	// the exact bytes that are sent. Unmarshalling into a json.RawMessage gives those bytes back unchanged.
+	note, _ := json.Marshal(FileNote)
+	var b bytes.Buffer
+	fmt.Fprintf(&b, "{\n \"schema\": %d,\n \"kind\": %q,\n \"note\": %s,\n \"sha256\": %q,\n \"payload\": ",
+		Schema, KindFile, note, hex.EncodeToString(sum[:]))
+	b.Write(payload)
+	b.WriteString("\n}\n")
+	return b.Bytes(), nil
 }
 
 // ReadFile checks a saved file and returns the payload bytes.
