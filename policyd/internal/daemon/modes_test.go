@@ -852,3 +852,26 @@ func TestRosterFollowsTheLatestConfig(t *testing.T) {
 	// Guest sign-in still works with no roster.
 	m.want(m.do("POST", "/v1/lab/signin", map[string]any{"guest": true}), 200, "")
 }
+
+// A number an older setup stored is gone once khoj-policyd has started:
+// the state is saved at start, without the field.
+func TestOldGuardianPhoneDeletedAtStart(t *testing.T) {
+	e := newEnv(t)
+	e.onboard()
+	path := filepath.Join(e.dir, state.StateFile)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data = []byte(strings.Replace(string(data), "{", `{"guardian_phone":"9876543210",`, 1))
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e.start()
+	if data, _ := os.ReadFile(path); strings.Contains(string(data), "9876543210") {
+		t.Errorf("old number kept: %s", data)
+	}
+	if r := e.state(); r.body["onboarded"] != true {
+		t.Errorf("state %s", r.raw)
+	}
+}
