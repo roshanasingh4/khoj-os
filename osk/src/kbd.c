@@ -698,6 +698,32 @@ static char *current_value(const char *key) {
 
 static GtkWidget *settings_page, *settings_scroll, *picker_page, *picker_scroll;
 
+static int monitor_height(void) {
+  GdkDisplay *d = gdk_display_get_default();
+  GListModel *m = gdk_display_get_monitors(d);
+  int h = 768;
+  if (g_list_model_get_n_items(m) > 0) {
+    GdkMonitor *mon = g_list_model_get_item(m, 0);
+    GdkRectangle r;
+    gdk_monitor_get_geometry(mon, &r);
+    if (r.height > 0) h = r.height;
+    g_object_unref(mon);
+  }
+  return h;
+}
+
+/* Settings and the picker scroll on a short screen. The window is sized from 1x1, so a scroller would shrink to
+ * nothing: ask for the page's own height, up to the 55% (less the toolbar). */
+static void fit_scroll(GtkWidget *sw, GtkWidget *child) {
+  int lim = MAX(160, (int)(monitor_height() * 0.55) - 64), nat = 0;
+  gtk_widget_measure(child, GTK_ORIENTATION_VERTICAL, monitor_width() - 24, NULL, &nat, NULL, NULL);
+  int h = MIN(nat, lim);
+  gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(sw), -1);
+  gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(sw), h);
+  gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(sw), h);
+}
+
+
 static GtkWidget *seg_row(const SetRow *r, gboolean sensitive) {
   GtkWidget *col = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
   GtkWidget *l = gtk_label_new(tr(r->title));
@@ -793,6 +819,7 @@ static void build_settings(void) {
   gtk_widget_set_margin_top(grid, 4);
   gtk_widget_set_margin_bottom(grid, 6);
   gtk_box_append(GTK_BOX(settings_page), grid);
+  fit_scroll(settings_scroll, settings_page);
 }
 
 /* ---------------------------------------------------------------- language picker */
@@ -881,26 +908,12 @@ static void build_picker(void) {
     gtk_box_append(GTK_BOX(col), seg);
     gtk_box_append(GTK_BOX(picker_page), col);
   }
+  fit_scroll(picker_scroll, picker_page);
 }
 
-static int monitor_height(void) {
-  GdkDisplay *d = gdk_display_get_default();
-  GListModel *m = gdk_display_get_monitors(d);
-  int h = 768;
-  if (g_list_model_get_n_items(m) > 0) {
-    GdkMonitor *mon = g_list_model_get_item(m, 0);
-    GdkRectangle r;
-    gdk_monitor_get_geometry(mon, &r);
-    if (r.height > 0) h = r.height;
-    g_object_unref(mon);
-  }
-  return h;
-}
 
 void kbd_open_settings(void) {
   build_settings();
-  gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(settings_scroll),
-                                             MAX(160, (int)(monitor_height() * 0.55) - 64));
   gtk_stack_set_visible_child_name(GTK_STACK(pages), "settings");
   update_bar();
   access_page_changed();
@@ -908,8 +921,6 @@ void kbd_open_settings(void) {
 
 void kbd_open_picker(void) {
   build_picker();
-  gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(picker_scroll),
-                                             MAX(160, (int)(monitor_height() * 0.55) - 64));
   gtk_stack_set_visible_child_name(GTK_STACK(pages), "picker");
   update_bar();
   access_page_changed();
