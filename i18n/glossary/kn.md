@@ -151,6 +151,8 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | every day, weekdays, weekend | ಪ್ರತಿದಿನ, ಸೋಮ ರಿಂದ ಶುಕ್ರ, ಶನಿ ಮತ್ತು ಭಾನು | |
 | exam mode | ಪರೀಕ್ಷಾ ಮೋಡ್ | |
 | exam, test | ಪರೀಕ್ಷೆ | |
+| Quiet hours | ಶಾಂತ ಸಮಯ |
+| Routine | ದಿನಚರಿ |
 
 ## School and Books
 
@@ -174,6 +176,11 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | meaning | ಅರ್ಥ | |
 | example | ಉದಾಹರಣೆ | "For example:" = `ಉದಾಹರಣೆಗೆ:`; compact `ಉದಾ.`. |
 | certificate | ಪ್ರಮಾಣಪತ್ರ | Everyday word in Karnataka schools. |
+| Enrol (a computer in a school) | ನೋಂದಾಯಿಸಿ; enrolment code = ನೋಂದಣಿ ಕೋಡ್ |
+| School key | ಶಾಲೆಯ ಕೀಲಿ (ಕೀಲಿ, not ಕೀ, so it is not read as a keyboard key) |
+| Lab in-charge | ಲ್ಯಾಬ್ ಉಸ್ತುವಾರಿಯವರು |
+| Classroom hub | ತರಗತಿ ಹಬ್ |
+| Guest | ಅತಿಥಿ |
 
 ## Common buttons
 

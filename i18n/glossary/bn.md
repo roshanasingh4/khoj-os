@@ -153,6 +153,8 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | every day, weekdays, weekend | রোজ, সোম থেকে শুক্র, শনি আর রবি | |
 | exam mode | পরীক্ষা মোড | |
 | exam, test | পরীক্ষা | |
+| Quiet hours | চুপ থাকার সময় | Dashboard notifications. |
+| Routine | রুটিন | Everyday loanword. |
 
 ## School and Books
 
@@ -176,6 +178,11 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | meaning | মানে | `অর্থ` in a dictionary heading. |
 | example | উদাহরণ | "For example:" = `যেমন:`. |
 | certificate | সার্টিফিকেট | |
+| Enrol (a computer in a school) | স্কুলে যুক্ত করা | Enrolment code = এনরোলমেন্ট কোড. |
+| School key | স্কুলের চাবি | |
+| Lab in-charge | ল্যাবের দায়িত্বে থাকা মানুষ | |
+| Guest | অতিথি | |
+| Report (weekly, dashboard) | হিসাব | Matches সাপ্তাহিক হিসাব. |
 
 ## Common buttons
 
