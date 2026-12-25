@@ -42,7 +42,12 @@ func TestPinReset(t *testing.T) {
 	}
 	at := "2026-12-25T10:00:00Z"
 	e.pollState(tok, `{"pin_reset_requested":"`+at+`"}`)
-	p := page()
+	// The card says so and links to the PIN page, which has the form.
+	home := html.UnescapeString(e.do(c, http.MethodGet, "/computers", "").body)
+	if !strings.Contains(home, "asks for a new PIN") || !strings.Contains(home, `href="/computers/`+id+`/pin"`) {
+		t.Fatalf("no PIN notice on the card: %.400s", home)
+	}
+	p := page() + html.UnescapeString(e.do(c, http.MethodGet, "/computers/"+id+"/pin", "").body)
 	if !strings.Contains(p, lead) || !strings.Contains(p, `name="requested_at" value="`+at+`"`) {
 		t.Fatalf("no PIN card: %.400s", p)
 	}
@@ -63,10 +68,20 @@ func TestPinReset(t *testing.T) {
 		e.want(post(url.Values{"pin_hash": {h}, "requested_at": {at}}), http.StatusBadRequest, name)
 	}
 	e.want(post(url.Values{"pin_hash": {testPinHash}, "requested_at": {"2026-12-24T10:00:00Z"}}), http.StatusConflict, "other request")
+	// First the confirm step, with what the child will see; nothing is sent yet.
 	r := post(url.Values{"pin_hash": {testPinHash}, "requested_at": {at}})
+	e.want(r, http.StatusOK, "pin confirm")
+	if b := html.UnescapeString(r.body); !strings.Contains(b, "Your parent set a new PIN.") || !strings.Contains(b, `name="confirm" value="yes"`) {
+		t.Fatalf("confirm step: %.600s", b)
+	}
+	if n := e.poll(tok, 0); len(n.Commands) != 0 {
+		t.Fatalf("sent before the confirm: %+v", n)
+	}
+	r = post(url.Values{"pin_hash": {testPinHash}, "requested_at": {at}, "confirm": {"yes"}})
 	e.want(r, http.StatusSeeOther, "set pin")
-	if loc := r.h.Get("Location"); loc != "/computers/"+id+"?ok=os_pin_sent" {
-		t.Fatalf("redirect to %q", loc)
+	receipt := r.h.Get("Location")
+	if !strings.HasPrefix(receipt, "/computers/"+id+"/sent/") {
+		t.Fatalf("redirect to %q", receipt)
 	}
 	if !strings.Contains(page(), "The new PIN is on its way.") {
 		t.Fatal("no sending state")
@@ -94,6 +109,9 @@ func TestPinReset(t *testing.T) {
 	e.want(e.ack(tok, cid, `{"result":"done","state":{"pin_reset_requested":null}}`), 200, "ack")
 	if cmd, err := e.st.OSCommand(context.Background(), id, cid); err != nil || cmd.PinHash != "" {
 		t.Fatalf("hash kept after the ack: %+v %v", cmd, err)
+	}
+	if rc := e.do(c, http.MethodGet, receipt, "").body; !strings.Contains(rc, "The new PIN is set.") || strings.Contains(rc, "pbkdf2") {
+		t.Fatalf("receipt after the ack: %.600s", rc)
 	}
 	if strings.Contains(page(), lead) {
 		t.Fatal("PIN card after the reset")

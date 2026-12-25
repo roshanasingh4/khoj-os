@@ -6,7 +6,8 @@
 // (the real khoj-policyd, -dry-run on a scratch root). The guardian links
 // the computer by its QR link, then presses Lock now (with the 1-minute
 // warning, then without), Unlock, Pause and Resume internet and Add 15
-// minutes from the computer's card, each through its confirm sheet; each
+// minutes from the computer's card, each through its confirm sheet, then
+// sets a new PIN the computer asked for (forgotten PIN); each
 // must reach the computer within 5 seconds, and the receipt must say what
 // the computer did. Screenshots go to out-dir.
 //
@@ -154,6 +155,35 @@ try {
     '15 minutes added.', 'controls-10-added');
   await page.goto(computer);
   await page.screenshot({ path: path.join(outDir, 'computer-page.png'), fullPage: true });
+
+  // Forgotten PIN: the computer asks (POST /v1/pin/reset-request), the
+  // page says so within 5 seconds, the parent types a new PIN twice (hashed
+  // in the browser), confirms, and the receipt waits for policyd's "done".
+  await policyd('POST', '/v1/pin/reset-request', {});
+  const askedAt = Date.now();
+  for (;;) {
+    await page.goto(computer);
+    if (await page.locator('#sec-pin a[href$="/pin"]').count()) break;
+    if (Date.now() - askedAt > LIMIT_MS) { problems.push('the dashboard did not show the PIN request within 5 s'); break; }
+    await page.waitForTimeout(250);
+  }
+  timings.push(['dashboard shows the PIN request', Date.now() - askedAt]);
+  await Promise.all([page.waitForURL(/\/pin$/), page.click('#sec-pin a[href$="/pin"]')]);
+  await page.fill('#pin-new', '4826');
+  await page.fill('#pin-again', '4826');
+  await shot('pin-1-form');
+  await page.click('form[data-pin-form] button[type=submit]');
+  await page.waitForSelector('#sec-pin-confirm', { timeout: 15000 });
+  if (await page.locator('input[name="pin_hash"]').getAttribute('value').then((v) => !/^pbkdf2-sha256\$600000\$/.test(v || ''))) problems.push('the confirm step has no PIN hash');
+  if ((await page.content()).includes('4826')) problems.push('the PIN itself is in the page');
+  await shot('pin-2-confirm');
+  const p0 = Date.now();
+  await Promise.all([page.waitForURL(/\/sent\//), page.click('.sheet button[name=confirm][value=yes]')]);
+  await waitState('set the new PIN', (s) => s.pin_reset && s.pin_reset.state === 'done');
+  timings.push(['set the new PIN', Date.now() - p0]);
+  await page.waitForFunction((want) => (document.querySelector('#rc-h')?.textContent || '').includes(want), 'The new PIN is set.', { timeout: 10000 })
+    .catch(async () => problems.push(`set_pin: the receipt said ${JSON.stringify(await page.textContent('#rc-h'))}`));
+  await shot('pin-3-done');
 } catch (e) {
   problems.push(String(e && e.stack || e));
   await page.screenshot({ path: path.join(outDir, 'failure.png'), fullPage: true }).catch(() => {});

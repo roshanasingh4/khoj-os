@@ -35,6 +35,7 @@ func (w *Web) registerFamily(mux *http.ServeMux) {
 	mux.HandleFunc("GET /computers/{id}/do/{action}", w.withUser(w.confirmPage))
 	mux.HandleFunc("GET /computers/{id}/sent/{cid}", w.withUser(w.receiptPage))
 	mux.HandleFunc("POST /computers/{id}/routine", w.withUser(w.routineSave))
+	mux.HandleFunc("GET /computers/{id}/pin", w.withUser(w.pinPage))
 }
 
 // Card tones: the card's colour, always with words.
@@ -65,6 +66,10 @@ type childCard struct {
 	// computers are in more than one, so the name says which. The group
 	// name is the parent's own words, never translated.
 	ShowGroup bool
+
+	// PinAsk is set while the computer asks for a new PIN and none has
+	// been sent yet: the card says so and links to the PIN page.
+	PinAsk bool
 }
 
 // initialOf is the mark in the ring: the name's first letter.
@@ -152,6 +157,11 @@ func (w *Web) cardOf(r *http.Request, lang string, d store.OSDevice) (childCard,
 		usedLine()
 	}
 	c.Ring, c.Mini = ringSVG(frac, 132), ringSVG(frac, 60)
+	pr, err := w.pinResetOf(r, d)
+	if err != nil {
+		return childCard{}, err
+	}
+	c.PinAsk = pr != nil && !pr.Sending
 	return c, nil
 }
 
@@ -484,7 +494,7 @@ func (w *Web) receiptPage(rw http.ResponseWriter, r *http.Request, st *reqState)
 		return
 	}
 	c, err := w.st.OSCommand(r.Context(), d.ID, cid)
-	if errors.Is(err, store.ErrNotFound) || (err == nil && c.Type == store.CommandSetPIN) {
+	if errors.Is(err, store.ErrNotFound) {
 		w.notFound(rw, r)
 		return
 	}
@@ -510,4 +520,59 @@ func (w *Web) receiptPage(rw http.ResponseWriter, r *http.Request, st *reqState)
 		data.Kind, data.Refresh = "wait", true
 	}
 	w.render(rw, r, http.StatusOK, "receipt", &Page{Title: "os.rc.title", Nav: "computer", Data: data})
+}
+
+// --- a new PIN for a computer that asks for one ---
+
+// pinData is the PIN page: the form, or the confirm step with the hash
+// the parent's browser made (never the PIN itself).
+type pinData struct {
+	Card        childCard
+	Reset       *pinResetView // nil when the computer asks for nothing
+	Confirm     bool
+	Hash        string
+	RequestedAt string
+}
+
+func (w *Web) pinPage(rw http.ResponseWriter, r *http.Request, st *reqState) {
+	d, ok := w.loadComputer(rw, r, st)
+	if !ok {
+		return
+	}
+	w.renderPin(rw, r, st, d, http.StatusOK, "", "", "")
+}
+
+// renderPin renders the PIN page; with a hash, its confirm step.
+func (w *Web) renderPin(rw http.ResponseWriter, r *http.Request, st *reqState, d store.OSDevice, status int, errKey, hash, at string) {
+	c, err := w.cardOf(r, st.lang, d)
+	if err != nil {
+		w.internal(rw, r, "computer status", err)
+		return
+	}
+	pr, err := w.pinResetOf(r, d)
+	if err != nil {
+		w.internal(rw, r, "pin reset", err)
+		return
+	}
+	w.render(rw, r, status, "pin", &Page{Title: "os.pin.page", Nav: "computer", Error: errKey,
+		Data: pinData{Card: c, Reset: pr, Confirm: hash != "", Hash: hash, RequestedAt: at}})
+}
+
+// pinConfirm checks what the browser sent, as IssueSetPIN will, and shows
+// the confirm step.
+func (w *Web) pinConfirm(rw http.ResponseWriter, r *http.Request, st *reqState, d store.OSDevice, hash, at string) {
+	if !api.ValidPinHash(hash) {
+		w.renderPin(rw, r, st, d, http.StatusBadRequest, "os.pin.err.script", "", "")
+		return
+	}
+	p, ok, err := w.Commands.WaitingPinReset(r.Context(), d.ID)
+	if err != nil {
+		w.internal(rw, r, "pin reset", err)
+		return
+	}
+	if !ok || p.RequestedAt != at {
+		w.renderPin(rw, r, st, d, http.StatusConflict, "os.pin.err.gone", "", "")
+		return
+	}
+	w.renderPin(rw, r, st, d, http.StatusOK, "", hash, at)
 }

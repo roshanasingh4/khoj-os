@@ -8,35 +8,10 @@
   <div class="col">
   {{template "childcard" ($.Pair .Data.Card)}}
   {{with .Data.PinReset}}
-  <section class="card notices-card" id="sec-pin" aria-labelledby="pin-h">
-    <div class="card-head"><h2 id="pin-h">{{$.T "os.pin.h"}}</h2></div>
-    <div class="card-body">
-      {{if .Sending}}
-      <p class="notice notice-info" role="status">{{template "ic-clock"}}<span>{{$.T "os.pin.sending"}}</span></p>
-      {{else}}
-      <p class="notice notice-warn">{{template "ic-alert"}}<span>{{$.T "os.pin.lead"}}</span></p>
-      {{if .Failed}}<p class="field-error" role="alert">{{$.T "os.pin.failed"}}</p>{{end}}
-      <form method="post" action="/computers/{{$d.ID}}/pin" class="pin-form" data-pin-form
-        data-err-length="{{$.T "os.pin.err.length"}}" data-err-weak="{{$.T "os.pin.err.weak"}}"
-        data-err-match="{{$.T "os.pin.err.match"}}" data-err-script="{{$.T "os.pin.err.script"}}" data-working="{{$.T "os.pin.working"}}">
-        <input type="hidden" name="csrf" value="{{$.CSRF}}">
-        <input type="hidden" name="requested_at" value="{{.RequestedAt}}">
-        <input type="hidden" name="pin_hash" value="">
-        <div class="field">
-          <label for="pin-new">{{$.T "os.pin.new"}}</label>
-          <input id="pin-new" type="password" autocomplete="new-password" minlength="4" maxlength="64" required aria-describedby="pin-hint">
-        </div>
-        <div class="field">
-          <label for="pin-again">{{$.T "os.pin.again"}}</label>
-          <input id="pin-again" type="password" autocomplete="new-password" minlength="4" maxlength="64" required>
-        </div>
-        <p class="hint" id="pin-hint">{{$.T "os.pin.hint"}}</p>
-        <p class="field-error" data-pin-error role="alert" hidden></p>
-        <noscript><p class="field-error">{{$.T "os.pin.err.script"}}</p></noscript>
-        <button class="btn btn-primary" type="submit">{{$.T "os.pin.send"}}</button>
-      </form>
-      {{end}}
-    </div>
+  <section class="list notices-card" id="sec-pin" aria-labelledby="pin-h">
+    <h2 class="sr-only" id="pin-h">{{$.T "os.pin.h"}}</h2>
+    {{if .Sending}}<div class="lrow"><span class="disc blue">{{template "i-clock"}}</span><span class="txt"><span class="t">{{$.T "os.pin.sending"}}</span></span></div>
+    {{else}}<a class="lrow notice-warn" href="/computers/{{$d.ID}}/pin"><span class="disc amber">{{template "i-lock"}}</span><span class="txt"><span class="t">{{$.T "os.pin.lead"}}</span><span class="d">{{$.T "os.pin.go"}}</span></span><span class="end">{{template "i-chev"}}</span></a>{{end}}
   </section>
   {{end}}
   {{if .Data.Notices}}

@@ -115,6 +115,10 @@ for (const scheme of ['light', 'dark']) {
       await shot('today');
       await part('pinreset', '#sec-pin');
       await part('notices', '#sec-notices');
+      // The PIN page the request links to (the confirm step needs the
+      // browser's hash; ci/e2e-remote.mjs goes through it on a real computer).
+      await page.goto(computer + '/pin');
+      await shot('pin');
 
       // Rules: routines and the editor. The save bar is sticky; put it in
       // place (CSSOM, allowed by the CSP) for the whole-page picture.

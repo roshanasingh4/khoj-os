@@ -1471,13 +1471,19 @@ func (w *Web) computerPin(rw http.ResponseWriter, r *http.Request, st *reqState)
 		w.renderComputer(rw, r, st, d, nil, http.StatusTooManyRequests, "err.toomany")
 		return
 	}
-	_, err := w.Commands.IssueSetPIN(r.Context(), *st.user, d, r.PostFormValue("pin_hash"), r.PostFormValue("requested_at"))
+	hash, at := r.PostFormValue("pin_hash"), r.PostFormValue("requested_at")
+	// First the confirm step (what the child will see), then the command.
+	if r.PostFormValue("confirm") != "yes" {
+		w.pinConfirm(rw, r, st, d, hash, at)
+		return
+	}
+	c, err := w.Commands.IssueSetPIN(r.Context(), *st.user, d, hash, at)
 	switch {
 	case errors.Is(err, api.ErrBadCommand):
-		w.renderComputer(rw, r, st, d, nil, http.StatusBadRequest, "os.pin.err.script")
+		w.renderPin(rw, r, st, d, http.StatusBadRequest, "os.pin.err.script", "", "")
 		return
 	case errors.Is(err, api.ErrNoPinReset):
-		w.renderComputer(rw, r, st, d, nil, http.StatusConflict, "os.pin.err.gone")
+		w.renderPin(rw, r, st, d, http.StatusConflict, "os.pin.err.gone", "", "")
 		return
 	case errors.Is(err, store.ErrNotFound):
 		w.notFound(rw, r)
@@ -1486,5 +1492,5 @@ func (w *Web) computerPin(rw http.ResponseWriter, r *http.Request, st *reqState)
 		w.internal(rw, r, "set pin", err)
 		return
 	}
-	redirect(rw, r, "/computers/"+d.ID, "os_pin_sent")
+	redirect(rw, r, "/computers/"+d.ID+"/sent/"+c.ID, "")
 }

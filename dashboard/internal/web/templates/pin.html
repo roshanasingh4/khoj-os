@@ -1,0 +1,71 @@
+{{define "title"}}{{.T "os.pin.page"}}: {{.Data.Card.Device.Nickname}}{{end}}
+{{define "head"}}<link rel="stylesheet" href="{{asset "osdevices.css"}}">
+<script src="{{asset "osdevices.js"}}" defer></script>{{end}}
+{{define "appbar"}}<a class="back" href="/computers/{{.Data.Card.Device.ID}}">{{template "i-back"}}<span>{{.Data.Card.Device.Nickname}}</span></a>{{end}}
+{{define "content"}}
+{{$c := .Data.Card}}{{$d := $c.Device}}
+{{if .Data.Confirm}}
+<div class="sheet-page">
+  <div class="behind" aria-hidden="true" inert>{{template "childcard" ($.Pair $c)}}</div>
+  <a class="scrim" href="/computers/{{$d.ID}}" tabindex="-1" aria-hidden="true"></a>
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="cf-h" aria-describedby="cf-lede" id="sec-pin-confirm">
+    <div class="grip" aria-hidden="true"></div>
+    <span class="hero disc blue">{{template "i-lock"}}</span>
+    <h2 id="cf-h">{{.T "os.pin.cf.h" $d.Nickname}}</h2>
+    <p class="lede" id="cf-lede">{{.T "os.pin.cf.lede"}}</p>
+    <div class="preview"><span class="scr">{{template "i-lock"}}</span><span><span class="cap">{{.T "os.cf.sees"}}</span><br><span class="msg">{{.T "os.pin.cf.sees"}}</span></span></div>
+    <ul class="facts">
+      <li><span class="disc">{{template "i-check"}}</span><span>{{.T "os.pin.cf.kept"}}</span></li>
+      <li><span class="disc">{{template "i-refresh"}}</span><span>{{.T "os.pin.cf.undo"}}</span></li>
+    </ul>
+    <form method="post" action="/computers/{{$d.ID}}/pin" class="stack">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input type="hidden" name="pin_hash" value="{{.Data.Hash}}">
+      <input type="hidden" name="requested_at" value="{{.Data.RequestedAt}}">
+      <button type="submit" name="confirm" value="yes" class="btn btn-primary btn-big">{{template "i-check"}}<span>{{.T "os.pin.cf.yes"}}</span></button>
+      <a class="btn btn-ghost btn-big" href="/computers/{{$d.ID}}">{{.T "os.cf.not"}}</a>
+    </form>
+    {{if not $c.Remote.Online}}<p class="hint cf-offline">{{template "i-cloudoff"}}<span>{{.T "os.ctl.foot.offline"}}</span></p>{{end}}
+  </section>
+</div>
+{{else}}
+<section class="card pin-page" id="sec-pin-form" aria-labelledby="pin-h">
+  <div class="card-head">
+    <span class="disc blue pin-disc">{{template "i-lock"}}</span>
+    <h1 id="pin-h">{{.T "os.pin.page.h" $d.Nickname}}</h1>
+  </div>
+  <div class="card-body">
+  {{with .Data.Reset}}
+    {{if .Sending}}
+    <p class="notice notice-info" role="status">{{template "ic-clock"}}<span>{{$.T "os.pin.sending"}}</span></p>
+    {{else}}
+    <p class="muted">{{$.T "os.pin.lead.long"}}</p>
+    {{if .Failed}}<p class="field-error" role="alert">{{$.T "os.pin.failed"}}</p>{{end}}
+    <form method="post" action="/computers/{{$d.ID}}/pin" class="pin-form" data-pin-form
+      data-err-length="{{$.T "os.pin.err.length"}}" data-err-weak="{{$.T "os.pin.err.weak"}}"
+      data-err-match="{{$.T "os.pin.err.match"}}" data-err-script="{{$.T "os.pin.err.script"}}" data-working="{{$.T "os.pin.working"}}">
+      <input type="hidden" name="csrf" value="{{$.CSRF}}">
+      <input type="hidden" name="requested_at" value="{{.RequestedAt}}">
+      <input type="hidden" name="pin_hash" value="">
+      <div class="field">
+        <label for="pin-new">{{$.T "os.pin.new"}}</label>
+        <input id="pin-new" type="password" inputmode="numeric" autocomplete="new-password" minlength="4" maxlength="64" required aria-describedby="pin-hint">
+      </div>
+      <div class="field">
+        <label for="pin-again">{{$.T "os.pin.again"}}</label>
+        <input id="pin-again" type="password" inputmode="numeric" autocomplete="new-password" minlength="4" maxlength="64" required>
+      </div>
+      <p class="hint" id="pin-hint">{{$.T "os.pin.hint"}}</p>
+      <p class="field-error" data-pin-error role="alert" hidden></p>
+      <noscript><p class="field-error">{{$.T "os.pin.err.script"}}</p></noscript>
+      <button class="btn btn-primary btn-big" type="submit">{{$.T "os.pin.next"}}</button>
+    </form>
+    {{end}}
+  {{else}}
+    <p class="notice notice-info">{{template "ic-check"}}<span>{{$.T "os.pin.none"}}</span></p>
+    <a class="btn btn-quiet btn-big" href="/computers/{{$d.ID}}">{{$.T "os.rc.back" $d.Nickname}}</a>
+  {{end}}
+  </div>
+</section>
+{{end}}
+{{end}}

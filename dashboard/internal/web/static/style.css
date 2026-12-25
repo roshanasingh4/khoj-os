@@ -524,3 +524,12 @@ ul.list, ol.list { list-style: none; margin: 0; padding: 0; }
 .notice .txt > span { display: block; }
 .status .flag { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; margin-top: 10px; padding: 0 14px; border-radius: 18px; background: var(--surface); color: var(--accent-ink); font-size: 15px; font-weight: 650; }
 .status .flag svg.i { width: 20px; height: 20px; }
+
+/* The card's own notice while the computer asks for a new PIN. */
+.pinask {
+  display: flex; align-items: center; gap: 12px; min-height: 56px; margin: 12px 0 0; padding: 8px 12px 8px 8px;
+  border-radius: 20px; background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 650;
+}
+.pinask .disc { flex: none; }
+.pinask .txt { flex: 1; min-width: 0; }
+.pinask .chev { flex: none; color: var(--ink-3); display: flex; }

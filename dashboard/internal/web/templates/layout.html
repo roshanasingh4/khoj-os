@@ -149,6 +149,7 @@
     {{if $c.Big}}<p class="big">{{$c.Big}}<small>{{$c.Small}}</small></p>{{end}}
     {{if $c.Remote.Paused}}<p class="flag">{{template "i-wifioff"}}<span>{{$p.T "os.ctl.paused"}}</span></p>{{end}}
   </div>
+  {{if and $c.PinAsk (ne $p.Nav "computer")}}<a class="pinask" href="/computers/{{$d.ID}}/pin"><span class="disc amber">{{template "i-lock"}}</span><span class="txt">{{$p.T "os.pin.ask" $d.Nickname}}</span><span class="chev">{{template "i-chev"}}</span></a>{{end}}
   {{if not $c.Status.Waiting}}
   <div class="actions">
     {{if $c.Remote.Locked}}<a class="act unlock" href="/computers/{{$d.ID}}/do/unlock"><span class="disc">{{template "i-unlock"}}</span><span>{{$p.T "os.ctl.unlock"}}</span></a>
