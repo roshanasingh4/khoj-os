@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg">
-  <!-- Profile avatars: 48x48 symbols drawn in currentColor on the avatar's own colour (--av). -->
+  <!-- Profile avatars: 48x48 symbols drawn in currentColor on the avatar's own colour (the CSS variable av). -->
   <symbol id="kite" viewBox="0 0 48 48"><path d="M24 5 39 21 24 33 9 21Z"/><path d="M24 5v28M9 21h30" fill="none" style="stroke:var(--av)" stroke-width="2"/><path d="M24 33c-3 3 3 5 0 8s2 4 0 5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></symbol>
   <symbol id="lotus" viewBox="0 0 48 48"><path d="M24 9c5.5 6 5.5 14 0 23-5.5-9-5.5-17 0-23Z"/><path d="M7 19c8.5 0 14.5 5 17 13-8.5 1-16-4.5-17-13Z"/><path d="M41 19c-8.5 0-14.5 5-17 13 8.5 1 16-4.5 17-13Z"/><path d="M10 38h28" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
   <symbol id="star" viewBox="0 0 48 48"><path d="M24 5l5.6 12.7 13.8 1.1-10.5 9 3.3 13.5L24 34l-12.2 7.3 3.3-13.5-10.5-9 13.8-1.1Z"/></symbol>

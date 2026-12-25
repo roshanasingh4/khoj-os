@@ -4,17 +4,21 @@
 :root {
   /* Avatar colours, each a mix of the shared palette */
   --kp-av-kite: var(--k-accent);
-  --kp-av-lotus: color-mix(in srgb, var(--k-danger) 45%, var(--k-surface));
-  --kp-av-star: color-mix(in srgb, var(--k-accent) 70%, var(--k-surface));
-  --kp-av-sun: color-mix(in srgb, var(--k-accent) 70%, var(--k-danger));
-  --kp-av-moon: color-mix(in srgb, var(--k-primary) 35%, var(--k-surface));
-  --kp-av-leaf: color-mix(in srgb, var(--k-ok) 55%, var(--k-surface));
-  --kp-av-peacock: color-mix(in srgb, var(--k-primary) 55%, var(--k-ok));
-  --kp-av-drum: color-mix(in srgb, var(--k-danger) 60%, var(--k-accent));
-  --kp-av-mango: color-mix(in srgb, var(--k-accent) 55%, var(--k-ok));
-  --kp-av-boat: color-mix(in srgb, var(--k-ink-2) 45%, var(--k-surface));
-  --kp-ring-track: var(--k-bar-hover);
-  --kp-dim: color-mix(in srgb, var(--k-bar-ink) 62%, var(--k-bar-bg));
+  --kp-av-lotus: color-mix(in srgb, var(--k-danger) 40%, var(--k-surface));
+  --kp-av-star: color-mix(in srgb, var(--k-accent) 55%, var(--k-surface));
+  --kp-av-sun: color-mix(in srgb, var(--k-accent) 75%, var(--k-danger));
+  --kp-av-moon: color-mix(in srgb, var(--k-primary) 28%, var(--k-surface));
+  --kp-av-leaf: color-mix(in srgb, var(--k-ok) 45%, var(--k-surface));
+  --kp-av-peacock: color-mix(in srgb, var(--k-needle) 55%, var(--k-surface));
+  --kp-av-drum: color-mix(in srgb, var(--k-danger) 55%, var(--k-accent));
+  --kp-av-mango: color-mix(in srgb, var(--k-accent) 60%, var(--k-ok));
+  --kp-av-boat: color-mix(in srgb, var(--k-primary) 45%, var(--k-surface));
+  /* The picker is the login screen, so it uses the lock-screen colours. */
+  --kp-night: var(--k-lock-bg);
+  --kp-night-ink: var(--k-lock-ink);
+  --kp-night-hover: color-mix(in srgb, var(--k-lock-ink) 9%, transparent);
+  --kp-ring-track: color-mix(in srgb, var(--k-lock-ink) 16%, transparent);
+  --kp-dim: color-mix(in srgb, var(--k-lock-ink) 74%, var(--k-lock-bg));
 }
 
 .kp-av { --av: var(--kp-av-kite); }
@@ -40,7 +44,7 @@
 .kp-av svg { width: 62%; height: 62%; }
 
 /* ---------- The picker (the login screen) ---------- */
-html.kp-dark, html.kp-dark body { background: var(--k-bar-bg); color: var(--k-bar-ink); }
+html.kp-dark, html.kp-dark body { background: var(--kp-night); color: var(--kp-night-ink); }
 .kp-picker {
   min-height: calc(100vh - var(--k-bar-h));
   display: grid;
@@ -58,7 +62,7 @@ html.kp-dark, html.kp-dark body { background: var(--k-bar-bg); color: var(--k-ba
 .kp-turn .kp-av { --kp-size: 2rem; }
 .kp-turn-next { color: var(--kp-dim); font-size: var(--k-t-s); }
 .kp-notice {
-  background: var(--k-bar-hover);
+  background: var(--kp-night-hover);
   border-radius: var(--k-r-pill);
   padding: var(--k-s2) var(--k-s4);
   font-size: var(--k-t-s);
@@ -78,33 +82,34 @@ html.kp-dark, html.kp-dark body { background: var(--k-bar-bg); color: var(--k-ba
   cursor: pointer;
   transition: background var(--k-fast) var(--k-ease);
 }
-.kp-person:hover { background: var(--k-bar-hover); }
+.kp-person:hover { background: var(--kp-night-hover); }
 .kp-person:active .kp-ring { transform: scale(.97); }
 /* The ring empties as today's time runs down: the one bold thing on this screen. */
 .kp-ring {
   --left: 1;
   width: 8.25rem; height: 8.25rem; border-radius: 50%;
   display: grid; place-items: center;
-  background: conic-gradient(var(--k-accent) calc(var(--left) * 360deg), var(--kp-ring-track) 0);
+  background: conic-gradient(var(--k-needle) calc(var(--left) * 360deg), var(--kp-ring-track) 0);
   transition: transform var(--k-fast) var(--k-ease);
 }
-.kp-ring .kp-av { --kp-size: 7rem; box-shadow: 0 0 0 .3rem var(--k-bar-bg); }
+.kp-ring .kp-av { --kp-size: 7rem; box-shadow: 0 0 0 .3rem var(--kp-night); }
 .kp-ring[data-unlimited] { background: var(--kp-ring-track); }
 .kp-name { font-size: var(--k-t-xl); font-weight: var(--k-w-bold); line-height: var(--k-lh-tight); max-width: 100%; overflow-wrap: anywhere; }
-.kp-status { font-size: var(--k-t-s); color: var(--kp-dim); display: inline-flex; gap: var(--k-s1); align-items: center; min-height: 1.5rem; }
-.kp-status .k-icon { width: 1.1rem; height: 1.1rem; }
+.kp-status { font-size: var(--k-t-s); color: var(--kp-dim); text-align: center; min-height: 1.5rem; }
+.kp-status .k-icon { width: 1.05rem; height: 1.05rem; margin-right: var(--k-s1); vertical-align: -.2em; }
 .kp-person[aria-disabled="true"] { cursor: not-allowed; }
 .kp-person[aria-disabled="true"] .kp-ring { filter: saturate(.25); opacity: .6; }
 .kp-person[aria-disabled="true"]:hover { background: transparent; }
+.kp-person:focus-visible { outline-color: var(--k-accent); }
 
 .kp-foot { display: flex; flex-wrap: wrap; gap: var(--k-s3); justify-content: space-between; align-items: center; }
 .kp-parent {
-  appearance: none; border: 2px solid var(--k-bar-hover); background: transparent; color: inherit;
+  appearance: none; border: 2px solid var(--kp-ring-track); background: transparent; color: inherit;
   display: inline-flex; align-items: center; gap: var(--k-s3);
   min-height: 3.5rem; padding: var(--k-s2) var(--k-s5) var(--k-s2) var(--k-s2);
   border-radius: var(--k-r-pill); font-size: var(--k-t-m); cursor: pointer;
 }
-.kp-parent:hover { background: var(--k-bar-hover); }
+.kp-parent:hover { background: var(--kp-night-hover); }
 .kp-parent .kp-av { --kp-size: 2.5rem; }
 .kp-parent-text { display: grid; text-align: left; line-height: var(--k-lh-tight); gap: 2px; }
 .kp-parent-text small { font-size: var(--k-t-xs); color: var(--kp-dim); }
@@ -114,7 +119,7 @@ html.kp-dark, html.kp-dark body { background: var(--k-bar-bg); color: var(--k-ba
   min-height: var(--k-target); padding: 0 var(--k-s3); border-radius: var(--k-r-m);
   font-size: var(--k-t-s); cursor: pointer; display: inline-flex; align-items: center; gap: var(--k-s2);
 }
-.kp-link-btn:hover { background: var(--k-bar-hover); color: var(--k-bar-ink); }
+.kp-link-btn:hover { background: var(--kp-night-hover); color: var(--kp-night-ink); }
 
 /* ---------- PIN pad ---------- */
 .kp-scrim {
@@ -296,5 +301,3 @@ html.kp-dark, html.kp-dark body { background: var(--k-bar-bg); color: var(--k-ba
   .kp-row-actions { grid-column: 1 / -1; justify-content: flex-start; }
 }
 
-/* Chips and segmented buttons are 40 px in the shared kit; on these pages every control is a full tap target. */
-main .k-chip, main .k-seg button { min-height: var(--k-target); }

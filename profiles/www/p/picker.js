@@ -1,13 +1,12 @@
 // The profile picker: the kiosk shows it between sessions. Pick a profile, type its PIN if it has one, and the
 // computer opens as that profile.
-import { t, esc, setLang, onLang, applyI18n } from '/shared/khoj-os.js';
-import { call, avatar, displayName, statusLine, hm, wireLang } from '/p/common.js';
+import { t, esc, onLang, applyI18n } from '/shared/khoj-os.js';
+import { call, avatar, displayName, statusLine, hm } from '/p/common.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 let data = null;
 let pad = null; // the open PIN pad
 
-wireLang($('#lang'), setLang, onLang);
 onLang(() => { applyI18n(); render(); });
 
 async function load() {

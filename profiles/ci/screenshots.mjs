@@ -84,7 +84,7 @@ for (const lang of ['en', 'hi']) {
   });
   await shoot(lang, vp, '05-time-over', async (page) => {
     await goto('/')(page);
-    await page.click('[data-testid="person-ravi"]'); // over today: the tile shakes, no pad
+    await page.click('[data-testid="person-ravi"]', { force: true }); // over today: the tile shakes, no pad
     if (await page.$('[data-testid="pin-pad"]')) problems.push('ravi is over his time but the pad opened');
   });
 }
