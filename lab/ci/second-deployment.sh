@@ -6,7 +6,19 @@
 set -euxo pipefail
 IMG=$(realpath "$1")
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+# The image's root partition is sized to fit the build; give it 2 GB more (at the end of the disk) for deployment B.
+truncate -s +2G "$IMG"
+sgdisk -e "$IMG"
+start=$(sgdisk -i 3 "$IMG" | awk '/^First sector:/ { print $3 }')
+guid=$(sgdisk -i 3 "$IMG" | awk '/^Partition unique GUID:/ { print $4 }')
+type=$(sgdisk -i 3 "$IMG" | awk '/^Partition GUID code:/ { print $4 }')
+name=$(sgdisk -i 3 "$IMG" | sed -n "s/^Partition name: '\(.*\)'$/\1/p")
+label=(); if [ -n "$name" ]; then label=(-c "3:$name"); fi
+sgdisk -d 3 -n "3:$start:0" -t "3:$type" -u "3:$guid" "${label[@]}" "$IMG"
 LOOP=$(losetup -fP --show "$IMG")
+udevadm settle || true
+e2fsck -fy "${LOOP}p3" || [ $? -le 1 ]
+resize2fs "${LOOP}p3"
 M=$(mktemp -d); T=$(mktemp -d)
 cleanup() {
   umount "$M/boot/efi" 2>/dev/null || true
