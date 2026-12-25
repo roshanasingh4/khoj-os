@@ -88,6 +88,10 @@ SQLite database (`0001_init.sql`, `0004_os_devices.sql`). Secrets are stored onl
 | Request log | Method, route pattern, status, time taken. Never the path, query or IP address | Server log (stderr) | The operator's log setup | The operator | The dashboard |
 | Rate-limit keys | Client IP address, sign-in email | Memory only | 15 minutes to 1 hour | Nobody | The request |
 | Browser dashboard tables `days`, `day_minutes` | Blocked-page count per day, and learning minutes per day and subject. **Only filled if the Khoj browser is also linked** to the same dashboard with its own pairing; Khoj OS itself never writes them | `days`, `day_minutes` | `retention_days` | Admins; members of the group | The Khoj browser (finding C12) |
+| Push subscriptions (new, `0008_os_notify.sql`) | Sends a guardian's browser the notifications they turned on. The browser's push endpoint (an address at Google, Mozilla, Apple or Microsoft) and its two public keys, language, when made and last used. One per guardian per browser, at most 10 | `push_subscriptions` | Until the guardian turns notifications off in that browser, the push service says the subscription is gone, or the account is deleted | Nobody in the UI (the guardian sees "on in this browser") | The guardian's browser |
+| Notification settings (new) | Which kinds the guardian turned off, and their quiet hours | `notify_prefs` | Until the account is deleted | The guardian | The guardian |
+| Once-keys (new) | That an event (kind and minute) or a week's summary was already pushed for a computer, so it is pushed once | `notify_once (device_id, key, at)` | 14 days, or until the computer is unlinked or erased | Nobody | The computer's events, the dashboard |
+| Notification contents | The computer's nickname and fixed text ("time is over", "more time asked", "a safety alert"). **Never a website, address, page or window title, search, or anything the child typed or saw** (contract, "Guardian notifications"). Encrypted for the guardian's browser; the push service cannot read it | Not stored | Not stored on the dashboard; the push service keeps an undelivered message until its time to live (5 minutes to 24 hours) | The guardian's browser | The dashboard |
 
 Nothing on the dashboard holds browsing history, site visits, searches, screenshots, keystrokes, questions, files or
 location. The dashboard has no analytics, ads or third-party scripts (its CSP allows only its own origin).
@@ -112,6 +116,7 @@ monitoring. These are the places where the code on `main` goes beyond daily tota
 | C11 | Low | policyd | The OS browser policy does not turn off the browser's own reporting (metrics, URL-keyed data collection, search suggestions, spell-check service). The Khoj browser may turn these off itself; the OS should not rely on it. | Add `MetricsReportingEnabled: false`, `UrlKeyedAnonymizedDataCollectionEnabled: false`, `SearchSuggestEnabled: false`, `SpellCheckServiceEnabled: false`, `SafeBrowsingExtendedReportingEnabled: false` to `ChromiumPolicy`. | Proposed (policyd owner) |
 | C13 | Medium | safety, policyd, dashboard (contract) | The usage report is to carry `safety_events` per day: how many warning screens and DNS-blocked sites the child hit. A daily count of blocked-site attempts sent to a parent is information about the child's behaviour, not computer time, and a family is not covered by the educational-institution exemption. `safety_alerts` is different: the child chooses to ask for help. | Keep `safety_events` on the computer (the guardian screen may show it) and send only `safety_alerts`; tell the child on the help button that their guardian will be told. Until then, the setup and dashboard notices name both counts. | Proposed to the safety owner (contracts); notices updated |
 | C14 | Low | policyd, dashboard (contract) | New: each `clock_changed` event (time to the minute) goes to the dashboard. It is tamper evidence, not a daily total, and it tells the guardian roughly when the child was at the computer and tried to get more time. | Acceptable as a security safeguard if the notice names it; send the date only, or a daily count, rather than the minute. Erasing the child's data clears the events. | Proposed (policyd); erase clears them |
+| C15 | Low | dashboard (notifications) | New: push notifications go through the guardian's browser vendor (Google, Mozilla, Apple or Microsoft). The message is encrypted, but the vendor sees when a notification is sent to that browser, so the timing of "time is over" or "more time asked" can tell it roughly when a child uses the computer. A notification shown on a locked phone can be read by anyone holding the phone. | Contents are fixed text with no site, title or child input; each kind can be turned off; quiet hours; the privacy notice names the push service as a processor chosen by the guardian's browser. | **Done in this change** (notice text to add: privacy-notice owner) |
 | C12 | Low | dashboard (browser tables) | If the Khoj browser on the same computer is also linked, the dashboard stores learning minutes per subject per day and a blocked-page count. These are still daily totals, but the Khoj OS notice does not mention them. | The privacy notice template covers them; setup tells the guardian that only Khoj OS links. | Documented |
 
 Nothing found sends data to Khoj, to an analytics service or to an ad network. No browsing history, screen, keystrokes,
@@ -126,11 +131,15 @@ policyd  -- POST /api/devices/claim/start {device_id, device_name} -->  device_c
          -- GET  /api/devices/claim/status                       -->  (token, once)
          -- GET  /api/devices/policy (every 5 min)               -->  os_devices.last_seen_at
          -- POST /api/devices/usage {days: [{date, minutes}]}    -->  os_usage
-         -- POST /api/devices/events {kind, at} (clock changed)   -->  shown to the guardian (C14)
+         -- POST /api/devices/events {kind, at} (clock changed,   -->  shown and pushed to the guardian (C14)
+            time warning, time over, safety alert, update)          notify_once
          -- POST /api/devices/erase (unlink or erase)            -->  deletes the computer and its data
 browser  -- DNS lookups (family filter on)                       -->  Cloudflare for Families (third party)
 khoj-web -- GET ncert.nic.in/textbook/pdf/...                    -->  NCERT (third party, no personal data)
 guardian's phone or PC -- HTTPS, signed in --------------------->  the dashboard pages
+dashboard -- Web Push, encrypted (RFC 8291), VAPID-signed ------->  the guardian's browser push service (Google, Mozilla,
+             {computer nickname, kind, fixed text}                  Apple or Microsoft; third party, sees an encrypted
+                                                                    message, its size and time, and the endpoint)
 ```
 
 ## 5. Keeping this map true
