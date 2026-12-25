@@ -35,6 +35,14 @@ actions:
       - e2fsprogs
       - dosfstools
       - network-manager
+      # Needed by components (docs/contracts.md): hub (dnsmasq-base, nftables, iw), policyd (nftables, polkitd),
+      # web (alsa-utils, libnss-systemd for its DynamicUser).
+      - dnsmasq-base
+      - nftables
+      - iw
+      - polkitd
+      - alsa-utils
+      - libnss-systemd
       - ca-certificates
       - locales
       - procps

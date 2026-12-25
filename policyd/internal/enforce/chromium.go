@@ -17,6 +17,8 @@ const (
 	BlockedPage = "http://127.0.0.1:8730/blocked"
 	LocalAPI    = "http://127.0.0.1:8730/api/policyd"
 	LocalPages  = "http://127.0.0.1:8730"
+	// HubPages is the classroom hub's teacher view (khoj-hub-ctl, docs/contracts.md), one of Khoj's own pages.
+	HubPages    = "http://127.0.0.1:8736"
 )
 
 // Internal pages stay chrome:// inside the browser; it only shows them as
@@ -71,11 +73,11 @@ func ChromiumPolicy(p policy.Policy, blocked bool) map[string]any {
 		allow = []string{BlockedPage, LocalAPI}
 	case p.ExamMode:
 		block = append(append(block, "*"), blockedApps...)
-		allow = append(append(append(allow, LocalPages), allowedApps...), chromiumPatterns(p.ExamSites)...)
+		allow = append(append(append(allow, LocalPages, HubPages), allowedApps...), chromiumPatterns(p.ExamSites)...)
 		out["DownloadRestrictions"] = 3
 	case p.AllowedSitesOnly:
 		block = append(append(block, "*"), blockedApps...)
-		allow = append(append(append(allow, LocalPages), allowedApps...), chromiumPatterns(p.AllowedSites)...)
+		allow = append(append(append(allow, LocalPages, HubPages), allowedApps...), chromiumPatterns(p.AllowedSites)...)
 	default:
 		block = append(append(block, blockedApps...), chromiumPatterns(p.BlockedSites)...)
 	}

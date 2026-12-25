@@ -335,7 +335,7 @@ func TestChromiumPolicyAllowedOnly(t *testing.T) {
 		t.Errorf("blocklist %v", bl)
 	}
 	al := list(t, m, "URLAllowlist")
-	for _, want := range []string{LocalPages, "chrome://newtab", ".ncert.nic.in", "wikipedia.org", "http://127.0.0.1:8735"} {
+	for _, want := range []string{LocalPages, HubPages, "chrome://newtab", ".ncert.nic.in", "wikipedia.org", "http://127.0.0.1:8735"} {
 		if !slices.Contains(al, want) {
 			t.Errorf("allowlist %v lacks %s", al, want)
 		}
