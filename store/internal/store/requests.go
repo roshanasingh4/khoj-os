@@ -26,6 +26,7 @@ type Request struct {
 	Name    string    `json:"name"`
 	Created time.Time `json:"created"`
 	State   string    `json:"state"` // pending, approved, denied, installed, cancelled, expired
+
 	// Installing is set while the approved install runs, so it is queued once.
 	Installing bool `json:"installing,omitempty"`
 }

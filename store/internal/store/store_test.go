@@ -118,6 +118,12 @@ func (f *fakeRequests) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (f *fakeRequests) get(id string) (string, int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.state[id], len(f.made)
+}
+
 type env struct {
 	srv  *Server
 	pol  *fakePolicy
@@ -190,7 +196,7 @@ func (e *env) waitJobs(t *testing.T) []Job {
 	return nil
 }
 
-func installed(t *testing.T, db string) string {
+func installed(_ *testing.T, db string) string {
 	b, _ := os.ReadFile(db)
 	return string(b)
 }
@@ -283,12 +289,16 @@ func TestInstallNeedsPolicyOrPIN(t *testing.T) {
 func TestExamAndTime(t *testing.T) {
 	e := newEnv(t)
 	e.pol.set(true)
+	e.pol.mu.Lock()
 	e.pol.state["policy"].(map[string]any)["exam_mode"] = true
+	e.pol.mu.Unlock()
 	if code, out := e.do(t, "POST", "/v1/install", `{"app":"org.kde.kbruch","guardian_pin":"2580"}`); code != 403 || out["error"] != "exam_mode" {
 		t.Fatalf("exam: %d %v", code, out)
 	}
 	e.pol.set(true)
+	e.pol.mu.Lock()
 	e.pol.state["now_allowed"] = false
+	e.pol.mu.Unlock()
 	if code, out := e.do(t, "POST", "/v1/install", `{"app":"org.kde.kbruch"}`); code != 403 || out["error"] != "time_over" {
 		t.Fatalf("time over: %d %v", code, out)
 	}
@@ -300,12 +310,15 @@ func TestAskGuardian(t *testing.T) {
 	if code != 201 {
 		t.Fatalf("ask: %d %v", code, out)
 	}
-	if len(e.req.made) != 1 || e.req.made[0]["kind"] != "app_install" || e.req.made[0]["app"] != "org.tuxpaint.Tuxpaint" {
-		t.Fatalf("requests service got %v", e.req.made)
+	e.req.mu.Lock()
+	made := e.req.made
+	e.req.mu.Unlock()
+	if len(made) != 1 || made[0]["kind"] != "app_install" || made[0]["app"] != "org.tuxpaint.Tuxpaint" {
+		t.Fatalf("requests service got %v", made)
 	}
 	// Asking twice gives the same request.
 	e.do(t, "POST", "/v1/requests", `{"app":"org.tuxpaint.Tuxpaint"}`)
-	if len(e.req.made) != 1 {
+	if _, n := e.req.get("r1"); n != 1 {
 		t.Fatal("a second request was made")
 	}
 	// Nothing installs while it waits.
@@ -326,7 +339,7 @@ func TestAskGuardian(t *testing.T) {
 	}
 	// A denied request installs nothing; a request can be taken back.
 	e.do(t, "POST", "/v1/requests", `{"app":"org.kde.kig"}`)
-	if code, out := e.do(t, "POST", "/v1/requests/r2/cancel", `{}`); code != 200 || e.req.state["r2"] != "cancelled" {
+	if code, out := e.do(t, "POST", "/v1/requests/r2/cancel", `{}`); code != 200 || func() string { st, _ := e.req.get("r2"); return st }() != "cancelled" {
 		t.Fatalf("cancel: %d %v", code, out)
 	}
 	if code, _ := e.do(t, "POST", "/v1/requests/r2/approve", `{"guardian_pin":"2580"}`); code != 404 {
