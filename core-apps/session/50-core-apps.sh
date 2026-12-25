@@ -1,3 +1,4 @@
+#!/bin/sh
 # Sourced by khoj-desktop-session (desktop/) before labwc starts, as the student. Quick, and never fatal.
 # 1. The Khoj look for GTK 4 apps: ~/.config/gtk-4.0/gtk.css is a link to the generated stylesheet, unless the
 #    student's home already has a stylesheet of its own there (it is left alone).

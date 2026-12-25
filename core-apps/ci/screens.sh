@@ -53,7 +53,7 @@ export KHOJ_SETTINGS_BETA=1   # the beta rows on Software updates, as with beta/
 PAGES="network display sound language access updates family profiles about"
 settings_pages() { # <lang> <suffix>
   local l=$1 x=$2
-  KHOJ_SETTINGS_PIN= khoj-settings --lang="$l" --page=network > "$OUT/settings-$x.log" 2>&1 &
+  KHOJ_SETTINGS_PIN='' khoj-settings --lang="$l" --page=network > "$OUT/settings-$x.log" 2>&1 &
   sleep 4
   for p in $PAGES; do
     khoj-settings --page="$p"

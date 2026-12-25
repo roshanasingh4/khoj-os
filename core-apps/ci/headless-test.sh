@@ -29,7 +29,7 @@ khoj-settings --version
 for b in nautilus gnome-calculator gnome-text-editor papers loupe snapshot amberol showtime grim slurp; do
   printf '%-18s %s\n' "$b" "$(command -v "$b" || echo MISSING)"
 done
-ls /usr/share/applications/ | sort
+find /usr/share/applications/ -maxdepth 1 -printf "%f\n" | sort
 gsettings get org.gnome.desktop.interface icon-theme || true
 
 id student >/dev/null 2>&1 || useradd -m -u 1000 -s /bin/sh student
