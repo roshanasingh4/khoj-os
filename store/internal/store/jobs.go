@@ -153,7 +153,7 @@ func (s *Server) run(parent context.Context, j *Job) {
 		if j.hubURL != "" {
 			s.update(j, func(j *Job) { j.Phase = "copying" })
 			var err error
-			if repo, err = s.mirrorHub(ctx, j.hubURL, s.catalog.Remote(j.remote).CollectionID, j.App); err != nil {
+			if repo, err = s.mirrorHub(ctx, j.hubURL, s.catalog.Remote(j.remote).CollectionID); err != nil {
 				code, msg = "hub_failed", err.Error()
 				if ctx.Err() != nil {
 					code = "cancelled"

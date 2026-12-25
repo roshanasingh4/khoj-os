@@ -186,6 +186,7 @@ func exportUSB(args []string) error {
 	fs := flag.NewFlagSet("export-usb", flag.ExitOnError)
 	cat := fs.String("catalog", share+"/catalog.json", "the catalog")
 	flatpak := fs.String("flatpak", "flatpak", "flatpak")
+	ostreeBin := fs.String("ostree", "ostree", "ostree")
 	_ = fs.Parse(args)
 	if fs.NArg() < 2 {
 		return errors.New("usage: khoj-store export-usb DIR APP-ID...")
@@ -203,6 +204,9 @@ func exportUSB(args []string) error {
 	cmd := exec.Command(*flatpak, append([]string{"create-usb", "--system", dir}, ids...)...)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {
+		return err
+	}
+	if err := dropPartialRefs(filepath.Join(dir, ".ostree", "repo"), *ostreeBin); err != nil {
 		return err
 	}
 	// Keep the apps already listed from earlier exports to the same stick.
@@ -225,4 +229,38 @@ func exportUSB(args []string) error {
 		}
 	}
 	return os.WriteFile(list, []byte(b.String()), 0o644)
+}
+
+// dropPartialRefs removes the language packs (.Locale) from a create-usb copy and updates its summary. create-usb
+// copies only the languages this computer uses, so they are partial, and a school hub that serves the stick could
+// not be copied whole ("ostree pull --mirror" stops at the first missing object). Flatpak treats language packs as
+// optional: it installs the app without them and fetches them later when it can.
+func dropPartialRefs(repo, ostreeBin string) error {
+	mirrors := filepath.Join(repo, "refs", "mirrors")
+	n := 0
+	err := filepath.WalkDir(mirrors, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		rel, _ := filepath.Rel(mirrors, p)
+		parts := strings.Split(filepath.ToSlash(rel), "/")
+		// <collection id>/runtime/<id>/<arch>/<branch>
+		if len(parts) == 5 && parts[1] == "runtime" && strings.HasSuffix(parts[2], ".Locale") {
+			n++
+			return os.Remove(p)
+		}
+		return nil
+	})
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if n == 0 {
+		return nil
+	}
+	out, err := exec.Command(ostreeBin, "--repo="+repo, "summary", "--update").CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("ostree summary: %v: %s", err, strings.TrimSpace(string(out)))
+	}
+	fmt.Printf("Left out %d partial language packs; Flatpak fetches them later when it can.\n", n)
+	return nil
 }

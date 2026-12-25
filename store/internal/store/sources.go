@@ -15,7 +15,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -135,78 +134,27 @@ func (s *Server) hubApps(ctx context.Context, hub string) ([]string, error) {
 
 func (s *Server) hubDir() string { return filepath.Join(s.cfg.CacheDir, "hub") }
 
-// mirrorHub copies one app and its runtime from the hub's create-usb repository into the cache with ostree (no
-// signature check here: Flatpak checks every commit against the remote's key and filter when it installs from the
-// copy). Returns the copy. Only those two refs are copied: language packs (.Locale) are partial on a create-usb
-// stick (only the languages its computer uses), and Flatpak treats them and other extensions as optional.
-func (s *Server) mirrorHub(ctx context.Context, hub, collectionID, app string) (string, error) {
+// mirrorHub copies the hub's create-usb repository into the cache with ostree (no signature check here: Flatpak
+// checks every commit against the remote's key and filter when it installs from the copy). Returns the copy. The
+// hub serves a folder made with "khoj-store export-usb", which leaves out the partial language packs, so the copy is
+// whole.
+func (s *Server) mirrorHub(ctx context.Context, hub, collectionID string) (string, error) {
 	dir := s.hubDir()
 	_ = os.RemoveAll(dir)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
 	repo := filepath.Join(dir, "repo")
-	ostree := func(args ...string) (string, error) {
-		out, err := exec.CommandContext(ctx, s.cfg.Ostree, append([]string{"--repo=" + repo}, args...)...).CombinedOutput()
+	steps := [][]string{
+		{"--repo=" + repo, "init", "--mode=archive"},
+		{"--repo=" + repo, "remote", "add", "--no-gpg-verify", "--collection-id=" + collectionID, "hub", hub + ".ostree/repo"},
+		{"--repo=" + repo, "pull", "--mirror", "hub"},
+	}
+	for _, args := range steps {
+		out, err := exec.CommandContext(ctx, s.cfg.Ostree, args...).CombinedOutput()
 		if err != nil {
-			return "", fmt.Errorf("ostree %s: %v: %s", args[0], err, lastLine(string(out)))
+			return "", fmt.Errorf("ostree %s: %v: %s", args[1], err, lastLine(string(out)))
 		}
-		return string(out), nil
-	}
-	if _, err := ostree("init", "--mode=archive"); err != nil {
-		return "", err
-	}
-	if _, err := ostree("remote", "add", "--no-gpg-verify", "--collection-id="+collectionID, "hub", hub+".ostree/repo"); err != nil {
-		return "", err
-	}
-	appRef := "app/" + app + "/" + flatpakArch() + "/stable"
-	// A create-usb repository lists its refs only by collection, so plain "ostree pull hub <ref>" can't find them;
-	// find-remotes resolves (collection, ref) through the configured remote and pulls it.
-	pull := func(ref string) error {
-		_, err := ostree("find-remotes", "--finders=config", "--pull", "--mirror", collectionID, ref)
-		return err
-	}
-	if err := pull(appRef); err != nil {
-		return "", err
-	}
-	meta, err := ostree("cat", appRef, "/metadata")
-	if err != nil {
-		return "", err
-	}
-	rt := runtimeOf(meta)
-	if rt == "" {
-		return "", errors.New("the app's metadata names no runtime")
-	}
-	if err := pull("runtime/" + rt); err != nil {
-		return "", err
 	}
 	return repo, nil
-}
-
-// runtimeOf reads runtime=<id>/<arch>/<branch> from the [Application] group of a Flatpak metadata file.
-func runtimeOf(meta string) string {
-	group := ""
-	for _, line := range strings.Split(meta, "\n") {
-		line = strings.TrimSpace(line)
-		if strings.HasPrefix(line, "[") {
-			group = line
-			continue
-		}
-		if k, v, ok := strings.Cut(line, "="); ok && group == "[Application]" && strings.TrimSpace(k) == "runtime" {
-			v = strings.TrimSpace(v)
-			if strings.Count(v, "/") == 2 {
-				return v
-			}
-		}
-	}
-	return ""
-}
-
-func flatpakArch() string {
-	switch runtime.GOARCH {
-	case "arm64":
-		return "aarch64"
-	default:
-		return "x86_64"
-	}
 }

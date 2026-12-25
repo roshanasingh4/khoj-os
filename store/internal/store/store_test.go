@@ -460,11 +460,3 @@ func TestSetup(t *testing.T) {
 		t.Fatalf("setup calls:\n%s", all)
 	}
 }
-
-func TestRuntimeOf(t *testing.T) {
-	meta := "[Application]\nname=org.kde.kbruch\nruntime=org.kde.Platform/x86_64/6.11\nsdk=org.kde.Sdk/x86_64/6.11\n\n" +
-		"[Extension org.kde.kbruch.Locale]\nruntime=nope\n"
-	if got := runtimeOf(meta); got != "org.kde.Platform/x86_64/6.11" {
-		t.Fatalf("runtime %q", got)
-	}
-}
