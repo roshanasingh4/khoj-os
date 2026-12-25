@@ -176,7 +176,7 @@ void bar_update(void) {
   gtk_widget_set_visible(vol_icon, audio_available());
   gtk_widget_set_opacity(vol_icon, audio_muted() ? 0.45 : 1.0);
   gtk_widget_set_visible(bat_icon, s->battery);
-  k_icon_set_name(K_ICON(launcher_icon), shell_dark() ? "needle-dark" : "needle-light");
+  k_icon_set_name(K_ICON(launcher_icon), "tile-khoj");
 
   const PolicyState *p = policy();
   gboolean limit = p->known && p->time_left >= 0;
@@ -263,7 +263,7 @@ void bar_init(void) {
   /* centre: the needle, then the apps */
   GtkWidget *center = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
   gtk_widget_add_css_class(center, "tb-center");
-  launcher_icon = k_icon_new("needle-light", shell_token("launcher_icon", 30));
+  launcher_icon = k_icon_new("tile-khoj", shell_token("launcher_icon", 26));   /* the Khoj tile, as in the mockups */
   launcher_btn = tb_button(launcher_icon, FALSE);
   gtk_widget_add_css_class(launcher_btn, "launcher");
   g_signal_connect(launcher_btn, "clicked", G_CALLBACK(on_launcher), NULL);

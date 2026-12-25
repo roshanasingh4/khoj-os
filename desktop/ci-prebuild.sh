@@ -40,7 +40,7 @@ rm -rf .work/theme
 echo "== drawn assets from $DESIGN"
 [ -f "$DESIGN/os.js" ] || fail "no identity assets at $DESIGN/os.js"
 node theme/extract-assets.mjs "$DESIGN" dist/share || fail "asset extraction failed"
-for f in icons/tile-browser.svg icons/needle-light.svg icons/wifi.svg wallpaper-light.svg wallpaper-dark.svg lock-light.svg lock-dark.svg; do
+for f in icons/tile-browser.svg icons/tile-khoj.svg icons/wifi.svg wallpaper-light.svg wallpaper-dark.svg lock-light.svg lock-dark.svg; do
   [ -s "dist/share/$f" ] || fail "asset extraction left out $f"
 done
 

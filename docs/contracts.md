@@ -1310,10 +1310,15 @@ for the local apps).
   repository the prebuild made, as `lang/` does.
 - **Design tokens.** The shell's stylesheets, the labwc theme (`/usr/share/themes/Khoj-{Light,Dark}`) and the drawn
   assets are generated at prebuild from the shared design system: the top-level `:root` and `:root[data-theme="dark"]`
-  `--k-*` custom properties in `web/www/shared/khoj-os.css`, and the wallpaper, app tiles and icons in
-  `design/desktop/2-abhrak/os.js`. A change there reaches the desktop at the next image build; renaming or removing a
-  token the desktop uses fails `desktop.yml`. The `:root:lang(hi)` block gives the Hindi stylesheets. The browser's tile
-  is the Khoj logo (`branding/`'s `khoj-logo.svg`, copied into `desktop/theme/brand/`).
+  `--k-*` custom properties in `web/www/shared/khoj-os.css`, and the drawn assets the designers export as files in
+  `design/desktop/2-abhrak/shared/` (read as text, never by running the mockup script): `icons.svg` (`<symbol
+  id="NAME" viewBox="0 0 24 24">`, currentColor), `apps.svg` (`<symbol id="app-NAME" viewBox="0 0 48 48">`, shared
+  `<defs>`), `khoj-logo.svg` (the browser's tile) and `wallpapers/sahyadri-{light,dark}.svg`. A change there reaches
+  the desktop at the next image build; renaming or removing a token, an icon or a tile the desktop uses fails
+  `desktop.yml` (the list is in `desktop/theme/extract-assets.mjs`). The `:root:lang(hi)` block gives the Indic
+  stylesheets. **Request to the Abhrak design (`design/desktop/`):** keep those files and ids stable, and export the lock
+  screen's compass rings as `shared/wallpapers/lock-rings.svg` (a 1366 x 768 overlay, today `.lock-rings` in `os.js`);
+  until then the desktop draws the same four rings itself.
 - **App windows.** Each app in `desktop/session/apps.json` lists its windows' Wayland app ids (`"wmclass"`, Chromium's
   `chrome-<host>__<path>-Default`); the install adds a hidden desktop entry per id (`khoj-desktop-*.desktop`,
   `StartupWMClass`) and the tiles as hicolor icons (`khoj-tile-<name>`), which give the title bar its icon. The title

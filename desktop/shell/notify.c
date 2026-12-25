@@ -47,8 +47,11 @@ static GtkWidget *note_card(Note *n) {
   if (n->urgent) gtk_widget_add_css_class(c, "now");
   GtkWidget *from = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
   gtk_widget_add_css_class(from, "from");
+  /* The app's tile when there is one ("guard", "books"), else the plain icon ("clock", "lock"). */
   g_autofree char *tile = g_strdup_printf("tile-%s", n->icon);
-  gtk_box_append(GTK_BOX(from), k_icon_new(tile, 16));
+  g_autofree char *tf = g_strdup_printf("icons/%s.svg", tile);
+  g_autofree char *tp = g_build_filename(shell_data_dir(), tf, NULL);
+  gtk_box_append(GTK_BOX(from), k_icon_new(g_file_test(tp, G_FILE_TEST_EXISTS) ? tile : n->icon, 16));
   GtkWidget *fl = gtk_label_new(n->from);
   gtk_widget_set_hexpand(fl, TRUE);
   gtk_label_set_xalign(GTK_LABEL(fl), 0);
