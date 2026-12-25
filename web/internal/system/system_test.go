@@ -176,16 +176,44 @@ func TestWiFiList(t *testing.T) {
 	}
 }
 
+type nmcliCall struct {
+	args  string
+	stdin string
+}
+
 func TestWiFiConnect(t *testing.T) {
-	a := map[string]string{}
-	for k, v := range wifiAnswers {
-		a[k] = v
+	l, _ := newFake(wifiAnswers)
+	var calls []nmcliCall
+	failUp := false
+	l.RunIn = func(_ context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
+		a := name + " " + strings.Join(args, " ")
+		calls = append(calls, nmcliCall{a, string(stdin)})
+		if failUp && strings.Contains(a, " up ") {
+			return nil, errors.New("activation failed")
+		}
+		return nil, nil
 	}
-	call := "busctl call org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager AddAndActivateConnection a{sa{sv}}oo 1 802-11-wireless-security 2 key-mgmt s wpa-psk psk s secret123 /org/freedesktop/NetworkManager/Devices/2 /ap/1"
-	a[call] = `{"type":"oo","data":["/settings/1","/active/9"]}`
-	l, f := newFake(a)
+	l.Async = func(f func()) { f() }
 	if err := l.WiFiConnect(context.Background(), "School", "secret123"); err != nil {
-		t.Fatalf("connect: %v (calls %v)", err, f.calls)
+		t.Fatalf("connect: %v", err)
+	}
+	if len(calls) != 3 || !strings.Contains(calls[0].args, "connection delete id Khoj Wi-Fi: School") ||
+		!strings.Contains(calls[1].args, "connection add type wifi con-name Khoj Wi-Fi: School") ||
+		!strings.HasSuffix(calls[2].args, "passwd-file /dev/stdin") || calls[2].stdin != "802-11-wireless-security.psk:secret123\n" {
+		t.Fatalf("calls %+v", calls)
+	}
+	for _, c := range calls {
+		if strings.Contains(c.args, "secret123") {
+			t.Fatalf("password on a command line: %s", c.args)
+		}
+	}
+	// A failed join deletes the connection it made.
+	calls, failUp = nil, true
+	if err := l.WiFiConnect(context.Background(), "School", "wrongpass"); err != nil {
+		t.Fatal(err)
+	}
+	if last := calls[len(calls)-1].args; !strings.Contains(last, "connection delete id Khoj Wi-Fi: School") {
+		t.Fatalf("not cleaned up: %+v", calls)
 	}
 	if err := l.WiFiConnect(context.Background(), "School", ""); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("secure network without password: %v", err)

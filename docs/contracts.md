@@ -151,7 +151,9 @@ Backed by NetworkManager, UPower and logind over D-Bus (through `busctl`) and AL
 - `GET /api/system/wifi` returns `{ "available": bool, "networks": [ { "ssid", "strength", "secure": bool, "active": bool } ] }`
   (one entry per name, connected first, then by signal). It also asks for a fresh scan.
 - `POST /api/system/wifi/connect` with `{ "ssid", "password" }` (password empty for open networks) returns 202
-  `{ "state": "connecting" }`; poll the status to see the result.
+  `{ "state": "connecting" }`; poll the status to see the result. khoj-web keeps one saved connection per network,
+  `Khoj Wi-Fi: <ssid>` (made afresh on each join), gives the password to `nmcli` on stdin, never on a command line, and
+  deletes the connection if the join fails.
 - `POST /api/system/volume` with `{ "percent"?: 0-100, "muted"?: bool }` returns the new volume.
 - `POST /api/system/power` with `{ "action": "poweroff"|"reboot" }` returns 202 and asks logind.
 

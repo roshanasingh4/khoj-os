@@ -265,8 +265,14 @@ export function minutesLeft(st) {
   return c.length ? Math.max(0, Math.min(...c)) : null;
 }
 
+let earlyTries = 0;
 async function pollState() {
   try { lastState = await api('/api/policyd/v1/state', { timeout: 4000 }); } catch { lastState = null; }
+  // At first boot the page can open before khoj-policyd listens: ask again every 2 s for the first minute.
+  if (!lastState && earlyTries++ < 30) setTimeout(pollState, 2000);
+  // Pages marked data-khoj-setup-redirect (the home) go to onboarding while it isn't finished.
+  if (lastState?.onboarded === false && document.documentElement.hasAttribute('data-khoj-setup-redirect') &&
+      !location.pathname.startsWith('/setup/')) { location.replace('/setup/'); return; }
   if (!lang && lastState?.language) setLang(lastState.language, false);
   stateListeners.forEach(fn => fn(lastState));
   const st = lastState;
@@ -336,7 +342,9 @@ function batteryText(b) {
   return t('bat.pct', { n: b.percent });
 }
 
-function renderBar(bar) {
+// repaint: also redraw the open panel (a language change, mute). Status polls don't, so the Wi-Fi panel isn't
+// rescanned every 15 s and keyboard focus stays where it is.
+function renderBar(bar, repaint = false) {
   const n = sys?.network, b = sys?.battery, v = sys?.volume;
   bar.querySelector('[data-k="wifi"]').innerHTML = icon(wifiIcon(n));
   bar.querySelector('[data-k="wifi"]').setAttribute('aria-label', `${t('bar.wifi')}: ${netText(n)}`);
@@ -358,7 +366,7 @@ function renderBar(bar) {
   bar.querySelector('[data-k="lang"]').setAttribute('aria-label', t('bar.lang.label'));
   bar.querySelector('[data-k="home"] span').textContent = t('bar.home');
   bar.querySelector('[data-k="power"]').setAttribute('aria-label', t('bar.power'));
-  if (openPop) openPop.render(openPop.el);
+  if (openPop && repaint) openPop.render(openPop.el);
 }
 
 async function pollSystem(bar) {
@@ -432,7 +440,7 @@ function volumePanel(el) {
   });
   el.querySelector('[data-mute]').addEventListener('click', async () => {
     try { sys.volume = await api('/api/system/volume', { method: 'POST', body: { muted: !sys.volume.muted } }); } catch {}
-    el.innerHTML = ''; renderBar(document.querySelector('.k-bar'));
+    el.innerHTML = ''; renderBar(document.querySelector('.k-bar'), true);
   });
 }
 
@@ -479,7 +487,7 @@ function mountBar() {
   bar.querySelector('[data-k="lang"]').addEventListener('click', () => setLang(getLang() === 'en' ? 'hi' : 'en'));
   const pops = { wifi: wifiPanel, volume: volumePanel, battery: batteryPanel, power: powerPanel };
   for (const [k, fn] of Object.entries(pops)) bar.querySelector(`[data-k="${k}"]`).addEventListener('click', e => showPop(e.currentTarget, fn));
-  onLang(() => { renderBar(bar); tickClocks(); });
+  onLang(() => { renderBar(bar, true); tickClocks(); });
   renderBar(bar);
   pollSystem(bar);
   setInterval(() => pollSystem(bar), 15000);

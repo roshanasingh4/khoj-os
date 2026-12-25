@@ -92,6 +92,8 @@ export function init({ books, reader, navigate }) {
   </div>`;
   ui.$ = id => books.querySelector('#' + id);
   ui.$('bk-form').addEventListener('submit', e => { e.preventDefault(); search(ui.$('bk-q').value); });
+  // The search model (100-300 MB of memory) loads only when the student starts to search.
+  ui.$('bk-q').addEventListener('focus', () => { if (S.index && !S.embedder && !S.embedFailed) getEmbedder().catch(() => {}); });
   ui.$('bk-classes').addEventListener('keydown', classKeys);
   ui.$('bk-get').addEventListener('click', () => { S.getBooks = !S.getBooks; renderAll(); });
   onIndex(async ev => {
@@ -236,7 +238,20 @@ function classKeys(e) {
 async function fetchBytes(url, onBytes, signal) {
   const res = await fetch(url, { signal });
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
-  const reader = res.body.getReader(); const parts = []; let got = 0;
+  const reader = res.body.getReader();
+  // Known size (no compression): fill one buffer instead of keeping the file twice.
+  const len = +res.headers.get('Content-Length');
+  if (len > 0 && !res.headers.get('Content-Encoding')) {
+    let buf = new Uint8Array(len), o = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (o + value.length > buf.length) { const b = new Uint8Array(Math.max(buf.length * 2, o + value.length)); b.set(buf.subarray(0, o)); buf = b; }
+      buf.set(value, o); o += value.length; onBytes(value.length);
+    }
+    return o === buf.length ? buf : buf.slice(0, o);
+  }
+  const parts = []; let got = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -274,8 +289,6 @@ async function pickClass(cls, fromClick) {
   S.loading = null;
   renderAll();
   if (fromClick && S.index) ui.$('bk-q').focus();
-  // Warm up the search model in the background so the first search is quick.
-  if (S.index && !S.embedder && !S.embedFailed) setTimeout(() => getEmbedder().catch(() => {}), 500);
 }
 
 let embedderPromise = null;

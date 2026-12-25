@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"os/exec"
 	"regexp"
 	"sort"
@@ -81,9 +82,20 @@ var (
 // Runner runs a command and returns its standard output.
 type Runner func(ctx context.Context, name string, args ...string) ([]byte, error)
 
+// StdinRunner runs a command with the given standard input (used to keep secrets off command lines).
+type StdinRunner func(ctx context.Context, stdin []byte, name string, args ...string) ([]byte, error)
+
 // ExecRunner runs real commands.
 func ExecRunner(ctx context.Context, name string, args ...string) ([]byte, error) {
+	return ExecRunnerIn(ctx, nil, name, args...)
+}
+
+// ExecRunnerIn runs real commands, writing stdin to their standard input.
+func ExecRunnerIn(ctx context.Context, stdin []byte, name string, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
+	if stdin != nil {
+		cmd.Stdin = bytes.NewReader(stdin)
+	}
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
@@ -112,14 +124,16 @@ func redact(args []string) []string {
 // Linux is the real system.
 type Linux struct {
 	Run       Runner
-	AlsaCard  string // amixer card, default "0"
+	RunIn     StdinRunner  // for nmcli with a password on stdin
+	Async     func(func()) // runs a Wi-Fi join in the background; nil: a goroutine
+	AlsaCard  string       // amixer card, default "0"
 	mu        sync.Mutex
 	power     Power
 	powerTime time.Time
 }
 
 // NewLinux uses real commands.
-func NewLinux() *Linux { return &Linux{Run: ExecRunner, AlsaCard: "0"} }
+func NewLinux() *Linux { return &Linux{Run: ExecRunner, RunIn: ExecRunnerIn, AlsaCard: "0"} }
 
 const (
 	nmDest  = "org.freedesktop.NetworkManager"
@@ -566,16 +580,51 @@ func (l *Linux) WiFiConnect(ctx context.Context, ssid, password string) error {
 	if ap == nil {
 		return ErrNotFound
 	}
-	args := []string{"a{sa{sv}}oo"}
-	switch {
-	case password != "":
-		args = append(args, "1", "802-11-wireless-security", "2", "key-mgmt", "s", "wpa-psk", "psk", "s", password)
-	case ap.Secure:
+	if ap.Secure && password == "" {
 		return ErrInvalid // a password is needed
-	default:
-		args = append(args, "0")
 	}
-	args = append(args, dev, ap.path)
-	_, err = l.call(ctx, nmDest, nmPath, nmIface, "AddAndActivateConnection", args...)
-	return err
+	join := func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+		defer cancel()
+		if err := l.join(ctx, ssid, ap.Secure, password); err != nil {
+			log.Printf("wifi: joining %q failed: %v", ssid, err)
+		}
+	}
+	if l.Async != nil {
+		l.Async(join)
+	} else {
+		go join()
+	}
+	return nil
+}
+
+// WiFiProfile is the name of the saved NetworkManager connection khoj-web keeps for a network.
+func WiFiProfile(ssid string) string { return "Khoj Wi-Fi: " + ssid }
+
+// join makes a fresh saved connection for the network (dropping an older one, so a wrong password never sticks) and
+// activates it. The password goes to nmcli on stdin (passwd-file), never on a command line. If the join fails, the new
+// connection is deleted, so failed attempts leave nothing behind.
+func (l *Linux) join(ctx context.Context, ssid string, secure bool, password string) error {
+	if l.RunIn == nil {
+		return ErrUnavailable
+	}
+	name := WiFiProfile(ssid)
+	_, _ = l.RunIn(ctx, nil, "nmcli", "connection", "delete", "id", name) // none yet is fine
+	add := []string{"connection", "add", "type", "wifi", "con-name", name, "ifname", "*", "ssid", ssid,
+		"connection.autoconnect", "yes"}
+	var stdin []byte
+	up := []string{"--wait", "45", "connection", "up", "id", name}
+	if secure {
+		add = append(add, "wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk-flags", "0")
+		stdin = []byte("802-11-wireless-security.psk:" + password + "\n")
+		up = append(up, "passwd-file", "/dev/stdin")
+	}
+	if _, err := l.RunIn(ctx, nil, "nmcli", add...); err != nil {
+		return err
+	}
+	if _, err := l.RunIn(ctx, stdin, "nmcli", up...); err != nil {
+		_, _ = l.RunIn(context.Background(), nil, "nmcli", "connection", "delete", "id", name)
+		return err
+	}
+	return nil
 }
