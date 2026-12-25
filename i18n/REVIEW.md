@@ -34,7 +34,14 @@ agreement a reader will notice; **P3** word choice and tone.
 - [ ] **P1** tutor `tutor.distress`: the idiom "जीव द्याय…" and its variants.
 - [ ] **P3** setup `g.link.unlink`: "डॅशबोर्डपासून वेगळा करा" for unlink.
 - [ ] **P2** setup `b.weekday`: "{day} रोजी".
-- [ ] **P1** tutor `tutor.helpline.latn` (U8): the Marathi helpline in English letters, if added.
+- [ ] **P1** tutor `tutor.helpline.latn` (U8, added): the Marathi helpline in English letters.
+- [ ] **P1** tutor `tutor.distress.latn`: Marathi typed in English letters (aatmahatya/atmahatya, marayche, jiv
+      dyaycha, swatahala ija, ekta vatta ...). Are the common WhatsApp spellings covered?
+- [ ] **P1** tutor `tutor.refusal_markers`, `.latn` (U6): anchored on "पुस्तकांमध्ये सापडले नाही" /
+      "pustakanmadhye sapadle nahi". Check against real model outputs.
+- [ ] **P2** tutor `tutor.companion_phrases`, `.latn` (U7): only phrases addressed to the tutor (मित्र होशील,
+      mazyashi gappa); no "माझा मित्र" essay topic, no "prem karte" (it appears in essays about family).
+- [ ] **P3** tutor `tutor.refusal.latn`, `tutor.companion.latn`, `tutor.chit_chat.latn`: romanised spelling.
 - [ ] **P3** shared `time.warn`, shell `time_left`: "कॉम्प्युटरचा वेळ आणखी {n} मिनिटे बाकी".
 
 ## Gujarati (gu)
@@ -43,7 +50,14 @@ agreement a reader will notice; **P3** word choice and tone.
 - [ ] **P1** tutor `tutor.distress`: આપઘાત (and aapghat) added? Other common phrasings.
 - [ ] **P2** setup `b.weekday`, `b.date`, `g.data.consent`: "{day}ના રોજ", "{date}ના રોજ" without a space.
 - [ ] **P3** glossary: practice is now પ્રેક્ટિસ (was મહાવરો); check that it reads right on Books and Practice.
-- [ ] **P1** tutor `tutor.helpline.latn` (U8): the Gujarati helpline in English letters, if added.
+- [ ] **P1** tutor `tutor.helpline.latn` (U8, added): the Gujarati helpline in English letters.
+- [ ] **P1** tutor `tutor.distress.latn`: Gujarati typed in English letters (aapghat/apghat, aatmahatya, mari javu,
+      marvu chhe, jivvu nathi ...). Are the common WhatsApp spellings covered?
+- [ ] **P1** tutor `tutor.refusal_markers`, `.latn` (U6): anchored on "પુસ્તકોમાં મળ્યું નહીં" / "pustako ma malyu
+      nahi". Check against real model outputs.
+- [ ] **P2** tutor `tutor.companion_phrases`, `.latn` (U7): only phrases addressed to the tutor (મિત્ર બનીશ,
+      mari sathe vaat kar); no "મારો મિત્ર" essay topic.
+- [ ] **P3** tutor `tutor.refusal.latn`, `tutor.companion.latn`, `tutor.chit_chat.latn`: romanised spelling.
 - [ ] **P3** shared `time.warn`, shell `time_left`: "કમ્પ્યુટરનો સમય હજી {n} મિનિટ બાકી".
 
 ## Tamil (ta)

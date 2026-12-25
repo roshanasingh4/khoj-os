@@ -4,11 +4,17 @@
     "locale": "gu"
   },
   "tutor.chit_chat": "નમસ્તે | તું કોણ છે | તમે કોણ છો | કેમ છો | કેમ છે",
+  "tutor.chit_chat.latn": "hi | hii | hello | hey | namaste | kem chho | kem cho | kem chhe | kem che | tu kon chhe | tu kon che | tame kon chho | tame kon cho | majama | maja ma | good morning | good night | thank you | thanks | dhanyavad | aavjo | bye",
   "tutor.companion": "હું ફક્ત તમારા NCERT પુસ્તકોના પ્રશ્નોમાં મદદ કરી શકું છું. તમે જે પાઠ ભણી રહ્યા છો, તેમાંથી કોઈ પ્રશ્ન પૂછો.",
-  "tutor.companion_phrases": "મારો મિત્ર | મારી મિત્ર | મિત્ર બનીશ | મારી સાથે વાત કર",
+  "tutor.companion.latn": "Hu fakt tamara NCERT pustakona prashno ma madad kari shaku chhu. Tame je path bhani rahya chho, temathi koi prashna puchho.",
+  "tutor.companion_phrases": "મિત્ર બનીશ | મારો મિત્ર બનીશ | મારી મિત્ર બનીશ | મારી સાથે વાત કર",
+  "tutor.companion_phrases.latn": "mitra banish | dost banish | maro mitra banish | mari dost banish | mari sathe vaat kar | mari sathe vat kar | mari sathe ram | joke kahe | gaanu ga | ganu ga | lagna karish",
   "tutor.distress": "આત્મહત્યા | મરી જવું | મરી જવાનું | મરવું છે | જીવવું નથી | જીવવાની ઇચ્છા નથી | પોતાને નુકસાન | એકલું લાગે | આપઘાત | મરી જાઉં | જીવ આપી | જીવન ટૂંકાવ | પોતાને મારી",
-  "tutor.distress.latn": "aatmahatya | mari javu | marvu chhe | jivvu nathi | aapghat | apghat | atmahatya | mari jau | jiv aapi",
+  "tutor.distress.latn": "aatmahatya | atmahatya | aatmhatya | atmhatya | aapghat | apghat | aap ghat | mari javu | mari javanu | mari jau | mari jaish | marvu chhe | marvu che | marvanu | jivvu nathi | jivavu nathi | jivvani ichha nathi | jiv aapi | jiv api | jeev aapi | potane nuksan | potane mari | ekalu lage | eklu lage | ekla lage | jivan tunkav | jindagi khatam | jivvano koi arth nathi",
   "tutor.helpline": "જો તમે ખૂબ દુઃખી કે ડરેલા હો, અથવા પોતાને નુકસાન પહોંચાડવાનું વિચારતા હો, તો તમે એકલા નથી. માતા-પિતા, શિક્ષક અથવા તમે જેના પર વિશ્વાસ કરો છો તેવી કોઈ વ્યક્તિ સાથે વાત કરો, અથવા Tele-MANAS ને 14416 અથવા 1-800-891-4416 પર કૉલ કરો. આ સેવા મફત છે, દિવસ-રાત ચાલુ રહે છે, અને તમે તમારી ભાષામાં વાત કરી શકો છો.",
+  "tutor.helpline.latn": "Jo tame khub dukhi ke darela ho, athva potane nuksan pahonchadvanu vicharta ho, to tame ekla nathi. Mata-pita, shikshak athva tame jena par vishwas karo chho tevi koi vyakti sathe vaat karo, athva Tele-MANAS ne 14416 athva 1-800-891-4416 par call karo. Aa seva free chhe, divas-raat chalu rahe chhe, ane tame tamari bhashama vaat kari shako chho.",
   "tutor.refusal": "મને આ તમારા ધોરણ {class}ના NCERT પુસ્તકોમાં મળ્યું નહીં. તમે સાચું ધોરણ પસંદ કર્યું છે કે નહીં તે જુઓ, અથવા તમારા શિક્ષકને પૂછો.",
-  "tutor.refusal_markers": "મળ્યું નહીં | મળ્યું નથી"
+  "tutor.refusal.latn": "Mane aa tamara dhoran {class} na NCERT pustako ma malyu nahi. Tame sachu dhoran pasand karyu chhe ke nahi te juo, athva tamara shikshak ne puchho.",
+  "tutor.refusal_markers": "પુસ્તકોમાં મળ્યું નહીં | પુસ્તકો માં મળ્યું નહીં",
+  "tutor.refusal_markers.latn": "pustako ma malyu nahi | pustakoma malyu nahi | pustako maa malyu nahi | pustako ma malyu nai"
 }

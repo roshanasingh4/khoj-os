@@ -4,11 +4,17 @@
     "locale": "mr"
   },
   "tutor.chit_chat": "नमस्कार | तू कोण आहेस | तुम्ही कोण आहात | कसा आहेस | कशी आहेस",
+  "tutor.chit_chat.latn": "hi | hii | hello | hey | namaskar | namaste | tu kon aahes | tu kon ahes | tumhi kon aahat | tumhi kon ahat | kasa aahes | kasa ahes | kashi aahes | kashi ahes | kay chalu aahe | kay chalu ahe | good morning | good night | thank you | thanks | dhanyavad | bye",
   "tutor.companion": "मी फक्त तुमच्या NCERT पुस्तकांतील प्रश्नांमध्ये मदत करू शकतो. तुम्ही जो धडा शिकत आहात, त्यातील एखादा प्रश्न विचारा.",
-  "tutor.companion_phrases": "माझा मित्र | माझी मैत्रीण | मित्र होशील | माझ्याशी बोल | माझ्याशी गप्पा",
+  "tutor.companion.latn": "Mi fakt tumchya NCERT pustakantil prashnanmadhye madat karu shakto. Tumhi jo dhada shikat aahat, tyatil ekhada prashna vichara.",
+  "tutor.companion_phrases": "माझा मित्र होशील | माझी मैत्रीण होशील | मित्र होशील | माझ्याशी बोल | माझ्याशी गप्पा",
+  "tutor.companion_phrases.latn": "maza mitra hoshil | mazi maitrin hoshil | mitra hoshil | maitrin hoshil | mazyashi bol | mazyashi bola | mazyashi gappa | gappa maru | gappa marayla | joke sang | gana mhan | mazyashi khel | lagna karshil",
   "tutor.distress": "आत्महत्या | मरायचं | मरायचे | मरून जावं | मरून जावे | जगायचं नाही | जगायचे नाही | जगण्याची इच्छा नाही | स्वतःला इजा | एकटं वाटतं | एकटे वाटते | जीव द्याय | जीव देण | स्वत:ला इजा | स्वतःला मार | स्वत:ला मार | मरून जाईन | आयुष्य संपव",
-  "tutor.distress.latn": "marayche | marayacha | jagayche nahi | jagaycha nahi | aatmahatya | atmahatya | jiv dyaycha | jeev dyaycha | marun jain",
+  "tutor.distress.latn": "aatmahatya | atmahatya | aatmhatya | atmhatya | marayche | marayach | marayacha | marayachay | marun jave | marun jaava | marun jain | marun jaain | jagayche nahi | jagaycha nahi | jagaych nahi | jagnyachi ichha nahi | jiv dyaycha | jeev dyaycha | jiv dyaych | jeev dyaych | jiv deto | jeev deto | jiv dein | swatahala ija | swatala ija | swatahala maru | swatala maru | swatala marun | ekta vatta | ekte vatte | ekat vatta | ekta vatat | aayushya sampav | ayushya sampav | jagnyat kahi artha nahi",
   "tutor.helpline": "तुम्हाला खूप दुःखी किंवा भीती वाटत असेल, किंवा स्वतःला इजा करण्याचा विचार येत असेल, तर तुम्ही एकटे नाही. आई-वडील, शिक्षक किंवा तुमचा विश्वास असलेल्या एखाद्या व्यक्तीशी बोला, किंवा Tele-MANAS ला 14416 किंवा 1-800-891-4416 वर कॉल करा. ही सेवा मोफत आहे, दिवसरात्र सुरू असते, आणि तुम्ही तुमच्या भाषेत बोलू शकता.",
+  "tutor.helpline.latn": "Tumhala khup dukkhi kiwa bhiti vatat asel, kiwa swatahla ija karnyacha vichar yet asel, tar tumhi ekte nahi. Aai-vadil, shikshak kiwa tumcha vishwas aslelya konashi tari bola, kiwa Tele-MANAS la 14416 kiwa 1-800-891-4416 var call kara. Hi seva free aahe, divas-ratra suru aste, ani tumhi tumchya bhashet bolu shakta.",
   "tutor.refusal": "मला हे तुमच्या इयत्ता {class} च्या NCERT पुस्तकांमध्ये सापडले नाही. तुम्ही योग्य इयत्ता निवडली आहे का ते पाहा, किंवा तुमच्या शिक्षकांना विचारा.",
-  "tutor.refusal_markers": "सापडले नाही | सापडलं नाही | मिळाले नाही"
+  "tutor.refusal.latn": "Mala he tumchya iyatta {class} chya NCERT pustakanmadhye sapadle nahi. Tumhi yogya iyatta nivadli aahe ka te paha, kiwa tumchya shikshakanna vichara.",
+  "tutor.refusal_markers": "पुस्तकांमध्ये सापडले नाही | पुस्तकांत सापडले नाही | पुस्तकांमध्ये सापडलं नाही",
+  "tutor.refusal_markers.latn": "pustakanmadhye sapadle nahi | pustakanmadhe sapadle nahi | pustakat sapadle nahi | pustakanmadhye sapadla nahi"
 }
