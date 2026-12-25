@@ -25,6 +25,9 @@ const step = (page, id) => page.locator(`.step[data-step="${id}"]`);
 async function expectStep(page, id) { await expect(step(page, id)).toBeVisible(); }
 async function submitStep(page, id) { await step(page, id).locator('button[type="submit"]').click(); }
 
+// Tick the guardian consent box on the privacy step (compliance/CONSENT.md).
+async function agreeConsent(page) { await page.getByTestId("consent").check(); }
+
 // Walk the setup flow up to the link step. Screenshots when testInfo is given.
 async function walkToLink(page, { lang = "en", mode = "home", name = "Aarav's computer", pin = PIN, testInfo = null } = {}) {
   const s = async (n) => { if (testInfo) await shot(page, testInfo, `setup-${lang}-${n}`); };
@@ -54,6 +57,7 @@ async function walkToLink(page, { lang = "en", mode = "home", name = "Aarav's co
   await submitStep(page, "pin");
   await expectStep(page, "privacy");
   await s("07-privacy");
+  await agreeConsent(page);
   await submitStep(page, "privacy");
   await expectStep(page, "link");
   await s("08-link");
@@ -87,4 +91,4 @@ async function tabTo(page, locator, max = 25) {
   throw new Error("Could not reach element with Tab: " + locator);
 }
 
-module.exports = { PIN, reset, mockState, mockLog, calm, shot, step, expectStep, submitStep, walkToLink, decodeQr, tabTo };
+module.exports = { PIN, reset, mockState, mockLog, calm, shot, step, expectStep, submitStep, walkToLink, decodeQr, tabTo, agreeConsent };

@@ -41,6 +41,8 @@ test("complete onboarding with the keyboard only", async ({ page, request }) => 
   await page.keyboard.press("Enter");
 
   await expectStep(page, "privacy");
+  await tabTo(page, page.getByTestId("consent"));
+  await page.keyboard.press("Space");
   await tabTo(page, step(page, "privacy").locator('button[type="submit"]'));
   await page.keyboard.press("Enter");
 

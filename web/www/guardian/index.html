@@ -102,6 +102,13 @@
           </div>
         </form>
       </section>
+
+      <section class="g-section" aria-labelledby="sec-data">
+        <h2 id="sec-data" data-i18n="g.data.title"></h2>
+        <p data-i18n="g.data.body"></p>
+        <p id="consent-status" class="muted" data-testid="consent-status"></p>
+        <button type="button" class="btn btn-danger" id="erase" data-testid="erase" data-i18n="g.data.erase"></button>
+      </section>
     </div>
   </main>
 </div>
@@ -113,6 +120,17 @@
     <div class="row g-dialog-actions">
       <button type="submit" class="btn" value="cancel" autofocus data-i18n="common.cancel"></button>
       <button type="submit" class="btn btn-danger" value="ok" data-testid="unlink-confirm" data-i18n="g.link.unlink"></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="erase-dialog" aria-labelledby="ed-title">
+  <form method="dialog">
+    <h2 id="ed-title" data-i18n="g.data.confirmTitle"></h2>
+    <p data-i18n="g.data.confirmBody"></p>
+    <div class="row g-dialog-actions">
+      <button type="submit" class="btn" value="cancel" autofocus data-i18n="common.cancel"></button>
+      <button type="submit" class="btn btn-danger" value="ok" data-testid="erase-confirm" data-i18n="g.data.erase"></button>
     </div>
   </form>
 </dialog>

@@ -31,7 +31,7 @@ function reset(over = {}) {
     policy: DEFAULT_POLICY(), now_allowed: true, next_change: null, shutdown_at: null,
     // controls
     rateAfter: 3, retryAfter: 30, linkTtlSec: 600, validCode: "TEST2345", wrong: 0, lockedUntil: 0,
-    link: null, log: [],
+    link: null, log: [], consent: null,
   };
   const { shutdownInSec, nextChangeInSec, omitShutdownAt, ...rest } = over;
   Object.assign(S, rest);
@@ -89,6 +89,7 @@ function stateBody() {
   const b = {
     onboarded: S.onboarded, mode: S.mode, language: S.language, linked: S.linked, dashboard_url: S.dashboard_url,
     device_id: S.device_id, device_name: S.device_name, policy: S.policy, now_allowed: S.now_allowed, next_change: S.next_change,
+    consent: S.consent,
   };
   if (!S.omitShutdownAt) b.shutdown_at = S.shutdown_at;
   return b;
@@ -108,7 +109,11 @@ async function apiRoute(req, res, p) {
       if (!["home", "school"].includes(mode) || !["en", "hi"].includes(language) ||
           typeof device_name !== "string" || !device_name.trim() || [...device_name].length > 64 ||
           !/^\d{4,6}$/.test(guardian_pin || "")) return send(res, 400, { error: "bad_request" });
-      Object.assign(S, { onboarded: true, mode, language, device_name, pin: guardian_pin });
+      const c = body.consent;
+      if (c !== undefined && (!c || typeof c.notice !== "string" || !c.notice || !["en", "hi"].includes(c.language)))
+        return send(res, 400, { error: "bad_consent" });
+      Object.assign(S, { onboarded: true, mode, language, device_name, pin: guardian_pin,
+        consent: c ? { notice: c.notice, language: c.language, at: new Date().toISOString() } : null });
       return send(res, 200, stateBody());
     }
     case "POST /v1/pin/check":
@@ -140,6 +145,12 @@ async function apiRoute(req, res, p) {
       if (!checkPin(res, body.guardian_pin)) return;
       if (!S.linked) return send(res, 409, { error: "not_linked" });
       Object.assign(S, { linked: false, link: null });
+      return send(res, 200, stateBody());
+    case "POST /v1/erase":
+      // "Delete my child's data" (docs/contracts.md, "Guardian consent and erasure").
+      if (!checkPin(res, body.guardian_pin)) return;
+      Object.assign(S, { erasedFrom: S.linked ? S.dashboard_url : null, linked: false, dashboard_url: null, link: null,
+        consent: null, device_name: "Khoj OS computer" });
       return send(res, 200, stateBody());
     case "PUT /v1/policy": {
       if (!checkPin(res, body.guardian_pin)) return;

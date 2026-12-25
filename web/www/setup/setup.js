@@ -7,6 +7,9 @@ import { mountLink } from "./common/link.js";
 
 installOsShell();
 
+// The guardian notice version (compliance/CONSENT.md). Bump it, here and on the dashboard, when its meaning changes.
+export const NOTICE_VERSION = "2026-12-v1";
+
 const STEPS = ["language", "welcome", "place", "wifi", "name", "pin", "privacy", "link", "ready"];
 const NO_BACK = new Set(["language", "link", "ready", "done"]);
 
@@ -24,6 +27,7 @@ function refreshText() {
   $("#device-name").placeholder = t("name.example." + mode).replace(/^[^:]*:\s*/, "");
   if (pinSync) pinSync();
   if (linkWidget) linkWidget.relabel();
+  if ($("#consent-err").textContent) $("#consent-err").textContent = t("privacy.consent.err");
   renderProgress();
   if (state.step === "ready") renderReady();
   document.title = t("app.name");
@@ -148,13 +152,23 @@ stepEl("pin").addEventListener("submit", (e) => {
   next();
 });
 
-// 7. Privacy: this is where the device is marked onboarded.
+// 7. Guardian consent: this is where the device is marked onboarded.
+const consentBox = $("#consent");
+consentBox.addEventListener("change", () => {
+  if (consentBox.checked) { $("#consent-err").textContent = ""; consentBox.removeAttribute("aria-invalid"); }
+});
 stepEl("privacy").addEventListener("submit", async (e) => {
   e.preventDefault();
   const btn = $("#privacy-go");
   const errBox = $("#privacy-err");
   if (btn.disabled) return;
   clearError(errBox);
+  if (!consentBox.checked) {
+    $("#consent-err").textContent = t("privacy.consent.err");
+    consentBox.setAttribute("aria-invalid", "true");
+    consentBox.focus();
+    return;
+  }
   btn.disabled = true;
   btn.textContent = t("privacy.saving");
   const r = await api("POST", "/v1/onboarding", {
@@ -162,6 +176,7 @@ stepEl("privacy").addEventListener("submit", async (e) => {
     language: getLang(),
     device_name: state.name,
     guardian_pin: state.pin,
+    consent: { notice: NOTICE_VERSION, language: getLang() },
   });
   btn.disabled = false;
   btn.textContent = t("privacy.agree");

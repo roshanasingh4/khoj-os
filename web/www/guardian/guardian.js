@@ -122,7 +122,36 @@ function renderPanel(rebuildForm) {
   if (linked) renderRules($("#rules-read"), st.policy);
   else if (rebuildForm) buildForm(st.policy || {});
   else relabelForm();
+  renderConsent();
 }
+
+// ---------- your child's data (compliance/CONSENT.md) ----------
+function renderConsent() {
+  const c = st && st.consent;
+  const at = c && c.at ? new Date(c.at) : null;
+  $("#consent-status").textContent = at && !isNaN(at)
+    ? t("g.data.consent", { date: at.toLocaleDateString(getLang() === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric" }) })
+    : t("g.data.noConsent");
+}
+
+const eraseDialog = $("#erase-dialog");
+$("#erase").addEventListener("click", () => eraseDialog.showModal());
+eraseDialog.addEventListener("close", async () => {
+  if (eraseDialog.returnValue !== "ok") { $("#erase").focus(); return; }
+  const wasLinked = !!(st && st.linked);
+  const btn = $("#erase");
+  clearError($("#panel-err"));
+  $("#panel-ok").textContent = "";
+  btn.disabled = true;
+  btn.textContent = t("g.data.erasing");
+  const r = await api("POST", "/v1/erase", { guardian_pin: pin });
+  btn.disabled = false;
+  btn.textContent = t("g.data.erase");
+  if (!r.ok) { handleWriteError(r, $("#panel-err")); return; }
+  await refresh();
+  $("#panel-ok").textContent = t(wasLinked ? "g.data.erased" : "g.data.erasedLocal");
+  $("#panel-title").focus();
+});
 
 // ---------- link / unlink ----------
 $("#link-open").addEventListener("click", () => {

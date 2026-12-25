@@ -128,7 +128,7 @@
       </div>
     </form>
 
-    <!-- 7. Privacy, then POST /v1/onboarding -->
+    <!-- 7. Guardian consent (compliance/CONSENT.md), then POST /v1/onboarding -->
     <form class="step" data-step="privacy" hidden novalidate>
       <h1 tabindex="-1" data-i18n="privacy.title"></h1>
       <p class="lead privacy-lead" data-i18n="privacy.lead"></p>
@@ -139,10 +139,22 @@
         </section>
         <section>
           <h2 data-i18n="privacy.sent"></h2>
-          <ul class="points"><li data-i18n="privacy.sent1"></li></ul>
+          <ul class="points"><li data-i18n="privacy.sent1"></li><li data-i18n="privacy.sent2"></li></ul>
+        </section>
+        <section>
+          <h2 data-i18n="privacy.rights"></h2>
+          <ul class="points"><li data-i18n="privacy.rights1"></li><li data-i18n="privacy.rights2"></li></ul>
         </section>
       </div>
-      <p class="muted" data-i18n="privacy.nocloud"></p>
+      <details class="notice-more" data-testid="notice-more">
+        <summary data-i18n="privacy.more"></summary>
+        <ul class="points">
+          <li data-i18n="privacy.more1"></li><li data-i18n="privacy.more2"></li><li data-i18n="privacy.more3"></li>
+          <li data-i18n="privacy.more4"></li><li data-i18n="privacy.more5"></li>
+        </ul>
+      </details>
+      <label class="check consent-check"><input type="checkbox" id="consent" data-testid="consent" aria-describedby="consent-err"><span data-i18n="privacy.consent"></span></label>
+      <p class="field-error" id="consent-err" aria-live="polite"></p>
       <div class="msg msg-error" role="alert" id="privacy-err"></div>
       <div class="actions">
         <button type="button" class="btn" data-back data-i18n="common.back"></button>

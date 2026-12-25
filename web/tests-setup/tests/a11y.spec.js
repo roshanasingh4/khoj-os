@@ -22,7 +22,7 @@ test("setup steps pass axe in English and Hindi", async ({ page, request }) => {
     await expectStep(page, "wifi"); await axe(page, lang + " wifi"); await submitStep(page, "wifi");
     await expectStep(page, "name"); await page.getByTestId("device-name").fill("PC"); await axe(page, lang + " name"); await submitStep(page, "name");
     await expectStep(page, "pin"); await page.getByTestId("pin1").fill(PIN); await page.getByTestId("pin2").fill(PIN); await axe(page, lang + " pin"); await submitStep(page, "pin");
-    await expectStep(page, "privacy"); await axe(page, lang + " privacy"); await submitStep(page, "privacy");
+    await expectStep(page, "privacy"); await axe(page, lang + " privacy"); await page.getByTestId("consent").check(); await submitStep(page, "privacy");
     await expectStep(page, "link"); await axe(page, lang + " link");
     await page.getByTestId("dashboard-url").fill("https://dashboard.example.in");
     await page.locator("#lk-qr-show").click();

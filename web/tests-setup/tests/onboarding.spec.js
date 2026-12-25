@@ -8,7 +8,9 @@ test("full onboarding in English, linked by QR code", async ({ page, request }, 
 
   const log = await mockLog(request);
   const onb = log.find((e) => e.path === "/v1/onboarding");
-  expect(onb.body).toEqual({ mode: "home", language: "en", device_name: "Aarav's computer", guardian_pin: PIN });
+  expect(onb.body).toEqual({ mode: "home", language: "en", device_name: "Aarav's computer", guardian_pin: PIN,
+    consent: { notice: "2026-12-v1", language: "en" } });
+  expect((await mockState(request)).consent).toMatchObject({ notice: "2026-12-v1", language: "en" });
 
   await expect(page.getByRole("heading", { level: 1, name: "Link with a parent dashboard" })).toBeVisible();
   await page.getByTestId("dashboard-url").fill("https://dashboard.example.in");
@@ -52,7 +54,8 @@ test("full onboarding in Hindi, school, linked by pairing code", async ({ page, 
   await shot(page, testInfo, "setup-hi-10-ready");
 
   const log = await mockLog(request);
-  expect(log.find((e) => e.path === "/v1/onboarding").body).toEqual({ mode: "school", language: "hi", device_name: "लैब PC 3", guardian_pin: PIN });
+  expect(log.find((e) => e.path === "/v1/onboarding").body).toEqual({ mode: "school", language: "hi", device_name: "लैब PC 3", guardian_pin: PIN,
+    consent: { notice: "2026-12-v1", language: "hi" } });
   expect(log.find((e) => e.path === "/v1/link/code").body).toEqual({ dashboard_url: "https://dashboard.school.example.in", pairing_code: "TEST-2345", guardian_pin: PIN });
 });
 
@@ -114,6 +117,7 @@ test("onboarding error is shown and can be retried", async ({ page, request }, t
   await page.getByTestId("pin1").fill(PIN);
   await page.getByTestId("pin2").fill(PIN);
   await submitStep(page, "pin");
+  await page.getByTestId("consent").check();
   await submitStep(page, "privacy");
   await expect(page.locator("#privacy-err")).toContainText("couldn't reach its settings service");
   await shot(page, testInfo, "setup-en-07-privacy-error");
@@ -127,4 +131,33 @@ test("an onboarded device shows the already-set-up screen", async ({ page, reque
   await page.goto("/setup/");
   await expectStep(page, "done");
   await shot(page, testInfo, "setup-en-11-already");
+});
+
+test("guardian consent is required before setup goes on", async ({ page, request }, testInfo) => {
+  await page.goto("/setup/");
+  await page.getByTestId("lang-en").click();
+  await submitStep(page, "welcome");
+  await page.getByTestId("place-home").click();
+  await submitStep(page, "place");
+  await submitStep(page, "wifi");
+  await page.getByTestId("device-name").fill("Aarav's computer");
+  await submitStep(page, "name");
+  await page.getByTestId("pin1").fill(PIN);
+  await page.getByTestId("pin2").fill(PIN);
+  await submitStep(page, "pin");
+  await expectStep(page, "privacy");
+  await expect(page.getByRole("heading", { level: 1, name: "Before your child uses this computer" })).toBeVisible();
+  for (const h of ["Stored on this computer", "Sent to your dashboard, only if you link one", "Your rights"])
+    await expect(step(page, "privacy").getByRole("heading", { level: 2, name: h })).toBeVisible();
+  await submitStep(page, "privacy");
+  await expect(page.locator("#consent-err")).toHaveText(/Tick the box to agree/);
+  await expect(page.getByTestId("consent")).toBeFocused();
+  expect((await mockLog(request)).some((e) => e.path === "/v1/onboarding")).toBe(false);
+  await page.getByTestId("notice-more").locator("summary").click();
+  await expect(page.getByTestId("notice-more")).toContainText("Cloudflare for Families");
+  await shot(page, testInfo, "setup-en-07-consent-required");
+  await page.getByTestId("consent").check();
+  await expect(page.locator("#consent-err")).toHaveText("");
+  await submitStep(page, "privacy");
+  await expectStep(page, "link");
 });

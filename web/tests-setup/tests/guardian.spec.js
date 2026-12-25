@@ -93,3 +93,33 @@ test("Hindi guardian screen", async ({ page, request }, testInfo) => {
   await expect(page.getByTestId("exam-toggle")).toHaveText("परीक्षा मोड चालू करें");
   await shot(page, testInfo, "guardian-08-hindi");
 });
+
+test("delete my child's data: linked computer", async ({ page, request }, testInfo) => {
+  await reset(request, { onboarded: true, pin: PIN, linked: true, dashboard_url: "https://dashboard.example.in",
+    device_name: "Aarav's computer", consent: { notice: "2026-12-v1", language: "en", at: "2027-01-05T10:00:00+05:30" } });
+  await unlock(page);
+  await expect(page.getByTestId("consent-status")).toHaveText("You agreed to the privacy notice on 5 January 2027.");
+  await page.getByTestId("erase").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("dialog")).toContainText("This cannot be undone.");
+  await shot(page, testInfo, "guardian-09-erase-confirm");
+  await page.getByTestId("erase-confirm").click();
+  await expect(page.locator("#panel-ok")).toHaveText("Your child's data was deleted on this computer, and the dashboard was asked to delete its copy.");
+  await expect(page.getByTestId("consent-status")).toHaveText("No consent is recorded on this computer.");
+  await expect(page.getByTestId("link-status")).toHaveText("Not linked. You set the rules here, on this computer.");
+  const st = await mockState(request);
+  expect(st.linked).toBe(false);
+  expect(st.consent).toBe(null);
+  expect(st.erasedFrom).toBe("https://dashboard.example.in");
+  const erase = (await mockLog(request)).find((e) => e.path === "/v1/erase");
+  expect(erase.body).toEqual({ guardian_pin: PIN });
+});
+
+test("delete my child's data: cancel keeps everything", async ({ page, request }) => {
+  await unlock(page);
+  await page.getByTestId("erase").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByTestId("erase")).toBeFocused();
+  expect((await mockLog(request)).some((e) => e.path === "/v1/erase")).toBe(false);
+  expect((await mockState(request)).device_name).toBe("Aarav's computer");
+});
