@@ -2409,7 +2409,7 @@ online accounts, no stores or streaming plugins, no xdg-desktop-portal).
 - `POST /v1/update/check` (no PIN, `202`): start `khoj-update.service`. And `GET`/`PUT /v1/update` as asked in "OS updates".
 
 **Asked of `web/`:** `PUT /api/system/a11y` (`{ "contrast", "large" }`), as asked in "Reading layer"; the shell already
-sends it.
+sends it. Done in `web/`: see "Reading layer".
 
 **Asked of `recipes/`:** mount `/var/home` with `noexec`, so a file a student downloads cannot be run from Files.
 
@@ -2685,7 +2685,7 @@ keep one owner each; `web/` may move it there later.
   - Khoj pages: `<html data-k-contrast>` and `<html data-k-text="large">` switch the `--k-*` tokens; the overrides are
     in `/reader-mode/theme/tokens.css`, set from `localStorage['khoj.a11y']` by `/reader-mode/theme.js`. They win over
     `data-theme` light and dark. **Request to web:** load `theme.js` (or `tokens.css` and the attributes) on every
-    screen, next to `khoj-os.css`; and keep new components on the tokens, so they follow.
+    screen, next to `khoj-os.css`; and keep new components on the tokens, so they follow. (Done: `khoj-os.js` imports it.)
   - Every other page: the extension "Khoj OS contrast and text size" (MV3), packed and signed at prebuild into
     `/usr/share/khoj-os/reader-mode/extension/` (`khoj-a11y.crx`, `khoj-a11y-updates.xml`) and force-installed from those
     files. Its `ExtensionSettings` entry is `/usr/share/khoj-os/reader-mode/extension/chromium-extension.json`
@@ -2696,6 +2696,11 @@ keep one owner each; `web/` may move it there later.
   - `GET /api/system/a11y` returns the setting and `PUT /api/system/a11y` with the same JSON sets it. **Request to
     web:** keep it in `/var/lib/khoj-web/a11y.json` (shared by everyone on the computer, like a screen setting). The
     pages and the extension follow it; until it exists they use their own copies.
+    **Done in `web/`:** `GET` returns `{ "contrast": bool, "large": bool }` (both false until set); `PUT` takes either
+    or both and returns the whole setting (`400` for other fields or non-booleans; writes from a page need its own
+    origin, the desktop shell sends none). Kept in `/var/lib/khoj-web/a11y.json` (`-a11y-state`). Every screen that
+    loads `khoj-os.js` imports `/reader-mode/theme.js`; khoj-web answers an empty module when the reading layer is not
+    installed. `/api/tts/*` reaches khoj-tts on `127.0.0.1:8738`.
   - Quick settings: two toggles, "High contrast" / "हाई कंट्रास्ट" and "Large text" / "बड़े अक्षर".
     `/reader-mode/quick-settings.js` gives them for the system bar in `khoj-os.js` (`tiles()`, `mountTiles(el)`).
     **Request to desktop:** add the same two toggles to `khoj-shell`'s quick settings, setting `/api/system/a11y`; the

@@ -721,6 +721,9 @@ function start() {
   setInterval(pollState, 30000);
   // Classroom (lab PCs): the teacher's lock, pushed pages and quizzes. khoj-web serves an empty module without it.
   import('/classroom/hook.js').catch(() => {});
+  // High contrast and large text for the whole OS (apps/reader-mode, docs/contracts.md "Reading layer"); khoj-web
+  // serves an empty module when the reading layer is not installed.
+  import('/reader-mode/theme.js').catch(() => {});
 }
 
 export const KhojOS = { t, getLang, setLang, onLang, addStrings, applyI18n, icon, esc, api, dialog, confirm, toast, lock, unlock,

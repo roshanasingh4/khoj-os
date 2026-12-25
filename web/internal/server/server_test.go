@@ -532,3 +532,66 @@ func TestClassroomPagesServed(t *testing.T) {
 		t.Fatalf("no slash: %d", res.StatusCode)
 	}
 }
+
+func TestA11ySetting(t *testing.T) {
+	dir := t.TempDir()
+	www := filepath.Join(dir, "www")
+	write(t, filepath.Join(www, "index.html"), "home")
+	pol := httptest.NewServer(http.NotFoundHandler())
+	t.Cleanup(pol.Close)
+	pu, _ := url.Parse(pol.URL)
+	state := filepath.Join(dir, "state", "a11y.json")
+	// No System: the setting works without the system backend (CI runs khoj-web with -no-system).
+	s, err := New(Config{WWW: www, Books: filepath.Join(dir, "books"), Policyd: pu, A11yState: state})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	e := &env{srv: httptest.NewServer(s)}
+	t.Cleanup(e.srv.Close)
+	if res, body := e.get(t, "/api/system/a11y"); res.StatusCode != 200 || body != `{"contrast":false,"large":false}`+"\n" {
+		t.Fatalf("default: %d %q", res.StatusCode, body)
+	}
+	put := func(body string, hdr ...string) (*http.Response, string) {
+		req, _ := http.NewRequest("PUT", e.srv.URL+"/api/system/a11y", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		for i := 0; i+1 < len(hdr); i += 2 {
+			req.Header.Set(hdr[i], hdr[i+1])
+		}
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		b, _ := io.ReadAll(res.Body)
+		return res, string(b)
+	}
+	// The desktop shell sends no Origin.
+	if res, body := put(`{"contrast":true}`); res.StatusCode != 200 || !strings.Contains(body, `"contrast":true`) || !strings.Contains(body, `"large":false`) {
+		t.Fatalf("put: %d %s", res.StatusCode, body)
+	}
+	if res, body := put(`{"large":true}`); res.StatusCode != 200 || body != `{"contrast":true,"large":true}`+"\n" {
+		t.Fatalf("put large: %d %s", res.StatusCode, body)
+	}
+	if b, _ := os.ReadFile(state); !strings.Contains(string(b), `"large":true`) {
+		t.Fatalf("file: %s", b)
+	}
+	if res, _ := put(`{"contrast":"yes"}`); res.StatusCode != 400 {
+		t.Fatalf("bad value: %d", res.StatusCode)
+	}
+	if res, _ := put(`{"zoom":2}`); res.StatusCode != 400 {
+		t.Fatalf("unknown field: %d", res.StatusCode)
+	}
+	if res, _ := put(`{"large":false}`, "Origin", "http://evil.example"); res.StatusCode == 200 {
+		t.Fatalf("cross-origin write allowed")
+	}
+	// Without the reading layer installed, theme.js is an empty module (every screen imports it).
+	if res, body := e.get(t, "/reader-mode/theme.js"); res.StatusCode != 200 || !strings.Contains(body, "export {}") ||
+		!strings.HasPrefix(res.Header.Get("Content-Type"), "text/javascript") {
+		t.Fatalf("theme.js fallback: %d %q", res.StatusCode, body)
+	}
+	write(t, filepath.Join(www, "reader-mode", "theme.js"), "export const real = 1;")
+	if res, body := e.get(t, "/reader-mode/theme.js"); res.StatusCode != 200 || !strings.Contains(body, "real = 1") {
+		t.Fatalf("theme.js: %d %q", res.StatusCode, body)
+	}
+}

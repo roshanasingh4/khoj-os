@@ -38,7 +38,8 @@ type Config struct {
 	AppsDir    string       // launcher entries (<id>.json), e.g. /usr/share/khoj-os/apps.d
 	Proxies    []Proxy      // other local services on the shell's origin (/api/a11y/, /api/classroom/)
 	Mounts     []Mount      // other components' static pages (/a11y/, /classroom/); missing folders are skipped
-	System     System       // system state and actions; nil answers 503 on /api/system/*
+	System     System       // system state and actions; nil answers 503 on /api/system/* (not a11y)
+	A11yState  string       // high contrast and large text, /api/system/a11y (e.g. /var/lib/khoj-web/a11y.json)
 	Logger     *log.Logger
 }
 
@@ -73,6 +74,7 @@ type mountRoute struct {
 type Server struct {
 	cfg    Config
 	www    *os.Root
+	a11yMu sync.Mutex
 	books  *os.Root // nil when the books folder is missing
 	state  *os.Root // nil when there is no books state folder
 	proxy  *httputil.ReverseProxy
@@ -286,6 +288,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, s.apps())
 	case strings.HasPrefix(p, "/api/books/"):
 		s.serveBooks(w, r)
+	case p == "/api/system/a11y":
+		s.serveA11y(w, r)
 	case strings.HasPrefix(p, "/api/system/"):
 		s.serveSystem(w, r)
 	case strings.HasPrefix(p, "/api/"):
@@ -334,6 +338,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Cache-Control", "no-cache")
 			io.WriteString(w, "// classroom is not installed\nexport {};\n")
 			return
+		}
+		if p == "/reader-mode/theme.js" {
+			// Every screen loads the reading layer's contrast and text-size module; without it, an empty module.
+			if _, err := s.www.Stat("reader-mode/theme.js"); err != nil {
+				w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+				w.Header().Set("Cache-Control", "no-cache")
+				io.WriteString(w, "// the reading layer is not installed\nexport {};\n")
+				return
+			}
 		}
 		s.serveFile(w, r, s.www, p, p)
 	}

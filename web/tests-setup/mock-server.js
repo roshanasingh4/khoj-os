@@ -431,6 +431,7 @@ function staticRoute(req, res, p) {
   if (p === "/") { res.writeHead(200, { "Content-Type": MIME[".html"] }); return res.end(HOME_STUB); }
   if (p === "/blocked") p = "/blocked/";
   // As khoj-web: without the classroom component its hook is an empty module.
+  if (p === "/reader-mode/theme.js") { res.writeHead(200, { "Content-Type": MIME[".js"] }); return res.end("export {};\n"); }
   if (p === "/classroom/hook.js") { res.writeHead(200, { "Content-Type": MIME[".js"] }); return res.end("export {};\n"); }
   if (p.endsWith("/")) p += "index.html";
   const file = path.normalize(path.join(WWW, p));
