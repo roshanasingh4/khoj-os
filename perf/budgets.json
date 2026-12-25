@@ -1,0 +1,20 @@
+{
+  "_comment": "Performance budgets for 4 GB, 2-core PCs, checked by perf/ci/report.py against the perf.yml report. A budget with enforce false only warns; set it to true once it passes, so a regression fails the run. metric is a path into report.json.",
+  "boot_to_kiosk": {
+    "metric": "boot.second.kiosk_ready_s",
+    "max": 40,
+    "unit": "s",
+    "enforce": false
+  },
+  "idle_ram": {
+    "metric": "memory.idle.used_mib",
+    "max": 900,
+    "unit": "MiB",
+    "enforce": false
+  },
+  "no_oom_browser_tutor_books": {
+    "metric": "oom.fired",
+    "equals": false,
+    "enforce": false
+  }
+}

@@ -1,0 +1,82 @@
+#!/bin/sh
+# PERF TEST BUILDS ONLY (perf/ci/bench-hook). One command per TCP connection on 0.0.0.0:18798, answered as plain text
+# sections ("@@ <name>" lines) that perf/ci/report.py parses on the runner. Commands:
+#   snap          memory, swap, zram, PSI, per-unit cgroup memory, per-process PSS, OOM signs, unit restarts
+#   analyze       systemd-analyze time, blame and critical chain (fails with "not finished" while units still start)
+#   sample-start  start a 0.5 s sampler of MemAvailable, swap and zram into /run/khoj-perf/samples
+#   sample-stop   stop it and print the samples
+#   reboot        systemctl reboot
+cmd=snap
+read -r cmd _ || true
+sec() { echo "@@ $1"; }
+case $cmd in
+snap)
+  sec time; date +%s.%N; cat /proc/uptime
+  sec meminfo; cat /proc/meminfo
+  sec vmstat; grep -E '^(oom_kill|pswpin|pswpout|pgmajfault|workingset_refault_file|workingset_refault_anon) ' /proc/vmstat
+  sec zram
+  for z in /sys/block/zram*; do
+    [ -e "$z/mm_stat" ] || continue
+    echo "${z##*/} $(cat "$z/disksize") $(tr ' ' ',' < "$z/comp_algorithm") $(cat "$z/mm_stat")"
+  done
+  sec swaps; tail -n +2 /proc/swaps
+  sec psi
+  for p in memory cpu io; do sed "s/^/$p /" "/proc/pressure/$p" 2>/dev/null; done
+  sec cgroups
+  for d in /sys/fs/cgroup/system.slice/*/ /sys/fs/cgroup/user.slice/*/ /sys/fs/cgroup/user.slice/*/*/; do
+    [ -f "$d/memory.current" ] || continue
+    k=$(grep -s '^oom_kill ' "$d/memory.events" | awk '{print $2}')
+    printf '%s %s %s %s %s\n' "${d#/sys/fs/cgroup/}" "$(cat "$d/memory.current")" \
+      "$(cat "$d/memory.peak" 2>/dev/null || echo -)" "$(cat "$d/memory.swap.current" 2>/dev/null || echo -)" "${k:--}"
+  done
+  sec procs   # pid uid starttime_ticks pss_kb rss_kb swap_kb comm args
+  tck=$(getconf CLK_TCK); echo "clk_tck $tck"
+  for p in /proc/[0-9]*; do
+    [ -r "$p/smaps_rollup" ] || continue
+    pss=$(awk '/^Pss:/ {print $2}' "$p/smaps_rollup" 2>/dev/null); [ -n "$pss" ] || continue
+    rss=$(awk '/^Rss:/ {print $2}' "$p/smaps_rollup" 2>/dev/null)
+    swp=$(awk '/^Swap:/ {print $2}' "$p/smaps_rollup" 2>/dev/null)
+    uid=$(awk '/^Uid:/ {print $2}' "$p/status" 2>/dev/null)
+    st=$(sed 's/.*) //' "$p/stat" 2>/dev/null | awk '{print $20}')
+    comm=$(tr ' ' '_' < "$p/comm" 2>/dev/null)
+    args=$(tr '\0' ' ' < "$p/cmdline" 2>/dev/null | cut -c1-300)
+    echo "${p#/proc/} $uid $st $pss $rss ${swp:-0} $comm $args"
+  done
+  sec oom
+  journalctl -k -b --no-pager -o short-monotonic 2>/dev/null \
+    | grep -iE 'out of memory|oom-kill|oom_reaper|killed process|memory cgroup out of memory' | tail -40
+  journalctl -b --no-pager -o short-monotonic -u systemd-oomd.service 2>/dev/null | grep -i kill | tail -20
+  sec restarts
+  for u in khoj-kiosk khoj-web khoj-policyd khoj-tutor khoj-wiki khoj-coding khoj-ime khoj-tts khoj-hub-ctl; do
+    echo "$u $(systemctl show -P NRestarts "$u.service" 2>/dev/null) $(systemctl show -P ActiveState "$u.service" 2>/dev/null)"
+  done
+  sec failed; systemctl --failed --plain --no-legend --no-pager
+  sec sysctl
+  for k in vm.swappiness vm.page-cluster vm.watermark_scale_factor vm.watermark_boost_factor vm.vfs_cache_pressure \
+    vm.min_free_kbytes vm.dirty_ratio vm.dirty_background_ratio vm.overcommit_memory; do
+    echo "$k $(sysctl -n "$k" 2>/dev/null)"
+  done
+  sec oomd; systemctl is-active systemd-oomd.service 2>/dev/null || true
+  ;;
+analyze)
+  sec analyze; systemd-analyze time --no-pager 2>&1
+  sec blame; systemd-analyze blame --no-pager 2>&1 | head -40
+  sec chain; systemd-analyze critical-chain khoj-kiosk.service --no-pager 2>&1 | head -40
+  sec system; uname -r; nproc; cat /proc/cmdline; grep -m1 'model name' /proc/cpuinfo
+  sec time; date +%s.%N; cat /proc/uptime
+  ;;
+sample-start)
+  mkdir -p /run/khoj-perf; : > /run/khoj-perf/samples
+  systemctl stop khoj-perf-sampler.service 2>/dev/null || true
+  systemd-run --quiet --unit=khoj-perf-sampler --collect /usr/lib/khoj-os-perf/sampler
+  echo started
+  ;;
+sample-stop)
+  systemctl stop khoj-perf-sampler.service 2>/dev/null || true
+  sec samples; cat /run/khoj-perf/samples 2>/dev/null
+  ;;
+reboot)
+  echo rebooting; systemctl --no-block reboot
+  ;;
+*) echo "unknown command" ;;
+esac

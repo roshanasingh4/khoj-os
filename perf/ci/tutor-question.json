@@ -1,0 +1,21 @@
+{
+  "class": 8,
+  "language": "en",
+  "question": "Why does ice float on water?",
+  "passages": [
+    {
+      "id": "perf-1",
+      "book": "Perf test notes (not a real book)",
+      "chapter": "Water",
+      "page": 1,
+      "text": "When water freezes, its molecules arrange themselves in an open pattern with more space between them than in liquid water. So the same mass of ice takes up more volume than the water it came from. This means ice is less dense than liquid water. An object that is less dense than the liquid around it floats, so ice floats on water. This is also why a closed glass bottle full of water can crack in a freezer: the water expands as it turns into ice."
+    },
+    {
+      "id": "perf-2",
+      "book": "Perf test notes (not a real book)",
+      "chapter": "Water",
+      "page": 2,
+      "text": "Lakes in cold places freeze from the top down. The layer of ice on the surface floats and keeps the water below it from losing heat quickly, so fish and plants can live in the water under the ice through the winter."
+    }
+  ]
+}
