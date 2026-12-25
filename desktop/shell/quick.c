@@ -503,7 +503,7 @@ void quick_init(void) {
   tile("bluetooth", FALSE, &t_bt, &l, &t_bt_sub, G_CALLBACK(toggle_bt), NULL);
   tile("moon", FALSE, &t_dark, &l, &t_dark_sub, G_CALLBACK(toggle_dark), NULL);
   tile("night", FALSE, &t_night, &l, &t_night_sub, G_CALLBACK(toggle_night), NULL);
-  tile("globe", TRUE, &t_lang, &l, &t_lang_sub, G_CALLBACK(toggle_lang), G_CALLBACK(toggle_lang));
+  tile("globe", FALSE, &t_lang, &l, &t_lang_sub, G_CALLBACK(toggle_lang), NULL);   /* the whole tile switches; the taskbar pill too */
   tile("volume", FALSE, &t_vol, &l, &t_vol_sub, G_CALLBACK(on_mute), NULL);
   tile("palette", FALSE, &t_hc, &l, &t_hc_sub, G_CALLBACK(toggle_hc), NULL);
   tile("textsize", FALSE, &t_lt, &l, &t_lt_sub, G_CALLBACK(toggle_lt), NULL);

@@ -42,8 +42,13 @@ if [ -f "$a11y_env" ]; then
   done < "$a11y_env"
 fi
 export XDG_CURRENT_DESKTOP=Khoj:wlroots XDG_SESSION_DESKTOP=khoj XDG_SESSION_TYPE=wayland
-# xdg-desktop-portal-wlr's config (whole-screen sharing, no picker program) comes first.
-export XDG_CONFIG_DIRS="/usr/share/khoj-os/desktop/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
+# xdg-desktop-portal-wlr reads its config only from $XDG_CONFIG_HOME (or /etc/xdg): the desktop's (whole-screen
+# sharing, no picker program) is copied there at each start, so an update reaches it.
+xdpw_conf=/usr/share/khoj-os/desktop/xdg/xdg-desktop-portal-wlr/config
+if [ -f "$xdpw_conf" ]; then
+  mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal-wlr" &&
+    cp "$xdpw_conf" "${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal-wlr/config" || true
+fi
 # GTK and the browser look up the theme, icons and cursors here.
 export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 # Other components' session hooks (docs/contracts.md, "Desktop session"): quick, as the student, never fatal.

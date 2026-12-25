@@ -171,10 +171,11 @@ sleep 2
 # The browser's screen sharing (beta/'s "Take a picture of the screen"): getDisplayMedia in Chromium on Wayland, through
 # xdg-desktop-portal and xdg-desktop-portal-wlr over PipeWire, as on the computer. xdpw is started by hand first (it
 # replaces the D-Bus-started one, -r) only to keep its log.
-XDG_CONFIG_DIRS=/usr/share/khoj-os/desktop/xdg:/etc/xdg XDG_CURRENT_DESKTOP=Khoj:wlroots \
-  /usr/libexec/xdg-desktop-portal-wlr -r -l DEBUG > "$OUT/xdpw.log" 2>&1 &
+XDG_CURRENT_DESKTOP=Khoj:wlroots /usr/libexec/xdg-desktop-portal-wlr -r -l DEBUG > "$OUT/xdpw.log" 2>&1 &
 xdpw=$!
 sleep 1
+# the browser's environment in the session (Chromium picks its PipeWire capturer from XDG_SESSION_TYPE)
+XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Khoj:wlroots \
 /usr/bin/chromium --no-sandbox --disable-gpu --disable-dev-shm-usage --ozone-platform=wayland \
   --user-data-dir=/tmp/khoj-capture --remote-debugging-port=9333 --no-first-run \
   --enable-features=WebRTCPipeWireCapturer --use-fake-ui-for-media-stream \

@@ -7,7 +7,7 @@ if [ "${KHOJ_DESKTOP_MODE:-}" = setup ]; then
 fi
 # D-Bus-started services (xdg-desktop-portal and -wlr, for the browser's screen sharing) need the compositor's
 # display and the desktop's name: hand them to the session bus (and systemd --user, when there is one).
-vars="WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_CONFIG_DIRS"
+vars="WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE"
 # shellcheck disable=SC2086 # a list of names
 dbus-update-activation-environment --systemd $vars 2>/dev/null || dbus-update-activation-environment $vars 2>/dev/null || true
 (

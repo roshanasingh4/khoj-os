@@ -1,4 +1,4 @@
-# xdg-desktop-portal-wlr in the Khoj desktop (found through XDG_CONFIG_DIRS, set by khoj-desktop-session).
+# xdg-desktop-portal-wlr in the Khoj desktop (copied to ~/.config/xdg-desktop-portal-wlr/ by khoj-desktop-session).
 # A school PC has one screen, and Khoj OS ships none of the pickers xdpw knows (slurp, wofi, bemenu): share the whole
 # screen. The page has asked first (the browser's own prompt) and the browser shows that the screen is shared.
 [screencast]
