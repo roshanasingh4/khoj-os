@@ -10,7 +10,8 @@ while read -r pat _; do
   case $pat in ''|'#'*) continue ;; esac
   for f in $pat; do
     [ -f "$f" ] || continue
-    cat -- "$f" > /dev/null 2>&1 && n=$((n + 1))
+    # 1 MiB reads: a slow disk is limited by requests per second as much as by MB/s, and cat reads 128 KiB at a time.
+    dd if="$f" of=/dev/null bs=1M status=none 2>/dev/null && n=$((n + 1))
   done
 done < "$LIST"
 echo "khoj-preload: read $n files"

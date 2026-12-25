@@ -11,15 +11,15 @@ install -d "$L/sysctl.d" "$L/systemd/system" "$L/khoj-os/perf" "$L/systemd/syste
 # Memory: swap goes to zram (zram-tools, zstd, 50% of RAM; scripts/configure-rootfs.sh). Swapping to compressed RAM
 # costs microseconds, re-reading dropped page cache from a 100 MB/s disk costs milliseconds, so prefer swapping idle
 # anonymous pages (background renderers, an idle tutor) over dropping the browser's and the model's file pages.
-# Same values as Fedora's and Pop!_OS's zram defaults.
+# swappiness and page-cluster as in Fedora's and Pop!_OS's zram defaults.
 cat > "$L/sysctl.d/60-khoj-perf.conf" <<'EOF'
 # Khoj OS (perf/): zram swap on 4 GB PCs.
 vm.swappiness = 180
 # zram has no seek cost: read one page per fault, not 8.
 vm.page-cluster = 0
-# No extra reclaim bursts after fragmentation events; start background reclaim a little earlier instead.
+# No extra reclaim bursts after fragmentation events. (watermark_scale_factor is left at the default: 125 kept about
+# 90 MiB more free and cost as much in MemAvailable, the idle RAM budget's measure, in the perf.yml runs.)
 vm.watermark_boost_factor = 0
-vm.watermark_scale_factor = 125
 EOF
 
 # OOM order: when memory runs out, the kernel should kill the tutor's model first (khoj-tutor already has
