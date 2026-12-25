@@ -183,8 +183,10 @@ func TestSharedFiles(t *testing.T) {
 	dir := s.cfg.Shared
 	_ = os.MkdirAll(filepath.Join(dir, "i18n"), 0o755)
 	_ = os.WriteFile(filepath.Join(dir, "i18n", "hi.json"), []byte(`{"ok":"ठीक"}`), 0o644)
-	// The shared runtime's catalogs and the classroom hook it imports on every screen.
-	for target, want := range map[string]string{"/shared/i18n/hi.json": "ठीक", "/classroom/hook.js": "export {}"} {
+	_ = os.WriteFile(filepath.Join(dir, "i18n", "i18n.js"), []byte(`export const LANGUAGES = [];`), 0o644)
+	// The shared runtime's catalogs, its catalog loader, and the classroom hook it imports on every screen.
+	for target, want := range map[string]string{"/shared/i18n/hi.json": "ठीक", "/shared/i18n/i18n.js": "LANGUAGES",
+		"/classroom/hook.js": "export {}"} {
 		w, _ := call(s, "GET", target, "", nil)
 		if w.Code != 200 || !strings.Contains(w.Body.String(), want) {
 			t.Errorf("GET %s = %d %q", target, w.Code, w.Body.String())

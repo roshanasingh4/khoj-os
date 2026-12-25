@@ -498,13 +498,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		errJSON(w, http.StatusMethodNotAllowed, "method_not_allowed")
 	case p == "/":
 		s.file(w, r, s.cfg.WWW, "index.html", pageTypes)
-	case strings.HasPrefix(p, "/shared/i18n/"):
-		// The shared runtime's string catalogs: .json from that one folder.
-		if rel := strings.TrimPrefix(p, "/shared/i18n/"); catalogName(rel) {
-			s.file(w, r, s.cfg.Shared, "i18n/"+rel, catalogTypes)
-		} else {
-			http.NotFound(w, r)
-		}
+	case strings.HasPrefix(p, "/shared/i18n/") && catalogName(strings.TrimPrefix(p, "/shared/i18n/")):
+		// The shared runtime's string catalogs: .json from that one folder (its loader, i18n.js, is a page file).
+		s.file(w, r, s.cfg.Shared, strings.TrimPrefix(p, "/shared/"), catalogTypes)
 	case strings.HasPrefix(p, "/shared/"):
 		s.file(w, r, s.cfg.Shared, strings.TrimPrefix(p, "/shared/"), pageTypes)
 	case strings.HasPrefix(p, "/i18n/"):
