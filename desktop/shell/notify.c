@@ -190,7 +190,6 @@ void notify_init(void) {
   GtkWidget *np = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
   gtk_widget_add_css_class(np, "sheet");
   gtk_widget_add_css_class(np, "notes");
-  gtk_widget_set_vexpand(np, TRUE);
   GtkWidget *head = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
   gtk_widget_add_css_class(head, "nc-head");
   head_l = gtk_label_new(NULL);
@@ -239,7 +238,7 @@ void notify_init(void) {
   gtk_widget_set_margin_end(card, shell_token("fly_margin", 12));
   gtk_widget_set_margin_top(card, shell_token("fly_margin", 12));
   gtk_widget_set_margin_bottom(card, shell_token("start_bottom", 10));
-  panel = panel_new("khoj-notifications", card, GTK_ALIGN_END, GTK_ALIGN_FILL, FALSE);
+  panel = panel_new("khoj-notifications", card, GTK_ALIGN_END, GTK_ALIGN_END, FALSE);
   panel_on_hide(panel, bar_update);
 
   /* popup */

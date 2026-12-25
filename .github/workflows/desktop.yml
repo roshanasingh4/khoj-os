@@ -81,7 +81,10 @@ jobs:
         run: CGO_ENABLED=0 go build -o ../desktop/.work/khoj-web ./cmd/khoj-web
       - name: Session on labwc's headless backend, with screenshots
         run: |
-          docker run --rm --shm-size=1g -v "$PWD:/src" -w /src debian:trixie bash desktop/ci/headless-test.sh
+          # A dummy sound card (with a "Master" control) for the volume slider, when the runner's kernel has it.
+          snd=()
+          if sudo modprobe snd-dummy 2>/dev/null && [ -d /dev/snd ]; then snd=(--device /dev/snd); fi
+          docker run --rm --shm-size=1g "${snd[@]}" -v "$PWD:/src" -w /src debian:trixie bash desktop/ci/headless-test.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

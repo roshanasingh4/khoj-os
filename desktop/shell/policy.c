@@ -52,7 +52,7 @@ static void got_state(int status, const char *body, gpointer d) {
   g_object_unref(p);
 
   /* The 10, 5 and 1 minute warnings, once each. */
-  if (st.time_left >= 0) {
+  if (st.time_left > 0 && st.now_allowed) {
     int marks[] = { 10, 5, 1 };
     for (int i = 0; i < 3; i++)
       if (st.time_left <= marks[i] && last_warn > marks[i]) {

@@ -3,11 +3,10 @@
 # Keys that an older labwc does not know are ignored, so both the old and new names are set.
 
 border.width: 1
-padding.width: 14
-padding.height: 13
-titlebar.height: 40
-window.titlebar.padding.width: 14
-window.titlebar.padding.height: 13
+padding.width: 0
+padding.height: 0
+window.titlebar.padding.width: 0
+window.titlebar.padding.height: 0
 window.button.width: 46
 window.button.height: 40
 window.button.spacing: 0

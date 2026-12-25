@@ -21,7 +21,7 @@
     <font place="OnScreenDisplay"><name>Noto Sans</name><size>10</size></font>
   </theme>
   <windowSwitcher show="yes" preview="yes" outlines="yes" allWorkspaces="no">
-    <fields><field content="icon" width="8%" /><field content="title" width="92%" /></fields>
+    <fields><field content="title" width="100%" /></fields>
   </windowSwitcher>
   <desktops number="1" />
   <focus><followMouse>no</followMouse><raiseOnFocus>yes</raiseOnFocus></focus>

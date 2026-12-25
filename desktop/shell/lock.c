@@ -219,7 +219,7 @@ void lock_init(void) {
   GtkWidget *top = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
   gtk_widget_set_valign(top, GTK_ALIGN_START);
   gtk_widget_set_halign(top, GTK_ALIGN_CENTER);
-  gtk_widget_set_margin_top(top, 74);
+  gtk_widget_set_margin_top(top, 54);
   time_l = label("lock-time-big");
   gtk_widget_add_css_class(time_l, "num");
   date_l = label("lock-date");

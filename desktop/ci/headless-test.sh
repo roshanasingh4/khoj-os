@@ -13,7 +13,7 @@ OUT=$SRC/desktop/.work/shots
 rm -rf "$OUT" && mkdir -p "$OUT"
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends ca-certificates curl dbus dbus-daemon python3 python3-dbus python3-gi \
-  grim wlr-randr chromium fonts-noto-core fonts-noto-ui-core procps psmisc >/dev/null
+  grim wlr-randr chromium alsa-utils fonts-noto-core fonts-noto-ui-core procps psmisc >/dev/null
 KHOJ_STRICT=1 ROOTDIR=/ sh -eu desktop/install-into-rootfs.sh
 khoj-shell --version
 labwc --version | head -1
@@ -28,10 +28,14 @@ echo 720 > /tmp/khoj-backlight/intel_backlight/brightness
 chown -R student /tmp/khoj-backlight
 
 # Private "system" bus with the stand-ins.
-dbus-daemon --session --address=unix:path=/tmp/system_bus_socket --fork --nopidfile
+# (A session-type bus only lets its own user in, so it runs as the student, like everything that uses it.)
+runuser -u student -- dbus-daemon --session --address=unix:path=/tmp/system_bus_socket --fork --nopidfile
 export DBUS_SYSTEM_BUS_ADDRESS=unix:path=/tmp/system_bus_socket
-chmod 0777 /tmp/system_bus_socket
-python3 -I desktop/ci/mock-system-bus.py > "$OUT/mock-system-bus.log" 2>&1 &
+for _ in $(seq 20); do [ -S /tmp/system_bus_socket ] && break; sleep 0.2; done
+runuser -u student -- env DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SYSTEM_BUS_ADDRESS" \
+  python3 -I desktop/ci/mock-system-bus.py > "$OUT/mock-system-bus.log" 2>&1 &
+# The runner's snd-dummy card (desktop.yml), for the volume control.
+if [ -d /dev/snd ]; then chmod 0666 /dev/snd/*; ls -l /dev/snd; else echo "no sound device: no volume control"; fi
 cp desktop/ci/policy-state.json /tmp/policy.json
 chmod 0666 /tmp/policy.json
 python3 -I desktop/ci/mock-policyd.py /tmp/policy.json > "$OUT/mock-policyd.log" 2>&1 &

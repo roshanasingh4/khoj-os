@@ -17,6 +17,7 @@ static void on_tile(GtkButton *b, gpointer d) {
 static gboolean filter(GtkFlowBoxChild *child, gpointer d) {
   (void)d;
   KApp *a = g_object_get_data(G_OBJECT(child), "app");
+  if (!a) return TRUE;   /* GtkFlowBox filters a child as it is added, before its app is set */
   const char *q = gtk_editable_get_text(GTK_EDITABLE(search));
   if (!q || !*q) return show_all || a->pinned;
   g_autofree char *ql = g_utf8_casefold(q, -1);
