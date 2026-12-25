@@ -715,8 +715,9 @@ def hint_suite(field, size):
         osk(page)
         time.sleep(0.8)
         right = max(k["x"] + k["w"] for k in geometry()["keys"])
-        record(f"fit:{page}:{w}", right <= w and state()["width"] <= w,
-               f"{page}: {state()['width']} px wide, rightmost control ends at {right} on a {w} px screen")
+        g = geometry()
+        record(f"fit:{page}:{w}", right <= w and g["width"] <= w and g["height"] <= 0.56 * h,
+               f"{page}: {g['width']}x{g['height']} px, rightmost control ends at {right} on a {w}x{h} screen")
         shot(f"osk-{page}-{w}", 0.2)
         osk("press:@done")
         time.sleep(0.3)

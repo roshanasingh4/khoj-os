@@ -508,7 +508,7 @@ static void show_page(const char *id) {
   char *copy = g_strdup(id);   /* id may be page_id itself */
   g_free(page_id);
   page_id = copy;
-  gtk_stack_set_visible_child_name(GTK_STACK(keys_stack), id);
+  gtk_stack_set_visible_child_name(GTK_STACK(keys_stack), page_id);
   gtk_stack_set_visible_child_name(GTK_STACK(pages), "keys");
   refresh();
   access_page_changed();
@@ -696,7 +696,7 @@ static char *current_value(const char *key) {
   return g_strdup("");
 }
 
-static GtkWidget *settings_page, *picker_page;
+static GtkWidget *settings_page, *settings_scroll, *picker_page, *picker_scroll;
 
 static GtkWidget *seg_row(const SetRow *r, gboolean sensitive) {
   GtkWidget *col = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
@@ -883,8 +883,24 @@ static void build_picker(void) {
   }
 }
 
+static int monitor_height(void) {
+  GdkDisplay *d = gdk_display_get_default();
+  GListModel *m = gdk_display_get_monitors(d);
+  int h = 768;
+  if (g_list_model_get_n_items(m) > 0) {
+    GdkMonitor *mon = g_list_model_get_item(m, 0);
+    GdkRectangle r;
+    gdk_monitor_get_geometry(mon, &r);
+    if (r.height > 0) h = r.height;
+    g_object_unref(mon);
+  }
+  return h;
+}
+
 void kbd_open_settings(void) {
   build_settings();
+  gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(settings_scroll),
+                                             MAX(160, (int)(monitor_height() * 0.55) - 64));
   gtk_stack_set_visible_child_name(GTK_STACK(pages), "settings");
   update_bar();
   access_page_changed();
@@ -892,6 +908,8 @@ void kbd_open_settings(void) {
 
 void kbd_open_picker(void) {
   build_picker();
+  gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(picker_scroll),
+                                             MAX(160, (int)(monitor_height() * 0.55) - 64));
   gtk_stack_set_visible_child_name(GTK_STACK(pages), "picker");
   update_bar();
   access_page_changed();
@@ -1289,11 +1307,20 @@ void kbd_init(void) {
   gtk_stack_set_hhomogeneous(GTK_STACK(keys_stack), FALSE);
   gtk_stack_add_named(GTK_STACK(pages), keys_stack, "keys");
   settings_page = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
-  gtk_stack_add_named(GTK_STACK(pages), settings_page, "settings");
+  /* Settings scroll on a short screen (1024x600): the keyboard keeps to its 55% on every page. */
+  settings_scroll = gtk_scrolled_window_new();
+  gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(settings_scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+  gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(settings_scroll), TRUE);
+  gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(settings_scroll), settings_page);
+  gtk_stack_add_named(GTK_STACK(pages), settings_scroll, "settings");
   picker_page = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
   gtk_widget_set_margin_top(picker_page, 4);
   gtk_widget_set_margin_bottom(picker_page, 6);
-  gtk_stack_add_named(GTK_STACK(pages), picker_page, "picker");
+  picker_scroll = gtk_scrolled_window_new();
+  gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(picker_scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+  gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(picker_scroll), TRUE);
+  gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(picker_scroll), picker_page);
+  gtk_stack_add_named(GTK_STACK(pages), picker_scroll, "picker");
   /* A window keeps its height when its content gets shorter (back from Settings, symbols to letters): make it fit
    * the page shown, so no empty band stays under the keys. */
   g_signal_connect(pages, "notify::visible-child", G_CALLBACK(fit_cb), NULL);

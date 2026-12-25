@@ -180,12 +180,26 @@ static void clear_marks(void) {
   }
 }
 
+/* On a short screen Settings and the picker scroll: bring the highlighted row into view. */
+static void into_view(GtkWidget *w) {
+  GtkWidget *sw = gtk_widget_get_ancestor(w, GTK_TYPE_SCROLLED_WINDOW);
+  if (!sw) return;
+  graphene_rect_t r;
+  GtkWidget *child = gtk_scrolled_window_get_child(GTK_SCROLLED_WINDOW(sw));
+  if (!child || !gtk_widget_compute_bounds(w, child, &r)) return;
+  GtkAdjustment *a = gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(sw));
+  double top = gtk_adjustment_get_value(a), page = gtk_adjustment_get_page_size(a);
+  if (r.origin.y < top) gtk_adjustment_set_value(a, r.origin.y - 8);
+  else if (r.origin.y + r.size.height > top + page) gtk_adjustment_set_value(a, r.origin.y + r.size.height - page + 8);
+}
+
 static void mark(void) {
   clear_marks();
   if (!groups || !groups->len) return;
   GPtrArray *g = groups->pdata[gi];
   if (level == 0) for (guint j = 0; j < g->len; j++) gtk_widget_add_css_class(g->pdata[j], "scan-group");
   else gtk_widget_add_css_class(g->pdata[ki], "scan-on");
+  into_view(g->pdata[level == 0 ? 0 : ki]);
 }
 
 static gboolean scanning(void) { return !strcmp(settings()->mode, "scan") && kbd_visible(); }
