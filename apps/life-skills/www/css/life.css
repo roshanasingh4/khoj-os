@@ -426,5 +426,7 @@
   .ls-stamp.is-new { animation: none; }
 }
 
+/* Notes sit at the bottom centre, so they never cover the practice site's header or the task list. */
+.k-toasts { top: auto; right: auto; bottom: var(--k-s4); left: 50%; transform: translateX(-50%); }
 /* The "Undo" button in a toast is a real target, not a small link. */
 .k-toast .k-toast-action { min-height: 2.75rem; }
