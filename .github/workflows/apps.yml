@@ -12,9 +12,9 @@ on:
         description: "ZIM sets from apps/wiki/zims.tsv, comma-separated (default, english, hindi-pictures, schools)"
         default: "default"
 concurrency:
-  # One run per workflow per branch: a newer push cancels older queued or running ones.
+  # One run per workflow per branch: a running job finishes; only the newest push waits, older waiting runs are dropped.
   group: apps-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 permissions:
   contents: read
 

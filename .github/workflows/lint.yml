@@ -12,9 +12,9 @@ permissions:
   contents: read
   actions: read  # ci/last-good.sh: the range starts at the last finished run, since newer pushes cancel older ones
 concurrency:
-  # One run per workflow per branch: a newer push cancels older queued or running ones.
+  # One run per workflow per branch: a running job finishes; only the newest push waits, older waiting runs are dropped.
   group: lint-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 env:
   # Style checks fail the run ("1"). "0" turns one back into warnings (see ci/README.md).
   STRICT_SHELLCHECK: "1"
