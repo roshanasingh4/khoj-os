@@ -79,7 +79,7 @@ func TestPagesRender(t *testing.T) {
 
 var (
 	auditRe = regexp.MustCompile(`St\.Audit\([^,]+, [^,]+, "([a-z.]+)"`)
-	atKeyRe = regexp.MustCompile(`"@([a-z_.]+)"`)
+	atKeyRe = regexp.MustCompile(`"@([a-z_]+\.[a-z_.]+)"`)
 )
 
 var tagRe = regexp.MustCompile(`(?s)<script.*?</script>|<style.*?</style>|<[^>]+>`)
