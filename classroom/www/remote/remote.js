@@ -24,7 +24,7 @@ addStrings({
     'show.sent': 'Showing on {n} computers', 'show.sent1': 'Showing on 1 computer', 'show.bad': 'That address can\'t be opened. Use a web address (http://…) or a Khoj page.',
     'show.back': 'Back',
     'lock.message': 'Message on the screens', 'lock.go': 'Lock screens',
-    'lock.go.all': 'Lock all {n}', 'lock.go.some': 'Lock {n} chosen computers', 'lock.go.one': 'Lock 1 chosen computer', 'lock.off': 'Unlock',
+    'lock.go.all': '{n, plural, one {Lock # computer} other {Lock all #}}', 'lock.go.some': '{n, plural, one {Lock # chosen computer} other {Lock # chosen computers}}', 'lock.off': 'Unlock',
     'lock.p1': 'Eyes on the board', 'lock.p2': 'Stop and listen', 'lock.p3': 'Time to pack up',
     'lock.done': 'Locked {n} computers', 'lock.done1': 'Locked 1 computer', 'lock.undone': 'Unlocked {n} computers', 'lock.undone1': 'Unlocked 1 computer', 'lock.count': '{n} computers locked now', 'lock.count1': '1 computer locked now',
     'quiz.new': 'Write a quiz', 'quiz.mine': 'Your quizzes', 'quiz.bank': 'Sample questions', 'quiz.past': 'Past results',
@@ -46,8 +46,7 @@ addStrings({
     'reg.edit': 'Edit class list', 'reg.save': 'Save class list', 'reg.csv': 'Download this month (CSV)', 'reg.saved': 'Class list saved',
     'reg.prev': 'Day before', 'reg.next': 'Next day', 'reg.list': 'Class list',
     'reg.all': 'Mark everyone else present', 'reg.all.done': 'Everyone is marked present', 'reg.undo': 'Undo', 'reg.undone': 'Marks put back as they were',
-    'reg.remove.title': 'Save the class list?', 'reg.remove.q': '{n} students will be removed: {names}. Their attendance stays in old downloads.',
-    'reg.remove.q1': '1 student will be removed: {names}. Their attendance stays in old downloads.',
+    'reg.remove.title': 'Save the class list?', 'reg.remove.q': '{n, plural, one {# student will be removed} other {# students will be removed}}: {names}. Their attendance stays in old downloads.',
     'wk.title': 'Week of {d}', 'wk.met': 'Days the class met', 'wk.present': 'Average attendance', 'wk.shows': 'Pages shown',
     'wk.quizzes': 'Quizzes', 'wk.score': 'Average quiz score', 'wk.lessons': 'Chapters shown', 'wk.none': 'None this week.',
     'wk.note': 'Class totals only, for the head teacher. No student or teacher is named.', 'wk.csv': 'Download (CSV)', 'wk.print': 'Print',
@@ -71,7 +70,7 @@ addStrings({
     'show.sent': '{n} कंप्यूटरों पर दिखा रहे हैं', 'show.bad': 'यह पता नहीं खुल सकता। वेब पता (http://…) या Khoj का पेज दें।',
     'show.back': 'वापस',
     'lock.message': 'स्क्रीन पर संदेश', 'lock.go': 'स्क्रीन लॉक करें',
-    'lock.go.all': 'सभी {n} लॉक करें', 'lock.go.some': 'चुने गए {n} कंप्यूटर लॉक करें', 'lock.go.one': 'चुना गया 1 कंप्यूटर लॉक करें', 'lock.off': 'अनलॉक करें',
+    'lock.go.all': '{n, plural, one {# कंप्यूटर लॉक करें} other {सभी # लॉक करें}}', 'lock.go.some': '{n, plural, one {चुना गया # कंप्यूटर लॉक करें} other {चुने गए # कंप्यूटर लॉक करें}}', 'lock.off': 'अनलॉक करें',
     'lock.p1': 'बोर्ड की ओर देखें', 'lock.p2': 'रुकें और सुनें', 'lock.p3': 'सामान समेटने का समय',
     'lock.done': '{n} कंप्यूटर लॉक किए', 'lock.undone': '{n} कंप्यूटर अनलॉक किए', 'lock.count': 'अभी {n} कंप्यूटर लॉक हैं',
     'quiz.new': 'क्विज़ बनाएँ', 'quiz.mine': 'आपकी क्विज़', 'quiz.bank': 'नमूना प्रश्न', 'quiz.past': 'पिछले नतीजे',
@@ -93,8 +92,7 @@ addStrings({
     'reg.edit': 'कक्षा की सूची बदलें', 'reg.save': 'सूची सहेजें', 'reg.csv': 'इस महीने की हाज़िरी (CSV)', 'reg.saved': 'सूची सहेजी गई',
     'reg.prev': 'पिछला दिन', 'reg.next': 'अगला दिन', 'reg.list': 'कक्षा की सूची',
     'reg.all': 'बाकी सबको हाज़िर करें', 'reg.all.done': 'सबको हाज़िर लगा दिया', 'reg.undo': 'वापस लें', 'reg.undone': 'हाज़िरी पहले जैसी कर दी',
-    'reg.remove.title': 'कक्षा की सूची सहेजें?', 'reg.remove.q': '{n} छात्र हटेंगे: {names}। उनकी पुरानी हाज़िरी डाउनलोड में रहेगी।',
-    'reg.remove.q1': '1 छात्र हटेगा: {names}। उसकी पुरानी हाज़िरी डाउनलोड में रहेगी।',
+    'reg.remove.title': 'कक्षा की सूची सहेजें?', 'reg.remove.q': '{n, plural, one {# छात्र हटेगा} other {# छात्र हटेंगे}}: {names}। उनकी पुरानी हाज़िरी डाउनलोड में रहेगी।',
     'wk.title': '{d} वाला हफ़्ता', 'wk.met': 'कक्षा कितने दिन लगी', 'wk.present': 'औसत हाज़िरी', 'wk.shows': 'दिखाए गए पेज',
     'wk.quizzes': 'क्विज़', 'wk.score': 'क्विज़ का औसत स्कोर', 'wk.lessons': 'दिखाए गए अध्याय', 'wk.none': 'इस हफ़्ते कोई नहीं।',
     'wk.note': 'प्रधानाध्यापक के लिए सिर्फ़ कक्षा के कुल आँकड़े। किसी छात्र या शिक्षक का नाम नहीं है।', 'wk.csv': 'डाउनलोड (CSV)', 'wk.print': 'छापें',
@@ -325,7 +323,7 @@ function renderLock() {
 function lockLabel() {
   const n = S.selected.size;
   const total = S.ov ? S.ov.seats.length : 0;
-  const k = n === 1 ? t('lock.go.one') : n ? t('lock.go.some', { n }) : total ? t('lock.go.all', { n: total }) : t('lock.go');
+  const k = n ? t('lock.go.some', { n }) : total ? t('lock.go.all', { n: total }) : t('lock.go');
   return `${cicon('lock')}${esc(k)}`;
 }
 function renderLockButton() {
@@ -659,7 +657,7 @@ main.addEventListener('click', async e => {
       const gone = before.filter(s => !taken.has(s.id));
       if (gone.length) {
         const names = gone.map(s => s.name).join(', ');
-        const body = gone.length === 1 && getLang() === 'en' ? t('reg.remove.q1', { names }) : t('reg.remove.q', { n: gone.length, names });
+        const body = t('reg.remove.q', { n: gone.length, names });
         if (!await confirm({ title: t('reg.remove.title'), body, ok: t('reg.save'), danger: true })) return;
       }
       await call('POST', '/classroom/api/remote/roster', { students: lines });
