@@ -193,3 +193,4 @@ html:has(.s-stop) { background: var(--k-lock-bg); }
   .s-num { font-size: var(--k-t-3xl); }
   .s-main { padding-inline: var(--k-s4); }
 }
+.s-foot:not(:has(> :not([hidden]))) { display: none; }
