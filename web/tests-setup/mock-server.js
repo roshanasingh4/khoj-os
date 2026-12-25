@@ -32,6 +32,8 @@ function reset(over = {}) {
     // controls
     rateAfter: 3, retryAfter: 30, linkTtlSec: 600, validCode: "TEST2345", wrong: 0, lockedUntil: 0,
     link: null, log: [], consent: null,
+    // The Requests service (requests/) on this computer: null = not there (404).
+    requests: null, canAsk: true,
   };
   const { shutdownInSec, nextChangeInSec, omitShutdownAt, ...rest } = over;
   Object.assign(S, rest);
@@ -92,6 +94,7 @@ function stateBody() {
     consent: S.consent,
   };
   if (!S.omitShutdownAt) b.shutdown_at = S.shutdown_at;
+  if (S.blocked_reason) b.blocked_reason = S.blocked_reason;
   return b;
 }
 
@@ -181,6 +184,13 @@ async function mockRoute(req, res, p) {
   }
   if (p === "/__mock/fail-link" && req.method === "POST") { if (S.link) S.link.state = "error"; return send(res, 200, { ok: true }); }
   if (p === "/__mock/state") return send(res, 200, { ...S, log: undefined });
+  // Decide the newest request, as the guardian would from the dashboard or a notification.
+  if (p === "/__mock/decide" && req.method === "POST") {
+    const b = (await readBody(req)) || {};
+    const q = S.requests && S.requests[S.requests.length - 1];
+    if (q) { q.state = b.state; q.decided_at = new Date().toISOString(); if (b.state === "approved") S.now_allowed = true; }
+    return send(res, 200, { ok: true });
+  }
   if (p === "/__mock/log") return send(res, 200, S.log);
   return send(res, 404, { error: "not_found" });
 }
@@ -200,10 +210,28 @@ function staticRoute(req, res, p) {
   });
 }
 
+// Requests' local API, as khoj-web proxies it (docs/contracts.md).
+async function requestsRoute(req, res, p) {
+  if (!S.requests) return send(res, 404, { error: "not_found" });
+  if (p === "/v1/requests" && req.method === "GET") return send(res, 200, { requests: S.requests, can_ask: S.canAsk });
+  if (p === "/v1/requests" && req.method === "POST") {
+    const b = await readBody(req);
+    S.log.push({ method: "POST", path: "/requests" + p, body: b });
+    if (!b || b.kind !== "more_time" || ![15, 30, 60].includes(b.minutes)) return send(res, 400, { error: "bad_request" });
+    if (!S.linked) return send(res, 409, { error: "not_linked" });
+    const q = { id: crypto.randomUUID(), kind: "more_time", minutes: b.minutes, state: "pending", relay: "sent",
+      approver: "parent", created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 600e3).toISOString() };
+    S.requests.push(q);
+    return send(res, 201, { request: q });
+  }
+  return send(res, 404, { error: "not_found" });
+}
+
 http.createServer((req, res) => {
   const u = new URL(req.url, "http://127.0.0.1");
   const p = decodeURIComponent(u.pathname);
   if (p.startsWith("/api/policyd/")) return apiRoute(req, res, p.slice("/api/policyd".length));
+  if (p.startsWith("/api/requests/")) return requestsRoute(req, res, p.slice("/api/requests".length));
   if (p.startsWith("/__mock/")) return mockRoute(req, res, p);
   return staticRoute(req, res, p);
 }).listen(PORT, "127.0.0.1", () => console.log(`mock policyd + static on http://127.0.0.1:${PORT}`));

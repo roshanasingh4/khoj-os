@@ -24,6 +24,8 @@ const STRINGS = {
     'cancel': 'Cancel', 'ok': 'OK', 'close': 'Close', 'dismiss': 'Dismiss',
     'time.warn': '{n} minutes of computer time left', 'time.warn1': '1 minute of computer time left',
     'time.warn.body': 'Save what you\'re doing.',
+    'time.ask': 'Ask for 30 more minutes', 'time.asked': 'Asked your guardian for 30 more minutes.',
+    'time.askFailed': 'Couldn\'t ask right now. Try again in a minute.',
     'lock.title': 'Computer time is over', 'lock.body': 'You can use the computer again at {time}.',
     'lock.body2': 'Ask a parent or teacher for more time.',
     'ctx.cut': 'Cut', 'ctx.copy': 'Copy', 'ctx.all': 'Select all',
@@ -47,6 +49,8 @@ const STRINGS = {
     'cancel': 'रहने दें', 'ok': 'ठीक है', 'close': 'बंद करें', 'dismiss': 'हटाएँ',
     'time.warn': 'कंप्यूटर का {n} मिनट समय बचा है', 'time.warn1': 'कंप्यूटर का 1 मिनट समय बचा है',
     'time.warn.body': 'अपना काम सहेज लें।',
+    'time.ask': '30 मिनट और माँगें', 'time.asked': 'अभिभावक से 30 मिनट और माँगे।',
+    'time.askFailed': 'अभी माँगा नहीं जा सका। एक मिनट बाद फिर कोशिश करें।',
     'lock.title': 'कंप्यूटर का समय खत्म', 'lock.body': 'आप {time} बजे फिर से कंप्यूटर चला सकते हैं।',
     'lock.body2': 'ज़्यादा समय के लिए माता-पिता या शिक्षक से पूछें।',
     'ctx.cut': 'काटें', 'ctx.copy': 'कॉपी करें', 'ctx.all': 'सब चुनें',
@@ -204,8 +208,9 @@ export async function confirm({ title, body = '', ok = t('ok'), cancel = t('canc
 
 /* ---------- Toasts ---------- */
 let toastBox;
-/** Show a notification. kind: info | warn | error. timeout in ms (0 = stays until dismissed). */
-export function toast({ title, body = '', kind = 'info', timeout = 6000, iconName } = {}) {
+/** Show a notification. kind: info | warn | error. timeout in ms (0 = stays until dismissed).
+ *  action: { label, run } adds one button; run() is called and the toast closes. */
+export function toast({ title, body = '', kind = 'info', timeout = 6000, iconName, action } = {}) {
   if (!toastBox) {
     toastBox = document.createElement('div');
     toastBox.className = 'k-toasts';
@@ -216,14 +221,15 @@ export function toast({ title, body = '', kind = 'info', timeout = 6000, iconNam
   const el = document.createElement('div');
   el.className = `k-toast k-toast--${kind}`;
   el.innerHTML = `${icon(iconName || { info: 'info', warn: 'clock', error: 'alert' }[kind] || 'info')}
-    <div><p class="k-toast-title">${esc(title)}</p>${body ? `<p class="k-toast-body">${esc(body)}</p>` : ''}</div>
-    <button class="k-btn k-btn--quiet k-btn--icon" aria-label="${esc(t('dismiss'))}">${icon('close')}</button>`;
+    <div><p class="k-toast-title">${esc(title)}</p>${body ? `<p class="k-toast-body">${esc(body)}</p>` : ''}${action ? `<button class="k-btn k-toast-action" data-k-action>${esc(action.label)}</button>` : ''}</div>
+    <button class="k-btn k-btn--quiet k-btn--icon" data-k-dismiss aria-label="${esc(t('dismiss'))}">${icon('close')}</button>`;
   const remove = () => {
     if (!el.isConnected) return;
     if (!motionOK()) { el.remove(); return; }
     el.classList.add('is-leaving'); setTimeout(() => el.remove(), 220);
   };
-  el.querySelector('button').addEventListener('click', remove);
+  el.querySelector('[data-k-dismiss]').addEventListener('click', remove);
+  if (action) el.querySelector('[data-k-action]').addEventListener('click', () => { remove(); action.run(); });
   toastBox.append(el);
   if (timeout) setTimeout(remove, timeout);
   return remove;
@@ -303,11 +309,40 @@ async function pollState() {
     for (const n of [10, 5, 1]) {
       if (left <= n && left > n - 1.5 && !warned.has(n)) {
         warned.add(n);
-        toast({ kind: 'warn', title: n === 1 ? t('time.warn1') : t('time.warn', { n }), body: t('time.warn.body'), timeout: 15000 });
+        const title = n === 1 ? t('time.warn1') : t('time.warn', { n });
+        if (n === 5) warnWithAsk(title);
+        else toast({ kind: 'warn', title, body: t('time.warn.body'), timeout: 15000 });
       }
     }
     if (left > 11) warned.clear();
   }
+}
+
+/* "Ask for more time" on the 5-minute warning: a request to a guardian
+   through the Requests service on this computer (requests/, via khoj-web at
+   /api/requests/v1/*; docs/contracts.md, "Guardian notifications"). The
+   button only shows when that service is there and says the child may ask. */
+const ASK = '/api/requests/v1/requests';
+async function warnWithAsk(title) {
+  let canAsk = false;
+  try {
+    const r = await fetch(ASK + '?kind=more_time', { cache: 'no-store' });
+    if (r.ok) {
+      const j = await r.json();
+      canAsk = !!j.can_ask && !(j.requests || []).some(q => q.kind === 'more_time' && q.state === 'pending');
+    }
+  } catch { /* no Requests service: the plain warning */ }
+  const action = canAsk ? { label: t('time.ask'), run: askMoreTime } : undefined;
+  toast({ kind: 'warn', title, body: t('time.warn.body'), timeout: canAsk ? 30000 : 15000, action });
+}
+async function askMoreTime() {
+  let ok = false;
+  try {
+    const r = await fetch(ASK, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: 'more_time', minutes: 30 }) });
+    ok = r.ok;
+  } catch { ok = false; }
+  toast({ kind: ok ? 'info' : 'error', title: ok ? t('time.asked') : t('time.askFailed'), timeout: 8000 });
 }
 
 /* ---------- System bar ---------- */

@@ -1,8 +1,10 @@
 // "Computer time is over": when it can be used again, the shutdown countdown,
-// and a PIN-protected "add 30 minutes" for a guardian.
+// "Ask for more time" (a request to a guardian, through requests/), and a
+// PIN-protected "add 30 minutes" for a guardian at the computer.
 import { api, getState } from "/setup/common/api.js";
 import { t, setLang, getLang, initialLang, applyI18n, onLangChange, mmss, clock, DAY_KEYS } from "/setup/common/i18n.js";
 import { installOsShell } from "/setup/common/os-shell.js";
+import { initAsk } from "/blocked/ask.js";
 import { showError, clearError, isLocked, digitsOnly } from "/setup/common/ui.js";
 
 installOsShell();
@@ -123,6 +125,7 @@ $("#pin-form").addEventListener("submit", async (e) => {
   document.title = t("b.title");
   await refresh();
   render();
+  initAsk({ locked: () => !!(st && st.blocked_reason === "locked") });
   setInterval(tick, 1000);
   setInterval(refresh, 10000);
   $("h1").focus();

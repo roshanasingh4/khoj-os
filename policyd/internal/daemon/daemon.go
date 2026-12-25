@@ -105,6 +105,7 @@ type Daemon struct {
 	lastBoot     time.Duration
 	lastBootID   string
 	blockedSince time.Time
+	notices      timeNotices
 	poweredOff   bool
 	savedMinute  int64
 	savedFloor   time.Time
@@ -301,6 +302,7 @@ func (d *Daemon) Tick(ctx context.Context) {
 
 	status := d.statusLocked(now)
 	blocked := !status.Allowed
+	notices := d.timeEventsLocked(now, status)
 	desired := enforce.Desired{
 		Browser:       enforce.ChromiumPolicy(d.st.Policy, blocked),
 		Blocked:       blocked,
@@ -324,6 +326,9 @@ func (d *Daemon) Tick(ctx context.Context) {
 	}
 	d.mu.Unlock()
 
+	if len(notices) > 0 {
+		go d.sendTimeEvents(ctx, notices)
+	}
 	d.applyMu.Lock()
 	err := d.cfg.Enforcer.Apply(ctx, desired)
 	d.applyMu.Unlock()

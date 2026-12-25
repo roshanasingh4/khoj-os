@@ -1,5 +1,5 @@
 const { test, expect } = require("@playwright/test");
-const { PIN, reset, calm, shot } = require("./helpers");
+const { PIN, reset, calm, shot, mockLog } = require("./helpers");
 
 function tomorrowAt(h) {
   // Asia/Kolkata is UTC+5:30 with no DST; build tomorrow h:00 IST.
@@ -51,4 +51,45 @@ test("outside the grace period there is no countdown; returns home when allowed"
   await page.evaluate(() => {});
   await request.post("/__mock/reset", { data: { onboarded: true, pin: PIN, now_allowed: true } });
   await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
+});
+
+test("ask for more time: the request goes to Requests, the guardian says yes", async ({ page, request }, testInfo) => {
+  await reset(request, { onboarded: true, pin: PIN, linked: true, now_allowed: false, next_change: tomorrowAt(6), shutdownInSec: 272, requests: [] });
+  await page.goto("/blocked");
+  await expect(page.getByTestId("ask-more")).toBeVisible();
+  await page.getByTestId("ask-more").click();
+  await expect(page.getByTestId("ask-30")).toBeFocused();
+  await shot(page, testInfo, "blocked-04-ask-choices");
+  await page.getByTestId("ask-30").click();
+  await expect(page.getByTestId("ask-status")).toHaveText("Asked for 30 more minutes. Waiting for your guardian.");
+  await expect(page.getByTestId("ask-more")).toBeHidden();
+  await shot(page, testInfo, "blocked-05-ask-waiting");
+  const log = await mockLog(request);
+  expect(log.find((e) => e.path === "/requests/v1/requests").body).toEqual({ kind: "more_time", minutes: 30 });
+  await request.post("/__mock/decide", { data: { state: "approved" } });
+  await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
+});
+
+test("ask for more time: a no is shown, in Hindi", async ({ page, request }, testInfo) => {
+  await reset(request, { onboarded: true, pin: PIN, linked: true, language: "hi", now_allowed: false, next_change: tomorrowAt(6), requests: [] });
+  await page.goto("/blocked");
+  await page.getByTestId("ask-more").click();
+  await page.getByTestId("ask-15").click();
+  await expect(page.getByTestId("ask-status")).toHaveText("15 मिनट और माँगे। अभिभावक के जवाब का इंतज़ार है।");
+  await request.post("/__mock/decide", { data: { state: "denied" } });
+  await expect(page.getByTestId("ask-status")).toHaveText("अभिभावक ने इस बार मना किया।", { timeout: 15_000 });
+  await expect(page.getByTestId("ask-more")).toBeVisible();
+  await shot(page, testInfo, "blocked-06-ask-denied-hi");
+});
+
+test("no ask button without the Requests service, or when a guardian locked the computer", async ({ page, request }) => {
+  await reset(request, { onboarded: true, pin: PIN, now_allowed: false, next_change: tomorrowAt(6) });
+  await page.goto("/blocked");
+  await expect(page.getByTestId("next-change")).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page.getByTestId("ask-more")).toBeHidden();
+  await reset(request, { onboarded: true, pin: PIN, linked: true, now_allowed: false, blocked_reason: "locked", requests: [] });
+  await page.goto("/blocked");
+  await page.waitForTimeout(500);
+  await expect(page.getByTestId("ask-more")).toBeHidden();
 });

@@ -78,19 +78,43 @@ func (s *DB) migrate(ctx context.Context) error {
 		return err
 	}
 	sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
-	var current int
-	if err := s.db.QueryRowContext(ctx, `SELECT COALESCE(MAX(version), 0) FROM schema_migrations`).Scan(&current); err != nil {
+	// Several pieces of work add migrations in parallel, so a lower number
+	// can land after a higher one has run: apply every migration not yet
+	// recorded, not only those above the highest, and refuse two files
+	// with the same number.
+	applied := map[int]bool{}
+	rows, err := s.db.QueryContext(ctx, `SELECT version FROM schema_migrations`)
+	if err != nil {
+		return err
+	}
+	current := 0
+	for rows.Next() {
+		var v int
+		if err := rows.Scan(&v); err != nil {
+			rows.Close()
+			return err
+		}
+		applied[v] = true
+		current = max(current, v)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
 		return err
 	}
 	known := 0
+	seen := map[int]string{}
 	for _, e := range entries {
 		num, _, ok := strings.Cut(e.Name(), "_")
 		v, err := strconv.Atoi(num)
 		if !ok || err != nil {
 			return fmt.Errorf("bad migration name %q", e.Name())
 		}
-		known = v
-		if v <= current {
+		if prev, dup := seen[v]; dup {
+			return fmt.Errorf("migrations %s and %s have the same number", prev, e.Name())
+		}
+		seen[v] = e.Name()
+		known = max(known, v)
+		if applied[v] {
 			continue
 		}
 		body, err := migrationFS.ReadFile("migrations/" + e.Name())

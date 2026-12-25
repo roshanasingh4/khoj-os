@@ -246,5 +246,18 @@
   "b.dialog.title": "Add 30 minutes",
   "b.dialog.body": "Enter the guardian PIN to give 30 more minutes today.",
   "b.dialog.submit": "Add 30 minutes",
-  "b.added": "30 minutes added. Opening home…"
+  "b.added": "30 minutes added. Opening home…",
+  "b.ask": "Ask for more time",
+  "b.ask.q": "How much more time?",
+  "b.ask.15": "15 minutes",
+  "b.ask.30": "30 minutes",
+  "b.ask.60": "1 hour",
+  "b.ask.waiting": "Asked for {minutes} more minutes. Waiting for your guardian.",
+  "b.ask.offline": "Asked. It will reach your guardian when this computer is online.",
+  "b.ask.inPerson": "Ask a grown-up here. They can add time with the PIN.",
+  "b.ask.approved": "Your guardian said yes. Opening home…",
+  "b.ask.denied": "Your guardian said no this time.",
+  "b.ask.expired": "No answer came. You can ask again.",
+  "b.ask.tooMany": "You have asked a lot. Wait a little before asking again.",
+  "b.ask.failed": "Couldn't send that. Try again in a minute."
 }

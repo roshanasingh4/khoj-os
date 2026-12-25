@@ -19,3 +19,13 @@ html, body { height: 100%; overflow: hidden; background: var(--k-lock-bg); }
 .b-foot .btn { color: var(--k-ink); border-color: var(--ks-line-strong); }
 .b-shell .msg-ok { background: transparent; color: var(--k-accent); }
 .b-dialog-actions { justify-content: flex-end; margin-top: var(--ks-gap); }
+
+/* Ask for more time: the child's request to a guardian (requests/). */
+.b-ask { margin-top: var(--ks-gap); display: grid; justify-items: center; gap: 12px; }
+.b-ask[hidden], .b-ask-choices[hidden] { display: none; }
+.b-ask-choices { display: grid; justify-items: center; gap: 8px; }
+.b-ask-choices p { margin: 0; }
+.b-ask-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.b-ask .btn { min-height: 44px; }
+.b-ask-status { margin: 0; max-width: 40ch; text-align: center; }
+.b-ask-status:empty { display: none; }

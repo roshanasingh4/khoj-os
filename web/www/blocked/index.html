@@ -31,6 +31,18 @@
       <p class="b-grace-note" id="grace-note" data-i18n="b.graceNote"></p>
     </div>
     <p class="msg msg-ok" role="status" id="added" data-testid="added"></p>
+    <div class="b-ask" id="ask-box" hidden>
+      <button type="button" class="btn btn-primary" id="ask" data-testid="ask-more" data-i18n="b.ask" aria-expanded="false" aria-controls="ask-choices"></button>
+      <div class="b-ask-choices" id="ask-choices" role="group" aria-labelledby="ask-q" hidden>
+        <p id="ask-q" data-i18n="b.ask.q"></p>
+        <div class="b-ask-row">
+          <button type="button" class="btn" data-min="15" data-testid="ask-15" data-i18n="b.ask.15"></button>
+          <button type="button" class="btn" data-min="30" data-testid="ask-30" data-i18n="b.ask.30"></button>
+          <button type="button" class="btn" data-min="60" data-testid="ask-60" data-i18n="b.ask.60"></button>
+        </div>
+      </div>
+      <p class="b-ask-status" role="status" id="ask-status" data-testid="ask-status"></p>
+    </div>
   </main>
   <footer class="b-foot">
     <button type="button" class="btn" id="extend" data-testid="extend" data-i18n="b.extend"></button>

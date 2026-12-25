@@ -128,4 +128,5 @@ type Store interface {
 	AddAudit(ctx context.Context, e AuditEntry) error
 
 	DevicePolicyStore
+	NotifyStore
 }

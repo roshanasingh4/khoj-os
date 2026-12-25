@@ -1,0 +1,8 @@
+/* Notifications page: only layout; colours, type and controls come from style.css and osdevices.css tokens. */
+.nt { display: grid; gap: 24px; max-width: 760px; }
+.nt-state { margin: 0 0 16px; }
+.nt-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.nt-install { display: grid; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.nt-quiet-head { border-top: 1px solid var(--line); margin-top: 8px; }
+.nt-times { margin-top: 12px; }
+.nt-times[data-off] { opacity: .5; }

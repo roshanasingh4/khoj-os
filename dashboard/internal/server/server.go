@@ -22,6 +22,7 @@ import (
 
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/api"
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/clientip"
+	"github.com/roshanasingh4/khoj-os/dashboard/internal/notify"
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/store"
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/web"
 )
@@ -34,6 +35,9 @@ type App struct {
 	Store   store.Store
 	Log     *slog.Logger
 	IP      *clientip.Resolver
+	// Khoj OS: guardian notifications.
+	Notify    *notify.Service
+	NotifyAPI *api.Notify
 }
 
 // New builds the HTTP handler for cfg on st.
@@ -42,6 +46,14 @@ func New(cfg Config, st store.Store, log *slog.Logger, version string) (*App, er
 	if err != nil {
 		return nil, err
 	}
+	// Khoj OS: guardian notifications. The store is wrapped so linking and
+	// unlinking are reported whichever code path does them.
+	sender, err := notify.NewSender(cfg.Push)
+	if err != nil {
+		return nil, err
+	}
+	svc := notify.New(st, sender, log)
+	st = notify.Observe(st, svc)
 	a := api.New(st, log, ip.IP)
 	w, err := web.New(web.Options{
 		Store:         st,
@@ -62,7 +74,13 @@ func New(cfg Config, st store.Store, log *slog.Logger, version string) (*App, er
 	mux := http.NewServeMux()
 	a.Register(mux)
 	w.Register(mux)
-	app := &App{API: a, Web: w, Store: st, Log: log, IP: ip}
+	na := api.NewNotify(a, svc)
+	na.Register(mux)
+	web.NewNotify(w, svc).Register(mux)
+	app := &App{API: a, Web: w, Store: st, Log: log, IP: ip, Notify: svc, NotifyAPI: na}
+	if cfg.DemoRequests {
+		app.registerDemoRequests(mux)
+	}
 	app.Handler = app.middleware(mux)
 	return app, nil
 }
@@ -71,9 +89,14 @@ func New(cfg Config, st store.Store, log *slog.Logger, version string) (*App, er
 func (app *App) SetClock(now func() time.Time) {
 	app.API.SetClock(now)
 	app.Web.SetClock(now)
+	app.Notify.Now = now
+	app.NotifyAPI.SetClock(now)
 }
 
-const csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; " +
+// connect-src, manifest-src and worker-src are for the installable
+// dashboard: its service worker and the notifications page (same origin).
+const csp = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; " +
+	"connect-src 'self'; manifest-src 'self'; worker-src 'self'; " +
 	"form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 
 type statusWriter struct {
@@ -160,7 +183,13 @@ func Retention(ctx context.Context, st store.Store, log *slog.Logger, now time.T
 	if err != nil {
 		return err
 	}
-	log.Info("retention job finished", "retention_days", s.RetentionDays, "claims_deleted", claims, "os_usage_deleted", usage)
+	// Khoj OS: expired notification tokens and old once-keys.
+	tokens, err := st.PurgeNotify(ctx, now)
+	if err != nil {
+		return err
+	}
+	log.Info("retention job finished", "retention_days", s.RetentionDays, "claims_deleted", claims, "os_usage_deleted", usage,
+		"notify_deleted", tokens)
 	return nil
 }
 
@@ -225,6 +254,7 @@ func Run(ctx context.Context, cfg Config, st store.Store, log *slog.Logger, vers
 	jobCtx, stopJobs := context.WithCancel(context.Background())
 	defer stopJobs()
 	go app.retentionLoop(jobCtx)
+	app.Notify.Start(jobCtx)
 
 	errc := make(chan error, 1)
 	go func() {
@@ -262,6 +292,11 @@ type Config struct {
 	SecureCookies  string // "auto", "true" or "false"
 	TLSCert        string
 	TLSKey         string
+	// Khoj OS: Web Push for guardian notifications.
+	Push notify.Config
+	// DemoRequests adds the CI stand-in for the Requests component
+	// (demo_requests.go). Never in production.
+	DemoRequests bool
 }
 
 // TLS reports whether the server terminates TLS itself.

@@ -24,11 +24,13 @@ import (
 	"os"
 	"os/signal"
 	"slices"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/api"
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/auth"
+	"github.com/roshanasingh4/khoj-os/dashboard/internal/notify"
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/policy"
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/server"
 	"github.com/roshanasingh4/khoj-os/dashboard/internal/store"
@@ -45,7 +47,27 @@ func main() {
 	flag.StringVar(&cfg.SecureCookies, "secure-cookies", "auto", "auto, true or false")
 	db := flag.String("db", "khoj-os-dashboard.db", "SQLite database file")
 	demo := flag.String("demo", "", "create demo data and write its addresses to this JSON file")
+	genVAPID := flag.Bool("gen-vapid", false, "print a new Web Push (VAPID) key pair and exit")
 	flag.Parse()
+	if *genVAPID {
+		v, err := notify.GenerateVAPID("")
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		fmt.Printf("KHOJ_VAPID_PRIVATE_KEY=%s\nKHOJ_VAPID_PUBLIC_KEY=%s\n", v.PrivateKey(), v.PublicKey())
+		return
+	}
+	// Web Push: the private key is a deploy secret (MERGING.md, "Web Push").
+	cfg.Push = notify.Config{
+		VAPIDKey:  os.Getenv("KHOJ_VAPID_PRIVATE_KEY"),
+		Subject:   os.Getenv("KHOJ_VAPID_SUBJECT"),
+		Ephemeral: *demo != "",
+	}
+	if h := os.Getenv("KHOJ_PUSH_HOSTS"); h != "" {
+		cfg.Push.ExtraHosts = strings.Split(h, ",")
+	}
+	cfg.DemoRequests = *demo != ""
 
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -76,6 +98,8 @@ type demoOut struct {
 	LoginURL    string `json:"login_url"`
 	EmptyEmail  string `json:"empty_email"` // a guardian in no family, for the empty list
 	ClaimToken  string `json:"claim_token"`
+	DeviceID    string `json:"device_id"`    // the first computer, for the notification test
+	DeviceToken string `json:"device_token"` // its device token (a throwaway demo database)
 }
 
 // seedDemo fills an empty database with made-up data for screenshots.
@@ -113,7 +137,8 @@ func seedDemo(ctx context.Context, st *sqlite.DB, cfg server.Config, out string)
 	if err := st.ApproveDeviceClaim(ctx, auth.HashToken(link), gid, "Asha's computer", email, now, now.Add(api.ClaimCollectTTL)); err != nil {
 		return err
 	}
-	d, err := st.CollectDeviceClaim(ctx, auth.HashToken(claim), auth.HashToken(auth.NewToken()), auth.NewUUID(), policy.Default().JSON(), now)
+	devToken := auth.NewToken()
+	d, err := st.CollectDeviceClaim(ctx, auth.HashToken(claim), auth.HashToken(devToken), auth.NewUUID(), policy.Default().JSON(), now)
 	if err != nil {
 		return err
 	}
@@ -213,6 +238,8 @@ func seedDemo(ctx context.Context, st *sqlite.DB, cfg server.Config, out string)
 		LoginURL:    base + "/login",
 		EmptyEmail:  emptyEmail,
 		ClaimToken:  claim2,
+		DeviceID:    d.ID,
+		DeviceToken: devToken,
 	}, "", "  ")
 	if err != nil {
 		return err

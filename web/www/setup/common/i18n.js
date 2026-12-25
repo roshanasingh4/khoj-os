@@ -258,7 +258,20 @@ export const STRINGS = {
     "b.dialog.title": "Add 30 minutes",
     "b.dialog.body": "Enter the guardian PIN to give 30 more minutes today.",
     "b.dialog.submit": "Add 30 minutes",
-    "b.added": "30 minutes added. Opening home…"
+    "b.added": "30 minutes added. Opening home…",
+    "b.ask": "Ask for more time",
+    "b.ask.q": "How much more time?",
+    "b.ask.15": "15 minutes",
+    "b.ask.30": "30 minutes",
+    "b.ask.60": "1 hour",
+    "b.ask.waiting": "Asked for {minutes} more minutes. Waiting for your guardian.",
+    "b.ask.offline": "Asked. It will reach your guardian when this computer is online.",
+    "b.ask.inPerson": "Ask a grown-up here. They can add time with the PIN.",
+    "b.ask.approved": "Your guardian said yes. Opening home…",
+    "b.ask.denied": "Your guardian said no this time.",
+    "b.ask.expired": "No answer came. You can ask again.",
+    "b.ask.tooMany": "You have asked a lot. Wait a little before asking again.",
+    "b.ask.failed": "Couldn't send that. Try again in a minute."
   },
 
   hi: {
@@ -514,7 +527,20 @@ export const STRINGS = {
     "b.dialog.title": "30 मिनट और दें",
     "b.dialog.body": "आज 30 मिनट और देने के लिए अभिभावक PIN डालें।",
     "b.dialog.submit": "30 मिनट जोड़ें",
-    "b.added": "30 मिनट जोड़ दिए गए। होम खुल रहा है…"
+    "b.added": "30 मिनट जोड़ दिए गए। होम खुल रहा है…",
+    "b.ask": "और समय माँगें",
+    "b.ask.q": "कितना और समय?",
+    "b.ask.15": "15 मिनट",
+    "b.ask.30": "30 मिनट",
+    "b.ask.60": "1 घंटा",
+    "b.ask.waiting": "{minutes} मिनट और माँगे। अभिभावक के जवाब का इंतज़ार है।",
+    "b.ask.offline": "माँग लिया। कंप्यूटर ऑनलाइन होने पर यह अभिभावक तक पहुँचेगा।",
+    "b.ask.inPerson": "यहाँ किसी बड़े से कहें। वे PIN से समय बढ़ा सकते हैं।",
+    "b.ask.approved": "अभिभावक ने हाँ कहा। होम खुल रहा है…",
+    "b.ask.denied": "अभिभावक ने इस बार मना किया।",
+    "b.ask.expired": "कोई जवाब नहीं आया। आप फिर से माँग सकते हैं।",
+    "b.ask.tooMany": "आपने कई बार माँगा है। फिर से माँगने से पहले थोड़ा रुकें।",
+    "b.ask.failed": "भेजा नहीं जा सका। एक मिनट बाद फिर कोशिश करें।"
   }
 };
 
