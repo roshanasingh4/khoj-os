@@ -226,6 +226,11 @@
   .rm-bar .rm-btn:not(.rm-btn--play) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .rm-bar .rm-btn:not(.rm-btn--play):not(.rm-btn--icon) { width: max(var(--k-target, 2.75rem), 2.75rem); padding: 0; }
   .rm-btn--play { min-width: 0; }
+  /* On a phone the tools are one full-width row at the bottom, not a tall island over the text. */
+  .rm-dock { left: var(--k-s2, .5rem); right: var(--k-s2, .5rem); bottom: var(--k-s2, .5rem); width: auto; max-width: none; align-items: stretch; }
+  .rm-dock .rm-bar { flex-wrap: wrap; justify-content: space-between; row-gap: var(--k-s1, .25rem); }
+  .rm-dock .rm-bar .rm-sep { display: none; }
+  .rm-dock .rm-voice-note { max-width: none; }
   .rm-sheet { padding: var(--k-s5, 1.5rem) var(--k-s4, 1rem); }
   .rm-desk { padding: var(--k-s3, .75rem) var(--k-s2, .5rem) var(--k-s6, 2rem); }
 }
