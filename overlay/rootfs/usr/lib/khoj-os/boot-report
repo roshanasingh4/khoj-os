@@ -21,4 +21,7 @@ done
 echo "khoj-os: browser NOT running"
 systemctl --no-pager --failed
 journalctl -b --no-pager -u khoj-kiosk.service | tail -80
+# The first-boot setup session (desktop/) runs instead of the kiosk on a fresh image.
+systemctl --no-pager status khoj-desktop-setup.service khoj-desktop.service 2>&1 | head -40
+journalctl -b --no-pager -u khoj-desktop-setup.service -u khoj-desktop.service | tail -80
 exit 0
