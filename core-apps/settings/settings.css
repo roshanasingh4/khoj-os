@@ -83,6 +83,8 @@ button.ks-theme:checked .ks-theme-label { font-weight: 600; }
   box-shadow: 0 0 0 1px var(--k-hairline);
 }
 .ks-pin { min-height: 44px; font-size: 18px; letter-spacing: 4px; }
+/* Spacing pulls Indian scripts apart: only the dots of the PIN are spaced, never the hint. */
+.ks-pin text > placeholder { letter-spacing: 0; font-size: 15px; }
 .ks-gate-row button { min-height: 44px; }
 .ks-pinbar {
   background: var(--k-primary-soft); border-radius: 8px; padding: 10px 12px 10px 16px;

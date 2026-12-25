@@ -39,6 +39,7 @@ KsPage *ks_page_new(const char *title_key, const char *hero_icon) {
     gtk_widget_set_hexpand(p->hero_icon, TRUE);
     gtk_widget_set_halign(p->hero_icon, GTK_ALIGN_CENTER);
     gtk_box_append(GTK_BOX(disc), p->hero_icon);
+    gtk_widget_set_hexpand(disc, FALSE);   /* a 52 px disc: the icon's expand must not stretch it */
     gtk_box_append(GTK_BOX(p->hero), disc);
     GtkWidget *txt = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
     gtk_widget_set_valign(txt, GTK_ALIGN_CENTER);
@@ -284,6 +285,7 @@ GtkWidget *ks_pin_gate(const char *why, void (*done)(void)) {
   GtkWidget *ic = ks_icon("lock", 26);
   gtk_widget_set_hexpand(ic, TRUE);
   gtk_box_append(GTK_BOX(disc), ic);
+  gtk_widget_set_hexpand(disc, FALSE);
   gtk_widget_set_valign(disc, GTK_ALIGN_START);
   gtk_box_append(GTK_BOX(top), disc);
   GtkWidget *txt = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
