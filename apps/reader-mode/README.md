@@ -105,6 +105,8 @@ glossary, axe-core checks (WCAG 2.0 to 2.2 A and AA, best practices), the extens
 ## Limits
 
 - Word times for khoj-tts v1 are estimated; a fast reader may see the highlight a little ahead or behind.
-- Reader view gets text only from pages that have a text layer. Scanned pages without one say so.
+- Reader view gets text only from pages that have a text layer. Scanned pages without one say so. Many PDFs
+  (Chrome's own among them) draw ि and the nasal marks with glyphs that have no Unicode, so their Hindi text comes out
+  without those signs; the view then says that the text may have mistakes and the page itself is correct.
 - The glossary has the words Wiktionary has: good for common Hindi words, thin for subject terms.
 - The extension does not change pages inside other extensions or the browser's own pages.

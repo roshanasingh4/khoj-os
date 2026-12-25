@@ -54,8 +54,10 @@
 
 /* ---------- Toolbar ---------- */
 .rm-dock {
-  position: fixed; z-index: 40; left: 50%; bottom: var(--k-s4, 1rem); transform: translateX(-50%);
-  max-width: calc(100vw - 1rem);
+  /* Centred at its own width (left: 50% would cap it at half the screen and wrap the toolbar). */
+  position: fixed; z-index: 40; left: 0; right: 0; bottom: var(--k-s4, 1rem); margin-inline: auto;
+  width: max-content; max-width: calc(100vw - 1rem);
+  display: flex; flex-direction: column; align-items: center;
 }
 /* A calm note above the toolbar while a better voice downloads. */
 .rm-voice-note {
