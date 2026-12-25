@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Pull the guides' screenshots from the latest successful runs on main of the workflows that take them, and copy
+# Pull the guides' screenshots from the newest artifacts on main of the workflows that take them, and copy
 # them to <out>/<id>.<lang>.png, as listed in docs/guides/shots.tsv. Needs the GitHub CLI (GH_TOKEN with
-# actions: read). A missing run or expired artifact is a warning: that screenshot stays a placeholder.
+# actions: read). A missing or expired artifact is a warning: the steps that use it show no picture.
 #
 #   docs/guides/ci/pull-shots.sh <out-dir>
 set -euo pipefail
@@ -12,21 +12,17 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$out"
 
-# Which workflow uploads each artifact.
-declare -A workflow=(
-  [dashboard-screenshots]=dashboard.yml
-  [screenshots]=web.yml
-  [hub-screenshots]=hub.yml
-  [setup-screenshots]=ui-setup.yml
-)
-for art in "${!workflow[@]}"; do
-  wf=${workflow[$art]}
-  # The newest successful run on main that still has this artifact (artifacts expire).
-  found=
-  for id in $(gh run list -R "$repo" --workflow "$wf" --branch main --status success -L 10 --json databaseId -q '.[].databaseId'); do
-    if gh run download "$id" -R "$repo" -n "$art" -D "$tmp/$art" >/dev/null 2>&1; then found=$id; break; fi
-  done
-  if [ -n "$found" ]; then echo "$art: from $wf run $found"; else echo "::warning::no $art artifact in the last 10 successful $wf runs"; fi
+# Every artifact shots.tsv names: the newest one from main that has not expired, whatever its run's result (a run
+# that failed in an unrelated job still took its screenshots, and the last fully green run can be weeks old).
+for art in $(awk -F'\t' '$1 !~ /^#/ && $2 != "" && $2 != "-" {print $2}' "$here/shots.tsv" | sort -u); do
+  id=$(gh api "repos/$repo/actions/artifacts?name=$art&per_page=30" \
+    -q '[.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == "main")][0].id // empty' || true)
+  if [ -n "$id" ] && gh api "repos/$repo/actions/artifacts/$id/zip" >"$tmp/$art.zip" &&
+    mkdir -p "$tmp/$art" && unzip -q -o "$tmp/$art.zip" -d "$tmp/$art"; then
+    echo "$art: artifact $id"
+  else
+    echo "::warning::no $art artifact from main"
+  fi
 done
 
 copied=0 missing=0 nosource=0
@@ -45,4 +41,4 @@ while IFS=$'\t' read -r id art path; do
     fi
   done
 done < "$here/shots.tsv"
-echo "screenshots: $copied files copied, $missing not found, $nosource with no CI source yet (placeholders)"
+echo "screenshots: $copied files copied, $missing not found, $nosource with no CI source yet (not shown)"

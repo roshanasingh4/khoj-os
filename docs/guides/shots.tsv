@@ -1,6 +1,6 @@
 # Screenshots used in the guides: id, CI artifact, file in the artifact ({lang} is en or hi; when a Hindi file is
-# missing the English one is used). An artifact of "-" means no workflow takes this picture yet: the guide shows a
-# placeholder. docs/guides/ci/pull-shots.sh downloads the latest artifacts from main and copies the files in.
+# missing the English one is used). An artifact of "-" means no workflow takes this picture yet: the step is shown
+# without it. docs/guides/ci/pull-shots.sh downloads the newest artifacts from main and copies the files in.
 # Tab-separated.
 dash-signin	dashboard-screenshots	signin-{lang}-phone-light.png
 dash-link-signin	dashboard-screenshots	link-signin-{lang}-phone-light.png
@@ -38,7 +38,7 @@ hub-teacher-exam	hub-screenshots	teacher-exam-en.png
 hub-phone-home	hub-screenshots	phone-home-{lang}.png
 hub-phone-ask	hub-screenshots	phone-ask-{lang}.png
 os-volume	-	-
-os-boot-menu	-	-
+os-boot-menu	boot-shots	grub-menu.png
 os-usb-writer	-	-
 bios-setup	-	-
 bios-logo	-	-
@@ -54,7 +54,7 @@ os-setup-language	setup-screenshots	desktop-1366x768/setup-{lang}-01-language.pn
 os-setup-place	setup-screenshots	desktop-1366x768/setup-{lang}-03-place.png
 os-setup-name	setup-screenshots	desktop-1366x768/setup-{lang}-05-name.png
 os-setup-pin	setup-screenshots	desktop-1366x768/setup-{lang}-06-pin.png
-os-boot-menu-older	-	-
+os-boot-menu-older	boot-shots	grub-menu-second.png
 os-link-address	setup-screenshots	desktop-1366x768/setup-{lang}-08-link.png
 os-link-qr-shown	setup-screenshots	desktop-1366x768/setup-en-09-link-qr.png
 phone-scan	-	-
@@ -65,7 +65,7 @@ dash-rules-blocked	-	-
 dash-rules-allowed	-	-
 dash-rules-install	-	-
 dash-rules-install-off	-	-
-dash-rules-exam-sites	-	-
+dash-rules-exam-sites	dashboard-screenshots	rules-exam-on-{lang}-desktop-light-unsaved.png
 dash-rules-exam-off	-	-
 dash-computers-exam	-	-
 dash-computers-seen	-	-
@@ -81,14 +81,14 @@ os-volume-up	-	-
 headphones	-	-
 books-on-usb	-	-
 os-getbooks-imported	-	-
-os-getbooks-indexing	-	-
+os-getbooks-indexing	screenshots	getbooks-importing-en.png
 power-light	-	-
 screen-cable	-	-
-os-starting	-	-
+os-starting	boot-shots	1366x768-light-boot-late.png
 power-hold	-	-
 tutor-loading	-	-
 os-bar	-	-
-os-bar-lang	-	-
+os-bar-lang	screenshots	lang-picker.png
 os-home-time	-	-
 tutor-answer	-	-
 tutor-refusal	-	-
