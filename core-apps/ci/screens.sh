@@ -28,8 +28,9 @@ shot() {
 }
 alive() { kill -0 $session 2>/dev/null || { echo "the session died"; tail -50 "$OUT/session.log"; exit 1; }; }
 stop_apps() {
-  pkill -x nautilus; pkill -x gnome-calculator; pkill -x gnome-text-editor; pkill -x papers; pkill -x loupe
-  pkill -x snapshot; pkill -x amberol; pkill -f /usr/bin/showtime; pkill -x khoj-settings
+  # by command line: process names stop at 15 characters (gnome-calculato, gnome-text-edit)
+  pkill -f '^(/usr/bin/)?(nautilus|gnome-calculator|gnome-text-editor|papers|loupe|snapshot|amberol|khoj-settings)( |$)'
+  pkill -f '/usr/bin/showtime'
   sleep 1
 }
 state() { # python on the service state, e.g. 's["mode"]="school"'
