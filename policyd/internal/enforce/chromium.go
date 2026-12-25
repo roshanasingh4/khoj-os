@@ -5,6 +5,8 @@
 package enforce
 
 import (
+	"maps"
+	"net/url"
 	"slices"
 	"sort"
 	"strings"
@@ -31,6 +33,9 @@ const (
 	// where only listed sites open; not in exam mode (feedback is refused
 	// there).
 	BetaPages = "http://127.0.0.1:8756"
+	// StorePages is Khoj Apps (store/), one of Khoj's own pages; not in
+	// exam mode.
+	StorePages = "http://127.0.0.1:8747"
 )
 
 // FleetPages are fleet/'s lab report pages (the collecting computer's
@@ -117,6 +122,21 @@ func chromiumPolicy(p policy.Policy, blocked bool, apps map[string][]string) map
 	case blocked:
 		block = append(block, "*")
 		allow = []string{BlockedPage, LocalAPI}
+	case p.Exam != nil:
+		// The exam agent's exam: its page, its sites and its apps' pages
+		// only. Everything else, https too, gets the browser's blocked page
+		// (the agent answers only plain http).
+		block = append(append(block, "*"), blockedApps...)
+		allow = append(allow, examPatterns(p, apps)...)
+		allow = append(allow, chromiumPatterns(p.ExamSites)...)
+		out["DownloadRestrictions"] = 3
+		out["PrintingEnabled"] = p.Exam.Printing
+		if !p.Exam.Screenshots {
+			out["DisableScreenshots"] = true
+		}
+		if !p.Exam.Clipboard {
+			out["DefaultClipboardSetting"] = 2
+		}
 	case p.ExamMode:
 		block = append(append(block, "*"), blockedApps...)
 		allow = append(append(append(allow, LocalPages, HubPages, ProfilesPages, ClassroomPages, ReadAloudPages), allowedApps...), chromiumPatterns(p.ExamSites)...)
@@ -124,7 +144,7 @@ func chromiumPolicy(p policy.Policy, blocked bool, apps map[string][]string) map
 		out["DownloadRestrictions"] = 3
 	case p.AllowedSitesOnly:
 		block = append(append(block, "*"), blockedApps...)
-		allow = append(append(append(allow, LocalPages, HubPages, ProfilesPages, ClassroomPages, ReadAloudPages, BetaPages), allowedApps...), chromiumPatterns(p.AllowedSites)...)
+		allow = append(append(append(allow, LocalPages, HubPages, ProfilesPages, ClassroomPages, ReadAloudPages, BetaPages, StorePages), allowedApps...), chromiumPatterns(p.AllowedSites)...)
 		allow = append(allow, FleetPages...)
 		allow = append(allow, BookSources...)
 	default:
@@ -142,6 +162,48 @@ func chromiumPolicy(p policy.Policy, blocked bool, apps map[string][]string) map
 		}
 	}
 	return out
+}
+
+// examPatterns are the exam page's origin (every loopback name for a local
+// one) and the pages of the exam's apps that p allows. Khoj's own pages
+// (8730) open only when one of the apps lives there; the paths of apps that
+// are not allowed stay blocked.
+func examPatterns(p policy.Policy, apps map[string][]string) []string {
+	var out []string
+	if o := originOf(p.Exam.StartURL); o != "" {
+		if strings.HasPrefix(o, "http://127.0.0.1:") {
+			out = append(out, loopbackNames(o)...)
+		} else {
+			out = append(out, o)
+		}
+	}
+	ids := slices.Sorted(maps.Keys(apps))
+	for _, id := range ids {
+		if ok, _ := p.AppAllowed(id); !ok {
+			continue
+		}
+		for _, pat := range apps[id] {
+			if strings.HasPrefix(pat, LocalPages+"/") {
+				pat = LocalPages
+			}
+			for _, q := range loopbackNames(pat) {
+				if !slices.Contains(out, q) {
+					out = append(out, q)
+				}
+			}
+		}
+	}
+	return out
+}
+
+// originOf is the scheme://host[:port] of an http(s) URL, "" if it is not
+// one.
+func originOf(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
+		return ""
+	}
+	return u.Scheme + "://" + u.Host
 }
 
 // microphonePatterns lists the addresses of the MicrophoneApps that p allows.

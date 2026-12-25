@@ -123,7 +123,7 @@ func (d *Daemon) appMinutesLocked(date string) map[string]int {
 func (d *Daemon) appRuleLocked(app string, now time.Time) policy.AppStatus {
 	today := policy.DateKey(now, d.loc.Load())
 	used := time.Duration(d.st.AppUsageSeconds[today][app]) * time.Second
-	return d.st.Policy.EvaluateApp(app, now, d.loc.Load(), used)
+	return d.policyLocked().EvaluateApp(app, now, d.loc.Load(), used)
 }
 
 // browserPolicyLocked is the policy for the browser file: p (the policy
@@ -235,7 +235,7 @@ func (d *Daemon) appStateLocked(resp *StateResponse, now time.Time) {
 	resp.InternetPaused = d.st.InternetPaused
 	resp.Apps = map[string]AppStateResponse{}
 	today := policy.DateKey(now, d.loc.Load())
-	for _, app := range d.st.Policy.RuledApps() {
+	for _, app := range d.policyLocked().RuledApps() {
 		s := d.appRuleLocked(app, now)
 		resp.Apps[app] = AppStateResponse{
 			UsedMinutesToday: int(d.st.AppUsageSeconds[today][app] / 60),

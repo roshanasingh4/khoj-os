@@ -16,6 +16,10 @@ device policy below the browser. The API and policy format are in [docs/contract
   constant time. After 5 wrong PINs the next try waits 30 seconds, doubling up to an hour; this survives restarts.
   Checks run one at a time. The CI step "PIN hash time" prints how long one hash takes on the runner; an old 2-core
   PC is slower (roughly 0.5 to 1.5 s), which is paid once per guardian action.
+- **Forgotten PIN** (docs/contracts.md, "Forgotten PIN"): a linked computer asks the dashboard
+  (`POST /v1/pin/reset-request`, answered by a `set_pin` command with the new hash); a school computer takes the school's
+  admin code and an unlinked family computer the recovery code shown once at setup (`POST /v1/pin/recover`). Wrong codes
+  count as wrong PINs. Each reset is a `pin_reset` event.
 
 ## Time
 
@@ -65,6 +69,10 @@ The daemon checks the policy every 15 seconds (and at once after a change). Time
 | Pause internet | While paused, the LAN file server on TCP 8750 and HTTPS from units in the `fetch_units` set (khoj-tts-fetch, through `NFTSet=`) stay open. |
 | DNS filter | `family_filter` (default on): a systemd-resolved drop-in sending all DNS to Cloudflare for Families (1.1.1.3, as the browser's ADR 0005), and an nftables table `inet khoj_policyd` rejecting DNS (ports 53 and 853) to any other server. |
 | Safety blocklists | While `family_filter` is on, khoj-policyd's own DNS filter on `127.0.0.153:53` (`-dns-listen`) answers `NXDOMAIN` for every name on the safety lists (`/usr/share/khoj/safety/blocklists`, `-blocklists`; phishing, malware, gambling, adult; `allow.txt` wins) and forwards everything else unchanged to the family servers. resolved's drop-in then names only the filter (`DNSOverTLS=no`: it is on loopback), and the nftables table lets only root reach the family servers. The lists are checked against their manifest and read again when it changes; a set that fails its checks is logged and the last good set kept. If the filter cannot listen, resolved asks the family servers directly. No names are logged. `GET /v1/safety/lookup?host=` and `POST /v1/safety/event` serve the safety screens; `ncert.nic.in` (books download) is never blocked by the filter, and the browser policy keeps it open outside exam mode, also in allowed-sites-only mode. `GET /v1/safety/counts` gives the guardian screen the per-day counts. Only the help alerts go in the usage report. |
+| Family profiles | While `/run/khoj/profile.json` names a profile, the profile's run hours, daily limit and apps from khoj-profiles' `GET /v1/active` (`effective_policy`, read on `/run/khoj/profiles.sock`) are enforced; a child's site rules only add to the device's, the Parent corner has no student rules. `/v1/state` shows the device policy, with `profiles` and `rota` kept as they come. |
+| Khoj Apps | Catalog apps installed with the store (`/usr/share/khoj-os/store/catalog.json` and `/var/lib/flatpak/app`) are allowed unless `blocked_apps` names them; exam mode refuses them. `127.0.0.1:8747` is one of Khoj's pages. |
+| Lab exams | `POST /v1/exam` on the admin socket (the exam agent, every 30 s): only the exam page, its sites and its apps open (https gets the browser's blocked page), downloads off, printing, screenshots and clipboard as sent, no time limit or power-off during the exam. It ends when the agent says so or 2 minutes after its last call. |
+| Volume | `GET`/`POST /v1/volume` (no PIN) run `wpctl` on `@DEFAULT_AUDIO_SINK@` as the active seat0 session's user, with that user's `XDG_RUNTIME_DIR` (cap 100%). `503 no_session` without one. |
 | Classroom hub | The policy's `hub` (`off`, `teacher`, `on`) is kept and returned in `/v1/state`; khoj-hub-ctl is the switch. While it is `off`, or exam mode is on, khoj-policyd also stops `khoj-hub.service` if it runs. |
 
 All enforcement goes through the `enforce.Enforcer` interface; tests use a fake, and `enforce.System` takes a root

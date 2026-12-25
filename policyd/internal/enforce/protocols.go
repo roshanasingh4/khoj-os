@@ -15,7 +15,7 @@ import (
 // known app's own port, on 127.0.0.1 only. No internet origin is ever
 // listed, so a web page still gets the prompt.
 func KhojOrigins(apps map[string][]string) []string {
-	out := append([]string{LocalPages, HubPages, ProfilesPages, ClassroomPages, ReadAloudPages, BetaPages}, FleetPages...)
+	out := append([]string{LocalPages, HubPages, ProfilesPages, ClassroomPages, ReadAloudPages, BetaPages, StorePages}, FleetPages...)
 	for _, pats := range apps {
 		for _, pat := range pats {
 			u, err := url.Parse(pat)

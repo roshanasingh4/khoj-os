@@ -23,6 +23,7 @@ import (
 	"github.com/roshanasingh4/khoj-os/policyd/internal/policy"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/school"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/state"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/volume"
 )
 
 // Defaults for Config.
@@ -78,6 +79,9 @@ type Config struct {
 	ClaimPoll      time.Duration
 	ClockCheck     time.Duration
 	HubCheck       time.Duration
+	// Mixer sets the sound volume in the student's session (/v1/volume).
+	// Nil: /v1/volume answers 404, so khoj-web uses its own mixer.
+	Mixer volume.Mixer
 }
 
 // ReasonStateError is the blocked_reason while the state file is
@@ -164,8 +168,11 @@ type Daemon struct {
 	// lockTimer wakes the loop when a lock sent with a warning is due.
 	lockTimer *time.Timer
 
-	safety safetyRuntime
-	usage  usageRuntime
+	safety    safetyRuntime
+	usage     usageRuntime
+	prules    profileRules
+	storeApps storeScan
+	exam      examRuntime
 }
 
 // New loads the state and returns a Daemon. A state file that could not be
@@ -354,6 +361,8 @@ func (d *Daemon) statusLocked(now time.Time) policy.Status {
 func (d *Daemon) Tick(ctx context.Context) {
 	active := d.cfg.Enforcer.SessionActive(ctx)
 	prof := readActiveProfile()
+	prof.rules = d.prules.rulesFor(ctx, prof.id, time.Now())
+	d.storeApps.refresh(time.Now())
 
 	d.mu.Lock()
 	d.usage.profile = prof

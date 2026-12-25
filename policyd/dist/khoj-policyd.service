@@ -21,7 +21,11 @@ UMask=0022
 # Hardening. Writes are limited to the paths below.
 ProtectSystem=strict
 ReadWritePaths=-/etc/khoj -/etc/polkit-1/rules.d -/etc/systemd/resolved.conf.d -/run/khoj
-ProtectHome=yes
+# /v1/volume runs wpctl as the active session's user (dropped ids, no PAM),
+# which needs that user's /run/user/<uid>: it stays visible, read-only.
+# /home and /root stay hidden as ProtectHome=yes did.
+InaccessiblePaths=-/home -/root
+ReadOnlyPaths=-/run/user
 PrivateTmp=yes
 PrivateDevices=yes
 NoNewPrivileges=yes
@@ -41,7 +45,7 @@ RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallErrorNumber=EPERM
-CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_BIND_SERVICE CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_CHOWN CAP_FOWNER
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_BIND_SERVICE CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_CHOWN CAP_FOWNER CAP_SETUID CAP_SETGID
 DevicePolicy=closed
 
 [Install]

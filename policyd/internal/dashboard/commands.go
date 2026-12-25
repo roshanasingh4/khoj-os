@@ -21,6 +21,9 @@ const (
 	CmdAddTime        = "add_time"
 	CmdPauseInternet  = "pause_internet"
 	CmdResumeInternet = "resume_internet"
+	// CmdSetPIN sets the guardian PIN the parent typed on the dashboard
+	// (as a pin hash), answering the computer's pin_reset_requested.
+	CmdSetPIN = "set_pin"
 )
 
 // Acknowledgement results.
@@ -43,10 +46,13 @@ type Command struct {
 	Minutes int    `json:"minutes,omitempty"`
 	// WarningSeconds is for lock: how long the child is warned to save
 	// their work first. 0 or missing locks at once.
-	WarningSeconds int    `json:"warning_seconds,omitempty"`
-	IssuedAt       string `json:"issued_at"`
-	ExpiresAt      string `json:"expires_at"`
-	TTLSeconds     int    `json:"ttl_seconds"`
+	WarningSeconds int `json:"warning_seconds,omitempty"`
+	// PINHash and RequestedAt are for set_pin.
+	PINHash     string `json:"pin_hash,omitempty"`
+	RequestedAt string `json:"requested_at,omitempty"`
+	IssuedAt    string `json:"issued_at"`
+	ExpiresAt   string `json:"expires_at"`
+	TTLSeconds  int    `json:"ttl_seconds"`
 }
 
 // RemoteState is the computer's state sent with polls and acks.
@@ -59,6 +65,9 @@ type RemoteState struct {
 	// LockAt is when a lock sent with a warning takes effect (RFC 3339),
 	// null if none is waiting.
 	LockAt *string `json:"lock_at"`
+	// PINResetRequested is when the computer asked for a new guardian PIN
+	// (RFC 3339, UTC), null if no request is waiting.
+	PINResetRequested *string `json:"pin_reset_requested"`
 }
 
 // PollCommands waits up to wait for commands. An empty list means none

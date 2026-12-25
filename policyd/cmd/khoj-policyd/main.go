@@ -40,6 +40,7 @@ import (
 	"github.com/roshanasingh4/khoj-os/policyd/internal/safety"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/school"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/state"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/volume"
 )
 
 var version = "dev"
@@ -115,6 +116,13 @@ func run() error {
 	policy.SetInstalledApps(slices.Collect(maps.Keys(installed)))
 	daemon.UpdateStatusPath = filepath.Join(*root, daemon.UpdateStatusPath)
 	daemon.ProfilePath = filepath.Join(*root, daemon.ProfilePath)
+	daemon.ProfilesSocket = filepath.Join(*root, daemon.ProfilesSocket)
+	daemon.StoreCatalogPath = filepath.Join(*root, daemon.StoreCatalogPath)
+	daemon.FlatpakAppDir = filepath.Join(*root, daemon.FlatpakAppDir)
+	var mixer volume.Mixer = volume.WPCtl{Run: volume.RunOutput}
+	if *dryRun {
+		mixer = nil
+	}
 	d, err := daemon.New(daemon.Config{
 		StateDir:  *stateDir,
 		Location:  loc,
@@ -134,6 +142,7 @@ func run() error {
 		USBFiles:    usbEnrolmentFiles(*root),
 		TrustedKeys: []string{filepath.Join(*root, "usr/share/khoj-os/school/keys/*.pub")},
 		Discover:    school.AvahiDiscover,
+		Mixer:       mixer,
 	})
 	if err != nil {
 		return err

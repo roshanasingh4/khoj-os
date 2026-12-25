@@ -29,6 +29,9 @@ type activeProfile struct {
 	id string
 	// parent: the Parent corner, whose time never counts.
 	parent bool
+	// rules is the profile's effective policy from khoj-profiles, nil
+	// when the device policy applies (profile_rules.go).
+	rules *policy.Policy
 }
 
 // counts reports whether time in a session counts now: always without

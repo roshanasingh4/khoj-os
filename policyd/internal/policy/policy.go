@@ -79,6 +79,15 @@ type Policy struct {
 	// lab.conf as it is.
 	LabMode   *bool  `json:"lab_mode,omitempty"`
 	LabMyWork string `json:"lab_my_work,omitempty"`
+	// Profiles and Rota are the family profiles and their turns
+	// (docs/contracts.md, "Family profiles"). khoj-profiles checks and
+	// applies them; policyd keeps them as they come (a JSON array and
+	// object) and passes them on in /v1/state.
+	Profiles json.RawMessage `json:"profiles,omitempty"`
+	Rota     json.RawMessage `json:"rota,omitempty"`
+	// Exam is the exam agent's exam while it runs (POST /v1/exam), nil
+	// otherwise. ExamMode is on with it. Never stored or sent.
+	Exam *ExamSession `json:"-"`
 }
 
 // Classroom hub settings (docs/contracts.md, "Classroom hub mode").
@@ -130,6 +139,23 @@ func Parse(data []byte) (Policy, error) {
 	return p, nil
 }
 
+// rawJSON checks a field kept as it comes: null or missing is nil, and
+// anything else must be valid JSON starting with first. It is compacted.
+func rawJSON(field string, in json.RawMessage, first byte) (json.RawMessage, error) {
+	in = bytes.TrimSpace(in)
+	if len(in) == 0 || string(in) == "null" {
+		return nil, nil
+	}
+	if in[0] != first || !json.Valid(in) {
+		return nil, fmt.Errorf("policy: bad %s", field)
+	}
+	var b bytes.Buffer
+	if err := json.Compact(&b, in); err != nil {
+		return nil, fmt.Errorf("policy: bad %s", field)
+	}
+	return b.Bytes(), nil
+}
+
 // Days of the week in policy form, indexed by time.Weekday.
 var dayNames = [7]string{"sun", "mon", "tue", "wed", "thu", "fri", "sat"}
 
@@ -149,6 +175,13 @@ func ValidApp(id string) bool { return appID.MatchString(id) }
 func (p *Policy) Normalize() error {
 	if p.Version != Version {
 		return fmt.Errorf("policy: version must be %d", Version)
+	}
+	var err error
+	if p.Profiles, err = rawJSON("profiles", p.Profiles, '['); err != nil {
+		return err
+	}
+	if p.Rota, err = rawJSON("rota", p.Rota, '{'); err != nil {
+		return err
 	}
 	if len(p.RunHours) > MaxRunHours {
 		return fmt.Errorf("policy: at most %d run_hours", MaxRunHours)
@@ -221,7 +254,6 @@ func (p *Policy) Normalize() error {
 		return errors.New("policy: bad update_channel")
 	}
 	p.UpdateChannel = ch
-	var err error
 	if p.BlockedSites, err = normalizeSites("blocked_sites", p.BlockedSites); err != nil {
 		return err
 	}
@@ -323,13 +355,22 @@ func ParseClock(s string) (int, error) {
 // AppAllowed reports whether app may start under p. Exam mode turns the
 // tutor off (PLAN.md, M5); other apps follow the list.
 func (p *Policy) AppAllowed(app string) (bool, string) {
+	if e := p.Exam; e != nil {
+		// The exam's apps only (the browser, for its page).
+		if app != BrowserApp && !slices.Contains(e.Apps, app) {
+			return false, "exam_mode"
+		}
+	}
 	if app == FeedbackApp {
 		if p.ExamMode {
 			return false, "exam_mode"
 		}
 		return true, ""
 	}
-	if !slices.Contains(p.AllowedApps, app) && !p.newAppAllowed(app) {
+	if !slices.Contains(p.AllowedApps, app) && !p.newAppAllowed(app) && !p.storeAppAllowed(app) {
+		if p.ExamMode && StoreApp(app) {
+			return false, "exam_mode"
+		}
 		return false, "not_listed"
 	}
 	if p.ExamMode && app == "khoj-tutor" {

@@ -60,6 +60,7 @@ func (d *Daemon) remoteStateLocked() dashboard.RemoteState {
 		at := d.st.LockAt.UTC().Format(time.RFC3339)
 		rs.LockAt = &at
 	}
+	rs.PINResetRequested = d.pinResetRequestedLocked(now)
 	return rs
 }
 
@@ -256,6 +257,8 @@ func (d *Daemon) executeLocked(c dashboard.Command) (result, code string) {
 		if !d.addExtraLocked(c.Minutes) {
 			return dashboard.ResultFailed, "extend_limit"
 		}
+	case dashboard.CmdSetPIN:
+		return d.setPINLocked(c)
 	default:
 		return dashboard.ResultFailed, "unsupported"
 	}

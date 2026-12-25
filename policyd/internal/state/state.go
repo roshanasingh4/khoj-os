@@ -61,6 +61,11 @@ type State struct {
 	// School.AdminPINHash at the top level, where lab/'s offline PIN check
 	// (khoj-lab-pincheck) reads it.
 	AdminPINHash string `json:"admin_pin_hash,omitempty"`
+	// RecoveryHash is the hash (pin format) of the recovery code shown once
+	// at setup, for a forgotten PIN on an unlinked computer.
+	RecoveryHash string `json:"recovery_hash,omitempty"`
+	// PINReset is the last forgotten-PIN request to the dashboard, if any.
+	PINReset *PINReset `json:"pin_reset,omitempty"`
 
 	Linked            bool   `json:"linked"`
 	DashboardURL      string `json:"dashboard_url,omitempty"`
@@ -212,6 +217,9 @@ const (
 	// EventLinkLost: the dashboard revoked the device token, so the
 	// computer unlinked itself (security review D1).
 	EventLinkLost = "link_lost"
+	// EventPINReset: the guardian PIN was reset (by the dashboard or a
+	// recovery code). No PIN or code is kept.
+	EventPINReset = "pin_reset"
 )
 
 // MaxClockChanges is the most clock changes counted in one day.

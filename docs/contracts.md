@@ -565,6 +565,12 @@ unused. It runs as a hardened `DynamicUser` service with loopback-only IP access
   `wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ <n>%` and `wpctl set-mute @DEFAULT_AUDIO_SINK@ 0|1`. It answers
   `503 no_session` with no session. The desktop's quick-settings slider (`desktop/`) runs `wpctl` in its own session, the
   same sink, so the two agree.
+  **Done in `policyd/`:** as above, and `400 bad_percent` outside 0 to 100, `503 no_mixer` when wpctl fails. wpctl runs
+  with the session user's ids and no other groups (set by policyd itself: no `runuser`, no PAM) and that user's
+  `XDG_RUNTIME_DIR`, so the student's PipeWire never talks to a root client. Root's own session and sessions that are
+  not `active` count as none. `khoj-policyd.service` keeps `/run/user` visible read-only (`/home` and `/root` stay
+  hidden) and gains `CAP_SETUID CAP_SETGID` for this. With `-dry-run` there is no mixer and `/v1/volume` answers `404`,
+  so khoj-web keeps its fallback.
 
 ## Life skills and My Documents (`apps/life-skills/`)
 
@@ -1035,6 +1041,33 @@ parent or teacher" for the child, then shows only the paths this computer has:
 Every reset is logged as an `event` (`pin_reset`, no PIN or code in it) and reaches a linked dashboard. Until policyd
 has these endpoints (404), the panel shows the guidance only. The guides (`help/`) explain the three paths.
 
+**Done in `policyd/`** (where it differs from the proposal above, this is what it does):
+- `POST /v1/pin/reset-request` with `{}` answers `202 { "requested_at", "state": "waiting" }`; asking again while one
+  waits returns the same request. `409 not_linked` on an unlinked computer, `409 not_onboarded` before setup, and
+  `429 rate_limited` with `Retry-After` within 10 minutes of the last request.
+- The command poll's and acks' `state` carry `"pin_reset_requested": "<RFC 3339 UTC>" | null` while a request waits
+  (24 hours, on policyd's own clock). `set_pin` is `{ "id", "type": "set_pin", "pin_hash", "requested_at", "issued_at",
+  "expires_at", "ttl_seconds" }`, as agreed with `dashboard/`: the device token over TLS is its authentication (no
+  separate signature yet; a school dashboard's `set_pin` signed with the pinned `school_key` comes when policyd stores
+  that key). `pin_hash` must be one policyd can check (`pbkdf2-sha256$<1000..10000000>$<salt of 8+ bytes>$<32-byte
+  key>`, base64url) and `requested_at` the waiting request's, else the ack is `failed`/`bad_command`. A done `set_pin`
+  stores the hash, ends the PIN lockout, marks the request `done` and adds the `pin_reset` event; a second one fails.
+- `/v1/state.pin_reset` is `null | { "requested_at", "state": "waiting"|"done"|"expired" }`.
+- The panel tells school computers from family ones by `/v1/state.ownership` ("Device ownership modes"): `family`,
+  `school_lab` or `school_issued`, never guessed from `mode`. A school computer offers the admin code, never a family
+  recovery code; a family one the dashboard (linked) or the recovery code (unlinked).
+- A dashboard reset is this `set_pin` command, as agreed with `dashboard/` (not a `guardian_pin_hash` in the policy
+  reply, which "PIN recovery and linking later" below proposed first).
+- `POST /v1/onboarding` answers the state plus `"recovery_code": "XXXX-XXXX-XXXX"` (12 characters of the
+  `NormalizeCode` alphabet), once; only its PBKDF2 hash is kept. `POST /v1/pin/recovery-code` with `{ "guardian_pin" }`
+  answers `{ "recovery_code" }` and voids the old code.
+- `POST /v1/pin/recover` with `{ "recovery_code", "new_pin" }` or `{ "admin_code", "new_pin" }` (exactly one) answers
+  `204`. Case, spaces and dashes in the code do not matter. Wrong codes answer `403 pin_wrong` with `attempts_left` and
+  count towards the PIN's lockout (`429 rate_limited`). The recovery code works only on an unlinked computer without a
+  school admin code (`409 no_recovery_code` otherwise: a linked one resets through the dashboard); the admin code
+  needs the `admin_pin_hash` from enrolment (`409 no_admin_code`). A new PIN goes through the same checks as any PIN
+  (`400 bad_pin`, `400 weak_pin`).
+
 ## Device ownership modes (`policyd/`, `web/www/setup/`)
 
 First-boot setup asks who looks after the computer. The answer is the computer's **ownership**, kept in khoj-policyd's
@@ -1298,11 +1331,18 @@ socket takes the same API without a PIN (`khoj-profiles ctl METHOD PATH [JSON]`)
 
 **Asks of other components (not yet done):**
 - `policyd/`:
-  - Keep the policy's `profiles` and `rota` as they come (they are dropped today, because `Policy` is a fixed struct),
-    return them in `/v1/state` `policy`, and accept them in `PUT /v1/policy`.
-  - While `/run/khoj/profile.json` names a profile, enforce `GET http://127.0.0.1:8740/v1/active` `effective_policy`
-    instead of the device policy. That covers the browser policy file (per-child blocked sites and app addresses, and
-    no student rules for a parent), run hours and the daily limit.
+  - ~~Keep the policy's `profiles` and `rota` as they come, return them in `/v1/state` `policy`, and accept them in
+    `PUT /v1/policy`.~~ Done: kept as JSON (an array and an object; `null` is dropped, anything else is
+    `400 bad_policy`), checked and applied by khoj-profiles.
+  - ~~While `/run/khoj/profile.json` names a profile, enforce `GET http://127.0.0.1:8740/v1/active` `effective_policy`
+    instead of the device policy.~~ Done: each tick policyd reads `/v1/active` on khoj-profiles' root-only socket
+    (`/run/khoj/profiles.sock`, not port 8740, so a program that took the port cannot hand out rules) and uses it only
+    when its `profile.id` matches `profile.json`. From it come the profile's `run_hours`, `daily_limit_minutes` and
+    `allowed_apps` (time, the browser's app addresses, `/v1/apps/allowed`). For a child its site rules only add to the
+    device's (`blocked_sites` joined, `exam_mode`, `safe_search` and `family_filter` turned on, never off), so an old
+    copy of the device policy never undoes a guardian's change; the Parent corner takes `blocked_sites`,
+    `allowed_sites_only`, `exam_mode`, `safe_search` and `family_filter` as given. If khoj-profiles does not answer,
+    the last rules stay 2 minutes, then the device policy applies. `/v1/state` `policy` stays the device policy.
   - ~~Count `used_minutes_today` only while a student profile is active, so the Parent corner never uses the children's
     time. Count the desktop session too (`khoj-desktop.service`), not only the kiosk.~~ Done: while the kiosk or the
     desktop runs, khoj-policyd reads `/run/khoj/profile.json` each tick. Time counts for the computer and for that
@@ -1310,7 +1350,8 @@ socket takes the same API without a PIN (`khoj-profiles ctl METHOD PATH [JSON]`)
     Parent corner (`kind: "parent"`) nothing counts. `used_minutes_today`, `time_left_minutes` and the daily limit in
     `/v1/state` are then the active child's own; the device `daily_limit_minutes` applies to each child. Without the
     file, the computer's total counts, as before.
-  - Answer `/v1/apps/allowed` from khoj-profiles' answer when a profile is active.
+  - ~~Answer `/v1/apps/allowed` from khoj-profiles' answer when a profile is active.~~ Done through `effective_policy`
+    (its `allowed_apps`); the picker still answers from the device policy.
   - Add the per-profile days to the usage report:
     `POST /api/devices/usage` gains `"profiles": [ { "id", "name", "kind", "days": [ { "date", "minutes" } ] } ]`, read
     from `GET http://127.0.0.1:8740/v1/usage?since=...`.
@@ -2161,6 +2202,11 @@ with `ostree pull --mirror` into `/var/cache/khoj-store/hub` and installs from t
   catalog apps (`flatpak list --system --app`, `/usr/share/khoj-os/store/catalog.json`) as in `allowed_apps`, or add the
   app to `allowed_apps` when its install was approved (a request, or the PIN on the store). The browser should treat
   `http://127.0.0.1:8747/` as a Khoj page (like `127.0.0.1:8730`). The store's own launcher id is `khoj-store`.
+  **Done in `policyd/`:** a catalog app (`apps[].id` in `catalog.json`) installed system-wide
+  (`/var/lib/flatpak/app/<id>/current`, read every minute, no `flatpak` process) is allowed like a Khoj app newer than
+  `allowed_apps_version`: unless `blocked_apps` names it. Exam mode refuses it (`reason: "exam_mode"`) unless an exam
+  lists it. `http://127.0.0.1:8747` is one of Khoj's own pages (allowed-sites-only mode, `khoj://` origins, and its
+  port is never an app's); not in exam mode.
 - **web/ and desktop/:** a "Khoj Apps" tile and Start entry opening `http://127.0.0.1:8747/`
   (`/usr/share/khoj-os/apps.d/khoj-store.json` can come from `store/` once the format allows another port).
 - **updates/:** `publish.sh` puts the latest `made-by-khoj-*` release at `apps/repo/` on the Pages site when it
@@ -3233,6 +3279,16 @@ teacher's PC or the classroom hub. Every lab PC runs the exam agent (`khoj-exam-
   refused, and it does not power the PC off for time limits during the exam. `active: false` restores the device policy.
   The agent re-sends the call every 30 s while the exam runs. Until policyd has it (404 or 405), the agent reports
   `unsupported` to the invigilator and still enforces the firewall, USB and kiosk parts itself.
+  **Done in `policyd/`:** as above, on the admin socket only (`403 admin_only` on 8731). `400 bad_exam` for a bad
+  `exam_id` (`A-Z a-z 0-9 . _ -`, up to 64), a `start_url` that is not http(s), a site that is not a site pattern, or more
+  than 200 sites or 50 apps. While active the browser policy blocks `*` (https too, so the student gets the browser's
+  blocked page) and allows only `start_url`'s origin (every loopback name), the `sites`, and the pages of the listed apps
+  that are allowed (Khoj's own 8730 only when a listed app lives there; the tutor's paths and every other app stay
+  blocked). `DownloadRestrictions` 3; `PrintingEnabled` follows `printing`; `DisableScreenshots` when `screenshots` is
+  false; `DefaultClipboardSetting` 2 when `clipboard` is false. `/v1/apps/allowed` allows only the listed apps (the
+  tutor never), and run hours and the daily limit neither block nor power off the computer. An exam not sent again for
+  2 minutes ends by itself; nothing is stored, so after a restart the agent's next call puts it back. `/v1/state`
+  `policy` stays the device policy. `usb_storage` and `downloads` are the agent's (downloads are always off).
 - **Asked of `hub/`:** when the exam server runs on the hub, open TCP 8761 from the lab network on the hub's interface.
 - **For `school/`** (its "What school/ reads from other components"): the calls under `/api/exam/v1/admin/` are served
   on `:8761` with `Authorization: Bearer <token>`, a token the school admin makes in the console with the scope

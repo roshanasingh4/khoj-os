@@ -53,6 +53,9 @@ func fail(status int, code string) *apiError { return &apiError{status: status, 
 // noContent is returned by handlers that answer 204.
 type noContent struct{}
 
+// accepted is returned by handlers that answer 202 with body.
+type accepted struct{ body any }
+
 // Handler serves the v1 API on the loopback TCP address. Writes need the
 // guardian PIN.
 func (d *Daemon) Handler() http.Handler { return d.guard(d.routes(false)) }
@@ -107,6 +110,10 @@ func (d *Daemon) routes(admin bool) http.Handler {
 				w.WriteHeader(http.StatusNoContent)
 				return
 			}
+			if a, ok := out.(accepted); ok {
+				writeJSON(w, http.StatusAccepted, a.body)
+				return
+			}
 			writeJSON(w, http.StatusOK, out)
 		})
 	}
@@ -128,6 +135,11 @@ func (d *Daemon) routes(admin bool) http.Handler {
 	d.practiceRoutes(route)
 	d.updateRoutes(route)
 	d.usageRoutes(route)
+	d.pinResetRoutes(route)
+	route("/v1/exam", http.MethodPost, d.postExam)
+	if d.cfg.Mixer != nil {
+		route("/v1/volume", "GET POST", d.handleVolume)
+	}
 	route("/v1/clock", http.MethodPost, d.postClock)
 	route("/v1/events/clear", http.MethodPost, d.postEventsClear)
 	d.modeRoutes(route, admin)
@@ -199,7 +211,9 @@ type StateResponse struct {
 	ShutdownAt       *string         `json:"shutdown_at"`
 	Clock            ClockResponse   `json:"clock"`
 	Events           []EventResponse `json:"events"`
-	Consent          *ConsentState   `json:"consent"`
+	// PINReset is the forgotten-PIN request to the dashboard, if any.
+	PINReset *PINResetResponse `json:"pin_reset"`
+	Consent  *ConsentState     `json:"consent"`
 	// Dashboard commands and per-app rules (commands.go, apps.go).
 	Locked         bool `json:"locked"`
 	InternetPaused bool `json:"internet_paused"`
@@ -282,6 +296,7 @@ func (d *Daemon) stateLocked() StateResponse {
 	eff := d.effectiveLocked(now)
 	s := eff.Status
 	resp := StateResponse{
+		PINReset:         d.pinResetLocked(now),
 		Onboarded:        d.st.Onboarded,
 		Mode:             d.st.Mode,
 		Language:         d.st.Language,
@@ -459,6 +474,10 @@ func (d *Daemon) postOnboarding(_ http.ResponseWriter, r *http.Request, _ bool) 
 	if err != nil {
 		return nil, err
 	}
+	recovery, recoveryHash, err := newRecoveryCode()
+	if err != nil {
+		return nil, err
+	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.st.Onboarded {
@@ -467,6 +486,7 @@ func (d *Daemon) postOnboarding(_ http.ResponseWriter, r *http.Request, _ bool) 
 	if d.enrolment != nil || school.IsSchool(d.st.Ownership) {
 		return nil, schoolManaged()
 	}
+	d.st.RecoveryHash = recoveryHash
 	d.st.Onboarded = true
 	d.st.OnboardedAt = d.nowLocked()
 	d.st.Ownership = school.Family
@@ -482,7 +502,15 @@ func (d *Daemon) postOnboarding(_ http.ResponseWriter, r *http.Request, _ bool) 
 		return nil, err
 	}
 	signal(d.kick)
-	return d.stateLocked(), nil
+	// The recovery code is shown once, here; only its hash is kept.
+	return OnboardingResponse{StateResponse: d.stateLocked(), RecoveryCode: recovery}, nil
+}
+
+// OnboardingResponse is POST /v1/onboarding: the state and the recovery
+// code for a forgotten PIN, shown once.
+type OnboardingResponse struct {
+	StateResponse
+	RecoveryCode string `json:"recovery_code"`
 }
 
 // pinError checks a new PIN: 400 bad_pin, or 400 weak_pin for one that is

@@ -102,18 +102,8 @@ func Hash(p string) (string, error) {
 
 // Verify reports whether p matches encoded, comparing in constant time.
 func Verify(p, encoded string) bool {
-	parts := strings.Split(encoded, "$")
-	if len(parts) != 4 || parts[0] != prefix {
-		return false
-	}
-	iter, err := strconv.Atoi(parts[1])
-	if err != nil || iter < MinIterations || iter > MaxIterations {
-		return false
-	}
-	enc := base64.RawURLEncoding
-	salt, err1 := enc.DecodeString(parts[2])
-	want, err2 := enc.DecodeString(parts[3])
-	if err1 != nil || err2 != nil || len(salt) < 8 || len(want) != keyLen {
+	iter, salt, want, ok := parseHash(encoded)
+	if !ok {
 		return false
 	}
 	got, err := pbkdf2.Key(sha256.New, p, salt, iter, keyLen)
@@ -121,6 +111,33 @@ func Verify(p, encoded string) bool {
 		return false
 	}
 	return subtle.ConstantTimeCompare(got, want) == 1
+}
+
+// ValidHash reports whether encoded is a hash Verify can check: the
+// prefix, MinIterations to MaxIterations, a salt of at least 8 bytes and a
+// 32-byte key. A hash made elsewhere (the dashboard's set_pin) is checked
+// with it before it is stored.
+func ValidHash(encoded string) bool {
+	_, _, _, ok := parseHash(encoded)
+	return ok
+}
+
+func parseHash(encoded string) (iter int, salt, key []byte, ok bool) {
+	parts := strings.Split(encoded, "$")
+	if len(parts) != 4 || parts[0] != prefix {
+		return 0, nil, nil, false
+	}
+	iter, err := strconv.Atoi(parts[1])
+	if err != nil || iter < MinIterations || iter > MaxIterations {
+		return 0, nil, nil, false
+	}
+	enc := base64.RawURLEncoding
+	salt, err1 := enc.DecodeString(parts[2])
+	key, err2 := enc.DecodeString(parts[3])
+	if err1 != nil || err2 != nil || len(salt) < 8 || len(key) != keyLen {
+		return 0, nil, nil, false
+	}
+	return iter, salt, key, true
 }
 
 // Lockout limits wrong PINs: FreeTries wrong PINs in a row, then a wait of

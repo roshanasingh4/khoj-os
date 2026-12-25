@@ -149,8 +149,20 @@ func (d *Daemon) effectiveLocked(now time.Time) effective {
 			e.Status.NextChange = hoursNext
 		}
 	default:
-		e = effective{Policy: d.st.Policy, Context: CtxFamily,
-			Status: d.st.Policy.Evaluate(now, d.loc.Load(), policy.Usage{Used: used, ExtraUntil: d.st.ExtraUntil})}
+		// With family profiles, the active profile's own rules
+		// (profile_rules.go).
+		p := d.profilePolicyLocked()
+		e = effective{Policy: p, Context: CtxFamily,
+			Status: p.Evaluate(now, d.loc.Load(), policy.Usage{Used: used, ExtraUntil: d.st.ExtraUntil})}
+	}
+	// The lab exam agent's exam (exam.go) goes on top of whatever applies,
+	// and no time limit ends it.
+	if ex := d.examLocked(); ex != nil {
+		e.Policy = examPolicy(e.Policy, ex, d.exam.sites)
+		e.Exam, e.Context = true, CtxExam
+		if !e.Status.Allowed && (e.Status.Reason == policy.ReasonRunHours || e.Status.Reason == policy.ReasonDailyLimit) {
+			e.Status.Allowed, e.Status.Reason = true, ""
+		}
 	}
 	// A lock from the parent's dashboard holds until it is lifted, except
 	// during a school exam.

@@ -51,7 +51,7 @@ func (d *Daemon) UseSafety(lists *safety.Lists, dnsFilter string) {
 // filter is on. The DNS filter asks it for every query.
 func (d *Daemon) SafetyBlocked(name string) bool {
 	d.mu.Lock()
-	on, lists := d.st.Policy.FamilyFilter, d.safety.lists
+	on, lists := d.policyLocked().FamilyFilter, d.safety.lists
 	d.mu.Unlock()
 	return on && lists.Lookup(name) != ""
 }
@@ -117,7 +117,7 @@ func (d *Daemon) getSafetyLookup(_ http.ResponseWriter, r *http.Request, _ bool)
 		return nil, fail(http.StatusBadRequest, "bad_request")
 	}
 	d.mu.Lock()
-	on, lists := d.st.Policy.FamilyFilter, d.safety.lists
+	on, lists := d.policyLocked().FamilyFilter, d.safety.lists
 	d.mu.Unlock()
 	cat := lists.Lookup(host)
 	return SafetyLookup{Blocked: on && cat != "", Category: strPtr(cat), ListsVersion: strPtr(lists.Version())}, nil

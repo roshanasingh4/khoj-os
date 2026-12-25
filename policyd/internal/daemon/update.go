@@ -11,9 +11,7 @@ import (
 	"os"
 	"slices"
 	"strings"
-	"time"
 
-	"github.com/roshanasingh4/khoj-os/policyd/internal/pin"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/policy"
 )
 
@@ -150,37 +148,5 @@ func (d *Daemon) checkUpdatePIN(admin bool, p string) error {
 	if admin || !school || adminHash == "" {
 		return d.checkPIN(admin, p)
 	}
-	if d.broken {
-		return fail(http.StatusServiceUnavailable, ReasonStateError)
-	}
-	d.pinMu.Lock()
-	defer d.pinMu.Unlock()
-	d.mu.Lock()
-	wait := d.st.PINLockout.Wait(d.nowLocked())
-	d.mu.Unlock()
-	if wait > 0 {
-		return lockedError(wait)
-	}
-	if p == "" {
-		return fail(http.StatusUnauthorized, "pin_required")
-	}
-	ok := pin.Verify(p, adminHash)
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	if ok {
-		if d.st.PINLockout.Failures > 0 {
-			d.st.PINLockout.Succeed()
-			d.saveLocked()
-		}
-		return nil
-	}
-	now := d.nowLocked()
-	d.st.PINLockout.Fail(now)
-	d.saveLocked()
-	e := fail(http.StatusForbidden, "pin_wrong")
-	e.extra = map[string]any{"attempts_left": max(0, pin.FreeTries-d.st.PINLockout.Failures)}
-	if wait := d.st.PINLockout.Wait(now); wait > 0 {
-		e.extra["retry_after"] = int((wait + time.Second - 1) / time.Second)
-	}
-	return e
+	return d.checkHashLockout(p, adminHash)
 }

@@ -18,6 +18,10 @@ func redactState(out any, admin bool) any {
 		s.DeviceID = ""
 		return s
 	}
+	if s, ok := out.(OnboardingResponse); ok {
+		s.DeviceID = ""
+		return s
+	}
 	return out
 }
 

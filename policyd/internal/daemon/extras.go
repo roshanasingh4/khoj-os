@@ -12,9 +12,9 @@ import (
 // extraDesiredLocked adds the parts of the desired state that come from
 // the classroom hub and child safety settings; d.mu must be held.
 func (d *Daemon) extraDesiredLocked(desired *enforce.Desired) {
-	desired.HubOff = d.st.Policy.EffectiveHub() == policy.HubOff
+	desired.HubOff = d.policyLocked().EffectiveHub() == policy.HubOff
 	desired.School = d.st.Onboarded && d.st.Mode == "school"
-	if d.st.Policy.FamilyFilter {
+	if d.policyLocked().FamilyFilter {
 		desired.DNSFilter = d.safety.dnsFilter
 	}
 }
