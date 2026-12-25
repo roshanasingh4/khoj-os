@@ -128,7 +128,9 @@ func newRig(t *testing.T, n int) *rig {
 	return r
 }
 
-func (r *rig) display() map[string]any { return getJSON(r.t, r.disp.URL+"/api/classroom/teacher/display") }
+func (r *rig) display() map[string]any {
+	return getJSON(r.t, r.disp.URL+"/api/classroom/teacher/display")
+}
 
 func (r *rig) phone() *phone {
 	d := r.display()
@@ -176,7 +178,9 @@ func (r *rig) beat() {
 	}
 }
 
-func (r *rig) state(i int) map[string]any { return getJSON(r.t, r.locals[i].URL+"/api/classroom/state") }
+func (r *rig) state(i int) map[string]any {
+	return getJSON(r.t, r.locals[i].URL+"/api/classroom/state")
+}
 
 func TestClassroomFlow(t *testing.T) {
 	r := newRig(t, 3)
