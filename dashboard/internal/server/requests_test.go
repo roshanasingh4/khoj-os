@@ -73,7 +73,7 @@ func TestRequestsFamilyFlow(t *testing.T) {
 	other, otherCSRF, otherID, otherTok := e.guardianComputer("other@example.com", "machine-0102")
 
 	// What the children call Mum.
-	e.want(e.do(mum, http.MethodPut, "/api/requests/v1/name", `{"name":"Mummy"}`, "X-CSRF-Token", mumCSRF), 200, "name")
+	e.want(e.do(mum, http.MethodPut, "/api/requests/v1/name", `{"name":"Mummy"}`, "X-CSRF-Token", mumCSRF), http.StatusNoContent, "name")
 
 	// The computer asks for 30 more minutes; it is a family computer whatever it says.
 	r := e.ask(tok, `{"id":"ask-more-0001","kind":"more_time","minutes":30,"context":{"ownership":"school_lab"}}`)
