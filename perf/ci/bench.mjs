@@ -148,8 +148,8 @@ async function openApp(name, url, readySel) {
       await page.locator(readySel).first().waitFor({ timeout: 60000 }).then(() => { r.ready_ms = Date.now() - t0; })
         .catch(() => { r.ready_ms = null; });
     }
-    await page.waitForLoadState('networkidle', { timeout: 60000 }).catch(() => {});
-    r.idle_ms = Date.now() - t0;
+    // The shell polls the system status, so it never goes network-idle: cap the wait at 15 s (reported as null).
+    r.idle_ms = await page.waitForLoadState('networkidle', { timeout: 15000 }).then(() => Date.now() - t0).catch(() => null);
     r.nav = await page.evaluate(() => {
       const n = performance.getEntriesByType('navigation')[0];
       const fcp = performance.getEntriesByName('first-contentful-paint')[0];
@@ -261,6 +261,9 @@ try {
     ['coding_server', 'http://127.0.0.1:8735/', null],
     ['coding_python', 'http://127.0.0.1:8735/python.html', null],
   ]) raw.steps.apps.push(await openApp(name, url, sel));
+  // Back on the home screen after visiting every app: what stays in memory (back-forward cache, renderers).
+  try { await page.goto(`${GUEST_WEB}/`, { waitUntil: 'load', timeout: 60000 }); await sleep(10000); } catch (e) { err('apps.home', e); }
+  raw.steps.apps_snap = await probe('snap').catch((e) => { err('apps.snap', e); return ''; });
   save();
 
   // 5. Books with search open: a search loads the embedding model and the class index.
@@ -274,11 +277,14 @@ try {
     await input.fill(QUERY);
     const t0 = Date.now();
     await input.press('Enter');
-    books.results = await page.waitForFunction(() => {
-      const sel = '.bk-results > li, [data-result], .result, .results > *, #results > *, a[href*="/books/page"], [data-testid="result"]';
-      const c = document.querySelectorAll(sel).length;
-      return c > 0 ? c : null;
-    }, null, { timeout: 240000, polling: 500 }).then((h) => h.jsonValue());
+    // Poll with evaluate(): waitForFunction's polling uses eval, which the pages' CSP refuses.
+    const count = () => page.evaluate(() => document.querySelectorAll(
+      '.bk-results > li, [data-result], .result, .results > *, #results > *, a[href*="/books/page"], [data-testid="result"]').length);
+    for (let i = 0; i < 480 && !books.results; i++) {
+      const c = await count().catch(() => 0);
+      if (c > 0) books.results = c; else await sleep(500);
+    }
+    if (!books.results) throw new Error('no search results in 240 s');
     books.search_ms = Date.now() - t0;
     await sleep(10000);
   } catch (e) { books.error = e.message.slice(0, 300); err('books_search', e); }

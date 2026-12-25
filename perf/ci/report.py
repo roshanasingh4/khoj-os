@@ -290,6 +290,7 @@ def build(raw, vm):
     tutor_rows = window(rows, books_t, None)
     rep["memory"] = {
         "idle": mem_brief(idle),
+        "after_apps": mem_brief(parse_snap(st.get("apps_snap"))),
         "books_search": mem_brief(books_snap),
         "tutor_generating": mem_brief(gen),
         "tutor_peak_used_mib": peak(tutor_rows, "used_mib"),
@@ -420,7 +421,8 @@ def summary(rep, base):
     w("| State | Used | Available | Swap used | Browser PSS (processes) |")
     w("|---|---|---|---|---|")
     m = rep["memory"]
-    for k, label in (("idle", "idle, home screen"), ("books_search", "Books with search open"),
+    for k, label in (("idle", "idle, home screen"), ("after_apps", "home again, after opening every app"),
+                     ("books_search", "Books with search open"),
                      ("tutor_generating", "tutor answering (Books open)"), ("final", "after the tutor")):
         s = m.get(k) or {}
         w(f"| {label} | {fmt(s.get('used_mib'))}{delta(rep, base, 'memory.' + k + '.used_mib')} | {fmt(s.get('available_mib'))} | "
