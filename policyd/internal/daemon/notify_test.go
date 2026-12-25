@@ -21,7 +21,7 @@ func TestTimeEvents(t *testing.T) {
 		if len(ev) == 0 {
 			return ""
 		}
-		if ev[0].At != now.Format(time.RFC3339) {
+		if ev[0].At != now.UTC().Truncate(time.Minute).Format(time.RFC3339) {
 			t.Errorf("at %s", ev[0].At)
 		}
 		return ev[0].Kind

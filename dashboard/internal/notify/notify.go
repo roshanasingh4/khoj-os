@@ -307,7 +307,7 @@ func (s *Service) Deliver(ctx context.Context, e Event) (Stats, error) {
 		}
 		for _, sub := range subs {
 			pl := build(e, sub.Lang, b)
-			pl.Silent = quiet
+			pl.Silent = pl.Silent || quiet
 			body, _ := json.Marshal(pl)
 			err := s.Sender.Send(ctx, Message{
 				Endpoint: sub.Endpoint,
