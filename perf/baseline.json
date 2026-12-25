@@ -1,0 +1,2054 @@
+{
+ "schema": 1,
+ "commit": "e91b5cfbdabc",
+ "run_url": "https://github.com/roshanasingh4/khoj-os/actions/runs/51776571609",
+ "date": "2026-12-25T12:33:33.448Z",
+ "vm": {
+  "mem_mib": 4096,
+  "cpus": 2,
+  "disk_bps": 104857600,
+  "disk_iops": 400,
+  "cpu_quota": "none"
+ },
+ "errors": [
+  "boot1.kiosk: browserType.connectOverCDP: socket hang up\nCall log:\n  - <ws preparing> retrieving websocket url from http://127.0.0.1:19222\n"
+ ],
+ "boot": {
+  "first": {
+   "kernel_s": 0.66,
+   "initrd_s": 3.22,
+   "userspace_s": 200.11,
+   "systemd_total_s": 204.0,
+   "graphical_target_s": 203.99,
+   "browser_start_s": null,
+   "kiosk_page_start_s": null,
+   "kiosk_fcp_s": null,
+   "kiosk_ready_s": null,
+   "kiosk_url_path": null,
+   "host_marker_s": 213.46,
+   "marker_ok": false,
+   "blame": [
+    {
+     "unit": "khoj-store.service",
+     "s": 7.58
+    },
+    {
+     "unit": "ldconfig.service",
+     "s": 6.57
+    },
+    {
+     "unit": "khoj-lab-grub.service",
+     "s": 6.15
+    },
+    {
+     "unit": "khoj-preload.service",
+     "s": 4.75
+    },
+    {
+     "unit": "khoj-profiles.service",
+     "s": 3.44
+    },
+    {
+     "unit": "khoj-hwcheck.service",
+     "s": 3.03
+    },
+    {
+     "unit": "initrd-switch-root.service",
+     "s": 2.65
+    },
+    {
+     "unit": "khoj-policyd.service",
+     "s": 1.89
+    },
+    {
+     "unit": "udisks2.service",
+     "s": 1.22
+    },
+    {
+     "unit": "user@1000.service",
+     "s": 1.07
+    },
+    {
+     "unit": "plymouth-quit-wait.service",
+     "s": 1.06
+    },
+    {
+     "unit": "khoj-hwreport-summary.service",
+     "s": 0.94
+    },
+    {
+     "unit": "khoj-desktop-setup.service",
+     "s": 0.86
+    },
+    {
+     "unit": "NetworkManager.service",
+     "s": 0.79
+    },
+    {
+     "unit": "avahi-daemon.service",
+     "s": 0.73
+    }
+   ],
+   "critical_chain": [
+    "The time when unit became active or started is printed after the \"@\" character.",
+    "The time the unit took to start is printed after the \"+\" character.",
+    "khoj-kiosk.service +27ms",
+    "\u2514\u2500khoj-profiles.service @12.492s +3.435s",
+    "  \u2514\u2500khoj-policyd.service @10.588s +1.892s",
+    "    \u2514\u2500basic.target @10.566s",
+    "      \u2514\u2500sockets.target @10.566s",
+    "        \u2514\u2500systemd-hostnamed.socket @10.566s",
+    "          \u2514\u2500sysinit.target @10.546s",
+    "            \u2514\u2500systemd-resolved.service @12.062s +75ms",
+    "              \u2514\u2500systemd-sysusers.service @2.408s +157ms",
+    "                \u2514\u2500systemd-tmpfiles-setup-dev-early.service @2.227s +179ms",
+    "                  \u2514\u2500kmod-static-nodes.service @2.184s +36ms",
+    "                    \u2514\u2500systemd-journald.socket",
+    "                      \u2514\u2500system.slice",
+    "                        \u2514\u2500-.slice"
+   ],
+   "restart_loops": [
+    "1 systemd-journald.service"
+   ],
+   "failed_units": [
+    "session-1.scope"
+   ],
+   "boot_report": "not running",
+   "kernel": "6.12.117+deb13-amd64",
+   "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+   "systemd_analyze": [
+    "Startup finished in 664ms (kernel) + 3.223s (initrd) + 3min 20.113s (userspace) = 3min 24.001s ",
+    "graphical.target reached after 3min 20.113s in userspace."
+   ]
+  },
+  "second": {
+   "kernel_s": 0.65,
+   "initrd_s": 2.91,
+   "userspace_s": 197.54,
+   "systemd_total_s": 201.1,
+   "graphical_target_s": 201.1,
+   "browser_start_s": 22.89,
+   "kiosk_page_start_s": 26.36,
+   "kiosk_fcp_s": 27.22,
+   "kiosk_ready_s": 27.25,
+   "kiosk_url_path": "/",
+   "host_marker_s": 210.29,
+   "marker_ok": false,
+   "blame": [
+    {
+     "unit": "khoj-lab-grub.service",
+     "s": 7.03
+    },
+    {
+     "unit": "khoj-preload.service",
+     "s": 6.22
+    },
+    {
+     "unit": "plymouth-quit-wait.service",
+     "s": 4.67
+    },
+    {
+     "unit": "khoj-store.service",
+     "s": 4.39
+    },
+    {
+     "unit": "khoj-profiles.service",
+     "s": 3.89
+    },
+    {
+     "unit": "khoj-policyd.service",
+     "s": 3.19
+    },
+    {
+     "unit": "khoj-hwcheck.service",
+     "s": 3.02
+    },
+    {
+     "unit": "udisks2.service",
+     "s": 2.85
+    },
+    {
+     "unit": "initrd-switch-root.service",
+     "s": 2.44
+    },
+    {
+     "unit": "khoj-ime.service",
+     "s": 2.16
+    },
+    {
+     "unit": "NetworkManager.service",
+     "s": 1.86
+    },
+    {
+     "unit": "khoj-kiosk.service",
+     "s": 1.83
+    },
+    {
+     "unit": "khoj-hwreport-summary.service",
+     "s": 1.59
+    },
+    {
+     "unit": "avahi-daemon.service",
+     "s": 1.34
+    },
+    {
+     "unit": "dbus.service",
+     "s": 1.31
+    }
+   ],
+   "critical_chain": [
+    "The time when unit became active or started is printed after the \"@\" character.",
+    "The time the unit took to start is printed after the \"+\" character.",
+    "khoj-kiosk.service +1.831s",
+    "\u2514\u2500khoj-profiles.service @7.511s +3.889s",
+    "  \u2514\u2500khoj-policyd.service @4.307s +3.194s",
+    "    \u2514\u2500basic.target @4.236s",
+    "      \u2514\u2500sockets.target @4.207s",
+    "        \u2514\u2500systemd-hostnamed.socket @4.207s",
+    "          \u2514\u2500sysinit.target @4.058s",
+    "            \u2514\u2500systemd-tmpfiles-setup.service @3.316s +740ms",
+    "              \u2514\u2500systemd-journal-flush.service @3.155s +80ms",
+    "                \u2514\u2500ostree-remount.service @3.093s +24ms",
+    "                  \u2514\u2500var.mount @3.054s +32ms",
+    "                    \u2514\u2500dev-vda3.device"
+   ],
+   "restart_loops": [
+    "1 systemd-journald.service",
+    "1 khoj-ime.service"
+   ],
+   "failed_units": [],
+   "boot_report": "not running",
+   "kernel": "6.12.117+deb13-amd64",
+   "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+   "systemd_analyze": [
+    "Startup finished in 654ms (kernel) + 2.912s (initrd) + 3min 17.536s (userspace) = 3min 21.103s ",
+    "graphical.target reached after 3min 17.536s in userspace."
+   ]
+  }
+ },
+ "onboarding": {
+  "status": 200,
+  "error": null
+ },
+ "memory": {
+  "idle": {
+   "used_mib": 777.0,
+   "available_mib": 3138.8,
+   "free_mib": 2311.1,
+   "cached_mib": 1047.0,
+   "shmem_mib": 46.3,
+   "anon_mib": 398.7,
+   "swap_used_mib": 0.0,
+   "browser_pss_mib": 477.8,
+   "browser_processes": 14,
+   "zram": [
+    {
+     "dev": "zram0",
+     "disksize_mib": 1957.9,
+     "algo": "zstd",
+     "orig_mib": 0.0,
+     "compr_mib": 0.0,
+     "mem_used_mib": 0.0,
+     "mem_used_max_mib": 0.0
+    }
+   ],
+   "psi": {
+    "memory_some_avg10": 0.0,
+    "memory_full_avg10": 0.0,
+    "cpu_some_avg10": 0.01,
+    "cpu_full_avg10": 0.0,
+    "io_some_avg10": 0.0,
+    "io_full_avg10": 0.0
+   },
+   "top": [
+    {
+     "name": "browser:browser",
+     "n": 3,
+     "pss_mib": 202.3,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:renderer",
+     "n": 2,
+     "pss_mib": 91.7,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "cage",
+     "n": 1,
+     "pss_mib": 81.4,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:gpu-process",
+     "n": 1,
+     "pss_mib": 64.4,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:utility",
+     "n": 3,
+     "pss_mib": 57.5,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:zygote",
+     "n": 3,
+     "pss_mib": 29.7,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:extension",
+     "n": 1,
+     "pss_mib": 27.4,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-policyd",
+     "n": 1,
+     "pss_mib": 19.2,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "xdg-desktop-por",
+     "n": 2,
+     "pss_mib": 17.0,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-web",
+     "n": 1,
+     "pss_mib": 16.2,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-requests",
+     "n": 1,
+     "pss_mib": 15.0,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-reading",
+     "n": 1,
+     "pss_mib": 14.9,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-profiles",
+     "n": 1,
+     "pss_mib": 13.5,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "kiwix-serve",
+     "n": 1,
+     "pss_mib": 12.8,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "systemd",
+     "n": 2,
+     "pss_mib": 11.3,
+     "swap_mib": 0.0
+    }
+   ],
+   "units": {
+    "khoj-beta.service": {
+     "current_mib": 12.1,
+     "peak_mib": 12.4,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-classroom-agent.service": {
+     "current_mib": 11.9,
+     "peak_mib": 12.4,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-coding.service": {
+     "current_mib": 10.5,
+     "peak_mib": 10.7,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-exam-agent.service": {
+     "current_mib": 12.7,
+     "peak_mib": 13.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-fleet-agent.service": {
+     "current_mib": 14.3,
+     "peak_mib": 15.0,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-hub-ctl.service": {
+     "current_mib": 12.1,
+     "peak_mib": 13.6,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-ime.service": {
+     "current_mib": 0.8,
+     "peak_mib": 2.6,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-kiosk.service": {
+     "current_mib": 2.8,
+     "peak_mib": 3.4,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-lifeskills.service": {
+     "current_mib": 9.6,
+     "peak_mib": 10.1,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-perf-fwd-tutor.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-perf-probe.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.3,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-policyd.service": {
+     "current_mib": 26.1,
+     "peak_mib": 29.7,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-profiles.service": {
+     "current_mib": 15.4,
+     "peak_mib": 18.4,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-reading.service": {
+     "current_mib": 18.8,
+     "peak_mib": 19.1,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-requests.service": {
+     "current_mib": 16.3,
+     "peak_mib": 16.7,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-skills.service": {
+     "current_mib": 11.2,
+     "peak_mib": 11.5,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-store.service": {
+     "current_mib": 31.8,
+     "peak_mib": 49.8,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-debug.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-fwd-cdp.service": {
+     "current_mib": 1.3,
+     "peak_mib": 1.8,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-fwd-cdp.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-fwd-policyd.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-fwd-web.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-tts.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-tutor.service": {
+     "current_mib": 11.6,
+     "peak_mib": 11.8,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-update-boot.service": {
+     "current_mib": 5.1,
+     "peak_mib": 9.6,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-update-idle.service": {
+     "current_mib": 6.5,
+     "peak_mib": 9.1,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-web.service": {
+     "current_mib": 18.1,
+     "peak_mib": 21.1,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-wiki.service": {
+     "current_mib": 22.9,
+     "peak_mib": 23.3,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    }
+   }
+  },
+  "after_apps": {
+   "used_mib": 1022.7,
+   "available_mib": 2893.1,
+   "free_mib": 2032.3,
+   "cached_mib": 1110.0,
+   "shmem_mib": 77.2,
+   "anon_mib": 632.3,
+   "swap_used_mib": 0.0,
+   "browser_pss_mib": 717.8,
+   "browser_processes": 20,
+   "zram": [
+    {
+     "dev": "zram0",
+     "disksize_mib": 1957.9,
+     "algo": "zstd",
+     "orig_mib": 0.0,
+     "compr_mib": 0.0,
+     "mem_used_mib": 0.0,
+     "mem_used_max_mib": 0.0
+    }
+   ],
+   "psi": {
+    "memory_some_avg10": 0.0,
+    "memory_full_avg10": 0.0,
+    "cpu_some_avg10": 3.68,
+    "cpu_full_avg10": 0.0,
+    "io_some_avg10": 0.36,
+    "io_full_avg10": 0.02
+   },
+   "top": [
+    {
+     "name": "browser:renderer",
+     "n": 8,
+     "pss_mib": 343.0,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:browser",
+     "n": 3,
+     "pss_mib": 199.0,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "cage",
+     "n": 1,
+     "pss_mib": 87.5,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:gpu-process",
+     "n": 1,
+     "pss_mib": 75.3,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:utility",
+     "n": 3,
+     "pss_mib": 54.1,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:zygote",
+     "n": 3,
+     "pss_mib": 25.5,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-policyd",
+     "n": 1,
+     "pss_mib": 19.2,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "kiwix-serve",
+     "n": 1,
+     "pss_mib": 17.0,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "xdg-desktop-por",
+     "n": 2,
+     "pss_mib": 16.9,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-web",
+     "n": 1,
+     "pss_mib": 16.5,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:extension",
+     "n": 1,
+     "pss_mib": 16.2,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-requests",
+     "n": 1,
+     "pss_mib": 15.0,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-reading",
+     "n": 1,
+     "pss_mib": 14.9,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-profiles",
+     "n": 1,
+     "pss_mib": 13.6,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-hub",
+     "n": 1,
+     "pss_mib": 13.1,
+     "swap_mib": 0.0
+    }
+   ],
+   "units": {
+    "khoj-beta.service": {
+     "current_mib": 12.1,
+     "peak_mib": 12.4,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-classroom-agent.service": {
+     "current_mib": 12.0,
+     "peak_mib": 12.5,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-coding.service": {
+     "current_mib": 23.7,
+     "peak_mib": 24.0,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-exam-agent.service": {
+     "current_mib": 12.7,
+     "peak_mib": 13.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-fleet-agent.service": {
+     "current_mib": 14.3,
+     "peak_mib": 15.0,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-hub-ctl.service": {
+     "current_mib": 14.1,
+     "peak_mib": 15.7,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-ime.service": {
+     "current_mib": 0.8,
+     "peak_mib": 2.6,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-kiosk.service": {
+     "current_mib": 2.8,
+     "peak_mib": 3.4,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-lifeskills.service": {
+     "current_mib": 9.6,
+     "peak_mib": 10.1,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-perf-fwd-tutor.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-perf-probe.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.3,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-policyd.service": {
+     "current_mib": 26.1,
+     "peak_mib": 29.7,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-profiles.service": {
+     "current_mib": 15.4,
+     "peak_mib": 18.4,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-reading.service": {
+     "current_mib": 18.8,
+     "peak_mib": 19.1,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-requests.service": {
+     "current_mib": 16.3,
+     "peak_mib": 16.7,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-skills.service": {
+     "current_mib": 11.2,
+     "peak_mib": 11.5,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-store.service": {
+     "current_mib": 31.8,
+     "peak_mib": 49.8,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-debug.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-fwd-cdp.service": {
+     "current_mib": 1.3,
+     "peak_mib": 1.8,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-fwd-cdp.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-fwd-policyd.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-fwd-web.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-tts.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-tutor.service": {
+     "current_mib": 12.5,
+     "peak_mib": 13.6,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-update-boot.service": {
+     "current_mib": 5.1,
+     "peak_mib": 9.6,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-update-idle.service": {
+     "current_mib": 6.5,
+     "peak_mib": 9.1,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-web.service": {
+     "current_mib": 18.9,
+     "peak_mib": 22.0,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-wiki.service": {
+     "current_mib": 26.9,
+     "peak_mib": 27.3,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    }
+   }
+  },
+  "books_search": {
+   "used_mib": 1251.0,
+   "available_mib": 2664.8,
+   "free_mib": 1738.5,
+   "cached_mib": 1171.5,
+   "shmem_mib": 73.6,
+   "anon_mib": 801.5,
+   "swap_used_mib": 0.0,
+   "browser_pss_mib": 882.5,
+   "browser_processes": 19,
+   "zram": [
+    {
+     "dev": "zram0",
+     "disksize_mib": 1957.9,
+     "algo": "zstd",
+     "orig_mib": 0.0,
+     "compr_mib": 0.0,
+     "mem_used_mib": 0.0,
+     "mem_used_max_mib": 0.0
+    }
+   ],
+   "psi": {
+    "memory_some_avg10": 0.0,
+    "memory_full_avg10": 0.0,
+    "cpu_some_avg10": 6.54,
+    "cpu_full_avg10": 0.0,
+    "io_some_avg10": 1.47,
+    "io_full_avg10": 1.27
+   },
+   "top": [
+    {
+     "name": "browser:renderer",
+     "n": 7,
+     "pss_mib": 503.3,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:browser",
+     "n": 3,
+     "pss_mib": 200.6,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "cage",
+     "n": 1,
+     "pss_mib": 87.5,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:gpu-process",
+     "n": 1,
+     "pss_mib": 74.6,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:utility",
+     "n": 3,
+     "pss_mib": 54.7,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:zygote",
+     "n": 3,
+     "pss_mib": 25.9,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-policyd",
+     "n": 1,
+     "pss_mib": 19.2,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:extension",
+     "n": 1,
+     "pss_mib": 18.8,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "kiwix-serve",
+     "n": 1,
+     "pss_mib": 17.0,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "xdg-desktop-por",
+     "n": 2,
+     "pss_mib": 16.9,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-web",
+     "n": 1,
+     "pss_mib": 16.5,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-requests",
+     "n": 1,
+     "pss_mib": 15.0,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-reading",
+     "n": 1,
+     "pss_mib": 14.9,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-profiles",
+     "n": 1,
+     "pss_mib": 13.6,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-hub",
+     "n": 1,
+     "pss_mib": 13.1,
+     "swap_mib": 0.0
+    }
+   ],
+   "units": {
+    "khoj-beta.service": {
+     "current_mib": 12.1,
+     "peak_mib": 12.4,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-classroom-agent.service": {
+     "current_mib": 12.0,
+     "peak_mib": 12.5,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-coding.service": {
+     "current_mib": 23.7,
+     "peak_mib": 24.0,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-exam-agent.service": {
+     "current_mib": 12.7,
+     "peak_mib": 13.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-fleet-agent.service": {
+     "current_mib": 14.3,
+     "peak_mib": 15.0,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-hub-ctl.service": {
+     "current_mib": 14.1,
+     "peak_mib": 15.7,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-ime.service": {
+     "current_mib": 0.8,
+     "peak_mib": 2.6,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-kiosk.service": {
+     "current_mib": 2.8,
+     "peak_mib": 3.4,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-lifeskills.service": {
+     "current_mib": 9.6,
+     "peak_mib": 10.1,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-perf-fwd-tutor.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-perf-probe.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.3,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-perf-sampler.service": {
+     "current_mib": 0.4,
+     "peak_mib": 1.6,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-policyd.service": {
+     "current_mib": 26.1,
+     "peak_mib": 29.7,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-profiles.service": {
+     "current_mib": 15.4,
+     "peak_mib": 18.4,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-reading.service": {
+     "current_mib": 18.8,
+     "peak_mib": 19.1,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-requests.service": {
+     "current_mib": 16.3,
+     "peak_mib": 16.7,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-skills.service": {
+     "current_mib": 11.2,
+     "peak_mib": 11.5,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-store.service": {
+     "current_mib": 31.8,
+     "peak_mib": 49.8,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-debug.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-fwd-cdp.service": {
+     "current_mib": 1.3,
+     "peak_mib": 1.8,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-fwd-cdp.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-fwd-policyd.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-fwd-web.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-tts.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-tutor.service": {
+     "current_mib": 12.5,
+     "peak_mib": 13.6,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-update-boot.service": {
+     "current_mib": 5.1,
+     "peak_mib": 9.6,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-update-idle.service": {
+     "current_mib": 6.5,
+     "peak_mib": 9.1,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-web.service": {
+     "current_mib": 73.7,
+     "peak_mib": 77.9,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-wiki.service": {
+     "current_mib": 26.9,
+     "peak_mib": 27.3,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    }
+   }
+  },
+  "tutor_generating": {
+   "used_mib": 1717.7,
+   "available_mib": 2198.1,
+   "free_mib": 880.9,
+   "cached_mib": 1562.1,
+   "shmem_mib": 73.7,
+   "anon_mib": 1339.6,
+   "swap_used_mib": 0.0,
+   "browser_pss_mib": 877.6,
+   "browser_processes": 19,
+   "zram": [
+    {
+     "dev": "zram0",
+     "disksize_mib": 1957.9,
+     "algo": "zstd",
+     "orig_mib": 0.0,
+     "compr_mib": 0.0,
+     "mem_used_mib": 0.0,
+     "mem_used_max_mib": 0.0
+    }
+   ],
+   "psi": {
+    "memory_some_avg10": 0.0,
+    "memory_full_avg10": 0.0,
+    "cpu_some_avg10": 3.7,
+    "cpu_full_avg10": 0.0,
+    "io_some_avg10": 13.84,
+    "io_full_avg10": 13.35
+   },
+   "top": [
+    {
+     "name": "llama-server",
+     "n": 1,
+     "pss_mib": 918.1,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:renderer",
+     "n": 7,
+     "pss_mib": 498.5,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:browser",
+     "n": 3,
+     "pss_mib": 200.6,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "cage",
+     "n": 1,
+     "pss_mib": 87.5,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:gpu-process",
+     "n": 1,
+     "pss_mib": 74.6,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:utility",
+     "n": 3,
+     "pss_mib": 54.6,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:zygote",
+     "n": 3,
+     "pss_mib": 25.9,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-policyd",
+     "n": 1,
+     "pss_mib": 19.2,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:extension",
+     "n": 1,
+     "pss_mib": 18.8,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "kiwix-serve",
+     "n": 1,
+     "pss_mib": 17.0,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "xdg-desktop-por",
+     "n": 2,
+     "pss_mib": 16.9,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-web",
+     "n": 1,
+     "pss_mib": 16.5,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-requests",
+     "n": 1,
+     "pss_mib": 15.0,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-reading",
+     "n": 1,
+     "pss_mib": 14.9,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-profiles",
+     "n": 1,
+     "pss_mib": 13.6,
+     "swap_mib": 0.0
+    }
+   ],
+   "units": {
+    "khoj-beta.service": {
+     "current_mib": 12.1,
+     "peak_mib": 12.4,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-classroom-agent.service": {
+     "current_mib": 12.0,
+     "peak_mib": 12.5,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-coding.service": {
+     "current_mib": 23.7,
+     "peak_mib": 24.0,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-exam-agent.service": {
+     "current_mib": 12.7,
+     "peak_mib": 13.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-fleet-agent.service": {
+     "current_mib": 14.3,
+     "peak_mib": 15.0,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-hub-ctl.service": {
+     "current_mib": 14.1,
+     "peak_mib": 15.7,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-ime.service": {
+     "current_mib": 0.8,
+     "peak_mib": 2.6,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-kiosk.service": {
+     "current_mib": 2.8,
+     "peak_mib": 3.4,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-lifeskills.service": {
+     "current_mib": 9.6,
+     "peak_mib": 10.1,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-perf-fwd-tutor.service": {
+     "current_mib": 1.2,
+     "peak_mib": 1.8,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-perf-fwd-tutor.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-perf-probe.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.3,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-perf-sampler.service": {
+     "current_mib": 0.8,
+     "peak_mib": 1.6,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-policyd.service": {
+     "current_mib": 26.1,
+     "peak_mib": 29.7,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-profiles.service": {
+     "current_mib": 15.4,
+     "peak_mib": 18.4,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-reading.service": {
+     "current_mib": 18.8,
+     "peak_mib": 19.1,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-requests.service": {
+     "current_mib": 16.3,
+     "peak_mib": 16.7,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-skills.service": {
+     "current_mib": 11.2,
+     "peak_mib": 11.5,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-store.service": {
+     "current_mib": 31.8,
+     "peak_mib": 49.8,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-debug.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-fwd-cdp.service": {
+     "current_mib": 1.3,
+     "peak_mib": 1.8,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-fwd-cdp.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-fwd-policyd.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-fwd-web.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-tts.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-tutor.service": {
+     "current_mib": 945.4,
+     "peak_mib": 945.6,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-update-boot.service": {
+     "current_mib": 5.1,
+     "peak_mib": 9.6,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-update-idle.service": {
+     "current_mib": 6.5,
+     "peak_mib": 9.1,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-web.service": {
+     "current_mib": 73.7,
+     "peak_mib": 77.9,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-wiki.service": {
+     "current_mib": 26.9,
+     "peak_mib": 27.3,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    }
+   }
+  },
+  "tutor_peak_used_mib": 1714.2,
+  "books_tutor_peak_used_mib": 1714.2,
+  "peak_swap_used_mib": 0.0,
+  "final": {
+   "used_mib": 1685.8,
+   "available_mib": 2230.0,
+   "free_mib": 912.7,
+   "cached_mib": 1562.0,
+   "shmem_mib": 73.6,
+   "anon_mib": 1301.5,
+   "swap_used_mib": 0.0,
+   "browser_pss_mib": 838.8,
+   "browser_processes": 19,
+   "zram": [
+    {
+     "dev": "zram0",
+     "disksize_mib": 1957.9,
+     "algo": "zstd",
+     "orig_mib": 0.0,
+     "compr_mib": 0.0,
+     "mem_used_mib": 0.0,
+     "mem_used_max_mib": 0.0
+    }
+   ],
+   "psi": {
+    "memory_some_avg10": 0.0,
+    "memory_full_avg10": 0.0,
+    "cpu_some_avg10": 9.09,
+    "cpu_full_avg10": 0.0,
+    "io_some_avg10": 2.79,
+    "io_full_avg10": 2.69
+   },
+   "top": [
+    {
+     "name": "llama-server",
+     "n": 1,
+     "pss_mib": 918.1,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:renderer",
+     "n": 7,
+     "pss_mib": 459.6,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:browser",
+     "n": 3,
+     "pss_mib": 200.6,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "cage",
+     "n": 1,
+     "pss_mib": 87.5,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:gpu-process",
+     "n": 1,
+     "pss_mib": 74.7,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:utility",
+     "n": 3,
+     "pss_mib": 54.6,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:zygote",
+     "n": 3,
+     "pss_mib": 25.9,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-policyd",
+     "n": 1,
+     "pss_mib": 19.2,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "browser:extension",
+     "n": 1,
+     "pss_mib": 18.8,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "kiwix-serve",
+     "n": 1,
+     "pss_mib": 17.0,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "xdg-desktop-por",
+     "n": 2,
+     "pss_mib": 16.9,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-web",
+     "n": 1,
+     "pss_mib": 16.5,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-requests",
+     "n": 1,
+     "pss_mib": 15.0,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-reading",
+     "n": 1,
+     "pss_mib": 14.9,
+     "swap_mib": 0.0
+    },
+    {
+     "name": "khoj-tutor",
+     "n": 1,
+     "pss_mib": 13.9,
+     "swap_mib": 0.0
+    }
+   ],
+   "units": {
+    "khoj-beta.service": {
+     "current_mib": 12.1,
+     "peak_mib": 12.4,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-classroom-agent.service": {
+     "current_mib": 12.0,
+     "peak_mib": 12.5,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-coding.service": {
+     "current_mib": 23.7,
+     "peak_mib": 24.0,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-exam-agent.service": {
+     "current_mib": 12.7,
+     "peak_mib": 13.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-fleet-agent.service": {
+     "current_mib": 14.3,
+     "peak_mib": 15.0,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-hub-ctl.service": {
+     "current_mib": 14.1,
+     "peak_mib": 15.7,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-ime.service": {
+     "current_mib": 0.8,
+     "peak_mib": 2.6,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-kiosk.service": {
+     "current_mib": 2.8,
+     "peak_mib": 3.4,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-lifeskills.service": {
+     "current_mib": 9.6,
+     "peak_mib": 10.1,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-perf-fwd-tutor.service": {
+     "current_mib": 1.2,
+     "peak_mib": 1.8,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-perf-fwd-tutor.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-perf-probe.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.3,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-policyd.service": {
+     "current_mib": 26.1,
+     "peak_mib": 29.7,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-profiles.service": {
+     "current_mib": 15.4,
+     "peak_mib": 18.4,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-reading.service": {
+     "current_mib": 18.8,
+     "peak_mib": 19.1,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-requests.service": {
+     "current_mib": 16.3,
+     "peak_mib": 16.7,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-skills.service": {
+     "current_mib": 11.2,
+     "peak_mib": 11.5,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-store.service": {
+     "current_mib": 31.8,
+     "peak_mib": 49.8,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-debug.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-fwd-cdp.service": {
+     "current_mib": 1.3,
+     "peak_mib": 1.8,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-fwd-cdp.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-fwd-policyd.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-test-fwd-web.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-tts.socket": {
+     "current_mib": 0.0,
+     "peak_mib": 0.2,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-tutor.service": {
+     "current_mib": 946.0,
+     "peak_mib": 946.5,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-update-boot.service": {
+     "current_mib": 5.1,
+     "peak_mib": 9.6,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-update-idle.service": {
+     "current_mib": 6.5,
+     "peak_mib": 9.1,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-web.service": {
+     "current_mib": 73.7,
+     "peak_mib": 77.9,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    },
+    "khoj-wiki.service": {
+     "current_mib": 26.9,
+     "peak_mib": 27.3,
+     "swap_mib": 0.0,
+     "oom_kill": 0
+    }
+   }
+  },
+  "samples": 69
+ },
+ "books_search": {
+  "results": 10,
+  "search_ms": 2433,
+  "error": null
+ },
+ "tutor": {
+  "cold": {
+   "http": 200,
+   "ttft_ms": 6617,
+   "done_ms": 9891,
+   "refused": false,
+   "reason": null,
+   "model": "qwen3-0.6b",
+   "passages_used": 2,
+   "citations": 1,
+   "timings": {
+    "load_ms": 4504.513,
+    "prompt_tokens": 432,
+    "prompt_ms": 2106.516,
+    "prompt_tokens_per_second": 205.07795810713046,
+    "tokens": 70,
+    "generation_ms": 3273.902,
+    "tokens_per_second": 21.075768303388433,
+    "total_ms": 9889.573
+   },
+   "answer_chars": 298,
+   "error": null,
+   "events": [
+    {
+     "type": "start",
+     "at_ms": 2
+    },
+    {
+     "type": "status",
+     "state": "loading",
+     "at_ms": 2
+    }
+   ]
+  },
+  "warm": {
+   "http": 200,
+   "ttft_ms": 2095,
+   "done_ms": 4887,
+   "refused": false,
+   "reason": null,
+   "model": "qwen3-0.6b",
+   "passages_used": 2,
+   "citations": 1,
+   "timings": {
+    "load_ms": 0.001,
+    "prompt_tokens": 432,
+    "prompt_ms": 2086.802,
+    "prompt_tokens_per_second": 207.0153277598929,
+    "tokens": 53,
+    "generation_ms": 2791.283,
+    "tokens_per_second": 18.62942596648208,
+    "total_ms": 4884.473
+   },
+   "answer_chars": 238,
+   "error": null,
+   "events": [
+    {
+     "type": "start",
+     "at_ms": 3
+    }
+   ]
+  },
+  "status": {
+   "build": "avx2",
+   "exam_mode": false,
+   "llama_cpp": "v1.2.0",
+   "model": "qwen3-0.6b",
+   "models": [
+    "qwen3-1.7b",
+    "qwen3-0.6b"
+   ],
+   "state": "ready",
+   "version": "e91b5cf"
+  }
+ },
+ "apps": [
+  {
+   "name": "books",
+   "ok": true,
+   "status": 200,
+   "load_ms": 85,
+   "ready_ms": 226,
+   "idle_ms": null,
+   "error": null,
+   "nav": {
+    "ttfb": 8.505000000004657,
+    "dcl": 72.27499999996508,
+    "load": 74.45499999995809,
+    "fcp": 75.5899999999674,
+    "resources": 37,
+    "transfer_kb": 57,
+    "text_len": 395
+   },
+   "final_path": "/books/"
+  },
+  {
+   "name": "ask",
+   "ok": true,
+   "status": 200,
+   "load_ms": 108,
+   "ready_ms": null,
+   "idle_ms": null,
+   "error": null,
+   "nav": {
+    "ttfb": 16.81500000000233,
+    "dcl": 80.25,
+    "load": 100.47000000003027,
+    "fcp": 79.35999999998603,
+    "resources": 27,
+    "transfer_kb": 13,
+    "text_len": 157
+   },
+   "final_path": "/ask/"
+  },
+  {
+   "name": "wiki",
+   "ok": true,
+   "status": 200,
+   "load_ms": 100,
+   "ready_ms": null,
+   "idle_ms": null,
+   "error": null,
+   "nav": {
+    "ttfb": 6.065000000002328,
+    "dcl": 65.76500000001397,
+    "load": 92.71999999997206,
+    "fcp": 69.60999999998603,
+    "resources": 22,
+    "transfer_kb": 11,
+    "text_len": 148
+   },
+   "final_path": "/wiki/"
+  },
+  {
+   "name": "coding",
+   "ok": true,
+   "status": 200,
+   "load_ms": 12207,
+   "ready_ms": null,
+   "idle_ms": null,
+   "error": null,
+   "nav": {
+    "ttfb": 12109.409999999974,
+    "dcl": 12193.294999999984,
+    "load": 12195.539999999979,
+    "fcp": 12188.049999999988,
+    "resources": 27,
+    "transfer_kb": 13,
+    "text_len": 131
+   },
+   "final_path": "/coding/"
+  },
+  {
+   "name": "wiki_server",
+   "ok": true,
+   "status": 200,
+   "load_ms": 120,
+   "ready_ms": null,
+   "idle_ms": 765,
+   "error": null,
+   "nav": {
+    "ttfb": 14.799999999988358,
+    "dcl": 92.39999999996508,
+    "load": 112.70000000001164,
+    "fcp": 92,
+    "resources": 22,
+    "transfer_kb": 223,
+    "text_len": 139
+   },
+   "final_path": "/"
+  },
+  {
+   "name": "coding_server",
+   "ok": true,
+   "status": 200,
+   "load_ms": 85,
+   "ready_ms": null,
+   "idle_ms": 588,
+   "error": null,
+   "nav": {
+    "ttfb": 11.199999999953434,
+    "dcl": 68.19999999995343,
+    "load": 74.59999999997672,
+    "fcp": 68,
+    "resources": 7,
+    "transfer_kb": 34,
+    "text_len": 162
+   },
+   "final_path": "/"
+  },
+  {
+   "name": "coding_python",
+   "ok": true,
+   "status": 200,
+   "load_ms": 146,
+   "ready_ms": null,
+   "idle_ms": 865,
+   "error": null,
+   "nav": {
+    "ttfb": 9.599999999976717,
+    "dcl": 105.39999999996508,
+    "load": 135,
+    "fcp": 76,
+    "resources": 12,
+    "transfer_kb": 59,
+    "text_len": 375
+   },
+   "final_path": "/python.html"
+  }
+ ],
+ "zram": {
+  "devices": [
+   {
+    "dev": "zram0",
+    "disksize_mib": 1957.9,
+    "algo": "zstd",
+    "orig_mib": 0.0,
+    "compr_mib": 0.0,
+    "mem_used_mib": 0.0,
+    "mem_used_max_mib": 0.0
+   }
+  ],
+  "peak_mem_used_mib": 0,
+  "peak_sampled_mib": 0.0,
+  "swappiness": "180",
+  "sysctl": {
+   "vm.swappiness": "180",
+   "vm.page-cluster": "0",
+   "vm.watermark_scale_factor": "10",
+   "vm.watermark_boost_factor": "0",
+   "vm.vfs_cache_pressure": "100",
+   "vm.min_free_kbytes": "67584",
+   "vm.dirty_ratio": "20",
+   "vm.dirty_background_ratio": "10",
+   "vm.overcommit_memory": "0"
+  }
+ },
+ "oom": {
+  "measured": true,
+  "fired": false,
+  "kernel_oom_kills": 0,
+  "cgroup_oom_kills": {},
+  "unit_restarts": {
+   "khoj-ime": 3
+  },
+  "renderer_crashes": 0,
+  "log": [],
+  "systemd_oomd": "inactive",
+  "failed_units": []
+ },
+ "label": null,
+ "components": [
+  "a11y",
+  "apps",
+  "beta",
+  "branding",
+  "classroom",
+  "core-apps",
+  "desktop",
+  "exam",
+  "fleet",
+  "hardware",
+  "help",
+  "hub",
+  "i18n",
+  "impact",
+  "installer",
+  "lab",
+  "lang",
+  "osk",
+  "perf",
+  "policyd",
+  "profiles",
+  "release",
+  "requests",
+  "safety",
+  "school",
+  "secureboot",
+  "store",
+  "tutor",
+  "updates",
+  "web",
+  "apps/coding",
+  "apps/life-skills",
+  "apps/practice",
+  "apps/reader-mode",
+  "apps/reading-coach",
+  "apps/skills-typing",
+  "apps/welcome-tour",
+  "apps/wiki",
+  "khoj-browser 159.0.8154.113-1",
+  "books: demo",
+  "prebuild outputs: this run",
+  "perf tuning: true",
+  "extra browser flags: none"
+ ],
+ "failed_hooks": [],
+ "budgets": [
+  {
+   "name": "boot_to_kiosk",
+   "metric": "boot.second.kiosk_ready_s",
+   "value": 27.25,
+   "limit": "<= 40",
+   "ok": true,
+   "enforce": false,
+   "unit": "s"
+  },
+  {
+   "name": "idle_ram",
+   "metric": "memory.idle.used_mib",
+   "value": 777.0,
+   "limit": "<= 900",
+   "ok": true,
+   "enforce": false,
+   "unit": "MiB"
+  },
+  {
+   "name": "no_oom_browser_tutor_books",
+   "metric": "oom.fired",
+   "value": false,
+   "limit": "== false",
+   "ok": true,
+   "enforce": false,
+   "unit": ""
+  }
+ ]
+}
