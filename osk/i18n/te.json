@@ -58,5 +58,9 @@
   "auto.never": "ఎప్పుడూ వద్దు",
   "settings.position": "స్థానం",
   "position.bottom": "కింద",
-  "position.top": "పైన"
+  "position.top": "పైన",
+  "bar.move_word": "జరపండి",
+  "bar.settings_word": "సెట్టింగ్",
+  "bar.hide_word": "మూసివేయి",
+  "key.join_word": "కలుపు"
 }

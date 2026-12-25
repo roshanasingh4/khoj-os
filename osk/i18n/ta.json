@@ -58,5 +58,9 @@
   "auto.never": "ஒருபோதும் இல்லை",
   "settings.position": "இடம்",
   "position.bottom": "கீழே",
-  "position.top": "மேலே"
+  "position.top": "மேலே",
+  "bar.move_word": "நகர்த்து",
+  "bar.settings_word": "அமைப்பு",
+  "bar.hide_word": "மூடு",
+  "key.join_word": "சேர்"
 }
