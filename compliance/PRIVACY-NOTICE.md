@@ -27,8 +27,10 @@ agreement and may use the data only on our instructions.
 | The name you give the computer, and the computer's own random id | To show you which computer is which | You, and the computer |
 | The rules you set (hours, daily limit, apps, websites, exam mode) | To apply them on the computer | You |
 | **Minutes the computer was used each day** | To show you daily computer time | The computer |
-| How many times each day a safety warning was shown or a harmful site was blocked, and how many times the child pressed "Something made me uncomfortable". Counts only, never which site | To let you know your child may need help | The computer |
-| When the computer last checked in, and last reported its time | To show you that the rules are reaching it | The computer |
+| How many times each day the child pressed "Something made me uncomfortable". A count only. Warning screens and blocked sites are not sent | To let you know your child may need help | The computer |
+| How many times each day the computer's clock was changed. A count only, not the time | To let you know someone tried to change the computer's time | The computer |
+| Minutes each app was used each day | To show you which apps take the time, and for app limits | The computer |
+| The hour the computer last checked in (one value, no history), and when it last reported its time | To show you that the rules are reaching it | The computer |
 | Your email address, a scrambled form of your password, and sign-in sessions | To let you sign in | You |
 | The group (family or class) you belong to | To show you only your computers | Us |
 | Who linked, approved, changed rules or deleted which computer, and when (audit log) | Security, and proof that requests were carried out | The dashboard |

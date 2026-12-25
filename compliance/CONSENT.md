@@ -16,8 +16,9 @@
    notice (`os_devices.consent_by`, `consent_at`, `consent_notice`). **That linking record is the consent artefact** for
    what goes to the dashboard. With a pairing code, the code itself was made by a signed-in guardian on the dashboard,
    so the same account made the decision; the dashboard records the code's creator.
-3. **Using the computer.** The dashboard receives the computer's name and, per day, its minutes and the safety counts
-   (`safety_events`, `safety_alerts`; DATA-MAP finding C13). Nothing else.
+3. **Using the computer.** The dashboard receives the computer's name, the hour of its last check-in and, per day, its
+   minutes (in all and per app), the help count (`safety_alerts`) and the clock-change count (DATA-MAP decisions C1, C13,
+   C14). Warning screens and blocked sites stay on the computer. Nothing else.
 4. **Withdraw or erase**, at any time, from either side:
    - **On the dashboard:** the computer's page, "Delete this child's data". It unlinks the computer and deletes
      everything the dashboard holds about it: the name, rules, daily totals, the consent record, link requests, and the
@@ -43,9 +44,9 @@ version is `2026-12-v1`; bump it when the meaning changes, so the stored consent
 - **Stored on this computer.** Computer time each day (kept 35 days), the computer's name, the rules and your PIN
   (scrambled). Websites, searches, questions to the tutor and files stay on this computer and are never sent anywhere
   by Khoj.
-- **Sent to your dashboard, only if you link one.** Daily totals only: the computer's name, the minutes used each day,
-  and how many times a safety warning was shown or your child asked for help. Never which websites, and never the
-  screen, typing or questions.
+- **Sent to your dashboard, only if you link one.** Daily totals only: the computer's name, the minutes used each day
+  (in all and per app), how many times your child asked for help, and how many times the clock was changed. Never
+  which websites, and never the screen, typing or questions.
 - **Your rights.** You can see this data, correct it, delete it, and withdraw your consent at any time: in Guardian
   settings on this computer ("Delete my child's data"), or on your dashboard.
 
@@ -120,8 +121,9 @@ The Marathi and Gujarati layers are the setup screen's own lines (`web/www/setup
 
 ### Layer 2 ("Read the full notice")
 
-- **Who is responsible.** There is no Khoj company server. Whoever runs your dashboard (your family, school or NGO) is
-  responsible for the data it holds. Ask them for their privacy notice and grievance contact.
+- **Who is responsible.** Khoj has no company server for your child's data. Whoever runs your dashboard (your family,
+  school or NGO) is responsible for the data it holds. Only on a beta build, a feedback report goes to the Khoj project
+  when someone presses Send, after seeing all of it (DATA-MAP 1.5, finding B1). Ask them for their privacy notice and grievance contact.
 - **Family filter.** When the family filter is on (the default), the names of websites the browser opens are checked
   by Cloudflare for Families, a DNS service, to block adult sites. You can turn it off in the rules.
 - **Searches.** Searches typed in the browser go to the search engine, as on any computer. SafeSearch is turned on.

@@ -48,7 +48,7 @@ year, and contractual safeguards with processors. This summary says what the Kho
 | Encryption at rest | Full-disk encryption on the server; encrypted backups |
 | Server access | Named accounts only, SSH keys, no shared passwords; two-factor sign-in on the hosting account |
 | Updates | Security updates for the OS and the dashboard within 14 days (72 hours if critical) |
-| Logs | Keep server, access and dashboard audit logs for **one year** and protect them from change. Set the dashboard's audit retention to at least 365 days |
+| Logs | Keep server, access and dashboard audit logs for **one year** and protect them from change. The dashboard deletes audit entries after one year (DATA-MAP C4) |
 | Monitoring | Alerts on repeated failed sign-ins and on the server being unreachable |
 | Backups | Daily, encrypted, kept no longer than 30 days (so erased data leaves backups within 30 days); test a restore every 6 months |
 | People | Remove accounts of staff who leave on the day they leave; review accounts each term |
@@ -61,5 +61,4 @@ year, and contractual safeguards with processors. This summary says what the Kho
 
 - Lab computers share one browser profile between children (S1).
 - Disk encryption on the computers is not set up yet; someone with the computer and a USB stick can read its data (I4).
-- The dashboard's audit log retention is not yet fixed at one year in this module (DATA-MAP C4).
-- The "last seen" time on the dashboard is more precise than needed (DATA-MAP C1).
+- Beta builds: a student can send a feedback report to the project without a guardian step (DATA-MAP B1).

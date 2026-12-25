@@ -1068,19 +1068,19 @@ most 64 KiB; unknown fields are refused. Errors are `{ "error": "<code>" }` with
   "Minutes of maths practice" / "गणित अभ्यास के मिनट" and "Skills learnt" / "सीखे कौशल". Asked of `dashboard/` and
   `policyd/` (not built yet).
 - Instant commands, the per-app rules editor and per-app usage: see "Instant commands" below.
-- `POST /api/devices/events` (device) sends generic events for the guardian, each once:
-  `{ "schema": 1, "events": [ { "kind": "clock_changed", "at": RFC3339 (UTC, whole minutes) } ] }`, 1 to 20 events. Reply
-  `200` or `204`; a `404` means the dashboard does not take events, and they are not sent again. The dashboard shows them
-  on the device's page in the same words as the guardian screen. `dashboard/` takes `clock_changed` (whole minutes, UTC,
-  within a day of its own time and 62 days back), stores each once, refuses other kinds, and shows the last 7 days.
+- Clock changes ride on the usage report as a daily count: `"clock_changes": 0..20` (how many `clock_changed` events
+  that local date; missing means 0). The time of each change stays on the computer (the guardian screen shows it); the
+  dashboard never gets it (compliance decision C14). The dashboard shows "The computer's clock was changed on <date>
+  (N times)" for the last 7 days. `POST /api/devices/events` is retired: the dashboard answers `404`, and a computer
+  that gets `404` does not send events again.
 - Linking with a pairing code uses the browser protocol's `POST /api/v1/enroll` with `"platform": "linux"`; its
   `device_token` is used for the endpoints above too.
-- Safety counts ride on the usage report. Each day may also carry `"safety_events": 0..1000` (warning screens shown
-  plus blocked sites opened, one number, no kinds) and `"safety_alerts": 0..100` (times the student pressed "Something
-  made me uncomfortable"). They are counts only: never a site, address, category or time of day. Missing means 0. The
-  dashboard shows the alert count to the guardian as a plain notice ("Your child asked for help on the computer
-  today") and must accept both fields; a dashboard that answers `400` to them predates this, and the device resends
-  the report without them. After an alert the device sends the report at once (still at most 60 reports an hour),
+- The help count rides on the usage report: each day may carry `"safety_alerts": 0..100` (times the student pressed
+  "Something made me uncomfortable"), a count only: never a site, address, category or time of day. Missing means 0.
+  Warning screens and blocked sites (`safety_events`) stay on the computer and are never sent (compliance decision
+  C13); the dashboard refuses a report that carries them. The dashboard shows the alert count to the guardian as a
+  plain notice ("Your child asked for help on the computer today"). A dashboard that answers `400` to `safety_alerts`,
+  `clock_changes` or `apps` predates them, and the device resends the report without them. After an alert the device sends the report at once (still at most 60 reports an hour),
   so the guardian hears about it within minutes.
 
 Policy checks on the dashboard, beyond the rules under "Policy" above: at most 28 `run_hours` ranges and 4 starting on
@@ -1123,7 +1123,9 @@ member of the device's group, others get `404` for the device and its commands):
   `{ "id", "type", "minutes"?, "state": "pending"|"delivered"|"done"|"failed"|"expired", "error"?, "issued_at",
   "expires_at", "delivered_at"?, "acked_at"? }`.
 - `GET /api/devices/{id}/remote` answers `{ "online": bool, "seen_at": RFC3339|null, "locked": bool, "internet_paused": bool,
-  "state_at": RFC3339|null }`. `online`: a poll in the last 60 seconds.
+  "state_at": RFC3339|null }`. `online`: a poll in the last 60 seconds, from the live poll held in memory. `seen_at` is
+  the hour of the last check-in: the dashboard stores one value, rounded down to the hour, with no history (compliance
+  decision C1).
 - Without JavaScript the computer page posts a form to `POST /computers/{id}/command` (fields `type`, `minutes`, `csrf`)
   and shows the result after a redirect.
 
@@ -1357,8 +1359,8 @@ remove it. Plain http on the LAN means a phone's requests can be read on the net
 - `POST /v1/safety/event` with `{ "kind": "warning"|"blocked"|"alert" }` (no PIN, like onboarding; the same Host,
   Origin and Content-Type checks as every write) returns `200 { "counted": bool, "notified": bool }`. Nothing but the
   kind is accepted (`400 bad_request` for any other field). policyd keeps per-day counts in its state (`warning` and
-  `blocked` add to `safety_events`, `alert` to `safety_alerts`), at most 1000 events and 100 alerts a day, and sends
-  them in the usage report above. `notified` is true when the device is linked and the alert will be reported.
+  `blocked` add to `safety_events`, `alert` to `safety_alerts`), at most 1000 events and 100 alerts a day. Only
+  `safety_alerts` goes in the usage report above; `safety_events` stays on the computer. `notified` is true when the device is linked and the alert will be reported.
   Unlinked devices count locally only, and the guardian screen may show the counts.
 
 **Browser extension.** Khoj Safety (MV3) is packed and signed at build time (`/usr/share/khoj/extensions/khoj-safety.crx`
@@ -1420,6 +1422,8 @@ consent record from `/v1/state`, and "Delete my child's data", with a confirmati
   consent artefact.** The computer's page shows it.
 - The computer page's unlink card is "Delete this child's data": it unlinks the computer and erases as above.
 - The SQLite database runs with `secure_delete` on.
+- Audit log entries are deleted after one year by the daily retention job, whatever the data retention setting
+  (compliance decision C4).
 
 ## Secure Boot (`secureboot/`)
 

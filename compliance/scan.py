@@ -30,7 +30,7 @@ SKIP_PREFIXES = ("compliance/", "docs/", ".github/workflows/compliance.yml")
 SKIP_EXT = {".md"}
 
 # The web apps: everything the Khoj browser (or a phone on the classroom hub) loads.
-WEB_GLOBS = ["web/www/*", "hub/www/*", "apps/*/www/*", "dashboard/internal/web/templates/*",
+WEB_GLOBS = ["web/www/*", "hub/www/*", "apps/*/www/*", "beta/www/*", "dashboard/internal/web/templates/*",
              "dashboard/internal/web/static/*"]
 WEB_EXT = {".html", ".htm", ".js", ".mjs", ".css", ".svg", ".json", ".tmpl"}
 
@@ -226,6 +226,7 @@ def self_test():
         ("web/www/x.css", "@import url(//cdn.jsdelivr.net/x.css);", "third-party"),
         ("dashboard/internal/web/templates/x.html", '<img src="https://pixel.example-ads.in/p.gif">', "third-party"),
         ("web/www/x.html", '<script src="https://purl.org/x.js"></script>', "third-party"),
+        ("beta/www/feedback/x.js", 'fetch("https://feedback.khoj-receiver.in/v1/report")', "third-party"),
         ("web/internal/x.go", 'const csp = "default-src \'self\'; " +\n\t"script-src \'self\' https://cdn.example-cdn.in"',
          "csp"),
         ("web/www/x.html", '<meta http-equiv="Content-Security-Policy" content="default-src *">', "csp"),
