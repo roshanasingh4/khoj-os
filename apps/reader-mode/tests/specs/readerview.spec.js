@@ -28,7 +28,7 @@ for (const lang of ['en', 'hi']) {
       expect(texts[0].replace(/\s/g, '')).toContain('पंच');
       expect(body).not.toMatch(/\u094D\s/);                                // never a space inside a conjunct
     }
-    expect(await dlg.locator('article > p').first().getAttribute('lang')).toBe(lang);
+    expect(await dlg.locator('article > p:not(.rm-from)').first().getAttribute('lang')).toBe(lang);
     await expect(page.locator('article.rm-sheet')).toBeFocused();
     // Read aloud works inside the view too.
     await page.keyboard.press('Space');
