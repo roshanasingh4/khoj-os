@@ -58,8 +58,9 @@ class App(Gtk.Application):
         self.scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.scroll.set_child(box)  # a GtkViewport, which scrolls to the focused widget when focus moves
         self.win.set_child(self.scroll)
-        self.view_h = 0
-        GLib.timeout_add(50, self.follow)
+        # The keyboard opened and the window got shorter: the page size changes, then the field is brought back.
+        self.page = 0
+        self.scroll.get_vadjustment().connect("changed", lambda *_: self.follow())
         self.win.maximize()
         self.win.present()
         self.entry.grab_focus()
@@ -73,21 +74,24 @@ class App(Gtk.Application):
     def follow(self):
         """The window got shorter (the keyboard opened): keep the focused field in view, as GtkViewport does
         when focus moves. GTK does not do this on a resize by itself; apps with long pages should."""
-        h = self.scroll.get_height()
-        if h != self.view_h:
-            self.view_h = h
-            if self.focused():
-                ok, r = self.entry.compute_bounds(self.scroll.get_child())
-                adj = self.scroll.get_vadjustment()
-                if ok:
-                    top, page = adj.get_value(), adj.get_page_size()
-                    bottom = r.origin.y + r.size.height + 12
-                    if bottom > top + page:
-                        adj.set_value(bottom - page)
-                    elif r.origin.y < top:
-                        adj.set_value(max(0, r.origin.y - 12))
-            self.report()
-        return True
+        page = self.scroll.get_vadjustment().get_page_size()
+        if page < self.page - 1 and self.focused():
+            GLib.idle_add(self.bring)  # after this allocation, when the field has its new place
+        self.page = page
+        GLib.idle_add(lambda: (self.report(), False)[1])
+
+    def bring(self):
+        adj = self.scroll.get_vadjustment()
+        ok, r = self.entry.compute_bounds(self.scroll.get_child())
+        if ok:
+            top, page = adj.get_value(), adj.get_page_size()
+            bottom = r.origin.y + r.size.height + 12
+            if bottom > top + page:
+                adj.set_value(bottom - page)
+            elif r.origin.y < top:
+                adj.set_value(max(0, r.origin.y - 12))
+        self.report()
+        return False
 
     def report(self):
         self.seq += 1

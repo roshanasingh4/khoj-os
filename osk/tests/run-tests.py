@@ -824,7 +824,7 @@ def main():
 
     # The browser: the same strings into a web page's field (text-input-v3 in Chromium).
     subprocess.Popen(["/usr/local/bin/khoj-test-browser", f"--remote-debugging-port={PORT}", "--remote-allow-origins=*",
-                      "--start-maximized", "--app=file:///tmp/osk-test/field.html"],
+                      "--start-maximized", "--app=http://127.0.0.1:8740/field.html"],
                      stdout=open(os.path.join(OUT, "browser.log"), "w"), stderr=subprocess.STDOUT)
     try:
         web = WebField()
@@ -833,6 +833,8 @@ def main():
         web = None
     if web:
         wait_for("the browser field", lambda: web.info()["focus"], 20)
+        record("browser:keep-in-view-loaded", web.eval("document.documentElement.dataset.khojKeepInView === '1'"),
+               "apps/reader-mode/extension/keep-in-view.js runs on the page")
         show_hide_suite(web)
         small_screen_suite(web)
         osk("show")

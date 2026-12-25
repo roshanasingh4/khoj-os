@@ -17,7 +17,8 @@
         "<all_urls>"
       ],
       "js": [
-        "content.js"
+        "content.js",
+        "keep-in-view.js"
       ],
       "run_at": "document_start",
       "all_frames": true,

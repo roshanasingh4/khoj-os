@@ -92,7 +92,11 @@ that take whatever characters the text needs, as wtype does.
 - **The taskbar** has a keyboard button (lit while the keyboard is open). **Quick settings** has a tile that turns
   "opens by itself" on or off; its arrow opens the keyboard's settings. **Khoj Settings**, Accessibility, has both.
 - **It never covers the field.** The keyboard has an exclusive zone, so labwc makes maximized windows smaller and the
-  field stays above it. The move button in the toolbar docks it at the top instead.
+  field stays above it. The move button in the toolbar docks it at the top instead. Keys stay at least 48 px, so on
+  a 1024x600 screen the keyboard takes more than half the height; a field low on a long page is then scrolled back
+  into view: the Khoj browser does it with `apps/reader-mode/extension/keep-in-view.js` (Chromium on Linux does not
+  on a resize), and GTK apps with long pages do it themselves (the test window shows how). Both are checked at
+  1024x600.
 - **Works in GTK apps and in the Khoj browser's web apps.** Both get text from Fcitx5 over `text-input-v3`.
 
 ## Design

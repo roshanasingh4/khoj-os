@@ -50,11 +50,22 @@ done
 cat > /usr/local/bin/khoj-test-browser <<SH
 #!/bin/sh
 exec $BROWSER --ozone-platform=wayland --no-sandbox --disable-gpu --disable-dev-shm-usage --no-first-run \
-  --password-store=basic --user-data-dir=/tmp/khoj-browser "\$@"
+  --password-store=basic --user-data-dir=/tmp/khoj-browser \
+  --disable-features=DisableLoadExtensionCommandLineSwitch --load-extension=/tmp/osk-test/ext "\$@"
 SH
 chmod 0755 /usr/local/bin/khoj-test-browser
 install -d -o student /tmp/osk-test
 cp osk/tests/field.html osk/tests/gtk-field.py /tmp/osk-test/
+# The browser keeps the focused field in view with a content script that ships in the reading layer's extension
+# (apps/reader-mode/extension/keep-in-view.js). Loaded here on its own, unpacked, over an http page as on Khoj OS.
+install -d -o student /tmp/osk-test/ext
+cp apps/reader-mode/extension/keep-in-view.js /tmp/osk-test/ext/
+cat > /tmp/osk-test/ext/manifest.json <<'JSON'
+{ "manifest_version": 3, "name": "keep-in-view (osk test)", "version": "1.0",
+  "content_scripts": [ { "matches": ["<all_urls>"], "js": ["keep-in-view.js"], "run_at": "document_start",
+                         "all_frames": true } ] }
+JSON
+python3 -I -m http.server 8740 --bind 127.0.0.1 --directory /tmp/osk-test > "$OUT/http.log" 2>&1 &
 
 chown -R student "$OUT"
 status=0

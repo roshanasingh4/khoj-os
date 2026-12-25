@@ -2721,7 +2721,9 @@ keep one owner each; `web/` may move it there later.
     `apps/reader-mode/dist/extension/`, since the nested hook runs later), since only safety's file may set
     `ExtensionSettings`; only force-installed entries with an update file under `/usr/share/khoj` are taken, and
     `safety.yml` checks that the released browser starts both extensions from the merged policy. It needs no extension
-    pages, and talks only to `http://127.0.0.1:8730`.
+    pages, and talks only to `http://127.0.0.1:8730`. It also carries `keep-in-view.js`, owned by osk/: when the window
+    gets shorter (the on-screen keyboard opened) and the focused text box is out of view, it scrolls the least distance
+    that shows it, since Chromium on Linux does not. It reads nothing and sends nothing; `osk.yml` tests it.
   - `GET /api/system/a11y` returns the setting and `PUT /api/system/a11y` with the same JSON sets it. **Request to
     web:** keep it in `/var/lib/khoj-web/a11y.json` (shared by everyone on the computer, like a screen setting). The
     pages and the extension follow it; until it exists they use their own copies.

@@ -16,6 +16,7 @@ on:
       - "desktop/theme/**"
       - "web/www/shared/khoj-os.css"
       - "apps/reader-mode/www/theme/tokens.css"
+      - "apps/reader-mode/extension/keep-in-view.js"
       - "design/desktop/2-abhrak/shared/icons.svg"
       - "lang/ime/**"
   workflow_dispatch:
