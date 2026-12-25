@@ -173,8 +173,10 @@ def score(marks, edits):
 
 def whisper_hyp(wbin, wmodel, lang, wav):
     t0 = time.monotonic()
+    # whisper.cpp can print a token that splits a Devanagari letter's UTF-8 bytes: replace what does not decode
+    # (it only makes that word wrong) rather than fail the run.
     out = subprocess.run([wbin, "-m", wmodel, "-f", wav, "-l", lang, "-t", "2", "-nt", "-np"],
-                         capture_output=True, text=True, timeout=900)
+                         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
     return " ".join(out.stdout.split()), time.monotonic() - t0
 
 
