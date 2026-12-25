@@ -419,6 +419,8 @@ Fix:
 - Better: when a computer re-links, prove it is the same one. policyd can send a hash of its current device token in
   `claim/start`; only then reuse the record.
 - On the device, when a `401` unlinks it, show the guardian a notice on the next PIN screen (today it only logs).
+- On the device, stop sending `device_id` in `GET /v1/state` on the TCP API (no page uses it; keep it on the admin
+  socket). That makes the id much harder for a student to learn. This needs a line in `docs/contracts.md`.
 
 ### D2. Low: usage kept for 400 days
 
