@@ -1,0 +1,170 @@
+/* Layout and components for the Khoj coding apps. Values come from tokens.css. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font: var(--k-step-0)/1.5 var(--k-font);
+  color: var(--k-text);
+  background: var(--k-paper);
+  overflow: hidden;
+}
+/* An OS screen, not a web page: no text selection on chrome, thin scrollbars, no tap flashes. */
+.k-bar, .k-button, .k-tabs, .k-gutter, .k-pane-head { user-select: none; -webkit-user-select: none; }
+* { scrollbar-width: thin; scrollbar-color: var(--k-line) transparent; -webkit-tap-highlight-color: transparent; }
+.k-ink * { scrollbar-color: var(--k-ink-line) transparent; }
+:focus-visible { outline: 3px solid var(--k-focus); outline-offset: 2px; }
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+/* Top bar ------------------------------------------------------------------------------------------------ */
+.k-bar {
+  height: var(--k-bar-height);
+  display: flex; align-items: center; gap: var(--k-space-3);
+  padding: 0 var(--k-space-4);
+  background: var(--k-surface);
+  border-bottom: 1px solid var(--k-line);
+}
+.k-bar h1 { font-size: var(--k-step-1); font-weight: 600; margin: 0; white-space: nowrap; }
+.k-bar .k-grow { flex: 1; }
+.k-back {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2.25rem; height: 2.25rem; border-radius: 50%;
+  color: var(--k-text); text-decoration: none; font-size: 1.25rem;
+}
+.k-back:hover { background: var(--k-paper); }
+.k-select {
+  font: inherit; color: var(--k-text);
+  height: 2.25rem; padding: 0 var(--k-space-3);
+  border: 1px solid var(--k-line); border-radius: var(--k-radius-small); background: var(--k-surface);
+  max-width: 40vw;
+}
+
+/* Buttons ------------------------------------------------------------------------------------------------ */
+.k-button {
+  display: inline-flex; align-items: center; gap: var(--k-space-2);
+  height: 2.25rem; padding: 0 var(--k-space-4);
+  border: 1px solid var(--k-line); border-radius: var(--k-radius-small);
+  background: var(--k-surface); cursor: pointer; font-weight: 500;
+}
+.k-button:hover { border-color: var(--k-text-soft); }
+.k-button:disabled { opacity: 0.5; cursor: default; }
+.k-run {
+  height: 2.5rem; padding: 0 var(--k-space-6);
+  border: 0; border-radius: 999px;
+  background: var(--k-action); color: var(--k-action-text); font-weight: 700;
+}
+.k-run:hover:not(:disabled) { background: var(--k-action-hover); }
+.k-run::before { content: ""; width: 0; height: 0; border-style: solid; border-width: 0.4em 0 0.4em 0.65em; border-color: transparent transparent transparent currentColor; }
+.k-stop { background: transparent; color: var(--k-ink-text); border-color: var(--k-ink-line); }
+.k-stop:hover { border-color: var(--k-ink-soft); }
+
+/* Main split: lesson notebook on the left, work on the right --------------------------------------------- */
+.k-split {
+  height: calc(100% - var(--k-bar-height));
+  display: grid; grid-template-columns: minmax(18rem, 30rem) 1fr;
+}
+.k-lesson {
+  position: relative; overflow: auto;
+  padding: var(--k-ruled) var(--k-space-6) var(--k-ruled) 4.5rem;
+  line-height: var(--k-ruled);
+  background:
+    linear-gradient(90deg, transparent 3.25rem, var(--k-paper-margin) 3.25rem, var(--k-paper-margin) calc(3.25rem + 2px), transparent calc(3.25rem + 2px)),
+    repeating-linear-gradient(180deg, transparent 0, transparent calc(var(--k-ruled) - 1px), var(--k-paper-rule) calc(var(--k-ruled) - 1px), var(--k-paper-rule) var(--k-ruled));
+  background-attachment: local;
+  border-right: 1px solid var(--k-line);
+}
+.k-lesson h2 { font-size: var(--k-step-2); line-height: calc(var(--k-ruled) * 2); margin: 0; font-weight: 700; }
+.k-lesson p { margin: 0 0 var(--k-ruled); max-width: 34em; }
+.k-lesson code {
+  font-family: var(--k-font-mono); font-size: 0.92em;
+  color: var(--k-ink); background: var(--k-surface); padding: 0.1em 0.35em; border-radius: 4px;
+}
+.k-lesson .k-try { color: var(--k-ink); font-weight: 600; }
+.k-lesson .k-try::before { content: "✎ "; color: var(--k-paper-margin); }
+.k-step { position: absolute; left: 0; width: 3.25rem; text-align: center; color: var(--k-paper-margin); font-weight: 700; top: var(--k-ruled); line-height: calc(var(--k-ruled) * 2); }
+.k-lesson-nav { display: flex; gap: var(--k-space-3); }
+.k-done {
+  margin: 0 0 var(--k-ruled); color: var(--k-ok); font-weight: 700;
+}
+.k-done::before { content: "✓ "; }
+
+.k-work { min-width: 0; display: grid; grid-template-rows: auto minmax(0, 3fr) minmax(7rem, 2fr); background: var(--k-ink); color: var(--k-ink-text); }
+.k-work.k-blocks { grid-template-rows: auto minmax(0, 1fr) minmax(7rem, 14rem); background: var(--k-surface); }
+.k-pane-head {
+  display: flex; align-items: center; gap: var(--k-space-3);
+  min-height: 3.25rem; padding: var(--k-space-2) var(--k-space-4);
+  background: var(--k-ink); color: var(--k-ink-soft);
+  border-bottom: 1px solid var(--k-ink-line);
+}
+.k-pane-head .k-name { font-family: var(--k-font-mono); font-size: var(--k-step--1); color: var(--k-ink-text); }
+.k-pane-head .k-grow { flex: 1; }
+.k-status { font-size: var(--k-step--1); }
+
+/* Code editor: a textarea with a line-number gutter. Light enough for 2 GB machines. */
+.k-editor { display: grid; grid-template-columns: 3.25rem 1fr; min-height: 0; overflow: hidden; }
+.k-gutter, .k-code {
+  margin: 0; padding: var(--k-space-4) 0;
+  font: var(--k-step-0)/1.6 var(--k-font-mono);
+}
+.k-gutter { color: var(--k-ink-soft); text-align: right; padding-right: var(--k-space-3); overflow: hidden; white-space: pre; opacity: 0.7; }
+.k-code {
+  width: 100%; height: 100%; resize: none; border: 0; outline: 0;
+  padding-left: var(--k-space-3); padding-right: var(--k-space-4);
+  background: transparent; color: var(--k-ink-text); caret-color: var(--k-action);
+  tab-size: 4; white-space: pre; overflow: auto;
+}
+.k-code::selection { background: var(--k-ink-line); }
+
+/* Output ------------------------------------------------------------------------------------------------- */
+.k-output { display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--k-ink-line); background: var(--k-ink); color: var(--k-ink-text); }
+.k-output .k-pane-head { min-height: 2.5rem; border-bottom: 0; }
+.k-output pre {
+  flex: 1; margin: 0; padding: 0 var(--k-space-4) var(--k-space-4);
+  overflow: auto; font: var(--k-step-0)/1.6 var(--k-font-mono); white-space: pre-wrap; word-break: break-word;
+}
+.k-output .k-err { color: var(--k-error-on-ink); }
+.k-output .k-hint { color: var(--k-ink-soft); }
+
+/* Blocks ------------------------------------------------------------------------------------------------- */
+.k-workspace { min-height: 0; position: relative; }
+.k-workspace > div { position: absolute; inset: 0; }
+.k-blocks-bottom { display: grid; grid-template-columns: 1fr 1fr; min-height: 0; }
+.k-peek { display: flex; flex-direction: column; min-height: 0; background: var(--k-ink-raised); color: var(--k-ink-text); border-top: 1px solid var(--k-ink-line); }
+.k-peek .k-pane-head { min-height: 2.5rem; background: transparent; border-bottom: 0; }
+.k-peek pre { flex: 1; margin: 0; padding: 0 var(--k-space-4) var(--k-space-4); overflow: auto; font: var(--k-step--1)/1.6 var(--k-font-mono); color: var(--k-ink-text); }
+
+/* Home: two ways to code --------------------------------------------------------------------------------- */
+.k-home {
+  height: calc(100% - var(--k-bar-height)); overflow: auto;
+  display: grid; place-content: center; gap: var(--k-space-8);
+  padding: var(--k-space-8);
+}
+.k-home h2 { margin: 0; font-size: var(--k-step-2); font-weight: 700; }
+.k-choices { display: grid; grid-template-columns: repeat(2, minmax(14rem, 22rem)); gap: var(--k-space-6); }
+.k-choice {
+  display: grid; grid-template-rows: 9rem auto auto; gap: var(--k-space-2);
+  padding: var(--k-space-4) var(--k-space-4) var(--k-space-6);
+  background: var(--k-surface); border: 1px solid var(--k-line); border-radius: var(--k-radius-large);
+  color: inherit; text-decoration: none;
+}
+.k-choice:hover { border-color: var(--k-text-soft); }
+.k-choice strong { font-size: var(--k-step-1); }
+.k-choice span { color: var(--k-text-soft); }
+.k-sample { border-radius: var(--k-radius-small); display: grid; place-items: center; overflow: hidden; }
+.k-sample-code { background: var(--k-ink); color: var(--k-ink-text); font: var(--k-step-1) var(--k-font-mono); }
+.k-sample-code b { color: var(--k-action); font-weight: 400; }
+.k-sample-blocks { background: var(--k-paper); }
+.k-mini-block {
+  display: inline-flex; align-items: center; gap: var(--k-space-2);
+  padding: var(--k-space-2) var(--k-space-4); border-radius: 999px;
+  background: #5b80a5; color: #fff; font-weight: 600;
+}
+.k-mini-block i { font-style: normal; background: #fff; color: var(--k-text); border-radius: 999px; padding: 0 var(--k-space-3); }
+
+@media (max-width: 900px) {
+  body { overflow: auto; }
+  .k-split { grid-template-columns: 1fr; grid-template-rows: auto 70vh; height: auto; }
+  .k-lesson { border-right: 0; border-bottom: 1px solid var(--k-line); }
+  .k-choices { grid-template-columns: 1fr; }
+  .k-blocks-bottom { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

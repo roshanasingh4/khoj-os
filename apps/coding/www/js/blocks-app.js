@@ -1,0 +1,109 @@
+// Block coding: Blockly (vendor/blockly, loaded before this module) builds Python, which runs in Pyodide.
+import { t, lang, applyStrings } from "./i18n.js";
+import { blockLessons } from "./lessons.js";
+import { lessonFromURL, renderLesson } from "./lesson-view.js";
+import { PythonRunner, OutputPanel, runInto } from "./runner.js";
+
+const Blockly = window.Blockly;
+const pythonGenerator = window.python.pythonGenerator;
+applyStrings();
+
+// Blockly's own block text (the words on the blocks) in the student's language.
+await new Promise((resolve) => {
+  const s = document.createElement("script");
+  s.src = `vendor/blockly/msg/${lang}.js`;
+  s.onload = s.onerror = resolve;
+  document.head.append(s);
+});
+
+const $ = (id) => document.getElementById(id);
+const runBtn = $("run"), stopBtn = $("stop"), peek = $("peek");
+const panel = new OutputPanel($("output"), $("status"), t);
+
+const index = lessonFromURL(blockLessons);
+const view = renderLesson(blockLessons, index, $("lesson"), $("lesson-picker"));
+
+// Blockly colours and fonts follow the design tokens.
+const css = getComputedStyle(document.documentElement);
+const token = (name) => css.getPropertyValue(name).trim();
+const theme = Blockly.Theme.defineTheme("khoj", {
+  base: Blockly.Themes.Classic,
+  componentStyles: {
+    workspaceBackgroundColour: token("--k-paper"),
+    toolboxBackgroundColour: token("--k-surface"),
+    toolboxForegroundColour: token("--k-text"),
+    flyoutBackgroundColour: token("--k-surface"),
+    flyoutForegroundColour: token("--k-text"),
+    flyoutOpacity: 1,
+    scrollbarColour: token("--k-line"),
+    scrollbarOpacity: 0.8,
+    insertionMarkerColour: token("--k-text"),
+  },
+  fontStyle: { family: token("--k-font"), weight: "600", size: 12 },
+  startHats: false,
+});
+
+const cat = (name, colour, blocks) => ({
+  kind: "category", name: t(name), colour,
+  contents: blocks.map((b) => (typeof b === "string" ? { kind: "block", type: b } : b)),
+});
+const numShadow = (n) => ({ shadow: { type: "math_number", fields: { NUM: n } } });
+const toolbox = {
+  kind: "categoryToolbox",
+  contents: [
+    cat("toolboxWords", "160", [
+      { kind: "block", type: "text_print", inputs: { TEXT: { shadow: { type: "text", fields: { TEXT: "namaste" } } } } },
+      "text", "text_join",
+    ]),
+    cat("toolboxMaths", "230", ["math_number", { kind: "block", type: "math_arithmetic", inputs: { A: numShadow(1), B: numShadow(1) } }]),
+    cat("toolboxLoops", "120", [
+      { kind: "block", type: "controls_repeat_ext", inputs: { TIMES: numShadow(5) } },
+      { kind: "block", type: "controls_for", inputs: { FROM: numShadow(1), TO: numShadow(10), BY: numShadow(1) } },
+    ]),
+    cat("toolboxLogic", "210", ["controls_if", "logic_compare"]),
+    { kind: "category", name: t("toolboxVariables"), colour: "330", custom: "VARIABLE" },
+  ],
+};
+
+const workspace = Blockly.inject($("workspace"), {
+  toolbox, theme, renderer: "zelos",
+  media: "vendor/blockly/media/",
+  trashcan: true, sounds: false,
+  move: { scrollbars: true, drag: true, wheel: true },
+  zoom: { controls: true, wheel: false, startScale: 0.9 },
+  rtl: false,
+});
+
+const saveKey = `khoj.coding.blocks.${view.lesson.id}`;
+let saved = null;
+try { saved = JSON.parse(localStorage.getItem(saveKey)); } catch {}
+Blockly.serialization.workspaces.load(saved ?? view.lesson.blocks, workspace);
+
+const toPython = () => pythonGenerator.workspaceToCode(workspace);
+function refresh() { peek.textContent = toPython(); }
+workspace.addChangeListener((e) => {
+  if (e.isUiEvent) return;
+  refresh();
+  try { localStorage.setItem(saveKey, JSON.stringify(Blockly.serialization.workspaces.save(workspace))); } catch {}
+});
+refresh();
+
+const runner = new PythonRunner({
+  onState: (state) => {
+    runBtn.disabled = state !== "ready";
+    stopBtn.hidden = true;
+    if (state === "failed") { panel.clear(); panel.write(t("failed") + "\n", "k-err"); }
+    panel.status(state);
+  },
+  onOutput: (text, stream) => panel.write(text, stream === "err" ? "k-err" : null),
+});
+
+runBtn.addEventListener("click", async () => {
+  runBtn.disabled = true;
+  stopBtn.hidden = false;
+  const out = await runInto(runner, panel, toPython());
+  stopBtn.hidden = true;
+  runBtn.disabled = !runner.ready;
+  view.check(out);
+});
+stopBtn.addEventListener("click", () => runner.stop());

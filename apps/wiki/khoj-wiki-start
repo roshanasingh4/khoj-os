@@ -1,0 +1,14 @@
+#!/bin/sh
+# Starts kiwix-serve for Khoj OS with only the ZIM files listed in zims.list (checked at build time).
+set -eu
+DIR=/usr/share/khoj-os/wiki
+set --
+while read -r f; do
+  case "$f" in ''|*/*) continue ;; esac
+  [ -f "$DIR/$f" ] && set -- "$@" "$DIR/$f"
+done < "$DIR/zims.list"
+[ "$#" -gt 0 ] || { echo "khoj-wiki: no ZIM files in $DIR" >&2; exit 1; }
+exec /usr/lib/khoj-os/wiki/kiwix-serve \
+  --address=127.0.0.1 --port="${KHOJ_WIKI_PORT:-8734}" \
+  --threads=2 --blockexternal --nodatealiases \
+  "$@"

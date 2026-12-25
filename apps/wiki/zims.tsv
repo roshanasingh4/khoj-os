@@ -1,0 +1,19 @@
+# Offline Wikipedia ZIM files, pinned by date and sha256 (from download.kiwix.org/zim/wikipedia/<file>.sha256).
+# Only files listed here are ever downloaded, installed or served. Every entry is a Wikipedia selection from the
+# Kiwix catalog; nothing from the "other" or adult collections is allowed (see SAFETY in ci-prebuild.sh).
+# A file whose replaced_by set is also selected is skipped (Hindi with pictures replaces Hindi mini).
+# set	file	sha256	bytes	replaced_by
+default	wikipedia_hi_all_mini_2026-10.zim	01501a0e79aa5dcdce71162a5f41ea9508da91e1fb31071d8c7360d5eb807c06	438556211	hindi-pictures
+english	wikipedia_en-simple_all_nopic_2026-09.zim	ee93790aa7907c41570b0861fa15c3645bbcf6da208fd2a426a62459231a66f4	1094936257	-
+hindi-pictures	wikipedia_hi_all_maxi_2026-10.zim	da421177ebfe944aac56ca435f1aa1a23c007e194dcf0aa5764ed9f565192d87	1920491500	-
+schools	wikipedia_en_mathematics_maxi_2026-12.zim	4dd52e0c04faff606d7889c84c6652b9f0b15f7613cceb33e90c555a89ce3abe	979224479	-
+schools	wikipedia_en_physics_maxi_2026-10.zim	2751c32efda00e18093e7ff4934269fcf916b6f0c7e5f2304efa83699d25442f	911983158	-
+schools	wikipedia_en_chemistry_maxi_2026-10.zim	c197e6d3ce1bdf8838e8abbc63226bd6849a31ec81913bacb779d1d83bcc7d7b	383967742	-
+schools	wikipedia_en_geography_maxi_2026-10.zim	9e662732aae7b025de940969b455d7139a96d172d74b47be149092919fdb4ef8	1232518242	-
+schools	wikipedia_en_history_maxi_2026-10.zim	04aa20e0f2cb288dd10d47b70f57c06a4764b12f6ea54f599ea2074fac1be711	1991294027	-
+schools	wikipedia_en_molcell_maxi_2026-10.zim	01ed7e53c6d3bcdaaf9a3be728637337d8de452d04fb75c95af8aa58b996ade4	728293267	-
+schools	wikipedia_en_climate-change_maxi_2026-10.zim	882bdbf4d3d1c71362b36022b9d178cf1e3dfd105b7e2882983bd1d1d674c17e	190425044	-
+schools	wikipedia_hi_mathematics_maxi_2026-10.zim	7af5b8684863a7beddf0e96a48fb3d1c636700c10555953bfb457ece71a12679	25781889	-
+schools	wikipedia_hi_physics_maxi_2026-10.zim	ddd44384a647b1e01af176b15ad75774477375bdc83f2e164ce3541565136ede	49489714	-
+schools	wikipedia_hi_geography_maxi_2026-07.zim	7d93ce357db589955962fb070e041d8c83613ff16850de26c0135323d2cab118	42595128	-
+schools	wikipedia_hi_history_maxi_2026-10.zim	21e774695fca24bb4a8b740a949d6b2bb507c3c44729c632aa50aa7afbba6273	40000000	-

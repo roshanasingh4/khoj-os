@@ -1,0 +1,49 @@
+# Offline Wikipedia for Khoj OS: kiwix-serve on 127.0.0.1:8734, serving only the ZIM files in
+# /usr/share/khoj-os/wiki/zims.list. No network beyond loopback, no writes, no privileges.
+[Unit]
+Description=Khoj offline Wikipedia (kiwix-serve)
+After=network.target
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/khoj-os/wiki/khoj-wiki-start
+Restart=on-failure
+RestartSec=3
+DynamicUser=yes
+UMask=0077
+Nice=5
+MemoryHigh=384M
+MemoryMax=640M
+TasksMax=32
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateUsers=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=multi-user.target

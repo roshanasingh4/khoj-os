@@ -1,0 +1,122 @@
+name: Apps (offline Wikipedia and coding)
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - ".github/workflows/apps.yml"
+  workflow_dispatch:
+    inputs:
+      wiki_sets:
+        description: "ZIM sets from apps/wiki/zims.tsv, comma-separated (default, english, hindi-pictures, schools)"
+        default: "default"
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+
+jobs:
+  wiki:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      KHOJ_STRICT: "1"
+      KHOJ_WIKI_SETS: ${{ inputs.wiki_sets || 'default' }}
+      KHOJ_WIKI_CACHE: ${{ github.workspace }}/../zim-cache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../zim-cache
+          key: zim-${{ hashFiles('apps/wiki/zims.tsv') }}-${{ inputs.wiki_sets || 'default' }}
+      - name: Prebuild (kiwix-tools and ZIM files, checked by sha256)
+        run: apps/wiki/ci-prebuild.sh
+      - name: Install into this runner (ROOTDIR=/) and start the hardened service
+        run: |
+          sudo -E ROOTDIR=/ apps/wiki/install-into-rootfs.sh
+          sudo systemctl daemon-reload
+          sudo systemctl start khoj-wiki.service
+          for i in $(seq 1 60); do curl -fsS -o /dev/null http://127.0.0.1:8734/ && break; sleep 1; done
+          systemctl status --no-pager khoj-wiki.service
+          systemd-analyze security --no-pager khoj-wiki.service | tail -3
+      - name: Search smoke test
+        run: |
+          set -eu
+          book=$(head -1 /usr/share/khoj-os/wiki/zims.list); book=${book%.zim}
+          curl -fsS http://127.0.0.1:8734/catalog/v2/entries > catalog.xml
+          grep -o '<title>[^<]*</title>' catalog.xml
+          if grep -Eiq '<category>[^<]*(nsfw|adult)|tags[^>]*(nsfw|adult)' catalog.xml; then echo "explicit-content ZIM served"; exit 1; fi
+          q=$(python3 -c 'import urllib.parse; print(urllib.parse.quote("भारत"))')
+          curl -fsS "http://127.0.0.1:8734/search?content=$book&pattern=$q" > search.html
+          grep -o '<a href="[^"]*"' search.html | head -5
+          n=$(grep -c '<a href="/content/' search.html || true)
+          echo "search results: $n"
+          [ "$n" -ge 5 ]
+          curl -fsS "http://127.0.0.1:8734/suggest?content=$book&term=$q" | head -c 400; echo
+          # The service may only talk to loopback.
+          systemctl show -p IPAddressDeny -p IPAddressAllow khoj-wiki.service
+      - name: Size added to the image
+        if: always()
+        run: |
+          { echo "### Offline Wikipedia"; echo '```'; du -sh /usr/lib/khoj-os/wiki /usr/share/khoj-os/wiki 2>/dev/null; ls -lhL /usr/share/khoj-os/wiki 2>/dev/null; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wiki-smoke
+          path: |
+            catalog.xml
+            search.html
+
+  coding:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      KHOJ_STRICT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Prebuild (server, Pyodide and Blockly, checked by hash)
+        run: apps/coding/ci-prebuild.sh
+      - name: Install into this runner (ROOTDIR=/) and start the hardened service
+        run: |
+          sudo -E ROOTDIR=/ apps/coding/install-into-rootfs.sh
+          sudo systemctl daemon-reload
+          sudo systemctl start khoj-coding.service
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8735/healthz && break; sleep 1; done
+          curl -fsSI http://127.0.0.1:8735/vendor/pyodide/pyodide.asm.wasm | grep -i '^content-type: application/wasm'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8735/vendor/)" = 404
+          systemd-analyze security --no-pager khoj-coding.service | tail -3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Screenshots (Playwright, Chromium, offline)
+        working-directory: apps/coding/tests
+        run: |
+          sudo apt-get install -y -qq fonts-noto-core fonts-noto-color-emoji fonts-noto-mono >/dev/null
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium >/dev/null
+          node shots.mjs http://127.0.0.1:8735 out
+      - name: Size added to the image
+        if: always()
+        run: |
+          { echo "### Offline coding"; echo '```'; du -sh /usr/lib/khoj-os/coding /usr/share/khoj-os/apps/coding /usr/share/khoj-os/apps/coding/vendor/* 2>/dev/null; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coding-screenshots
+          path: apps/coding/tests/out/
+
+  skip-cleanly:
+    # Without prebuild outputs (a failed download), the install scripts must exit 0 so the image still builds.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          root=$(mktemp -d)
+          ROOTDIR=$root apps/wiki/install-into-rootfs.sh
+          ROOTDIR=$root apps/coding/install-into-rootfs.sh
+          test -z "$(ls -A "$root")"

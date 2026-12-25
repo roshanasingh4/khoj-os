@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/coding.css">
+<link rel="modulepreload" href="vendor/pyodide/pyodide.mjs">
+<script type="module" src="js/python-app.js"></script>
+</head>
+<body>
+<header class="k-bar">
+  <a class="k-back" href="index.html" aria-label="Coding">‹</a>
+  <h1 data-t="pythonTitle">Python</h1>
+  <select class="k-select" id="lesson-picker" aria-label="Lesson"></select>
+  <span class="k-grow"></span>
+  <button class="k-button" id="lang-switch" type="button">हिन्दी</button>
+</header>
+<main class="k-split">
+  <article class="k-lesson" id="lesson"></article>
+  <section class="k-work k-ink">
+    <div class="k-pane-head">
+      <span class="k-name">main.py</span>
+      <span class="k-grow"></span>
+      <button class="k-button k-stop" id="stop" type="button" data-t="stop" hidden>Stop</button>
+      <button class="k-button k-run" id="run" type="button" data-t="run" disabled>Run</button>
+    </div>
+    <div class="k-editor">
+      <pre class="k-gutter" id="gutter" aria-hidden="true"></pre>
+      <textarea class="k-code" id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Python code"></textarea>
+    </div>
+    <div class="k-output">
+      <div class="k-pane-head"><span data-t="output">Output</span><span class="k-grow"></span><span class="k-status" id="status" role="status"></span></div>
+      <pre id="output" aria-live="polite"></pre>
+    </div>
+  </section>
+</main>
+</body>
+</html>

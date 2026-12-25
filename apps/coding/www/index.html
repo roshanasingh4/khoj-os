@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coding</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/coding.css">
+<script type="module" src="js/home.js"></script>
+</head>
+<body>
+<header class="k-bar">
+  <h1 data-t="coding">Coding</h1>
+  <span class="k-grow"></span>
+  <button class="k-button" id="lang-switch" type="button">हिन्दी</button>
+</header>
+<main class="k-home">
+  <h2 data-t="homeTitle">What do you want to make today?</h2>
+  <nav class="k-choices">
+    <a class="k-choice" id="go-python" href="python.html">
+      <div class="k-sample k-sample-code" aria-hidden="true"><div><b>print</b>("namaste")</div></div>
+      <strong data-t="pythonTitle">Python</strong>
+      <span data-t="pythonBlurb">Type real code and run it.</span>
+    </a>
+    <a class="k-choice" id="go-blocks" href="blocks.html">
+      <div class="k-sample k-sample-blocks" aria-hidden="true"><div class="k-mini-block">print <i>namaste</i></div></div>
+      <strong data-t="blocksTitle">Blocks</strong>
+      <span data-t="blocksBlurb">Snap blocks together to build a program.</span>
+    </a>
+  </nav>
+</main>
+</body>
+</html>

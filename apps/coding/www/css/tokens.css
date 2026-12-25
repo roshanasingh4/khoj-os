@@ -1,0 +1,46 @@
+/* Design tokens for the Khoj coding apps. Every colour, font and size used by coding.css comes from here, so the
+   shared Khoj OS design system (web/www/shared/) can replace this one file. Theme: a school exercise book
+   (ruled paper, a red margin line) beside a page of blue ink, with marigold for the one action that matters: Run. */
+:root {
+  --k-paper: #f4f6fb;
+  --k-paper-rule: #d3ddef;
+  --k-paper-margin: #e2766f;
+  --k-surface: #ffffff;
+  --k-text: #1d2436;
+  --k-text-soft: #59627a;
+  --k-line: #c9d2e3;
+
+  --k-ink: #172443;          /* editor and output background */
+  --k-ink-raised: #1f2f55;
+  --k-ink-text: #e6ecf8;
+  --k-ink-soft: #8d9bbd;
+  --k-ink-line: #2d3f69;
+
+  --k-action: #f2a900;       /* marigold: Run */
+  --k-action-hover: #ffbb1f;
+  --k-action-text: #2a1d00;
+  --k-ok: #2e7d5b;
+  --k-ok-on-ink: #7fd8a8;
+  --k-error-on-ink: #ff9c8f;
+  --k-focus: #3d7bff;
+
+  --k-font: "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  --k-font-mono: "Noto Sans Mono", "DejaVu Sans Mono", "Liberation Mono", monospace;
+
+  --k-step--1: 0.875rem;
+  --k-step-0: 1rem;
+  --k-step-1: 1.25rem;
+  --k-step-2: 1.75rem;
+  --k-ruled: 2rem;           /* height of one ruled line in the lesson notebook */
+
+  --k-space-1: 0.25rem;
+  --k-space-2: 0.5rem;
+  --k-space-3: 0.75rem;
+  --k-space-4: 1rem;
+  --k-space-6: 1.5rem;
+  --k-space-8: 2rem;
+
+  --k-radius-small: 6px;
+  --k-radius-large: 12px;
+  --k-bar-height: 3.25rem;
+}

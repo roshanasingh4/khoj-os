@@ -25,6 +25,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `web/` (except `web/www/setup/`, `web/www/guardian/`, `web/www/blocked/`) | `khoj-web`, a small local web server (Go), plus the student home and books UI |
 | `web/www/setup/`, `web/www/guardian/`, `web/www/blocked/` | First-boot onboarding, parent linking, guardian PIN screen, time-over screen |
 | `dashboard/` | Device-policy extension and parent dashboard UI for the self-hosted Khoj dashboard (Go) |
+| `apps/`, `.github/workflows/apps.yml` | Offline Wikipedia (`apps/wiki/`, kiwix-serve) and offline coding (`apps/coding/`, Python and blocks) |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
@@ -44,6 +45,8 @@ only in GitHub Actions.
 | `khoj-policyd` HTTP API (for local UI) | `http://127.0.0.1:8731/` | `policyd/` |
 | `khoj-policyd` admin socket | `/run/khoj/policyd.sock` | `policyd/` |
 | Tutor (later) | `http://127.0.0.1:8733/` | later |
+| Offline Wikipedia (`khoj-wiki.service`, kiwix-serve) | `http://127.0.0.1:8734/` | `apps/wiki/` |
+| Offline coding (`khoj-coding.service`, static files) | `http://127.0.0.1:8735/` | `apps/coding/` |
 
 `khoj-web` URL layout:
 
@@ -58,6 +61,35 @@ only in GitHub Actions.
 The kiosk opens `http://127.0.0.1:8730/`. Before onboarding is finished, `khoj-web` redirects `/` to `/setup/`. It checks with
 `GET http://127.0.0.1:8731/v1/state`. `khoj-web` also proxies `/api/policyd/*` to `http://127.0.0.1:8731/*`, so the UI
 stays same-origin.
+
+## Offline apps (`apps/`)
+
+Both apps are local services that the shell opens (in a full-screen view or an iframe). Both bind to 127.0.0.1 only,
+run as hardened systemd units (`DynamicUser`, read-only system, loopback-only IP access, no capabilities) enabled for
+`multi-user.target`, and work with no network.
+
+**Offline Wikipedia, `http://127.0.0.1:8734/`** (app id `khoj-wiki`)
+- kiwix-serve from the official kiwix-tools static release, pinned by version and sha256: `/usr/lib/khoj-os/wiki/kiwix-serve`.
+- ZIM files in `/usr/share/khoj-os/wiki/`, listed in `/usr/share/khoj-os/wiki/zims.list`. Only listed files are served.
+- `/` is the Kiwix library page, `/content/<file name without .zim>/` a book, and
+  `/search?content=<book>&pattern=<words>` Kiwix full-text search. External links are blocked.
+- The default image has Hindi Wikipedia mini. Larger sets (Simple English, Hindi with pictures, school subject
+  selections) are chosen at build time with `KHOJ_WIKI_SETS`; see `apps/wiki/zims.tsv`.
+- SafeSearch: only Wikipedia selections pinned in `apps/wiki/zims.tsv` can get into the image. The prebuild refuses any
+  ZIM whose name is not a Hindi or English Wikipedia selection, or whose own metadata tags it as explicit content.
+
+**Offline coding, `http://127.0.0.1:8735/`** (app id `khoj-coding`)
+- Static files in `/usr/share/khoj-os/apps/coding/`, served by `/usr/lib/khoj-os/coding/khoj-coding` (Go). A separate
+  server, not khoj-web, because Pyodide needs `application/wasm` and a CSP that allows WebAssembly. The same folder can
+  be served by khoj-web later without changes, since every path in it is relative.
+- `/` chooses an app, `/python.html` is the Python playground (Pyodide, in a Web Worker), `/blocks.html` is block coding
+  (Blockly, making Python that runs in Pyodide). `?lang=en|hi` sets the language and `?lesson=<id>` the lesson.
+- Pages may be framed only by `http://127.0.0.1:8730` (CSP `frame-ancestors`).
+- Colours, fonts and sizes are CSS variables in `css/tokens.css`, to be replaced by the shared design system in
+  `web/www/shared/`.
+
+**If a download fails at build time,** `ci-prebuild.sh` warns and leaves that app out, and `install-into-rootfs.sh`
+exits 0 without installing it, so the image still builds. `KHOJ_STRICT=1` makes these failures fatal (used by `apps.yml`).
 
 ## khoj-policyd HTTP API (v1, JSON)
 
@@ -95,7 +127,7 @@ stays same-origin.
   "install_allowed": false,
   "run_hours": [ { "days": ["mon","tue","wed","thu","fri"], "start": "06:00", "end": "21:00" } ],
   "daily_limit_minutes": null,
-  "allowed_apps": ["khoj-browser", "khoj-books", "khoj-tutor", "khoj-coding"],
+  "allowed_apps": ["khoj-browser", "khoj-books", "khoj-tutor", "khoj-coding", "khoj-wiki"],
   "blocked_sites": [], "allowed_sites_only": false,
   "safe_search": true,
   "exam_mode": false

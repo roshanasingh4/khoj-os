@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blocks</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/coding.css">
+<script src="vendor/blockly/blockly_compressed.js"></script>
+<script src="vendor/blockly/blocks_compressed.js"></script>
+<script src="vendor/blockly/python_compressed.js"></script>
+<script type="module" src="js/blocks-app.js"></script>
+</head>
+<body>
+<header class="k-bar">
+  <a class="k-back" href="index.html" aria-label="Coding">‹</a>
+  <h1 data-t="blocksTitle">Blocks</h1>
+  <select class="k-select" id="lesson-picker" aria-label="Lesson"></select>
+  <span class="k-grow"></span>
+  <button class="k-button" id="lang-switch" type="button">हिन्दी</button>
+</header>
+<main class="k-split">
+  <article class="k-lesson" id="lesson"></article>
+  <section class="k-work k-blocks">
+    <div class="k-pane-head">
+      <span class="k-name" data-t="blocksTitle">Blocks</span>
+      <span class="k-grow"></span>
+      <button class="k-button k-stop" id="stop" type="button" data-t="stop" hidden>Stop</button>
+      <button class="k-button k-run" id="run" type="button" data-t="run" disabled>Run</button>
+    </div>
+    <div class="k-workspace"><div id="workspace"></div></div>
+    <div class="k-blocks-bottom k-ink">
+      <div class="k-peek">
+        <div class="k-pane-head"><span data-t="pythonCode">Python code from your blocks</span></div>
+        <pre id="peek"></pre>
+      </div>
+      <div class="k-output">
+        <div class="k-pane-head"><span data-t="output">Output</span><span class="k-grow"></span><span class="k-status" id="status" role="status"></span></div>
+        <pre id="output" aria-live="polite"></pre>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# Filled by ci-prebuild.sh in GitHub Actions. Never commit downloaded or built content.
+wiki/bin/
+wiki/zim/
+coding/bin/
+coding/www/vendor/
+coding/tests/node_modules/
+coding/tests/package-lock.json
+coding/tests/out/
