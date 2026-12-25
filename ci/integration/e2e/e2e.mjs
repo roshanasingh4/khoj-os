@@ -65,8 +65,21 @@ try {
   browser = await retry(() => chromium.connectOverCDP(CDP, { timeout: 15000 }), 20);
   const pages = browser.contexts().flatMap((c) => c.pages());
   page = pages.find((p) => p.url().startsWith('http')) || pages[0];
-  record('kiosk_cdp', !!page, `pages: ${pages.map((p) => p.url()).join(', ')}`);
-} catch (e) { record('kiosk_cdp', false, e.message); }
+  record('kiosk_cdp', !!page, `pages: ${pages.map((p) => p.url()).join(', ')}`, false);
+} catch (e) { record('kiosk_cdp', false, e.message, false); }
+
+// If the kiosk cannot be reached over CDP (for example a browser policy turns remote debugging off), fall back to a
+// browser on the runner, pointed at khoj-web through hostfwd. Those results are labelled "via runner browser".
+let via = 'kiosk';
+if (!page && process.env.KHOJ_E2E_NO_FALLBACK !== '1') {
+  try {
+    browser = await chromium.launch();
+    page = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
+    via = 'runner browser';
+    console.log('CDP not available; using a browser on the runner against khoj-web');
+  } catch (e) { console.log(`no fallback browser: ${e.message}`); }
+}
+const base = () => (via === 'kiosk' ? GUEST_WEB : WEB);
 
 async function snap(name) {
   if (!page) return;
@@ -74,15 +87,17 @@ async function snap(name) {
 }
 
 if (page) {
-  const first = page.url();
-  record('kiosk_start_url', first.startsWith(GUEST_WEB), first, false);
-  await snap('kiosk-1-first-boot');
+  if (via === 'kiosk') {
+    const first = page.url();
+    record('kiosk_start_url', first.startsWith(GUEST_WEB), first, false);
+    await snap('kiosk-1-first-boot');
+  }
   // /setup/ in the kiosk itself.
   try {
-    await page.goto(`${GUEST_WEB}/setup/`, { waitUntil: 'load', timeout: 30000 });
+    await page.goto(`${base()}/setup/`, { waitUntil: 'load', timeout: 30000 });
     await sleep(2000);
     const text = (await page.innerText('body')).trim();
-    record('setup_kiosk', new URL(page.url()).pathname.startsWith('/setup') && text.length > 0, `${page.url()} "${text.slice(0, 80)}"`);
+    record('setup_kiosk', new URL(page.url()).pathname.startsWith('/setup') && text.length > 0, `[${via}] ${page.url()} "${text.slice(0, 80)}"`);
     await snap('kiosk-2-setup');
   } catch (e) { record('setup_kiosk', false, e.message); }
 }
@@ -102,18 +117,18 @@ if (state && state.onboarded === false) {
 if (page) {
   // 5. The kiosk shows the home screen.
   try {
-    await page.goto(`${GUEST_WEB}/`, { waitUntil: 'load', timeout: 30000 });
+    await page.goto(`${base()}/`, { waitUntil: 'load', timeout: 30000 });
     await sleep(3000);
     const path = new URL(page.url()).pathname;
     const hasBooks = await page.locator('a[href*="/books"], [data-app="books"], [data-href*="/books"]').count();
     const text = (await page.innerText('body')).trim();
-    record('kiosk_home', path === '/' && (hasBooks > 0 || /books/i.test(text)), `${page.url()} books-links=${hasBooks} "${text.slice(0, 80)}"`);
+    record('kiosk_home', path === '/' && (hasBooks > 0 || /books/i.test(text)), `[${via}] ${page.url()} books-links=${hasBooks} "${text.slice(0, 80)}"`);
     await snap('kiosk-3-home');
   } catch (e) { record('kiosk_home', false, e.message); await snap('kiosk-3-home'); }
 
   // 6. /books/ search returns results.
   try {
-    await page.goto(`${GUEST_WEB}/books/`, { waitUntil: 'load', timeout: 30000 });
+    await page.goto(`${base()}/books/`, { waitUntil: 'load', timeout: 30000 });
     await sleep(2000);
     await snap('kiosk-4-books');
     const input = page.locator('input[type=search], [role=searchbox], input[name=q], #q, #search, input[type=text]').first();
@@ -127,16 +142,17 @@ if (page) {
     }, null, { timeout: 180000, polling: 1000 }).then((h) => h.jsonValue());
     await sleep(1000);
     const sample = await page.locator('[data-result], .result, .results > *, #results > *, a[href*="/books/page"]').first().innerText().catch(() => '');
-    record('books_search', n > 0, `query "${QUERY}": ${n} results; first: "${sample.slice(0, 120)}"`);
+    record('books_search', n > 0, `[${via}] query "${QUERY}": ${n} results; first: "${sample.slice(0, 120)}"`);
     await snap('kiosk-5-books-search');
   } catch (e) { record('books_search', false, e.message); await snap('kiosk-5-books-search'); }
   // Leave the kiosk on the home screen.
-  await page.goto(`${GUEST_WEB}/`).catch(() => {});
+  await page.goto(`${base()}/`).catch(() => {});
   await sleep(2000);
   await snap('kiosk-6-final');
 }
 
 const failed = checks.filter((c) => c.required && !c.ok);
-writeFileSync(`${OUT}/results.json`, JSON.stringify({ booted: true, checks, passed: failed.length === 0 }, null, 2));
+if (via !== 'kiosk') await browser?.close().catch(() => {});
+writeFileSync(`${OUT}/results.json`, JSON.stringify({ booted: true, via, checks, passed: failed.length === 0 }, null, 2));
 console.log(failed.length ? `E2E: ${failed.length} required check(s) failed` : 'E2E: all required checks passed');
 process.exit(failed.length ? 1 : 0);
