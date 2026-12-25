@@ -11,7 +11,8 @@
 # Always written here, whatever the kept header says: the menu lock (docs/security-review.md, I1). `set superusers`
 # with no password means nobody can edit an entry or open the GRUB shell at the keyboard; every entry is
 # --unrestricted, so it still boots without a password. The file is checked before it replaces the old one.
-# Added here, between the khoj-update markers: boot counting with the GRUB environment block (/boot/grub/grubenv).
+# Added here, between the khoj-update markers: boot counting with the GRUB environment block (/boot/grub/grubenv),
+# and a 1-second hidden wait so Esc can open the menu (instead of timeout=0).
 #   khoj_trial=N  set by khoj-update when it stages an update (N = BOOT_TRIES). GRUB counts it down on each boot
 #                 of the new version; khoj-update clears it once the kiosk runs. At 0 GRUB starts entry 1, the
 #                 previous version.
@@ -87,6 +88,12 @@ elif [ "${khoj_trial}" = "0" ]; then
 GRUB
   fi
   cat <<'GRUB'
+fi
+# A 1-second window in which Esc (or F4, F8) opens the menu: many UEFI firmwares never report Shift. A header that
+# already waits (a held Shift sets timeout=-1) is left alone.
+if [ "${timeout}" = "0" ]; then
+  set timeout_style=hidden
+  set timeout=1
 fi
 # <<< khoj-update
 GRUB

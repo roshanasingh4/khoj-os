@@ -20,6 +20,11 @@ check() {
   [ "$(grep -c "^menuentry '.*' --unrestricted {\$" "$cfg")" = 2 ] || fail "$1: every entry must be --unrestricted"
   sed -n '/^menuentry /q; p' "$cfg" | grep -qx 'set superusers="khoj"' || fail "$1: the lock must come before the entries"
   grep -q '^# >>> khoj-update boot counting' "$cfg" || fail "$1: no boot counting block"
+  sed -n '/^# >>> khoj-update/,/^# <<< khoj-update/p' "$cfg" | grep -qx '  set timeout=1' || fail "$1: no 1 s Esc window"
+  # The window comes after the header's own timeout, so it wins.
+  t1=$(grep -n 'set timeout=1$' "$cfg" | tail -1 | cut -d: -f1)
+  t0=$(grep -n 'set timeout=0$' "$cfg" | tail -1 | cut -d: -f1)
+  [ "${t1:-0}" -gt "${t0:-0}" ] || fail "$1: the Esc window must come after the header's timeout"
   grep -m1 '^menuentry ' "$cfg" | grep -q "Khoj OS 2" || fail "$1: newest entry must be first"
 }
 # 1. No grub.cfg yet: the default header.

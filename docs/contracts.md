@@ -2054,6 +2054,14 @@ See `updates/README.md`. What other components can rely on, and what they are as
   script it changes nothing. **Asked of `secureboot/`:** install `install-esp.sh` at
   `/usr/lib/khoj-os/secureboot/install-esp.sh` (mode 0755) from `secureboot/install-into-rootfs.sh`; keep its
   `<deployment> <esp>` arguments, its atomic replace of `BOOTX64.EFI`, and that it writes no firmware variables.
+- **Esc window:** `khoj-grub-cfg` ends its block with `if [ "${timeout}" = "0" ]; then set timeout_style=hidden;
+  set timeout=1; fi`, after the header (so after `grub-theme.cfg`): every boot waits 1 second in which Esc, F4 or F8
+  opens the menu, because many UEFI firmwares never report Shift. A held Shift (`timeout=-1`) still wins.
+  **Asked of `branding/`** (theme files are yours): the two hint labels in `grub/khoj/theme.txt` are 14 px `#8A93A5`
+  on `#0D1838`; make them at least 18 px (a `khoj-small-18.pf2`) in `#C9D0DC` or lighter (about 11:1 contrast), and
+  say "Press Esc while Khoj OS starts to see this menu" nowhere else than in the docs. Keep them English: GRUB draws
+  PF2 bitmap glyphs one by one with no shaping, so Devanagari conjuncts and vowel signs would come out wrong. Change
+  `__timeout__`'s text to "Starting in %d s" (the countdown now shows only when the menu is open).
 - **Boot counting:** GRUB environment variable `khoj_trial` in `/boot/grub/grubenv` (only khoj-update and GRUB write it). A
   boot is good when `khoj-kiosk.service` or `khoj-desktop.service` is active and a `/opt/khoj/` process of `student` has run for 20 seconds. Staged
   deployments get the kernel arguments `panic=30` and `rd.emergency=reboot` if they are missing.
