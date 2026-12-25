@@ -46,6 +46,33 @@ When policyd's `policy.Parse` rejects a fetched policy, the device keeps its old
 - Missing test: shared JSON fixtures (dashboard `Default()`, upper-case app, start == end, 64 KiB) that the dashboard's
   `Validate` and policyd's `Parse` both run, so the two validators cannot drift again.
 
+### Hub mode (classroom hotspot)
+
+- **Firewall can fail open.** `hub/sbin/khoj-hub-net:100` carries on without rules when `nft` is missing, and
+  `nftables`, `dnsmasq-base` and `iw` are not in `recipes/rootfs.yaml`, so that is the real image case. The hotspot also
+  comes up before the rules load, and a failed `nft -f` exits a oneshot whose `ExecStop` then never runs. Refuse to start
+  without `nft`, load the table before `connection up`, `trap ... down` on error, and add `ExecStopPost=... down`. Add the
+  packages to the rootfs (image owner).
+- **Phones can reach each other.** The hotspot connection (`hub/sbin/khoj-hub-net`, `[wifi]` section around line 152)
+  has no `ap-isolation=1`; phone-to-phone traffic is switched inside the Wi-Fi stack and never reaches the nftables
+  forward chain. Set it and add a phone-to-phone check to the netns test.
+- **Hub can fill the tutor's queue.** `hub/internal/proxy/proxy.go:126` allows 8 questions at once; the tutor queues 4
+  (`tutor/internal/tutor/server.go:82`) on one model slot, so the PC's own student gets `busy` and extra phone questions
+  only get 429. On 2 cores each answer takes 30 to 60 s. Set `AskInFlight` to 2 or 3, keep a place for the local student,
+  and show the wait on the phone page.
+- **`hub` policy field.** Nothing in `policyd/`, `dashboard/` or `web/www/guardian` handles it yet, so the hub can't be
+  turned off or on from the policy. Land it or mark it pending in `docs/contracts.md`.
+- Wiki and coding are proxied to phones even when the guardian turned those apps off (`proxy.go`, around 291-294); only
+  the tutor checks policyd. Check `GET /v1/apps/allowed` (cached a few seconds).
+- Memory: `proxy.go` (around 529-554) keeps every class's index JSON forever under `MemoryMax=320M`, loaded under one
+  global lock; `hub/.../khoj-hub-wiki.service:17` starts a second kiwix-serve (`--threads=4` on 2 cores) beside
+  `khoj-wiki`. Keep 2 or 3 classes, parse outside the lock, and reuse one kiwix-serve.
+- The hub checks only the tutor's 16,000-byte total (`proxy.go:506`), not the 6,000-byte per-passage limit, so a long
+  chunk gets the phone a 400.
+- No write timeout (`hub/cmd/.../main.go:118`): a phone that stops reading a PDF holds a connection and file open.
+- The hotspot password is made once and never changes (`hub/.../ctl.go`, around 142-166); offer a PIN-gated "new
+  password" in the teacher view.
+
 ## Correctness
 
 - `web/internal/system/system.go` (Wi-Fi join, around `AddAndActivateConnection`): the Wi-Fi password is passed on
