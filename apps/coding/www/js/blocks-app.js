@@ -1,5 +1,5 @@
 // Block coding: Blockly (vendor/blockly, loaded before this module) builds Python, which runs in Pyodide.
-import { t, lang, applyStrings } from "./i18n.js";
+import { t, langChain, applyStrings } from "./i18n.js";
 import { blockLessons } from "./lessons.js";
 import { lessonFromURL, renderLesson } from "./lesson-view.js";
 import { PythonRunner, OutputPanel, runInto } from "./runner.js";
@@ -8,13 +8,17 @@ const Blockly = window.Blockly;
 const pythonGenerator = window.python.pythonGenerator;
 applyStrings();
 
-// Blockly's own block text (the words on the blocks) in the student's language.
-await new Promise((resolve) => {
-  const s = document.createElement("script");
-  s.src = `vendor/blockly/msg/${lang}.js`;
-  s.onload = s.onerror = resolve;
-  document.head.append(s);
-});
+// Blockly's own block text (the words on the blocks) in the student's language, or the next one in its chain.
+for (const l of langChain) {
+  const ok = await new Promise((resolve) => {
+    const s = document.createElement("script");
+    s.src = `vendor/blockly/msg/${l}.js`;
+    s.onload = () => resolve(true);
+    s.onerror = () => { s.remove(); resolve(false); };
+    document.head.append(s);
+  });
+  if (ok) break;
+}
 
 const $ = (id) => document.getElementById(id);
 const runBtn = $("run"), stopBtn = $("stop"), peek = $("peek");

@@ -1,5 +1,5 @@
 // Life skills: the home screen, the mission screen and its badge, and the route to My Documents.
-import { addStrings, t, onLang, setRouter, applyI18n } from '/shared/khoj-os.js';
+import { addStrings, addCatalog, t, onLang, setRouter, applyI18n } from '/shared/khoj-os.js';
 import { h, tx, ic, note } from './ui.js';
 import * as store from './store.js';
 import { runQuiz } from './quiz.js';
@@ -77,6 +77,9 @@ addStrings({
   },
 });
 for (const m of missions) addStrings(m.strings);
+// The catalogs in ../i18n/<locale>.json (docs/i18n.md) are the source of the text: loaded last, they replace the
+// English and Hindi above and add every other language. (The inline strings can go once nothing reads m.strings.)
+await addCatalog(new URL('../i18n/', import.meta.url).pathname);
 
 const view = document.getElementById('view');
 let current = null; // { route, cleanup }

@@ -58,8 +58,15 @@ tar -xzf "$tmp/blockly.tgz" -C "$tmp/bl"
 b=$tmp/bl/package
 cp "$b/blockly_compressed.js" "$b/blocks_compressed.js" "$b/python_compressed.js" "$b/LICENSE" "$VENDOR/blockly/"
 mkdir -p "$VENDOR/blockly/msg"
-cp "$b/msg/en.js" "$b/msg/hi.js" "$VENDOR/blockly/msg/"
+# Block words in every Khoj OS language Blockly has (docs/i18n.md); the app falls back along the language's chain.
+for l in en hi mr bn ta te gu kn; do
+  if [ -f "$b/msg/$l.js" ]; then cp "$b/msg/$l.js" "$VENDOR/blockly/msg/"; fi
+done
 cp -R "$b/media" "$VENDOR/blockly/media"
+
+# The shared string loader (docs/i18n.md), so the app's catalogs load on its own port too.
+mkdir -p "$VENDOR/khoj-i18n"
+cp web/www/shared/i18n/i18n.js "$VENDOR/khoj-i18n/i18n.js"
 
 printf 'pyodide %s\nblockly %s\n' "$PYODIDE_VERSION" "$BLOCKLY_VERSION" > "$VENDOR/VERSIONS"
 du -sh "$VENDOR/pyodide" "$VENDOR/blockly" "$HERE/www"
