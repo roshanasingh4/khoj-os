@@ -41,6 +41,7 @@ still covers), **Low** (defence in depth).
 | S1 | Medium | image, browser | School labs share one browser profile: one child's sign-ins, history and saved passwords are left for the next | Open |
 | W1 | Medium | web | `khoj-web` must check `Host` and pass `Origin` through on `/api/policyd/*` | Fixed in `34a8905` (khoj-web landed with both) |
 | W2 | Low | web | Wi-Fi password is passed to `busctl` on the command line | Open |
+| W3 | Low | web | Book downloads: no size cap, any `source` URL (also `http://` and LAN), and the network now reaches the process that holds power and Wi-Fi rights | Open |
 | T1 | Medium | CI | The test image opens remote debugging and LAN port forwards; nothing stops it reaching a real PC | Partly fixed in `f33e6ad` (TEST-ONLY artifact, release build refuses test hooks); in-image check and banner open |
 | D1 | Medium | dashboard | Re-linking takes over an existing computer by its self-reported id | Open |
 | D2 | Low | dashboard | Daily usage is kept for 400 days by default | Open |
@@ -373,6 +374,28 @@ messages are redacted, which is good. Fix: call NetworkManager over D-Bus from G
 Note, by design: Wi-Fi and power actions need no PIN, so a student can join a phone hotspot. That does not weaken the
 policy (it is enforced on the device and works offline), but guardians should know that a phone hotspot also bypasses
 any filtering done by the home router.
+
+### W3. Low: book downloads (`ec6c64d`)
+
+`web/internal/books/books.go:318-368` streams each download into a `.part` file with no size limit, and keeps the
+partial file to resume. Only after that is the file checked (`accept`): a manifest name, a PDF header, and the pinned
+sha256 when there is one (unpinned files only need to start with `%PDF-`). `POST /api/books/download` also takes any
+`source` URL, `http://` included, so a request can make khoj-web fetch from any LAN address. No screen sends `source` and
+the API only answers khoj-web's own pages, so a student cannot reach this today without code running on
+`127.0.0.1:8730`, but it is one bug away from a disk-filling or LAN-probing tool. A full `/var` breaks the browser
+profile and the journal; policyd still writes because it runs as root and ext4 keeps 5% for root (keep that reserve).
+
+Also, khoj-web lost `IPAddressDeny=any` to make the downloads, and it is the process polkit lets power off the PC and
+change Wi-Fi.
+
+Fix:
+
+- Cap each download at the manifest's size for that file (or a fixed ceiling for unpinned ones) with `io.LimitReader`
+  and a `Content-Length` check, and cap the total at the manifest's total.
+- Accept only `https://` sources, plus `http://` for addresses the guardian or school set up as hubs (a setting behind
+  the PIN, not a request field). Refuse unpinned files from non-default sources.
+- Run the downloader as its own unit (DynamicUser, outbound network, no polkit rights) and keep khoj-web on
+  `IPAddressAllow=localhost`.
 
 ## Tutor, reviewed at `1c8f6a1`
 
