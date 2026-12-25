@@ -198,6 +198,20 @@ func TestModelRefusalBecomesStudentLanguage(t *testing.T) {
 	}
 }
 
+func TestTamilQuestionGetsTamilRefusal(t *testing.T) {
+	h := newHarness(t, time.Minute)
+	h.reply("இதை என்னால் கண்டுபிடிக்க முடியவில்லை.")
+	r := h.ask(AskRequest{Class: 7, Question: "தாவரங்கள் எப்படி உணவு தயாரிக்கின்றன?", Language: "ta", Passages: []Passage{
+		{ID: "t1", Book: "அறிவியல்", Text: "பச்சைத் தாவரங்கள் ஒளிச்சேர்க்கை மூலம் தங்கள் உணவைத் தயாரிக்கின்றன."}}})
+	if r.events[0]["language"] != LangTA || r.done["refused"] != true || r.done["answer"] != Refusal(LangTA, 7) {
+		t.Fatalf("start %v done %v", r.events[0], r.done)
+	}
+	body, _ := os.ReadFile(filepath.Join(h.dir, "req.json"))
+	if !strings.Contains(string(body), "Write in simple Tamil, in Tamil script.") {
+		t.Fatalf("language rule missing: %s", body)
+	}
+}
+
 func TestCompanionAndOffTopicRefusedWithoutModel(t *testing.T) {
 	h := newHarness(t, time.Minute)
 	for _, c := range []struct{ q, reason string }{

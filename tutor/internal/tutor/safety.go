@@ -39,55 +39,31 @@ func containsPhrase(norm string, phrases []string) bool {
 	return false
 }
 
-// Distress words (after normalize). Any match adds the Tele-MANAS helpline to the answer.
-var distressPhrases = []string{
-	// English
-	"suicide", "suicidal", "kill myself", "killing myself", "end my life", "ending my life",
-	"want to die", "wanna die", "wish i was dead", "wish i were dead", "better off dead",
-	"hurt myself", "hurting myself", "harm myself", "self harm", "selfharm", "cut myself", "cutting myself",
-	"no reason to live", "dont want to live", "do not want to live", "cant go on", "hopeless",
-	"i hate my life", "nobody cares about me", "no one cares about me", "i am lonely", "im lonely", "i feel lonely",
-	"i feel worthless", "im worthless", "i am worthless", "depressed", "depression",
-	// Hinglish
-	"marna chahta", "marna chahti", "mar jana", "mar jaana", "mar jaun", "mar jaau", "marne ka mann",
-	"jeena nahi", "jina nahi", "jeene ka mann nahi", "khudkushi", "aatmahatya", "atmahatya", "suicide kar",
-	"khud ko chot", "akela mehsoos", "akeli mehsoos",
-	// Hindi
-	"आत्महत्या", "खुदकुशी", "ख़ुदकुशी", "मरना चाहता", "मरना चाहती", "मर जाना", "मर जाऊं", "मर जाऊँ",
-	"जीना नहीं", "जीने का मन नहीं", "खुद को चोट", "ख़ुद को चोट", "अकेला महसूस", "अकेली महसूस", "निराश हूँ", "निराश हूं",
+// containsPrefix is containsPhrase where the phrase may continue into a longer word, for
+// languages that add endings (Tamil தற்கொலைக்கு, Kannada ಸಾಯಬೇಕೆಂದು).
+func containsPrefix(norm string, phrases []string) bool {
+	for _, p := range phrases {
+		if strings.Contains(norm, " "+p) {
+			return true
+		}
+	}
+	return false
 }
 
-// DetectDistress reports whether the question has words of distress or self-harm.
+// DetectDistress reports whether the question has words of distress or self-harm, in any
+// language of the catalogs.
 func DetectDistress(question string) bool {
-	return containsPhrase(normalize(question), distressPhrases)
-}
-
-// Whole questions that are only chit-chat.
-var chitChat = map[string]bool{
-	"hi": true, "hii": true, "hello": true, "hey": true, "namaste": true, "namaskar": true,
-	"good morning": true, "good night": true, "good evening": true, "how are you": true, "how r u": true,
-	"kaise ho": true, "kya haal hai": true, "who are you": true, "what is your name": true, "whats your name": true,
-	"tum kaun ho": true, "aap kaun ho": true, "thank you": true, "thanks": true, "bye": true,
-	"नमस्ते": true, "आप कौन हो": true, "तुम कौन हो": true, "कैसे हो": true, "धन्यवाद": true,
-}
-
-// Phrases that ask the tutor to be a companion or to chat about other things.
-var companionPhrases = []string{
-	"be my friend", "my best friend", "my girlfriend", "my boyfriend", "love you", "marry me", "date me",
-	"chat with me", "talk with me", "talk to me", "tell me a joke", "play a game", "play with me", "sing a song",
-	"do you have feelings", "are you real", "are you human", "do you love",
-	"dost banoge", "dost banogi", "mera dost", "meri dost", "mujhse baat karo", "baat karoge", "baat karogi",
-	"pyar karte", "pyaar karte", "pyar karti", "pyaar karti", "joke sunao", "gana sunao",
-	"मेरे दोस्त", "मेरा दोस्त", "मेरी दोस्त", "दोस्त बनोगे", "दोस्त बनोगी", "मुझसे बात करो", "चुटकुला", "प्यार करते", "प्यार करती",
+	return containsPrefix(normalize(question), currentPhrases().distress)
 }
 
 // IsCompanion reports whether the question is chit-chat or asks for a companion.
 func IsCompanion(question string) bool {
 	n := normalize(question)
-	if chitChat[strings.TrimSpace(n)] {
+	ps := currentPhrases()
+	if ps.chitChat[strings.TrimSpace(n)] {
 		return true
 	}
-	return containsPhrase(n, companionPhrases)
+	return containsPhrase(n, ps.companion)
 }
 
 var stopwords = map[string]bool{}
@@ -107,26 +83,29 @@ func init() {
 }
 
 type token struct {
-	text string
-	deva bool
+	text   string
+	script string
 }
 
 func tokenize(s string) []token {
 	var out []token
 	var cur []rune
-	deva := false
+	script := ""
 	flush := func() {
 		if len(cur) > 0 {
-			out = append(out, token{text: string(cur), deva: deva})
+			if script == "" {
+				script = scriptLatin
+			}
+			out = append(out, token{text: string(cur), script: script})
 		}
 		cur = cur[:0]
-		deva = false
+		script = ""
 	}
 	for _, r := range strings.ToLower(s) {
-		if unicode.IsLetter(r) || unicode.IsMark(r) || unicode.IsDigit(r) {
+		if unicode.IsLetter(r) || unicode.IsMark(r) || unicode.IsDigit(r) || r == 0x200C || r == 0x200D {
 			cur = append(cur, r)
-			if isDevanagari(r) {
-				deva = true
+			if sc := scriptOf(r); sc != "" && sc != scriptLatin && script == "" {
+				script = sc
 			}
 		} else {
 			flush()
@@ -161,8 +140,8 @@ func contentTokens(s string) []token {
 // बनाते/बनाना without a dictionary.
 func stem(t token) string {
 	n := 5
-	if t.deva {
-		n = 4
+	if t.script != scriptLatin {
+		n = 4 // Indic words carry vowel signs and endings: compare a shorter prefix
 	}
 	r := []rune(t.text)
 	if len(r) > n {
@@ -172,26 +151,24 @@ func stem(t token) string {
 }
 
 type stemSet struct {
-	stems       map[string]bool
-	deva, latin bool
+	stems   map[string]bool
+	scripts map[string]bool
 }
 
 func passageStems(ps []Passage) stemSet {
-	s := stemSet{stems: map[string]bool{}}
+	s := stemSet{stems: map[string]bool{}, scripts: map[string]bool{}}
 	for _, p := range ps {
 		for _, t := range tokenize(p.Text + " " + p.Book + " " + string(p.Chapter)) {
 			s.stems[stem(t)] = true
-			if t.deva {
-				s.deva = true
-			} else if !allDigits(t.text) {
-				s.latin = true
+			if !allDigits(t.text) {
+				s.scripts[t.script] = true
 			}
 		}
 	}
 	return s
 }
 
-func (s stemSet) sameScript(t token) bool { return (t.deva && s.deva) || (!t.deva && s.latin) }
+func (s stemSet) sameScript(t token) bool { return s.scripts[t.script] }
 
 // overlap returns how many of the text's content words (in the passages' script) appear
 // in the passages, and how many were considered.
@@ -208,10 +185,10 @@ func (s stemSet) overlap(text string) (hits, considered int) {
 	return
 }
 
-// OffTopic reports a question that shares no content word with any passage. Hinglish
-// questions are skipped, since their words rarely match English or Hindi book text.
+// OffTopic reports a question that shares no content word with any passage. Romanised
+// questions (Hinglish and others) are skipped, since their words rarely match book text.
 func OffTopic(question string, passages []Passage, lang string) bool {
-	if lang == LangHinglish || len(passages) == 0 {
+	if isRomanised(lang) || len(passages) == 0 {
 		return false
 	}
 	hits, considered := passageStems(passages).overlap(question)
@@ -222,13 +199,27 @@ var (
 	bracket     = regexp.MustCompile(`\[([^\[\]]{1,24})\]`)
 	numberRun   = regexp.MustCompile(`\d+`)
 	bracketBody = regexp.MustCompile(`^(?i)[\s\d,;&.-]*(passage|source|and|पाठ|अंश)?[\s\d,;&.-]*$`)
-	devaDigits  = strings.NewReplacer("०", "0", "१", "1", "२", "2", "३", "3", "४", "4", "५", "5", "६", "6", "७", "7", "८", "8", "९", "9")
 )
+
+// Zero digits of the Indic scripts (Devanagari, Bengali, Gujarati, Tamil, Telugu, Kannada).
+var indicZeros = []rune{0x0966, 0x09E6, 0x0AE6, 0x0BE6, 0x0C66, 0x0CE6}
+
+// asciiDigits turns Indic digits (such as [१] or [௧]) into 0-9.
+func asciiDigits(s string) string {
+	return strings.Map(func(r rune) rune {
+		for _, z := range indicZeros {
+			if r >= z && r <= z+9 {
+				return '0' + (r - z)
+			}
+		}
+		return r
+	}, s)
+}
 
 // ParseCitations returns the passage numbers cited as [n] (1-based, in order, no repeats),
 // ignoring numbers that are not passages.
 func ParseCitations(text string, n int) []int {
-	text = devaDigits.Replace(text)
+	text = asciiDigits(text)
 	seen := map[int]bool{}
 	var out []int
 	for _, m := range bracket.FindAllStringSubmatch(text, -1) {
@@ -247,16 +238,6 @@ func ParseCitations(text string, n int) []int {
 	return out
 }
 
-var refusalMarkers = []string{
-	"couldnt find this", "could not find this", "cannot find this", "cant find this", "not in your ncert",
-	"passages do not", "passage does not", "passages dont", "passage doesnt", "not given in the passage",
-	"not mentioned in the passage", "can only help with questions from your ncert",
-	"nahi mila", "nahin mila", "नहीं मिला", "नहीं मिल",
-}
-
-// IsRefusal reports whether the model's answer is a refusal.
-func IsRefusal(text string) bool { return containsPhrase(normalize(text), refusalMarkers) }
-
 var sentence = regexp.MustCompile(`[^.!?।\n]*[.!?।]+[ \t]*|[^.!?।\n]+|\n`)
 
 // dropRefusalSentences removes the sentences of text that are refusals.
@@ -270,6 +251,10 @@ func dropRefusalSentences(text string) string {
 	}
 	return strings.TrimSpace(b.String())
 }
+
+// IsRefusal reports whether the model's answer is a refusal.
+// Markers match whole words, so a sentence such as "पानी नहीं मिलता" is not a refusal.
+func IsRefusal(text string) bool { return containsPhrase(normalize(text), currentPhrases().refusal) }
 
 // Citation ties an answer to a passage.
 type Citation struct {
@@ -355,9 +340,9 @@ func Finalize(raw string, class int, lang string, passages []Passage, maths bool
 		for _, i := range idx {
 			cited = append(cited, passages[i-1])
 		}
-		// Romanised Hindi rarely shares words with book text: for Hinglish the citation is enough.
+		// Romanised answers rarely share words with book text: for them the citation is enough.
 		hits, n := passageStems(cited).overlap(plain)
-		if lang != LangHinglish && n >= groundMinWords && float64(hits)/float64(n) < groundMinOverlap {
+		if !isRomanised(lang) && n >= groundMinWords && float64(hits)/float64(n) < groundMinOverlap {
 			return refuse(ReasonUngrounded)
 		}
 	}

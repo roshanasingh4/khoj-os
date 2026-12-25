@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Runs inside debian:trixie (from ci-prebuild.sh). Builds llama-server twice and checks
-# the result: glibc is the only shared library, and the baseline build has no AVX code.
+# Runs inside debian:trixie (from ci-prebuild.sh). Builds llama-server three times and checks
+# the result: glibc is the only shared library, the AVX build has no AVX2, FMA or F16C code
+# in ggml, and the baseline build has no AVX code in ggml.
 set -euo pipefail
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends build-essential cmake git ca-certificates binutils >/dev/null
@@ -16,9 +17,10 @@ common=(
 )
 declare -A isa=(
   [avx2]="-DGGML_SSE42=ON -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_BMI2=ON"
+  [avx]="-DGGML_SSE42=ON -DGGML_AVX=ON -DGGML_AVX2=OFF -DGGML_FMA=OFF -DGGML_F16C=OFF -DGGML_BMI2=OFF"
   [baseline]="-DGGML_SSE42=OFF -DGGML_AVX=OFF -DGGML_AVX2=OFF -DGGML_FMA=OFF -DGGML_F16C=OFF -DGGML_BMI2=OFF"
 )
-for v in avx2 baseline; do
+for v in avx2 avx baseline; do
   # shellcheck disable=SC2086
   cmake -S /src -B "/build-$v" "${common[@]}" ${isa[$v]} >/dev/null
   cmake --build "/build-$v" --target llama-server -j"$(nproc)" >/dev/null
@@ -38,6 +40,18 @@ for v in avx2 baseline; do
   objdump -d --no-show-raw-insn -C "$bin" | awk '/^[0-9a-f]+ <.*>:$/ {fn=$0; sub(/^[0-9a-f]+ </,"",fn); sub(/>:$/,"",fn)} /%[yz]mm/ {n[fn]++} END {for (f in n) print n[f] "\t" f}' | sort -rn > "/tmp/avx-$v.txt"
   echo "   instructions using ymm/zmm: $(awk '{s+=$1} END {print s+0}' "/tmp/avx-$v.txt") in $(wc -l < "/tmp/avx-$v.txt") functions"
   head -n 15 "/tmp/avx-$v.txt" | sed 's/^/     /'
+  if [ "$v" = avx ]; then
+    # AVX2, FMA and F16C instructions, and 256-bit integer ops (AVX2 only), in ggml/llama functions.
+    objdump -d --no-show-raw-insn -C "$bin" | awk '
+      /^[0-9a-f]+ <.*>:$/ {fn=$0; sub(/^[0-9a-f]+ </,"",fn); sub(/>:$/,"",fn); next}
+      fn !~ /ggml|llama|gguf/ {next}
+      /\t(vfn?m(add|sub)|vperm2i128|vpermq|vpermd|vinserti128|vextracti128|vpbroadcast|vp?gather|vpmaskmov|vps[lr]lv|vpsrav|vpblendd|vcvtph2ps|vcvtps2ph)/ {n[fn]++; next}
+      /%ymm/ && /\tvp/ && !/\tvp(test|ermil|erm2f128)/ {n[fn]++}
+      END {for (f in n) print n[f] "\t" f}' | sort -rn > "/tmp/avx2-in-avx.txt"
+    if [ -s /tmp/avx2-in-avx.txt ]; then
+      echo "AVX build has AVX2/FMA/F16C code in ggml:" >&2; head /tmp/avx2-in-avx.txt >&2; exit 1
+    fi
+  fi
   if [ "$v" = baseline ]; then
     # Vendored libraries may carry AVX paths behind runtime CPU checks; ggml and llama code must not.
     if grep -E -i 'ggml|llama|gguf' "/tmp/avx-$v.txt"; then echo "baseline build has AVX code in ggml/llama" >&2; exit 1; fi

@@ -668,22 +668,31 @@ socket takes the same API without a PIN (`khoj-profiles ctl METHOD PATH [JSON]`)
 The tutor answers a question only from textbook passages that the caller (the books search in `web/`) sends with it.
 The model runs only on this computer: llama.cpp `llama-server`, started on the first question and stopped after 5 minutes
 idle. It listens on a private unix socket, never on TCP. The model is picked by RAM: Qwen3-1.7B (Q4_K_M) from 5 GB of
-RAM, Qwen3-0.6B on 4 GB PCs. Both are placeholders until the fine-tuned model. The llama-server build (AVX2 or
-baseline) is picked from `/proc/cpuinfo`.
+RAM, Qwen3-0.6B on 4 GB PCs. Both are placeholders until the fine-tuned model. The llama-server build is picked from
+`/proc/cpuinfo`: `avx2` (AVX2, FMA, F16C, BMI2), `avx` (AVX and SSE4.2, for 2011-2013 PCs such as Sandy Bridge), or
+`baseline` (x86-64 SSE2 only).
+
+Languages: requests may set `language` to `en`, `hi`, `mr`, `bn`, `ta`, `te`, `gu` or `kn`. The tutor answers in the
+language and script of the question. It finds the script from the question's letters, tells Hindi from Marathi by
+common words, and uses `language` to break ties. A question typed in English letters while an Indian language is chosen
+is answered in that language in English letters (tag `<lang>-Latn`; `hi-Latn` is Hinglish). The refusal, companion and
+Tele-MANAS texts, and the distress, chit-chat and refusal phrase lists, are in `tutor/i18n/<tag>.json` (flat `tutor.*`
+keys for the shared catalogs). `--i18n-dir` can override them with files of the same names.
 
 Requests must have `Host` 127.0.0.1 or localhost. Browser requests are allowed only from the `khoj-web` origin
 (`http://127.0.0.1:8730`, CORS). `khoj-web` may also proxy `/api/tutor/*` to `http://127.0.0.1:8733/*`.
 
 - `GET /v1/status` returns
-  `{ "state": "idle"|"loading"|"ready", "model": string|null, "models": [string], "build": "avx2"|"baseline", "exam_mode": bool, "version": string, "llama_cpp": string }`.
+  `{ "state": "idle"|"loading"|"ready", "model": string|null, "models": [string], "build": "avx2"|"avx"|"baseline", "exam_mode": bool, "version": string, "llama_cpp": string }`.
 - `POST /v1/ask` with
-  `{ "class": 1-12, "question": string, "language": "en"|"hi", "passages": [ { "id": string, "text": string, "book": string, "chapter": string|number, "page": string|number } ] }`.
+  `{ "class": 1-12, "question": string, "language": "en"|"hi"|"mr"|"bn"|"ta"|"te"|"gu"|"kn", "passages": [ { "id": string, "text": string, "book": string, "chapter": string|number, "page": string|number } ] }`.
   At most 8 passages and 16,000 bytes of passage text. Passages are numbered `[1]`, `[2]`... in the order sent.
   - Before streaming, errors are `{ "error": code }`: `400 bad_request`, `403 exam_mode`, `403 time_over`, `403 not_allowed`
     (`allowed_apps` does not list `khoj-tutor`), `429 busy`, or `503 policy_unavailable`. The tutor asks policyd
     `GET http://127.0.0.1:8731/v1/apps/allowed?app=khoj-tutor` on every question and refuses if policyd cannot be reached.
   - Otherwise the answer streams as `application/x-ndjson`, with one JSON object per line:
-    - `{ "type": "start", "language": "en"|"hi"|"hinglish", "maths": bool, "helpline"?: string }` comes first.
+    - `{ "type": "start", "language": tag, "maths": bool, "helpline"?: string }` comes first. `language` is the answer
+      language, for example `ta`, `mr` or `hi-Latn`.
       `helpline` is the Tele-MANAS (14416) text, present when the question has words of distress. Show it above the answer.
     - `{ "type": "status", "state": "queued"|"loading" }` is sent while waiting for the model.
     - `{ "type": "delta", "text": string }` is a piece of the answer as it is written.

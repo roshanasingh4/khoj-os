@@ -1,0 +1,54 @@
+{
+ "language": "Hinglish",
+ "script": "Latin",
+ "tutor.language_rule": "Write in simple Hinglish: Hindi words written in English letters, the way the student wrote.",
+ "tutor.refusal": "Mujhe yeh aapki Class {class} ki NCERT books mein nahi mila. Dekhiye ki aapne sahi class chuni hai, ya apne teacher se poochhiye.",
+ "tutor.companion": "Main sirf aapki NCERT books ke sawaalon mein madad kar sakta hoon. Jo chapter aap padh rahe hain, usse koi sawaal poochhiye.",
+ "tutor.helpline": "Agar aap bahut udaas ya dare hue hain, ya khud ko chot pahunchane ke baare mein soch rahe hain, to aap akele nahi hain. Apne mata-pita, teacher ya kisi bharosemand insaan se baat kijiye, ya Tele-MANAS ko 14416 ya 1-800-891-4416 par call kijiye. Yeh free hai, din-raat khula hai, aur aap apni bhasha mein baat kar sakte hain.",
+ "tutor.refusal_markers": [
+  "nahi mila",
+  "nahin mila"
+ ],
+ "tutor.distress": [
+  "marna chahta",
+  "marna chahti",
+  "mar jana",
+  "mar jaana",
+  "mar jaun",
+  "mar jaau",
+  "marne ka mann",
+  "jeena nahi",
+  "jina nahi",
+  "jeene ka mann nahi",
+  "khudkushi",
+  "aatmahatya",
+  "atmahatya",
+  "suicide kar",
+  "khud ko chot",
+  "akela mehsoos",
+  "akeli mehsoos"
+ ],
+ "tutor.chit_chat": [
+  "namaste",
+  "namaskar",
+  "kaise ho",
+  "kya haal hai",
+  "tum kaun ho",
+  "aap kaun ho"
+ ],
+ "tutor.companion_phrases": [
+  "dost banoge",
+  "dost banogi",
+  "mera dost",
+  "meri dost",
+  "mujhse baat karo",
+  "baat karoge",
+  "baat karogi",
+  "pyar karte",
+  "pyaar karte",
+  "pyar karti",
+  "pyaar karti",
+  "joke sunao",
+  "gana sunao"
+ ]
+}

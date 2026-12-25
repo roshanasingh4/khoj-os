@@ -2,7 +2,8 @@
 # Builds the tutor's outputs into tutor/bin/ and tutor/models/ (GitHub Actions only):
 #   bin/khoj-tutor              Go service (CGO_ENABLED=0, static)
 #   bin/llama-server-avx2       llama.cpp at the tag pinned in models.json, AVX/AVX2/FMA/F16C/BMI2
-#   bin/llama-server-baseline   the same with no SIMD beyond x86-64 SSE2, for old school PCs
+#   bin/llama-server-avx        AVX and SSE4.2 only (no AVX2/FMA/F16C), for 2011-2013 PCs such as Sandy Bridge
+#   bin/llama-server-baseline   the same with no SIMD beyond x86-64 SSE2, for older school PCs
 #   models/*.gguf               downloaded from Hugging Face at the pinned revision, sha256 checked
 #
 # llama-server is built in a debian:trixie container (the image's own base), with
@@ -32,11 +33,11 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath \
 TAG=$(jq -r .llama_cpp.tag models.json)
 COMMIT=$(jq -r .llama_cpp.commit models.json)
 STAMP="$TAG $COMMIT $(sha256sum ci/build-llama.sh | cut -c1-16)"
-if [ -x bin/llama-server-avx2 ] && [ -x bin/llama-server-baseline ] && [ "$(cat bin/llama.stamp 2>/dev/null)" = "$STAMP" ]; then
+if [ -x bin/llama-server-avx2 ] && [ -x bin/llama-server-avx ] && [ -x bin/llama-server-baseline ] && [ "$(cat bin/llama.stamp 2>/dev/null)" = "$STAMP" ]; then
   echo "== llama.cpp $TAG already built"
 else
   echo "== llama.cpp $TAG ($COMMIT), in debian:trixie"
-  rm -f bin/llama-server-avx2 bin/llama-server-baseline bin/llama.stamp
+  rm -f bin/llama-server-avx2 bin/llama-server-avx bin/llama-server-baseline bin/llama.stamp
   if docker run --rm -v "$PWD:/tutor" -e TAG="$TAG" -e COMMIT="$COMMIT" -e OWNER="$(id -u):$(id -g)" \
       debian:trixie bash /tutor/ci/build-llama.sh; then
     echo "$STAMP" > bin/llama.stamp

@@ -28,6 +28,7 @@ func main() {
 	flag.DurationVar(&c.IdleTimeout, "idle-timeout", 0, "unload the model after this long idle (default 5m)")
 	flag.StringVar(&c.RuntimeDir, "runtime-dir", "/run/khoj-tutor", "directory for the model socket")
 	flag.IntVar(&c.MaxTokens, "max-tokens", 0, "longest answer in tokens (default 320)")
+	flag.StringVar(&c.I18nDir, "i18n-dir", "", "directory of <lang>.json catalogs overriding the built-in texts")
 	showVersion := flag.Bool("version", false, "print the version")
 	flag.Parse()
 	tutor.Version = version

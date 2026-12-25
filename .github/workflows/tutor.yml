@@ -60,7 +60,7 @@ jobs:
             tutor/bin/llama.stamp
             tutor/models
           key: tutor-${{ hashFiles('tutor/models.json', 'tutor/ci/build-llama.sh') }}
-      - name: Prebuild (llama.cpp AVX2 + baseline, Go, both models)
+      - name: Prebuild (llama.cpp AVX2, AVX and baseline, Go, both models)
         env:
           KHOJ_TUTOR_STRICT: "1"
         run: tutor/ci-prebuild.sh
@@ -81,16 +81,33 @@ jobs:
           systemd-analyze verify --root="$R" "$R/usr/lib/systemd/system/khoj-tutor.service" || true
       - name: Questions, Qwen3-0.6B, AVX2 build, 2 threads
         run: tutor/ci/run-integration.sh avx2 0.6b-avx2 --model qwen3-0.6b
+      - name: Speed, Qwen3-0.6B, AVX build (no AVX2), 2 threads
+        run: tutor/ci/run-integration.sh avx 0.6b-avx --quick --model qwen3-0.6b
       - name: Speed, Qwen3-0.6B, baseline build, 2 threads
         run: tutor/ci/run-integration.sh baseline 0.6b-baseline --quick --model qwen3-0.6b
       - name: Questions, Qwen3-1.7B, AVX2 build, 2 threads
         run: tutor/ci/run-integration.sh avx2 1.7b-avx2 --model qwen3-1.7b
+      - name: Builds on emulated old CPUs (qemu-user)
+        timeout-minutes: 45
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user >/dev/null
+          rc=0
+          tutor/ci/old-cpu.sh avx SandyBridge ok || rc=1
+          tutor/ci/old-cpu.sh baseline Conroe ok || rc=1
+          tutor/ci/old-cpu.sh avx2 SandyBridge sigill || rc=1
+          tutor/ci/old-cpu.sh avx Conroe sigill || rc=1
+          exit $rc
       - name: Systemd hardening score
         if: always()
         run: systemd-analyze security khoj-tutor.service --no-pager | tail -n 5 || true
       - name: Job summary
         if: always()
-        run: python3 tutor/ci/summary.py tutor-out/results-*.json >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          python3 tutor/ci/summary.py tutor-out/results-*.json >> "$GITHUB_STEP_SUMMARY"
+          if [ -f tutor-out/oldcpu.md ]; then
+            printf '\n## Builds on emulated old CPUs\n\n| build | CPU | result | exit status | expected |\n|---|---|---|---|---|\n' >> "$GITHUB_STEP_SUMMARY"
+            cat tutor-out/oldcpu.md >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

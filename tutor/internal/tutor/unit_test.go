@@ -23,8 +23,9 @@ func TestPickBuild(t *testing.T) {
 	modern := write(t, dir, "modern", "processor\t: 0\nflags\t\t: fpu sse sse2 ssse3 sse4_1 sse4_2 avx f16c fma bmi1 bmi2 avx2\n")
 	old := write(t, dir, "old", "processor\t: 0\nflags\t\t: fpu sse sse2 ssse3 sse4_1 sse4_2\n")
 	noBMI2 := write(t, dir, "nobmi", "flags : avx avx2 fma f16c\n")
+	sandy := write(t, dir, "sandy", "flags\t\t: fpu sse sse2 ssse3 sse4_1 sse4_2 popcnt aes avx\n")
 	for _, c := range []struct{ pref, path, want string }{
-		{"auto", modern, "avx2"}, {"auto", old, "baseline"}, {"auto", noBMI2, "baseline"},
+		{"auto", modern, "avx2"}, {"auto", old, "baseline"}, {"auto", noBMI2, "baseline"}, {"auto", sandy, "avx"}, {"avx", old, "avx"},
 		{"auto", filepath.Join(dir, "missing"), "baseline"}, {"baseline", modern, "baseline"}, {"avx2", old, "avx2"},
 	} {
 		if got, err := PickBuild(c.pref, c.path); err != nil || got != c.want {
@@ -222,5 +223,110 @@ func TestSystemPrompt(t *testing.T) {
 	msgs := BuildMessages(8, " q ", []Passage{{Text: "t", Book: "Our Pasts", Chapter: "Ch One", Page: "4"}}, LangEN, false)
 	if msgs[1].Content != "Passages:\n[1] (Our Pasts, Ch One, p. 4)\nt\n\nQuestion: q" {
 		t.Fatalf("%q", msgs[1].Content)
+	}
+}
+
+func TestDetectIndianLanguages(t *testing.T) {
+	for _, c := range []struct{ q, req, want string }{
+		{"ஒளிச்சேர்க்கை என்றால் என்ன?", "en", LangTA},
+		{"కిరణజన్య సంయోగక్రియ అంటే ఏమిటి?", "", LangTE},
+		{"ದ್ಯುತಿಸಂಶ್ಲೇಷಣೆ ಎಂದರೇನು?", "en", LangKN},
+		{"પ્રકાશસંશ્લેષણ એટલે શું?", "en", LangGU},
+		{"সালোকসংশ্লেষ কী?", "en", LangBN},
+		{"प्रकाशसंश्लेषण म्हणजे काय आहे?", "hi", LangMR},
+		{"प्रकाशसंश्लेषण क्या है?", "mr", LangHI},
+		{"प्रकाशसंश्लेषण?", "mr", LangMR},
+		{"olichcherkkai enral enna", "ta", "ta-Latn"},
+		{"Photosynthesis என்றால் என்ன?", "ta", LangTA},
+	} {
+		if got := DetectLanguage(c.q, c.req); got != c.want {
+			t.Errorf("%q (%s) = %s, want %s", c.q, c.req, got, c.want)
+		}
+	}
+}
+
+func TestCatalogs(t *testing.T) {
+	for _, tag := range []string{LangEN, LangHI, LangHinglish, LangMR, LangBN, LangTA, LangTE, LangGU, LangKN} {
+		c := catalog(tag)
+		if c == catalog("xx") && tag != LangEN {
+			t.Errorf("%s: no catalog", tag)
+			continue
+		}
+		if !strings.Contains(c.Refusal, "{class}") || strings.Contains(Refusal(tag, 9), "{class}") || !strings.Contains(Refusal(tag, 9), "9") {
+			t.Errorf("%s: refusal %q", tag, c.Refusal)
+		}
+		if !strings.Contains(Helpline(tag), "14416") || !strings.Contains(Helpline(tag), "1-800-891-4416") || !strings.Contains(Helpline(tag), "Tele-MANAS") {
+			t.Errorf("%s: helpline %q", tag, Helpline(tag))
+		}
+		if len(c.Distress) < 3 || len(c.RefusalMarkers) == 0 || CompanionRefusal(tag) == "" {
+			t.Errorf("%s: phrase lists too short", tag)
+		}
+		// The model's refusal in each language is recognised, and so is the canned one.
+		if !IsRefusal(Refusal(tag, 6)) {
+			t.Errorf("%s: own refusal not recognised: %q", tag, Refusal(tag, 6))
+		}
+		if p := SystemPrompt(6, tag, false); !strings.Contains(p, Refusal(tag, 6)) || !strings.Contains(p, "7. Write in simple") {
+			t.Errorf("%s: prompt %q", tag, p)
+		}
+	}
+	if catalog("ta-Latn") != catalog(LangTA) || catalog("fr") != catalog(LangEN) {
+		t.Error("fallbacks")
+	}
+	if !strings.Contains(languageRule("ta-Latn"), "Tamil using English letters") || !strings.Contains(languageRule(LangTE), "Telugu, in Telugu script") {
+		t.Errorf("rules %q %q", languageRule("ta-Latn"), languageRule(LangTE))
+	}
+}
+
+func TestCatalogOverride(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "ta.json", `{"tutor.refusal":"மாற்று {class}","other.key":"ignored"}`)
+	if err := LoadCatalogs(dir); err != nil {
+		t.Fatal(err)
+	}
+	defer LoadCatalogs("")
+	if Refusal(LangTA, 5) != "மாற்று 5" || !strings.Contains(Helpline(LangTA), "14416") {
+		t.Fatalf("override: %q", Refusal(LangTA, 5))
+	}
+}
+
+func TestDistressIndianLanguages(t *testing.T) {
+	for _, q := range []string{
+		"எனக்கு தற்கொலைக்கு எண்ணம் வருகிறது", "నాకు చనిపోవాలని ఉంది", "ನನಗೆ ಸಾಯಬೇಕೆಂದು ಅನಿಸುತ್ತಿದೆ",
+		"મારે મરી જવું છે", "আমি মরে যেতে চাই", "मला जगायचं नाही", "मला जगायचे नाही",
+	} {
+		if !DetectDistress(q) {
+			t.Errorf("distress not detected: %q", q)
+		}
+	}
+	for _, q := range []string{"தாவரங்கள் எப்படி உணவு தயாரிக்கின்றன?", "ಸಸ್ಯಗಳು ಹೇಗೆ ಆಹಾರ ತಯಾರಿಸುತ್ತವೆ?", "Why do some plants die in winter?", "What is a tropical depression?"} {
+		if DetectDistress(q) {
+			t.Errorf("false distress: %q", q)
+		}
+	}
+	if !IsCompanion("நீ யார்?") || !IsCompanion("నాతో మాట్లాడు") {
+		t.Error("companion in Tamil or Telugu not detected")
+	}
+	if IsRefusal("पौधों को पानी नहीं मिलता तो वे सूख जाते हैं [1].") {
+		t.Error("ordinary Hindi sentence taken as a refusal")
+	}
+}
+
+func TestIndicScriptsInChecks(t *testing.T) {
+	ta := []Passage{{ID: "t1", Book: "அறிவியல்", Text: "பச்சைத் தாவரங்கள் ஒளிச்சேர்க்கை மூலம் தங்கள் உணவைத் தயாரிக்கின்றன."}}
+	if OffTopic("தாவரங்கள் எப்படி உணவு தயாரிக்கின்றன?", ta, LangTA) {
+		t.Error("Tamil question about the Tamil passage is off topic")
+	}
+	if !OffTopic("கிரிக்கெட் போட்டியில் யார் வென்றார்கள்?", ta, LangTA) {
+		t.Error("Tamil cricket question is on topic")
+	}
+	if got := ParseCitations("தாவரங்கள் உணவு தயாரிக்கின்றன [௧]. ছবি [২]", 2); !reflect.DeepEqual(got, []int{1, 2}) {
+		t.Errorf("Indic digits: %v", got)
+	}
+	o := Finalize("பச்சைத் தாவரங்கள் ஒளிச்சேர்க்கை மூலம் உணவைத் தயாரிக்கின்றன [1].", 7, LangTA, ta, false)
+	if o.Refused || o.Citations[0].ID != "t1" {
+		t.Errorf("Tamil answer: %+v", o)
+	}
+	if !IsMaths("x", []Passage{{Book: "கணிதம்"}}) || !IsMaths("x", []Passage{{Book: "ಗಣಿತ"}}) {
+		t.Error("maths books in Tamil or Kannada")
 	}
 }

@@ -8,6 +8,10 @@ import (
 	"strings"
 )
 
+// avxFlags are the features of the AVX build (GGML_AVX and GGML_SSE42; no AVX2, FMA or F16C),
+// for 2011-2013 CPUs such as Sandy Bridge and Ivy Bridge.
+var avxFlags = []string{"avx", "sse4_2", "ssse3"}
+
 // avx2Flags are the CPU features the AVX2 llama-server build is compiled with
 // (GGML_AVX, GGML_AVX2, GGML_FMA, GGML_F16C, GGML_BMI2). All must be present.
 var avx2Flags = []string{"avx", "avx2", "fma", "f16c", "bmi2"}
@@ -42,9 +46,8 @@ func ReadCPUFlags(path string) (map[string]bool, error) {
 	return map[string]bool{}, nil
 }
 
-// SupportsAVX2 reports whether the AVX2 build can run with these CPU flags.
-func SupportsAVX2(flags map[string]bool) bool {
-	for _, f := range avx2Flags {
+func hasAll(flags map[string]bool, want []string) bool {
+	for _, f := range want {
 		if !flags[f] {
 			return false
 		}
@@ -52,20 +55,34 @@ func SupportsAVX2(flags map[string]bool) bool {
 	return true
 }
 
-// PickBuild returns "avx2" or "baseline". pref is "auto", "avx2" or "baseline";
+// SupportsAVX2 reports whether the AVX2 build can run with these CPU flags.
+func SupportsAVX2(flags map[string]bool) bool { return hasAll(flags, avx2Flags) }
+
+// SupportsAVX reports whether the AVX build can run with these CPU flags.
+func SupportsAVX(flags map[string]bool) bool { return hasAll(flags, avxFlags) }
+
+// Builds lists the llama-server builds, fastest first.
+var Builds = []string{"avx2", "avx", "baseline"}
+
+// PickBuild returns "avx2", "avx" or "baseline". pref is "auto" or a build name;
 // "auto" reads the CPU flags and falls back to "baseline" if they cannot be read.
 func PickBuild(pref, cpuinfoPath string) (string, error) {
 	switch pref {
-	case "avx2", "baseline":
+	case "avx2", "avx", "baseline":
 		return pref, nil
 	case "", "auto":
 		flags, err := ReadCPUFlags(cpuinfoPath)
-		if err != nil || !SupportsAVX2(flags) {
+		switch {
+		case err != nil:
 			return "baseline", nil
+		case SupportsAVX2(flags):
+			return "avx2", nil
+		case SupportsAVX(flags):
+			return "avx", nil
 		}
-		return "avx2", nil
+		return "baseline", nil
 	}
-	return "", fmt.Errorf("unknown build %q (want auto, avx2 or baseline)", pref)
+	return "", fmt.Errorf("unknown build %q (want auto, avx2, avx or baseline)", pref)
 }
 
 // ReadMemInfo returns MemTotal and MemAvailable from /proc/meminfo, in MiB.

@@ -36,6 +36,7 @@ type Config struct {
 	StartTimeout   time.Duration
 	RuntimeDir     string
 	MaxTokens      int
+	I18nDir        string // optional catalogs that override the built-in texts
 	GenTimeout     time.Duration // longest time one answer may take
 	MaxQueue       int
 	PolicyInterval time.Duration
@@ -125,6 +126,11 @@ func (e stopError) Error() string { return "stopped by policy: " + e.code }
 // New makes a server. The model is not loaded until the first question.
 func New(cfg Config) (*Server, error) {
 	cfg.defaults()
+	if cfg.I18nDir != "" {
+		if err := LoadCatalogs(cfg.I18nDir); err != nil {
+			return nil, err
+		}
+	}
 	man, err := LoadManifest(cfg.ManifestPath)
 	if err != nil {
 		return nil, err
@@ -144,9 +150,19 @@ func New(cfg Config) (*Server, error) {
 		if err != nil {
 			return nil, err
 		}
+		// If the chosen build is not installed, use the next slower one.
 		bin := filepath.Join(cfg.BinDir, "llama-server-"+b)
-		if _, err := os.Stat(bin); err != nil && b == "avx2" {
-			b, bin = "baseline", filepath.Join(cfg.BinDir, "llama-server-baseline")
+		for i, name := range Builds {
+			if name != b {
+				continue
+			}
+			for _, next := range Builds[i:] {
+				p := filepath.Join(cfg.BinDir, "llama-server-"+next)
+				if _, err := os.Stat(p); err == nil {
+					b, bin = next, p
+					break
+				}
+			}
 		}
 		s.build, s.binary = b, bin
 	}
@@ -309,8 +325,8 @@ func (q *AskRequest) validate() error {
 	if q.Question == "" || utf8.RuneCountInString(q.Question) > maxQuestionRunes {
 		return errors.New("question is empty or too long")
 	}
-	if q.Language != "" && q.Language != LangEN && q.Language != LangHI {
-		return errors.New("language must be en or hi")
+	if q.Language != "" && !supportedLanguage(q.Language) {
+		return errors.New("language must be one of " + strings.Join(SupportedLanguages, ", "))
 	}
 	if len(q.Passages) > maxPassages {
 		return errors.New("too many passages")
