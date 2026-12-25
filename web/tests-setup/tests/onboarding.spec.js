@@ -43,7 +43,7 @@ test("full onboarding in English, linked by QR code", async ({ page, request }, 
 test("full onboarding in Hindi, linked by pairing code", async ({ page, request }, testInfo) => {
   await walkToLink(page, { lang: "hi", name: "अनन्या का कंप्यूटर", testInfo });
   await expect(page.getByRole("heading", { level: 1, name: "माता-पिता से जोड़ें" })).toBeVisible();
-  await page.getByTestId("dashboard-url").fill("dashboard.school.example.in");
+  await page.getByTestId("dashboard-url").fill("dashboard.school.example");
   await page.getByRole("tab", { name: "पेयरिंग कोड लिखें" }).click();
   await page.getByTestId("pairing-code").fill("test2345");
   await expect(page.getByTestId("pairing-code")).toHaveValue("TEST-2345");
@@ -57,7 +57,7 @@ test("full onboarding in Hindi, linked by pairing code", async ({ page, request 
   const log = await mockLog(request);
   expect(log.find((e) => e.path === "/v1/onboarding").body).toEqual({ mode: "home", ownership: "family", language: "hi", device_name: "अनन्या का कंप्यूटर", guardian_pin: PIN,
     consent: { notice: "2026-12-v2", language: "hi" } });
-  expect(log.find((e) => e.path === "/v1/link/code").body).toEqual({ dashboard_url: "https://dashboard.school.example.in", pairing_code: "TEST-2345", guardian_pin: PIN });
+  expect(log.find((e) => e.path === "/v1/link/code").body).toEqual({ dashboard_url: "https://dashboard.school.example", pairing_code: "TEST-2345", guardian_pin: PIN });
 });
 
 test("skip linking shows the local rules", async ({ page }, testInfo) => {
