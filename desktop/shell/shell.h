@@ -164,6 +164,7 @@ struct KTop {
   gboolean activated, minimized, maximized, fullscreen;
   gboolean ready;   /* got the first "done" */
   gboolean was_activated;
+  gboolean was_maximized;
 };
 void toplevels_init(void);
 GPtrArray *toplevels(void);                 /* KTop*, in the order they appeared */

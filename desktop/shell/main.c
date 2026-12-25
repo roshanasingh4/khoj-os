@@ -241,6 +241,56 @@ static void labwc_theme(void) {
   g_string_free(s, TRUE);
 }
 
+/* On screens up to 1366x768 app windows open maximized: labwc shrinks only maximized windows for the on-screen
+ * keyboard's exclusive zone (osk/), so a Files or Text Editor window at its own size would be covered. Dialogs
+ * (a parent, or a fixed size) and layer surfaces (the shell, the keyboard) are left alone. Written between the
+ * khoj:small-screen markers of the runtime rc.xml, and labwc reconfigured, when the screen size changes. */
+static void labwc_small_screen(void) {
+  const char *dir = g_getenv("KHOJ_LABWC_CONFIG");
+  GListModel *mons = gdk_display_get_monitors(gdk_display_get_default());
+  GdkMonitor *m = g_list_model_get_n_items(mons) ? g_list_model_get_item(mons, 0) : NULL;
+  if (!dir || !*dir || !m) { if (m) g_object_unref(m); return; }
+  GdkRectangle g;
+  gdk_monitor_get_geometry(m, &g);
+  g_object_unref(m);
+  if (g.width <= 0) return;
+  gboolean small = g.width <= 1366 && g.height <= 768;
+  g_autofree char *rc = g_build_filename(dir, "rc.xml", NULL);
+  g_autofree char *text = NULL;
+  if (!g_file_get_contents(rc, &text, NULL, NULL)) return;
+  char *mark = strstr(text, "<!-- khoj:small-screen"), *end = strstr(text, "<!-- /khoj:small-screen -->");
+  if (!mark || !end || end < mark) return;
+  char *start = strstr(mark, "-->") + 3;
+  g_autofree char *head = g_strndup(text, start - text);
+  const char *rule = small ? "\n  <windowRules><windowRule identifier=\"*\" type=\"normal\">"
+                             "<action name=\"Maximize\"/></windowRule></windowRules>\n  "
+                           : "\n  ";
+  g_autofree char *out = g_strconcat(head, rule, end, NULL);
+  if (strcmp(out, text) && g_file_set_contents(rc, out, -1, NULL)) {
+    char *argv[] = { "labwc", "--reconfigure", NULL };
+    g_spawn_async(NULL, argv, NULL, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, NULL);
+  }
+  g_message("labwc: app windows open %s (%dx%d)", small ? "maximized" : "at their own size", g.width, g.height);
+}
+
+static void monitors_changed(void) { labwc_small_screen(); }
+static void on_monitors(GListModel *l, guint p, guint r, guint a, gpointer d) {
+  (void)l; (void)p; (void)r; (void)a; (void)d;
+  monitors_changed();
+}
+static void on_geometry(GObject *o, GParamSpec *ps, gpointer d) { (void)o; (void)ps; (void)d; monitors_changed(); }
+
+static void watch_screen(void) {
+  GListModel *mons = gdk_display_get_monitors(gdk_display_get_default());
+  g_signal_connect(mons, "items-changed", G_CALLBACK(on_monitors), NULL);
+  for (guint i = 0; i < g_list_model_get_n_items(mons); i++) {
+    GdkMonitor *m = g_list_model_get_item(mons, i);
+    g_signal_connect(m, "notify::geometry", G_CALLBACK(on_geometry), NULL);
+    g_object_unref(m);
+  }
+  labwc_small_screen();
+}
+
 void shell_set_dark(gboolean d) {
   if (d == dark && css) return;
   dark = d;
@@ -464,6 +514,7 @@ static void activate(GtkApplication *app, gpointer d) {
   flatpak_init();
   screenreader_init();
   labwc_theme();
+  watch_screen();
   g_autofree char *saved_lang = ini_get("lang");   /* the student's language (Settings), over policyd's */
   if (saved_lang && *saved_lang) shell_set_lang(saved_lang);
   g_bus_watch_name(G_BUS_TYPE_SESSION, "org.fcitx.Fcitx5", G_BUS_NAME_WATCHER_FLAGS_NONE, fcitx_appeared, NULL, NULL,

@@ -56,6 +56,9 @@ static void h_done(void *d, struct zwlr_foreign_toplevel_handle_v1 *h) {
   (void)h;
   KTop *t = d;
   if (!t->ready) g_message("window: app_id=%s title=%s", t->app_id ? t->app_id : "", t->title ? t->title : "");
+  if (t->maximized != t->was_maximized || !t->ready)
+    g_message("window: \"%s\" %s", t->title ? t->title : "", t->maximized ? "maximized" : "not maximized");
+  t->was_maximized = t->maximized;
   /* A window the student clicked (or that just opened) closes the panels; title changes of the window that was
    * already active do not. */
   if (t->activated && (!t->was_activated || !t->ready)) shell_close_panels();

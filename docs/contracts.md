@@ -2072,6 +2072,11 @@ for the local apps).
   the active student profile from `/run/khoj/profile.json`: `name`, and `class` (a string or a whole number) and
   `section` when khoj-profiles writes them (null otherwise; `profiles/` has no class field yet). It is null in the
   picker, the Parent corner and without profiles.
+- **Small screens and the on-screen keyboard.** labwc shrinks only maximized windows for the keyboard's exclusive
+  zone (`osk/`), so on screens up to 1366x768 khoj-shell adds a labwc window rule that opens app windows (`type="normal"`)
+  maximized; dialogs (a parent, or a fixed size) and layer surfaces keep their size, and larger screens get no rule.
+  The shell's own panels scroll and bring the focused field back into view. `desktop.yml` checks both at 1024x600 and
+  1366x768 with a keyboard-sized stand-in, and that a 1600x900 screen keeps windows at their size.
 - **Khoj Apps.** `apps.json` has a `store` entry ("Khoj Apps" in every language, policy id `khoj-store`, in Start but
   not on the taskbar: `"taskbar": false`), offered when `khoj-store.service` is installed. It opens
   `http://127.0.0.1:8747/` as an app window in its own browser profile (`--profile-directory=KhojApps`), so its windows

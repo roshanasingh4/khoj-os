@@ -23,6 +23,9 @@
   <windowSwitcher show="yes" preview="yes" outlines="yes" allWorkspaces="no">
     <fields><field content="title" width="100%" /></fields>
   </windowSwitcher>
+  <!-- khoj:small-screen: khoj-shell puts a window rule here on screens up to 1366x768 (app windows open maximized, so
+       the on-screen keyboard's exclusive zone shrinks them and never covers them); empty on larger screens. -->
+  <!-- /khoj:small-screen -->
   <desktops number="1" />
   <focus><followMouse>no</followMouse><raiseOnFocus>yes</raiseOnFocus></focus>
   <snapping><range>10</range><topMaximize>yes</topMaximize></snapping>

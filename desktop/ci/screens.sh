@@ -253,10 +253,37 @@ if [ -n "$fview" ] && [ "$ftop" -ge 0 ] && [ "$fbot" -le "$fview" ]; then echo "
 else echo "keyboard: the focused field is not in view above the keyboard"; fails=$((fails + 1)); fi
 cmd close
 cmd test-osk:0
+# Debian's own apps (Files, Text Editor, Camera) open at their own size: on screens up to 1366x768 they open
+# maximized, so the keyboard shrinks them as it does the Khoj apps; a dialog keeps its size, and on a larger screen
+# windows keep theirs.
+wins() { # WxH name
+  wlr-randr --output "$out" --custom-mode "$1" || echo "wlr-randr failed"
+  sleep 2
+  python3 -I "$SRC/desktop/ci/test-windows.py" > "$OUT/test-windows.log" 2>&1 &
+  tw=$!
+  sleep 4
+  cmd test-osk:330
+  shot "$2" 2
+  cmd test-osk:0
+  kill $tw 2>/dev/null; wait $tw 2>/dev/null || true
+  sleep 1
+}
+mark=$(wc -l < "$OUT/session.log")
+wins 1024x600 app-osk-1024x600
+wins 1366x768 app-osk-1366x768
+n=$(tail -n +"$((mark + 1))" "$OUT/session.log" | grep -c 'window: "Khoj test: app" maximized' || true)
+[ "$n" = 2 ] || { echo "small screens: the app window opened maximized $n of 2 times"; fails=$((fails + 1)); }
+if tail -n +"$((mark + 1))" "$OUT/session.log" | grep -q 'window: "Khoj test: dialog" maximized'; then
+  echo "small screens: a dialog was maximized"; fails=$((fails + 1)); fi
+mark=$(wc -l < "$OUT/session.log")
+wins 1600x900 app-1600x900
+if tail -n +"$((mark + 1))" "$OUT/session.log" | grep -q 'window: "Khoj test: app" maximized'; then
+  echo "small screens: the app window was maximized on a 1600x900 screen"; fails=$((fails + 1)); fi
+grep "labwc: app windows" "$OUT/session.log" | tail -3
 wlr-randr --output "$out" --custom-mode 1366x768 || echo "wlr-randr failed"
 sleep 1
 alive
-grep -E 'window: |panel: |policyd: |focus: |khoj-url: |lock: |lockwarn: |profile: |flatpak: |portal: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
+grep -E 'window: |panel: |labwc: |policyd: |focus: |khoj-url: |lock: |lockwarn: |profile: |flatpak: |portal: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
 ls /usr/share/applications/khoj-desktop-*.desktop
 kill $session 2>/dev/null
 sleep 1
