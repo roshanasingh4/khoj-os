@@ -478,10 +478,6 @@ func cmdCRX(args []string) error {
 	if err := write("khoj-safety-updates.xml", []byte(upd), 0o644); err != nil {
 		return err
 	}
-	ext, _ := json.MarshalIndent(map[string]string{"external_crx": crxPath, "external_version": *version}, "", "  ")
-	if err := write(id+".json", append(ext, '\n'), 0o644); err != nil {
-		return err
-	}
 	pol := map[string]any{
 		"ExtensionSettings": map[string]any{
 			"*": map[string]any{"installation_mode": "blocked"},
@@ -493,7 +489,7 @@ func cmdCRX(args []string) error {
 	if err := write("chromium-policy.json", append(pb, '\n'), 0o644); err != nil {
 		return err
 	}
-	names := []string{"khoj-safety.crx", "khoj-safety-updates.xml", id + ".json", "chromium-policy.json"}
+	names := []string{"khoj-safety.crx", "khoj-safety-updates.xml", "chromium-policy.json"}
 	sort.Strings(names)
 	fmt.Printf("extension %s version %s (%d bytes): %s\n", id, *version, len(data), strings.Join(names, ", "))
 	return nil

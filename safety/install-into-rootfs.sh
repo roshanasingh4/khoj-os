@@ -24,11 +24,9 @@ fi
 # The browser extension, force-installed from local files by Chromium policy.
 ext=$S/dist/extension
 if [ -f "$ext/khoj-safety.crx" ]; then
-  id=$(cat "$ext/id.txt")
   d=$ROOTDIR/usr/share/khoj/extensions
   install -Dm644 "$ext/khoj-safety.crx" "$d/khoj-safety.crx"
   install -Dm644 "$ext/khoj-safety-updates.xml" "$d/khoj-safety-updates.xml"
-  install -Dm644 "$ext/$id.json" "$d/$id.json"
   install -Dm644 "$ext/chromium-policy.json" "$ROOTDIR/usr/share/khoj/safety/chromium-policy.json"
   install -Dm644 /dev/stdin "$ROOTDIR/usr/lib/tmpfiles.d/khoj-safety.conf" <<'CONF'
 # Khoj Safety browser extension: its Chromium policy file (docs/contracts.md, safety).

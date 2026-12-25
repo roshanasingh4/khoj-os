@@ -800,8 +800,8 @@ khoj-policyd and the dashboard keep and validate the policy's `hub` field; the i
   them in the usage report above. `notified` is true when the device is linked and the alert will be reported.
   Unlinked devices count locally only, and the guardian screen may show the counts.
 
-**Browser extension.** Khoj Safety (MV3) is packed and signed at build time (`/usr/share/khoj/extensions/khoj-safety.crx`,
-`khoj-safety-updates.xml`, `<id>.json`) and force-installed from those local files by
+**Browser extension.** Khoj Safety (MV3) is packed and signed at build time (`/usr/share/khoj/extensions/khoj-safety.crx`
+and `khoj-safety-updates.xml`) and force-installed from those local files (a `file://` update URL) by
 `/etc/khoj/policies/managed/20-khoj-safety.json`, a tmpfiles.d link to `/usr/share/khoj/safety/chromium-policy.json`.
 That file sets `ExtensionSettings` (`"*"` blocked, the Khoj Safety id force-installed): no other policy file may set
 `ExtensionSettings`, `ExtensionInstallForcelist`, `ExtensionInstallBlocklist` or `ExtensionInstallAllowlist`. The id

@@ -159,11 +159,9 @@ jobs:
 
   browser:
     # The packed extension in the released Khoj browser, installed by policy from local files, as on the device.
-    # Informational until the browser's policy folder and file:// installs are confirmed on a real image.
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -194,7 +192,6 @@ jobs:
           id=$(cat safety/dist/extension/id.txt)
           sudo install -Dm644 safety/dist/extension/khoj-safety.crx /usr/share/khoj/extensions/khoj-safety.crx
           sudo install -Dm644 safety/dist/extension/khoj-safety-updates.xml /usr/share/khoj/extensions/khoj-safety-updates.xml
-          sudo install -Dm644 "safety/dist/extension/$id.json" "/usr/share/khoj/extensions/$id.json"
           sudo install -Dm644 safety/dist/extension/chromium-policy.json /etc/khoj/policies/managed/20-khoj-safety.json
           # policyd's own file blocks extension pages; the extension must still run.
           echo '{"URLBlocklist":["file://*","chrome://*","view-source:*","devtools://*","chrome-extension://*","javascript:*"]}' |
