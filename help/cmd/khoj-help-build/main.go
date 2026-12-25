@@ -168,7 +168,7 @@ func build(out, shotsDir string) error {
 		}
 	}
 	own, _ := fs.Sub(ownAssets, "assets")
-	for _, name := range []string{"help.css", "help.js"} {
+	for _, name := range []string{"help.css", "help.js", "lang.js"} {
 		if err := copyFS(own, name, filepath.Join(out, "assets", name)); err != nil {
 			return err
 		}

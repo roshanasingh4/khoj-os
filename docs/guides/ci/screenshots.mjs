@@ -32,7 +32,12 @@ const viewports = {
 
 function watch(page, tag) {
   page.on('console', (m) => { if (m.type() === 'error') problems.push(`${tag}: console: ${m.text()}`); });
-  page.on('pageerror', (e) => problems.push(`${tag}: page error: ${e.message}`));
+  page.on('pageerror', (e) => {
+    // Chromium aborts a cross-document view transition when a page moves on at once (the Help app following the
+    // computer's language). Harmless, and not something the page can catch.
+    if (/^Transition was aborted because of invalid state/.test(e.message)) return;
+    problems.push(`${tag}: page error: ${e.message}`);
+  });
 }
 
 async function check(page, label, phone) {
@@ -165,7 +170,9 @@ for (const vpName of ['desktop', 'netbook']) {
       .catch(() => problems.push(`os ${tag}: /help/ did not follow the language (at ${page.url()})`));
     await page.waitForSelector('.k-bar');
     await shot('help');
-    await page.locator('#help-q').fill(lang === 'hi' || lang === 'mr' ? 'किताब' : 'sound');
+    // A word from the first guide's title, so the search works whatever the language (translated or not).
+    const word = (await page.locator('#help-sections .help-title').first().innerText()).trim().split(/\s+/)[0];
+    await page.locator('#help-q').fill(word);
     await page.waitForSelector('#help-results:not([hidden]) .help-row', { timeout: 5000 }).catch(() => problems.push(`os ${tag}: search shows nothing`));
     await shot('help-search', false);
 
