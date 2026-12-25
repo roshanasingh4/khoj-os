@@ -111,6 +111,13 @@ python3 -m http.server 8762 --bind 0.0.0.0 > /dev/null 2>&1 &
 PIDS+=($!)
 sleep 1
 CHECK="the lab report port 8762 is closed to phones" check test "$(code http://10.42.0.1:8762/)" = 000
+# The exam server's port 8761 likewise: open to the lab LAN, closed to phones.
+CHECK="the firewall opens 8761 only off the phone network" check bash -c \
+  "nft list table inet khoj_hub | grep -E 'iifname != .*khub0.*tcp dport 8761 accept' >/dev/null"
+python3 -m http.server 8761 --bind 0.0.0.0 > /dev/null 2>&1 &
+PIDS+=($!)
+sleep 1
+CHECK="the exam port 8761 is closed to phones" check test "$(code http://10.42.0.1:8761/)" = 000
 
 echo "== no internet through the hub"
 CHECK="phone can't reach 1.1.1.1" check test "$(code http://1.1.1.1/)" = 000

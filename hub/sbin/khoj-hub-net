@@ -110,6 +110,9 @@ table inet khoj_hub {
     # The phone network never reaches it; the drop below covers that, and this line says so on its own.
     iifname "$DEV" meta l4proto { tcp, udp } th dport 8762 drop
     iifname != { "$DEV", "lo" } meta l4proto { tcp, udp } th dport 8762 accept
+    # The exam server (khoj-exam-server, TCP 8761, "School lab exam mode"): the lab LAN only, never the phones.
+    iifname "$DEV" tcp dport 8761 drop
+    iifname != { "$DEV", "lo" } tcp dport 8761 accept
     iifname "$DEV" drop
   }
   chain forward {
