@@ -16,6 +16,8 @@ import (
 type usageRuntime struct {
 	// noPractice: the dashboard refused the practice field.
 	noPractice bool
+	// profile is who was at the computer at the last tick (profile.go).
+	profile activeProfile
 }
 
 // optionalUsage are the usage report's optional fields, newest first. A

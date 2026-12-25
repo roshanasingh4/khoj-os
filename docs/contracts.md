@@ -922,7 +922,7 @@ Rules: site patterns are `example.com` (that host only) or `*.example.com` (the 
 (see "Time" below); `end` may be `24:00`, and an `end`
 before `start` runs past midnight into the next day; a range whose `start` equals its `end` is refused (`400 bad_policy`
 on the device; the dashboard must refuse it too, in `PUT /api/devices/{id}/policy` as in its form). An empty `run_hours` allows any time. `daily_limit_minutes` is
-1 to 1440 or `null`; time counts only while the kiosk session runs and the computer is allowed, and starts again at local
+1 to 1440 or `null`; time counts only while the kiosk or the desktop session runs (for the active student profile, see "Family profiles") and the computer is allowed, and starts again at local
 midnight. Unknown fields are ignored and missing fields take the defaults.
 
 ### Time (khoj-policyd)
@@ -1122,8 +1122,13 @@ socket takes the same API without a PIN (`khoj-profiles ctl METHOD PATH [JSON]`)
   - While `/run/khoj/profile.json` names a profile, enforce `GET http://127.0.0.1:8740/v1/active` `effective_policy`
     instead of the device policy. That covers the browser policy file (per-child blocked sites and app addresses, and
     no student rules for a parent), run hours and the daily limit.
-  - Count `used_minutes_today` only while a student profile is active, so the Parent corner never uses the children's
-    time. Count the desktop session too (`khoj-desktop.service`), not only the kiosk.
+  - ~~Count `used_minutes_today` only while a student profile is active, so the Parent corner never uses the children's
+    time. Count the desktop session too (`khoj-desktop.service`), not only the kiosk.~~ Done: while the kiosk or the
+    desktop runs, khoj-policyd reads `/run/khoj/profile.json` each tick. Time counts for the computer and for that
+    student profile (`profile_usage_seconds` in its state, per date and id); in the picker (`profile: null`) and the
+    Parent corner (`kind: "parent"`) nothing counts. `used_minutes_today`, `time_left_minutes` and the daily limit in
+    `/v1/state` are then the active child's own; the device `daily_limit_minutes` applies to each child. Without the
+    file, the computer's total counts, as before.
   - Answer `/v1/apps/allowed` from khoj-profiles' answer when a profile is active.
   - Add the per-profile days to the usage report:
     `POST /api/devices/usage` gains `"profiles": [ { "id", "name", "kind", "days": [ { "date", "minutes" } ] } ]`, read

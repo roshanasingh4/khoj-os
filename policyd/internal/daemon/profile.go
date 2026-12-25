@@ -1,0 +1,101 @@
+// Copyright (c) 2026 The Khoj Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+package daemon
+
+import (
+	"encoding/json"
+	"os"
+	"regexp"
+	"time"
+
+	"github.com/roshanasingh4/khoj-os/policyd/internal/policy"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/state"
+)
+
+// ProfilePath is khoj-profiles' active profile (docs/contracts.md, "Family
+// profiles"); main sets it under -root.
+var ProfilePath = "/run/khoj/profile.json"
+
+var profileID = regexp.MustCompile(`^[a-z][a-z0-9]{0,15}$`)
+
+// activeProfile is who is at the computer, from ProfilePath.
+type activeProfile struct {
+	// known: the file was read. Without it (no profiles, or before
+	// onboarding) time counts for the computer as before.
+	known bool
+	// id is the profile, or "" in the picker.
+	id string
+	// parent: the Parent corner, whose time never counts.
+	parent bool
+}
+
+// counts reports whether time in a session counts now: always without
+// profiles, for a student profile, never in the picker or the Parent
+// corner.
+func (p activeProfile) counts() bool { return !p.known || (p.id != "" && !p.parent) }
+
+// readActiveProfile reads ProfilePath. A missing or unreadable file means
+// no profiles; an unknown kind counts as a student.
+func readActiveProfile() activeProfile {
+	b, err := os.ReadFile(ProfilePath)
+	if err != nil || len(b) > 64<<10 {
+		return activeProfile{}
+	}
+	var f struct {
+		Profile *string `json:"profile"`
+		Kind    string  `json:"kind"`
+	}
+	if json.Unmarshal(b, &f) != nil {
+		return activeProfile{}
+	}
+	if f.Profile == nil {
+		return activeProfile{known: true}
+	}
+	if !profileID.MatchString(*f.Profile) {
+		return activeProfile{}
+	}
+	return activeProfile{known: true, id: *f.Profile, parent: f.Kind == "parent"}
+}
+
+// addProfileSecondsLocked counts secs for the active student profile.
+func (d *Daemon) addProfileSecondsLocked(today string, secs int64) {
+	p := d.usage.profile
+	if !p.known || p.id == "" || p.parent {
+		return
+	}
+	if d.st.ProfileUsageSeconds == nil {
+		d.st.ProfileUsageSeconds = map[string]map[string]int64{}
+	}
+	m := d.st.ProfileUsageSeconds[today]
+	if m == nil {
+		m = map[string]int64{}
+		d.st.ProfileUsageSeconds[today] = m
+	}
+	m[p.id] += secs
+}
+
+// usedTodayLocked is the time used today by whoever is at the computer: the
+// active student profile's own time (each child has their own day), none
+// in the picker or the Parent corner, and the computer's total without
+// profiles.
+func (d *Daemon) usedTodayLocked(today string) int64 {
+	p := d.usage.profile
+	switch {
+	case !p.known:
+		return d.st.UsageSeconds[today]
+	case p.id == "" || p.parent:
+		return 0
+	}
+	return d.st.ProfileUsageSeconds[today][p.id]
+}
+
+func (d *Daemon) pruneProfileUsageLocked(now time.Time) {
+	cut := policy.DateKey(now.AddDate(0, 0, -state.KeepDays), d.loc.Load())
+	for k := range d.st.ProfileUsageSeconds {
+		if k < cut {
+			delete(d.st.ProfileUsageSeconds, k)
+		}
+	}
+}

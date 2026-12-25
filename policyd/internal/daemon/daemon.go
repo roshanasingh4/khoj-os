@@ -290,7 +290,7 @@ func (d *Daemon) statusLocked(now time.Time) policy.Status {
 	}
 	today := policy.DateKey(now, d.loc.Load())
 	u := policy.Usage{
-		Used:       time.Duration(d.st.UsageSeconds[today]) * time.Second,
+		Used:       time.Duration(d.usedTodayLocked(today)) * time.Second,
 		ExtraUntil: d.st.ExtraUntil,
 	}
 	return d.st.Policy.Evaluate(now, d.loc.Load(), u)
@@ -300,8 +300,10 @@ func (d *Daemon) statusLocked(now time.Time) policy.Status {
 // period. It is called every Config.Tick and after every change.
 func (d *Daemon) Tick(ctx context.Context) {
 	active := d.cfg.Enforcer.SessionActive(ctx)
+	prof := readActiveProfile()
 
 	d.mu.Lock()
+	d.usage.profile = prof
 	now, r := d.readLocked()
 	if d.lockDueLocked(now) {
 		d.cfg.Log.Info("locked after the warning")
@@ -310,17 +312,21 @@ func (d *Daemon) Tick(ctx context.Context) {
 	}
 	// Usage is counted on the boot clock, so changing the wall clock
 	// neither adds nor removes used time.
-	if active && d.lastBootID == r.BootID && d.statusLocked(now).Allowed {
+	// Both sessions count (the kiosk and the desktop), for the computer and
+	// for the student profile at it; the picker and the Parent corner do not.
+	if active && prof.counts() && d.lastBootID == r.BootID && d.statusLocked(now).Allowed {
 		step := r.Boot - d.lastBoot
 		if step > 0 && step <= 2*d.cfg.Tick+time.Second {
 			today := policy.DateKey(now, d.loc.Load())
 			d.st.UsageSeconds[today] += int64(step / time.Second)
+			d.addProfileSecondsLocked(today, int64(step/time.Second))
 			d.addAppSecondsLocked(now, int64(step/time.Second))
 		}
 	}
 	d.lastBoot, d.lastBootID = r.Boot, r.BootID
 	d.pruneUsageLocked(now)
 	d.pruneAppUsageLocked(now)
+	d.pruneProfileUsageLocked(now)
 	// The floor is saved at least every minute.
 	if m := d.usedSecondsLocked(now) / 60; m != d.savedMinute || now.Sub(d.savedFloor) >= time.Minute || now.Before(d.savedFloor) {
 		d.savedMinute = m
@@ -378,7 +384,7 @@ func (d *Daemon) Tick(ctx context.Context) {
 }
 
 func (d *Daemon) usedSecondsLocked(now time.Time) int64 {
-	return d.st.UsageSeconds[policy.DateKey(now, d.loc.Load())]
+	return d.usedTodayLocked(policy.DateKey(now, d.loc.Load()))
 }
 
 func (d *Daemon) pruneUsageLocked(now time.Time) {

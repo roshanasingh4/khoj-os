@@ -72,6 +72,9 @@ type State struct {
 	// everyone on the computer (POST /v1/practice/daily); at most
 	// MaxPracticeDays, newest kept.
 	PracticeDays map[string]PracticeDay `json:"practice_days,omitempty"`
+	// ProfileUsageSeconds is each student profile's time per local date
+	// (date, then profile id), kiosk and desktop together; kept KeepDays.
+	ProfileUsageSeconds map[string]map[string]int64 `json:"profile_usage_seconds,omitempty"`
 
 	// ExtraUntil is the end of extra time given with the guardian PIN;
 	// ExtraMinutes is how much was given on ExtraDate.
