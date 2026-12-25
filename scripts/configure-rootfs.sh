@@ -20,6 +20,8 @@ printf 'ALGO=zstd\nPERCENT=50\nPRIORITY=100\n' > /etc/default/zramswap
 systemctl enable khoj-kiosk.service khoj-boot-report.service NetworkManager.service systemd-resolved.service zramswap.service
 systemctl set-default graphical.target
 systemctl mask apt-daily.timer apt-daily-upgrade.timer || true
+# No login prompt on the serial console: ttyS0 carries only the boot report (and a getty there would hang it up).
+systemctl mask serial-getty@ttyS0.service
 
 # A fresh machine id on every installed PC (first boot generates it).
 : > /etc/machine-id
