@@ -190,6 +190,8 @@ def main():
     ap.add_argument("--whisper")
     ap.add_argument("--whisper-model", action="append", default=[])
     ap.add_argument("--gate-model", default="", help="model that must pass the gates (the one the image ships)")
+    ap.add_argument("--report-voice", action="append", default=[],
+                    help="voice measured and shown but left out of the gates (a stand-in accent, not a real reader)")
     ap.add_argument("--perf", action="store_true", help="also time one long reading on CPUs 0 and 1, idle and with one busy")
     ap.add_argument("--min-detect", type=float, default=0.8)
     ap.add_argument("--max-false", type=float, default=0.08)
@@ -269,9 +271,13 @@ def main():
     voices = sorted({r["voice"] for r in rows})
     for (eng, m), rs in groups.items():
         kinds = ["fluent", "skip", "sub", "slow", "all"] + ([f"all, {v}" for v in voices] if len(voices) > 1 else [])
+        if a.report_voice:
+            kinds.append("gated")
         for kind in kinds:
             if kind.startswith("all, "):
                 sel = [r for r in rs if r["voice"] == kind[5:]]
+            elif kind == "gated":
+                sel = [r for r in rs if r["voice"] not in a.report_voice]
             else:
                 sel = [r for r in rs if kind == "all" or r["kind"] == kind]
             e = sum(r["n_edits"] for r in sel)
@@ -285,7 +291,7 @@ def main():
             far = fa / ot if ot else 0
             print(f"| {eng} | {m} | {kind} | {len(sel)} | {f'{fl}/{e} ({det:.0%})' if e else '-'} | "
                   f"{f'{ex}/{e}' if e else '-'} | {fa}/{ot} ({far:.1%}) | {rtf:.3f} | {rss:.0f} |")
-            if kind == "all" and eng == "vosk" and a.gate_model and m == a.gate_model:
+            if kind == ("gated" if a.report_voice else "all") and eng == "vosk" and a.gate_model and m == a.gate_model:
                 if det is not None and det < a.min_detect:
                     failed.append(f"{m}: {det:.0%} of changed words flagged (gate {a.min_detect:.0%})")
                 if far > a.max_false:

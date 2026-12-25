@@ -209,7 +209,8 @@ jobs:
           # hi_IN-rohan reading English: Hindi phonemes, the nearest Piper has to an Indian-accented English voice.
           - lang: en
             voices: en_GB-cori-medium en_US-lessac-medium hi_IN-rohan-medium
-            gate: vosk-model-small-en-in-0.4
+            report: hi_IN-rohan-medium
+            gate: vosk-model-small-en-us-0.15
             whisper: true
           - lang: hi
             voices: hi_IN-rohan-medium hi_IN-priyamvada-medium
@@ -217,7 +218,7 @@ jobs:
             whisper: true
           - {lang: mr, voices: mr_IN-google-medium, gate: "", whisper: false}
           - {lang: gu, voices: gu_IN-google-medium, gate: "", whisper: false}
-          - {lang: te, voices: te_IN-google-medium, gate: "", whisper: false}
+          - {lang: te, voices: te_IN-google-medium, gate: vosk-model-small-te-0.42, whisper: false}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -265,9 +266,11 @@ jobs:
           VOICES: ${{ matrix.voices }}
           LANG_CODE: ${{ matrix.lang }}
           GATE: ${{ matrix.gate }}
+          REPORT: ${{ matrix.report }}
         run: |
           args=()
           for v in $VOICES; do args+=(--voice "$v"); done
+          for v in ${REPORT:-}; do args+=(--report-voice "$v"); done
           if [ -n "${WHISPER_BIN:-}" ]; then
             args+=(--whisper "$WHISPER_BIN" --whisper-model "$WHISPER_TINY" --whisper-model "$WHISPER_BASE")
           fi

@@ -3,9 +3,9 @@
 # quality: good | beta (shown to the child as "practice" when beta; see README.md).
 # lang	use	name	url	sha256	bytes	licence	quality
 lib	ship	vosk-linux-x86_64-0.3.45	https://github.com/alphacep/vosk-api/releases/download/v0.3.45/vosk-linux-x86_64-0.3.45.zip	bbdc8ed85c43979f6443142889770ea95cbfbc56cffb5c5dcd73afa875c5fbb2	7185065	Apache-2.0	-
-en	ship	vosk-model-small-en-in-0.4	https://alphacephei.com/vosk/models/vosk-model-small-en-in-0.4.zip	20663dcac4d5cb783a579c54d98339344a688e4ec6e1b4a4b059fd1235454cc7	37573330	Apache-2.0	good
-en	eval	vosk-model-small-en-us-0.15	https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip	30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498	41205931	Apache-2.0	good
+en	eval	vosk-model-small-en-in-0.4	https://alphacephei.com/vosk/models/vosk-model-small-en-in-0.4.zip	20663dcac4d5cb783a579c54d98339344a688e4ec6e1b4a4b059fd1235454cc7	37573330	Apache-2.0	good
+en	ship	vosk-model-small-en-us-0.15	https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip	30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498	41205931	Apache-2.0	good
 hi	ship	vosk-model-small-hi-0.22	https://alphacephei.com/vosk/models/vosk-model-small-hi-0.22.zip	7c50a10866889f0ac21d912c20537a055a597ed09fc1d3e5bcd798f9f0017e48	44458845	Apache-2.0	good
 mr	eval	vosk-model-small-hi-0.22	https://alphacephei.com/vosk/models/vosk-model-small-hi-0.22.zip	7c50a10866889f0ac21d912c20537a055a597ed09fc1d3e5bcd798f9f0017e48	44458845	Apache-2.0	beta
 gu	eval	vosk-model-small-gu-0.42	https://alphacephei.com/vosk/models/vosk-model-small-gu-0.42.zip	e87b7055e52b38a493a8308cf815b6fc05b9a89ef8aee18b4cbc2867cfc5f42a	108054987	Apache-2.0	beta
-te	eval	vosk-model-small-te-0.42	https://alphacephei.com/vosk/models/vosk-model-small-te-0.42.zip	3e77b05becc7599a596ccebd8b22cb95eb4eca0cfca524827cdfbfd66af09497	60544249	Apache-2.0	beta
+te	ship	vosk-model-small-te-0.42	https://alphacephei.com/vosk/models/vosk-model-small-te-0.42.zip	3e77b05becc7599a596ccebd8b22cb95eb4eca0cfca524827cdfbfd66af09497	60544249	Apache-2.0	beta

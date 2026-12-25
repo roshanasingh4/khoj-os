@@ -41,14 +41,35 @@ aligned to the page by a small dynamic program (`align.go`): skips, misreadings,
 early, and noise before the start are all handled; words the model cannot spell are taken as read and never marked
 wrong (shown as read, counted as `u`).
 
-| Language | Model (shipped) | Size | Status |
+| Language | Model (shipped) | Download | Status |
 |---|---|---|---|
-| English | `vosk-model-small-en-in-0.4` (Indian English); `en-us-0.15` compared in CI | 36 MB | listens |
+| English | `vosk-model-small-en-us-0.15` | 39 MB | listens |
 | Hindi | `vosk-model-small-hi-0.22` | 42 MB | listens |
-| Gujarati | `vosk-model-small-gu-0.42` | 100 MB | measured in CI; shipped when it passes |
-| Telugu | `vosk-model-small-te-0.42` | 58 MB | measured in CI (the open-vocabulary WER is high; the grammar helps) |
-| Marathi | the Hindi model (Devanagari) | | measured in CI for coverage and accuracy |
+| Telugu | `vosk-model-small-te-0.42` | 58 MB | listens, marked beta on the home screen |
+| Gujarati | none (`vosk-model-small-gu-0.42` measured in CI) | | practice only: the model needs about 730 MiB, over the 600 MiB the coach may use next to the browser |
+| Marathi | none (the Hindi model measured in CI) | | practice only: the Hindi model knows only 59% of the Marathi words and flags 42% of changes |
 | Bengali, Tamil, Kannada | none yet | | practice only: read and tap words to hear them |
+
+Measured in CI (`.github/workflows/reading-coach.yml`) on Piper readings of the shipped content, each page read four
+ways: fluently, with 2 words left out, with 2 words replaced, and word by word with long pauses, 1 skip, 1 swap and
+background noise. "Flagged" is the share of left-out or replaced words the coach marked; "false" is the share of words
+read right that it marked anyway.
+
+| Model | Flagged | False, fluent | False, all four | Speed (real-time factor, 2 CPUs) | Memory |
+|---|---|---|---|---|---|
+| en-us-0.15, English voices | 96% | | 6.3% | 0.012 | 390 MiB |
+| hi-0.22, 2 Hindi voices | 94% | 0.3% | 5.6% | 0.015 | 467 MiB |
+| te-0.42 | 90% | 1.5% | 5.0% | 0.012 | 404 MiB |
+| gu-0.42 (not shipped) | 92% | 2.0% | 6.7% | 0.012 | 730 MiB |
+| en-in-0.4 (not shipped) | 71% | 21% | 22% | 0.012 | 446 MiB |
+| whisper.cpp base q5_1, Hindi | 92% | 96% | 93% | 0.21 | |
+
+At the speed of speech with the other CPU kept busy (the browser), Vosk uses 0.04 to 0.07 CPU seconds per second of
+audio and stays 0.2 to 0.9 s behind the voice. Reading word by word with long pauses is the hard case: 16 to 24% of
+the right words get flagged there, so the coach says "practise" (never "wrong") and the child can tap to hear.
+English with an Indian accent is only approximated in CI (a Hindi Piper voice reading English text, which is worse than
+a real child); it is reported, not gated. Whisper writes its own words instead of the page's, so it flags most right
+words; it is also 15 times slower.
 
 Gaps, honestly: there is no Kaldi model for Marathi, Bengali, Tamil or Kannada. The open models for them are AI4Bharat
 IndicConformer (MIT; int8 ONNX CTC exports by OpenVoiceOS, 137,677,313 bytes each, sha256 in `LICENSES.md`). They have no runtime grammar, so following a page needs forced alignment of the CTC output

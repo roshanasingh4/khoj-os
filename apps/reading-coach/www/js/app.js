@@ -37,6 +37,7 @@ const announce = msg => { live.textContent = ''; requestAnimationFrame(() => { l
 const num = n => new Intl.NumberFormat(bcp47(S.ui) + '-u-nu-latn', { maximumFractionDigits: 0 }).format(n);
 const readLang = () => S.prefs.lang || (LANGUAGES.some(l => l.code === S.ui) ? S.ui : 'en');
 const listens = lang => !!S.status?.languages?.find(l => l.code === lang)?.listen;
+const listensWell = lang => (S.status?.languages?.find(l => l.code === lang)?.quality || 'good') === 'good';
 
 async function loadItem(id) {
   if (S.items.has(id)) return S.items.get(id);
@@ -80,7 +81,7 @@ async function home() {
         <div class="rc-langs" role="radiogroup" aria-labelledby="lang-h">
           ${LANGUAGES.map(l => `<button class="rc-lang" role="radio" aria-checked="${l.code === lang}" data-lang="${l.code}" lang="${l.code}">${h(l.name)}${listens(l.code) ? '' : `<span class="k-visually-hidden"> ${h(t('home.lang.nolisten'))}</span>`}</button>`).join('')}
         </div>
-        <p class="rc-note ${canListen ? 'is-ok' : ''}">${icon(canListen ? 'ear' : 'speaker')}<span>${h(t(canListen ? 'home.listen.yes' : 'home.listen.no', { lang: langName(lang) }))}</span></p>
+        <p class="rc-note ${canListen ? 'is-ok' : ''}">${icon(canListen ? 'ear' : 'speaker')}<span>${h(t(canListen ? (listensWell(lang) ? 'home.listen.yes' : 'home.listen.beta') : 'home.listen.no', { lang: langName(lang) }))}</span></p>
       </div>
 
       <div class="rc-row">

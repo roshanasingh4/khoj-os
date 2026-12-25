@@ -10,10 +10,9 @@ story texts in `content/`.
 |---|---|---|---|
 | The server (`server/`), pages (`www/`), scripts | this repository | the repository's licence | |
 | Vosk 0.3.45, `libvosk.so` (Kaldi inside) | github.com/alphacep/vosk-api releases | Apache-2.0 | Kaldi is Apache-2.0 too |
-| `vosk-model-small-en-in-0.4` (Indian English) | alphacephei.com/vosk/models | Apache-2.0 | shipped for `en` |
+| `vosk-model-small-en-us-0.15` (English) | alphacephei.com/vosk/models | Apache-2.0 | shipped for `en` |
 | `vosk-model-small-hi-0.22` (Hindi) | alphacephei.com/vosk/models | Apache-2.0 | shipped for `hi` |
-| `vosk-model-small-gu-0.42` (Gujarati) | alphacephei.com/vosk/models | Apache-2.0 | shipped for `gu` if CI accuracy allows (see `models.tsv`) |
-| `vosk-model-small-te-0.42` (Telugu) | alphacephei.com/vosk/models | Apache-2.0 | shipped for `te` if CI accuracy allows (see `models.tsv`) |
+| `vosk-model-small-te-0.42` (Telugu) | alphacephei.com/vosk/models | Apache-2.0 | shipped for `te` (beta) |
 | Stories, word and sentence sets (`content/`) | Pratham Books StoryWeaver, through github.com/global-asp/pb-source | CC BY 4.0 | every item carries its authors, illustrators, translators and source; `content/ATTRIBUTION.md` lists them all and is installed with the app |
 | Letter sets (`content/*/<lang>-letters-*.json`) | made for Khoj OS | CC0 1.0 | |
 | Read-aloud voices | khoj-tts and eSpeak NG from `lang/` and `apps/reader-mode/` | see `lang/LICENSES.md` | not part of this app |
@@ -25,7 +24,8 @@ committed, built into an image or sent anywhere; the coach keeps no copy.
 
 | What | Licence | Use |
 |---|---|---|
-| `vosk-model-small-en-us-0.15` | Apache-2.0 | compared with the Indian English model |
+| `vosk-model-small-en-in-0.4` (Indian English) | Apache-2.0 | compared with the shipped English model (it flagged 21% of right words) |
+| `vosk-model-small-gu-0.42` (Gujarati) | Apache-2.0 | measured; not shipped (about 730 MiB in use) |
 | piper-tts 1.9.2 (wheel from PyPI) | GPL-3.0-or-later | synthesises test readings |
 | Piper voices `hi_IN-rohan-medium` | IITM Indic TTS EULA (see `lang/LICENSES.md`) | test readings |
 | `en_GB-cori-medium` | CC BY 4.0 | test readings |

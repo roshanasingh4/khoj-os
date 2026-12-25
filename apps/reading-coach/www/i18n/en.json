@@ -3,6 +3,7 @@
   "@notes": {
     "app.name": "The app's name in the launcher and the window title. Short.",
     "home.listen.yes": "{lang} is the language's own name, in its own script.",
+    "home.listen.beta": "Shown instead for a language whose speech model is new and less tested. {lang} as above.",
     "read.start": "On the big round microphone button. Two or three words.",
     "read.stop": "The same button while the child reads: they press it when they finish.",
     "word.practise": "Read by screen readers after a word the coach thinks was misread. Gentle: never say wrong.",
@@ -20,6 +21,7 @@
   "home.language": "Language",
   "home.lang.nolisten": "(practice only)",
   "home.listen.yes": "The coach can listen to you read in {lang}.",
+  "home.listen.beta": "The coach is still learning {lang}, so it may miss a word or two.",
   "home.listen.no": "The coach can't listen in {lang} yet, but you can still practise reading here.",
   "home.level": "Level",
   "home.empty": "Nothing to read here yet. Try another level.",
