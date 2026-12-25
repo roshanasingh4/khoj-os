@@ -68,8 +68,8 @@ to the image root, before the OSTree commit. The script may only copy files into
 It may not write to `/etc` or `/var`; use `/usr/lib/...`, tmpfiles.d and sysusers.d instead. One exception: `lang/`,
 `desktop/` and `hardware/` install Debian trixie packages with apt inside `$ROOTDIR`, offline, from a local repository
 their prebuilds made (see "Indian languages" and "Hardware support" below). Those packages put their own files where Debian does, as `recipes/rootfs.yaml` does; the
-component's own files still go only into `/usr`. A second exception: `apps/skills-typing/` installs LibreOffice from the Debian mirror with
-apt in a chroot of `$ROOTDIR` (see "Typing and office skills" below). Before debos runs, the image
+component's own files still go only into `/usr`. LibreOffice for `apps/skills-typing/` is in the image's package list
+(`recipes/rootfs.yaml`, see "Typing and office skills" below), not installed by a hook. Before debos runs, the image
 workflow runs `<folder>/ci-prebuild.sh` if it exists (from the repo root, on the Ubuntu runner, with Go installed). Use it to build
 Go binaries (`CGO_ENABLED=0 GOOS=linux GOARCH=amd64`) into `<folder>/bin/`, or to fetch and prepare data. The image build then
 copies the repo into the build, and the install script uses those outputs. Nothing is built or tested on developer machines:
@@ -399,13 +399,11 @@ follows the khoj-web screen rules (shared design system, English and Hindi, CSP 
 - **Launcher:** `/usr/share/khoj-os/apps.d/khoj-skills.json` (the shell's format, see life skills above) and
   `/usr/share/applications/khoj-skills.desktop` (`Icon=khoj-skills` in hicolor, `X-Khoj-App-Id=khoj-skills`), whose
   `Exec` opens the URL in the Khoj browser as an app window, for `desktop/`.
-- **LibreOffice:** `apps/skills-typing/install-into-rootfs.sh` installs `libreoffice-writer`, `libreoffice-calc`,
-  `libreoffice-impress`, `libreoffice-l10n-hi`, `libreoffice-gtk3` and the Carlito and Caladea fonts with `apt-get` in a
-  chroot of `$ROOTDIR` (it mounts `/proc`, `/sys` and `/dev`, uses a temporary `resolv.conf` and `policy-rc.d`, and puts
-  everything back). dpkg writes to `/etc` and `/var` as for every package; `ostree-prepare-tree.sh` moves them.
-  `KHOJ_SKIP_LIBREOFFICE=1` skips it. If it fails, the image still builds and the office screens say LibreOffice is
-  missing; `KHOJ_STRICT=1` makes it fatal. It adds about 400 MB. `recipes/` may move these packages into
-  `rootfs.yaml`; the hook then sees LibreOffice installed and does nothing.
+- **LibreOffice:** `libreoffice-writer`, `libreoffice-calc`, `libreoffice-impress`, `libreoffice-l10n-hi`,
+  `libreoffice-gtk3` and the Carlito and Caladea fonts are an apt action of `recipes/rootfs.yaml` (the cached rootfs stage),
+  about 400 MB. It is optional: `scripts/debos.sh recipes/rootfs.yaml -t office:no` leaves it out. The install hook only checks
+  for `/usr/lib/libreoffice/program/soffice`: if it is missing the image still builds and the office screens say LibreOffice
+  is missing; `KHOJ_STRICT=1` makes that fatal, `KHOJ_SKIP_LIBREOFFICE=1` skips the check.
 
 **Asks of other components (not yet done):**
 - `apps/`: `apps/ci-prebuild.sh` and `apps/install-into-rootfs.sh` loop over `wiki coding` only, so the image build

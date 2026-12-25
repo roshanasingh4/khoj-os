@@ -2,6 +2,7 @@
 # This is the slow part of the build, so the workflow caches its output (out/rootfs.tar.gz), keyed by a hash of this
 # file and of the browser package. Everything Khoj-specific is applied on top by khoj-os.yaml.
 {{- $suite := or .suite "trixie" }}
+{{- $office := or .office "yes" }}
 architecture: amd64
 
 actions:
@@ -61,6 +62,23 @@ actions:
       - zram-tools
       - plymouth
       - plymouth-label
+
+  # LibreOffice for apps/skills-typing's office tasks (CBSE IT 402), about 400 MB. Leave it out with `-t office:no`
+  # (scripts/debos.sh recipes/rootfs.yaml -t office:no); the office screens then say LibreOffice is missing.
+  # apps/skills-typing/tests/image-rootfs.sh reads this package list.
+  {{- if eq $office "yes" }}
+  - action: apt
+    description: LibreOffice (apps/skills-typing office tasks)
+    recommends: false
+    packages:
+      - libreoffice-writer
+      - libreoffice-calc
+      - libreoffice-impress
+      - libreoffice-l10n-hi
+      - libreoffice-gtk3
+      - fonts-crosextra-carlito
+      - fonts-crosextra-caladea
+  {{- end }}
 
   - action: run
     description: Install Khoj browser
