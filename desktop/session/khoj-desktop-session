@@ -11,9 +11,9 @@ cfg=$XDG_RUNTIME_DIR/khoj-labwc
 rm -rf "$cfg" && mkdir -p "$cfg"
 cp "$data/labwc/"* "$cfg/"
 theme=$(sed -n 's/^theme=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/khoj-desktop/settings.ini" 2>/dev/null || true)
-[ -n "${KHOJ_DESKTOP_THEME:-}" ] && theme=$KHOJ_DESKTOP_THEME
+if [ -n "${KHOJ_DESKTOP_THEME:-}" ]; then theme=$KHOJ_DESKTOP_THEME; fi
 if [ "$theme" = dark ]; then sed -i 's|<name>Khoj-Light</name>|<name>Khoj-Dark</name>|' "$cfg/rc.xml"; fi
-export KHOJ_LABWC_CONFIG=$cfg
+export KHOJ_LABWC_CONFIG="$cfg"
 export XDG_CURRENT_DESKTOP=Khoj:wlroots XDG_SESSION_DESKTOP=khoj XDG_SESSION_TYPE=wayland
 # GTK and the browser look up the theme, icons and cursors here.
 export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"

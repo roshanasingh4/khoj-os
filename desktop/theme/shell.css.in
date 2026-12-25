@@ -1,5 +1,5 @@
 /* khoj-shell stylesheet template: the Abhrak identity (design/desktop/2-abhrak/os.css), with every colour taken
-   from the design tokens as {{token}}. gen-theme.py writes shell-light.css and shell-dark.css from it.
+   from the design tokens, written as the token name in double braces. gen-theme.py writes shell-light.css and shell-dark.css from it.
    Sizes follow the mockups at 1366x768. Materials: the "solid" Patal fill (no live blur, as on 4 GB PCs). */
 
 /* ---------- reset GTK's own look ---------- */

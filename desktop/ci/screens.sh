@@ -20,7 +20,10 @@ sleep 2
 
 fails=0
 cmd() { khoj-shell --cmd "$1" || { echo "command $1 failed"; fails=$((fails + 1)); }; }
-shot() { sleep "${2:-1.2}"; grim "$OUT/$1.png" && echo "shot $1" || { echo "grim $1 failed"; fails=$((fails + 1)); }; }
+shot() {
+  sleep "${2:-1.2}"
+  if grim "$OUT/$1.png"; then echo "shot $1"; else echo "grim $1 failed"; fails=$((fails + 1)); fi
+}
 state() { # python expression on the policy state, e.g. 's["now_allowed"]=False'
   python3 -I -c "import json,sys; d=json.load(open('/tmp/policy.json')); s=d['state']; $1; json.dump(d, open('/tmp/policy.json','w'))"
   cmd refresh

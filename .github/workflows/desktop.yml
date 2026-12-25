@@ -73,7 +73,7 @@ jobs:
         run: bash -eu desktop/ci-prebuild.sh
       - name: Theme outputs
         run: |
-          ls -la desktop/dist/share desktop/dist/share/icons | head -80
+          find desktop/dist/share -maxdepth 2 | sort | head -80
           cat desktop/dist/themes/Khoj-Light/labwc/themerc
           head -c 1500 desktop/dist/share/shell-light.css; echo
       - name: khoj-web for the app windows

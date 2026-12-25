@@ -14,7 +14,7 @@ apt-get update -qq || exit 1
 
 if apt-get install -y -qq --no-install-recommends build-essential pkg-config libgtk-4-dev libgtk4-layer-shell-dev \
      libjson-glib-dev librsvg2-dev libasound2-dev libwayland-dev libwayland-bin >/dev/null &&
-   rm -rf /tmp/shell && cp -r /desktop/shell /tmp/shell && make -C /tmp/shell -j"$(nproc)" &&
+   rm -rf /tmp/shell && mkdir -p /tmp/shell && cp -R /desktop/shell/. /tmp/shell/ && make -C /tmp/shell -j"$(nproc)" &&
    install -m 0755 /tmp/shell/build/khoj-shell /desktop/bin/khoj-shell; then
   echo "khoj-shell: $(du -h /desktop/bin/khoj-shell | cut -f1)"
   echo "SHELL_BUILD=ok"
@@ -47,5 +47,5 @@ debs() {
       done; } > manifest.tsv) || return 1
   echo "debs: $(find "$OUT" -name '*.deb' | wc -l) packages, $(du -sh "$OUT" | cut -f1)"
 }
-if debs; then echo "DEBS=ok"; else rm -f "$OUT"/*; echo "DEBS=failed"; fi
+if debs; then echo "DEBS=ok"; else rm -f "${OUT:?}"/*; echo "DEBS=failed"; fi
 [ -z "${OWNER:-}" ] || chown -R "$OWNER" /desktop/dist /desktop/bin /desktop/.work
