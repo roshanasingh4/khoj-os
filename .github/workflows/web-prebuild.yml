@@ -50,6 +50,15 @@ jobs:
         with: {go-version-file: web/go.mod, cache: false}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
+      - name: What the cache holds, and what ncert.nic.in answers
+        continue-on-error: true
+        run: |
+          echo "KHOJ_CACHE=${KHOJ_CACHE:-unset}"
+          ls -la "${KHOJ_CACHE:-/nonexistent}/ncert" | head -30
+          find "${KHOJ_CACHE:-/nonexistent}/ncert" -maxdepth 3 | head -40
+          find "${KHOJ_CACHE:-/nonexistent}/ncert" -name '*.pdf' | wc -l
+          curl -s -o /dev/null -w 'ncert: %{http_code} %{content_type}\n' --max-time 30 \
+            -A "Mozilla/5.0 (X11; Linux x86_64) KhojOS-build" https://ncert.nic.in/textbook/pdf/fecu101.pdf
       - name: ci-prebuild.sh (books from ncert.nic.in, cached in $KHOJ_CACHE/ncert)
         env:
           KHOJ_BOOKS_CLASSES: ${{ inputs.classes }}
