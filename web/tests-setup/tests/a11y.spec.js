@@ -25,7 +25,7 @@ test("setup steps pass axe in English and Hindi", async ({ page, request }) => {
     await expectStep(page, "privacy"); await axe(page, lang + " privacy"); await page.getByTestId("consent").check(); await submitStep(page, "privacy");
     await expectStep(page, "link"); await axe(page, lang + " link-ask");
     await page.getByTestId("link-yes").click(); await axe(page, lang + " link");
-    await page.getByTestId("dashboard-url").fill("https://dashboard.example.in");
+    await page.getByTestId("dashboard-url").fill("https://dashboard.example");
     await page.locator("#lk-qr-show").click();
     await expect(page.getByTestId("qr").locator("svg")).toBeVisible();
     await axe(page, lang + " link-qr");

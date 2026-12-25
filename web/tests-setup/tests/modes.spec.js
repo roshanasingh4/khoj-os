@@ -91,7 +91,7 @@ for (const lang of ["en", "hi"]) {
     await chooseOwner(page, "school_lab");
     await expectStep(page, "enrol");
     await expect(page.getByRole("heading", { level: 1, name: T[lang].enrol })).toBeVisible();
-    await page.getByTestId("school-url").fill("sunrise.example.in");
+    await page.getByTestId("school-url").fill("sunrise.example");
     await page.getByTestId("enrol-code").fill("abcd-2345");
     await page.getByTestId("enrol-code-go").click();
     await expect(page.getByTestId("enrol-err")).not.toBeEmpty();
@@ -107,7 +107,7 @@ for (const lang of ["en", "hi"]) {
     await expectStep(page, "ready");
     await shot(page, testInfo, `modes-${lang}-22-lab-ready`);
     const enrol = (await mockLog(request)).filter((e) => e.path === "/v1/school/enrol").pop();
-    expect(enrol.body).toMatchObject({ method: "code", school_url: "https://sunrise.example.in", code: "KMNP-2345", ownership: "school_lab", language: lang });
+    expect(enrol.body).toMatchObject({ method: "code", school_url: "https://sunrise.example", code: "KMNP-2345", ownership: "school_lab", language: lang });
     expect((await mockLog(request)).some((e) => e.path === "/v1/onboarding")).toBe(false);
     await submitStep(page, "ready");
     await expect(page).toHaveURL(/\/setup\/signin\/$/);
@@ -116,7 +116,7 @@ for (const lang of ["en", "hi"]) {
 
   test(`lab sign-in: roster, PIN pad, card and guest (${lang})`, async ({ page, request }, testInfo) => {
     await reset(request, { onboarded: true, mode: "school", ownership: "school_lab", language: lang, device_name: "Lab 2 PC 07", roster: true,
-      school: { name: "Sunrise Public School", host: "sunrise.example.in", enrolled: true, fingerprint: "7F3A 91C2 0B4E D8A5", exam: false,
+      school: { name: "Sunrise Public School", host: "sunrise.example", enrolled: true, fingerprint: "7F3A 91C2 0B4E D8A5", exam: false,
         in_school_hours: true, admin_set: true, config_at: null } });
     await page.goto("/setup/signin/");
     await expect(page.getByTestId("student")).toHaveCount(12);
@@ -164,7 +164,7 @@ for (const lang of ["en", "hi"]) {
     await chooseOwner(page, "school_issued");
     await expectStep(page, "enrol");
     await shot(page, testInfo, `modes-${lang}-40-issued-enrol`);
-    await page.getByTestId("school-url").fill("https://sunrise.example.in");
+    await page.getByTestId("school-url").fill("https://sunrise.example");
     await page.getByTestId("enrol-code").fill("KMNP2345");
     await page.getByTestId("enrol-code-go").click();
     await expectStep(page, "parent");
@@ -181,7 +181,7 @@ test("school lab enrolled by QR pairing: the admin approves on a phone", async (
   await walkToOwner(page, "en");
   await chooseOwner(page, "school_lab");
   await page.getByTestId("way-qr").click();
-  await page.getByTestId("school-url-qr").fill("https://sunrise.example.in");
+  await page.getByTestId("school-url-qr").fill("https://sunrise.example");
   await page.getByTestId("pair-qr-go").click();
   await expect(page.getByTestId("pair-qr").locator("svg")).toBeVisible();
   await expect(page.getByTestId("pair-match")).toHaveText("418203");
@@ -277,7 +277,7 @@ test("guardian screen: classroom hub on school computers, link reminder on new f
   await expect(page.getByTestId("hub-open")).toBeHidden();
   await shot(page, testInfo, "modes-en-60-guardian-family-reminder");
   await reset(request, { onboarded: true, pin: PIN, mode: "school", ownership: "school_issued",
-    school: { name: "Sunrise Public School", host: "sunrise.example.in", enrolled: true, fingerprint: "7F3A 91C2 0B4E D8A5" } });
+    school: { name: "Sunrise Public School", host: "sunrise.example", enrolled: true, fingerprint: "7F3A 91C2 0B4E D8A5" } });
   await page.goto("/guardian/");
   await page.getByTestId("guardian-pin").fill(PIN);
   await page.getByTestId("guardian-pin").press("Enter");
@@ -287,7 +287,7 @@ test("guardian screen: classroom hub on school computers, link reminder on new f
   await shot(page, testInfo, "modes-en-61-guardian-school-hub");
   // A lab computer shows the school's lab mode, read-only.
   await reset(request, { onboarded: true, pin: PIN, mode: "school", ownership: "school_lab",
-    school: { name: "Sunrise Public School", host: "sunrise.example.in", enrolled: true, fingerprint: "7F3A 91C2 0B4E D8A5" } });
+    school: { name: "Sunrise Public School", host: "sunrise.example", enrolled: true, fingerprint: "7F3A 91C2 0B4E D8A5" } });
   await page.goto("/guardian/");
   await page.getByTestId("guardian-pin").fill(PIN);
   await page.getByTestId("guardian-pin").press("Enter");

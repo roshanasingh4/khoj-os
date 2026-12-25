@@ -51,7 +51,7 @@ test("complete onboarding with the keyboard only", async ({ page, request }) => 
   await page.keyboard.press("Enter");
   await tabTo(page, page.getByTestId("dashboard-url"));
   await page.keyboard.press("Control+A");
-  await page.keyboard.type("https://dashboard.example.in");
+  await page.keyboard.type("https://dashboard.example");
   await tabTo(page, page.getByRole("tab", { name: "Scan a QR code" }));
   await page.keyboard.press("ArrowRight");
   const codeTab = page.getByRole("tab", { name: "Type a pairing code" });

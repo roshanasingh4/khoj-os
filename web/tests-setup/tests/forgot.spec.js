@@ -32,7 +32,7 @@ test("without the endpoints (404) the panel falls back to guidance", async ({ pa
   await expect(d.getByTestId("forgot-guidance")).toContainText("Ask the school or NGO");
   await expect(d.getByTestId("forgot-code")).toHaveCount(0);
 
-  await reset(request, { onboarded: true, pin: PIN, linked: true, dashboard_url: "https://dashboard.example.in" });
+  await reset(request, { onboarded: true, pin: PIN, linked: true, dashboard_url: "https://dashboard.example" });
   d = await openForgot(page);
   await d.getByTestId("forgot-ask").click();
   await expect(d.getByTestId("forgot-guidance")).toContainText("can't reset the PIN this way yet");
@@ -40,9 +40,9 @@ test("without the endpoints (404) the panel falls back to guidance", async ({ pa
 });
 
 test("linked computer: the request is sent, then the parent sets a new PIN", async ({ page, request }, testInfo) => {
-  await reset(request, { onboarded: true, pin: PIN, forgot: true, linked: true, dashboard_url: "https://dashboard.example.in" });
+  await reset(request, { onboarded: true, pin: PIN, forgot: true, linked: true, dashboard_url: "https://dashboard.example" });
   const d = await openForgot(page);
-  await expect(d).toContainText("linked to dashboard.example.in");
+  await expect(d).toContainText("linked to dashboard.example");
   await d.getByTestId("forgot-ask").click();
   await expect(d.getByTestId("forgot-status")).toHaveText("Request sent. Your parent can set a new PIN on the dashboard.");
   await shot(page, testInfo, "forgot-linked-sent");
@@ -56,7 +56,7 @@ test("linked computer: the request is sent, then the parent sets a new PIN", asy
 });
 
 test("linked computer: asking again too soon says when", async ({ page, request }) => {
-  await reset(request, { onboarded: true, pin: PIN, forgot: true, linked: true, dashboard_url: "https://dashboard.example.in",
+  await reset(request, { onboarded: true, pin: PIN, forgot: true, linked: true, dashboard_url: "https://dashboard.example",
     resetAskedAt: Date.now() });
   const d = await openForgot(page);
   await d.getByTestId("forgot-ask").click();

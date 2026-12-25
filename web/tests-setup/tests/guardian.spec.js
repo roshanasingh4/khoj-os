@@ -69,9 +69,9 @@ test("turn exam mode on and off", async ({ page, request }, testInfo) => {
 });
 
 test("linked device: read-only rules and unlink", async ({ page, request }, testInfo) => {
-  await reset(request, { onboarded: true, pin: PIN, linked: true, dashboard_url: "https://dashboard.example.in", policy: { daily_limit_minutes: 90 } });
+  await reset(request, { onboarded: true, pin: PIN, linked: true, dashboard_url: "https://dashboard.example", policy: { daily_limit_minutes: 90 } });
   await unlock(page);
-  await expect(page.getByTestId("link-status")).toHaveText("Linked to dashboard.example.in. Rules are set on the dashboard.");
+  await expect(page.getByTestId("link-status")).toHaveText("Linked to dashboard.example. Rules are set on the dashboard.");
   await expect(page.locator("#rules-read")).toContainText("1 hour 30 minutes");
   await expect(page.locator("#rules-form")).toBeHidden();
   await expect(page.getByTestId("exam-toggle")).toBeHidden();
@@ -95,7 +95,7 @@ test("Hindi guardian screen", async ({ page, request }, testInfo) => {
 });
 
 test("delete my child's data: linked computer", async ({ page, request }, testInfo) => {
-  await reset(request, { onboarded: true, pin: PIN, linked: true, dashboard_url: "https://dashboard.example.in",
+  await reset(request, { onboarded: true, pin: PIN, linked: true, dashboard_url: "https://dashboard.example",
     device_name: "Aarav's computer", consent: { notice: "2026-12-v2", language: "en", at: "2027-01-05T10:00:00+05:30" } });
   await unlock(page);
   await expect(page.getByTestId("consent-status")).toHaveText("You agreed to the privacy notice on 5 January 2027.");
@@ -110,7 +110,7 @@ test("delete my child's data: linked computer", async ({ page, request }, testIn
   const st = await mockState(request);
   expect(st.linked).toBe(false);
   expect(st.consent).toBe(null);
-  expect(st.erasedFrom).toBe("https://dashboard.example.in");
+  expect(st.erasedFrom).toBe("https://dashboard.example");
   const erase = (await mockLog(request)).find((e) => e.path === "/v1/erase");
   expect(erase.body).toEqual({ guardian_pin: PIN });
 });

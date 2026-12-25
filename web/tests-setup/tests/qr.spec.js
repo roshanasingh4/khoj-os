@@ -5,7 +5,7 @@ test("QR encoder output decodes for many payload sizes", async ({ page }, testIn
   test.skip(testInfo.project.name !== "desktop-1366x768", "pure encoder test, one viewport is enough");
   await page.goto("/setup/");
   const lengths = [1, 7, 14, 20, 26, 42, 62, 84, 106, 122, 154, 180, 213, 251, 287, 331, 450, 600, 900, 1200];
-  const base = "https://dashboard.example.in/link?c=";
+  const base = "https://dashboard.example/link?c=";
   for (const n of lengths) {
     let text = base;
     while (text.length < n) text += "abcdefghijklmnopqrstuvwxyz0123456789-_"[text.length % 38];

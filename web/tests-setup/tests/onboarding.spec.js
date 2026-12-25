@@ -14,7 +14,7 @@ test("full onboarding in English, linked by QR code", async ({ page, request }, 
   expect((await mockState(request)).consent).toMatchObject({ notice: "2026-12-v2", language: "en" });
 
   await expect(page.getByRole("heading", { level: 1, name: "Link with a parent dashboard" })).toBeVisible();
-  await page.getByTestId("dashboard-url").fill("https://dashboard.example.in");
+  await page.getByTestId("dashboard-url").fill("https://dashboard.example");
   await page.getByRole("button", { name: "Show QR code" }).click();
   await expect(page.getByTestId("qr").locator("svg")).toBeVisible();
   await expect(page.getByTestId("qr-status")).toHaveText("Waiting for approval on your phone…");
@@ -24,13 +24,13 @@ test("full onboarding in English, linked by QR code", async ({ page, request }, 
   await shot(page, testInfo, "setup-en-09-link-qr");
 
   const start = (await mockLog(request)).find((e) => e.path === "/v1/link/start");
-  expect(start.body).toEqual({ dashboard_url: "https://dashboard.example.in", guardian_pin: PIN });
-  expect(await decodeQr(page)).toBe(`https://dashboard.example.in/link?c=${st.link.token}`);
+  expect(start.body).toEqual({ dashboard_url: "https://dashboard.example", guardian_pin: PIN });
+  expect(await decodeQr(page)).toBe(`https://dashboard.example/link?c=${st.link.token}`);
 
   await request.post("/__mock/approve");
-  await expect(page.locator("#lk-ok")).toHaveText("Linked to dashboard.example.in");
+  await expect(page.locator("#lk-ok")).toHaveText("Linked to dashboard.example");
   await expectStep(page, "ready");
-  await expect(page.locator("#ready-lead")).toContainText("is linked to dashboard.example.in");
+  await expect(page.locator("#ready-lead")).toContainText("is linked to dashboard.example");
   const rules = page.getByTestId("ready-rules");
   await expect(rules).toContainText("Mon to Fri, 6:00 AM to 9:00 PM");
   await expect(rules).toContainText("Can't be installed");

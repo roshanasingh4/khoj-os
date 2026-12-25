@@ -314,8 +314,8 @@ func TestEnrolWithCodeMakesALabComputer(t *testing.T) {
 		t.Errorf("state.json admin_pin_hash %q", h)
 	}
 	// No parent link and no guardian PIN on a lab computer.
-	m.want(m.do("POST", "/v1/link/code", map[string]string{"guardian_pin": adminPIN, "dashboard_url": "https://d.example.in", "pairing_code": "ABCD-EFGH"}), 409, "school_managed")
-	m.want(m.do("POST", "/v1/link/start", map[string]string{"guardian_pin": adminPIN, "dashboard_url": "https://d.example.in"}), 409, "school_managed")
+	m.want(m.do("POST", "/v1/link/code", map[string]string{"guardian_pin": adminPIN, "dashboard_url": "https://d.example", "pairing_code": "ABCD-EFGH"}), 409, "school_managed")
+	m.want(m.do("POST", "/v1/link/start", map[string]string{"guardian_pin": adminPIN, "dashboard_url": "https://d.example"}), 409, "school_managed")
 	m.want(m.putPolicy(map[string]any{"install_allowed": true}), 409, "school_managed")
 	m.want(m.do("POST", "/v1/pin/check", map[string]string{"guardian_pin": testPIN}), 403, "pin_wrong")
 	m.want(m.do("POST", "/v1/pin/check", map[string]string{"guardian_pin": adminPIN}), 204, "")
@@ -653,7 +653,7 @@ func TestTakeHomeMergesSchoolAndParent(t *testing.T) {
 	}
 	// A school exam overrides everything, the parent's hours included.
 	f.set(func(f *fakeSchool) {
-		f.config["exam"] = map[string]any{"active": true, "sites": []string{"exam.example.in"}}
+		f.config["exam"] = map[string]any{"active": true, "sites": []string{"exam.example"}}
 		f.etag = `"c3"`
 	})
 	m.poll()

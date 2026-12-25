@@ -282,7 +282,7 @@ function schoolRoute(req, res, p, body) {
   const isSchool = S.ownership === "school_lab" || S.ownership === "school_issued";
   switch (key) {
     case "GET /v1/school/enrolment-file":
-      if (S.usbFile === "signed") return send(res, 200, { found: true, school_name: "Sunrise Public School", school_host: "sunrise.example.in",
+      if (S.usbFile === "signed") return send(res, 200, { found: true, school_name: "Sunrise Public School", school_host: "sunrise.example",
         lab_name: "Lab 2", ownership: "school_lab", fingerprint: FP, trusted: false, error: null });
       return send(res, 200, { found: false, error: S.usbFile === "unsigned" ? "file_unverified" : null });
     case "POST /v1/school/enrol": {
@@ -290,7 +290,7 @@ function schoolRoute(req, res, p, body) {
       const own = body.ownership || "school_lab";
       if (body.method === "file") {
         if (S.usbFile !== "signed") return send(res, 400, { error: S.usbFile === "unsigned" ? "file_unverified" : "no_file" });
-        return send(res, 200, enrolAs(own, "https://sunrise.example.in", "Sunrise Public School"));
+        return send(res, 200, enrolAs(own, "https://sunrise.example", "Sunrise Public School"));
       }
       let url = body.school_url, code = String(body.code || "");
       if (body.method === "qr") {

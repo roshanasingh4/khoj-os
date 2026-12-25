@@ -17,7 +17,7 @@ test("QR code expires and a new one can be made", async ({ page, request }, test
   await reset(request, { onboarded: true, pin: PIN, linkTtlSec: 3 });
   await unlockGuardian(page);
   await page.getByRole("button", { name: "Link with a dashboard" }).click();
-  await page.getByTestId("dashboard-url").fill("https://dashboard.example.in");
+  await page.getByTestId("dashboard-url").fill("https://dashboard.example");
   await page.getByRole("button", { name: "Show QR code" }).click();
   await expect(page.getByTestId("qr-status")).toHaveText("Waiting for approval on your phone…");
   const first = (await mockState(request)).link.token;
@@ -34,7 +34,7 @@ test("QR code expires and a new one can be made", async ({ page, request }, test
 test("QR link failure from the dashboard offers a retry", async ({ page, request }) => {
   await unlockGuardian(page);
   await page.getByRole("button", { name: "Link with a dashboard" }).click();
-  await page.getByTestId("dashboard-url").fill("https://dashboard.example.in");
+  await page.getByTestId("dashboard-url").fill("https://dashboard.example");
   await page.getByRole("button", { name: "Show QR code" }).click();
   await expect(page.getByTestId("qr-status")).toHaveText("Waiting for approval on your phone…");
   await request.post("/__mock/fail-link");
@@ -45,18 +45,18 @@ test("QR link failure from the dashboard offers a retry", async ({ page, request
 test("QR flow from guardian links the device", async ({ page, request }, testInfo) => {
   await unlockGuardian(page);
   await page.getByRole("button", { name: "Link with a dashboard" }).click();
-  await page.getByTestId("dashboard-url").fill("https://dashboard.example.in");
+  await page.getByTestId("dashboard-url").fill("https://dashboard.example");
   await page.getByRole("button", { name: "Show QR code" }).click();
   await expect(page.getByTestId("qr").locator("svg")).toBeVisible();
   await shot(page, testInfo, "guardian-link-qr");
   await request.post("/__mock/approve");
-  await expect(page.getByTestId("link-status")).toHaveText("Linked to dashboard.example.in. Rules are set on the dashboard.");
+  await expect(page.getByTestId("link-status")).toHaveText("Linked to dashboard.example. Rules are set on the dashboard.");
 });
 
 test("pairing code: wrong code, then the right one", async ({ page, request }, testInfo) => {
   await unlockGuardian(page);
   await page.getByRole("button", { name: "Link with a dashboard" }).click();
-  await page.getByTestId("dashboard-url").fill("https://dashboard.example.in");
+  await page.getByTestId("dashboard-url").fill("https://dashboard.example");
   const codeTab = page.getByRole("tab", { name: "Type a pairing code" });
   await codeTab.click();
   await expect(codeTab).toHaveAttribute("aria-selected", "true");
@@ -69,7 +69,7 @@ test("pairing code: wrong code, then the right one", async ({ page, request }, t
   await shot(page, testInfo, "link-code-wrong");
   await page.getByTestId("pairing-code").fill("TEST-2345");
   await page.getByRole("button", { name: "Link this computer" }).click();
-  await expect(page.getByTestId("link-status")).toContainText("Linked to dashboard.example.in", { timeout: 10_000 });
+  await expect(page.getByTestId("link-status")).toContainText("Linked to dashboard.example", { timeout: 10_000 });
   expect((await mockState(request)).linked).toBe(true);
 });
 
@@ -80,22 +80,22 @@ test("dashboard address is checked before linking", async ({ page }) => {
   await expect(url).toHaveValue("https://");
   await page.getByRole("button", { name: "Show QR code" }).click();
   await expect(page.locator("#lk-url-err")).toHaveText("Type the dashboard address.");
-  await url.fill("http://dashboard.example.in");
+  await url.fill("http://dashboard.example");
   await page.getByRole("button", { name: "Show QR code" }).click();
   await expect(page.locator("#lk-url-err")).toHaveText("The address must start with https:// so the link stays private.");
   await url.fill("not a url");
   await page.getByRole("button", { name: "Show QR code" }).click();
   await expect(page.locator("#lk-url-err")).toContainText("doesn't look like a web address");
-  await url.fill("dashboard.example.in/");
+  await url.fill("dashboard.example/");
   await page.getByRole("button", { name: "Show QR code" }).click();
-  await expect(url).toHaveValue("https://dashboard.example.in");
+  await expect(url).toHaveValue("https://dashboard.example");
   await expect(page.getByTestId("qr").locator("svg")).toBeVisible();
 });
 
 test("unreachable dashboard gives a clear message", async ({ page }) => {
   await unlockGuardian(page);
   await page.getByRole("button", { name: "Link with a dashboard" }).click();
-  await page.getByTestId("dashboard-url").fill("https://unreachable.example.in");
+  await page.getByTestId("dashboard-url").fill("https://unreachable.example");
   await page.getByRole("button", { name: "Show QR code" }).click();
   await expect(page.locator("#lk-err")).toContainText("Couldn't reach the dashboard.");
 });
