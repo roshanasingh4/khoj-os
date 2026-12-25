@@ -78,6 +78,9 @@ type Web struct {
 	loginUser *ratelimit.Limiter
 
 	osLink *ratelimit.Limiter
+
+	// Commands sends instant commands to computers; set by the server.
+	Commands Commander
 }
 
 // New parses templates and returns the dashboard.

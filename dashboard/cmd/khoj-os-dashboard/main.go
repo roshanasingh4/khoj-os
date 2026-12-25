@@ -23,6 +23,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"slices"
 	"syscall"
 	"time"
 
@@ -124,6 +125,11 @@ func seedDemo(ctx context.Context, st *sqlite.DB, cfg server.Config, out string)
 	})
 	p.DailyLimitMinutes = &limit
 	p.BlockedSites = []string{"*.instagram.com", "*.example-games.com"}
+	wikiLimit, codingLimit := 45, 60
+	p.AppRules = map[string]policy.AppRule{
+		"khoj-wiki":   {DailyLimitMinutes: &wikiLimit},
+		"khoj-coding": {DailyLimitMinutes: &codingLimit, RunHours: []policy.Range{{Days: slices.Clone(policy.Days), Start: "16:00", End: "20:00"}}},
+	}
 	if _, err := st.SaveDevicePolicy(ctx, d.ID, p.JSON(), 0, email, now); err != nil {
 		return err
 	}
@@ -139,6 +145,31 @@ func seedDemo(ctx context.Context, st *sqlite.DB, cfg server.Config, out string)
 		days = append(days, store.UsageDay{Date: now.AddDate(0, 0, -i).Format(time.DateOnly), Minutes: m})
 	}
 	if err := st.ReplaceUsage(ctx, d.ID, days, now); err != nil {
+		return err
+	}
+	// Minutes per app over the last week (whole minutes per app id only).
+	perApp := map[string][]int{
+		"khoj-books":   {32, 41, 25, 38, 0, 44, 30},
+		"khoj-wiki":    {48, 22, 35, 40, 0, 18, 27},
+		"khoj-coding":  {12, 35, 20, 25, 0, 52, 15},
+		"khoj-tutor":   {9, 14, 6, 11, 0, 16, 8},
+		"khoj-browser": {6, 19, 10, 4, 0, 22, 8},
+	}
+	appDays := map[string][]store.AppUsage{}
+	for app, ms := range perApp {
+		for i, m := range ms {
+			if m == 0 {
+				continue
+			}
+			date := now.AddDate(0, 0, -i).Format(time.DateOnly)
+			appDays[date] = append(appDays[date], store.AppUsage{Date: date, App: app, Minutes: m})
+		}
+	}
+	if err := st.ReplaceAppUsage(ctx, d.ID, appDays); err != nil {
+		return err
+	}
+	// What the computer last said about itself: internet paused.
+	if err := st.SaveRemoteState(ctx, d.ID, store.RemoteState{InternetPaused: true, At: now.Add(-3 * time.Minute)}); err != nil {
 		return err
 	}
 

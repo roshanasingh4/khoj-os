@@ -218,6 +218,45 @@ details.more .field { padding-bottom: 8px; }
 
 .unlink .check label { font-weight: 600; }
 
+/* ---------- Right now: instant commands ---------- */
+.ctl-state { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ctl-state [hidden] { display: none; }
+.pill-lock { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
+.pill .ic { width: 14px; height: 14px; }
+.ctl-label { font-weight: 600; }
+.ctl-row { flex-wrap: wrap; }
+.ctl-row .row-text { flex: 1 1 280px; }
+.ctl-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.ctl-form[hidden] { display: none; }
+.ctl-form .btn .ic { width: 16px; height: 16px; }
+.ctl-times .btn { font-variant-numeric: tabular-nums; }
+.ctl-progress[data-kind="ok"] { color: var(--ok); font-weight: 600; }
+.ctl-progress[data-kind="error"] { color: var(--danger-ink); }
+.ctl-progress[data-kind="wait"] { color: var(--ink); }
+
+/* Per-app rules in the apps section */
+.apprules { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 4px; }
+.apprules > .hint { margin-bottom: 8px; }
+.apprule {
+  display: grid; grid-template-columns: minmax(0, 1fr) 160px auto; align-items: center; gap: 8px 16px;
+  padding: 12px 0;
+}
+.apprule + .apprule { border-top: 1px solid var(--line); }
+.apprule-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.apprule-limit { display: grid; gap: 4px; }
+.apprule-limit label { color: var(--ink-2); font-size: 13px; }
+:lang(hi) .apprule-limit label { font-size: 14px; }
+.apprule-limit select { width: 100%; }
+.apprule-hours { justify-content: flex-start; }
+.apprule .field-error { grid-column: 1 / -1; }
+
+/* Time per app */
+.appuse .sublabel { margin: 8px 0 4px; }
+.appuse .sublabel:first-child { margin-top: 0; }
+.appuse .usage + .sublabel { margin-top: 20px; }
+.use-app { grid-template-columns: 160px minmax(0, 1fr) 96px; }
+.use-app .use-date { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* ---------- The link page ---------- */
 .linksteps { margin: 0 0 24px; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .linkstep { display: grid; gap: 8px; color: var(--ink-3); font-size: 13px; }
@@ -300,6 +339,11 @@ details.more .field { padding-bottom: 8px; }
   .use { grid-template-columns: 88px minmax(0, 1fr) auto; gap: 12px; }
   .use-date, .use-min { font-size: 14px; }
   .unlink { display: grid; }
+  .ctl-form { width: 100%; }
+  .ctl-form .btn { flex: 1 1 0; }
+  .apprule { grid-template-columns: minmax(0, 1fr); }
+  .apprule-hours { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); }
+  .use-app { grid-template-columns: 112px minmax(0, 1fr) auto; }
   .linksteps { margin-bottom: 16px; }
 }
 

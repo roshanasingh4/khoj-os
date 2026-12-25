@@ -14,14 +14,15 @@ needs are copied here, trimmed. **Do not merge the copies**; the server already 
 |---|---|---|
 | `internal/policy/` | new | `internal/policy/` |
 | `internal/store/devicepolicy.go` | new | `internal/store/devicepolicy.go` |
-| `internal/store/sqlite/devicepolicy.go` | new | `internal/store/sqlite/devicepolicy.go` |
+| `internal/store/sqlite/devicepolicy.go`, `commands.go` | new | `internal/store/sqlite/` |
 | `internal/store/sqlite/migrations/0004_os_devices.sql` | new | `internal/store/sqlite/migrations/`, renumbered after the last migration there |
 | `internal/store/sqlite/migrations/0005_os_consent.sql` | new | the same, after 0004: the guardian's consent record on `os_devices` |
-| `internal/api/devicepolicy.go` | new | `internal/api/devicepolicy.go` |
+| `internal/store/sqlite/migrations/0006_os_commands.sql` | new | the same, after 0005: instant commands, remote state, per-app usage |
+| `internal/api/devicepolicy.go`, `commands.go` | new | `internal/api/` |
 | `internal/web/handlers_osdevices.go`, `messages_osdevices.go` | new | `internal/web/` |
 | `internal/web/templates/link.html`, `computers.html`, `computer.html` | new | `internal/web/templates/` |
 | `internal/web/static/osdevices.css`, `osdevices.js` | new | `internal/web/static/` |
-| `internal/server/server_test.go` | new tests | `internal/server/osdevices_test.go` (adapt `newEnv` to the server's) |
+| `internal/server/server_test.go`, `commands_test.go` | new tests | `internal/server/osdevices_test.go` (adapt `newEnv` to the server's) |
 | `internal/auth`, `ratelimit`, `hostname`, `clientip` | copies | already there |
 | `internal/store/store.go`, `internal/store/sqlite/sqlite.go`, `migrations/0001_init.sql` | trimmed copies | already there |
 | `internal/api/api.go`, `internal/web/web.go`, `i18n.go`, `i18n_test.go`, `messages.go`, `handlers_auth.go` | trimmed copies | already there |
@@ -42,10 +43,12 @@ After copying, replace the import path `github.com/roshanasingh4/khoj-os/dashboa
 4. **`api/api.go`**:
    - add two fields to `API`: `Session func(*http.Request) (store.User, string, bool)` and
      `BaseURL func(*http.Request) string`, and one field `dp devicePolicyLimits`;
-   - in `New`, set `dp: newDevicePolicyLimits()`; in `SetClock`, call `a.dp.setClock(now)`;
+   - in `New`, set `dp: newDevicePolicyLimits()` and `cmds: newBroker()` (field `cmds *broker`, the in-memory wake-up for
+     command long-polls; one server process, as with SQLite); in `SetClock`, call `a.dp.setClock(now)`;
    - in `Register`, call `a.registerDevicePolicy(mux)` and, in the `/api/` catch-all, answer `405` with
      `devicePolicyAllow(r.URL.Path)` when it is not empty.
-5. **`server/server.go`**, after building `a` and `w`: `a.Session = w.SessionUser` and `a.BaseURL = w.PublicURL`. Log
+5. **`server/server.go`**, after building `a` and `w`: `a.Session = w.SessionUser`, `a.BaseURL = w.PublicURL` and
+   `w.Commands = a`; on the `http.Server`, `srv.RegisterOnShutdown(a.Shutdown)` so open command long-polls end. Log
    `/api/devices/claim/status` at debug level like `/api/v1/classroom`: computers ask every few seconds while a QR code
    is shown.
 6. **`web/web.go`**:
@@ -62,7 +65,9 @@ After copying, replace the import path `github.com/roshanasingh4/khoj-os/dashboa
    check in `authDevice` that `devicepolicy.go`'s `authOSDevice` mirrors.
 10. **Docs**: copy the endpoint section of Khoj OS `docs/contracts.md` into `docs/dashboard-protocol.md`, and add an ADR
     ("Khoj OS computers link by QR code and receive a device policy") next to ADRs 0009 and 0010. Add `os_devices`,
-    `os_usage` and `device_claims` to PRIVACY.md: computer minutes per day, a computer's own id and name, nothing else.
+    `os_usage`, `os_app_usage`, `os_commands`, `os_remote_state` and `device_claims` to PRIVACY.md: computer minutes per
+    day (in total and per app id), a computer's own id and name, the guardian's commands (kept 7 days) and whether the
+    computer says it is locked or its internet is paused, nothing else.
 
 ## The redesign
 
@@ -127,6 +132,9 @@ borders, Noto Sans and Noto Sans Devanagari, and light and dark themes. `layout.
 | Policy fetch | 120 per hour | device |
 | Usage reports | 60 per hour | device |
 | Policy PUT | 120 per hour | account |
+| Command polls | 720 per hour | device |
+| Command acknowledgements | 600 per hour | device |
+| Commands sent | 60 per hour | account |
 
 ## Testing
 

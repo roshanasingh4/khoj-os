@@ -4,7 +4,9 @@
 
 // Screenshots of the dashboard for review, run in CI against the demo
 // server (cmd/khoj-os-dashboard -demo): sign-in, the link page signed out
-// and signed in, the rules editor and each of its sections, usage, the list
+// and signed in, the "Right now" controls (and a lock waiting for the
+// computer), the rules editor and each of its sections, per-app limits and
+// time per app, usage, the list
 // of computers, the empty list and an error page, in English and Hindi, at
 // 390 and 1366 pixels, in light and dark. File names end in
 // -{en|hi}-{phone|desktop}-{light|dark}. It fails on console errors
@@ -111,6 +113,19 @@ for (const scheme of ['light', 'dark']) {
       await page.fill('#exam_sites', 'exam.example.org');
       await part('usage', '#sec-use');
       await part('unlink', '#sec-unlink');
+      await part('controls', '#sec-controls');
+      await part('rules-applimits', '#sec-apprules');
+      await part('appuse', '#sec-appuse');
+      // "Lock now" with the card's script: the demo computer never polls,
+      // so after a few seconds the card says it will arrive when online.
+      await page.locator('#sec-controls').scrollIntoViewIfNeeded();
+      await page.click('#sec-controls form[data-when="unlocked"] button');
+      await page.waitForFunction(() => {
+        const card = document.getElementById('sec-controls');
+        const p = document.getElementById('ctl-progress');
+        return p.dataset.kind === 'wait' && p.textContent.startsWith(card.dataset.waiting.split('{time}')[0]);
+      }, null, { timeout: 15000 });
+      await part('controls-lock-waiting', '#sec-controls');
       await page.evaluate(() => { const b = document.querySelector('.savebar'); if (b) b.style.position = ''; });
       await page.locator('#sec-exam').scrollIntoViewIfNeeded();
       await page.screenshot({ path: path.join(outDir, `rules-exam-on-${tag}-unsaved.png`) });

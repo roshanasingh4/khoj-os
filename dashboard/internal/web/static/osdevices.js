@@ -87,3 +87,98 @@
     });
   }
 })();
+
+// The "Right now" card: send a command with fetch instead of a page load,
+// then follow it until the computer says it is done. Without this file
+// each button is a plain form post.
+(() => {
+  const card = document.getElementById('sec-controls');
+  if (!card || !window.fetch) return;
+  const progress = document.getElementById('ctl-progress');
+  const base = `/api/devices/${card.dataset.device}/commands`;
+
+  const uuid = () => {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    const b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  };
+  const say = (text, kind) => {
+    progress.textContent = text;
+    progress.dataset.kind = kind || '';
+  };
+  const clock = (iso) => {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleTimeString(card.dataset.lang === 'hi' ? 'hi-IN' : 'en-IN', { hour: '2-digit', minute: '2-digit' });
+  };
+  const busy = (on) => card.querySelectorAll('button').forEach((b) => { b.disabled = on; });
+
+  // After a command is done, show the computer's new state.
+  const show = (sel, on) => card.querySelectorAll(sel).forEach((el) => { el.hidden = !on; });
+  const applyDone = (type) => {
+    if (type === 'lock' || type === 'unlock') {
+      const locked = type === 'lock';
+      show('[data-show="locked"]', locked);
+      show('form[data-when="locked"]', locked);
+      show('form[data-when="unlocked"]', !locked);
+    }
+    if (type === 'pause_internet' || type === 'resume_internet') {
+      const paused = type === 'pause_internet';
+      show('[data-show="paused"]', paused);
+      show('form[data-when="paused"]', paused);
+      show('form[data-when="online"]', !paused);
+    }
+  };
+
+  const follow = async (cmd) => {
+    const started = Date.now();
+    for (;;) {
+      const s = cmd.state;
+      if (s === 'done') { say(card.dataset.done, 'ok'); applyDone(cmd.type); return; }
+      if (s === 'failed') { say(cmd.error === 'extend_limit' ? card.dataset.limit : card.dataset.failed, 'error'); return; }
+      if (s === 'expired') { say(card.dataset.expired, 'error'); return; }
+      const waited = Date.now() - started;
+      // Not picked up within a few seconds: the computer is offline, and
+      // the command waits for it until it expires.
+      if (s === 'pending' && waited > 4000) say(card.dataset.waiting.replace('{time}', clock(cmd.expires_at)), 'wait');
+      if (waited > 20000) return;
+      await new Promise((r) => setTimeout(r, 1000));
+      try {
+        const res = await fetch(`${base}/${cmd.id}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        if (res.ok) cmd = await res.json();
+      } catch (e) {
+        // Keep the last state and try again.
+      }
+    }
+  };
+
+  card.addEventListener('submit', async (e) => {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement) || !form.classList.contains('ctl-form')) return;
+    e.preventDefault();
+    const body = { type: form.elements.type.value, request_id: uuid() };
+    const btn = e.submitter;
+    if (body.type === 'add_time') body.minutes = Number(btn && btn.value);
+    say(card.dataset.sending, 'wait');
+    busy(true);
+    try {
+      const res = await fetch(base, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': card.dataset.csrf },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      busy(false);
+      await follow(await res.json());
+    } catch (err) {
+      say(card.dataset.error, 'error');
+    } finally {
+      busy(false);
+    }
+  });
+})();

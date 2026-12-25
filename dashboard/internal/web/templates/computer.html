@@ -20,16 +20,69 @@
 <div class="wrap page settings">
   <nav class="toc" aria-label="{{.T "os.sections"}}">
     <ul>
+      <li><a href="#sec-controls">{{.T "os.ctl.h"}}</a></li>
       <li><a href="#sec-time">{{.T "os.time.h"}}</a></li>
       <li><a href="#sec-limit">{{.T "os.limit.h"}}</a></li>
       <li><a href="#sec-sites">{{.T "os.sites.h"}}</a></li>
       <li><a href="#sec-apps">{{.T "os.apps.h"}}</a></li>
       <li><a href="#sec-exam">{{.T "os.exam.h"}}</a></li>
       <li><a href="#sec-use">{{.T "os.use.h"}}</a></li>
+      <li><a href="#sec-appuse">{{.T "os.appuse.h"}}</a></li>
       <li><a href="#sec-unlink" class="toc-danger">{{.T "os.unlink.h"}}</a></li>
     </ul>
   </nav>
   <div class="settings-main">
+  {{$r := .Data.Remote}}
+  <section class="card controls" id="sec-controls" aria-labelledby="ctl-h" data-device="{{$d.ID}}" data-csrf="{{.CSRF}}"
+    data-sending="{{.T "os.ctl.sending"}}" data-done="{{.T "os.ctl.done"}}" data-waiting="{{.T "os.ctl.waiting"}}"
+    data-expired="{{.T "os.ctl.expired"}}" data-failed="{{.T "os.ctl.failed"}}" data-limit="{{.T "os.ctl.failed.limit"}}"
+    data-error="{{.T "os.ctl.error"}}" data-lang="{{.Lang}}">
+    <div class="card-head">
+      <h2 id="ctl-h">{{.T "os.ctl.h"}}</h2>
+      <p class="ctl-state">
+        <span class="pill"><span class="dot {{if $r.Online}}dot-on{{else}}dot-off{{end}}" aria-hidden="true"></span><span>{{if $r.Online}}{{.T "os.ctl.online"}}{{else}}{{.T "os.ctl.offline"}}{{end}}</span></span>
+        <span class="pill pill-lock" data-show="locked"{{if not $r.Locked}} hidden{{end}}>{{template "ic-lock"}}<span>{{.T "os.ctl.locked"}}</span></span>
+        <span class="pill" data-show="paused"{{if not $r.Paused}} hidden{{end}}><span class="dot dot-off" aria-hidden="true"></span><span>{{.T "os.ctl.paused"}}</span></span>
+      </p>
+    </div>
+    <div class="card-body">
+      <div class="row ctl-row">
+        <div class="row-text"><p class="ctl-label">{{.T "os.ctl.lock.h"}}</p><p class="hint">{{.T "os.ctl.lock.hint"}}</p></div>
+        <form method="post" action="/computers/{{$d.ID}}/command" class="ctl-form" data-when="unlocked"{{if $r.Locked}} hidden{{end}}>
+          <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="type" value="lock">
+          <button type="submit" class="btn btn-secondary">{{template "ic-lock"}}<span>{{.T "os.ctl.lock"}}</span></button>
+        </form>
+        <form method="post" action="/computers/{{$d.ID}}/command" class="ctl-form" data-when="locked"{{if not $r.Locked}} hidden{{end}}>
+          <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="type" value="unlock">
+          <button type="submit" class="btn btn-primary">{{.T "os.ctl.unlock"}}</button>
+        </form>
+      </div>
+      <div class="row ctl-row">
+        <div class="row-text"><p class="ctl-label">{{.T "os.ctl.time.h"}}</p><p class="hint">{{.T "os.ctl.time.hint"}}</p></div>
+        <form method="post" action="/computers/{{$d.ID}}/command" class="ctl-form ctl-times">
+          <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="type" value="add_time">
+          <button type="submit" class="btn btn-secondary" name="minutes" value="15">{{.T "os.ctl.add" 15}}</button>
+          <button type="submit" class="btn btn-secondary" name="minutes" value="30">{{.T "os.ctl.add" 30}}</button>
+          <button type="submit" class="btn btn-secondary" name="minutes" value="60">{{.T "os.ctl.add" 60}}</button>
+        </form>
+      </div>
+      <div class="row ctl-row">
+        <div class="row-text"><p class="ctl-label">{{.T "os.ctl.net.h"}}</p><p class="hint">{{.T "os.ctl.net.hint"}}</p></div>
+        <form method="post" action="/computers/{{$d.ID}}/command" class="ctl-form" data-when="online"{{if $r.Paused}} hidden{{end}}>
+          <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="type" value="pause_internet">
+          <button type="submit" class="btn btn-secondary">{{.T "os.ctl.pause"}}</button>
+        </form>
+        <form method="post" action="/computers/{{$d.ID}}/command" class="ctl-form" data-when="paused"{{if not $r.Paused}} hidden{{end}}>
+          <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="type" value="resume_internet">
+          <button type="submit" class="btn btn-primary">{{.T "os.ctl.resume"}}</button>
+        </form>
+      </div>
+    </div>
+    <div class="card-foot">
+      <p class="hint ctl-progress" id="ctl-progress" role="status" aria-live="polite">{{if $r.Online}}{{.T "os.ctl.foot.online"}}{{else}}{{.T "os.ctl.foot.offline"}}{{end}}</p>
+    </div>
+  </section>
+
   <form method="post" action="/computers/{{$d.ID}}/policy" class="rules" id="rules" novalidate>
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <input type="hidden" name="revision" value="{{$f.Revision}}">
@@ -143,6 +196,35 @@
           {{with $f.Err "other_apps"}}<p class="field-error" id="err-apps" role="alert">{{$.T .}}</p>{{end}}
         </div>
       </details>
+      <fieldset class="apprules" id="sec-apprules">
+        <legend class="sublabel">{{.T "os.apprules.h"}}</legend>
+        <p class="hint">{{.T "os.apprules.hint"}}</p>
+        {{range $ar := $f.AppRules}}
+        <div class="apprule"{{with $ar.Error}} aria-describedby="err-apprule-{{$ar.ID}}"{{end}}>
+          <input type="hidden" name="apprule" value="{{$ar.ID}}">
+          <p class="apprule-name">{{if $ar.NameKey}}{{$.T $ar.NameKey}}{{else}}<span class="mono">{{$ar.ID}}</span>{{end}}</p>
+          <div class="apprule-limit">
+            <label for="applimit_{{$ar.ID}}">{{$.T "os.apprules.limit"}}</label>
+            <select id="applimit_{{$ar.ID}}" name="applimit_{{$ar.ID}}">
+              <option value="none"{{if eq $ar.Limit "none"}} selected{{end}}>{{$.T "os.limit.none"}}</option>
+              {{range $ar.Options}}<option value="{{.}}"{{if eq $ar.Limit (printf "%d" .)}} selected{{end}}>{{$.Minutes .}}</option>{{end}}
+            </select>
+          </div>
+          {{if $ar.Complex}}
+          <input type="hidden" name="apphours_{{$ar.ID}}" value="{{$ar.HoursJSON}}">
+          <p class="hint apprule-hours">{{$.T "os.apprules.complex"}}</p>
+          {{else}}
+          <div class="times apprule-hours">
+            <label for="appfrom_{{$ar.ID}}">{{$.T "os.from"}}</label>
+            <input type="time" id="appfrom_{{$ar.ID}}" name="appfrom_{{$ar.ID}}" value="{{$ar.From}}" step="300"{{with $ar.Error}} aria-invalid="true"{{end}}>
+            <label for="appto_{{$ar.ID}}">{{$.T "os.to"}}</label>
+            <input type="time" id="appto_{{$ar.ID}}" name="appto_{{$ar.ID}}" value="{{$ar.To}}" step="300">
+          </div>
+          {{end}}
+          {{with $ar.Error}}<p class="field-error" id="err-apprule-{{$ar.ID}}" role="alert">{{$.T .}}</p>{{end}}
+        </div>
+        {{end}}
+      </fieldset>
       </div>
     </section>
 
@@ -186,6 +268,39 @@
     </ol>
     </div>
     {{if .Data.Limit}}<div class="card-foot"><p class="hint"><span class="use-key" aria-hidden="true"></span> {{.T "os.use.limitline" (.Minutes .Data.Limit)}}</p></div>{{end}}
+  </section>
+
+  <section class="card" id="sec-appuse" aria-labelledby="appuse-h">
+    <div class="card-head">
+      <h2 id="appuse-h">{{.T "os.appuse.h"}}</h2>
+      <p class="muted">{{.T "os.appuse.intro"}}</p>
+    </div>
+    <div class="card-body appuse">
+      {{if .Data.AppWeek}}
+      <h3 class="sublabel">{{.T "os.use.today"}}</h3>
+      {{if .Data.AppToday}}
+      <ol class="usage" role="list">
+        {{range .Data.AppToday}}
+        <li class="use use-app{{if .Over}} use-over{{end}}">
+          <span class="use-date">{{if .NameKey}}{{$.T .NameKey}}{{else}}<span class="mono">{{.ID}}</span>{{end}}</span>
+          <span class="use-bar">{{.Bar}}</span>
+          <span class="use-min">{{$.Minutes .Minutes}}{{if .Over}}<span class="sr-only"> {{$.T "os.use.over"}}</span>{{end}}</span>
+        </li>
+        {{end}}
+      </ol>
+      {{else}}<p class="muted">{{.T "os.appuse.none.today"}}</p>{{end}}
+      <h3 class="sublabel">{{.T "os.appuse.week"}}</h3>
+      <ol class="usage" role="list">
+        {{range .Data.AppWeek}}
+        <li class="use use-app">
+          <span class="use-date">{{if .NameKey}}{{$.T .NameKey}}{{else}}<span class="mono">{{.ID}}</span>{{end}}</span>
+          <span class="use-bar">{{.Bar}}</span>
+          <span class="use-min">{{$.Minutes .Minutes}}</span>
+        </li>
+        {{end}}
+      </ol>
+      {{else}}<p class="muted">{{.T "os.appuse.none"}}</p>{{end}}
+    </div>
   </section>
 
   <section class="card card-danger" id="sec-unlink" aria-labelledby="unlink-h">

@@ -9,9 +9,12 @@ package web
 // editor with daily computer time, and unlinking.
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"html/template"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -41,6 +44,7 @@ func (w *Web) registerOSDevices(mux *http.ServeMux) {
 	mux.HandleFunc("GET /computers/{id}", w.withUser(w.computerPage))
 	mux.HandleFunc("POST /computers/{id}/policy", w.withUser(w.computerPolicySave))
 	mux.HandleFunc("POST /computers/{id}/unlink", w.withUser(w.computerUnlink))
+	mux.HandleFunc("POST /computers/{id}/command", w.withUser(w.computerCommand))
 }
 
 // SessionUser returns the signed-in account of r and its CSRF token, for
@@ -570,6 +574,7 @@ type policyForm struct {
 	AllowedSitesOnly bool
 	SafeSearch       bool
 	ExamMode         bool
+	AppRules         []appRuleForm
 	Revision         int64
 	Errors           map[string]string   // field -> i18n key
 	BadLines         map[string][]string // field -> lines that could not be read
@@ -642,6 +647,7 @@ func formFromPolicy(p policy.Policy, rev int64, lang string) policyForm {
 	f.AllowedSites = showSites(p.AllowedSites)
 	f.ExamSites = showSites(p.ExamSites)
 	f.FamilyFilter = p.FamilyFilter
+	f.AppRules = appRuleForms(p)
 	return f
 }
 
@@ -778,6 +784,7 @@ func policyFromForm(r *http.Request, lang string) (policy.Policy, policyForm, bo
 	p.FamilyFilter = r.PostFormValue("family_filter") == "on"
 	f.InstallAllowed, f.AllowedSitesOnly, f.SafeSearch, f.ExamMode = p.InstallAllowed, p.AllowedSitesOnly, p.SafeSearch, p.ExamMode
 	f.FamilyFilter = p.FamilyFilter
+	p.AppRules, f.AppRules = readAppRules(r, &f)
 
 	if len(f.Errors) > 0 {
 		return p, f, false
@@ -797,6 +804,9 @@ func policyFromForm(r *http.Request, lang string) (policy.Policy, policyForm, bo
 		} else if errors.As(err, &pe) && strings.HasPrefix(pe.Field, "allowed_apps") {
 			key = "os.err.toomanyapps"
 			f.Errors["other_apps"] = key
+		} else if errors.As(err, &pe) && strings.HasPrefix(pe.Field, "app_rules") {
+			key = "os.err.apprule"
+			f.Errors["app_rules"] = key
 		}
 		f.Errors["policy"] = key
 		return p, f, false
@@ -840,13 +850,16 @@ type usageRow struct {
 }
 
 type computerData struct {
-	Device store.OSDevice
-	Status computerStatus
-	Form   policyForm
-	Usage  []usageRow
-	Limit  int
-	Total  int
-	Days   int // days with a report
+	Device   store.OSDevice
+	Status   computerStatus
+	Remote   remoteView
+	Form     policyForm
+	Usage    []usageRow
+	Limit    int
+	Total    int
+	Days     int // days with a report
+	AppToday []appUseRow
+	AppWeek  []appUseRow
 }
 
 func (w *Web) usageRows(r *http.Request, d store.OSDevice, limit int) ([]usageRow, int, int, error) {
@@ -921,8 +934,19 @@ func (w *Web) renderComputer(rw http.ResponseWriter, r *http.Request, st *reqSta
 		w.internal(rw, r, "usage", err)
 		return
 	}
+	rv, err := w.remoteOf(r, d)
+	if err != nil {
+		w.internal(rw, r, "remote state", err)
+		return
+	}
+	today, week, err := w.appUseRows(r, d)
+	if err != nil {
+		w.internal(rw, r, "app usage", err)
+		return
+	}
 	w.render(rw, r, status, "computer", &Page{Nav: "computers", Error: errKey,
-		Data: computerData{Device: d, Status: s, Form: *f, Usage: rows, Limit: s.Limit, Total: total, Days: n}})
+		Data: computerData{Device: d, Status: s, Remote: rv, Form: *f, Usage: rows, Limit: s.Limit, Total: total, Days: n,
+			AppToday: today, AppWeek: week}})
 }
 
 func (w *Web) computerPage(rw http.ResponseWriter, r *http.Request, st *reqState) {
@@ -986,4 +1010,274 @@ func (w *Web) computerUnlink(rw http.ResponseWriter, r *http.Request, st *reqSta
 	}
 	w.audit(r, "device.unlink", d.ID)
 	redirect(rw, r, "/computers", "os_unlinked")
+}
+
+// --- per-app rules in the editor ---
+
+// appLimitPresets are the daily limits offered for one app.
+var appLimitPresets = []int{15, 30, 45, 60, 90, 120}
+
+type appRuleForm struct {
+	ID        string
+	NameKey   string
+	Limit     string // "none" or minutes
+	Options   []int  // the presets, plus the saved limit if it is not one
+	From, To  string // "HH:MM", both empty for any time
+	Complex   bool   // hours the form cannot show; kept as they are
+	HoursJSON string // the kept hours, for Complex
+	Error     string // i18n key
+}
+
+// appRuleIDs lists the apps the editor offers rules for: Khoj's own apps
+// (not the browser), the other allowed apps and any app with a rule.
+func appRuleIDs(p policy.Policy) []string {
+	var ids []string
+	add := func(id string) {
+		if id != policy.BrowserApp && !slices.Contains(ids, id) {
+			ids = append(ids, id)
+		}
+	}
+	for _, id := range policy.KnownApps {
+		add(id)
+	}
+	for _, id := range p.AllowedApps {
+		add(id)
+	}
+	for _, id := range slices.Sorted(maps.Keys(p.AppRules)) {
+		add(id)
+	}
+	return ids
+}
+
+func limitOptions(limit *int) []int {
+	opts := slices.Clone(appLimitPresets)
+	if limit != nil && !slices.Contains(opts, *limit) {
+		opts = append(opts, *limit)
+		slices.Sort(opts)
+	}
+	return opts
+}
+
+func appRuleForms(p policy.Policy) []appRuleForm {
+	var out []appRuleForm
+	for _, id := range appRuleIDs(p) {
+		r := p.AppRules[id]
+		f := appRuleForm{ID: id, NameKey: appNameKey(id), Limit: "none", Options: limitOptions(r.DailyLimitMinutes)}
+		if r.DailyLimitMinutes != nil {
+			f.Limit = strconv.Itoa(*r.DailyLimitMinutes)
+		}
+		switch {
+		case len(r.RunHours) == 0:
+		case len(r.RunHours) == 1 && len(r.RunHours[0].Days) == len(policy.Days):
+			f.From, f.To = r.RunHours[0].Start, r.RunHours[0].End
+			if f.To == "24:00" {
+				f.To = "00:00"
+			}
+		default:
+			f.Complex = true
+			b, _ := json.Marshal(r.RunHours)
+			f.HoursJSON = string(b)
+		}
+		out = append(out, f)
+	}
+	return out
+}
+
+// readAppRules reads the per-app rows of the editor. Errors go into f.
+func readAppRules(r *http.Request, f *policyForm) (map[string]policy.AppRule, []appRuleForm) {
+	var rules map[string]policy.AppRule
+	var forms []appRuleForm
+	seen := map[string]bool{}
+	for _, id := range r.PostForm["apprule"] {
+		if !policy.ValidAppID(id) || id == policy.BrowserApp || seen[id] {
+			continue
+		}
+		seen[id] = true
+		af := appRuleForm{ID: id, NameKey: appNameKey(id), Limit: r.PostFormValue("applimit_" + id)}
+		var rule policy.AppRule
+		switch af.Limit {
+		case "", "none":
+			af.Limit = "none"
+		default:
+			m, err := strconv.Atoi(af.Limit)
+			if err != nil || m < policy.MinDailyLimit || m > policy.MaxDailyLimit {
+				af.Error = "os.err.limit"
+			} else {
+				rule.DailyLimitMinutes = &m
+			}
+		}
+		af.Options = limitOptions(rule.DailyLimitMinutes)
+		if kept := r.PostFormValue("apphours_" + id); kept != "" {
+			af.Complex, af.HoursJSON = true, kept
+			if err := json.Unmarshal([]byte(kept), &rule.RunHours); err != nil {
+				af.Error = "os.err.time"
+			}
+		} else {
+			af.From, af.To = strings.TrimSpace(r.PostFormValue("appfrom_"+id)), strings.TrimSpace(r.PostFormValue("appto_"+id))
+			switch {
+			case af.From == "" && af.To == "":
+			default:
+				s, ok1 := policy.ParseClock(af.From, false)
+				e, ok2 := policy.ParseClock(af.To, true)
+				switch {
+				case !ok1 || !ok2:
+					af.Error = "os.err.time"
+				case e == s || (e == 0 && s == 0):
+					af.Error = "os.err.order"
+				default:
+					end := af.To
+					if e == 0 {
+						end = "24:00" // a time field's 00:00 as an end is midnight
+					}
+					rule.RunHours = []policy.Range{{Days: slices.Clone(policy.Days), Start: af.From, End: end}}
+				}
+			}
+		}
+		if af.Error != "" {
+			f.Errors["app_rules"] = af.Error
+			f.Errors["apprule_"+id] = af.Error
+		} else if !rule.Empty() {
+			if rules == nil {
+				rules = map[string]policy.AppRule{}
+			}
+			rules[id] = rule
+		}
+		forms = append(forms, af)
+	}
+	return rules, forms
+}
+
+// --- per-app usage ---
+
+const appUseDays = 7
+
+type appUseRow struct {
+	ID      string
+	NameKey string
+	Minutes int
+	Limit   int // the app's daily limit, 0 for none (today only)
+	Over    bool
+	Bar     template.HTML
+}
+
+// appUseRows returns today's minutes and the last 7 days' total for each
+// app the computer reported, most used first.
+func (w *Web) appUseRows(r *http.Request, d store.OSDevice) (today, week []appUseRow, err error) {
+	now := w.localNow()
+	todayKey := now.Format(time.DateOnly)
+	list, err := w.st.AppUsage(r.Context(), d.ID, now.AddDate(0, 0, -(appUseDays-1)).Format(time.DateOnly), todayKey)
+	if err != nil {
+		return nil, nil, err
+	}
+	p, _ := policy.Parse(d.Policy)
+	t, wk := map[string]int{}, map[string]int{}
+	for _, a := range list {
+		wk[a.App] += a.Minutes
+		if a.Date == todayKey {
+			t[a.App] += a.Minutes
+		}
+	}
+	rows := func(m map[string]int, withLimit bool) []appUseRow {
+		var out []appUseRow
+		top := 30
+		for id, v := range m {
+			if v <= 0 {
+				continue
+			}
+			row := appUseRow{ID: id, NameKey: appNameKey(id), Minutes: v}
+			if withLimit {
+				if l := p.AppRules[id].DailyLimitMinutes; l != nil {
+					row.Limit = *l
+					row.Over = v > *l
+				}
+			}
+			top = max(top, v, row.Limit)
+			out = append(out, row)
+		}
+		slices.SortFunc(out, func(a, b appUseRow) int {
+			if a.Minutes != b.Minutes {
+				return b.Minutes - a.Minutes
+			}
+			return strings.Compare(a.ID, b.ID)
+		})
+		for i := range out {
+			out[i].Bar = usageBar(out[i].Minutes, out[i].Limit, top)
+		}
+		return out
+	}
+	return rows(t, true), rows(wk, false), nil
+}
+
+// --- instant commands ---
+
+// Commander sends instant commands to Khoj OS computers; the API
+// implements it (IssueCommand wakes the computer's long-poll).
+type Commander interface {
+	IssueCommand(ctx context.Context, u store.User, d store.OSDevice, typ string, minutes int, requestID string) (store.OSCommand, bool, error)
+	AllowCommand(u store.User) bool
+}
+
+// osOnlineWindow is how recent a command poll must be for the computer to
+// count as online (as api.OnlineWindow).
+const osOnlineWindow = 60 * time.Second
+
+// remoteView is the computer's state as the "Right now" card shows it.
+type remoteView struct {
+	Online   bool
+	Locked   bool
+	Paused   bool
+	Reported bool // the computer has said what its state is
+}
+
+func (w *Web) remoteOf(r *http.Request, d store.OSDevice) (remoteView, error) {
+	st, err := w.st.RemoteState(r.Context(), d.ID)
+	if err != nil {
+		return remoteView{}, err
+	}
+	return remoteView{
+		Online:   !d.LastSeenAt.IsZero() && w.Now().Sub(d.LastSeenAt) < osOnlineWindow,
+		Locked:   st.Locked,
+		Paused:   st.InternetPaused,
+		Reported: !st.At.IsZero(),
+	}, nil
+}
+
+var formCommands = map[string]bool{
+	store.CommandLock: true, store.CommandUnlock: true, store.CommandAddTime: true,
+	store.CommandPauseInternet: true, store.CommandResumeInternet: true,
+}
+
+// computerCommand is the no-script way to send a command: a form post,
+// then the computer page with what was sent.
+func (w *Web) computerCommand(rw http.ResponseWriter, r *http.Request, st *reqState) {
+	d, ok := w.loadComputer(rw, r, st)
+	if !ok {
+		return
+	}
+	typ := r.PostFormValue("type")
+	minutes := 0
+	if typ == store.CommandAddTime {
+		minutes, _ = strconv.Atoi(r.PostFormValue("minutes"))
+	}
+	if !formCommands[typ] || (typ == store.CommandAddTime && minutes != 15 && minutes != 30 && minutes != 60) {
+		w.renderComputer(rw, r, st, d, nil, http.StatusBadRequest, "os.err.command")
+		return
+	}
+	if w.Commands == nil {
+		w.internal(rw, r, "command", errors.New("no command channel"))
+		return
+	}
+	if !w.Commands.AllowCommand(*st.user) {
+		w.renderComputer(rw, r, st, d, nil, http.StatusTooManyRequests, "err.toomany")
+		return
+	}
+	if _, _, err := w.Commands.IssueCommand(r.Context(), *st.user, d, typ, minutes, ""); err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			w.notFound(rw, r)
+			return
+		}
+		w.internal(rw, r, "command", err)
+		return
+	}
+	redirect(rw, r, "/computers/"+d.ID, "os_cmd_"+typ)
 }
