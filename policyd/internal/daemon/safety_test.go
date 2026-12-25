@@ -17,6 +17,7 @@ import (
 
 	"github.com/roshanasingh4/khoj-os/policyd/internal/safety"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/safety/safetytest"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/state"
 )
 
 func (e *env) useLists(version string) {
@@ -164,16 +165,66 @@ func TestSafetyAlertReportedSoon(t *testing.T) {
 		if len(f.usage) != 2 {
 			t.Fatalf("reports %q", f.usage)
 		}
-		if !strings.Contains(f.usage[1], `{"date":"2026-12-25","minutes":0,"safety_events":1,"safety_alerts":1}`) {
+		if !strings.Contains(f.usage[1], `{"date":"2026-12-25","minutes":0,"safety_alerts":1}`) {
 			t.Errorf("report %s", f.usage[1])
 		}
 		if strings.Contains(f.usage[0], "safety_") {
 			t.Errorf("zero counts sent: %s", f.usage[0])
 		}
+		for _, u := range f.usage {
+			if strings.Contains(u, "safety_events") {
+				t.Errorf("safety_events left the computer: %s", u)
+			}
+		}
 	})
 }
 
-// A dashboard from before the safety counts answers 400: the report goes
+// safety_events never go in the usage report (finding C13), even on a day
+// with nothing else; the guardian screen reads them from /v1/safety/counts.
+func TestSafetyEventsStayOnTheComputer(t *testing.T) {
+	var mu sync.Mutex
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		mu.Lock()
+		got = append(got, string(b))
+		mu.Unlock()
+		w.WriteHeader(204)
+	}))
+	defer srv.Close()
+	e := newEnv(t)
+	e.onboard()
+	for _, k := range []string{"warning", "blocked", "blocked"} {
+		e.want(e.do("POST", "/v1/safety/event", map[string]string{"kind": k}), 200, "")
+	}
+	e.d.mu.Lock()
+	e.d.st.SafetyEvents["2026-12-24"] = 2
+	e.d.st.SafetyAlerts = map[string]int{"2026-12-24": 1}
+	e.d.mu.Unlock()
+	if err := e.d.reportUsage(context.Background(), srv.URL, "tok"); err != nil {
+		t.Fatal(err)
+	}
+	mu.Lock()
+	if len(got) != 1 || strings.Contains(got[0], "safety_events") || !strings.Contains(got[0], `{"date":"2026-12-24","minutes":0,"safety_alerts":1}`) {
+		t.Errorf("reports %q", got)
+	}
+	mu.Unlock()
+
+	r := e.do("GET", "/v1/safety/counts", nil)
+	e.want(r, 200, "")
+	if !strings.Contains(r.raw, `{"days":[{"date":"2026-12-25","events":3,"alerts":0},{"date":"2026-12-24","events":2,"alerts":1}]}`) {
+		t.Errorf("counts %s", r.raw)
+	}
+	e.want(e.do("POST", "/v1/safety/counts", nil), 405, "method_not_allowed")
+	// Old days drop off after state.KeepDays.
+	e.clock.Advance(time.Duration(state.KeepDays+2) * 24 * time.Hour)
+	r = e.do("GET", "/v1/safety/counts", nil)
+	if !strings.Contains(r.raw, `{"days":[]}`) {
+		t.Errorf("after %d days: %s", state.KeepDays+2, r.raw)
+	}
+}
+
+// A dashboard from before the alert counts answers 400: the report goes
 // again without them, and they are not sent again.
 func TestOldDashboardRefusesSafetyCounts(t *testing.T) {
 	var mu sync.Mutex
@@ -197,6 +248,7 @@ func TestOldDashboardRefusesSafetyCounts(t *testing.T) {
 	e.d.mu.Lock()
 	e.d.st.UsageSeconds["2026-12-25"] = 600
 	e.d.st.SafetyEvents = map[string]int{"2026-12-25": 4}
+	e.d.st.SafetyAlerts = map[string]int{"2026-12-25": 2}
 	e.d.mu.Unlock()
 	ctx := context.Background()
 	if err := e.d.reportUsage(ctx, srv.URL, "tok"); err != nil {
@@ -208,7 +260,7 @@ func TestOldDashboardRefusesSafetyCounts(t *testing.T) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	if len(got) != 3 || !strings.Contains(got[0], `"safety_events":4`) || strings.Contains(got[1], "safety_") ||
+	if len(got) != 3 || !strings.Contains(got[0], `"safety_alerts":2`) || strings.Contains(got[0], "safety_events") || strings.Contains(got[1], "safety_") ||
 		!strings.Contains(got[1], `"minutes":10`) || strings.Contains(got[2], "safety_") {
 		t.Errorf("reports %q", got)
 	}

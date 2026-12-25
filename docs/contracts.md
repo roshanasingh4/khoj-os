@@ -863,6 +863,16 @@ Optional fields, with their defaults when missing:
   it). Exam mode keeps it off in every case. khoj-policyd keeps this field and returns it in `/v1/state`'s `policy`
   (as set; exam mode does not rewrite it), and stops `khoj-hub.service` while the hub must be off;
   the dashboard accepts it and offers it for school devices. Other values count as `"teacher"`.
+- `"allowed_apps_version": 1`: the version of Khoj's known-apps list the `allowed_apps` were chosen from. Version 1 is
+  `khoj-browser`, `khoj-books`, `khoj-tutor`, `khoj-coding`, `khoj-wiki`; version 2 adds `khoj-lifeskills`, `khoj-skills`,
+  `khoj-practice` and `khoj-welcome-tour`. A Khoj app that came after this version is **allowed** even though
+  `allowed_apps` leaves it out, unless `blocked_apps` names it, so a policy saved before an app shipped does not start
+  blocking it. Apps that the image installs (`apps.d`) but the list does not have yet count as newer than any version.
+  Flatpaks and anything else not in the list follow `allowed_apps` only. 0 to 1000; missing means 1.
+- `"blocked_apps": []`: apps the guardian turned off on purpose, including apps newer than `allowed_apps_version`. They
+  are refused whatever `allowed_apps` says. Valid app ids, at most 100, never `khoj-browser`.
+  **Dashboard:** when it offers the version-2 apps as checkboxes, send `"allowed_apps_version": 2` with the policy (or
+  name each unticked new app in `blocked_apps`). Policies saved before that keep working, with the new apps allowed.
 
 - `"app_rules": {}`: per-app limits and hours, keyed by app id (`khoj-*` names or Flatpak ids such as
   `org.gnome.Calculator`). For example
@@ -925,8 +935,10 @@ not synchronised the clock, and uses answers that came back within 5 seconds.
 - **Install lock:** it blocks Flatpak installs and app changes.
 - **Allowed apps:** only listed apps can start. The known apps are a built-in list plus every launcher entry in
   `/usr/share/khoj-os/apps.d/*.json` (`url` and `shell_path`, on this computer only; entries for Khoj's own pages and
-  APIs are skipped), so a new app is blocked when the policy leaves it out without a change to policyd (security review
-  P9). The default `allowed_apps` lists every app the image installs.
+  APIs are skipped), so policyd needs no change for a new app (security review P9). An app the policy leaves out is
+  blocked only if it is in the known-apps list at or before the policy's `allowed_apps_version`, or in `blocked_apps`;
+  newer apps stay allowed (see `allowed_apps_version` above). The default `allowed_apps` lists every app the image
+  installs.
 - **Per-app rules:** it counts the minutes each app is in front (from the foreground app reports below). An app outside
   its `run_hours` or over its `daily_limit_minutes` is refused by `/v1/apps/allowed`, its local addresses are added to the
   browser's `URLBlocklist` (khoj-* apps), and, if it is in front, it is closed: Flatpak apps with `flatpak kill <id>` run as
@@ -1508,8 +1520,10 @@ remove it. Plain http on the LAN means a phone's requests can be read on the net
   Origin and Content-Type checks as every write) returns `200 { "counted": bool, "notified": bool }`. Nothing but the
   kind is accepted (`400 bad_request` for any other field). policyd keeps per-day counts in its state (`warning` and
   `blocked` add to `safety_events`, `alert` to `safety_alerts`), at most 1000 events and 100 alerts a day. Only
-  `safety_alerts` goes in the usage report above; `safety_events` stays on the computer. `notified` is true when the device is linked and the alert will be reported.
-  Unlinked devices count locally only, and the guardian screen may show the counts.
+  `safety_alerts` go in the usage report above; `safety_events` stay on the computer (C13). `notified` is true when the
+  device is linked and the alert will be reported. Unlinked devices count locally only.
+- `GET /v1/safety/counts` (no PIN, loopback only; for the guardian screen) returns
+  `{ "days": [{ "date": "YYYY-MM-DD", "events": int, "alerts": int }] }`, newest first, for the days kept (as usage).
 
 **Browser extension.** Khoj Safety (MV3) is packed and signed at build time (`/usr/share/khoj/extensions/khoj-safety.crx`
 and `khoj-safety-updates.xml`) and force-installed from those local files (a `file://` update URL) by

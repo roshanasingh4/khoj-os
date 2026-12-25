@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -59,6 +60,46 @@ func (d *Daemon) SafetyBlocked(name string) bool {
 func (d *Daemon) safetyRoutes(route func(path, method string, h handler)) {
 	route("/v1/safety/lookup", http.MethodGet, d.getSafetyLookup)
 	route("/v1/safety/event", http.MethodPost, d.postSafetyEvent)
+	route("/v1/safety/counts", http.MethodGet, d.getSafetyCounts)
+}
+
+// SafetyDay is one day of GET /v1/safety/counts.
+type SafetyDay struct {
+	Date   string `json:"date"`
+	Events int    `json:"events"`
+	Alerts int    `json:"alerts"`
+}
+
+// SafetyCounts is GET /v1/safety/counts.
+type SafetyCounts struct {
+	Days []SafetyDay `json:"days"`
+}
+
+// getSafetyCounts is the guardian screen's view of the safety counts, newest
+// day first. Events are only ever shown here; they are never reported.
+func (d *Daemon) getSafetyCounts(_ http.ResponseWriter, _ *http.Request, _ bool) (any, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.pruneSafetyLocked(d.nowLocked())
+	byDate := map[string]*SafetyDay{}
+	day := func(date string) *SafetyDay {
+		if byDate[date] == nil {
+			byDate[date] = &SafetyDay{Date: date}
+		}
+		return byDate[date]
+	}
+	for date, n := range d.st.SafetyEvents {
+		day(date).Events = min(n, MaxSafetyEventsPerDay)
+	}
+	for date, n := range d.st.SafetyAlerts {
+		day(date).Alerts = min(n, MaxSafetyAlertsPerDay)
+	}
+	out := SafetyCounts{Days: make([]SafetyDay, 0, len(byDate))}
+	for _, u := range byDate {
+		out.Days = append(out.Days, *u)
+	}
+	slices.SortFunc(out.Days, func(a, b SafetyDay) int { return strings.Compare(b.Date, a.Date) })
+	return out, nil
 }
 
 // SafetyLookup is GET /v1/safety/lookup.
@@ -156,7 +197,7 @@ func (d *Daemon) alertDueLocked(now time.Time) bool {
 }
 
 // usageDaysLocked is the usage report's days: today and every day since the
-// last report that has minutes or safety counts.
+// last report that has minutes or help alerts.
 func (d *Daemon) usageDaysLocked(today string) []dashboard.UsageDay {
 	byDate := map[string]*dashboard.UsageDay{}
 	day := func(date string) *dashboard.UsageDay {
@@ -181,12 +222,9 @@ func (d *Daemon) usageDaysLocked(today string) []dashboard.UsageDay {
 			u.ClockChanges = n
 		}
 	}
+	// Only the alerts, which the child chose to send, go to the dashboard;
+	// safety_events stay on this computer for the guardian screen (C13).
 	if !d.safety.noFields {
-		for date, n := range d.st.SafetyEvents {
-			if u := day(date); u != nil {
-				u.SafetyEvents = min(n, MaxSafetyEventsPerDay)
-			}
-		}
 		for date, n := range d.st.SafetyAlerts {
 			if u := day(date); u != nil {
 				u.SafetyAlerts = min(n, MaxSafetyAlertsPerDay)
@@ -200,7 +238,7 @@ func (d *Daemon) usageDaysLocked(today string) []dashboard.UsageDay {
 	return days
 }
 
-// sendUsage sends the report. A dashboard that answers 400 to the safety
+// sendUsage sends the report. A dashboard that answers 400 to the alert
 // counts predates them: the same report goes again without them, and they
 // are not sent again until khoj-policyd restarts.
 func (d *Daemon) sendUsage(ctx context.Context, base, token string, days []dashboard.UsageDay) error {
@@ -211,14 +249,14 @@ func (d *Daemon) sendUsage(ctx context.Context, base, token string, days []dashb
 	}
 	stripped, had := make([]dashboard.UsageDay, len(days)), false
 	for i, u := range days {
-		had = had || u.SafetyEvents != 0 || u.SafetyAlerts != 0
-		u.SafetyEvents, u.SafetyAlerts = 0, 0
+		had = had || u.SafetyAlerts != 0
+		u.SafetyAlerts = 0
 		stripped[i] = u
 	}
 	if !had {
 		return err
 	}
-	d.cfg.Log.Warn("dashboard refused the safety counts; sending usage without them")
+	d.cfg.Log.Warn("dashboard refused the safety alert counts; sending usage without them")
 	d.mu.Lock()
 	d.safety.noFields = true
 	d.mu.Unlock()

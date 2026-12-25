@@ -268,8 +268,8 @@ type UsageDay struct {
 	Apps map[string]int `json:"apps,omitempty"`
 	// ClockChanges is how many times the clock was changed that day.
 	ClockChanges int `json:"clock_changes,omitempty"`
-	// Child safety counts (0 is left out, which means 0).
-	SafetyEvents int `json:"safety_events,omitempty"`
+	// SafetyAlerts: times the child asked for help (0 is left out, which
+	// means 0). safety_events never leave the computer (finding C13).
 	SafetyAlerts int `json:"safety_alerts,omitempty"`
 }
 
