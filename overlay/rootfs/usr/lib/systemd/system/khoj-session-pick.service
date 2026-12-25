@@ -1,0 +1,16 @@
+# Picks the boot session before anything opens tty1: first-boot setup (desktop/'s khoj-desktop-setup.service) while
+# setup is still to do, else the kiosk or the desktop. It leaves /run/khoj/setup-pending, which those units check with
+# ConditionPathExists= (in systemd itself). An ExecCondition= in a tty1 unit ran with that unit's TTYVHangup=yes and
+# hung up the session already on tty1 (boot tests of build run 51775628788).
+# No desktop component (khoj-setup-pending missing): the flag is removed, so the kiosk always runs.
+[Unit]
+Description=Khoj OS: pick the boot session (first-boot setup or the usual one)
+After=khoj-policyd.service systemd-tmpfiles-setup.service
+Before=khoj-kiosk.service khoj-desktop.service khoj-desktop-setup.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'mkdir -p /run/khoj; if [ -x /usr/lib/khoj-os/desktop/khoj-setup-pending ] && /usr/lib/khoj-os/desktop/khoj-setup-pending; then : > /run/khoj/setup-pending; else rm -f /run/khoj/setup-pending; fi'
+
+[Install]
+WantedBy=graphical.target

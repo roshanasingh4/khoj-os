@@ -7,6 +7,10 @@
 Description=Khoj kiosk session
 After=systemd-user-sessions.service systemd-logind.service dbus.socket getty@tty1.service plymouth-start.service plymouth-quit.service systemd-tmpfiles-setup.service
 Wants=dbus.socket systemd-logind.service
+# Setup or the kiosk: khoj-session-pick.service decides with no terminal (desktop/ adds the same check for khoj-desktop).
+Wants=khoj-session-pick.service
+After=khoj-session-pick.service
+ConditionPathExists=!/run/khoj/setup-pending
 Conflicts=getty@tty1.service plymouth-quit.service
 OnFailure=plymouth-quit.service
 
