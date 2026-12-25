@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Gives the student's GoVarnam the image's word lists (hi, mr, gu), before Fcitx5 starts (run by khoj-ime).
+
+GoVarnam reads its words from the user's own learnings files (~/.local/share/varnam/learnings/<lang>.vst.learnings).
+A missing file is copied from /usr/share/khoj-os/lang/varnam/words. An existing one (words the student taught it,
+or an older image's list) gets the new list merged in: words and patterns it does not have are added, and nothing
+of its own is changed. Each file records the list it has (metadata khoj_seed), so this is a no-op after the first
+start. Never fails the session: a problem is printed and Fcitx5 starts anyway.
+"""
+import os
+import shutil
+import sqlite3
+import sys
+import urllib.parse
+
+SEED_DIR = os.environ.get("KHOJ_VARNAM_WORDS", "/usr/share/khoj-os/lang/varnam/words")
+
+
+def learnings_dir():
+    if os.environ.get("VARNAM_LEARNINGS_DIR"):
+        return os.environ["VARNAM_LEARNINGS_DIR"]
+    data = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
+    return os.path.join(data, "varnam", "learnings")
+
+
+def uri(path, ro=False):
+    return "file:" + urllib.parse.quote(path) + ("?mode=ro&immutable=1" if ro else "")
+
+
+def seed_id(con, schema="main"):
+    try:
+        row = con.execute(f"SELECT value FROM {schema}.metadata WHERE key = 'khoj_seed'").fetchone()
+    except sqlite3.Error:
+        return None
+    return row[0] if row else None
+
+
+def seed_one(seed, dest):
+    with sqlite3.connect(uri(seed, ro=True), uri=True) as s:
+        want = seed_id(s)
+    if not os.path.exists(dest):
+        tmp = dest + ".khoj-tmp"
+        shutil.copyfile(seed, tmp)
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, dest)
+        return "copied"
+    con = sqlite3.connect(uri(dest), uri=True, timeout=10)
+    try:
+        if want and seed_id(con) == want:
+            return "up to date"
+        con.execute("ATTACH DATABASE ? AS seed", (uri(seed, ro=True),))
+        with con:
+            con.execute("INSERT OR IGNORE INTO main.words(word, weight, learned_on) "
+                        "SELECT word, weight, learned_on FROM seed.words")
+            con.execute("INSERT OR IGNORE INTO main.patterns(pattern, word_id) "
+                        "SELECT sp.pattern, w.id FROM seed.patterns sp JOIN seed.words sw ON sw.id = sp.word_id "
+                        "JOIN main.words w ON w.word = sw.word")
+            con.execute("INSERT OR REPLACE INTO main.metadata(key, value) VALUES ('khoj_seed', ?)", (want,))
+        return "merged"
+    finally:
+        con.close()
+
+
+def main():
+    try:
+        seeds = sorted(f for f in os.listdir(SEED_DIR) if f.endswith(".vst.learnings"))
+    except FileNotFoundError:
+        return 0
+    dest_dir = learnings_dir()
+    os.makedirs(dest_dir, mode=0o700, exist_ok=True)
+    for name in seeds:
+        try:
+            print(f"varnam-seed: {name}: {seed_one(os.path.join(SEED_DIR, name), os.path.join(dest_dir, name))}")
+        except (OSError, sqlite3.Error) as e:
+            print(f"varnam-seed: {name}: {e}", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -98,8 +98,9 @@ sleep 1
 started_im=$(im)
 echo "after Ctrl+Space: $started_im"
 
-# 2. Phonetic Hindi. Space commits the first suggestion.
-words=(namaste bharat kitab vigyan pani)
+# 2. Phonetic Hindi. Space commits the first suggestion. With the word lists, these are the words a student means.
+declare -A meant=([namaste]=नमस्ते [bharat]=भारत [kitab]=किताब [pani]=पानी [school]=स्कूल)
+words=(namaste bharat kitab vigyan pani school)
 results=()
 for w in "${words[@]}"; do
   clear_field
@@ -109,6 +110,10 @@ for w in "${words[@]}"; do
   results+=("$w=$got")
   if [ "$EXPECT" = ime ]; then
     check "hinglish:$w" "$got" '^\p{Devanagari}+\s?$'
+    if [ -n "${meant[$w]:-}" ]; then
+      if [ "${got% }" = "${meant[$w]}" ]; then echo "PASS first:$w: ${meant[$w]}"
+      else echo "note first:$w: '$got' first, '${meant[$w]}' meant (the top-3 check below decides)"; fi
+    fi
   else
     check "no-ime:$w" "$got" "^$w ?\$"
   fi
@@ -137,7 +142,23 @@ if [ "$EXPECT" = ime ]; then
     clear_field; python3 -I "$HERE/vkbd.py" 37; sleep 1
     check "inscript:$name" "$(value)" "^$want\$"
   done
-  # 5. Back to English: the letters arrive unchanged.
+  # 5. The word lists: khoj-ime gave them to this student, and each word is among the first three suggestions
+  #    (the same check as ci-prebuild.sh, here on the student's own copy, as Fcitx5 reads it).
+  ldir=$HOME/.local/share/varnam/learnings probe=$(mktemp -d)
+  for spec in "hi|namaste=नमस्ते bharat=भारत pani=पानी school=स्कूल kitab=किताब" \
+              "mr|namaskar=नमस्कार pani=पाणी ghar=घर mulga=मुलगा" \
+              "gu|namaste=નમસ્તે gujarat=ગુજરાત ghar=ઘર pani=પાણી"; do
+    l=${spec%%|*}
+    if [ ! -s "$ldir/$l.vst.learnings" ]; then echo "FAIL seed:$l: no $ldir/$l.vst.learnings"; fail=1; continue; fi
+    echo "PASS seed:$l: $(du -h "$ldir/$l.vst.learnings" | cut -f1)"
+    cp "$ldir/$l.vst.learnings" "$probe/"
+    # shellcheck disable=SC2086 # the words
+    python3 -I "$HERE/varnam-top3.py" "/usr/share/varnam/schemes/$l.vst" "$probe/$l.vst.learnings" ${spec#*|} || fail=1
+  done
+  grep 'varnam-seed' "$OUT/fcitx5.log" || true
+  # A second start finds the lists in place.
+  python3 -I -B /usr/lib/khoj-os/lang/varnam-seed | grep -q 'up to date' || { echo "FAIL seed: not idempotent"; fail=1; }
+  # 6. Back to English: the letters arrive unchanged.
   fcitx5-remote -s keyboard-us; sleep 0.5
   clear_field; type_text "school 2"
   check "english" "$(value)" '^school 2$'

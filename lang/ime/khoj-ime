@@ -25,6 +25,9 @@ if [ -z "${WAYLAND_DISPLAY:-}" ]; then
   done
 fi
 export WAYLAND_DISPLAY
+# The image's Hindi, Marathi and Gujarati word lists into the student's GoVarnam learnings (copied once, merged when
+# the image brings a newer list). Typing still starts if this fails.
+python3 -I -B /usr/lib/khoj-os/lang/varnam-seed || echo "khoj-ime: word lists not seeded" >&2
 echo "khoj-ime: starting fcitx5 on $WAYLAND_DISPLAY"
 # No X11, and nothing that keeps typed text: clipboard history is off.
 exec fcitx5 --replace --disable=clipboard,xim,xcb,kimpanel,notificationitem "$@"

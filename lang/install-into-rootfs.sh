@@ -3,7 +3,8 @@
 #   packages   the Debian packages in packages.txt and cage <version>+khoj1, with apt, from the local repository
 #              in out/debs (offline). Their own files land where Debian puts them, as for rootfs.yaml.
 #   typing     /usr/lib/khoj-os/lang/khoj-ime, Fcitx5 defaults in /usr/share/khoj-os/lang/xdg/fcitx5,
-#              khoj-ime.service (wanted by khoj-kiosk.service), GoVarnam schemes in /usr/share/varnam/schemes
+#              khoj-ime.service (wanted by khoj-kiosk.service), GoVarnam schemes in /usr/share/varnam/schemes,
+#              GoVarnam word lists (hi mr gu) in /usr/share/khoj-os/lang/varnam/words
 #   read-aloud /usr/lib/khoj-os/lang/{khoj-tts,python/}, voices in /usr/share/khoj-os/lang/voices,
 #              khoj-tts.socket (127.0.0.1:8738) enabled for sockets.target, khoj-tts-fetch.path (on-demand
 #              voices, pinned in voices/catalog.json, into /var/lib/khoj-tts/voices), the speech-dispatcher module
@@ -121,6 +122,19 @@ if [ -s "$OUT/varnam/SHA256SUMS" ]; then
   done < "$OUT/varnam/SHA256SUMS"
 else
   skip "no GoVarnam schemes in lang/out/varnam (only hi and ta phonetic typing)"
+fi
+# Word lists for phonetic typing (hi mr gu, built by ci-prebuild.sh from the Dakshina dataset): khoj-ime gives them
+# to the student's GoVarnam (varnam-seed). Without them GoVarnam has only its scheme rules (poor Hindi suggestions).
+install -m 0755 "$HERE/ime/varnam-seed" "$LIB/varnam-seed"
+if [ -s "$OUT/varnam-words/SHA256SUMS" ]; then
+  (cd "$OUT/varnam-words" && sha256sum -c --quiet SHA256SUMS)
+  install -d -m 0755 "$SHARE/varnam/words"
+  while read -r _sha f; do
+    install -m 0644 "$OUT/varnam-words/$f" "$SHARE/varnam/words/$f"
+    echo "lang: GoVarnam word list ${f%%.*}"
+  done < "$OUT/varnam-words/SHA256SUMS"
+else
+  skip "no GoVarnam word lists in lang/out/varnam-words (phonetic suggestions from the scheme rules only)"
 fi
 for f in usr/share/varnam/schemes/hi.vst usr/share/varnam/schemes/ta.vst usr/share/fcitx5/inputmethod/varnamfcitx.conf; do
   [ -e "$R/$f" ] || { echo "lang: $f missing after the install" >&2; exit 1; }

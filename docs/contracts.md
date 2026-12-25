@@ -454,8 +454,11 @@ phonetic typing with GoVarnam, named by the language code: `hi` (the default: ty
 नमस्ते), `mr`, `gu`, `bn`, `kn`, `ta`, `te`; and InScript: `keyboard-in` (Hindi), `keyboard-in-marathi`,
 `keyboard-in-guj`, `keyboard-in-ben_inscript`, `keyboard-in-kan`, `keyboard-in-tam`, `keyboard-in-tel`.
 **Ctrl+Space** switches between English and the default input method (`hi`), and **Ctrl+Shift+Space** moves to the
-next input method. The first suggestion is not always the spelling a student wants (in CI, Hindi `namaste` gives
-नमस्टे first: no Hindi word list ships with the scheme); the number keys pick another. Fcitx5 talks
+next input method. Hindi, Marathi and Gujarati come with **word lists** (built in CI from the Dakshina dataset,
+CC BY-SA 4.0; see `lang/LICENSES.md`), so the words students mean come first (`namaste` नमस्ते, `bharat` भारत,
+`pani` पानी, `kitab` किताब, `school` स्कूल: CI checks each is among the first three suggestions); the number keys
+pick another. `khoj-ime` copies the lists from `/usr/share/khoj-os/lang/varnam/words/` into the student's
+`~/.local/share/varnam/learnings/` before Fcitx5 starts, and merges a newer image's list into an existing copy. Fcitx5 talks
 to the compositor over **input-method-v2**, and the browser talks to the compositor over **text-input-v3** (on by default in
 Chromium 159, no browser flags needed). This path works the same under Cage (with the patch) and labwc 0.8 (natively).
 - `khoj-ime.service` (user `student`) is wanted by `khoj-kiosk.service`, and stops and restarts with it. It runs

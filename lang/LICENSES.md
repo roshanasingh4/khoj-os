@@ -62,6 +62,34 @@ Notices that must stay with the voices:
   is in the voice's `MODEL_CARD` on Hugging Face: keep the notice, mark modifications, keep the authors' names, no
   endorsement).
 
+## Word lists for phonetic typing (GoVarnam)
+
+Without word lists GoVarnam only knows its scheme's letter rules, and Hindi comes out wrong (namaste → नमस्टे,
+bharat → ब्हरत, pani → पनि). `ci-prebuild.sh` builds a list for Hindi, Marathi and Gujarati in CI
+(`ci/build-varnam-words.py`); the image installs them as `/usr/share/khoj-os/lang/varnam/words/<lang>.vst.learnings`,
+and `khoj-ime` copies them into the student's GoVarnam learnings. No NCERT text is used, at any step.
+
+| Source | What is taken | Licence | What it means for Khoj OS |
+|---|---|---|---|
+| **Dakshina dataset** v1.0 (Google Research; `dakshina_dataset_v1.0.tar`, size, md5 and sha256 pinned in `ci-prebuild.sh`) | For hi, mr and gu: word frequencies counted from its native-script Wikipedia text (`<lang>.wiki-filt.train.text.shuf.txt.gz`), and its romanization lexicons (`<lang>.translit.sampled.*.tsv`: how people write each word in Latin letters) as pattern => word pairs | **CC BY-SA 4.0** | The word lists are adapted material: they stay under CC BY-SA 4.0, with the attribution below. Any use, commercial included. Only the lists are in the image, not the text. |
+| Wikipedia (Hindi, Marathi and Gujarati), the source of Dakshina's text | (through Dakshina) | CC BY-SA (Wikipedia's licence) | Same terms; attribution below. |
+| `ime/varnam/hi-patterns.txt` | About 90 English words used at school and how Hindi writes them (school → स्कूल, teacher → टीचर); the Hindi scheme has no letter rule for them | BSD-3-Clause (Khoj OS) | Written for Khoj OS. |
+
+Attribution (keep it with the word lists):
+
+> Phonetic word lists for Hindi, Marathi and Gujarati, derived from the Dakshina dataset v1.0 by Google Research,
+> licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), which includes text from
+> Wikipedia (CC BY-SA). Changes: words counted and weighted, romanizations turned into GoVarnam patterns. The
+> derived lists are licensed under CC BY-SA 4.0.
+>
+> Brian Roark, Lawrence Wolf-Sonkin, Christo Kirov, Sabrina J. Mielke, Cibu Johny, Işın Demirşahin and Keith Hall.
+> 2020. "Processing South Asian Languages Written in the Latin Script: the Dakshina Dataset." Proceedings of
+> LREC 2020.
+
+Other sources considered: the Leipzig Corpora Collection (its download terms vary by corpus and some are
+non-commercial, so it was not used) and AI4Bharat IndicCorp (licence terms for redistributing derived data were
+less clear than Dakshina's). Dakshina also has the romanizations, which a frequency list alone does not.
+
 ## Software
 
 | Component | Version | Licence | Notes |
@@ -76,6 +104,7 @@ Notices that must stay with the voices:
 | GoVarnam (Debian `libgovarnam1`) | trixie | **AGPL-3.0** (one file MPL-2.0, one CC BY-SA 4.0) | Phonetic transliteration. It runs locally and offers no network service, so AGPL's network clause does not come into play; its source is in Debian. |
 | Varnam schemes (Debian `varnam-schemes-hi`, `varnam-schemes-ta`) | trixie (1.8.0) | MPL-2.0 | The Hindi and Tamil transliteration schemes. |
 | Varnam scheme packs `mr`, `gu`, `bn`, `kn`, `te` (`varnamproject/schemes` release v1.8.0, sha256 in `ci-prebuild.sh`) | 1.8.0 | MPL-2.0 (scheme authors in Debian's `varnam-schemes` copyright file) | Marathi, Gujarati, Bangla, Kannada and Telugu phonetic typing; Debian does not package these. Installed unchanged as `/usr/share/varnam/schemes/<id>.vst`. MPL-2.0 asks that the source be available: it is https://github.com/varnamproject/schemes at tag v1.8.0. |
+| `varnam-seed`, `ci/build-varnam-words.py` (Khoj OS) | | BSD-3-Clause | Copy or merge the word lists into the student's learnings; build them in CI. |
 | xkeyboard-config (Debian `xkb-data`) | trixie | MIT/X11 | The InScript layouts: `in` (Hindi) and its variants `marathi`, `guj`, `ben_inscript`, `kan`, `tam`, `tel`. |
 | cage, rebuilt as `<debian version>+khoj1` | Debian trixie 0.2.0 + `cage/ime-relay.patch` | MIT | The patch adds a text-input-v3 and input-method-v2 relay to Cage. It comes from Cage pull request 417 (based on Sway's relay, MIT), adapted to wlroots 0.18. The Khoj changes are that a candidate popup never takes focus and is never re-placed as a window. |
 | Noto fonts (Debian `fonts-noto-core`, `fonts-noto-ui-core`) | trixie | SIL OFL 1.1 | Noto Sans and Serif for Devanagari, Bengali, Gujarati, Kannada, Tamil, Telugu and the other Indic scripts. |

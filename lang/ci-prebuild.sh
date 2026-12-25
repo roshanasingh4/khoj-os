@@ -8,6 +8,8 @@
 #   voices-extra/  the on-demand voices (default=ondemand), only with KHOJ_LANG_VOICES=all or their ids: never
 #             installed into the image; lang.yml serves them as a LAN mirror to test the on-demand download.
 #             Same layout as a USB stick's khoj-voices/ folder.
+#   varnam-words/  GoVarnam word lists (hi mr gu: <lang>.vst.learnings, SHA256SUMS), from the Dakshina dataset
+#             (ci/build-varnam-words.py); khoj-ime gives them to the student's GoVarnam.
 #   varnam/   GoVarnam phonetic schemes Debian does not package (mr gu bn kn te: varnamproject/schemes release
 #             packs, MPL-2.0, pinned sha256). hi and ta come from Debian (varnam-schemes-hi, varnam-schemes-ta).
 # Environment:
@@ -27,6 +29,18 @@ PIPER_WHEEL_SHA256=d6a62533362dc536efba5a71723a53c12676466904bea0ffe0d9e731b2e21
 PIPER_SDIST=piper_tts-1.9.2.tar.gz
 PIPER_SDIST_SHA256=cc3504e9e0d2e38e24526830a665a62b50e9e428787f0bf8aecde59f3243593e
 VOICES_REV=$(sed -n 's/^# revision[[:space:]]*//p' voices.tsv)
+# The Dakshina dataset (Google Research, CC BY-SA 4.0), for the GoVarnam word lists. Size and md5 as published by
+# Google Cloud Storage; sha256 pinned from the first CI download.
+DAKSHINA_VERSION=1.0
+DAKSHINA_URL=https://storage.googleapis.com/gresearch/dakshina/dakshina_dataset_v1.0.tar
+DAKSHINA_SIZE=2008340480
+DAKSHINA_MD5=a560868b1d6702602c4ea4e83794fa26
+DAKSHINA_SHA256=
+VARNAM_WORDS_LANGS="hi mr gu"
+# Each word must be among the first three suggestions (tests/varnam-top3.py; ime-test.sh checks them again).
+VARNAM_CHECK_HI="namaste=नमस्ते bharat=भारत pani=पानी school=स्कूल kitab=किताब"
+VARNAM_CHECK_MR="namaskar=नमस्कार pani=पाणी ghar=घर mulga=मुलगा"
+VARNAM_CHECK_GU="namaste=નમસ્તે gujarat=ગુજરાત ghar=ઘર pani=પાણી"
 # GoVarnam scheme packs (https://github.com/varnamproject/schemes/releases/tag/v1.8.0): id and zip sha256.
 VARNAM_SCHEMES_VERSION=v1.8.0
 VARNAM_SCHEMES="mr:9ba64343ab065fcb038577d2b1d174336b76821808461860ae52bd922d56fa79
@@ -116,5 +130,26 @@ while IFS=: read -r scheme sha; do
     warn_or_die "download or sha256 check failed for the GoVarnam scheme $scheme"
   fi
 done <<<"$VARNAM_SCHEMES"
+
+# Word lists for phonetic typing. Without them GoVarnam only knows its scheme rules (namaste -> नमस्टे); with them,
+# namaste -> नमस्ते, bharat -> भारत, pani -> पानी. Built from the Dakshina dataset (CC BY-SA 4.0): word
+# frequencies from its Wikipedia text, romanizations from its lexicons, plus ime/varnam/<lang>-patterns.txt.
+echo "== GoVarnam word lists (Dakshina $DAKSHINA_VERSION: $VARNAM_WORDS_LANGS)"
+rm -rf out/varnam-words
+if python3 -I ci/build-varnam-words.py fetch .work/dakshina --url "$DAKSHINA_URL" --size "$DAKSHINA_SIZE" \
+     --md5 "$DAKSHINA_MD5" --sha256 "$DAKSHINA_SHA256" --langs "${VARNAM_WORDS_LANGS// /,}"; then
+  log=.work/varnam-words.log
+  if docker run --rm -v "$PWD:/lang" -e OWNER="$(id -u):$(id -g)" -e LANGS="$VARNAM_WORDS_LANGS" \
+       -e CHECK_HI="$VARNAM_CHECK_HI" -e CHECK_MR="$VARNAM_CHECK_MR" -e CHECK_GU="$VARNAM_CHECK_GU" \
+       debian:trixie bash /lang/ci/varnam-words.sh 2>&1 | tee "$log"; then
+    du -h out/varnam-words/*.vst.learnings
+  else
+    grep -q '^FAIL top3' "$log" && warn_or_die "a GoVarnam word list misses a word it must suggest (see above)"
+    warn_or_die "the GoVarnam word lists failed to build"
+  fi
+else
+  warn_or_die "the Dakshina dataset could not be downloaded or did not match its pins"
+fi
+[ -s out/varnam-words/SHA256SUMS ] || rm -rf out/varnam-words
 
 du -sh out/* 2>/dev/null || true
