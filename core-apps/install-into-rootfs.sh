@@ -80,7 +80,9 @@ fi
 inroot apt-get -q -y $APT_OPTS install --no-install-recommends $pkgs
 # Kept out of the image (packages.txt, the khoj-* stand-ins): GNOME's portal backends and Files' network shares.
 for p in xdg-desktop-portal-gnome xdg-desktop-portal-gtk gvfs-backends; do
-  if inroot dpkg-query -W -f='${Status}\n' "$p" 2>/dev/null | grep -q ' installed$'; then
+  # shellcheck disable=SC2016 # ${Status} is dpkg-query's field, not the shell's
+  st=$(inroot dpkg-query -W -f='${Status}' "$p" 2>/dev/null || true)
+  if [ "${st##* }" = installed ]; then
     echo "core-apps: $p is installed, and Khoj OS keeps it out" >&2
     exit 1
   fi
