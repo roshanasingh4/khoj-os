@@ -304,6 +304,7 @@ async function loadIndex(m, ctl) {
   renderAll();
 }
 
+const MODEL_WAIT = 45000;
 let embedderPromise = null;
 function getEmbedder() {
   if (S.embedder) return Promise.resolve(S.embedder);
@@ -314,7 +315,8 @@ function getEmbedder() {
     env.useBrowserCache = false;
     env.localModelPath = new URL(DATA + 'models/', location.href).href;
     env.backends.onnx.wasm.wasmPaths = new URL(DATA + 'vendor/', location.href).href;
-    env.backends.onnx.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
+    // One thread: a query is one short sentence, and threaded wasm next to the indexer's worker can stall (CI saw it).
+    env.backends.onnx.wasm.numThreads = 1;
     S.embedder = await pipeline('feature-extraction', 'bge-small', { dtype: 'q8' });
     return S.embedder;
   })().catch(e => { S.embedFailed = true; embedderPromise = null; throw e; });
@@ -332,7 +334,8 @@ async function search(q) {
     if (!S.embedFailed) {
       if (!S.embedder) setStatus(t('books.helper'), -1);
       try {
-        const emb = await getEmbedder();
+        // Words-only search rather than a button that does nothing, if the model takes too long to start.
+        const emb = await Promise.race([getEmbedder(), new Promise((_, no) => setTimeout(() => no(new Error('search model slow')), MODEL_WAIT))]);
         setStatus(t('books.looking'), -1);
         qv = (await emb(QUERY_PREFIX + q, { pooling: 'cls', normalize: true })).data;
       } catch (e) { console.error('search model failed, using words only', e); }

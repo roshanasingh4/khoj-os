@@ -59,7 +59,6 @@
   "pin.err.weak": "This PIN is easy to guess. Try different numbers.",
   "pin.err.mismatch": "The two PINs are different. Type them again.",
   "privacy.title": "Before your child uses this computer",
-  "privacy.lead": "A parent or teacher should read this. It takes a minute.",
   "privacy.stays": "Stored on this computer",
   "privacy.stays1": "Computer time each day (kept 35 days), the computer's name, the rules and your PIN (kept secret).",
   "privacy.stays2": "Websites, searches, questions to the tutor and files stay here. Khoj never sends them anywhere.",
@@ -269,6 +268,8 @@
     "forgot.home.linked": "The 'Forgot the PIN?' panel under every PIN field, shown to a parent when the computer is linked; {host} is the dashboard's address.",
     "privacy.consent.home": "The consent tick box on setup's privacy step when 'At home' was chosen (compliance/CONSENT.md).",
     "privacy.consent.school": "The same tick box when 'In a school' was chosen.",
-    "b.extend": "Button on the time-over screen. It must read as a grown-up's button, not the child's."
-  }
+    "b.extend": "Button on the time-over screen. It must read as a grown-up's button, not the child's.",
+    "privacy.readFirst": "Consent for a child's data can come only from a parent or lawful guardian (DPDP, compliance/CONSENT.md), never a teacher: keep 'guardian' here even though PIN labels say 'parent or teacher'."
+  },
+  "privacy.readFirst": "A parent or guardian should read this. It takes a minute."
 }
