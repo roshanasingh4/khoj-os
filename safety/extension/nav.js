@@ -2,8 +2,8 @@
    The kiosk and the desktop's browser app windows have no toolbar, so on any page that is not Khoj's own this adds a
    small pill at the top-left: Back (history.back(), off when there is nothing to go back to) and Home (Khoj's home,
    http://127.0.0.1:8730/), in the computer's language. It is a piece of the system bar: the same sheet, the same Khoj
-   mark on Home. After 3 s, or when the page scrolls, it folds to one round 48 px button with the Khoj mark, faded
-   while idle, so it covers less of the site; a tap, hover or keyboard focus opens it again. It lives in a closed
+   mark on Home. After 3 s, or when the page scrolls, it folds to one round 48 px button with the Khoj mark,
+   see-through while idle, so it covers less of the site; a tap, hover or keyboard focus opens it again. It lives in a closed
    shadow root in the top layer, and only a real press works it.
    On khoj-web's own pages it only notes which language they show, so the pill can use it. Nothing is sent anywhere. */
 (function () {
@@ -109,8 +109,14 @@ svg { width: 20px; height: 20px; flex: none; }
 .home svg { width: 22px; height: 22px; color: var(--k-primary); }
 .sep { width: 1px; height: 24px; flex: none; background: color-mix(in srgb, var(--k-ink) 16%, transparent); }
 .bar { transition: opacity var(--k-med) var(--k-ease); }
-/* Folded: only Home, as a round 48 px button with the mark, faded while idle. */
-.bar.folded { opacity: .62; }
+/* Folded: only Home, as a round 48 px button with the mark, see-through while idle. The sheet lets the page show
+   through, blurred so the mark stays legible over text; the mark itself is faded a little. */
+.bar.folded {
+  background: color-mix(in srgb, var(--k-sheet-solid) 70%, transparent);
+  -webkit-backdrop-filter: blur(6px) saturate(1.2); backdrop-filter: blur(6px) saturate(1.2);
+}
+.bar.folded .home svg { opacity: .8; }
+@media (prefers-reduced-transparency: reduce) { .bar.folded { background: var(--k-sheet-solid); backdrop-filter: none; } }
 .bar.folded .back, .bar.folded .sep, .bar.folded .home span { display: none; }
 .bar.folded .home { width: 48px; padding: 0; justify-content: center; }
 .bar.folded .home svg { width: 24px; height: 24px; }
@@ -118,7 +124,8 @@ svg { width: 20px; height: 20px; flex: none; }
 @media (forced-colors: active) {
   .bar { background: Canvas; color: CanvasText; border: 1px solid CanvasText; box-shadow: none; }
   .home svg { color: CanvasText; }
-  .bar.folded { opacity: 1; }
+  .bar.folded { background: Canvas; backdrop-filter: none; }
+  .bar.folded .home svg { opacity: 1; }
   button:focus-visible { outline-color: Highlight; }
   button:disabled { color: GrayText; opacity: 1; }
   .sep { background: CanvasText; }

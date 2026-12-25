@@ -1806,7 +1806,7 @@ it. The extension needs no extension pages, so policyd's `chrome-extension://*` 
   cannot restyle, hide or remove it (it comes back), and it answers only real presses. It has two labelled buttons of
   48 px, **Back** / **वापस** (`history.back()`, disabled when the tab has nothing behind it) and **Home** / **होम**
   (opens `http://127.0.0.1:8730/`, with the system bar's Khoj mark). After 3 s, or when the page scrolls,
-  it folds to one round 48 px button with the Khoj mark, faded while idle, so it covers less of the site; hover, a tap
+  it folds to one round 48 px button with the Khoj mark, see-through (blurred) while idle, so it covers less of the site; hover, a tap
   (which only opens it) or keyboard focus opens it again. Folded, the button is labelled "Show Back and Home" and is
   `aria-expanded="false"`. It uses the shared Abhrak tokens (light and dark
   from `prefers-color-scheme`), and its strings are the `n.*` keys of `safety/www/i18n` in all eight languages, shown
