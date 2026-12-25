@@ -95,6 +95,9 @@ func TestReadingCoachMicrophone(t *testing.T) {
 	if _, ok := ChromiumPolicy(p, true)["AudioCaptureAllowedUrls"]; ok {
 		t.Error("time over: the microphone is still allowed")
 	}
+	// Left out of a list chosen from the current known apps (an older
+	// list keeps the coach allowed).
+	p.AllowedAppsVersion = policy.AppsVersion
 	p.AllowedApps = []string{"khoj-browser", "khoj-books"}
 	if _, ok := ChromiumPolicy(p, false)["AudioCaptureAllowedUrls"]; ok {
 		t.Error("coach not allowed: the microphone is still allowed")
