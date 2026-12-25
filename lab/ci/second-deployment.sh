@@ -39,6 +39,8 @@ A=""
 for d in "$M"/ostree/deploy/khoj/deploy/*.0; do [ -d "$d" ] && A=$(basename "$d" .0) && break; done
 [ -n "$A" ] || { echo "no deployment in the image" >&2; exit 1; }
 echo "deployment A: $A"
+# mktemp -d is 0700, and the top of $T becomes / in B: without this, / is 0700 and nothing but root can start.
+chmod 0755 "$T"
 install -d -m 0755 "$T/usr" "$T/usr/share" "$T/usr/share/khoj-lab-ci"
 echo B > "$T/usr/share/khoj-lab-ci/deployment"; chmod 0644 "$T/usr/share/khoj-lab-ci/deployment"
 df -h "$M"
@@ -46,8 +48,7 @@ df -h "$M"
 # commit only, the limit is lifted and then put back as it was.
 old_mfs=$(ostree --repo="$REPO" config get core.min-free-space-percent 2>/dev/null || true)
 ostree --repo="$REPO" config set core.min-free-space-percent 0
-# No --owner-uid/--owner-gid: with them OSTree rewrites the owner of every file from A too (dbus, polkit and the
-# setgid helpers then fail on boot). $T is made by root, so the marker file is root's anyway.
+# $T is made by root, so the marker file is root's; A's files keep their own owners.
 ostree --repo="$REPO" commit --branch=khoj-lab-ci/b --tree=ref="$A" --tree=dir="$T" \
   --subject="lab CI: second deployment (B)"
 # B must keep A's owners and modes (everything but the marker file is the same tree).
