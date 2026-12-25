@@ -705,9 +705,10 @@ and `/usr/lib/khoj-os/practice/khoj-practice-open`, which opens the page as an a
   reports", "Agent local API"), and the lists go into the impact day records it signs.
 - `web/`: proxy `GET /api/fleet/v1/impact` and `POST /api/fleet/v1/impact/practice` to `http://127.0.0.1:8764/v1/...`
   (same origin; the page's CSP allows no other), passing `Host: 127.0.0.1` and `Origin: http://127.0.0.1:8730`.
-- `policyd/`: add `POST /v1/practice/daily` as above, keep the days (31 at most) in its state, and add them to the next
-  usage report as each day's `practice` field (see "Dashboard device-policy endpoints"). (Known app and default
-  `allowed_apps`: done.)
+- ~~`policyd/`: add `POST /v1/practice/daily` as above, keep the days (31 at most) in its state, and add them to the next
+  usage report as each day's `practice` field (see "Dashboard device-policy endpoints").~~ Done, with the known app and
+  default `allowed_apps`. Every day must have exactly `date`, `minutes` and `skills_mastered` (`400 bad_request`
+  otherwise, also for a date more than a day ahead); at most 31 days a request. The guardian's erase clears them.
 - `dashboard/`: accept and show `practice` in usage reports, as above.
 - `web/`: a home tile for `/practice/` (or list `apps.d` entries as tiles). `khoj-web` already serves it.
 
@@ -1196,8 +1197,9 @@ most 64 KiB; unknown fields are refused. Errors are `{ "error": "<code>" }` with
   A day may also carry `"practice"?: { "minutes": 0..1440, "skills_mastered": 0..500 }`: maths practice totals for
   that day, summed over everyone on the computer (see "Maths practice"). A dashboard from before `practice` answers
   `400`: the device then sends the report without it, as for `apps`. The dashboard shows them on the device's page as
-  "Minutes of maths practice" / "गणित अभ्यास के मिनट" and "Skills learnt" / "सीखे कौशल". Asked of `dashboard/` and
-  `policyd/` (not built yet).
+  "Minutes of maths practice" / "गणित अभ्यास के मिनट" and "Skills learnt" / "सीखे कौशल". Asked of `dashboard/`
+  (policyd: done). When a dashboard answers `400`, the device drops the newest optional field still in the report
+  (`practice`, then `safety_alerts`, then `apps`) and sends it again, until it is taken.
 - Instant commands, the per-app rules editor and per-app usage: see "Instant commands" below.
 - Clock changes ride on the usage report as a daily count: `"clock_changes": 0..20` (how many `clock_changed` events
   that local date; missing means 0). The time of each change stays on the computer (the guardian screen shows it); the
