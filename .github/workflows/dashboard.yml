@@ -1,0 +1,96 @@
+name: Dashboard device policies
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dashboard/**'
+      - '.github/workflows/dashboard.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dashboard-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: dashboard
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: dashboard/go.mod
+          cache-dependency-path: dashboard/go.sum
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then echo "::error::not gofmt-ed:"; gofmt -d .; exit 1; fi
+      - name: go mod verify
+        run: go mod verify
+      - name: go vet
+        run: go vet ./...
+      - name: go test -race
+        run: go test -race -count=1 ./...
+      - name: Build
+        env:
+          CGO_ENABLED: '0'
+        run: go build -trimpath -o "$RUNNER_TEMP/khoj-os-dashboard" ./cmd/khoj-os-dashboard
+
+  screenshots:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      KHOJ_DEMO_EMAIL: demo@example.com
+      # A throwaway password for the demo database made in this job only.
+      KHOJ_DEMO_PASSWORD: demo-password-for-ci
+      TZ: Asia/Kolkata
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: dashboard/go.mod
+          cache-dependency-path: dashboard/go.sum
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 24
+      - name: Fonts for Hindi
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core
+      - name: Start the demo server
+        run: |
+          CGO_ENABLED=0 go build -o "$RUNNER_TEMP/khoj-os-dashboard" ./cmd/khoj-os-dashboard
+          "$RUNNER_TEMP/khoj-os-dashboard" -listen 127.0.0.1:8080 -db "$RUNNER_TEMP/demo.db" -demo "$RUNNER_TEMP/demo.json" \
+            > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 50); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 0.2; done
+          cat "$RUNNER_TEMP/demo.json" | grep -v claim_token
+      - name: Install Playwright
+        working-directory: ${{ runner.temp }}
+        run: |
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+      - name: Take screenshots
+        env:
+          NODE_PATH: ${{ runner.temp }}/node_modules
+        run: node ci/screenshots.mjs "$RUNNER_TEMP/demo.json" "$RUNNER_TEMP/shots"
+      - name: Server log
+        if: always()
+        run: cat "$RUNNER_TEMP/server.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: dashboard-screenshots
+          path: ${{ runner.temp }}/shots/
+          if-no-files-found: error

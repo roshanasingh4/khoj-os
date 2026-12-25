@@ -1,0 +1,107 @@
+# Merging into the Khoj dashboard server
+
+This module adds Khoj OS device policies to the self-hosted Khoj dashboard (`server/` in the khoj-browser repository):
+linking a Khoj OS computer with a QR code, its rules (device policy), daily computer time, and unlinking. It runs on its
+own (`cmd/khoj-os-dashboard`) so it can be tested and demonstrated here, but it is written to be dropped into
+`server/internal/...` with the same package names, store interface, templates and style.
+
+## What is new, and what is a copy
+
+Go's `internal` rule stops one module importing another's internal packages, so the pieces of the server that this code
+needs are copied here, trimmed. **Do not merge the copies**; the server already has them.
+
+| Path here | Status | Goes to (in `server/`) |
+|---|---|---|
+| `internal/policy/` | new | `internal/policy/` |
+| `internal/store/devicepolicy.go` | new | `internal/store/devicepolicy.go` |
+| `internal/store/sqlite/devicepolicy.go` | new | `internal/store/sqlite/devicepolicy.go` |
+| `internal/store/sqlite/migrations/0004_os_devices.sql` | new | `internal/store/sqlite/migrations/`, renumbered after the last migration there |
+| `internal/api/devicepolicy.go` | new | `internal/api/devicepolicy.go` |
+| `internal/web/handlers_osdevices.go`, `messages_osdevices.go` | new | `internal/web/` |
+| `internal/web/templates/link.html`, `computers.html`, `computer.html` | new | `internal/web/templates/` |
+| `internal/web/static/osdevices.css`, `osdevices.js` | new | `internal/web/static/` |
+| `internal/server/server_test.go` | new tests | `internal/server/osdevices_test.go` (adapt `newEnv` to the server's) |
+| `internal/auth`, `ratelimit`, `hostname`, `clientip` | copies | already there |
+| `internal/store/store.go`, `internal/store/sqlite/sqlite.go`, `migrations/0001_init.sql` | trimmed copies | already there |
+| `internal/api/api.go`, `internal/web/web.go`, `i18n.go`, `i18n_test.go`, `messages.go`, `handlers_auth.go` | trimmed copies | already there |
+| `internal/web/templates/layout.html`, `login.html`, `error.html`, `static/style.css`, `app.js`, `logo.svg`, `favicon.svg` | copies | already there |
+| `internal/server/server.go`, `cmd/khoj-os-dashboard` | standalone only | not merged |
+
+After copying, replace the import path `github.com/roshanasingh4/khoj-os/dashboard/internal/` with
+`github.com/roshanasingh4/khoj-browser/server/internal/`.
+
+## Small edits to existing server files
+
+1. **`store/store.go`**: add `DevicePolicyStore` to the `Store` interface (one line). `ErrConflict` and the Khoj OS types
+   live in `devicepolicy.go`.
+2. **`store/sqlite`**: nothing else; `var _ store.Store = (*DB)(nil)` checks the new methods.
+3. **Retention**: in `server.Retention`, after `st.Purge`, call `st.PurgeOSDevices(ctx, now, s.RetentionDays)` and log the
+   two counts. Deleting a device already removes its policy and usage (`ON DELETE CASCADE`).
+4. **`api/api.go`**:
+   - add two fields to `API`: `Session func(*http.Request) (store.User, string, bool)` and
+     `BaseURL func(*http.Request) string`, and one field `dp devicePolicyLimits`;
+   - in `New`, set `dp: newDevicePolicyLimits()`; in `SetClock`, call `a.dp.setClock(now)`;
+   - in `Register`, call `a.registerDevicePolicy(mux)` and, in the `/api/` catch-all, answer `405` with
+     `devicePolicyAllow(r.URL.Path)` when it is not empty.
+5. **`server/server.go`**, after building `a` and `w`: `a.Session = w.SessionUser` and `a.BaseURL = w.PublicURL`. Log
+   `/api/devices/claim/status` at debug level like `/api/v1/classroom`: computers ask every few seconds while a QR code
+   is shown.
+6. **`web/web.go`**:
+   - in `Register`, call `w.registerOSDevices(mux)`;
+   - add `osLink *ratelimit.Limiter` to `Web`, made with `ratelimit.New(linkLookupLimit, linkLookupWindow)` in `New` and
+     given the clock in `SetClock`.
+7. **`templates/layout.html`**: add `{{block "head" .}}{{end}}` before `</head>` (the new pages load `osdevices.css` and
+   `osdevices.js` through it), and a nav item `<li><a href="/computers" ...>{{.T "nav.computers"}}</a></li>`, shown when the
+   dashboard has Khoj OS computers or always.
+8. **`templates/group.html` and `device.html`**: a device with platform `khoj-os` should link to `/computers/{id}` instead
+   of the learning summary. `messages_osdevices.go` adds `platform.khoj-os`.
+9. **`api.go` browser endpoints**: a Khoj OS token should not be accepted by `/api/v1/report`, `site-requests` or
+   `classroom`. Add `if dev.Platform == store.PlatformKhojOS { 401 }` to `authDevice`'s callers there, or a second
+   check in `authDevice` that `devicepolicy.go`'s `authOSDevice` mirrors.
+10. **Docs**: copy the endpoint section of Khoj OS `docs/contracts.md` into `docs/dashboard-protocol.md`, and add an ADR
+    ("Khoj OS computers link by QR code and receive a device policy") next to ADRs 0009 and 0010. Add `os_devices`,
+    `os_usage` and `device_claims` to PRIVACY.md: computer minutes per day, a computer's own id and name, nothing else.
+
+## Design decisions to keep
+
+- **A Khoj OS computer is a row in `devices`** (platform `khoj-os`, `khoj_version` empty) plus a row in `os_devices`.
+  Groups, removal, the audit log and group counts work unchanged.
+- **Two secrets per claim.** The QR code holds a link code; the computer keeps a separate claim token and is the only one
+  who can collect the device token. Only SHA-256 hashes of both, and of the device token, are stored. The device token is
+  created when the computer collects it, so it is never stored in plain text, even briefly.
+- **Single use.** Collecting the token marks the claim `used` in the same transaction that creates the device, so two
+  parallel polls cannot both get a token.
+- **Relinking keeps rules.** A claim approved into a group that already has a Khoj OS computer with the same `device_id`
+  gives that computer a new token (the old one stops working) and keeps its policy and usage.
+- **Who may approve and edit.** Admins, and viewers who are members of the group, as for website requests and class
+  sessions (ADRs 0021 and 0026). An admin on a new dashboard with no groups names the family on the link page and the
+  group is created. A viewer in no group is told to ask the admin. The server has no open sign-up, so the link page
+  offers sign-in and explains how to get an invitation.
+- **Unlinking** is open to the same guardians (the browser's device removal is admin-only). It deletes the device and,
+  by cascade, its policy and usage; the computer learns it from the next `401`.
+- **The guardian API endpoint** `PUT /api/devices/{id}/policy` is under `/api/`, which the server exempts from its
+  cross-origin check, so the handler runs `http.CrossOriginProtection` itself and also requires the session's CSRF token in
+  `X-CSRF-Token`. The pages use an ordinary form post instead, so they work without JavaScript.
+- **Time zone.** Run hours are wall clock times on the computer. The dashboard shows "allowed now" with the server's
+  `TZ`, which should match the computers' (Asia/Kolkata by default).
+
+## Rate limits
+
+| What | Limit | Key |
+|---|---|---|
+| Claim start | 30 per 15 minutes | client address (a school lab may link many computers) |
+| Claim status | 600 per 15 minutes | claim |
+| Unknown claim tokens | 60 per 15 minutes | client address |
+| Unknown link codes on `/link` | 60 per 15 minutes | client address |
+| Sign-in on `/link` | shared with `/login` | address and email |
+| Policy fetch | 120 per hour | device |
+| Usage reports | 60 per hour | device |
+| Policy PUT | 120 per hour | account |
+
+## Testing
+
+`go vet ./...` and `go test -race ./...` cover the claim flow, single use and expiry, relinking, policy validation, ETag and
+If-Match, usage limits, rate limits, and sign-in, CSRF and group checks on every endpoint and page. The workflow
+`.github/workflows/dashboard.yml` also starts the demo server and takes Playwright screenshots of the link page, the rules
+editor and the list in English and Hindi at 390 and 1366 pixels wide. It fails on console or CSP errors, sideways
+scrolling on phones and small tap targets.

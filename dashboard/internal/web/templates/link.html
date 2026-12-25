@@ -1,0 +1,107 @@
+{{define "head"}}<link rel="stylesheet" href="{{asset "osdevices.css"}}">
+<script src="{{asset "osdevices.js"}}" defer></script>
+{{if .Data.Waiting}}<meta http-equiv="refresh" content="4">{{end}}{{end}}
+{{define "content"}}
+{{$d := .Data}}
+<div class="os-narrow">
+  {{if or (eq $d.View "signin") (eq $d.View "approve") (eq $d.View "nogroups") (eq $d.View "done")}}
+  <ol class="linksteps" aria-label="{{.T "link.steps"}}">
+    <li class="linkstep linkstep-done"><span class="linkstep-mark" aria-hidden="true"></span><span>{{.T "link.step.scan"}}</span><span class="sr-only">{{.T "link.step.done"}}</span></li>
+    <li class="linkstep {{if eq ($d.Step 2) 1}}linkstep-done{{else if eq ($d.Step 2) 0}}linkstep-now{{end}}"{{if eq ($d.Step 2) 0}} aria-current="step"{{end}}><span class="linkstep-mark" aria-hidden="true"></span><span>{{.T "link.step.signin"}}</span>{{if eq ($d.Step 2) 1}}<span class="sr-only">{{.T "link.step.done"}}</span>{{end}}</li>
+    <li class="linkstep {{if eq ($d.Step 3) 1}}linkstep-done{{else if eq ($d.Step 3) 0}}linkstep-now{{end}}"{{if eq ($d.Step 3) 0}} aria-current="step"{{end}}><span class="linkstep-mark" aria-hidden="true"></span><span>{{.T "link.step.approve"}}</span>{{if eq ($d.Step 3) 1}}<span class="sr-only">{{.T "link.step.done"}}</span>{{end}}</li>
+  </ol>
+  {{end}}
+
+  {{if or (eq $d.View "invalid") (eq $d.View "expired")}}
+  <section class="card linkcard">
+    <h1>{{if eq $d.View "expired"}}{{.T "link.expired.h"}}{{else}}{{.T "link.invalid.h"}}{{end}}</h1>
+    <p>{{.T "link.expired.body"}}</p>
+  </section>
+  {{else}}
+  <section class="plate" aria-labelledby="plate-name">
+    <svg class="plate-icon" viewBox="0 0 48 40" aria-hidden="true" focusable="false"><rect x="3" y="3" width="42" height="27" rx="3"/><path d="M17 37h14M24 30v7"/></svg>
+    <div class="plate-text">
+      <p class="plate-kicker">{{.T "link.plate.kicker"}}</p>
+      <p class="plate-name" id="plate-name">{{$d.Claim.DeviceName}}</p>
+    </div>
+  </section>
+
+  {{if eq $d.View "signin"}}
+  <section class="card linkcard" aria-labelledby="link-h">
+    <h1 id="link-h">{{.T "link.signin.h"}}</h1>
+    <p>{{.T "link.signin.body" .ServerName}}</p>
+    <form method="post" action="/link/signin" class="form os-form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input type="hidden" name="c" value="{{$d.Code}}">
+      <div class="field">
+        <label for="email">{{.T "field.email"}}</label>
+        <input id="email" name="email" type="email" inputmode="email" autocomplete="username" required maxlength="254" value="{{$d.Email}}"{{if $d.Error}} aria-describedby="form-error" aria-invalid="true"{{end}}>
+      </div>
+      <div class="field">
+        <label for="password">{{.T "field.password"}}</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256">
+      </div>
+      {{if $d.Error}}<p class="field-error" id="form-error" role="alert">{{.T $d.Error}}</p>{{end}}
+      <button class="btn btn-primary btn-block btn-big" type="submit">{{.T "link.signin.submit"}}</button>
+    </form>
+    <p class="muted small">{{.T "link.noaccount"}}</p>
+  </section>
+  {{else if eq $d.View "approve"}}
+  <section class="card linkcard" aria-labelledby="link-h">
+    <h1 id="link-h">{{.T "link.approve.h"}}</h1>
+    <p>{{.T "link.approve.body"}}</p>
+    <form method="post" action="/link/decide" class="form os-form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input type="hidden" name="c" value="{{$d.Code}}">
+      <div class="field">
+        <label for="nickname">{{.T "link.field.nickname"}}</label>
+        <input id="nickname" name="nickname" required maxlength="64" value="{{$d.Nickname}}" aria-describedby="nickname-hint{{if eq $d.Error "os.err.nickname"}} form-error{{end}}">
+        <p class="hint" id="nickname-hint">{{.T "link.field.nickname.hint"}}</p>
+      </div>
+      {{if $d.NewGroup}}
+      <div class="field">
+        <label for="group_name">{{.T "link.field.newgroup"}}</label>
+        <input id="group_name" name="group_name" required maxlength="80" value="{{.T "link.newgroup.default"}}" aria-describedby="group-hint">
+        <p class="hint" id="group-hint">{{.T "link.field.newgroup.hint"}}</p>
+      </div>
+      {{else if gt (len $d.Groups) 1}}
+      <fieldset class="field choices">
+        <legend>{{.T "link.field.group"}}</legend>
+        {{range $d.Groups}}
+        <label class="choice"><input type="radio" name="group" value="{{.ID}}"{{if eq .ID $d.GroupID}} checked{{end}}> <span>{{.Name}}</span></label>
+        {{end}}
+      </fieldset>
+      {{else}}
+      {{range $d.Groups}}<input type="hidden" name="group" value="{{.ID}}"><p class="muted">{{$.T "link.group.one" .Name}}</p>{{end}}
+      {{end}}
+      {{if $d.Error}}<p class="field-error" id="form-error" role="alert">{{.T $d.Error}}</p>{{end}}
+      <button class="btn btn-primary btn-block btn-big" type="submit" name="decision" value="approve">{{.T "link.approve.submit"}}</button>
+      <button class="btn btn-secondary btn-block btn-big" type="submit" name="decision" value="deny" formnovalidate>{{.T "link.deny.submit"}}</button>
+    </form>
+    <p class="muted small">{{.T "link.expires" $d.MinutesLeft}}</p>
+  </section>
+  {{else if eq $d.View "nogroups"}}
+  <section class="card linkcard">
+    <h1>{{.T "link.nogroups.h"}}</h1>
+    <p>{{.T "link.nogroups.body"}}</p>
+  </section>
+  {{else if eq $d.View "done"}}
+  <section class="card linkcard linkcard-ok" aria-live="polite">
+    <h1>{{if $d.Waiting}}{{.T "link.done.waiting.h"}}{{else}}{{.T "link.done.h"}}{{end}}</h1>
+    <p>{{if $d.Waiting}}{{.T "link.done.waiting.body"}}{{else}}{{.T "link.done.body"}}{{end}}</p>
+    {{if .User}}{{if $d.Claim.DeviceID}}
+    <p><a class="btn btn-primary btn-block btn-big" href="/computers/{{$d.Claim.DeviceID}}">{{.T "link.done.rules"}}</a></p>
+    {{else}}
+    <p><a class="btn btn-secondary btn-block btn-big" href="/computers">{{.T "link.done.list"}}</a></p>
+    {{end}}{{end}}
+  </section>
+  {{else if eq $d.View "denied"}}
+  <section class="card linkcard">
+    <h1>{{.T "link.denied.h"}}</h1>
+    <p>{{.T "link.denied.body"}}</p>
+  </section>
+  {{end}}
+  {{end}}
+  <p class="os-privacy small">{{.T "os.privacy"}}</p>
+</div>
+{{end}}

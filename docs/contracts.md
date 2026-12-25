@@ -247,21 +247,43 @@ Requests must have `Host` 127.0.0.1 or localhost. Browser requests are allowed o
 
 ## Dashboard device-policy endpoints (added to the self-hosted dashboard)
 
-All under the existing dashboard base URL. Device requests use the device token returned at linking.
+All under the existing dashboard base URL. Device requests use the device token returned at linking. Bodies are JSON, at
+most 64 KiB; unknown fields are refused. Errors are `{ "error": "<code>" }` with a matching HTTP status (`400 bad_request`,
+`401 unauthorized`, `429 rate_limited` with `Retry-After`). `dashboard/` implements these.
 
-- `POST /api/devices/claim/start` (device) with `{ "device_id", "device_name" }` returns `{ "claim_token", "qr_url", "expires_at" }`.
-  `qr_url` is `<dashboard>/link?c=<claim_token>`.
-- `GET /link?c=...` is the parent's page, opened on a phone after scanning. The parent signs in and approves the device.
-- `GET /api/devices/claim/status?c=...` (device) returns `{ "state", "device_token"? }`.
-- `GET /api/devices/policy` (device, `Authorization: Bearer <device_token>`) returns `Policy` plus an `ETag`. The device polls
-  every 5 minutes and keeps working offline with the last policy it received.
-- `PUT /api/devices/{id}/policy` (guardian session) sets the policy.
+- `POST /api/devices/claim/start` (device) with `{ "device_id", "device_name" }` returns `201 { "claim_token", "qr_url", "expires_at" }`.
+  `device_id` is the computer's own id, 8 to 64 of `A-Z a-z 0-9 - _`; `device_name` is 1 to 64 printable characters.
+  `qr_url` is `<dashboard>/link?c=<link_code>`. The link code is a second secret, not the claim token: someone who sees the
+  QR code can open the approval page but cannot collect the device token. Treat `qr_url` as opaque. A claim can be approved
+  for 10 minutes (`expires_at`). At most 30 claims per 15 minutes from one address.
+- `GET /link?c=...` is the parent's page, opened on a phone after scanning. The parent signs in and approves the device
+  (or says it is not theirs).
+- `GET /api/devices/claim/status?c=<claim_token>` (device) returns `{ "state", "device_token"?, "device_id"? }`. `state` is
+  `waiting`, `linked`, `denied` or `expired` (also for an unknown or already used claim). `linked` carries the device token
+  **once**: the next status answer is `expired`. After approval the device has 10 minutes to collect it. At most 600
+  checks per claim per 15 minutes (every 3 seconds is fine).
+- `GET /api/devices/policy` (device, `Authorization: Bearer <device_token>`) returns `Policy` plus a strong `ETag`. Send
+  `If-None-Match` to get `304 Not Modified` when nothing changed. The device polls every 5 minutes (at most 120 per hour)
+  and keeps working offline with the last policy it received. `401` means the device was unlinked: forget the link.
+- `PUT /api/devices/{id}/policy` (guardian session cookie, plus the session's CSRF token in `X-CSRF-Token`) sets the
+  policy. The body is a `Policy`; the fields in the example are required, the optional ones take their defaults, and
+  unknown fields are refused. Optional `If-Match: <ETag>` gives `412 precondition_failed` if the policy changed meanwhile.
+  A bad policy gives `400 { "error": "invalid_policy", "field", "reason" }`. Only an admin or a member of the device's
+  group may set it (others get `404`).
 - `POST /api/devices/usage` (device) sends daily totals only (minutes per day), as in the browser's ADR 0010. Nothing else is sent.
   Body: `{ "schema": 1, "days": [ { "date": "YYYY-MM-DD", "minutes": 0..1440 } ] }`, 1 to 31 days in the device's local time:
   today and every day since the last successful report, at most once an hour. Each day replaces what the dashboard holds
   for that device and date. Reply `200` or `204`; a `404` means the dashboard does not take usage, and is not an error.
+  The dashboard replies `200 { "accepted_days": n }`; `schema` may be left out; dates may be one day in the future or up to
+  61 days back; unknown fields are refused (`400`); at most 60 reports an hour.
 - Linking with a pairing code uses the browser protocol's `POST /api/v1/enroll` with `"platform": "linux"`; its
   `device_token` is used for the endpoints above too.
+
+Policy checks on the dashboard, beyond the rules under "Policy" above: at most 28 `run_hours` ranges and 4 starting on
+one day, 1 to 7 distinct days each, `start` `00:00` to `23:59`, no two ranges overlapping (a range past midnight counts on
+the next day); at most 100 distinct `allowed_apps` (`khoj-*` names or Flatpak ids), always including `khoj-browser`; at
+most 500 distinct patterns in each site list. A newly linked computer gets the example policy with every day allowed from
+06:00 to 21:00.
 
 ## Privacy rules (all components)
 

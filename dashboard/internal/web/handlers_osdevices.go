@@ -1,0 +1,961 @@
+// Copyright (c) 2026 The Khoj Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+package web
+
+// Khoj OS computers: the /link page a guardian opens by scanning the QR
+// code on a computer, the list of computers, the rules (device policy)
+// editor with daily computer time, and unlinking.
+
+import (
+	"errors"
+	"fmt"
+	"html/template"
+	"net/http"
+	"net/url"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/roshanasingh4/khoj-os/dashboard/internal/auth"
+	"github.com/roshanasingh4/khoj-os/dashboard/internal/policy"
+	"github.com/roshanasingh4/khoj-os/dashboard/internal/store"
+)
+
+const (
+	linkLookupLimit  = 60 // unknown link codes per client address
+	linkLookupWindow = 15 * time.Minute
+	linkCollectBy    = 10 * time.Minute // as api.ClaimCollectTTL
+	osUsageDays      = 14
+	osMaxGroupName   = 80
+	osMaxNickname    = 64
+)
+
+func (w *Web) registerOSDevices(mux *http.ServeMux) {
+	mux.HandleFunc("GET /link", w.linkPage)
+	mux.HandleFunc("POST /link/signin", w.linkSignin)
+	mux.HandleFunc("POST /link/decide", w.withUser(w.linkDecide))
+	mux.HandleFunc("GET /computers", w.withUser(w.computersPage))
+	mux.HandleFunc("GET /computers/{id}", w.withUser(w.computerPage))
+	mux.HandleFunc("POST /computers/{id}/policy", w.withUser(w.computerPolicySave))
+	mux.HandleFunc("POST /computers/{id}/unlink", w.withUser(w.computerUnlink))
+}
+
+// SessionUser returns the signed-in account of r and its CSRF token, for
+// the guardian endpoint in the API (PUT /api/devices/{id}/policy).
+func (w *Web) SessionUser(r *http.Request) (store.User, string, bool) {
+	se, u, _, ok := w.loadSession(r)
+	return u, se.CSRF, ok
+}
+
+// PublicURL is the dashboard's public URL, for the QR code links.
+func (w *Web) PublicURL(r *http.Request) string { return w.baseURL(r) }
+
+// --- the link page ---
+
+// Link page views.
+const (
+	linkInvalid  = "invalid"  // unknown code
+	linkExpired  = "expired"  // shown too long without an answer
+	linkSignin   = "signin"   // waiting; the guardian is not signed in
+	linkApprove  = "approve"  // waiting; signed in
+	linkDone     = "done"     // approved or collected
+	linkDenied   = "denied"   // a guardian said it is not theirs
+	linkNoGroups = "nogroups" // signed in, but in no family or class group
+)
+
+type linkData struct {
+	View        string
+	Code        string
+	Claim       store.DeviceClaim
+	Groups      []store.Group
+	NewGroup    bool // an admin with no groups yet: a family group is made
+	GroupID     int64
+	Nickname    string
+	Email       string
+	MinutesLeft int
+	Waiting     bool // approved but not yet collected: the page refreshes
+	Error       string
+}
+
+// Step reports where the guardian is in the three steps (scan, sign in,
+// approve): 1 for done, 0 for current, -1 for to come.
+func (d linkData) Step(n int) int {
+	cur := map[string]int{linkSignin: 2, linkApprove: 3, linkNoGroups: 3, linkDone: 4}[d.View]
+	switch {
+	case cur == 0:
+		return -1
+	case n < cur:
+		return 1
+	case n == cur:
+		return 0
+	}
+	return -1
+}
+
+func validLinkCode(c string) bool {
+	if len(c) != 43 {
+		return false
+	}
+	for i := 0; i < len(c); i++ {
+		b := c[i]
+		if !(b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || b == '-' || b == '_') {
+			return false
+		}
+	}
+	return true
+}
+
+// loadLink looks the claim up for the link page. ok is false if the page
+// should show linkInvalid.
+func (w *Web) loadLink(rw http.ResponseWriter, r *http.Request, code string) (store.DeviceClaim, bool, error) {
+	ip := w.opt.ClientIP(r)
+	if !validLinkCode(code) || w.osLink.Blocked(ip) {
+		w.osLink.Add(ip)
+		return store.DeviceClaim{}, false, nil
+	}
+	c, err := w.st.DeviceClaimByLink(r.Context(), auth.HashToken(code))
+	if errors.Is(err, store.ErrNotFound) {
+		w.osLink.Add(ip)
+		return c, false, nil
+	}
+	return c, err == nil, err
+}
+
+func (w *Web) linkPage(rw http.ResponseWriter, r *http.Request) {
+	w.showLink(rw, r, r.URL.Query().Get("c"), http.StatusOK, "", linkData{})
+}
+
+// showLink renders the link page for code in whatever state the claim is.
+// form carries values to show again after an error.
+func (w *Web) showLink(rw http.ResponseWriter, r *http.Request, code string, status int, errKey string, form linkData) {
+	c, ok, err := w.loadLink(rw, r, code)
+	if err != nil {
+		w.internal(rw, r, "link lookup", err)
+		return
+	}
+	d := form
+	d.Code, d.Claim = code, c
+	se, u, th, signedIn := w.loadSession(r)
+	if signedIn {
+		r = r.WithContext(withState(r.Context(), &reqState{user: &u, session: se, tokenHash: th, lang: w.lang(r)}))
+	}
+	now := w.Now()
+	switch {
+	case !ok:
+		d.View = linkInvalid
+		if status == http.StatusOK {
+			status = http.StatusNotFound
+		}
+	case c.State == store.ClaimDenied:
+		d.View = linkDenied
+	case c.State == store.ClaimApproved || c.State == store.ClaimUsed:
+		d.View = linkDone
+		d.Waiting = c.State == store.ClaimApproved && now.Before(c.ExpiresAt)
+	case !now.Before(c.ExpiresAt):
+		d.View = linkExpired
+	case !signedIn:
+		d.View = linkSignin
+	default:
+		d.View = linkApprove
+		d.MinutesLeft = int(c.ExpiresAt.Sub(now).Minutes()) + 1
+		var uid int64
+		if u.Role != store.RoleAdmin {
+			uid = u.ID
+		}
+		gs, err := w.st.ListGroups(r.Context(), uid)
+		if err != nil {
+			w.internal(rw, r, "groups", err)
+			return
+		}
+		d.Groups = gs
+		switch {
+		case len(gs) == 0 && u.Role == store.RoleAdmin:
+			d.NewGroup = true
+		case len(gs) == 0:
+			d.View = linkNoGroups
+		}
+		if d.Nickname == "" {
+			d.Nickname = c.DeviceName
+		}
+		if d.GroupID == 0 && len(gs) > 0 {
+			d.GroupID = gs[0].ID
+		}
+	}
+	d.Error = errKey
+	p := &Page{Title: "link.title", Nav: "computers", Data: d}
+	if !signedIn {
+		p.CSRF = w.anonCSRF(rw, r)
+	}
+	// The page holds a secret in its address: never let it be cached.
+	rw.Header().Set("Referrer-Policy", "no-referrer")
+	w.render(rw, r, status, "link", p)
+}
+
+func (w *Web) linkSignin(rw http.ResponseWriter, r *http.Request) {
+	if !w.checkAnonCSRF(rw, r) {
+		w.errorPage(rw, r, http.StatusForbidden, "err.csrf")
+		return
+	}
+	code := r.PostFormValue("c")
+	email := strings.ToLower(strings.TrimSpace(r.PostFormValue("email")))
+	pw := r.PostFormValue("password")
+	fail := func(status int, key string) {
+		w.showLink(rw, r, code, status, key, linkData{Email: email})
+	}
+	if len(email) > 254 {
+		fail(http.StatusUnauthorized, "err.login")
+		return
+	}
+	// The same limits as the sign-in page, sharing its counters.
+	ip := w.opt.ClientIP(r)
+	if w.loginIP.Blocked(ip) || w.loginUser.Blocked(email) {
+		w.log.Warn("login rate limited")
+		fail(http.StatusTooManyRequests, "err.toomany")
+		return
+	}
+	u, err := w.st.UserByEmail(r.Context(), email)
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		w.internal(rw, r, "login lookup", err)
+		return
+	}
+	if err != nil {
+		auth.BurnTime(pw)
+	}
+	if err != nil || !auth.VerifyPassword(u.PasswordHash, pw) {
+		w.loginIP.Add(ip)
+		w.loginUser.Add(email)
+		w.log.Info("login failed")
+		fail(http.StatusUnauthorized, "err.login")
+		return
+	}
+	w.loginUser.Reset(email)
+	if err := w.startSession(rw, r, u); err != nil {
+		w.internal(rw, r, "start session", err)
+		return
+	}
+	w.log.Info("login", "user", u.ID)
+	http.Redirect(rw, r, "/link?c="+url.QueryEscape(code), http.StatusSeeOther)
+}
+
+func (w *Web) linkDecide(rw http.ResponseWriter, r *http.Request, st *reqState) {
+	code := r.PostFormValue("c")
+	c, ok, err := w.loadLink(rw, r, code)
+	if err != nil {
+		w.internal(rw, r, "link lookup", err)
+		return
+	}
+	now := w.Now()
+	if !ok || c.State != store.ClaimWaiting || !now.Before(c.ExpiresAt) {
+		w.showLink(rw, r, code, http.StatusConflict, "", linkData{})
+		return
+	}
+	h := auth.HashToken(code)
+	back := "/link?c=" + url.QueryEscape(code)
+	if r.PostFormValue("decision") == "deny" {
+		if err := w.st.DenyDeviceClaim(r.Context(), h, st.user.Email, now); err != nil && !errors.Is(err, store.ErrNotFound) {
+			w.internal(rw, r, "deny claim", err)
+			return
+		}
+		w.audit(r, "device.deny", c.DeviceName)
+		redirect(rw, r, back, "")
+		return
+	}
+	if r.PostFormValue("decision") != "approve" {
+		w.showLink(rw, r, code, http.StatusBadRequest, "os.err.decision", linkData{})
+		return
+	}
+	nick, ok := cleanName(r.PostFormValue("nickname"), osMaxNickname)
+	form := linkData{Nickname: r.PostFormValue("nickname")}
+	if !ok {
+		w.showLink(rw, r, code, http.StatusBadRequest, "os.err.nickname", form)
+		return
+	}
+	var g store.Group
+	if gid, err := strconv.ParseInt(r.PostFormValue("group"), 10, 64); err == nil && gid > 0 {
+		form.GroupID = gid
+		g, err = w.st.Group(r.Context(), gid)
+		if errors.Is(err, store.ErrNotFound) {
+			w.showLink(rw, r, code, http.StatusBadRequest, "err.group", form)
+			return
+		}
+		if err != nil {
+			w.internal(rw, r, "group", err)
+			return
+		}
+		if st.user.Role != store.RoleAdmin {
+			member, err := w.st.IsMember(r.Context(), gid, st.user.ID)
+			if err != nil {
+				w.internal(rw, r, "membership", err)
+				return
+			}
+			if !member {
+				w.showLink(rw, r, code, http.StatusBadRequest, "err.group", form)
+				return
+			}
+		}
+	} else {
+		// Only an admin with no groups at all gets here from the form: make
+		// the family's group, so linking works on a new dashboard.
+		gs, err := w.st.ListGroups(r.Context(), 0)
+		if err != nil {
+			w.internal(rw, r, "groups", err)
+			return
+		}
+		if st.user.Role != store.RoleAdmin || len(gs) > 0 {
+			w.showLink(rw, r, code, http.StatusBadRequest, "err.group", form)
+			return
+		}
+		name, ok := cleanName(r.PostFormValue("group_name"), osMaxGroupName)
+		if !ok {
+			w.showLink(rw, r, code, http.StatusBadRequest, "err.name", form)
+			return
+		}
+		id, err := w.st.CreateGroup(r.Context(), name, now)
+		if err != nil {
+			w.internal(rw, r, "create group", err)
+			return
+		}
+		if err := w.st.AddMember(r.Context(), id, st.user.ID); err != nil {
+			w.internal(rw, r, "add member", err)
+			return
+		}
+		w.audit(r, "group.create", name)
+		g = store.Group{ID: id, Name: name}
+	}
+	if err := w.st.ApproveDeviceClaim(r.Context(), h, g.ID, nick, st.user.Email, now, now.Add(linkCollectBy)); err != nil {
+		if errors.Is(err, store.ErrNotFound) { // expired or decided meanwhile
+			w.showLink(rw, r, code, http.StatusConflict, "", linkData{})
+			return
+		}
+		w.internal(rw, r, "approve claim", err)
+		return
+	}
+	w.audit(r, "device.approve", fmt.Sprintf("%s (%s)", nick, g.Name))
+	redirect(rw, r, back, "")
+}
+
+// --- shared helpers for computers ---
+
+// loadComputer returns the Khoj OS computer named in the path if the user
+// may see it.
+func (w *Web) loadComputer(rw http.ResponseWriter, r *http.Request, st *reqState) (store.OSDevice, bool) {
+	id := r.PathValue("id")
+	if len(id) != 36 {
+		w.notFound(rw, r)
+		return store.OSDevice{}, false
+	}
+	d, err := w.st.OSDevice(r.Context(), id)
+	if errors.Is(err, store.ErrNotFound) {
+		w.notFound(rw, r)
+		return d, false
+	}
+	if err != nil {
+		w.internal(rw, r, "computer", err)
+		return d, false
+	}
+	if st.user.Role != store.RoleAdmin {
+		ok, err := w.st.IsMember(r.Context(), d.GroupID, st.user.ID)
+		if err != nil {
+			w.internal(rw, r, "membership", err)
+			return d, false
+		}
+		if !ok {
+			// Same answer as a missing computer, so viewers cannot probe ids.
+			w.notFound(rw, r)
+			return d, false
+		}
+	}
+	return d, true
+}
+
+// localNow is the time on the computers' wall clocks. Khoj OS computers
+// and the dashboard are expected to share a time zone (the server's TZ,
+// Asia/Kolkata on a typical install).
+func (w *Web) localNow() time.Time { return w.Now().Local() }
+
+func dayKey(t time.Time) string { return policy.Days[(int(t.Weekday())+6)%7] }
+
+// computerStatus is the summary shown for a computer.
+type computerStatus struct {
+	Allowed    bool   // the rules allow the computer now
+	Until      string // "HH:MM" when the current allowed range ends
+	From       string // "HH:MM" when the next range today starts, if any
+	TodayUsed  int    // minutes today, -1 if not reported
+	Limit      int    // daily limit in minutes, 0 for none
+	ExamMode   bool
+	Ribbon     template.HTML
+	Waiting    bool // never fetched its rules
+	Bad        bool // the stored policy cannot be read
+	LastSeenAt time.Time
+}
+
+func (w *Web) statusOf(r *http.Request, lang string, d store.OSDevice) (computerStatus, error) {
+	now := w.localNow()
+	s := computerStatus{TodayUsed: -1, LastSeenAt: d.LastSeenAt, Waiting: d.LastSeenAt.IsZero()}
+	p, err := policy.Parse(d.Policy)
+	if err != nil {
+		s.Bad = true
+		return s, nil
+	}
+	s.ExamMode = p.ExamMode
+	if p.DailyLimitMinutes != nil {
+		s.Limit = *p.DailyLimitMinutes
+	}
+	ranges := p.Ranges()[dayKey(now)]
+	m := now.Hour()*60 + now.Minute()
+	for _, rg := range ranges {
+		if m >= rg[0] && m < rg[1] {
+			s.Allowed, s.Until = true, policy.FormatClock(rg[1])
+			break
+		}
+		if rg[0] > m && s.From == "" {
+			s.From = policy.FormatClock(rg[0])
+		}
+	}
+	today := now.Format(time.DateOnly)
+	days, err := w.st.Usage(r.Context(), d.ID, today, today)
+	if err != nil {
+		return s, err
+	}
+	if len(days) == 1 {
+		s.TodayUsed = days[0].Minutes
+		if s.Limit > 0 && s.TodayUsed >= s.Limit {
+			s.Allowed = false
+		}
+	}
+	s.Ribbon = ribbonSVG(ranges, m, ribbonLabel(lang, ranges))
+	return s, nil
+}
+
+// ribbonLabel describes a day's allowed ranges in words.
+func ribbonLabel(lang string, ranges [][2]int) string {
+	if len(ranges) == 0 {
+		return T(lang, "os.day.off.long")
+	}
+	parts := make([]string, len(ranges))
+	for i, rg := range ranges {
+		parts[i] = T(lang, "os.range", policy.FormatClock(rg[0]), policy.FormatClock(rg[1]))
+	}
+	return T(lang, "os.allowed", strings.Join(parts, ", "))
+}
+
+// ribbonSVG draws one day as a 24-hour band: allowed time filled, the
+// rest hatched, ticks every six hours, and now (minutes, -1 for none) as
+// a marker. The band stretches to its box; JavaScript in the editor moves
+// the rect with class "ribbon-on".
+func ribbonSVG(ranges [][2]int, now int, label string) template.HTML {
+	var b strings.Builder
+	fmt.Fprintf(&b, `<svg class="ribbon" viewBox="0 0 1440 24" preserveAspectRatio="none" role="img" aria-label="%s">`,
+		template.HTMLEscapeString(label))
+	b.WriteString(`<rect class="ribbon-off" x="0" y="0" width="1440" height="24"/>`)
+	if len(ranges) == 0 {
+		// One empty rect keeps the editor's script simple.
+		b.WriteString(`<rect class="ribbon-on" x="0" y="0" width="0" height="24"/>`)
+	}
+	for _, rg := range ranges {
+		fmt.Fprintf(&b, `<rect class="ribbon-on" x="%d" y="0" width="%d" height="24"/>`, rg[0], rg[1]-rg[0])
+	}
+	for _, x := range []int{360, 720, 1080} {
+		fmt.Fprintf(&b, `<line class="ribbon-tick" x1="%d" y1="0" x2="%d" y2="24" vector-effect="non-scaling-stroke"/>`, x, x)
+	}
+	if now >= 0 {
+		fmt.Fprintf(&b, `<line class="ribbon-now" x1="%d" y1="0" x2="%d" y2="24" vector-effect="non-scaling-stroke"/>`, now, now)
+	}
+	b.WriteString(`</svg>`)
+	return template.HTML(b.String())
+}
+
+// --- the list of computers ---
+
+type computerItem struct {
+	Device store.OSDevice
+	Status computerStatus
+}
+
+type computersData struct {
+	Items []computerItem
+}
+
+func (w *Web) computersPage(rw http.ResponseWriter, r *http.Request, st *reqState) {
+	var uid int64
+	if st.user.Role != store.RoleAdmin {
+		uid = st.user.ID
+	}
+	ds, err := w.st.ListOSDevices(r.Context(), uid)
+	if err != nil {
+		w.internal(rw, r, "computers", err)
+		return
+	}
+	var data computersData
+	for _, d := range ds {
+		s, err := w.statusOf(r, st.lang, d)
+		if err != nil {
+			w.internal(rw, r, "computer status", err)
+			return
+		}
+		data.Items = append(data.Items, computerItem{Device: d, Status: s})
+	}
+	w.render(rw, r, http.StatusOK, "computers", &Page{Title: "os.list.title", Nav: "computers", Data: data})
+}
+
+// --- the rules editor ---
+
+// Day modes in the editor.
+const (
+	dayOff   = "off"
+	dayHours = "hours"
+	dayAll   = "all"
+)
+
+type dayForm struct {
+	Key    string // mon .. sun
+	Mode   string
+	Start  string // "HH:MM" for the time inputs
+	End    string
+	Ribbon template.HTML
+	Error  string // i18n key
+}
+
+var limitPresets = []int{60, 90, 120, 180, 240}
+
+type appChoice struct {
+	ID      string
+	On      bool
+	Locked  bool // the browser cannot be turned off
+	NameKey string
+}
+
+type policyForm struct {
+	Days             []dayForm
+	MultiRange       bool // the policy has days with more than one range
+	Limit            string // "none", a preset, or "custom"
+	LimitCustom      string
+	LimitPresets     []int
+	Apps             []appChoice
+	OtherApps        string
+	InstallAllowed   bool
+	BlockedSites     string
+	AllowedSites     string
+	ExamSites        string
+	FamilyFilter     bool
+	AllowedSitesOnly bool
+	SafeSearch       bool
+	ExamMode         bool
+	Revision         int64
+	Errors           map[string]string // field -> i18n key
+	BadLines         map[string][]string // field -> lines that could not be read
+}
+
+func (f policyForm) Err(field string) string { return f.Errors[field] }
+
+// Bad returns the lines of field that could not be read.
+func (f policyForm) Bad(field string) []string { return f.BadLines[field] }
+
+func appNameKey(id string) string {
+	if slices.Contains(policy.KnownApps, id) {
+		return "os.app." + id
+	}
+	return ""
+}
+
+func formFromPolicy(p policy.Policy, rev int64, lang string) policyForm {
+	f := policyForm{
+		LimitPresets: limitPresets, Limit: "none", InstallAllowed: p.InstallAllowed,
+		AllowedSitesOnly: p.AllowedSitesOnly, SafeSearch: p.SafeSearch, ExamMode: p.ExamMode, Revision: rev,
+		Errors: map[string]string{},
+	}
+	starts := p.Starts()
+	for _, k := range policy.Days {
+		rs := starts[k]
+		df := dayForm{Key: k, Mode: dayOff, Start: "06:00", End: "21:00"}
+		switch {
+		case len(p.RunHours) == 0: // any time
+			df.Mode = dayAll
+		case len(rs) == 0:
+		case len(rs) == 1 && rs[0] == [2]int{0, 1440}:
+			df.Mode = dayAll
+		default:
+			df.Mode = dayHours
+			df.Start, df.End = policy.FormatClock(rs[0][0]), endClock(rs[0][1])
+			if len(rs) > 1 {
+				f.MultiRange = true
+			}
+		}
+		var own [][2]int
+		switch {
+		case df.Mode == dayAll:
+			own = [][2]int{{0, 1440}}
+		case df.Mode == dayHours:
+			own = ownParts(rs)
+		}
+		df.Ribbon = ribbonSVG(own, -1, ribbonLabel(lang, own))
+		f.Days = append(f.Days, df)
+	}
+	if p.DailyLimitMinutes != nil {
+		m := *p.DailyLimitMinutes
+		if slices.Contains(limitPresets, m) {
+			f.Limit = strconv.Itoa(m)
+		} else {
+			f.Limit, f.LimitCustom = "custom", strconv.Itoa(m)
+		}
+	}
+	var other []string
+	for _, id := range policy.KnownApps {
+		f.Apps = append(f.Apps, appChoice{ID: id, On: slices.Contains(p.AllowedApps, id), Locked: id == policy.BrowserApp, NameKey: appNameKey(id)})
+	}
+	for _, a := range p.AllowedApps {
+		if !slices.Contains(policy.KnownApps, a) {
+			other = append(other, a)
+		}
+	}
+	f.OtherApps = strings.Join(other, "\n")
+	f.BlockedSites = showSites(p.BlockedSites)
+	f.AllowedSites = showSites(p.AllowedSites)
+	f.ExamSites = showSites(p.ExamSites)
+	f.FamilyFilter = p.FamilyFilter
+	return f
+}
+
+// endClock shows 24:00 as 00:00, which is how a time field writes midnight.
+// ownParts gives the part of each range on its own day: a range past
+// midnight is drawn up to the end of the day in the editor, where each day
+// shows what it sets.
+func ownParts(rs [][2]int) [][2]int {
+	out := make([][2]int, 0, len(rs))
+	for _, r := range rs {
+		if r[1] <= r[0] {
+			r[1] = 1440
+		}
+		out = append(out, r)
+	}
+	return out
+}
+
+func endClock(m int) string {
+	if m == 1440 {
+		return "00:00"
+	}
+	return policy.FormatClock(m)
+}
+
+func splitLines(s string) []string {
+	var out []string
+	for _, l := range strings.FieldsFunc(s, func(r rune) bool { return r == '\n' || r == '\r' || r == ',' }) {
+		if l = strings.TrimSpace(l); l != "" {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// policyFromForm reads the editor's form. On error the form is returned
+// with Errors set, holding what the guardian typed.
+func policyFromForm(r *http.Request, lang string) (policy.Policy, policyForm, bool) {
+	f := policyForm{LimitPresets: limitPresets, Errors: map[string]string{}, BadLines: map[string][]string{}}
+	f.Revision, _ = strconv.ParseInt(r.PostFormValue("revision"), 10, 64)
+	p := policy.Policy{Version: policy.Version}
+
+	days := map[string][2]int{}
+	for _, k := range policy.Days {
+		df := dayForm{Key: k, Mode: r.PostFormValue("day_" + k), Start: r.PostFormValue("start_" + k), End: r.PostFormValue("end_" + k)}
+		switch df.Mode {
+		case dayOff:
+		case dayAll:
+			days[k] = [2]int{0, 1440}
+		case dayHours:
+			s, ok1 := policy.ParseClock(df.Start, false)
+			e, ok2 := policy.ParseClock(df.End, true)
+			if ok2 && e == 0 {
+				e = 1440 // a time field's 00:00 as an end is midnight
+			}
+			switch {
+			case !ok1 || !ok2:
+				df.Error = "os.err.time"
+			case e == s:
+				df.Error = "os.err.order"
+			default:
+				// An end at or before the start runs past midnight.
+				days[k] = [2]int{s, e}
+			}
+		default:
+			df.Mode, df.Error = dayOff, "os.err.time"
+		}
+		if df.Error != "" {
+			f.Errors["day_"+k] = df.Error
+		}
+		f.Days = append(f.Days, df)
+	}
+	p.RunHours = policy.FromDays(days)
+	if len(days) == 0 && len(f.Errors) == 0 {
+		// An empty run_hours would allow any time.
+		f.Errors["days"] = "os.err.noday"
+	}
+	for i := range f.Days {
+		var own [][2]int
+		if rg, ok := days[f.Days[i].Key]; ok {
+			own = ownParts([][2]int{rg})
+		}
+		f.Days[i].Ribbon = ribbonSVG(own, -1, ribbonLabel(lang, own))
+	}
+
+	f.Limit, f.LimitCustom = r.PostFormValue("limit"), strings.TrimSpace(r.PostFormValue("limit_custom"))
+	switch {
+	case f.Limit == "none" || f.Limit == "":
+		f.Limit = "none"
+	case f.Limit == "custom":
+		m, err := strconv.Atoi(f.LimitCustom)
+		if err != nil || m < policy.MinDailyLimit || m > policy.MaxDailyLimit {
+			f.Errors["limit"] = "os.err.limit"
+		} else {
+			p.DailyLimitMinutes = &m
+		}
+	default:
+		m, err := strconv.Atoi(f.Limit)
+		if err != nil || !slices.Contains(limitPresets, m) {
+			f.Errors["limit"] = "os.err.limit"
+		} else {
+			p.DailyLimitMinutes = &m
+		}
+	}
+
+	p.AllowedApps = []string{policy.BrowserApp}
+	for _, id := range policy.KnownApps {
+		on := id == policy.BrowserApp || r.PostFormValue("app_"+id) == "on"
+		if on && id != policy.BrowserApp {
+			p.AllowedApps = append(p.AllowedApps, id)
+		}
+		f.Apps = append(f.Apps, appChoice{ID: id, On: on, Locked: id == policy.BrowserApp, NameKey: appNameKey(id)})
+	}
+	f.OtherApps = r.PostFormValue("other_apps")
+	for _, a := range splitLines(f.OtherApps) {
+		switch {
+		case !policy.ValidAppID(a):
+			f.Errors["other_apps"] = "os.err.app"
+			f.BadLines["other_apps"] = append(f.BadLines["other_apps"], a)
+		case !slices.Contains(p.AllowedApps, a):
+			p.AllowedApps = append(p.AllowedApps, a)
+		}
+	}
+
+	f.BlockedSites, f.AllowedSites, f.ExamSites = r.PostFormValue("blocked_sites"), r.PostFormValue("allowed_sites"), r.PostFormValue("exam_sites")
+	p.BlockedSites = readSites(&f, "blocked_sites", f.BlockedSites)
+	p.AllowedSites = readSites(&f, "allowed_sites", f.AllowedSites)
+	p.ExamSites = readSites(&f, "exam_sites", f.ExamSites)
+
+	p.InstallAllowed = r.PostFormValue("install_allowed") == "on"
+	p.AllowedSitesOnly = r.PostFormValue("allowed_sites_only") == "on"
+	p.SafeSearch = r.PostFormValue("safe_search") == "on"
+	p.ExamMode = r.PostFormValue("exam_mode") == "on"
+	p.FamilyFilter = r.PostFormValue("family_filter") == "on"
+	f.InstallAllowed, f.AllowedSitesOnly, f.SafeSearch, f.ExamMode = p.InstallAllowed, p.AllowedSitesOnly, p.SafeSearch, p.ExamMode
+	f.FamilyFilter = p.FamilyFilter
+
+	if len(f.Errors) > 0 {
+		return p, f, false
+	}
+	if err := p.Validate(); err != nil {
+		// The form cannot normally produce an invalid policy; the limits
+		// on list lengths are the one way.
+		var pe *policy.Error
+		key := "os.err.policy"
+		if errors.As(err, &pe) && strings.HasSuffix(pe.Field, "_sites") {
+			key = "os.err.toomanysites"
+			f.Errors[pe.Field] = key
+		} else if errors.As(err, &pe) && strings.HasPrefix(pe.Field, "run_hours") {
+			// A range past midnight runs into the next day's.
+			key = "os.err.overlap"
+			f.Errors["days"] = key
+		} else if errors.As(err, &pe) && strings.HasPrefix(pe.Field, "allowed_apps") {
+			key = "os.err.toomanyapps"
+			f.Errors["other_apps"] = key
+		}
+		f.Errors["policy"] = key
+		return p, f, false
+	}
+	return p.Normalize(), f, true
+}
+
+// readSites reads one site per line. Each covers the whole site:
+// "youtube.com" or a full address on it becomes "*.youtube.com".
+func readSites(f *policyForm, field, text string) []string {
+	out := []string{}
+	for _, l := range splitLines(text) {
+		s, err := policy.SiteFromInput(l)
+		if err != nil {
+			f.Errors[field] = "os.err.site"
+			f.BadLines[field] = append(f.BadLines[field], l)
+			continue
+		}
+		if !slices.Contains(out, s) {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// showSites writes site patterns one per line as a guardian would type them.
+func showSites(list []string) string {
+	out := make([]string, len(list))
+	for i, s := range list {
+		out[i] = strings.TrimPrefix(s, "*.")
+	}
+	return strings.Join(out, "\n")
+}
+
+type usageRow struct {
+	Date    string
+	Minutes int // -1 if not reported
+	Bar     template.HTML
+	Over    bool
+	Today   bool
+}
+
+type computerData struct {
+	Device store.OSDevice
+	Status computerStatus
+	Form   policyForm
+	Usage  []usageRow
+	Limit  int
+	Total  int
+	Days   int // days with a report
+}
+
+func (w *Web) usageRows(r *http.Request, d store.OSDevice, limit int) ([]usageRow, int, int, error) {
+	now := w.localNow()
+	from := now.AddDate(0, 0, -(osUsageDays - 1)).Format(time.DateOnly)
+	today := now.Format(time.DateOnly)
+	days, err := w.st.Usage(r.Context(), d.ID, from, today)
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	got := map[string]int{}
+	top := max(limit, 60)
+	total := 0
+	for _, u := range days {
+		got[u.Date] = u.Minutes
+		top = max(top, u.Minutes)
+		total += u.Minutes
+	}
+	var rows []usageRow
+	for i := 0; i < osUsageDays; i++ {
+		date := now.AddDate(0, 0, -i).Format(time.DateOnly)
+		m, ok := got[date]
+		row := usageRow{Date: date, Minutes: -1, Today: i == 0}
+		if ok {
+			row.Minutes = m
+			row.Over = limit > 0 && m > limit
+		}
+		row.Bar = usageBar(max(row.Minutes, 0), limit, top)
+		rows = append(rows, row)
+	}
+	return rows, total, len(days), nil
+}
+
+// usageBar draws minutes as a bar on a scale of top minutes, with the daily
+// limit as a mark. The numbers are next to it in text.
+func usageBar(m, limit, top int) template.HTML {
+	var b strings.Builder
+	b.WriteString(`<svg class="usebar" viewBox="0 0 1000 16" preserveAspectRatio="none" aria-hidden="true" focusable="false">`)
+	b.WriteString(`<rect class="usebar-track" x="0" y="0" width="1000" height="16"/>`)
+	if m > 0 {
+		cls := "usebar-fill"
+		if limit > 0 && m > limit {
+			cls += " usebar-over"
+		}
+		fmt.Fprintf(&b, `<rect class="%s" x="0" y="0" width="%d" height="16"/>`, cls, max(m*1000/top, 4))
+	}
+	if limit > 0 {
+		x := limit * 1000 / top
+		fmt.Fprintf(&b, `<line class="usebar-limit" x1="%d" y1="0" x2="%d" y2="16" vector-effect="non-scaling-stroke"/>`, x, x)
+	}
+	b.WriteString(`</svg>`)
+	return template.HTML(b.String())
+}
+
+func (w *Web) renderComputer(rw http.ResponseWriter, r *http.Request, st *reqState, d store.OSDevice, f *policyForm, status int, errKey string) {
+	s, err := w.statusOf(r, st.lang, d)
+	if err != nil {
+		w.internal(rw, r, "computer status", err)
+		return
+	}
+	if f == nil {
+		p, err := policy.Parse(d.Policy)
+		if err != nil {
+			w.log.Error("stored policy is not valid", "device", d.ID, "err", err)
+			p = policy.Default()
+		}
+		ff := formFromPolicy(p, d.Revision, st.lang)
+		f = &ff
+	}
+	rows, total, n, err := w.usageRows(r, d, s.Limit)
+	if err != nil {
+		w.internal(rw, r, "usage", err)
+		return
+	}
+	w.render(rw, r, status, "computer", &Page{Nav: "computers", Error: errKey,
+		Data: computerData{Device: d, Status: s, Form: *f, Usage: rows, Limit: s.Limit, Total: total, Days: n}})
+}
+
+func (w *Web) computerPage(rw http.ResponseWriter, r *http.Request, st *reqState) {
+	d, ok := w.loadComputer(rw, r, st)
+	if !ok {
+		return
+	}
+	w.renderComputer(rw, r, st, d, nil, http.StatusOK, "")
+}
+
+func (w *Web) computerPolicySave(rw http.ResponseWriter, r *http.Request, st *reqState) {
+	d, ok := w.loadComputer(rw, r, st)
+	if !ok {
+		return
+	}
+	p, f, ok := policyFromForm(r, st.lang)
+	if !ok {
+		key := "os.err.form"
+		if k := f.Errors["policy"]; k != "" {
+			key = k
+		}
+		w.renderComputer(rw, r, st, d, &f, http.StatusBadRequest, key)
+		return
+	}
+	_, err := w.st.SaveDevicePolicy(r.Context(), d.ID, p.JSON(), f.Revision, st.user.Email, w.Now())
+	switch {
+	case errors.Is(err, store.ErrConflict):
+		// Someone else saved first: show their rules, and say so.
+		fresh, err := w.st.OSDevice(r.Context(), d.ID)
+		if err != nil {
+			w.internal(rw, r, "computer", err)
+			return
+		}
+		w.renderComputer(rw, r, st, fresh, nil, http.StatusConflict, "os.err.conflict")
+		return
+	case errors.Is(err, store.ErrNotFound):
+		w.notFound(rw, r)
+		return
+	case err != nil:
+		w.internal(rw, r, "save policy", err)
+		return
+	}
+	w.audit(r, "device.policy", fmt.Sprintf("%s (%s)", d.Nickname, d.GroupName))
+	redirect(rw, r, "/computers/"+d.ID, "os_saved")
+}
+
+func (w *Web) computerUnlink(rw http.ResponseWriter, r *http.Request, st *reqState) {
+	d, ok := w.loadComputer(rw, r, st)
+	if !ok {
+		return
+	}
+	if r.PostFormValue("confirm") != "yes" {
+		w.renderComputer(rw, r, st, d, nil, http.StatusBadRequest, "err.confirm")
+		return
+	}
+	if err := w.st.DeleteDevice(r.Context(), d.ID); err != nil && !errors.Is(err, store.ErrNotFound) {
+		w.internal(rw, r, "unlink computer", err)
+		return
+	}
+	w.audit(r, "device.unlink", fmt.Sprintf("%s (%s)", d.Nickname, d.GroupName))
+	redirect(rw, r, "/computers", "os_unlinked")
+}

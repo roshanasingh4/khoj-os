@@ -1,0 +1,158 @@
+// Copyright (c) 2026 The Khoj Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// Command khoj-os-dashboard runs the Khoj OS device-policy extension on its
+// own, for CI tests and demos. In production these endpoints and pages are
+// part of the self-hosted Khoj dashboard (khoj-server); see MERGING.md.
+//
+//	khoj-os-dashboard -listen 127.0.0.1:8080 -db demo.db -demo demo.json
+//
+// With -demo, it creates an admin account (KHOJ_DEMO_EMAIL and
+// KHOJ_DEMO_PASSWORD), a family with one linked computer, two weeks of
+// computer time and a waiting QR claim, and writes their addresses to the
+// given JSON file.
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/roshanasingh4/khoj-os/dashboard/internal/api"
+	"github.com/roshanasingh4/khoj-os/dashboard/internal/auth"
+	"github.com/roshanasingh4/khoj-os/dashboard/internal/policy"
+	"github.com/roshanasingh4/khoj-os/dashboard/internal/server"
+	"github.com/roshanasingh4/khoj-os/dashboard/internal/store"
+	"github.com/roshanasingh4/khoj-os/dashboard/internal/store/sqlite"
+)
+
+var version = "dev"
+
+func main() {
+	cfg := server.Config{SecureCookies: "auto"}
+	flag.StringVar(&cfg.Listen, "listen", "127.0.0.1:8080", "address to listen on")
+	flag.StringVar(&cfg.BaseURL, "base-url", "", "public URL of the dashboard, for QR links (default: from the request)")
+	flag.StringVar(&cfg.TrustedProxies, "trusted-proxies", "", "comma-separated reverse proxy addresses or CIDRs")
+	flag.StringVar(&cfg.SecureCookies, "secure-cookies", "auto", "auto, true or false")
+	db := flag.String("db", "khoj-os-dashboard.db", "SQLite database file")
+	demo := flag.String("demo", "", "create demo data and write its addresses to this JSON file")
+	flag.Parse()
+
+	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	st, err := sqlite.Open(ctx, *db)
+	if err != nil {
+		log.Error("open database", "err", err)
+		os.Exit(1)
+	}
+	defer st.Close()
+	if *demo != "" {
+		if err := seedDemo(ctx, st, cfg, *demo); err != nil {
+			log.Error("demo data", "err", err)
+			os.Exit(1)
+		}
+	}
+	if err := server.Run(ctx, cfg, st, log, version); err != nil {
+		log.Error("server", "err", err)
+		os.Exit(1)
+	}
+}
+
+type demoOut struct {
+	LinkURL     string `json:"link_url"`
+	ComputerURL string `json:"computer_url"`
+	ListURL     string `json:"list_url"`
+	ClaimToken  string `json:"claim_token"`
+}
+
+// seedDemo fills an empty database with made-up data for screenshots.
+func seedDemo(ctx context.Context, st *sqlite.DB, cfg server.Config, out string) error {
+	email, pw := os.Getenv("KHOJ_DEMO_EMAIL"), os.Getenv("KHOJ_DEMO_PASSWORD")
+	if email == "" || pw == "" {
+		return errors.New("set KHOJ_DEMO_EMAIL and KHOJ_DEMO_PASSWORD")
+	}
+	base := cfg.BaseURL
+	if base == "" {
+		base = "http://" + cfg.Listen
+	}
+	now := time.Now()
+	hash, err := auth.HashPassword(pw)
+	if err != nil {
+		return err
+	}
+	uid, err := st.CreateUser(ctx, email, hash, store.RoleAdmin, now)
+	if err != nil {
+		return fmt.Errorf("create user: %w", err)
+	}
+	gid, err := st.CreateGroup(ctx, "Home", now)
+	if err != nil {
+		return err
+	}
+	if err := st.AddMember(ctx, gid, uid); err != nil {
+		return err
+	}
+
+	// A computer linked through the QR flow, with rules a family might set.
+	claim, link := auth.NewToken(), auth.NewToken()
+	if err := st.CreateDeviceClaim(ctx, auth.HashToken(claim), auth.HashToken(link), "demo-machine-0001", "khoj-pc-7f3a", now, now.Add(api.ClaimTTL)); err != nil {
+		return err
+	}
+	if err := st.ApproveDeviceClaim(ctx, auth.HashToken(link), gid, "Asha's computer", email, now, now.Add(api.ClaimCollectTTL)); err != nil {
+		return err
+	}
+	d, err := st.CollectDeviceClaim(ctx, auth.HashToken(claim), auth.HashToken(auth.NewToken()), auth.NewUUID(), policy.Default().JSON(), now)
+	if err != nil {
+		return err
+	}
+	limit := 120
+	p := policy.Default()
+	p.RunHours = policy.FromDays(map[string][2]int{
+		"mon": {420, 1230}, "tue": {420, 1230}, "wed": {420, 1230}, "thu": {420, 1230}, "fri": {420, 1230},
+		"sat": {540, 1260},
+	})
+	p.DailyLimitMinutes = &limit
+	p.BlockedSites = []string{"*.instagram.com", "*.example-games.com"}
+	if _, err := st.SaveDevicePolicy(ctx, d.ID, p.JSON(), 0, email, now); err != nil {
+		return err
+	}
+	if err := st.TouchOSDevice(ctx, d.ID, now.Add(-3*time.Minute)); err != nil {
+		return err
+	}
+	minutes := []int{74, 131, 96, 118, 0, 152, 88, 105, 64, 120, 99, 140, 83, 110}
+	var days []store.UsageDay
+	for i, m := range minutes {
+		if i == 4 {
+			continue // a day the computer was not used
+		}
+		days = append(days, store.UsageDay{Date: now.AddDate(0, 0, -i).Format(time.DateOnly), Minutes: m})
+	}
+	if err := st.ReplaceUsage(ctx, d.ID, days, now); err != nil {
+		return err
+	}
+
+	// A second computer showing its QR code right now.
+	claim2, link2 := auth.NewToken(), auth.NewToken()
+	if err := st.CreateDeviceClaim(ctx, auth.HashToken(claim2), auth.HashToken(link2), "demo-machine-0002", "khoj-pc-21bd", now, now.Add(time.Hour)); err != nil {
+		return err
+	}
+	b, err := json.MarshalIndent(demoOut{
+		LinkURL:     base + "/link?c=" + link2,
+		ComputerURL: base + "/computers/" + d.ID,
+		ListURL:     base + "/computers",
+		ClaimToken:  claim2,
+	}, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(out, append(b, '\n'), 0o600)
+}
