@@ -38,7 +38,7 @@ type Config struct {
 	CacheDir   string   // /var/cache/khoj-store (hub copies)
 	Helper     string   // /usr/lib/khoj-os/store/khoj-store-flatpak
 	Ostree     string   // ostree
-	Hub        string   // the school hub's default address
+	Hub        string   // the school hub's apps folder; empty: the enrolled or mDNS hub at :8765/apps/
 	MediaGlobs []string // where USB sticks are mounted
 	Every      time.Duration
 }
@@ -58,6 +58,8 @@ type Server struct {
 	installed   *Installed
 	installedAt time.Time
 	flatpakOK   bool
+	hubFound    string // the last hub found by mDNS
+	hubFoundAt  time.Time
 }
 
 const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
@@ -209,7 +211,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case p == "/v1/requests" && !write:
 		writeJSON(w, http.StatusOK, map[string]any{"requests": s.requestsCopy()})
 	case p == "/v1/sources" && !write:
-		writeJSON(w, http.StatusOK, map[string]any{"sources": s.usbSources(), "hub": s.cfg.Hub})
+		writeJSON(w, http.StatusOK, map[string]any{"sources": s.usbSources(), "hub": s.hubDefault(r.Context(), true)})
 	case p == "/v1/sources/hub" && !write:
 		s.hubList(w, r)
 	case p == "/v1/install" && r.Method == http.MethodPost:
@@ -313,6 +315,7 @@ func (s *Server) apps(ctx context.Context) map[string]any {
 	case !st.Policy.InstallAllowed:
 		install, reason = "ask", "install_locked"
 	}
+	hub := s.hubFrom(ctx, st, false)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !s.flatpakOK && install != "blocked" {
@@ -346,7 +349,7 @@ func (s *Server) apps(ctx context.Context) map[string]any {
 	}
 	return map[string]any{
 		"install": install, "reason": nilIfEmpty(reason), "categories": s.catalog.Categories, "apps": views,
-		"builtin": s.catalog.Builtin, "coming": s.catalog.Coming, "hub": s.cfg.Hub,
+		"builtin": s.catalog.Builtin, "coming": s.catalog.Coming, "hub": hub,
 	}
 }
 
@@ -483,7 +486,7 @@ func (s *Server) isInstalledLocked(app string) bool {
 func (s *Server) hubList(w http.ResponseWriter, r *http.Request) {
 	raw := r.URL.Query().Get("url")
 	if raw == "" {
-		raw = s.cfg.Hub
+		raw = s.hubDefault(r.Context(), true)
 	}
 	u, err := hubURL(raw)
 	if err != nil {

@@ -143,7 +143,7 @@ for (const lang of ['en', 'hi']) {
     await shot(p, `app-installed-${lang}`);
     await p.goto(base + '/installed'); await ready(p);
     await shot(p, `installed-${lang}`);
-    await p.goto(base + '/offline'); await ready(p);
+    await p.goto(base + '/offline'); await ready(p); await p.waitForLoadState('networkidle');
     await shot(p, `offline-${lang}`);
   });
 }

@@ -121,6 +121,7 @@ only in GitHub Actions.
 | `khoj-profiles` admin socket (root only, no PIN) | `/run/khoj/profiles.sock` | `profiles/` |
 | Installer screens and API (`khoj-installer.service`, live USB session only) | `http://127.0.0.1:8746/` | `installer/` |
 | Khoj Apps, the app store: pages and API (`khoj-store.service`, user `khoj-store`) | `http://127.0.0.1:8747/` | `store/` |
+| Hub apps: the apps folder lab computers install from without internet (on a school hub, LAN only, see "Khoj Apps") | `:8765` (`/apps/`) | `hub/` |
 | Children's requests: more time, apps, sites, extra hours (`khoj-requests.service`; khoj-web proxies `/api/requests/`) | `http://127.0.0.1:8748/` | `requests/` |
 | Reading coach: pages, on-device speech recognition and fluency records (`khoj-reading.service`) | `http://127.0.0.1:8749/` | `apps/reading-coach/` |
 | Screen reader switch (`khoj-a11y-ctl.socket`, a user unit, one per session) | `http://127.0.0.1:8751/` | `a11y/` |
@@ -136,6 +137,8 @@ below) takes signed records only from private addresses, and refuses hub mode's 
 "School lab exam mode"); it answers private addresses only.
 The school dashboard's port 8753 is a fourth, on a school hub only (see "School dashboard"): staff pages need a
 sign-in, the device endpoints a device token or a one-time enrolment code.
+The hub apps port 8765 is a fifth, on a school hub only (see "Khoj Apps"): read-only static files at `/apps/`, for
+private addresses on the school network, never the phones' network.
 
 `khoj-web` URL layout:
 
@@ -2129,8 +2132,14 @@ is `approved`, and runs the checks above again (catalog, time, exam mode) before
 **Offline.** A USB stick made with `sudo khoj-store export-usb <stick> <app id>...` (`flatpak create-usb` plus
 `khoj-apps.txt`) shows up under "Without internet" when mounted (`/run/media/*/*`, `/media/*`, `/mnt/*`); the store
 installs from it with `--sideload-repo`, so Flatpak still checks each commit against the remote's key and filter. A
-school hub shares the same folder at `<hub>/apps/` (`khoj-apps.txt` and `.ostree/repo`, default `http://khoj.lan/apps/`);
-the store copies it with `ostree pull --mirror` into `/var/cache/khoj-store/hub` and installs from the copy the same way.
+school hub shares the same folder at `http://<hub address>:8765/apps/` (`khoj-apps.txt` and `.ostree/repo`; LAN only,
+lab computers only: phones on the hub's Wi-Fi don't get `/apps/`, and port 80 there is the phone proxy). The store
+finds the hub by itself: the host of the school this computer enrolled with (khoj-policyd's `/v1/state`
+`school.host`, its port dropped), else a hub found by mDNS (khoj-policyd's `GET /v1/school/discover`, the pinned
+school first), in both cases with port 8765. `khoj-store serve -hub <url>` overrides this; on the "Without internet"
+page a person can also type a hub's address (a bare `192.168.1.10` means `http://192.168.1.10:8765/apps/`). `GET
+/v1/apps` and `GET /v1/sources` carry the hub's apps folder as `"hub"` (empty when none is known). The store copies it
+with `ostree pull --mirror` into `/var/cache/khoj-store/hub` and installs from the copy the same way.
 
 **Asked of other components:**
 - **policyd:** an installed Flatpak app from the store's catalog must be able to start: either treat installed
@@ -2145,7 +2154,8 @@ the store copies it with `ostree pull --mirror` into `/var/cache/khoj-store/hub`
   `updates.yml` would let Made by Khoj keep its own cadence (asked of `updates/`). Also install only catalog apps from `<stick>/khoj-update/flatpaks.list`, through `khoj-store`.
 - **dashboard/ and requests/:** show `app_install` requests with the app's name and icon
   (`/usr/share/khoj-os/store/meta/icons/<id>.png` on the device; the catalog is public in `store/catalog.json`).
-- **hub/:** serve a teacher's `export-usb` folder at `/apps/` on `http://khoj.lan`.
+- **hub/:** serve a teacher's `export-usb` folder at `/apps/` on `:8765` (LAN, private addresses only, read-only static
+  files; not on the phone network), and open that port in the hub's firewall for the school network.
 
 ## Requests (`requests/`)
 

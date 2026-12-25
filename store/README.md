@@ -19,7 +19,8 @@ The curated app store of Khoj OS: learning apps picked by Khoj, free to use, ins
   computer's hours, or when khoj-policyd can't be reached.
 - **Without internet.** `sudo /usr/lib/khoj-os/store/khoj-store export-usb /media/usb org.kde.kbruch ...` copies
   installed apps and their runtimes to a stick (`flatpak create-usb`); other Khoj computers install from it under
-  "Without internet". A school hub can share the same folder at `http://khoj.lan/apps/`.
+  "Without internet". A school hub can share the same folder at `http://<hub address>:8765/apps/`; the store finds the hub
+  this computer enrolled with, or one on the network by mDNS.
 
 ## Files
 

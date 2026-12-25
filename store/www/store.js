@@ -8,7 +8,7 @@ addStrings(STRINGS);
 
 const $ = (s, r = document) => r.querySelector(s);
 const main = $('#st-main');
-const state = { data: null, jobs: [], requests: [], sources: null, hub: null, loadError: false };
+const state = { data: null, jobs: [], requests: [], sources: null, hub: null, hubDefault: '', loadError: false };
 const done = new Set(); // finished job ids already announced
 
 /* ---------- Data ---------- */
@@ -273,7 +273,7 @@ function pageOffline() {
       </section>
       <section class="st-panel k-card"><h2 class="k-h2">${esc(t('offline.hub'))}</h2><p class="st-row-sub">${esc(t('offline.hub.body'))}</p>
         <form class="st-hub-form" id="st-hub-form"><label class="k-field"><span class="k-field-label">${esc(t('offline.hub.address'))}</span>
-          <input class="k-input" id="st-hub" value="${esc(hub?.url || state.data?.hub || '')}" spellcheck="false" autocomplete="off"></label>
+          <input class="k-input" id="st-hub" value="${esc(hub?.url || state.hubDefault || state.data?.hub || '')}" placeholder="192.168.1.10" spellcheck="false" autocomplete="off"></label>
           <button class="k-btn">${esc(t('offline.hub.look'))}</button></form>
         ${hub?.error ? `<p class="k-field-error">${esc(t('offline.hub.failed'))}</p>` : hub ? (hub.apps.length ? sourceRows(hub) : `<p class="st-row-sub">${esc(t('offline.hub.none'))}</p>`) : ''}
       </section>
@@ -548,7 +548,11 @@ async function onAction(btn) {
 }
 
 async function loadSources() {
-  try { state.sources = (await api('/v1/sources')).sources || []; } catch { state.sources = []; }
+  try {
+    const r = await api('/v1/sources', { timeout: 15000 });
+    state.sources = r.sources || [];
+    state.hubDefault = r.hub || '';
+  } catch { state.sources = []; }
 }
 
 document.addEventListener('click', e => {
@@ -605,7 +609,9 @@ onLang(() => render({ keepScroll: true }));
 document.body.insertAdjacentHTML('afterbegin', sprite());
 (async () => {
   render();
-  await Promise.all([load(), loadRequests(), loadSources()]);
+  // Sources can wait for a hub search on the network (mDNS), so the page doesn't wait for them.
+  loadSources().then(() => render({ keepScroll: true }));
+  await Promise.all([load(), loadRequests()]);
   try { state.jobs = (await api('/v1/jobs')).jobs || []; state.jobs.forEach(j => { if (j.state !== 'queued' && j.state !== 'running') done.add(j.id); }); } catch { /* none yet */ }
   render();
   poll();

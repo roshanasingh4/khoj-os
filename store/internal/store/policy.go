@@ -20,7 +20,10 @@ type PolicyState struct {
 	Onboarded  bool `json:"onboarded"`
 	NowAllowed bool `json:"now_allowed"`
 	Linked     bool `json:"linked"`
-	Policy     struct {
+	School     *struct {
+		Host string `json:"host"` // host[:port] of the school server this computer enrolled with
+	} `json:"school"`
+	Policy struct {
 		InstallAllowed bool     `json:"install_allowed"`
 		AllowedApps    []string `json:"allowed_apps"`
 		ExamMode       bool     `json:"exam_mode"`

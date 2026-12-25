@@ -75,7 +75,7 @@ func serve(ctx context.Context, log *slog.Logger, args []string) error {
 	fs.StringVar(&c.CacheDir, "cache", "/var/cache/khoj-store", "cache folder (copies from a school hub)")
 	fs.StringVar(&c.Helper, "helper", "/usr/lib/khoj-os/store/khoj-store-flatpak", "the Flatpak worker")
 	fs.StringVar(&c.Ostree, "ostree", "ostree", "ostree, for copying from a school hub")
-	fs.StringVar(&c.Hub, "hub", "http://khoj.lan/apps/", "the school hub's apps folder")
+	fs.StringVar(&c.Hub, "hub", "", "the school hub's apps folder (default: the hub this computer enrolled with, or one found by mDNS, at :8765/apps/)")
 	fs.DurationVar(&c.Every, "every", 30*time.Second, "how often to sync guardian requests")
 	_ = fs.Parse(args)
 	for _, g := range strings.Split(*media, ",") {

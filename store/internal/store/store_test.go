@@ -44,6 +44,7 @@ esac
 type fakePolicy struct {
 	mu      sync.Mutex
 	state   map[string]any
+	hubs    []map[string]any
 	pinOK   string
 	down    bool
 	checked int
@@ -66,6 +67,8 @@ func (f *fakePolicy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/v1/state":
 		_ = json.NewEncoder(w).Encode(f.state)
+	case "/v1/school/discover":
+		_ = json.NewEncoder(w).Encode(map[string]any{"hubs": f.hubs})
 	case "/v1/pin/check":
 		f.checked++
 		var in struct {
@@ -426,8 +429,49 @@ func TestUSBSource(t *testing.T) {
 	if _, err := hubURL("file:///etc/"); err == nil {
 		t.Fatal("hub url file://")
 	}
-	if u, err := hubURL("http://khoj.lan/apps"); err != nil || u != "http://khoj.lan/apps/" {
-		t.Fatalf("hub url %q %v", u, err)
+	for in, want := range map[string]string{
+		"http://10.0.0.5:8765/apps": "http://10.0.0.5:8765/apps/",
+		"192.168.1.10":              "http://192.168.1.10:8765/apps/",
+		"hub.school.example:8753":   "http://hub.school.example:8765/apps/",
+		"fd00::5":                   "http://[fd00::5]:8765/apps/",
+	} {
+		if u, err := hubURL(in); err != nil || u != want {
+			t.Fatalf("hub url %q: %q %v", in, u, err)
+		}
+	}
+}
+
+func TestHubDefault(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	if h := e.srv.hubDefault(ctx, true); h != "" {
+		t.Fatalf("no school, no hub on the network: %q", h)
+	}
+	e.pol.mu.Lock()
+	e.pol.hubs = []map[string]any{{"url": "http://192.168.1.20:8753/", "pinned": false},
+		{"url": "http://192.168.1.10:8753/", "pinned": true}}
+	e.pol.mu.Unlock()
+	if h := e.srv.hubDefault(ctx, false); h != "" {
+		t.Fatalf("searched by mDNS without being asked to: %q", h)
+	}
+	e.srv.mu.Lock()
+	e.srv.hubFoundAt = time.Time{}
+	e.srv.mu.Unlock()
+	if h := e.srv.hubDefault(ctx, true); h != "http://192.168.1.10:8765/apps/" {
+		t.Fatalf("mDNS hub (pinned first): %q", h)
+	}
+	e.pol.mu.Lock()
+	e.pol.state["school"] = map[string]any{"host": "10.1.2.3:8753", "enrolled": true}
+	e.pol.mu.Unlock()
+	if h := e.srv.hubDefault(ctx, false); h != "http://10.1.2.3:8765/apps/" {
+		t.Fatalf("enrolled hub: %q", h)
+	}
+	if _, out := e.do(t, "GET", "/v1/apps", ""); out["hub"] != "http://10.1.2.3:8765/apps/" {
+		t.Fatalf("/v1/apps hub %v", out["hub"])
+	}
+	e.srv.cfg.Hub = "http://127.0.0.1:8099/apps/"
+	if h := e.srv.hubDefault(ctx, true); h != e.srv.cfg.Hub {
+		t.Fatalf("-hub setting: %q", h)
 	}
 }
 

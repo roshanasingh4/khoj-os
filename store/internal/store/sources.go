@@ -7,9 +7,11 @@ package store
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -92,9 +94,30 @@ func (s *Server) usbRepo(path string, app string) (string, bool) {
 	return "", false
 }
 
-// hubURL checks a hub address: http(s), a host, no user info, a folder path.
+// HubAppsPort is where a school hub serves its apps folder (LAN only; port 80 there is the phone proxy).
+const HubAppsPort = "8765"
+
+// hubFor is a hub's apps folder from its address: http://<host>:8765/apps/.
+func hubFor(host string) string {
+	host = strings.Trim(strings.TrimSpace(host), "[]")
+	if host == "" {
+		return ""
+	}
+	return "http://" + net.JoinHostPort(host, HubAppsPort) + "/apps/"
+}
+
+// hubURL checks a hub address: http(s), a host, no user info, a folder path. A bare host or IP address
+// ("192.168.1.10") means that hub's apps folder.
 func hubURL(raw string) (string, error) {
-	u, err := url.Parse(strings.TrimSpace(raw))
+	raw = strings.TrimSpace(raw)
+	if raw != "" && !strings.Contains(raw, "://") && !strings.ContainsAny(raw, "/?#@ ") {
+		h := raw
+		if hh, _, err := net.SplitHostPort(raw); err == nil {
+			h = hh
+		}
+		raw = hubFor(h)
+	}
+	u, err := url.Parse(raw)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
 		return "", errors.New("bad_url")
 	}
@@ -102,6 +125,81 @@ func hubURL(raw string) (string, error) {
 		u.Path += "/"
 	}
 	return u.String(), nil
+}
+
+// hubDefault is the school hub's apps folder for this computer: the -hub setting if one was given, else the
+// hub the computer enrolled with (khoj-policyd's school.host), else a hub found on the network by mDNS
+// (khoj-policyd's /v1/school/discover, the pinned school first). Empty when there is none. With find false
+// it does not wait for mDNS and answers from the last search.
+func (s *Server) hubDefault(ctx context.Context, find bool) string {
+	if s.cfg.Hub != "" {
+		return s.cfg.Hub
+	}
+	st, _ := s.policyGet(ctx)
+	return s.hubFrom(ctx, st, find)
+}
+
+// hubFrom is hubDefault with khoj-policyd's state already read (nil if it could not be).
+func (s *Server) hubFrom(ctx context.Context, st *PolicyState, find bool) string {
+	if s.cfg.Hub != "" {
+		return s.cfg.Hub
+	}
+	if st != nil && st.School != nil && st.School.Host != "" {
+		h := st.School.Host
+		if hh, _, err := net.SplitHostPort(h); err == nil {
+			h = hh
+		}
+		return hubFor(h)
+	}
+	s.mu.Lock()
+	found, at := s.hubFound, s.hubFoundAt
+	s.mu.Unlock()
+	if !find || time.Since(at) < time.Minute {
+		return found
+	}
+	found = s.discoverHub(ctx)
+	s.mu.Lock()
+	s.hubFound, s.hubFoundAt = found, time.Now()
+	s.mu.Unlock()
+	return found
+}
+
+// discoverHub asks khoj-policyd for school hubs on the network (mDNS, _khoj-school._tcp).
+func (s *Server) discoverHub(ctx context.Context) string {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.cfg.Policyd+"/v1/school/discover", nil)
+	if err != nil {
+		return ""
+	}
+	res, err := s.client.Do(req)
+	if err != nil {
+		return ""
+	}
+	defer res.Body.Close()
+	var out struct {
+		Hubs []struct {
+			URL    string `json:"url"`
+			Pinned bool   `json:"pinned"`
+		} `json:"hubs"`
+	}
+	if res.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&out) != nil {
+		return ""
+	}
+	best := ""
+	for _, h := range out.Hubs {
+		u, err := url.Parse(h.URL)
+		if err != nil || u.Hostname() == "" {
+			continue
+		}
+		if h.Pinned {
+			return hubFor(u.Hostname())
+		}
+		if best == "" {
+			best = hubFor(u.Hostname())
+		}
+	}
+	return best
 }
 
 // hubApps reads the hub's list of apps (<hub>/khoj-apps.txt, one app id per line), keeping catalog apps.
