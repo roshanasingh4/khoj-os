@@ -25,7 +25,7 @@ There is no Khoj company server and no tracking. Your family or school runs the 
 - Your account, the computers you linked and the rules you set.
 - Each computer's total time per day. It is deleted when you delete the child's data (below).
 
-1. To stop sending anything and delete what the dashboard holds, open the computer on the dashboard and press [[Delete this child's data]], then confirm. This unlinks the computer and deletes its name, rules, daily times and consent record. It cannot be undone. You can link the computer again later with a new code.
+1. To stop sending anything and delete what the dashboard holds, open [[Rules]] for the computer and, at the bottom, press [[Delete this child's data]], then confirm. This unlinks the computer and deletes its name, rules, daily times and consent record. It cannot be undone. You can link the computer again later with a new code.
 
    ![The Delete this child's data section](shot:dash-unlink)
 

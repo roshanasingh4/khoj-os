@@ -9,7 +9,7 @@ where: dashboard
 
 Later, a child will be able to ask for an app and you will approve it on the dashboard. Today installs are simply allowed or not.
 
-1. Open [[Computers]], tap the computer and go to **Apps**.
+1. Open [[Rules]], choose the computer if asked, and go to **Apps**.
 
    ![The Apps section](shot:dash-rules-apps)
 

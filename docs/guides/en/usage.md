@@ -7,11 +7,11 @@ status: ready
 where: dashboard
 ---
 
-1. Open [[Computers]]. Each row shows **Used today**, a thin bar against the daily limit, and the last check-in.
+1. Open [[Home]]. Each child's card shows today's time as a ring around their initial, the time **used today** or **left today**, and when the computer was last seen.
 
    ![Time used today in the list](shot:dash-computers)
 
-2. Tap the computer and go to **Computer time used**. Each bar is one day.
+2. Open [[Report]] and choose the computer if asked. **Computer time used** has one bar for each of the **Last 7 days**.
 
    ![The Computer time used chart](shot:dash-usage)
 
@@ -29,18 +29,18 @@ where: dashboard
 
    ![Time per app](shot:dash-appuse)
 
-## Right now
+## Lock, add time or pause the internet
 
-1. At the top of the computer's page, **Right now** says whether the computer is **Online** or **Offline**, **Locked** or **Internet paused**.
+1. On your child's card on [[Home]], tap [[Lock now]], [[Add time]] or [[Pause internet]]. The computer's page also shows whether it is **Online** or **Offline**, **Locked** or **Internet paused**.
 
    ![The Right now card](shot:dash-controls)
 
-2. Tap [[Lock now]] to show a lock screen at once, [[+15 min]], [[+30 min]] or [[+60 min]] to give extra time today, or [[Pause internet]] to stop the internet while books and practice keep working. Under the buttons it says when the computer has done it.
+2. A page says what your child will see and how to undo it. Confirm there, for example with [[Lock in 1 minute]], or choose 15, 30 or 60 minutes and [[Add time]]. A receipt then shows the computer's answer. Books and practice keep working when the internet is paused.
 
    ![A lock waiting for the computer](shot:dash-controls-waiting)
 
 > [!note]
-> An offline computer gets what you send only if it comes online within 10 minutes. Extra time is at most 4 hours a day.
+> When the computer is offline, the receipt says **It will happen when the computer next connects**. If it says nothing changed, send it again when the computer is on. Extra time is at most 4 hours a day.
 
 > [!note]
 > The computer sends only total minutes for each day and for each app, at most once an hour. The dashboard never sees the websites visited, the screen, messages or questions. See [what we store](privacy).

@@ -9,9 +9,12 @@ where: dashboard
 
 Outside the hours you choose, the computer shows **Computer time is over** and turns off 5 minutes later.
 
+> [!tip]
+> At the top of **Rules**, a **Routine** sets the hours, the daily limit and exam mode in one tap: **School days**, **Exam week** or **Holidays**. You can still change each rule below it, under **Rules in detail**.
+
 ## Choose the hours
 
-1. On the dashboard, open [[Computers]] and tap your child's computer.
+1. On the dashboard, open [[Rules]]. If you have more than one computer, choose your child's.
 
    ![The list of computers](shot:dash-computers)
 

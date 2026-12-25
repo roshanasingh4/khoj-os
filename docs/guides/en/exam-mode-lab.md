@@ -9,11 +9,11 @@ where: dashboard
 
 Exam mode is set for each computer. In exam mode the tutor is off, downloads are off, the classroom hub stops and only the exam websites open.
 
-1. On the school dashboard, open [[Computers]]. Each lab computer is one row.
+1. On the school dashboard, open [[Home]]. Each lab computer has a card.
 
    ![The lab's computers in the list](shot:dash-computers)
 
-2. Tap the first computer. Under **Exam mode**, turn on [[Turn on exam mode]].
+2. Open the first computer's card, then [[Rules]]. Under **Exam mode**, turn on [[Turn on exam mode]].
 
    ![The Exam mode section](shot:dash-rules-exam)
 
@@ -21,7 +21,7 @@ Exam mode is set for each computer. In exam mode the tutor is off, downloads are
 
    ![Websites open during the exam](shot:dash-rules-exam-sites)
 
-4. Do the same for each computer. Then check the list: every row should say **Exam mode is on**.
+4. Do the same for each computer. Then check [[Home]]: every card should say **Exam mode is on**.
 
    ![Every row says Exam mode is on](shot:dash-computers-exam)
 

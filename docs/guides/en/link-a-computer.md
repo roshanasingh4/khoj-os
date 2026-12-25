@@ -29,7 +29,7 @@ On the computer, open the linking step. During setup it is the last step, **Link
 
    ![The sign-in page on the phone](shot:dash-link-signin)
 
-5. Check that the computer's name on your phone is the same as on the computer's screen. Give it a name you will recognise, then tap [[Approve and link]].
+5. Check that the computer's name on your phone is the same as on the computer's screen. Type your child's first name or nickname under **Child's name**, then tap [[Approve and link]].
 
    ![The approve page on the phone](shot:dash-link-approve)
 

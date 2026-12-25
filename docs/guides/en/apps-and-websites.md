@@ -9,7 +9,7 @@ where: dashboard
 
 ## Websites
 
-1. Open [[Computers]], tap the computer and go to **Websites**.
+1. Open [[Rules]], choose the computer if asked, and go to **Websites**.
 
    ![The Websites section](shot:dash-rules-sites)
 
