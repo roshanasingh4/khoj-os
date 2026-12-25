@@ -380,13 +380,13 @@ func dayKey(t time.Time) string { return policy.Days[(int(t.Weekday())+6)%7] }
 
 // computerStatus is the summary shown for a computer.
 type computerStatus struct {
-	Allowed    bool   // the rules allow the computer now
-	Until      string // "HH:MM" when the current allowed range ends
-	From       string // "HH:MM" when the next range today starts, if any
-	TodayUsed  int    // minutes today, -1 if not reported
-	Limit      int    // daily limit in minutes, 0 for none
-	ExamMode   bool
-	Ribbon     template.HTML
+	Allowed   bool   // the rules allow the computer now
+	Until     string // "HH:MM" when the current allowed range ends
+	From      string // "HH:MM" when the next range today starts, if any
+	TodayUsed int    // minutes today, -1 if not reported
+	Limit     int    // daily limit in minutes, 0 for none
+	ExamMode  bool
+	Ribbon    template.HTML
 	// Meter is today's time against the limit, empty without both.
 	Meter      template.HTML
 	Waiting    bool // never fetched its rules

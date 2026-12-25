@@ -16,8 +16,8 @@ var osDeviceMessages = map[string]map[string]string{
 		"os.footer":          "This dashboard stores only each computer's total time per day. It never sees the websites visited, the screen, messages or questions.",
 		"os.list.empty.body": "Link a Khoj OS computer from its own screen. It takes about a minute.",
 		"os.sections":        "On this page",
-		"nav.computers":    "Computers",
-		"platform.khoj-os": "Khoj OS",
+		"nav.computers":      "Computers",
+		"platform.khoj-os":   "Khoj OS",
 
 		"link.title":         "Link a computer",
 		"link.steps":         "Steps to link",
@@ -169,8 +169,8 @@ var osDeviceMessages = map[string]map[string]string{
 		"os.footer":          "यह डैशबोर्ड हर कंप्यूटर का केवल रोज़ का कुल समय रखता है। वह कभी नहीं देखता कि कौन सी वेबसाइट खोली गई, स्क्रीन पर क्या था, संदेश या सवाल।",
 		"os.list.empty.body": "Khoj OS कंप्यूटर को उसकी अपनी स्क्रीन से जोड़ें। इसमें करीब एक मिनट लगता है।",
 		"os.sections":        "इस पेज पर",
-		"nav.computers":    "कंप्यूटर",
-		"platform.khoj-os": "Khoj OS",
+		"nav.computers":      "कंप्यूटर",
+		"platform.khoj-os":   "Khoj OS",
 
 		"link.title":         "कंप्यूटर जोड़ें",
 		"link.steps":         "जोड़ने के चरण",
