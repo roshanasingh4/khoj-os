@@ -7,12 +7,15 @@ With no files: every */i18n/<locale>.json in git, and compliance/CONSENT*.md and
 Two rules:
   locale  In a file for one locale (i18n/ta.json, CONSENT.ta.md), every Indic letter is from that locale's block:
           hi, mr Devanagari; gu Gujarati; bn Bengali; ta Tamil; te Telugu; kn Kannada. Latin, digits and punctuation
-          are always fine. A language picker's names in their own scripts are allowed by key (see NAME_KEY).
+          are always fine. A language picker's names in their own scripts are allowed by key (see NAME_KEY), and
+          strings listed in ci/i18n-script-mix-allow.txt (whole words in another script, such as typing examples).
   word    In every file (also the many-language CONSENT.md and PRIVACY-NOTICE.md, and en.json), one word never mixes
           two Indic blocks.
 The dandas (U+0964, U+0965) are shared by the North Indian scripts and are not counted as Devanagari.
 """
+import fnmatch
 import json
+import os
 import re
 import subprocess
 import sys
@@ -29,6 +32,20 @@ LOCALE_SCRIPT = {"hi": "Devanagari", "mr": "Devanagari", "gu": "Gujarati", "bn":
                  "ta": "Tamil", "te": "Telugu", "kn": "Kannada"}
 # Keys whose value is a language's own name (a language picker): any one script is fine there.
 NAME_KEY = re.compile(r"(^|[._-])(lang|language|languages|locale|native|endonym)([._-]|$)", re.I)
+ALLOW_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "i18n-script-mix-allow.txt")
+
+
+def load_allow():
+    out = []
+    for line in open(ALLOW_FILE, encoding="utf-8"):
+        line = line.split("#", 1)[0].strip()
+        if line:
+            glob, key = line.split()
+            out.append((glob, key))
+    return out
+
+
+ALLOW = load_allow()
 WORD = re.compile(r"[^\s\"'`.,;:!?()\[\]{}<>/\\|=+*&%$#@^~0-9A-Za-z-]+")
 
 
@@ -69,7 +86,8 @@ def walk(path, key, v, loc, out):
         for i, x in enumerate(v):
             walk(path, f"{key}[{i}]", x, loc, out)
     elif isinstance(v, str):
-        check_text(path, key, v, loc, bool(NAME_KEY.search(key)), out)
+        ok = bool(NAME_KEY.search(key)) or any(fnmatch.fnmatchcase(path, g) and key == k for g, k in ALLOW)
+        check_text(path, key, v, loc, ok, out)
 
 
 def main(argv):

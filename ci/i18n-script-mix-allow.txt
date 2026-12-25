@@ -1,0 +1,5 @@
+# Strings that rightly hold whole words in another locale's script (ci/i18n-script-mix.py, the "locale" rule only;
+# a word that mixes two scripts is never allowed). One per line: <path glob> <key>  # reason
+apps/practice/www/i18n/*.json g.digits.deva  # the Devanagari digits shown in the digits lesson, in every language
+apps/welcome-tour/www/i18n/*.json k.hindi.say  # the Hindi typing example: naam becomes नाम
+apps/welcome-tour/www/i18n/*.json tip.t5.say  # the Hindi typing example: k i t a b becomes किताब
