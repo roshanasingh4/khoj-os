@@ -23,7 +23,8 @@ addStrings({
     'show.q.books': 'Books', 'show.q.coding': 'Coding', 'show.q.wiki': 'Wikipedia', 'show.q.home': 'Home',
     'show.sent': 'Showing on {n} computers', 'show.sent1': 'Showing on 1 computer', 'show.bad': 'That address can\'t be opened. Use a web address (http://…) or a Khoj page.',
     'show.back': 'Back',
-    'lock.message': 'Message on the screens', 'lock.go': 'Lock screens', 'lock.off': 'Unlock',
+    'lock.message': 'Message on the screens', 'lock.go': 'Lock screens',
+    'lock.go.all': 'Lock all {n}', 'lock.go.some': 'Lock {n} chosen computers', 'lock.go.one': 'Lock 1 chosen computer', 'lock.off': 'Unlock',
     'lock.p1': 'Eyes on the board', 'lock.p2': 'Stop and listen', 'lock.p3': 'Time to pack up',
     'lock.done': 'Locked {n} computers', 'lock.done1': 'Locked 1 computer', 'lock.undone': 'Unlocked {n} computers', 'lock.undone1': 'Unlocked 1 computer', 'lock.count': '{n} computers locked now', 'lock.count1': '1 computer locked now',
     'quiz.new': 'Write a quiz', 'quiz.mine': 'Your quizzes', 'quiz.bank': 'Sample questions', 'quiz.past': 'Past results',
@@ -68,7 +69,8 @@ addStrings({
     'show.q.books': 'किताबें', 'show.q.coding': 'कोडिंग', 'show.q.wiki': 'विकिपीडिया', 'show.q.home': 'होम',
     'show.sent': '{n} कंप्यूटरों पर दिखा रहे हैं', 'show.bad': 'यह पता नहीं खुल सकता। वेब पता (http://…) या Khoj का पेज दें।',
     'show.back': 'वापस',
-    'lock.message': 'स्क्रीन पर संदेश', 'lock.go': 'स्क्रीन लॉक करें', 'lock.off': 'अनलॉक करें',
+    'lock.message': 'स्क्रीन पर संदेश', 'lock.go': 'स्क्रीन लॉक करें',
+    'lock.go.all': 'सभी {n} लॉक करें', 'lock.go.some': 'चुने गए {n} कंप्यूटर लॉक करें', 'lock.go.one': 'चुना गया 1 कंप्यूटर लॉक करें', 'lock.off': 'अनलॉक करें',
     'lock.p1': 'बोर्ड की ओर देखें', 'lock.p2': 'रुकें और सुनें', 'lock.p3': 'सामान समेटने का समय',
     'lock.done': '{n} कंप्यूटर लॉक किए', 'lock.undone': '{n} कंप्यूटर अनलॉक किए', 'lock.count': 'अभी {n} कंप्यूटर लॉक हैं',
     'quiz.new': 'क्विज़ बनाएँ', 'quiz.mine': 'आपकी क्विज़', 'quiz.bank': 'नमूना प्रश्न', 'quiz.past': 'पिछले नतीजे',
@@ -157,13 +159,14 @@ $('seats').addEventListener('click', e => {
   if (S.selected.has(id)) S.selected.delete(id); else S.selected.add(id);
   renderBoard();
   renderTarget();
+  renderLockButton();
 });
 
 async function refresh() {
   try {
     S.ov = await call('GET', '/classroom/api/remote/overview');
     renderBoard();
-    if (S.tab === 'lock') renderLockCount();
+    if (S.tab === 'lock') { renderLockCount(); renderLockButton(); }
   } catch (e) { if (e?.status === 401) fail(e); }
 }
 
@@ -172,6 +175,8 @@ async function refresh() {
 $('tabs').addEventListener('click', e => {
   const b = e.target.closest('[data-tab]');
   if (!b) return;
+  // Desks chosen for one action don't carry over to the next tab: each tab starts with every computer.
+  if (b.dataset.tab !== S.tab && S.selected.size) { S.selected.clear(); renderBoard(); }
   S.tab = b.dataset.tab;
   history.replaceState(null, '', '#' + S.tab);
   langButtons();
@@ -198,7 +203,7 @@ function renderTarget() {
 }
 const targets = () => [...S.selected];
 main.addEventListener('click', e => {
-  if (e.target.closest('[data-act="clear"]')) { S.selected.clear(); renderBoard(); renderTarget(); }
+  if (e.target.closest('[data-act="clear"]')) { S.selected.clear(); renderBoard(); renderTarget(); renderLockButton(); }
 });
 
 /* ---------- Show ---------- */
@@ -306,13 +311,24 @@ function renderLock() {
       <label class="k-field"><span class="k-field-label">${esc(t('lock.message'))}</span>
         <textarea class="k-input" id="lock-msg" rows="2" maxlength="160">${esc(localStorage.getItem('khoj.classroom.lockmsg') ?? t('lock.p1'))}</textarea></label>
       <div class="c-row-actions">${['lock.p1', 'lock.p2', 'lock.p3'].map(k => `<button class="k-chip" type="button" data-preset="${esc(t(k))}">${esc(t(k))}</button>`).join('')}</div>
-      <div class="c-split">
-        <button class="k-btn k-btn--primary c-big" type="button" data-lock="on">${cicon('lock')}${esc(t('lock.go'))}</button>
+      <div class="c-stack">
+        <button class="k-btn k-btn--primary c-big" type="button" data-lock="on">${lockLabel()}</button>
         <button class="k-btn c-big" type="button" data-lock="off">${cicon('unlock')}${esc(t('lock.off'))}</button>
       </div>
       <p class="c-note" id="lock-count" aria-live="polite"></p>
     </div>`;
   renderLockCount();
+}
+/** The lock button says which computers it locks. */
+function lockLabel() {
+  const n = S.selected.size;
+  const total = S.ov ? S.ov.seats.length : 0;
+  const k = n === 1 ? t('lock.go.one') : n ? t('lock.go.some', { n }) : total ? t('lock.go.all', { n: total }) : t('lock.go');
+  return `${cicon('lock')}${esc(k)}`;
+}
+function renderLockButton() {
+  const b = S.tab === 'lock' && main.querySelector('[data-lock="on"]');
+  if (b) b.innerHTML = lockLabel();
 }
 function renderLockCount() {
   const el = $('lock-count');

@@ -206,12 +206,14 @@ await step('show to class', async () => {
   check('PC 2 opens the page pushed to it', await until(async () => kiosks[1].url().endsWith('/coding/'), 15000), kiosks[1].url());
   await sleep(1500);
   check('PCs 1 and 3 stay where they were', kiosks[0].url().includes('/books/page') && kiosks[2].url().includes('/books/page'), kiosks[0].url() + ' ' + kiosks[2].url());
-  await phone.locator('[data-act="clear"]').click();
+  // PC 2 stays chosen: changing tabs must clear it.
 });
 
 // ---------- lock all screens with a message, then unlock ----------
 await step('lock and unlock', async () => {
   await phone.click('[data-tab="lock"]');
+  check('the desk chosen on Show is not chosen on Lock', /Lock all 3/.test(await phone.locator('[data-lock="on"]').textContent()) &&
+    (await phone.locator('.c-seat[aria-pressed="true"]').count()) === 0, await phone.locator('[data-lock="on"]').textContent());
   await phone.getByRole('button', { name: 'Stop and listen' }).click();
   await phone.click('[data-lock="on"]');
   for (let i = 0; i < 3; i++) {
