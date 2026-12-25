@@ -10,7 +10,7 @@
   const S = {
     en: {
       apps: { browser: 'Browser', books: 'Books', ask: 'Ask', wiki: 'Wikipedia', python: 'Python', blocks: 'Blocks', files: 'Files', settings: 'Settings', calc: 'Calculator', notes: 'Notes', atlas: 'Atlas', typing: 'Typing' },
-      left: '1 h 20 min', leftSub: 'left today', lang: 'EN', langSub: 'हिंदी', time: '4:35 pm', date: 'Tue, 14 Jul 2026',
+      left: '1 h 20 min', leftSub: 'left today', lang: 'EN', langSub: 'हिंदी', time: '4:35 pm', date: 'Tue, 14 Jul<span class="yr"> 2026</span>',
     },
     hi: {
       apps: { browser: 'ब्राउज़र', books: 'किताबें', ask: 'पूछें', wiki: 'विकिपीडिया', python: 'पाइथन', blocks: 'ब्लॉक्स', files: 'फ़ाइलें', settings: 'सेटिंग्स', calc: 'कैलकुलेटर', notes: 'नोट्स', atlas: 'एटलस', typing: 'टाइपिंग' },
@@ -319,12 +319,12 @@
     const t = (cls, icon, label, sub, split) => `<div class="qt ${cls}"><div class="face"><span>${ic(icon)}</span>${split ? `<span>${ic('right')}</span>` : ''}</div><span>${label}${sub ? `<small>${sub}</small>` : ''}</span></div>`;
     return `<div class="fly sheet qs">
       <div class="tiles">
-        ${t('on', 'wifi', 'Home Wi-Fi', '', true)}
-        ${t('', 'night', 'Night light', '', false)}
-        ${t('', 'focus', 'Study mode', '', false)}
+        ${t('on', 'wifi', 'Wi-Fi', 'Home Wi-Fi', true)}
+        ${t('', 'night', 'Night light', 'Off', false)}
+        ${t('', 'focus', 'Study mode', 'Off', false)}
         ${t('dark-on', 'moon', 'Dark theme', '<span class="only-dark">On</span><span class="only-light">Off</span>', false)}
-        ${t('', 'keyboard', 'हिंदी typing', '', true)}
-        ${t('', 'textsize', 'Large text', '', false)}
+        ${t('', 'keyboard', 'हिंदी typing', 'Off', true)}
+        ${t('', 'textsize', 'Large text', 'Off', false)}
       </div>
       <div class="slider">${ic('sun')}<span class="track"><i style="width:70%"></i><b style="left:70%"></b></span><span class="v num">70</span></div>
       <div class="slider">${ic('volume')}<span class="track"><i style="width:45%"></i><b style="left:45%"></b></span><span class="v num">45</span></div>
@@ -345,9 +345,8 @@
       <div class="panel sheet notes">
         <div class="nc-head"><h3>Notifications</h3><button class="btn">Clear all</button></div>
         <div class="toast now"><div class="from">${tile('guard')}Guardian<time>Now</time></div><b>Computer time ends at 5:55 pm</b><p>1 h 20 min left today. Save your work before then.</p></div>
-        <div class="toast"><div class="from">${tile('update')}Khoj OS update<time>10 min ago</time></div><b>Version 1.3 is ready</b><p>It installs tonight at 9:00 pm and takes about 10 minutes.</p><div class="acts"><button class="btn primary">Keep 9:00 pm</button><button class="btn">Install now</button></div></div>
+        <div class="toast"><div class="from">${tile('update')}Khoj OS update<time>10 min ago</time></div><b>Version 1.3 is ready</b><p>Installs tonight at 9:00 pm, in about 10 min.</p><div class="acts"><button class="btn primary">Keep 9:00 pm</button><button class="btn">Install now</button></div></div>
         <div class="toast"><div class="from">${tile('notes')}Notes<time>4:00 pm</time></div><b>Hindi homework</b><p lang="hi">पाठ 3, कठपुतली: प्रश्न 1 से 4 कॉपी में लिखने हैं।</p></div>
-        <div class="toast"><div class="from">${tile('books')}Books<time>Yesterday</time></div><b>Science, Class 7 is saved on this computer</b><p>All 13 chapters open without the internet.</p></div>
       </div>
       <div class="panel sheet cal">
         <div class="cal-head"><b>Tuesday, 14 July</b><span><button class="icon-btn">${ic('up')}</button><button class="icon-btn">${ic('down')}</button></span></div>
@@ -382,18 +381,18 @@
                 <div class="scale"><span></span><span class="ticks">${ticks.map(([h, l]) => `<span style="left:${pos(h)}">${l}</span>`).join('')}</span><span></span></div>
                 ${days.map(([d, segs, txt, f]) => `<div class="day ${f === 'today' ? 'today' : ''}"><b>${d}</b><span class="lane">${segs.map(([a, b]) => seg(a, b, f === 'w')).join('')}</span><span class="txt num">${txt}</span></div>`).join('')}
               </div></section>
+            <section class="card"><div class="card-h">${ic('lock')}<div><b>Install lock</b><span>Apps can be added or removed only with the PIN.</span></div><span class="toggle on"></span></div>
+              <div class="row"><div>Khoj OS updates<small>Install on their own, even when locked</small></div><span class="toggle on"></span></div>
+            </section>
+          </div>
+          <div>
             <section class="card"><div class="card-h">${ic('hourglass')}<div><b>Daily limit</b><span>Counts time on any app. Books and Ask count too.</span></div></div>
               <div class="row"><div>School days<small>Monday to Friday</small></div><div class="step"><button>${ic('minus')}</button><span class="num">2 h 30 min</span><button>${ic('plus')}</button></div></div>
               <div class="row"><div>Weekends<small>Saturday and Sunday</small></div><div class="step"><button>${ic('minus')}</button><span class="num">4 h</span><button>${ic('plus')}</button></div></div>
               <div class="used"><div class="bar"><i style="width:47%"></i><i style="width:53%"></i></div><span class="num">Today: 1 h 10 min used, 1 h 20 min left</span></div>
             </section>
-          </div>
-          <div>
-            <section class="card"><div class="card-h">${ic('lock')}<div><b>Install lock</b><span>Apps can be added or removed only with the PIN.</span></div><span class="toggle on"></span></div>
-              <div class="row"><div>Khoj OS updates<small>Install on their own, even when locked</small></div><span class="toggle on"></span></div>
-            </section>
             <section class="card"><div class="card-h">${ic('grid')}<div><b>Allowed apps</b><span>9 of 10 apps allowed</span></div></div>
-              <div class="allowed">${allowed.map(([k, n, s, off]) => `<div class="al">${tile(k)}<span>${n}${s ? `<small>${s}</small>` : ''}</span><span class="check ${off ? 'off' : ''}">${off ? '' : ic('check')}</span></div>`).join('')}</div>
+              <div class="allowed">${allowed.map(([k, n, s, off]) => `<div class="al">${tile(k)}<span class="nm">${n}${s ? `<small>${s}</small>` : ''}</span><span class="check ${off ? 'off' : ''}">${off ? '' : ic('check')}</span></div>`).join('')}</div>
             </section>
           </div>
         </div>
@@ -418,7 +417,7 @@
   const small = innerWidth < 1200;
   const winsDesk = () => small
     ? books('left:10px;top:10px;width:690px;height:500px', 'back') + ask('left:446px;top:52px;width:566px;height:490px', '')
-    : books('left:118px;top:38px;width:792px;height:566px', 'back') + ask('left:688px;top:150px;width:556px;height:540px', '');
+    : books('left:40px;top:28px;width:820px;height:582px', 'back') + ask('left:772px;top:160px;width:556px;height:532px', '');
   if (screen === 'desktop') out += winsDesk() + taskbar({ focused: 'ask', running: ['books', 'notes'] });
   if (screen === 'start') out += winsDesk() + start() + taskbar({ start: true, running: ['books', 'ask', 'notes'] });
   if (screen === 'quick') out += winsDesk() + quick() + taskbar({ focused: 'ask', running: ['books', 'notes'], qs: true });
