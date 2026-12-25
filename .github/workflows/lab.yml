@@ -65,10 +65,16 @@ jobs:
           for s in */ci-prebuild.sh; do
             [ -f "$s" ] || continue
             echo "::group::$s"
-            # lab's own prebuild must work here (Network UPS Tools is tested). Another component's failing prebuild
-            # is only a warning, so this test still runs while that component is being fixed.
+            # lab's own prebuild must work here (Network UPS Tools is tested). Another component whose prebuild fails
+            # is left out of this test image (its install hook is moved aside in this checkout only), so the lab
+            # tests still run while that component is being fixed.
             if [ "$s" = lab/ci-prebuild.sh ]; then KHOJ_STRICT=1 bash -eu "$s"
-            elif ! bash -eu "$s"; then echo "::warning::$s failed (not lab's); building without it"; fi
+            elif ! bash -eu "$s"; then
+              echo "::warning::$s failed (not lab's); the test image is built without ${s%/ci-prebuild.sh}"
+              if [ -f "${s%/ci-prebuild.sh}/install-into-rootfs.sh" ]; then
+                mv "${s%/ci-prebuild.sh}/install-into-rootfs.sh" "${s%/ci-prebuild.sh}/install-into-rootfs.sh.skipped"
+              fi
+            fi
             echo "::endgroup::"
           done
       - name: Get the Khoj browser package
