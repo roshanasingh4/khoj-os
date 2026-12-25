@@ -89,7 +89,7 @@
   "result.cert.view": "प्रमाणपत्र पाहा",
   "weak.title": "कच्च्या बटणांचा सराव",
   "weak.empty": "अजून कच्ची बटणे नाहीत.",
-  "office.lede": "CBSE IT (402) प्रात्यक्षिक परीक्षेचा सराव. प्रत्येक कामात LibreOffice मध्ये उघडायची एक फाइल मिळते. ती सेव्ह करा, आणि यादीतील तपासण्या आपोआप खूण होतात.",
+  "office.lede": "इयत्ता 9 आणि 10 च्या कॉम्प्युटर (IT) प्रात्यक्षिक परीक्षेचा सराव करा. प्रत्येक कामात LibreOffice मध्ये उघडायची एक फाइल मिळते. तुमचे काम सेव्ह करा, आणि यादीतील तपासण्या आपोआप खूण होतात.",
   "office.writer": "Writer: दस्तऐवज",
   "office.calc": "Calc: स्प्रेडशीट",
   "office.impress": "Impress: सादरीकरण",
@@ -349,5 +349,9 @@
   "task.p1-slides.check.like": "एका स्लाइडचे शीर्षक \"What I like most\" आहे",
   "task.p1-slides.check.like.hint": "स्लाइड 3 च्या शीर्षकाच्या बॉक्समध्ये शीर्षक टाइप करा.",
   "task.p1-slides.check.transition": "प्रत्येक स्लाइडला ट्रान्झिशन आहे",
-  "task.p1-slides.check.transition.hint": "Slide Transition पॅनेलमध्ये \"Apply Transition to All Slides\" वर क्लिक करा."
+  "task.p1-slides.check.transition.hint": "Slide Transition पॅनेलमध्ये \"Apply Transition to All Slides\" वर क्लिक करा.",
+  "task.saved.downloads": "Downloads मध्ये {name} म्हणून सेव्ह झाले",
+  "task.saved.as": "{name} म्हणून सेव्ह झाले",
+  "task.saved.next": "LibreOffice {app} मध्ये उघडण्यासाठी फाइलवर डबल-क्लिक करा.",
+  "task.open.downloads": "Downloads उघडा"
 }

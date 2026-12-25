@@ -89,7 +89,7 @@
   "result.cert.view": "પ્રમાણપત્ર જુઓ",
   "weak.title": "કાચાં બટનની પ્રેક્ટિસ",
   "weak.empty": "હજી કોઈ કાચાં બટન નથી.",
-  "office.lede": "CBSE IT (402) પ્રાયોગિક પરીક્ષાની પ્રેક્ટિસ. દરેક કામમાં LibreOffice માં ખોલવાની એક ફાઇલ મળે છે. તેને સાચવો, અને યાદીની તપાસ આપમેળે ટિક થાય છે.",
+  "office.lede": "ધોરણ 9 અને 10 ની કમ્પ્યુટર (IT) પ્રાયોગિક પરીક્ષાની પ્રેક્ટિસ કરો. દરેક કામમાં LibreOffice માં ખોલવાની એક ફાઇલ મળે છે. તમારું કામ સાચવો, અને યાદીની તપાસ આપમેળે ટિક થાય છે.",
   "office.writer": "Writer: દસ્તાવેજ",
   "office.calc": "Calc: સ્પ્રેડશીટ",
   "office.impress": "Impress: પ્રેઝન્ટેશન",
@@ -349,5 +349,9 @@
   "task.p1-slides.check.like": "એક સ્લાઇડનું મથાળું \"What I like most\" છે",
   "task.p1-slides.check.like.hint": "સ્લાઇડ 3 ના મથાળાના બૉક્સમાં મથાળું ટાઇપ કરો.",
   "task.p1-slides.check.transition": "દરેક સ્લાઇડને ટ્રાન્ઝિશન છે",
-  "task.p1-slides.check.transition.hint": "Slide Transition પૅનલમાં \"Apply Transition to All Slides\" પર ક્લિક કરો."
+  "task.p1-slides.check.transition.hint": "Slide Transition પૅનલમાં \"Apply Transition to All Slides\" પર ક્લિક કરો.",
+  "task.saved.downloads": "Downloads માં {name} તરીકે સચવાયું",
+  "task.saved.as": "{name} તરીકે સચવાયું",
+  "task.saved.next": "LibreOffice {app} માં ખોલવા માટે ફાઇલ પર ડબલ-ક્લિક કરો.",
+  "task.open.downloads": "Downloads ખોલો"
 }
