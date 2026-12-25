@@ -50,7 +50,7 @@ function reset(over = {}) {
     forgot: false, pin_reset: null, resetAskedAt: 0,
     adminCode: "ADMN2345KHJP", recoveryCode: "RCVR2345KHJM",
     // Device ownership modes (docs/contracts.md).
-    ownership: "family", guardian_phone: null, onboarded_at: null, school: null, schoolKey: "NEELKHOJ",
+    ownership: "family", onboarded_at: null, school: null, schoolKey: "NEELKHOJ",
     schoolCode: "KMNP2345", schoolAdminSent: true, adminPin: null, usbFile: null, preseed: false, pair: null, hubs: [],
     roster: null, lab: null, studentPins: {}, guestAllowed: true,
     // khoj-web /api/system/* (Wi-Fi in setup)
@@ -122,7 +122,7 @@ function stateBody() {
     device_id: S.device_id, device_name: S.device_name, policy: S.policy, now_allowed: S.now_allowed, next_change: S.next_change,
     consent: S.consent, blocked_reason: S.blocked_reason || null, locked: !!S.locked,
     ownership: S.ownership, policy_context: S.ownership === "family" ? "family" : S.ownership === "school_lab" ? "lab" : "school_hours",
-    school: S.school, parent_set: S.ownership === "school_issued" && !!S.pin, guardian_phone_hint: S.guardian_phone ? "•••• " + S.guardian_phone.slice(-2) : null,
+    school: S.school, parent_set: S.ownership === "school_issued" && !!S.pin,
     link_reminder: S.onboarded && S.ownership === "family" && !S.linked,
     lab: S.ownership === "school_lab" ? { session: S.lab, guest_allowed: S.guestAllowed, restore_on_reboot: true } : null,
     lab_mode: S.ownership === "school_lab" ? true : null,
@@ -153,8 +153,6 @@ async function apiRoute(req, res, p) {
       if (S.preseed || S.usbFile === "signed") return send(res, 409, { error: "school_managed" });
       const { mode, language, device_name, guardian_pin } = body;
       if (body.ownership !== undefined && body.ownership !== "family") return send(res, 400, { error: "bad_ownership" });
-      if (body.guardian_phone !== undefined && !/^[6-9]\d{9}$/.test(body.guardian_phone)) return send(res, 400, { error: "bad_phone" });
-      S.guardian_phone = body.guardian_phone || null;
       if (!["home", "school"].includes(mode) || !LANGS.includes(language) ||
           typeof device_name !== "string" || !device_name.trim() || [...device_name].length > 64 ||
           !/^\d{4,6}$/.test(guardian_pin || "")) return send(res, 400, { error: "bad_request" });

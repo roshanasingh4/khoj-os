@@ -671,17 +671,16 @@ func TestTakeHomeMergesSchoolAndParent(t *testing.T) {
 
 func TestFamilySafeguards(t *testing.T) {
 	m := newModesEnv(t)
-	m.want(m.do("POST", "/v1/onboarding", map[string]string{"mode": "home", "language": "en", "device_name": "PC",
-		"guardian_pin": testPIN, "guardian_phone": "12345"}), 400, "bad_phone")
+	// An older setup may still send a mobile number: it is accepted and not kept (DATA-MAP C17).
 	r := m.do("POST", "/v1/onboarding", map[string]string{"mode": "home", "language": "en", "device_name": "PC",
 		"guardian_pin": testPIN, "guardian_phone": "+91 98765-43210"})
 	m.want(r, 200, "")
-	if r.body["link_reminder"] != true || r.body["guardian_phone_hint"] != "•••• 10" || strings.Contains(r.raw, "9876543210") {
+	if r.body["link_reminder"] != true || strings.Contains(r.raw, "guardian_phone") || strings.Contains(r.raw, "43210") {
 		t.Errorf("onboarded %s", r.raw)
 	}
 	data, _ := os.ReadFile(filepath.Join(m.dir, state.StateFile))
-	if !strings.Contains(string(data), `"guardian_phone": "9876543210"`) {
-		t.Error("phone not kept on the computer")
+	if strings.Contains(string(data), "phone") || strings.Contains(string(data), "43210") {
+		t.Error("the mobile number was kept")
 	}
 	// The reminder goes after 7 days and never blocks.
 	if r.body["now_allowed"] != true {

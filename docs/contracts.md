@@ -1059,9 +1059,9 @@ by itself; "Skip, set up offline" goes on), then who looks after the computer.
 
 Guardian consent for school computers is the school's (it collects it at admission; **asked of `compliance/`** to
 confirm). **The guardian mobile number is gone** (data minimisation, DATA-MAP C17): no forgotten-PIN path used it, so
-setup no longer asks for it or sends `guardian_phone`, and the notice (`2026-12-v2`) no longer mentions it. **Asked of
-`policyd/`:** ignore `guardian_phone` in `/v1/onboarding` (do not refuse it, for older setups), drop
-`guardian_phone_hint` from `/v1/state`, and delete a stored `guardian_phone` from `state.json` on start.
+setup no longer asks for it or sends `guardian_phone`, and the notice (`2026-12-v2`) no longer mentions it. khoj-policyd
+ignores `guardian_phone` in `/v1/onboarding` (it does not refuse it, for older setups), has no `guardian_phone_hint`
+in `/v1/state`, and drops a stored `guardian_phone` at the next save of `state.json`.
 
 ### Merge: whose rules apply
 
@@ -1148,7 +1148,7 @@ guardian, parent or school admin PIN, whichever the endpoint accepts).
 - `GET /v1/state` adds `"ownership"`, `"policy_context"`, `"school": null | { "name", "host", "enrolled", "fingerprint",
   "exam", "in_school_hours", "admin_set", "config_at" }`, `"lab": null | { "session": null | { "student_id", "name",
   "guest", "started_at" }, "guest_allowed", "restore_on_reboot" }`, `"parent_set"`, `"link_reminder"`,
-  `"guardian_phone_hint"` and `"lab_mode": bool|null` (what khoj-policyd writes to lab.conf; null: it leaves the file
+  `"lab_mode": bool|null` (what khoj-policyd writes to lab.conf; null: it leaves the file
   alone).
 - `POST /v1/onboarding` takes `"ownership": "family"` (`"guardian_phone"` is no longer sent; see above).
 - New errors: `409 school_managed`, `409 already_enrolled`, `409 not_school`, `409 not_lab`, `409 not_school_issued`,

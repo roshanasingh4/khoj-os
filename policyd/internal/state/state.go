@@ -45,11 +45,8 @@ type State struct {
 	Onboarded bool `json:"onboarded"`
 	// OnboardedAt is when setup finished (for the link reminder).
 	OnboardedAt time.Time `json:"onboarded_at"`
-	// GuardianPhone is the parent's mobile number, kept on this computer
-	// only, for PIN recovery. It is never sent anywhere.
-	GuardianPhone string `json:"guardian_phone,omitempty"`
-	Mode          string `json:"mode"`
-	Language      string `json:"language"`
+	Mode        string    `json:"mode"`
+	Language    string    `json:"language"`
 	// Ownership is school.Family (also when empty, for state files from
 	// before ownership modes), school.Lab or school.Issued.
 	Ownership string `json:"ownership,omitempty"`

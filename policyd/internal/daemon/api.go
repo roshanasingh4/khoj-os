@@ -218,7 +218,6 @@ type StateResponse struct {
 	Lab           *LabState    `json:"lab"`
 	ParentPINSet  bool         `json:"parent_set"`
 	LinkReminder  bool         `json:"link_reminder"`
-	GuardianPhone *string      `json:"guardian_phone_hint"`
 	// LabMode is lab/'s lab mode as khoj-policyd sets it in lab.conf; nil
 	// when it leaves lab.conf alone.
 	LabMode *bool `json:"lab_mode"`
@@ -332,10 +331,6 @@ func (d *Daemon) modeStateLocked(resp *StateResponse, eff effective, now time.Ti
 	if c := d.labConfLocked(eff.Policy); c != nil {
 		resp.LabMode = &c.Mode
 	}
-	if p := d.st.GuardianPhone; len(p) >= 4 {
-		hint := "•••• " + p[len(p)-2:]
-		resp.GuardianPhone = &hint
-	}
 	if own == school.Family {
 		resp.LinkReminder = d.st.Onboarded && !d.st.Linked && !d.st.OnboardedAt.IsZero() &&
 			now.Before(d.st.OnboardedAt.AddDate(0, 0, LinkReminderDays))
@@ -416,14 +411,15 @@ type consentRequest struct {
 
 func (d *Daemon) postOnboarding(_ http.ResponseWriter, r *http.Request, _ bool) (any, error) {
 	var req struct {
-		Mode          string          `json:"mode"`
-		Ownership     string          `json:"ownership"`
-		Language      string          `json:"language"`
-		DeviceName    string          `json:"device_name"`
-		GuardianPIN   string          `json:"guardian_pin"`
-		GuardianPhone string          `json:"guardian_phone"`
-		Consent       *consentRequest `json:"consent"`
+		Mode        string          `json:"mode"`
+		Ownership   string          `json:"ownership"`
+		Language    string          `json:"language"`
+		DeviceName  string          `json:"device_name"`
+		GuardianPIN string          `json:"guardian_pin"`
+		Consent     *consentRequest `json:"consent"`
 	}
+	// guardian_phone, sent by older setups, is ignored and not kept: nothing
+	// used it (compliance/DATA-MAP.md C17).
 	if err := decode(r, &req); err != nil {
 		return nil, err
 	}
@@ -434,10 +430,6 @@ func (d *Daemon) postOnboarding(_ http.ResponseWriter, r *http.Request, _ bool) 
 	if req.Ownership != "" && req.Ownership != school.Family {
 		// School computers are set up by enrolling (POST /v1/school/enrol).
 		return nil, fail(http.StatusBadRequest, "bad_ownership")
-	}
-	phone, ok := normalizePhone(req.GuardianPhone)
-	if !ok {
-		return nil, fail(http.StatusBadRequest, "bad_phone")
 	}
 	// A computer with a school enrolment marker (an enrolment, a lab
 	// imaging file or a signed school file on a USB stick) can never be set
@@ -478,7 +470,6 @@ func (d *Daemon) postOnboarding(_ http.ResponseWriter, r *http.Request, _ bool) 
 	d.st.Onboarded = true
 	d.st.OnboardedAt = d.nowLocked()
 	d.st.Ownership = school.Family
-	d.st.GuardianPhone = phone
 	d.st.Mode = req.Mode
 	d.st.Language = req.Language
 	d.st.DeviceName = req.DeviceName
@@ -982,34 +973,6 @@ func (d *Daemon) postEventsClear(_ http.ResponseWriter, r *http.Request, admin b
 		return nil, err
 	}
 	return d.stateLocked(), nil
-}
-
-// normalizePhone reads an optional Indian mobile number: 10 digits from 6
-// to 9, with an optional +91 or 0 in front; spaces and dashes are ignored.
-func normalizePhone(raw string) (string, bool) {
-	var b strings.Builder
-	for _, r := range raw {
-		switch {
-		case r >= '0' && r <= '9':
-			b.WriteRune(r)
-		case r == ' ' || r == '-' || r == '+':
-		default:
-			return "", false
-		}
-	}
-	p := b.String()
-	if p == "" {
-		return "", true
-	}
-	if len(p) == 12 && strings.HasPrefix(p, "91") {
-		p = p[2:]
-	} else if len(p) == 11 && p[0] == '0' {
-		p = p[1:]
-	}
-	if len(p) != 10 || p[0] < '6' {
-		return "", false
-	}
-	return p, true
 }
 
 // schoolMarked: the computer carries a school enrolment marker.
