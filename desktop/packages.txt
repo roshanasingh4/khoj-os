@@ -18,3 +18,7 @@ desktop-file-utils
 # the session's light/dark theme for GTK 3 apps and the browser's frame, live (shell/portal.c)
 gsettings-desktop-schemas
 dconf-gsettings-backend
+# the browser's screen sharing (getDisplayMedia, e.g. beta/'s "Take a picture of the screen"): xdg-desktop-portal with
+# xdg-desktop-portal-wlr over PipeWire (lang/ runs PipeWire); khoj-shell is the portal's Settings backend
+xdg-desktop-portal
+xdg-desktop-portal-wlr

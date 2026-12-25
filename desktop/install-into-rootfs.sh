@@ -105,6 +105,11 @@ for f in "$DIST"/applications/*.desktop; do
 done
 # khoj://app/<id> links from app windows (the browser hands them to xdg-open): khoj-shell --open-url
 install -m 0644 "$HERE/session/khoj-desktop-links.desktop" "$R/usr/share/applications/khoj-desktop-links.desktop"
+# xdg-desktop-portal: screen sharing from xdg-desktop-portal-wlr, Settings from khoj-shell (session/portal/)
+install -d "$R/usr/share/xdg-desktop-portal/portals" "$R/usr/share/khoj-os/desktop/xdg/xdg-desktop-portal-wlr"
+install -m 0644 "$HERE/session/portal/khoj-portals.conf" "$R/usr/share/xdg-desktop-portal/khoj-portals.conf"
+install -m 0644 "$HERE/session/portal/khoj.portal" "$R/usr/share/xdg-desktop-portal/portals/khoj.portal"
+install -m 0644 "$HERE/session/portal/xdg-desktop-portal-wlr/config" "$R/usr/share/khoj-os/desktop/xdg/xdg-desktop-portal-wlr/config"
 if [ -x "$R/usr/bin/update-desktop-database" ]; then inroot update-desktop-database -q /usr/share/applications || true; fi
 install -m 0644 "$DIST"/icons/hicolor/scalable/apps/*.svg "$R/usr/share/icons/hicolor/scalable/apps/"
 if [ -x "$R/usr/bin/gtk-update-icon-cache" ] && [ -f "$R/usr/share/icons/hicolor/index.theme" ]; then

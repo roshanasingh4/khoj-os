@@ -1782,6 +1782,20 @@ for the local apps).
   "events": [ { "date": "YYYY-MM-DD", "title", "detail", "kind": "test"|"festival"|"holiday"|"event" } ], "day_note": string|null }`,
   every string already in the student's language. Every part is optional, and a section with nothing in it is not
   shown, so until khoj-web answers Start shows the time and the apps only. `desktop.yml` serves a sample from its mock.
+- **Screen sharing (for `beta/` and `browser/`).** `getDisplayMedia` works in the Khoj browser in the desktop session:
+  `desktop/` installs `xdg-desktop-portal` and `xdg-desktop-portal-wlr` (PipeWire from `lang/`), with
+  `khoj-portals.conf` (screen cast and screenshot from wlr, Settings from khoj-shell, which then serves
+  `org.freedesktop.impl.portal.Settings` on `org.freedesktop.impl.portal.desktop.khoj`). Khoj OS ships no picker
+  program, so xdpw shares the whole screen (`chooser_type=none`); the page's own button press and the browser's
+  sharing indicator are the child's cue. `desktop.yml` calls `getDisplayMedia` in Chromium under labwc and checks
+  that a frame of the screen's size comes back. The kiosk (Cage) has no portal.
+- **Volume.** With PipeWire running, the quick settings slider uses ALSA's `default` control, which `pipewire-alsa`
+  maps to PipeWire's default sink: the same volume as `wpctl set-volume @DEFAULT_AUDIO_SINK@` (0 to 100 %), so it and
+  khoj-web's `/v1/volume` agree; without PipeWire it uses the first card's mixer.
+- **Back and Home on outside pages.** The desktop's title bars are labwc's (close, maximise, minimise only) and app
+  windows are Chromium `--app` windows without a toolbar, so the desktop has no Back or Home of its own. Asked of
+  `browser/`: keep the Khoj Safety extension's Back/Home bar on non-Khoj pages in the desktop's app windows too, or
+  open outside pages in a normal browser window with its toolbar.
 - **Dark mode for web content (for `web/` and `browser/`).** Pages see `prefers-color-scheme: dark` when the session is
   dark: khoj-shell starts browser app windows with `--force-dark-mode`, answers the portal's
   `org.freedesktop.appearance color-scheme`, and sets `org.gnome.desktop.interface color-scheme` (`prefer-dark` /

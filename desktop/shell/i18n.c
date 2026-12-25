@@ -156,7 +156,7 @@ char *fmt_minutes(int m) {
   return trf("h_min", a, b, NULL);
 }
 
-/* The taskbar's two lines: "1 h 20 min" over "left today"; Hindi "1:20 घंटे" over "आज बाकी". */
+/* "1 h 20 min"; Hindi "1 घंटे 20 मिनट" ({2} is the minutes in two digits, for a catalog that wants "1:05") */
 char *fmt_minutes_short(int m) {
   if (m < 60) {
     g_autofree char *a = g_strdup_printf("%d", m);

@@ -1,4 +1,4 @@
-/* Volume through the ALSA mixer of the first sound card (the student account is in the "audio" group), the same
+/* Volume through PipeWire's default sink (ALSA's "default" control under pipewire-alsa), else the ALSA mixer of the first sound card (the student account is in the "audio" group), the same
  * control khoj-web's /api/system/volume uses. The mixer's poll descriptors are watched, so a change made anywhere
  * (keys, khoj-web, another app) shows in the tray at once. KHOJ_ALSA_CARD picks another card ("default", "hw:1"). */
 #include "shell.h"
@@ -52,7 +52,14 @@ static gboolean on_mixer(gint fd, GIOCondition cond, gpointer data) {
 
 void audio_init(void) {
   const char *card = g_getenv("KHOJ_ALSA_CARD");
+  /* With PipeWire running (lang/'s pipewire-alsa), ALSA's "default" control is PipeWire's default sink: the same
+   * volume as `wpctl set-volume @DEFAULT_AUDIO_SINK@`, which khoj-web uses through policyd's /v1/volume (capped at
+   * 100%), so the slider and khoj-web agree. Without PipeWire, the first card's mixer, as before. */
+  g_autofree char *pw = g_build_filename(g_get_user_runtime_dir(), "pipewire-0", NULL);
+  if ((!card || !*card) && g_file_test("/usr/share/alsa/alsa.conf.d/50-pipewire.conf", G_FILE_TEST_EXISTS) &&
+      g_file_test(pw, G_FILE_TEST_EXISTS)) card = "default";
   if (!card || !*card) card = "hw:0";
+  g_message("audio: mixer %s", card);
   if (snd_mixer_open(&mixer, 0) < 0) { mixer = NULL; return; }
   if (snd_mixer_attach(mixer, card) < 0 || snd_mixer_selem_register(mixer, NULL, NULL) < 0 ||
       snd_mixer_load(mixer) < 0) {

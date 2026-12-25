@@ -59,6 +59,13 @@ class H(BaseHTTPRequestHandler):
             with lock:
                 count(time.monotonic())
                 return self.send(200, {"seconds": seconds, "front": front(time.monotonic()), "reports": log[-20:]})
+        if u.path == "/mock/capture":   # a page for capture-test.py (the browser's screen sharing)
+            body = b"<!doctype html><title>capture</title><p>capture test</p>"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            return self.wfile.write(body)
         if u.path == "/mock/switches":
             return self.send(200, {"count": len(switches)})
         if u.path == "/mock/start":   # khoj-web's Start feed, for khoj-shell's Start and Today panel (KHOJ_START_FEED)

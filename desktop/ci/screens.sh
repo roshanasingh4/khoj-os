@@ -35,6 +35,9 @@ export KHOJ_DESKTOP_CURSOR_THEME=khoj-ci-blank
 export KHOJ_PROFILE_FILE=/tmp/khoj-profile.json KHOJ_PROFILES_PORT=8731 KHOJ_PROFILES_PATH=/mock/session/end   # family profiles
 export KHOJ_START_FEED=8731/mock/start   # Start's and the Today panel's feed from the mock instead of khoj-web
 export KHOJ_FOCUS_HEARTBEAT=2   # the foreground app reports every 2 s instead of 15 for the focus test
+# PipeWire for the browser's screen sharing (systemd --user starts it on the computer; lang/ enables it)
+pipewire > "$OUT/pipewire.log" 2>&1 &
+wireplumber > "$OUT/wireplumber.log" 2>&1 &
 /usr/lib/khoj-os/desktop/khoj-desktop-session > "$OUT/session.log" 2>&1 &
 session=$!
 for _ in $(seq 60); do [ -S "$XDG_RUNTIME_DIR/khoj-shell.sock" ] && break; sleep 0.5; done
@@ -165,6 +168,22 @@ sleep 2
 grep -q "profile: meera" "$OUT/session.log" || { echo "profiles: the shell did not read profile.json"; fails=$((fails + 1)); }
 rm -f /tmp/khoj-profile.json
 sleep 2
+# The browser's screen sharing (beta/'s "Take a picture of the screen"): getDisplayMedia in Chromium on Wayland, through
+# xdg-desktop-portal and xdg-desktop-portal-wlr over PipeWire, as on the computer.
+/usr/bin/chromium --no-sandbox --disable-gpu --disable-dev-shm-usage --ozone-platform=wayland \
+  --user-data-dir=/tmp/khoj-capture --remote-debugging-port=9333 --no-first-run \
+  --enable-features=WebRTCPipeWireCapturer --use-fake-ui-for-media-stream \
+  --app=http://127.0.0.1:8731/mock/capture > "$OUT/capture-browser.log" 2>&1 &
+cap=$!
+if timeout 60 python3 -I "$SRC/desktop/ci/capture-test.py" 9333 http://127.0.0.1:8731/mock/capture; then
+  echo "screen sharing works"
+else
+  echo "screen sharing: getDisplayMedia did not give a picture of the screen"; fails=$((fails + 1))
+  busctl --user list 2>/dev/null | grep -i portal || true
+  tail -20 "$OUT/capture-browser.log" "$OUT/pipewire.log"
+fi
+kill $cap 2>/dev/null || true
+sleep 1
 round dark
 cmd theme:light
 cmd lang:hi
