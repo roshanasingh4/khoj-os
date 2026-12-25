@@ -101,7 +101,9 @@ export function sentences(text) {
 export function detectLang(text) {
   let d = 0, l = 0;
   for (const ch of text.slice(0, 2000)) { if (DEVANAGARI.test(ch)) d++; else if (LATIN.test(ch)) l++; }
-  return d > l ? 'hi' : 'en';
+  // A Devanagari letter carries about a syllable, a Latin one less; and an English voice cannot read Devanagari at
+  // all, while a Hindi voice copes with some English. So Devanagari counts one and a half.
+  return d * 1.5 >= l && d > 0 ? 'hi' : 'en';
 }
 
 /** Split a long text into chunks of whole sentences, at most `max` characters each (a single long sentence is cut at a word). */
