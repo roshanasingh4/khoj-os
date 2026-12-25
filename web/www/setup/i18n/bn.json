@@ -135,7 +135,7 @@
   "rule.blockedN": "{n, plural, other {#টি সাইট আটকানো}}",
   "rule.on": "চালু",
   "rule.off": "বন্ধ",
-  "rule.hm": "{h} ঘণ্টা {m} মিনিট",
+  "rule.hm": "{h, plural, other {# ঘণ্টা}} {m, plural, other {# মিনিট}}",
   "rule.h": "{h, plural, other {# ঘণ্টা}}",
   "rule.m": "{m, plural, other {# মিনিট}}",
   "rule.range": "{days}, {from} থেকে {to}",

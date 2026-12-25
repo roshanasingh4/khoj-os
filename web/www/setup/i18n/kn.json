@@ -135,7 +135,7 @@
   "rule.blockedN": "{n, plural, one {# ಸೈಟ್ ತಡೆಯಲಾಗಿದೆ} other {# ಸೈಟ್‌ಗಳನ್ನು ತಡೆಯಲಾಗಿದೆ}}",
   "rule.on": "ಆನ್",
   "rule.off": "ಆಫ್",
-  "rule.hm": "{h} ಗಂ {m} ನಿಮಿಷ",
+  "rule.hm": "{h, plural, one {# ಗಂ} other {# ಗಂ}} {m, plural, one {# ನಿಮಿಷ} other {# ನಿಮಿಷ}}",
   "rule.h": "{h, plural, other {# ಗಂಟೆ}}",
   "rule.m": "{m, plural, other {# ನಿಮಿಷ}}",
   "rule.range": "{days}, {from} ರಿಂದ {to} ವರೆಗೆ",
