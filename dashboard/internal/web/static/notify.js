@@ -14,7 +14,8 @@
   const on = document.getElementById('nt-on');
   const off = document.getElementById('nt-off');
   const test = document.getElementById('nt-test');
-  const say = (k) => { state.textContent = state.dataset[k] || ''; };
+  // data-msg-<state>: "data-on" would be read as an event handler by the template escaper.
+  const say = (k) => { state.textContent = state.dataset['msg' + k[0].toUpperCase() + k.slice(1)] || ''; };
   const show = (subscribed) => {
     on.hidden = subscribed; off.hidden = !subscribed; test.hidden = !subscribed;
     say(subscribed ? 'on' : 'off');

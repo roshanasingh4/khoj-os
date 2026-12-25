@@ -530,7 +530,7 @@
   "nt.k.time": "Computer time is almost over or over",
   "nt.k.time.hint": "5 minutes before the end, and at the end.",
   "nt.k.time_request": "Your child asks for more time",
-  "nt.k.time_request.hint": "Answer from the notification: +15 or +30 minutes, or say no.",
+  "nt.k.time_request.hint": "Give the minutes your child asked for, or say no, from the notification.",
   "nt.k.install_request": "Your child asks to install an app",
   "nt.k.site_request": "Your child asks to open a blocked website",
   "nt.k.site_request.hint": "The website is shown only in the dashboard, never in the notification.",

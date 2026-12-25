@@ -312,10 +312,12 @@ try {
       if (r.status() !== 200 || `${w}x${h}` !== icon.sizes) fail(`icon ${icon.src}: ${r.status()} ${w}x${h}`);
       if (icon.sizes === '512x512') console.log(`icon ${icon.src}: ${buf.length} bytes`);
     }
+    // The dashboard sends Cross-Origin-Resource-Policy: same-origin, so each icon is shown from its own URL.
     const iconPage = await context.newPage();
-    await iconPage.setContent(`<body style="margin:0;display:flex;gap:16px;padding:16px;background:#ccc">${man.icons.map((i) => `<img src="${base + i.src}" width="192">`).join('')}<img src="${base}/icons/badge-96.png" width="96" style="background:#333"></body>`);
-    await iconPage.waitForTimeout(500);
-    await iconPage.screenshot({ path: path.join(outDir, 'icons.png') });
+    for (const name of ['icon-512', 'maskable-512', 'badge-96']) {
+      await iconPage.goto(`${base}/icons/${name}.png`);
+      await iconPage.screenshot({ path: path.join(outDir, `icon-${name}.png`) });
+    }
     await iconPage.close();
 
     // Offline: pages fall back to the cached offline page.

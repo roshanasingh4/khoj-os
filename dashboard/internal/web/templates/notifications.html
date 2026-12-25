@@ -15,9 +15,9 @@
     <div class="card-head"><h2 id="nt-device-h">{{.T "nt.device.h"}}</h2></div>
     <div class="card-body">
       <p class="nt-state" id="nt-state" role="status" aria-live="polite"
-        data-checking="{{.T "nt.state.checking"}}" data-on="{{.T "nt.state.on"}}" data-off="{{.T "nt.state.off"}}"
-        data-denied="{{.T "nt.state.denied"}}" data-unsupported="{{.T "nt.state.unsupported"}}" data-unset="{{.T "nt.state.unset"}}"
-        data-failed="{{.T "nt.state.failed"}}" data-sent="{{.T "nt.state.sent"}}">{{.T "nt.device.nojs"}}</p>
+        data-msg-checking="{{.T "nt.state.checking"}}" data-msg-on="{{.T "nt.state.on"}}" data-msg-off="{{.T "nt.state.off"}}"
+        data-msg-denied="{{.T "nt.state.denied"}}" data-msg-unsupported="{{.T "nt.state.unsupported"}}" data-msg-unset="{{.T "nt.state.unset"}}"
+        data-msg-failed="{{.T "nt.state.failed"}}" data-msg-sent="{{.T "nt.state.sent"}}">{{.T "nt.device.nojs"}}</p>
       <div class="nt-actions">
         <button type="button" class="btn btn-primary" id="nt-on" hidden>{{.T "nt.on"}}</button>
         <button type="button" class="btn btn-secondary" id="nt-test" hidden>{{.T "nt.test"}}</button>
