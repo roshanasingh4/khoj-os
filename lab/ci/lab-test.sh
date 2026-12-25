@@ -43,9 +43,7 @@ make_fixtures() {
   sig trusted c                       # c: signed, but the image changed afterwards
   printf x | dd of="$FX/variants/c/khoj-os-test.img" bs=1 seek=100000 conv=notrunc 2>/dev/null
   sig trusted d                       # d: signed and unchanged: the one that is written
-  truncate -s 64M "$FX/stick.img"; mkfs.vfat -n KHOJSTICK "$FX/stick.img" >/dev/null || return 1
-  mmd -i "$FX/stick.img" ::/variants && mcopy -s -i "$FX/stick.img" "$FX"/variants/a "$FX"/variants/b \
-    "$FX"/variants/c "$FX"/variants/d ::/variants/ || return 1
+  truncate -s 96M "$FX/stick.img"; mkfs.vfat -n KHOJSTICK "$FX/stick.img" >/dev/null || return 1
   truncate -s 64M "$FX/spare.img"
   # An unsigned "newer version" on the channel khoj-update follows.
   echo lan-test > "$FX/tree/usr/share/khoj-lan-test"
@@ -60,7 +58,7 @@ s = b"0123456789abcdef"
 e = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=").decode()
 print("pbkdf2-sha256$1000$" + e(s) + "$" + e(hashlib.pbkdf2_hmac("sha256", b"4826", s, 1000, 32)))')
   # shellcheck disable=SC2054 # QEMU options contain commas
-  EXTRA=(-device qemu-xhci,id=xhci -drive if=none,id=stick,format=raw,file="$FX/stick.img"
+  EXTRA=(-device qemu-xhci,id=xhci -drive if=none,id=stick,format=raw,file.locking=off,file="$FX/stick.img"
          -device usb-storage,bus=xhci.0,drive=stick -drive file="$FX/spare.img",format=raw,if=virtio)
 }
 make_fixtures || { EXTRA=(); PINHASH=""; }
@@ -230,14 +228,16 @@ if [ -n "$PINHASH" ]; then
   # no readable PIN hash (Ctrl+K Ctrl+R typed: it must end in the limited menu), then with a guardian PIN hash
   # (a wrong PIN, then the right one, checked against the disk).
   l1() { # state-json input-script -> the console's "recovery:" lines
-    vm 'd=/var/lib/khoj-policyd; mkdir -p $d; [ -e $d/state.json ] && mv $d/state.json $d/state.json.lab-test
+    # khoj-policyd is stopped first: it saves its own state when it stops, which would replace the test file.
+    vm 'd=/var/lib/khoj-policyd; systemctl mask --runtime --now khoj-policyd.service >/dev/null 2>&1
+  mkdir -p $d; [ -e $d/state.json ] && mv $d/state.json $d/state.json.lab-test
   printf "%s\n" '"'$1'"' > $d/state.json; rm -f /var/lib/khoj-lab/pin-lockout.json
-  systemctl mask --runtime --now khoj-policyd.service >/dev/null 2>&1
+  echo "lab-test: pincheck -probe: $(/usr/lib/khoj-lab/khoj-lab-pincheck -probe 2>&1; echo "rc=$?")"
   { '"$2"'; } | timeout 150 script -qfec /usr/lib/khoj-lab/recovery /dev/null > /run/rec.out 2>&1
   rm -f $d/state.json; [ -e $d/state.json.lab-test ] && mv $d/state.json.lab-test $d/state.json
   rm -f /var/lib/khoj-lab/pin-lockout.json
   systemctl unmask --runtime khoj-policyd.service >/dev/null 2>&1; systemctl start khoj-policyd.service >/dev/null 2>&1
-  tr -d "\r" < /run/rec.out | grep -a "recovery:"' 220
+  tr -d "\r" < /run/rec.out | grep -a "recovery:"' 220 | grep -a "recovery:\|lab-test:"
   }
   l1 '{"schema":1,"onboarded":true}' 'sleep 3; printf "\013\022"; sleep 140' > "$OUT/L1-no-hash.txt"
   if grep -q 'limited menu' "$OUT/L1-no-hash.txt" && ! grep -q 'authorized (pin)' "$OUT/L1-no-hash.txt"; then ok=0; else ok=1; fi
@@ -260,14 +260,16 @@ if [ -n "$PINHASH" ]; then
 
   # L3: re-image from the USB stick, one variant at a time; the spare internal disk is the target.
   l3() { # variant -> the re-image's "reimage:" lines and the spare disk's state
+    # The VM only reads the stick; the variant is put on the stick's image file here, on the runner. (Copying it
+    # from inside the VM failed: the stick showed up write-protected there.)
+    mdel -i "$FX/stick.img" ::/khoj-os-test.img ::/SHA256SUMS ::/SHA256SUMS.asc >/dev/null 2>&1
+    mcopy -o -i "$FX/stick.img" "$FX/variants/$1"/* ::/ || echo "mcopy of variant $1 failed"
     vm 'dev=$(lsblk -dnrpo NAME,TRAN | awk "\$2 == \"usb\" { print \$1; exit }")
-  spare=$(lsblk -dnrbpo NAME,SIZE | awk "\$2 == 67108864 { print \$1; exit }")
-  echo "stick=$dev spare=$spare"
+  spare=$(lsblk -dnrbpo NAME,SIZE,TRAN | awk "\$2 == 67108864 && \$3 != \"usb\" { print \$1; exit }")
+  echo "stick=$dev spare=$spare stick-ro=$(cat "/sys/block/${dev##*/}/ro" 2>/dev/null)"
+  # The runner has just put this variant on the stick (mtools on its image file): drop what the VM had cached.
   for i in $(seq 30); do lsblk -nro MOUNTPOINTS "$dev" | grep -q . || break; sleep 2; done
-  mkdir -p /run/st && mount "$dev" /run/st || exit 1
-  rm -f /run/st/khoj-os-test.img /run/st/SHA256SUMS /run/st/SHA256SUMS.asc
-  cp /run/st/variants/'"$1"'/* /run/st/; sync; umount /run/st
-  for i in $(seq 30); do lsblk -nro MOUNTPOINTS "$dev" | grep -q . || break; sleep 2; done
+  sync; blockdev --flushbufs "$dev"; echo 3 > /proc/sys/vm/drop_caches
   # 1: the only image on the stick; 1: the only disk offered (the spare; the running disk and the stick are not listed)
   { sleep 3; printf "1\n"; sleep 25; printf "1\n"; sleep 3; printf "YES\n"; sleep 30; printf "\n\n"; } |
     timeout 120 script -qfec /usr/lib/khoj-lab/reimage /dev/null > /run/ri.out 2>&1
