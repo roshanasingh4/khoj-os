@@ -47,6 +47,7 @@
   "erase.lede": "Everything on this disk will be deleted, and it can’t be brought back.",
   "erase.has": "On this disk now",
   "erase.empty": "The disk looks empty.",
+  "erase.khoj": "This disk has Khoj OS on it, maybe with a guardian’s settings and a student’s files. They will be erased too.",
   "erase.nofs": "no file system",
   "erase.other": "Other disks are not touched.",
   "erase.hold": "Hold to erase and install",
