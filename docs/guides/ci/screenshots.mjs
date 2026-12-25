@@ -140,7 +140,7 @@ const system = {
   volume: { percent: 60, muted: false }, power: { can_poweroff: true, can_reboot: true },
 };
 for (const vpName of ['desktop', 'netbook']) {
-  for (const lang of ['en', 'hi']) {
+  for (const lang of vpName === 'desktop' ? ['en', 'hi', 'ta', 'mr'] : ['en', 'hi']) {
     const tag = `${lang}-${vpName}`;
     const ctx = await browser.newContext({ ...viewports[vpName], locale: lang === 'hi' ? 'hi-IN' : 'en-IN' });
     await ctx.addInitScript((l) => localStorage.setItem('khoj.lang', l), lang);
@@ -161,16 +161,17 @@ for (const vpName of ['desktop', 'netbook']) {
     await shot('home-tile', false);
 
     await page.goto(`${os}/help/`);
-    await page.waitForURL(new RegExp(lang === 'hi' ? '/help/hi/' : '/help/$'));
+    await page.waitForURL(new RegExp(lang === 'en' ? '/help/$' : `/help/${lang}/$`), { timeout: 10000 })
+      .catch(() => problems.push(`os ${tag}: /help/ did not follow the language (at ${page.url()})`));
     await page.waitForSelector('.k-bar');
     await shot('help');
-    await page.locator('#help-q').fill(lang === 'hi' ? 'किताब' : 'sound');
+    await page.locator('#help-q').fill(lang === 'hi' || lang === 'mr' ? 'किताब' : 'sound');
     await page.waitForSelector('#help-results:not([hidden]) .help-row', { timeout: 5000 }).catch(() => problems.push(`os ${tag}: search shows nothing`));
     await shot('help-search', false);
 
     for (const g of ['getting-started', 'books', 'helplines', 'no-wifi', 'books-wont-download', 'stop-wiping']) {
       // Open the page in the other language: it must follow the computer's language.
-      const wrong = lang === 'hi' ? 'en' : 'hi';
+      const wrong = lang === 'en' ? 'hi' : 'en';
       await page.goto(`${os}/help/${wrong}/${g}.html`);
       await page.waitForURL(`**/help/${lang}/${g}.html`, { timeout: 5000 }).catch(() => problems.push(`os ${tag}: ${g} did not follow the language`));
       await page.waitForSelector('.k-bar');

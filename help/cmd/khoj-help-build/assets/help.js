@@ -7,7 +7,8 @@
 // Search as you type is /help/assets/search.js, shared with the dashboard.
 import { getLang, onLang } from '/shared/khoj-os.js';
 
-const here = document.documentElement.lang;
+// The page's own language (khoj-os.js sets <html lang> to the computer's language).
+const here = document.body.dataset.lang;
 const page = document.body.dataset.page || '';
 const langs = (document.body.dataset.langs || '').split(' ');
 function follow(lang) {

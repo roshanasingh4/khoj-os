@@ -11,7 +11,11 @@ for u in "${urls[@]}"; do
   case $code in
     2?? | 3??) echo "ok    $code $u" ;;
     403 | 429 | 5??) echo "::warning::$u answered $code (sites often refuse CI runners)" ;;
-    000) echo "::error::$u could not be reached (no such name, or no answer)"; fail=1 ;;
+    # Government sites often drop connections from cloud runners: a warning there, an error elsewhere.
+    000) case $u in
+        https://*.gov.in* | https://*.nic.in*) echo "::warning::$u could not be reached from CI (government sites often refuse runners)" ;;
+        *) echo "::error::$u could not be reached (no such name, or no answer)"; fail=1 ;;
+      esac ;;
     *) echo "::error::$u answered $code"; fail=1 ;;
   esac
 done
