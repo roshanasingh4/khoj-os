@@ -82,15 +82,23 @@ jobs:
         run: tar -xf "$RUNNER_TEMP/reader-prebuild.tar"
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
       - name: Fonts (Noto, as on the OS) and a virtual display for the extension tests
         run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-ui-core xvfb >/dev/null
       - name: Install Playwright, axe-core and pdf.js
         run: |
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
+      - name: The modules load in Node (no browser)
+        timeout-minutes: 2
+        run: |
+          node --input-type=module -e "const s = await import('../www/lib/segment.js'); console.log(Object.keys(s).join(' '))"
+          node --input-type=module -e "const s = await import('../www/lib/align.js'); console.log(Object.keys(s).join(' '))"
+          timeout 60 npx playwright test --list
       - name: Unit tests (segmentation, timing)
         timeout-minutes: 5
+        env:
+          DEBUG: pw:webserver
         run: npx playwright test segment.spec.js --reporter=list
       - name: Tests (mocked TTS with timing marks, eSpeak NG, reader view, glossary fixture, axe, extension, screenshots)
         timeout-minutes: 25
