@@ -105,11 +105,21 @@ def ext_of(url):
 
 
 def oars_age(appstream):
+    """The youngest age Flathub's content rating suits: its own minimumAge when it gives one; otherwise from the
+    levels, where "unknown" (the app did not say) counts as no rating rather than the worst case."""
     det = (appstream.get("content_rating_details") or {}).get("en_US") or {}
+    if isinstance(det.get("minimumAge"), int):
+        return det["minimumAge"]
     age = 0
     for c in det.get("categories") or []:
-        age = max(age, LEVEL_AGE.get(c.get("level", "none"), 18))
+        age = max(age, LEVEL_AGE.get(c.get("level") or "none", 0))
     return age
+
+
+def rating_reasons(appstream):
+    det = (appstream.get("content_rating_details") or {}).get("en_US") or {}
+    return [f"{c.get('id')}: {c.get('description')}" for c in det.get("categories") or []
+            if c.get("level") in ("moderate", "intense")]
 
 
 def cmd_meta(src, outdir):
@@ -194,8 +204,10 @@ def cmd_licences(src, out=None):
                 problems.append("not free software, and the catalog records no reviewed exception")
             if not free and not a.get("licence_note"):
                 problems.append("not free software: needs a licence_note for the app page")
-            if age > a["ages"]:
-                problems.append(f"content rating suits ages {age}+, catalog says {a['ages']}+")
+            if age > a["ages"] and not a.get("rating_exception"):
+                why = "; ".join(rating_reasons(st))
+                problems.append(f"content rating suits ages {age}+ ({why}), catalog says {a['ages']}+: "
+                                "raise the age, or record a reviewed rating_exception")
         ok = not problems
         failed += not ok
         kind = "free software" if free else ("exception: " + a.get("licence_exception", "")[:60] + "…" if a.get("licence_exception") else "not free")

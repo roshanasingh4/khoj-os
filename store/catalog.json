@@ -207,7 +207,8 @@
       "summary": {
         "en": "A planetarium: see tonight's sky from your town",
         "hi": "तारामंडल: अपने शहर से आज रात का आकाश देखें"
-      }
+      },
+      "rating_exception": "Reviewed: Flathub rates it 13+ only for social-info 'moderate' (anonymous diagnostic data, from its optional online update check). The content is a planetarium, fine from 8. The check sends nothing personal; it stays listed at 8+."
     },
     {
       "id": "org.kde.kalzium",
