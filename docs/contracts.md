@@ -43,6 +43,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `hub/`, `.github/workflows/hub.yml` | Classroom hub mode: hotspot, DHCP and DNS, the LAN proxy for phones, phone pages and the teacher view (Go) |
 | `classroom/`, `.github/workflows/classroom.yml` | Teacher tools for school labs: the phone remote, show to class, lock screens, quick quiz, student register, weekly summary (`khoj-classroom-agent` and `khoj-classroom-teacher`, Go) |
 | `lang/`, `.github/workflows/lang.yml` | Indian languages: Hindi typing (Fcitx5, GoVarnam, InScript), read-aloud (`khoj-tts`, Piper), Noto Indic fonts, `hi_IN`/`en_IN` locales |
+| `docs/guides/`, `help/`, `.github/workflows/guides.yml` | User guides (Markdown, English and Hindi): the dashboard's `/help` pages and the OS Help app |
 | `secureboot/`, `.github/workflows/secureboot.yml` | Secure Boot: Debian's signed shim, GRUB and kernel on the ESP, and the Secure Boot boot test |
 | `safety/`, `.github/workflows/safety.yml` | Child online safety: DNS blocklists, the safety screens (`/safety/*`), and the Khoj Safety browser extension |
 | `compliance/`, `.github/workflows/compliance.yml` | DPDP data map, consent and erasure design, notice and agreement templates; CI scan for telemetry, third-party hosts and CSP |
@@ -115,6 +116,7 @@ phone requests signed with a key from a one-time QR code.
 | `/tour/` | The welcome tour (installed by `apps/welcome-tour/`, see "Welcome tour" below) |
 | `/guardian/` | Local guardian PIN screen, and link or unlink with a dashboard |
 | `/blocked` | The "Computer time is over" screen |
+| `/help/` | The Help app: static pages from `/usr/share/khoj-os/www/help/`, installed by `help/` (see "User guides") |
 | `/safety/warn/`, `/safety/blocked/`, `/safety/check/`, `/safety/help/`, `/safety/calm/` | Safety screens, installed into the www folder by `safety/` (see "Child online safety") |
 | `/reader-mode/*` | The reading layer, installed into the www folder by `apps/reader-mode/` (see "Reading layer") |
 | `/practice/*` | Maths practice, installed into the www folder by `apps/practice/` (see "Maths practice") |
@@ -1744,6 +1746,23 @@ and committed; it only copies files into `/usr`.
 (`ostree admin kargs edit-in-place --append-if-missing=plymouth.splash=khoj-light`, and `--delete-if-present` to go
 back), for example when the student picks the light theme. The sound theme name is `khoj`. The wallpaper files above are
 the same artwork `desktop/` extracts for itself; either may be used.
+
+## User guides (`docs/guides/`, `help/`)
+
+One source, two builds. The guides are Markdown in `docs/guides/en/` and `docs/guides/hi/` (the same file name in both;
+the format is in `docs/guides/README.md`). The Go module `github.com/roshanasingh4/khoj-os/docs/guides` embeds them and
+renders them; modules use it with a `replace ... => ../docs/guides` line.
+
+- **Dashboard:** `dashboard/` serves `GET /help` (index and search, `?q=`), `GET /help/{slug}`, `GET /help/index.json?lang=`
+  (search as you type), `GET /help/assets/*` and `GET /help/shots/*`. Open without signing in. Guides with `where: os`
+  are not shown. `KHOJ_HELP_SHOTS` names a folder of `<id>.<lang>.png` screenshots; without it, placeholders.
+- **OS:** `help/ci-prebuild.sh` renders the guides with `where: both` or `os` to `help/dist/www/help/`, and
+  `help/install-into-rootfs.sh` copies them to `/usr/share/khoj-os/www/help/`, which khoj-web serves as plain files at
+  `/help/` (`/help/en/<slug>.html`, `/help/hi/<slug>.html`). The pages use `/shared/` and follow `khoj.lang`. The home
+  screen has a Help tile.
+- **Screenshots** are never committed. `docs/guides/shots.tsv` maps each screenshot id to a file in another workflow's
+  artifact, and `guides.yml` pulls the latest ones from `main` into a rendered copy of the guides (artifact `guides-site`).
+  Workflows that rename a screenshot should update `shots.tsv`.
 
 ## Privacy rules (all components)
 

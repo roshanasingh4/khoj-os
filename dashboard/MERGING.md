@@ -22,6 +22,7 @@ needs are copied here, trimmed. **Do not merge the copies**; the server already 
 | `internal/web/handlers_osdevices.go`, `messages_osdevices.go` | new | `internal/web/` |
 | `internal/web/templates/link.html`, `computers.html`, `computer.html` | new | `internal/web/templates/` |
 | `internal/web/static/osdevices.css`, `osdevices.js` | new | `internal/web/static/` |
+| `internal/web/handlers_help.go`, `messages_help.go`, `templates/help.html`, `help_guide.html`, `static/help.css`, `internal/server/help_test.go` | new (help pages) | `internal/web/`, `internal/server/`; the guides module `docs/guides` is vendored into the server or required from this repo |
 | `internal/server/server_test.go`, `commands_test.go` | new tests | `internal/server/osdevices_test.go` (adapt `newEnv` to the server's) |
 | `internal/auth`, `ratelimit`, `hostname`, `clientip` | copies | already there |
 | `internal/store/store.go`, `internal/store/sqlite/sqlite.go`, `migrations/0001_init.sql` | trimmed copies | already there |

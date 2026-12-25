@@ -1,0 +1,35 @@
+{{define "top"}}<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{.Title}} · Khoj</title>
+<style>html{background:#EDF1F7}@media (prefers-color-scheme:dark){html:not([data-theme=light]){background:#131826}}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/help/assets/guide.css">
+<link rel="stylesheet" href="/help/assets/help.css">
+<link rel="alternate" hreflang="{{.Other}}" href="{{.OtherURL}}">
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/help/assets/help.js"></script>
+<script src="/help/assets/search.js" defer></script>
+</head>
+<body data-other="{{.OtherURL}}">
+<main class="k-screen hp" id="main">
+<div class="hp-wrap">
+{{end}}
+{{define "bottom"}}</div>
+</main>
+</body>
+</html>
+{{end}}
+{{define "row"}}<li class="help-row">
+  <a class="help-link" href="{{.URL}}">
+    <span class="help-main">
+      <span class="help-title">{{.Title}}{{if .StatusLabel}}<span class="help-badge help-badge-{{.Status}}">{{.StatusLabel}}</span>{{end}}</span>
+      <span class="help-summary">{{.Summary}}</span>
+    </span>
+    {{if .Meta}}<span class="help-where">{{.Meta}}</span>{{end}}
+    <svg class="k-icon help-chev" aria-hidden="true"><use href="/shared/icons.svg#chevron-right"></use></svg>
+  </a>
+</li>{{end}}

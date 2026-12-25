@@ -1,0 +1,59 @@
+{{define "head"}}<link rel="stylesheet" href="{{.Data.GuideCSS}}">
+<link rel="stylesheet" href="{{asset "help.css"}}">
+<script src="{{.Data.SearchJS}}" defer></script>{{end}}
+{{define "content"}}
+<div class="pagehead help-head">
+  <div class="wrap">
+    <h1>{{.T "help.title"}}</h1>
+    <p class="muted">{{.T "help.intro"}}</p>
+    <form class="help-search" method="get" action="/help" role="search"
+      data-index="{{.Data.IndexURL}}"
+      data-none="{{.T "help.search.none"}}" data-hint="{{.T "help.search.hint"}}"
+      data-count="{{.T "help.search.count"}}" data-count1="{{.T "help.search.count1"}}"
+      data-status-early="{{.Data.StatusEarly}}" data-status-planned="{{.Data.StatusPlanned}}">
+      <label class="sr-only" for="help-q">{{.T "help.search.label"}}</label>
+      <div class="help-field">
+        {{template "ic-search"}}
+        <input id="help-q" name="q" type="search" value="{{.Data.Query}}" placeholder="{{.T "help.search.placeholder"}}"
+          autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="100">
+        <kbd class="help-kbd" aria-hidden="true">/</kbd>
+      </div>
+      <button class="btn btn-secondary help-go-btn" type="submit">{{.T "help.search.button"}}</button>
+    </form>
+    <p class="help-status" id="help-status" role="status" aria-live="polite">{{.Data.Count}}</p>
+  </div>
+</div>
+<div class="wrap page help-page">
+  <ul class="help-list card" id="help-results" aria-label="{{.T "help.search.results"}}"{{if not .Data.Searched}} hidden{{end}}>
+    {{range .Data.Results}}{{template "helprow" .}}{{else}}{{if $.Data.Searched}}
+    <li class="help-none">
+      <p class="help-none-title">{{$.Data.None}}</p>
+      <p class="help-none-hint">{{$.T "help.search.hint"}}</p>
+    </li>{{end}}{{end}}
+  </ul>
+  <div class="help-sections" id="help-sections"{{if .Data.Searched}} hidden{{end}}>
+    {{range .Data.Sections}}
+    <section class="help-section" aria-labelledby="sec-{{.ID}}">
+      <div class="help-section-head">
+        <h2 id="sec-{{.ID}}">{{.Title}}</h2>
+        <p class="muted">{{.Intro}}</p>
+      </div>
+      <ul class="help-list card">
+        {{range .Items}}{{template "helprow" .}}{{end}}
+      </ul>
+    </section>
+    {{end}}
+  </div>
+</div>
+{{end}}
+{{define "helprow"}}<li class="help-row">
+  <a class="help-link" href="{{.URL}}">
+    <span class="help-main">
+      <span class="help-title">{{.Title}}{{if .StatusLabel}}<span class="help-badge help-badge-{{.Status}}">{{.StatusLabel}}</span>{{end}}</span>
+      <span class="help-summary">{{.Summary}}</span>
+    </span>
+    {{if .Meta}}<span class="help-where">{{.Meta}}</span>{{end}}
+    <span class="help-chev" aria-hidden="true">{{template "ic-right"}}</span>
+  </a>
+</li>{{end}}
+{{define "ic-search"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>{{end}}

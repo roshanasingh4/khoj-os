@@ -1,0 +1,42 @@
+{{define "title"}}{{.Data.Title}}{{end}}
+{{define "head"}}<link rel="stylesheet" href="{{.Data.GuideCSS}}">
+<link rel="stylesheet" href="{{asset "help.css"}}">{{end}}
+{{define "content"}}
+<div class="pagehead help-guide-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="{{.T "help.crumbs"}}"><a href="/help">{{.T "help.title"}}</a> <span class="crumb-sep" aria-hidden="true">/</span> <a href="/help#sec-{{.Data.Section}}">{{.Data.SectionTitle}}</a></nav>
+    <h1>{{.Data.Title}}</h1>
+    <p class="help-lede">{{.Data.Summary}}</p>
+    <p class="help-meta">
+      {{if .Data.StatusLabel}}<span class="help-badge help-badge-{{.Data.Status}}">{{.Data.StatusLabel}}</span>{{end}}
+      <span>{{template "ic-list"}}{{.Data.Steps}}</span>
+      {{if .Data.InOS}}<span>{{template "ic-monitor"}}{{.T "help.inos"}}</span>{{end}}
+    </p>
+  </div>
+</div>
+<div class="wrap page">
+  <div class="help-layout">
+    <article class="guide" lang="{{.Lang}}">
+      {{if .Data.StatusLong}}<div class="notice notice-info help-note">{{template "ic-clock"}}<span>{{.Data.StatusLong}}</span></div>{{end}}
+      {{.Data.Body}}
+    </article>
+    <aside class="help-aside" aria-label="{{.Data.SectionTitle}}">
+      {{if gt (len .Data.Headings) 1}}
+      <p class="help-aside-h">{{.T "help.onpage"}}</p>
+      <ul class="help-toc">
+        {{range .Data.Headings}}<li><a href="#{{.ID}}">{{.Text}}</a></li>{{end}}
+      </ul>
+      {{end}}
+      <p class="help-aside-h">{{.Data.SectionTitle}}</p>
+      <ul class="help-toc">
+        {{range .Data.Siblings}}<li><a href="{{.URL}}"{{if .Current}} aria-current="page"{{end}}>{{.Title}}</a></li>{{end}}
+      </ul>
+    </aside>
+  </div>
+  <nav class="help-pager" aria-label="{{.Data.SectionTitle}}">
+    {{with .Data.Prev}}<a class="help-pager-link" href="{{.URL}}" rel="prev"><span class="help-pager-dir">{{$.T "help.prev"}}</span><span class="help-pager-title">{{.Title}}</span></a>{{else}}<span></span>{{end}}
+    {{with .Data.Next}}<a class="help-pager-link help-pager-next" href="{{.URL}}" rel="next"><span class="help-pager-dir">{{$.T "help.next"}}</span><span class="help-pager-title">{{.Title}}</span></a>{{end}}
+  </nav>
+</div>
+{{end}}
+{{define "ic-list"}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6.5h10M9 12h10M9 17.5h10"/><circle class="fill" cx="5" cy="6.5" r="1.2"/><circle class="fill" cx="5" cy="12" r="1.2"/><circle class="fill" cx="5" cy="17.5" r="1.2"/></svg>{{end}}

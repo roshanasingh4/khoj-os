@@ -32,6 +32,7 @@
 .tile--soon .tile-icon { color: var(--k-ink-2); }
 .tile--settings { grid-column: span 2; min-height: 0; grid-template-columns: auto 1fr; align-items: center; column-gap: var(--k-s3); }
 .tile--settings .tile-icon { grid-row: span 2; }
+.tile--help { min-height: 0; }
 
 .soon .k-page { display: grid; gap: var(--k-s3); justify-items: start; padding-top: var(--k-s7); }
 .soon-icon { width: 3.5rem; height: 3.5rem; color: var(--k-primary); }

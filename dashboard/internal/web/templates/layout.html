@@ -28,6 +28,7 @@
         <a href="/lang/en?next={{.Path}}" lang="en" hreflang="en"{{if eq .Lang "en"}} aria-current="true"{{end}}>English</a>
         <a href="/lang/hi?next={{.Path}}" lang="hi" hreflang="hi"{{if eq .Lang "hi"}} aria-current="true"{{end}}>हिन्दी</a>
       </div>
+      {{if not .User}}<a class="btn btn-ghost btn-small" href="/help"{{if eq .Nav "help"}} aria-current="page"{{end}}>{{.T "nav.help"}}</a>{{end}}
       {{if .User}}
       <form method="post" action="/logout" class="inline">
         <input type="hidden" name="csrf" value="{{.CSRF}}">
@@ -40,6 +41,7 @@
   <nav class="wrap tabs" aria-label="{{.T "nav.label"}}">
     <ul>
       <li><a href="/computers"{{if eq .Nav "computers"}} aria-current="page"{{end}}>{{.T "nav.computers"}}</a></li>
+      <li><a href="/help"{{if eq .Nav "help"}} aria-current="page"{{end}}>{{.T "nav.help"}}</a></li>
     </ul>
   </nav>
   {{end}}

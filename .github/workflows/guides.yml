@@ -1,0 +1,161 @@
+name: User guides (dashboard help and OS Help app)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/guides/**'
+      - 'help/**'
+      - 'dashboard/**'
+      - 'web/www/**'
+      - '.github/workflows/guides.yml'
+  # New screenshots from the workflows that take them: render the guides with them again.
+  workflow_run:
+    workflows:
+      - Dashboard device policies
+      - web (khoj-web, shell, books)
+      - hub (classroom hub mode)
+      - ui-setup
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Keyed on the event and commit, so pushes to main never cancel each other's runs.
+  group: guides-${{ github.event_name }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Guides (Hindi for every guide, Markdown lint, renderer and links between guides)
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: dashboard/go.mod
+          cache: false
+      - name: Every English guide has a Hindi version
+        run: docs/guides/ci/check-pairs.sh
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l docs/guides help)"
+          if [ -n "$unformatted" ]; then echo "::error::not gofmt-ed: $unformatted"; gofmt -d docs/guides help; exit 1; fi
+      - name: go vet and go test (guides, Help app)
+        run: |
+          (cd docs/guides && go vet ./... && go test -count=1 ./...)
+          (cd help && go vet ./... && go test -count=1 ./...)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 24
+      - name: Markdown lint
+        working-directory: docs/guides
+        run: npx --yes markdownlint-cli2@0
+
+  links:
+    name: External links (warnings for sites that refuse CI)
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Links between guides are checked strictly in the other jobs. Outside websites can be down for a while.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docs/guides/ci/check-links.sh
+
+  screenshots:
+    name: Help pages with real screenshots, and their review screenshots
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read  # to download the screenshot artifacts of other workflows
+    env:
+      TZ: Asia/Kolkata
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: dashboard/go.mod
+          cache-dependency-path: dashboard/go.sum
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 24
+      - name: Fonts (Noto Sans, Devanagari and Mono, as on Khoj OS)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-mono
+      - name: Pull the latest screenshots from main's workflow artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: docs/guides/ci/pull-shots.sh "$RUNNER_TEMP/shots"
+      - name: Start the dashboard (with the screenshots)
+        run: |
+          (cd dashboard && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/khoj-os-dashboard" ./cmd/khoj-os-dashboard)
+          KHOJ_HELP_SHOTS="$RUNNER_TEMP/shots" "$RUNNER_TEMP/khoj-os-dashboard" -listen 127.0.0.1:8080 \
+            -db "$RUNNER_TEMP/help.db" > "$RUNNER_TEMP/dashboard.log" 2>&1 &
+          for _ in $(seq 1 50); do curl -fsS -o /dev/null http://127.0.0.1:8080/help && break; sleep 0.2; done
+          curl -fsS -o /dev/null http://127.0.0.1:8080/help
+      - name: Build the OS Help app (with the screenshots) and start khoj-web
+        run: |
+          mkdir -p "$RUNNER_TEMP/www"
+          cp -R web/www/. "$RUNNER_TEMP/www/"
+          (cd help && go run ./cmd/khoj-help-build -out "$RUNNER_TEMP/www/help" -shots "$RUNNER_TEMP/shots")
+          (cd web && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/khoj-web" ./cmd/khoj-web)
+          "$RUNNER_TEMP/khoj-web" -addr 127.0.0.1:8730 -www "$RUNNER_TEMP/www" -books "$RUNNER_TEMP/no-books" \
+            -books-state "" -policyd http://127.0.0.1:9 -no-system > "$RUNNER_TEMP/khoj-web.log" 2>&1 &
+          for _ in $(seq 1 50); do curl -fsS -o /dev/null http://127.0.0.1:8730/help/ && break; sleep 0.2; done
+          curl -fsSI http://127.0.0.1:8730/help/en/no-wifi.html | grep -i content-security-policy
+      - name: Install Playwright
+        id: pw
+        working-directory: ${{ runner.temp }}
+        run: |
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright@1
+          echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-shell
+      - name: Chromium (headless shell)
+        working-directory: ${{ runner.temp }}
+        env:
+          PW_CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
+        run: |
+          if [ "$PW_CACHE_HIT" = true ]; then npx playwright install-deps chromium
+          else npx playwright install --with-deps --only-shell chromium; fi
+      - name: Take screenshots
+        env:
+          NODE_PATH: ${{ runner.temp }}/node_modules
+        run: node docs/guides/ci/screenshots.mjs http://127.0.0.1:8080 http://127.0.0.1:8730 "$RUNNER_TEMP/review"
+      - name: Server logs
+        if: always()
+        run: tail -n 40 "$RUNNER_TEMP/dashboard.log" "$RUNNER_TEMP/khoj-web.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: guides-screenshots
+          path: ${{ runner.temp }}/review/
+          if-no-files-found: warn
+      # The OS Help app as it would be installed, with the real screenshots in it, and the screenshots themselves
+      # (for the dashboard: KHOJ_HELP_SHOTS=<this folder>/shots).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: guides-site
+          path: |
+            ${{ runner.temp }}/www/help/
+            ${{ runner.temp }}/shots/
+          if-no-files-found: warn

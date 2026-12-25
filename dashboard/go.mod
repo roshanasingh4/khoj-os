@@ -5,6 +5,7 @@ go 1.27.0
 toolchain go1.27.5
 
 require (
+	github.com/roshanasingh4/khoj-os/docs/guides v0.0.0
 	golang.org/x/crypto v0.62.0
 	modernc.org/sqlite v1.64.0
 )
@@ -20,3 +21,6 @@ require (
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect
 )
+
+// The user guides (docs/guides) are one source for the dashboard's /help and the OS Help app.
+replace github.com/roshanasingh4/khoj-os/docs/guides => ../docs/guides

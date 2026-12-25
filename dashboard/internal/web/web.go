@@ -180,6 +180,7 @@ func (w *Web) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /logout", w.withUser(w.logout))
 
 	w.registerOSDevices(mux)
+	w.registerHelp(mux)
 }
 
 // --- request context ---

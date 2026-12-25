@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Check the https:// links in the guides. Links between guides are checked by the Go tests (they must name a guide)
+# and on the rendered pages by the screenshot job. Government and helpline websites often refuse CI runners, so a
+# site that answers 403 or 429 is only a warning; a 404 or a name that does not resolve is an error.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+fail=0
+mapfile -t urls < <(grep -ohE '\]\(https://[^) ]+\)' en/*.md hi/*.md | sed -E 's/^\]\((.*)\)$/\1/' | sort -u)
+for u in "${urls[@]}"; do
+  code=$(curl -sS -o /dev/null -w '%{http_code}' -L --max-time 20 --retry 2 --retry-delay 3 -A 'Mozilla/5.0 (link check)' "$u" 2>/dev/null)
+  case $code in
+    2?? | 3??) echo "ok    $code $u" ;;
+    403 | 429 | 5??) echo "::warning::$u answered $code (sites often refuse CI runners)" ;;
+    000) echo "::error::$u could not be reached (no such name, or no answer)"; fail=1 ;;
+    *) echo "::error::$u answered $code"; fail=1 ;;
+  esac
+done
+echo "${#urls[@]} external links checked"
+exit "$fail"

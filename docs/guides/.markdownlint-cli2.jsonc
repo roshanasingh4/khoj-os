@@ -1,0 +1,16 @@
+// Markdown lint for the guides (guides.yml). The renderer (markdown.go) is stricter still: it refuses HTML,
+// pictures that are not screenshots and headings other than ## and ###.
+{
+  "config": {
+    "default": true,
+    "MD013": false,          // long lines: Hindi sentences do not wrap well
+    "MD028": false,          // two callouts in a row are separated by a blank line on purpose
+    "MD041": false,          // the title is in the front matter
+    "MD033": true,           // no HTML
+    "MD003": { "style": "atx" },
+    "MD004": { "style": "dash" },
+    "MD029": { "style": "ordered" },
+    "MD046": { "style": "fenced" }
+  },
+  "globs": ["en/*.md", "hi/*.md"]
+}

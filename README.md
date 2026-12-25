@@ -31,6 +31,7 @@ means it is written but its workflow does not pass yet, **planned** means it is 
 | Offline coding | `apps/coding/` | Python playground (Pyodide) and block coding (Blockly) | Working |
 | Classroom hub mode | `hub/` | One PC runs a classroom hotspot and serves books, Wikipedia, coding and the tutor to phones, with a teacher view | In progress |
 | Dashboard device policies | `dashboard/` | Device-policy extension and parent pages for the self-hosted Khoj dashboard | Working |
+| User guides and Help app | `docs/guides/`, `help/` | Guides for parents, teachers, lab admins and students in English and Hindi: `/help` on the dashboard and a Help app on the computer | In progress |
 | Lint and privacy guard | `ci/` | Privacy scan, file checks, shellcheck, yamllint, actionlint, gofmt and go vet | Working |
 | Desktop shell | `design/desktop/` | A full desktop with a taskbar, launcher, quick settings and notifications | Planned (design mockups only) |
 | Offline updates | | OSTree deltas and Flatpak bundles from a USB stick or a LAN mirror | Planned |
@@ -166,7 +167,7 @@ These are development builds for testing in a virtual machine or on a spare PC. 
 - **One folder per component.** Each component owns its folder and talks to the others only through the contracts in
   [`docs/contracts.md`](docs/contracts.md). To change a contract, change that file in the same commit.
 - **One workflow per component.** `policyd.yml`, `web.yml`, `ui-setup.yml`, `tutor.yml`, `apps.yml`, `hub.yml`,
-  `dashboard.yml` and `design-options.yml` run on pushes that touch their folder. A component reaches the image through
+  `dashboard.yml`, `guides.yml` and `design-options.yml` run on pushes that touch their folder. A component reaches the image through
   `<folder>/ci-prebuild.sh` and `<folder>/install-into-rootfs.sh`.
 - **Lint and privacy guard.** [`lint.yml`](.github/workflows/lint.yml) runs on every push. It fails on local paths,
   email addresses, phone numbers, secrets, commits whose author is not a GitHub `noreply` address, large files, PDFs and

@@ -1,0 +1,16 @@
+{{template "top" .}}
+<nav class="hp-crumbs" aria-label="{{.S.all}}">
+  <a class="hp-back" href="/help/{{.Lang}}/"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#chevron-left"></use></svg>{{.S.all}}</a>
+</nav>
+<header class="hp-head">
+  <h1 class="hp-h1">{{.S.more}}</h1>
+  <p class="hp-lede">{{.S.online}}</p>
+</header>
+<ul class="help-list hp-card">
+  {{range .Siblings}}<li class="help-row" id="{{.URL}}">
+    <div class="help-link help-static">
+      <span class="help-main"><span class="help-title">{{.Title}}</span><span class="help-summary">{{.Summary}}</span></span>
+    </div>
+  </li>{{end}}
+</ul>
+{{template "bottom" .}}

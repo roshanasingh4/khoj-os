@@ -1,0 +1,31 @@
+{{template "top" .}}
+<header class="hp-head">
+  <h1 class="hp-h1">{{.S.title}}</h1>
+  <p class="hp-lede">{{.S.intro}}</p>
+  <form class="help-search hp-search" role="search" action="#"
+    data-index="{{.IndexURL}}" data-none="{{.S.none}}" data-hint="{{.S.hint}}" data-count="{{.S.count}}" data-count1="{{.S.count1}}"
+    data-status-early="{{.StatusEarly}}" data-status-planned="{{.StatusPlanned}}">
+    <label class="hp-sr" for="help-q">{{.S.search}}</label>
+    <div class="hp-field">
+      <svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#search"></use></svg>
+      <input id="help-q" type="search" placeholder="{{.S.placeholder}}" autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="100">
+    </div>
+  </form>
+  <p class="hp-status" id="help-status" role="status" aria-live="polite"></p>
+</header>
+<ul class="help-list hp-card" id="help-results" aria-label="{{.S.results}}" hidden></ul>
+<div class="hp-sections" id="help-sections">
+  {{range .Sections}}
+  <section class="hp-section" aria-labelledby="sec-{{.ID}}">
+    <div class="hp-section-head">
+      <h2 id="sec-{{.ID}}">{{.Title}}</h2>
+      {{with .Intro}}<p>{{.}}</p>{{end}}
+    </div>
+    <ul class="help-list hp-card">
+      {{range .Items}}{{template "row" .}}{{end}}
+    </ul>
+  </section>
+  {{end}}
+</div>
+<p class="hp-foot"><a href="/help/{{.Lang}}/dashboard.html">{{.S.more}}</a>. {{.S.online}}</p>
+{{template "bottom" .}}
