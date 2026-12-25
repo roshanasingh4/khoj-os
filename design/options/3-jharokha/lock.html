@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Khoj OS, Jharokha: time is over</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="style.css">
+<style>
+  .lock { display: grid; grid-template-columns: auto 1fr; gap: 5rem; align-items: center; height: 100vh; padding: 0 6rem 0 7rem; }
+  .window { width: 22rem; height: 36rem; border-radius: var(--arch); background: var(--haldi); padding: 1.1rem; position: relative; }
+  .window .sky { position: absolute; inset: 1.1rem; border-radius: var(--arch); background: var(--neel-deep); overflow: hidden; }
+  .window .sky svg { width: 100%; height: 100%; display: block; }
+  .window .sill { position: absolute; left: -1.2rem; right: -1.2rem; bottom: -1.1rem; height: 1.4rem; background: var(--marigold); border-radius: 0.3rem; }
+  .top { position: absolute; top: 1.6rem; right: 2rem; display: flex; gap: 0.6rem; align-items: center; }
+  .text .hi { font-family: var(--display); font-size: 3.3rem; line-height: 1.4; color: var(--marigold); }
+  .text .en { font-family: var(--display); font-size: 2.3rem; line-height: 1.2; color: var(--chalk); margin-top: 0.2rem; }
+  .text p { font-size: 1.12rem; line-height: 1.6; color: rgba(255,255,255,.86); margin-top: 1.4rem; max-width: 34rem; }
+  .text p[lang="hi"] { margin-top: 0.4rem; font-size: 1.08rem; line-height: 1.7; color: var(--haldi); }
+  .reopen { display: inline-flex; align-items: center; gap: 0.9rem; margin-top: 1.8rem; background: rgba(255,255,255,.08); border-radius: 100vmax; padding: 0.5rem 1.4rem 0.5rem 0.5rem; }
+  .reopen .circle { width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--peacock); display: grid; place-items: center; }
+  .reopen b { font-weight: 800; font-size: 1.05rem; }
+  .text .acts { display: flex; gap: 1rem; margin-top: 2.4rem; }
+  .text .btn.secondary { color: var(--chalk); }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="top status">
+    <div class="clock"><b>8:00<span>pm</span></b><em>Monday, 13 July</em></div>
+    <span class="batt"><i data-icon="battery"></i>64%</span>
+  </div>
+  <div class="lock">
+    <div class="window">
+      <div class="sky">
+        <svg viewBox="0 0 200 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <circle cx="120" cy="110" r="34" fill="#F4A300"/>
+          <circle cx="137" cy="98" r="30" fill="#171A4E"/>
+          <g fill="#FFFFFF">
+            <circle cx="52" cy="80" r="2.4"/><circle cx="78" cy="150" r="1.6"/><circle cx="160" cy="180" r="2"/>
+            <circle cx="40" cy="200" r="1.6"/><circle cx="150" cy="60" r="1.5"/><circle cx="100" cy="60" r="1.2"/>
+          </g>
+          <path d="M0 280 L40 250 L70 268 L110 236 L150 262 L200 240 L200 340 L0 340 Z" fill="#00716F"/>
+          <path d="M0 300 L50 286 L100 298 L160 280 L200 292 L200 340 L0 340 Z" fill="#1E2160"/>
+        </svg>
+      </div>
+      <div class="sill"></div>
+    </div>
+    <div class="text">
+      <div class="hi" lang="hi">आज का कंप्यूटर समय खत्म हुआ</div>
+      <div class="en">Computer time is over for today</div>
+      <p>You used 2 hours today. Your books and answers are saved.</p>
+      <p lang="hi">आज तुमने 2 घंटे कंप्यूटर चलाया। तुम्हारी किताबें और जवाब सहेजे गए हैं।</p>
+      <div class="reopen"><span class="circle"><i data-icon="clock"></i></span><b>Khoj opens again tomorrow at 7:00 am</b></div>
+      <div class="acts">
+        <span class="btn gold"><i data-icon="phone"></i>Ask a parent for more time</span>
+        <span class="btn secondary"><i data-icon="power"></i>Shut down</span>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../shared/kit.js"></script>
+</body>
+</html>

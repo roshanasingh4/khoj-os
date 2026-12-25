@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Disha: guardian settings</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true">
+  <defs>
+    <linearGradient id="kbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1446A0"/><stop offset="1" stop-color="#0B2A66"/></linearGradient>
+    <linearGradient id="knorth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#0D9488"/></linearGradient>
+  </defs>
+  <symbol id="khoj" viewBox="0 0 256 256"><circle cx="128" cy="128" r="120" fill="url(#kbg)"/><circle cx="128" cy="128" r="92" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="10"/><g fill="#fff" fill-opacity=".9"><rect x="123" y="20" width="10" height="22" rx="5"/><rect x="123" y="214" width="10" height="22" rx="5"/><rect x="20" y="123" width="22" height="10" rx="5"/><rect x="214" y="123" width="22" height="10" rx="5"/></g><g transform="rotate(35 128 128)"><path d="M128 52 L150 128 L106 128 Z" fill="url(#knorth)"/><path d="M128 204 L150 128 L106 128 Z" fill="#E6EEF9"/></g><circle cx="128" cy="128" r="12" fill="#0B2A66" stroke="#fff" stroke-width="5"/></symbol>
+  <symbol id="needle" viewBox="0 0 40 24"><path d="M39 12 L17 4.5 L17 19.5 Z" fill="#2DD4BF"/><path d="M1 12 L17 4.5 L17 19.5 Z" fill="#E6EEF9" fill-opacity=".45"/><circle cx="17" cy="12" r="3" fill="#0B2A66" stroke="#fff" stroke-width="1.5"/></symbol>
+  <symbol id="pencil" viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></symbol>
+  <symbol id="pawn" viewBox="0 0 24 24"><circle cx="12" cy="6.5" r="2.6"/><path d="M9.5 10.5h5l1.3 6.5H8.2z"/><path d="M6.5 20h11"/></symbol>
+</svg>
+
+<div class="screen">
+  <main class="app">
+    <header class="appbar">
+      <div class="app-title"><span class="a-ico"><i data-icon="lock"></i></span>Guardian settings</div>
+      <div class="grow"></div>
+      <span class="chip"><i data-icon="clock"></i>Unlocked for 10 minutes</span>
+      <button class="btn sec small"><i data-icon="lock"></i>Lock</button>
+    </header>
+    <div class="guard">
+      <nav class="menu">
+        <span class="on"><i data-icon="clock"></i>Time and apps</span>
+        <span><i data-icon="wiki"></i>Websites</span>
+        <span><i data-icon="ask"></i>Exam mode</span>
+        <span><i data-icon="phone"></i>Linked phone</span>
+        <span><i data-icon="settings"></i>This computer</span>
+      </nav>
+      <div class="gmain">
+        <section class="card linked">
+          <span class="dot"><i data-icon="phone"></i></span>
+          <div class="grow"><b>Linked to a parent's phone</b><span class="muted">Last synced 4:12 pm. Changes here also show in the Khoj Family app.</span></div>
+          <button class="btn sec small">Sync now</button>
+        </section>
+        <div class="gcols">
+          <div class="gcol">
+            <section class="card gcard">
+              <h2>Run hours</h2>
+              <p class="muted">Khoj can be used only in these hours.</p>
+          <div class="day"><b>Mon</b><div class="times"><span class="tf focus-l">4:00 pm</span>to<span class="tf">8:00 pm</span><span class="span24"><i style="left:66.7%;width:16.7%"></i></span></div></div>
+          <div class="day"><b>Tue</b><div class="times"><span class="tf">4:00 pm</span>to<span class="tf">8:00 pm</span><span class="span24"><i style="left:66.7%;width:16.7%"></i></span></div></div>
+          <div class="day"><b>Wed</b><div class="times"><span class="tf">4:00 pm</span>to<span class="tf">8:00 pm</span><span class="span24"><i style="left:66.7%;width:16.7%"></i></span></div></div>
+          <div class="day"><b>Thu</b><div class="times"><span class="tf">4:00 pm</span>to<span class="tf">8:00 pm</span><span class="span24"><i style="left:66.7%;width:16.7%"></i></span></div></div>
+          <div class="day"><b>Fri</b><div class="times"><span class="tf">4:00 pm</span>to<span class="tf">8:00 pm</span><span class="span24"><i style="left:66.7%;width:16.7%"></i></span></div></div>
+          <div class="day"><b>Sat</b><div class="times"><span class="tf">9:00 am</span>to<span class="tf">8:00 pm</span><span class="span24"><i style="left:37.5%;width:45.8%"></i></span></div></div>
+          <div class="day"><b>Sun</b><div class="times"><span class="tf">10:00 am</span>to<span class="tf">6:00 pm</span><span class="span24"><i style="left:41.7%;width:33.3%"></i></span></div></div>
+            </section>
+            <section class="card gcard">
+              <div class="row"><div class="grow"><b>Daily limit</b><small>Counts time on every app</small></div><button class="icon-btn" aria-label="Less">&minus;</button><b class="num" style="min-width:3.2rem;text-align:center">2 hr</b><button class="icon-btn" aria-label="More">+</button></div>
+            </section>
+          </div>
+          <div class="gcol">
+            <section class="card gcard">
+              <h2>Allowed apps</h2>
+              <p class="muted">Apps that are off do not show on the home screen.</p>
+              <div class="row"><span class="appdot"><i data-icon="book"></i></span><div class="grow"><b>Books</b></div><span class="tog on"></span></div>
+              <div class="row"><span class="appdot"><i data-icon="ask"></i></span><div class="grow"><b>Ask</b></div><span class="tog on"></span></div>
+              <div class="row"><span class="appdot"><i data-icon="wiki"></i></span><div class="grow"><b>Wikipedia</b></div><span class="tog on"></span></div>
+              <div class="row"><span class="appdot"><i data-icon="code"></i></span><div class="grow"><b>Coding</b></div><span class="tog on"></span></div>
+              <div class="row"><span class="appdot"><svg class="ic"><use href="#pencil"/></svg></span><div class="grow"><b>Drawing</b></div><span class="tog on"></span></div>
+              <div class="row"><span class="appdot"><svg class="ic"><use href="#pawn"/></svg></span><div class="grow"><b>Chess</b></div><span class="tog"></span></div>
+            </section>
+            <section class="card gcard">
+              <div class="row"><div class="grow"><b>Install lock</b><small>New apps need your PIN</small></div><span class="tog on"></span></div>
+            </section>
+          </div>
+          <div class="gcol">
+            <section class="card gcard">
+              <h2>Websites</h2>
+              <div class="row"><div class="grow"><b>SafeSearch</b><small>Hides adult results in search</small></div><span class="tog on"></span></div>
+              <p class="muted" style="margin-top:.5rem">Blocked sites</p>
+              <div class="site"><span class="grow">instagram.com</span><span class="x">Remove</span></div>
+              <div class="site"><span class="grow">youtube.com/shorts</span><span class="x">Remove</span></div>
+              <div class="add"><div class="input ph">Add a website</div><button class="btn pri">Block</button></div>
+            </section>
+            <section class="card gcard">
+              <div class="row"><div class="grow"><b>Exam mode</b><small>Turns off the tutor during exams</small></div><span class="tog"></span></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer class="shelf">
+    <button class="khoj-btn"><svg><use href="#khoj"/></svg>Khoj</button>
+    <div class="apps"><span class="app-pill on"><i data-icon="settings"></i>Settings</span></div>
+    <div class="status">
+      <span class="s"><i data-icon="wifi"></i></span>
+      <span class="s"><i data-icon="volume"></i></span>
+      <span class="s"><i data-icon="battery"></i>72%</span>
+      <span class="s lang">English</span>
+      <span class="s time">4:35 pm</span>
+    </div>
+    <button class="power-btn" aria-label="Power"><i data-icon="power"></i></button>
+  </footer>
+</div>
+<script src="../shared/kit.js"></script>
+</body>
+</html>

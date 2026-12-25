@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Khoj OS, Jharokha: quick settings</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="style.css">
+<style>
+  .band { z-index: 7; }
+  .qs { top: 5.6rem; right: 1.8rem; width: 30rem; padding: 1.5rem 1.6rem 1.4rem; border-radius: 0.3rem; z-index: 8; }
+  .qs::before { content: ""; position: absolute; top: -0.9rem; right: 13.6rem; border: 0.6rem solid transparent; border-bottom: 0.6rem solid var(--chalk); border-top: 0; }
+  .qs .head { display: flex; justify-content: space-between; align-items: center; }
+  .qs .head .t { font-family: var(--display); font-size: 1.6rem; line-height: 1.2; }
+  .qs .head .s { font-size: 0.88rem; color: var(--ink-2); font-weight: 600; display: flex; align-items: center; gap: 0.4rem; }
+  .qs .head .s .ic { width: 1.4rem; height: 1.4rem; }
+  .qs h3 { font-weight: 800; font-size: 0.95rem; margin: 1.1rem 0 0.4rem; display: flex; justify-content: space-between; align-items: center; }
+  .net { display: flex; align-items: center; gap: 0.8rem; padding: 0.55rem 0.7rem; border-radius: 0.3rem; font-size: 0.98rem; font-weight: 600; }
+  .net.on { background: var(--haldi); }
+  .net .ic { width: 1.3rem; height: 1.3rem; }
+  .net .g { flex: 1; } .net small { font-size: 0.82rem; color: var(--ink-2); font-weight: 700; }
+  .sl { display: grid; grid-template-columns: 1.6rem 1fr; gap: 0.8rem; align-items: center; margin-top: 0.9rem; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--neel); border-radius: 1.4rem 1.4rem 0.3rem 0.3rem; overflow: hidden; margin-top: 0.4rem; }
+  .seg span { padding: 0.55rem 0 0.45rem; text-align: center; font-weight: 800; font-size: 0.98rem; }
+  .seg span.on { background: var(--neel); color: var(--chalk); }
+  .seg span[lang="hi"] { font-size: 1.05rem; padding: 0.45rem 0 0.4rem; }
+  .pw { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8rem; margin-top: 1.2rem; padding-top: 1.1rem; border-top: 2px solid var(--line); }
+  .pw div { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; font-weight: 700; font-size: 0.9rem; }
+  .pw i { width: 3.2rem; height: 3.2rem; border-radius: 50%; display: grid; place-items: center; color: var(--chalk); }
+  .pw .ic { width: 1.5rem; height: 1.5rem; }
+  .note { font-size: 0.82rem; color: var(--ink-2); margin-top: 0.6rem; line-height: 1.45; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <header class="band">
+    <div class="wordmark" lang="hi">खोज <small lang="en">Khoj</small></div>
+    <div class="spacer"></div>
+    <div class="status">
+      <span class="lang"><span class="hi" lang="hi">हि</span> English</span>
+      <span class="dot open"><i data-icon="wifi"></i></span>
+      <span class="dot open"><i data-icon="volume"></i></span>
+      <span class="batt" style="background:#fff;color:var(--neel);border-color:#fff"><i data-icon="battery"></i>72%</span>
+      <div class="clock"><b>4:35<span>pm</span></b><em>Monday, 13 July</em></div>
+      <span class="dot power"><i data-icon="power"></i></span>
+    </div>
+  </header>
+
+  <main class="home">
+    <div class="greet">
+      <div>
+        <h1>Good afternoon</h1>
+        <p>Class 7. Pick up where you left off, or ask the tutor anything.</p>
+      </div>
+      <div class="toast" role="status">
+        <span class="circle"><i data-icon="clock"></i></span>
+        10 minutes of computer time left
+        <span class="x">Dismiss</span>
+      </div>
+    </div>
+
+    <nav class="arches">
+      <a class="arch c-books focus">
+        <span class="oculus"><i data-icon="book"></i></span>
+        <span class="labels">
+          <span class="t-hi" lang="hi">किताबें</span>
+          <span class="t-en">Books</span>
+          <span class="t-desc">NCERT textbooks, Class 3 to 12</span>
+        </span>
+      </a>
+      <a class="arch c-ask">
+        <span class="oculus"><i data-icon="ask"></i></span>
+        <span class="labels">
+          <span class="t-hi" lang="hi">पूछो</span>
+          <span class="t-en">Ask</span>
+          <span class="t-desc">Ask the tutor anything</span>
+        </span>
+      </a>
+      <a class="arch c-wiki">
+        <span class="oculus"><i data-icon="wiki"></i></span>
+        <span class="labels">
+          <span class="t-hi" lang="hi">विकिपीडिया</span>
+          <span class="t-en">Wikipedia</span>
+          <span class="t-desc">Read offline, in Hindi and English</span>
+        </span>
+      </a>
+      <a class="arch c-code">
+        <span class="oculus"><i data-icon="code"></i></span>
+        <span class="labels">
+          <span class="t-hi" lang="hi">कोडिंग</span>
+          <span class="t-en">Coding</span>
+          <span class="t-desc">Learn with blocks and Python</span>
+        </span>
+      </a>
+      <a class="arch narrow c-set">
+        <span class="oculus"><i data-icon="settings"></i></span>
+        <span class="labels">
+          <span class="t-hi" lang="hi">सेटिंग्स</span>
+          <span class="t-en">Settings</span>
+          <span class="t-desc">Wi-Fi, language and screen</span>
+        </span>
+      </a>
+    </nav>
+
+    <section class="strip">
+      <section>
+        <span class="cover"></span>
+        <div class="meta">
+          <div class="k">Continue reading</div>
+          <div class="v">Science, Class 7, Chapter 4 "Heat"</div>
+          <div class="k">Page 46 of 58</div>
+          <div class="bar"><i style="width:79%"></i></div>
+        </div>
+        <span class="btn primary"><i data-icon="play"></i>Continue</span>
+      </section>
+      <section class="recent">
+        <div class="k" style="font-size:.82rem;color:var(--ink-2);font-weight:600">Recent books</div>
+        <div class="r"><i class="sw" style="background:var(--sindoor)"></i><b>Maths</b><span>Ch 2, Fractions and Decimals</span></div>
+        <div class="r"><i class="sw" style="background:var(--marigold)"></i><b>Hindi, Vasant</b><span lang="hi">पाठ 3, हिमालय की बेटियाँ</span></div>
+        <div class="r"><i class="sw" style="background:var(--peacock)"></i><b>English, Honeycomb</b><span>Ch 2, A Gift of Chappals</span></div>
+      </section>
+      <section>
+        <svg class="ring" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="27" stroke="var(--neel)"/>
+          <circle cx="32" cy="32" r="27" stroke="var(--sindoor)" stroke-dasharray="14.1 200" transform="rotate(-90 32 32) rotate(-30 32 32)"/>
+        </svg>
+        <div class="meta">
+          <div class="left-big">10 min left</div>
+          <div class="k">1 hr 50 min of 2 hr used today</div>
+        </div>
+      </section>
+    </section>
+  </main>
+  <div class="scrim"></div>
+  <aside class="sheet qs" aria-label="Quick settings">
+    <div class="head">
+      <span class="t">Quick settings</span>
+      <span class="s"><i data-icon="battery"></i>72%, about 3 hr left</span>
+    </div>
+    <h3>Wi-Fi <span class="toggle on"></span></h3>
+    <div class="net on"><i data-icon="wifi"></i><span class="g">JioFiber-2.4G</span><small>Connected</small></div>
+    <div class="net"><i data-icon="wifi"></i><span class="g">Airtel_5821</span></div>
+    <div class="net"><i data-icon="wifi"></i><span class="g">School Lab</span><i data-icon="lock"></i></div>
+    <div class="sl"><i data-icon="volume"></i><div class="slider"><span class="track"><i style="width:60%"></i><b style="left:60%"></b></span><span class="val">60</span></div></div>
+    <div class="sl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><div class="slider"><span class="track"><i style="width:80%"></i><b style="left:80%"></b></span><span class="val">80</span></div></div>
+    <h3>Language</h3>
+    <div class="seg"><span class="on">English</span><span lang="hi">हिंदी</span></div>
+    <div class="pw">
+      <div><i style="background:var(--neel)" data-icon="lock"></i>Lock</div>
+      <div><i style="background:var(--peacock)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 4.5v4.2h-4.2"/></svg></i>Restart</div>
+      <div><i style="background:var(--sindoor)" data-icon="power"></i>Shut down</div>
+    </div>
+  </aside>
+</div>
+<script src="../shared/kit.js"></script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Khoj OS, Copy: Ask</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="style.css">
+<style>
+  .content { right: 2.2rem; }
+  .ahead { display: flex; align-items: center; gap: 1.2rem; height: calc(var(--line) * 2); }
+  .ahead .title { display: flex; align-items: center; gap: .8rem; }
+  .ahead .title .stamp { width: 2.6rem; height: 2.6rem; background: var(--pen); color: #fff; }
+  .ahead .sub { margin-right: auto; padding-top: .5rem; }
+  .thread { display: grid; grid-template-columns: minmax(0, 46rem) 1fr; gap: 3rem; }
+  .qa { position: relative; }
+  .tagm { position: absolute; left: calc(-1 * (var(--mx) + 1.6rem)); width: var(--mx); text-align: center; font-weight: 700; color: var(--margin-ink); font-size: 1.15rem; line-height: var(--line); padding-top: .3rem; }
+  .q { font-size: 1.4rem; font-weight: 600; color: var(--graphite); line-height: var(--line); padding-top: .25rem; }
+  .meta { color: var(--muted); font-size: .875rem; line-height: var(--line); padding-top: .3rem; }
+  .ans { margin-top: var(--line); }
+  .ans p { font-size: 1.125rem; line-height: var(--line); padding-top: .3rem; color: var(--graphite); }
+  .ans p + p { margin-top: var(--line); }
+  .ans mark { background: linear-gradient(transparent 14%, rgba(255,228,92,.9) 14% 86%, transparent 86%); color: inherit; padding: 0 .15rem; }
+  .side { padding-top: calc(var(--line) * 1); }
+  .cite { position: relative; background: #fff; border: 1px solid #B9C9DF; border-bottom-width: 2px; border-radius: 3px; padding: 1.1rem 1.2rem 1.1rem; transform: rotate(.6deg); }
+  .cite .tape { top: -.6rem; left: 1.5rem; transform: rotate(-3deg); }
+  .cite .k { color: var(--muted); font-size: .875rem; }
+  .cite .src { display: flex; gap: .9rem; margin-top: .55rem; align-items: flex-start; }
+  .cite .src .cover { width: 3.6rem; height: 4.9rem; }
+  .cite .src .cover .ct { font-size: .625rem; left: .35rem; top: .35rem; }
+  .cite .src .cover .motif { width: 1.5rem; height: 1.5rem; top: 1.8rem; border-width: 1.5px; }
+  .cite .src .cover .lbl { font-size: .625rem; line-height: .95rem; left: .3rem; right: .25rem; bottom: .3rem; }
+  .cite .t { font-weight: 600; font-size: 1.0625rem; line-height: 1.4; }
+  .cite .d { color: var(--muted); font-size: .9375rem; line-height: 1.45; }
+  .cite .pg { font-family: "Kalam", cursive; color: var(--pen); font-size: 1.35rem; line-height: 1.3; }
+  .cite .btn { margin-top: .9rem; width: 100%; }
+  .next { margin-top: 1.8rem; }
+  .next .h2 { height: var(--line); }
+  .chips { display: grid; gap: .5rem; margin-top: .4rem; }
+  .chip { display: flex; align-items: center; gap: .6rem; padding: .45rem .8rem .25rem; border: 1.5px solid #A9BEDC; border-left: 4px solid var(--pen); border-radius: 3px; background: var(--page); color: var(--graphite); font-size: .9375rem; }
+  .chip .ic { color: var(--pen); width: 1rem; height: 1rem; margin-left: auto; margin-top: -.2rem; }
+  .askbar { position: absolute; left: 0; right: 0; bottom: 1.6rem; display: flex; gap: .8rem; align-items: flex-end; }
+  .askbar .input { flex: 1; height: 2.8rem; font-size: 1.0625rem; color: var(--muted); border-bottom-color: var(--pen); }
+  .askbar .input .ic { color: var(--pen); }
+  .askbar .hint { color: var(--muted); font-size: .875rem; margin-left: auto; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="spread">
+    <header class="bar">
+      <div class="mark"><div class="logo">ख</div></div>
+      <div class="field"><span class="k">Day</span><span class="v">Monday</span></div>
+      <div class="field"><span class="k">Date</span><span class="v">13 / 07 / 2026</span></div>
+      <div class="spacer"></div>
+      <div class="stamps">
+        <span class="stamp"><i data-icon="wifi"></i></span>
+        <span class="stamp"><i data-icon="volume"></i></span>
+        <span class="stamp batt"><i data-icon="battery"></i>72%</span>
+        <span class="stamp lang"><b>English</b><span class="lang-alt" lang="hi">हिंदी</span></span>
+        <span class="stamp"><i data-icon="power"></i></span>
+      </div>
+    </header>
+    <div class="pages single">
+      <section class="page ruled">
+        <div class="margin-col"><div class="mtime">4:35<small>pm</small></div></div>
+        <div class="content">
+          <div class="ahead">
+            <h1 class="title"><span class="stamp"><i data-icon="ask"></i></span>Ask</h1>
+            <span class="sub">Answers come from your NCERT books, on this computer</span>
+            <button class="btn">New question</button>
+          </div>
+          <div class="thread">
+            <div class="qa">
+              <span class="tagm">Q.</span>
+              <p class="q">Why does a steel spoon get hot in hot tea, but a wooden spoon does not?</p>
+              <p class="meta">You asked at 4:31 pm</p>
+              <div class="ans">
+                <span class="tagm">Ans.</span>
+                <p>Heat moves from the hot tea into the part of the spoon in the cup, and then along the spoon to the handle. Heat travelling through a solid, from the hotter end to the colder end, is called <mark>conduction</mark>.</p>
+                <p>Steel is a metal, and metals are <mark>good conductors</mark> of heat, so the handle soon gets hot. Wood is a <mark>poor conductor</mark>, also called an insulator, so very little heat reaches the handle of a wooden spoon. That is why pan handles are made of wood or plastic.</p>
+              </div>
+            </div>
+            <aside class="side">
+              <div class="cite">
+                <span class="tape"></span>
+                <div class="k">From your book</div>
+                <div class="src">
+                  <div class="cover" style="--c:#2F7D6D"><div class="ct">Science</div><div class="motif"></div><div class="lbl">Class 7</div></div>
+                  <div><div class="t">Science, Class 7</div><div class="d">Chapter 4: Heat</div><div class="pg">page 46</div></div>
+                </div>
+                <button class="btn primary"><i data-icon="book"></i>Open page 46</button>
+              </div>
+              <div class="next">
+                <h2 class="h2">Ask next</h2>
+                <div class="chips">
+                  <div class="chip">Which materials are insulators?<i data-icon="chevron"></i></div>
+                  <div class="chip">What is convection?<i data-icon="chevron"></i></div>
+                  <div class="chip">Give me 3 quiz questions on heat<i data-icon="chevron"></i></div>
+                </div>
+              </div>
+            </aside>
+          </div>
+          <div class="askbar">
+            <div class="input focus"><i data-icon="ask"></i>Ask in English or Hindi<span class="hint" lang="hi">हिंदी में भी पूछ सकते हो</span></div>
+            <button class="btn primary">Ask</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<script src="../shared/kit.js"></script>
+</body>
+</html>

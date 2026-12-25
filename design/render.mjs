@@ -1,0 +1,44 @@
+// Renders every mockup in design/options/*/ to PNG with Playwright Chromium.
+// Run in CI only: node design/render.mjs <out-dir>
+import { chromium } from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = path.resolve('design/options');
+const out = path.resolve(process.argv[2] || 'design-shots');
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.png': 'image/png' };
+
+const server = http.createServer((req, res) => {
+  const p = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  if (!p.startsWith(root) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' });
+  fs.createReadStream(p).pipe(res);
+});
+await new Promise((r) => server.listen(8765, r));
+
+const browser = await chromium.launch();
+const sizes = [[1366, 768]];
+let failures = 0;
+for (const opt of fs.readdirSync(root).filter((d) => /^\d-/.test(d)).sort()) {
+  fs.mkdirSync(path.join(out, opt), { recursive: true });
+  for (const file of fs.readdirSync(path.join(root, opt)).filter((f) => f.endsWith('.html')).sort()) {
+    const name = file.replace(/\.html$/, '');
+    const list = name.startsWith('home') ? [...sizes, [1024, 600]] : sizes;
+    for (const [w, h] of list) {
+      const page = await browser.newPage({ viewport: { width: w, height: h } });
+      page.on('pageerror', (e) => { failures++; console.error(`${opt}/${file}: ${e.message}`); });
+      page.on('requestfailed', (r) => { failures++; console.error(`${opt}/${file}: failed ${r.url()}`); });
+      await page.goto(`http://127.0.0.1:8765/${opt}/${file}`, { waitUntil: 'networkidle' });
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(150);
+      const full = name.startsWith('components');
+      await page.screenshot({ path: path.join(out, opt, `${name}-${w}x${h}.png`), fullPage: full });
+      await page.close();
+      console.log(`${opt}/${name}-${w}x${h}.png`);
+    }
+  }
+}
+await browser.close();
+server.close();
+if (failures) { console.error(`${failures} page errors`); process.exit(1); }

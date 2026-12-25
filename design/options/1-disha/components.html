@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Disha: components</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="sheetpage">
+<svg class="defs" aria-hidden="true">
+  <defs>
+    <linearGradient id="kbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1446A0"/><stop offset="1" stop-color="#0B2A66"/></linearGradient>
+    <linearGradient id="knorth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#0D9488"/></linearGradient>
+  </defs>
+  <symbol id="khoj" viewBox="0 0 256 256"><circle cx="128" cy="128" r="120" fill="url(#kbg)"/><circle cx="128" cy="128" r="92" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="10"/><g fill="#fff" fill-opacity=".9"><rect x="123" y="20" width="10" height="22" rx="5"/><rect x="123" y="214" width="10" height="22" rx="5"/><rect x="20" y="123" width="22" height="10" rx="5"/><rect x="214" y="123" width="22" height="10" rx="5"/></g><g transform="rotate(35 128 128)"><path d="M128 52 L150 128 L106 128 Z" fill="url(#knorth)"/><path d="M128 204 L150 128 L106 128 Z" fill="#E6EEF9"/></g><circle cx="128" cy="128" r="12" fill="#0B2A66" stroke="#fff" stroke-width="5"/></symbol>
+  <symbol id="needle" viewBox="0 0 40 24"><path d="M39 12 L17 4.5 L17 19.5 Z" fill="#2DD4BF"/><path d="M1 12 L17 4.5 L17 19.5 Z" fill="#E6EEF9" fill-opacity=".45"/><circle cx="17" cy="12" r="3" fill="#0B2A66" stroke="#fff" stroke-width="1.5"/></symbol>
+</svg>
+
+<main class="cs">
+  <header class="cs-head">
+    <svg><use href="#khoj"/></svg>
+    <div><h1>Disha components</h1><p>Every control in English and Hindi. Mukta for both scripts.</p></div>
+  </header>
+  <div class="cs-grid">
+    <div class="h">Component</div><div class="h">English</div><div class="h" lang="hi">हिंदी</div>
+
+    <div class="k">Buttons</div>
+    <div class="v"><button class="btn pri">Save</button><button class="btn sec">Cancel</button><button class="btn dan">Remove device</button></div>
+    <div class="v" lang="hi"><button class="btn pri">सहेजें</button><button class="btn sec">रद्द करें</button><button class="btn dan">डिवाइस हटाएँ</button></div>
+
+    <div class="k">Toggles</div>
+    <div class="v col"><div class="lrow"><i data-icon="wifi"></i><div class="grow"><b>Wi-Fi</b></div><span class="tog on"></span></div><div class="lrow"><i data-icon="ask"></i><div class="grow"><b>Exam mode</b><small>Turns off the tutor during exams</small></div><span class="tog"></span></div></div>
+    <div class="v col" lang="hi"><div class="lrow"><i data-icon="wifi"></i><div class="grow"><b>वाई-फ़ाई</b></div><span class="tog on"></span></div><div class="lrow"><i data-icon="ask"></i><div class="grow"><b>परीक्षा मोड</b><small>परीक्षा के दिनों में ट्यूटर बंद रहता है</small></div><span class="tog"></span></div></div>
+
+    <div class="k">Slider and switch</div>
+    <div class="v col"><div class="slider"><i data-icon="volume"></i><span style="width:5rem">Volume</span><div class="track"><i style="width:60%"></i><b style="left:60%"></b></div><span class="val">60</span></div><div class="seg" style="width:16rem"><span class="on">English</span><span lang="hi">हिंदी</span></div></div>
+    <div class="v col" lang="hi"><div class="slider"><i data-icon="volume"></i><span style="width:5rem">आवाज़</span><div class="track"><i style="width:60%"></i><b style="left:60%"></b></div><span class="val">60</span></div><div class="seg" style="width:16rem"><span lang="en">English</span><span class="on">हिंदी</span></div></div>
+
+    <div class="k">Checkboxes</div>
+    <div class="v"><span class="lbl-row"><span class="check on"><i data-icon="check"></i></span>Remember this network</span><span class="lbl-row"><span class="check"></span>Show password</span></div>
+    <div class="v" lang="hi"><span class="lbl-row"><span class="check on"><i data-icon="check"></i></span>यह नेटवर्क याद रखें</span><span class="lbl-row"><span class="check"></span>पासवर्ड दिखाएँ</span></div>
+
+    <div class="k">Text field</div>
+    <div class="v col"><div class="field" style="max-width:24rem"><label>Wi-Fi password</label><div class="input err">&bull;&bull;&bull;&bull;&bull;</div><div class="msg">Password must be at least 8 characters</div></div></div>
+    <div class="v col" lang="hi"><div class="field" style="max-width:24rem"><label>वाई-फ़ाई पासवर्ड</label><div class="input err">&bull;&bull;&bull;&bull;&bull;</div><div class="msg">पासवर्ड कम से कम 8 अक्षरों का होना चाहिए</div></div></div>
+
+    <div class="k">Tabs</div>
+    <div class="v col"><div class="tabs"><span class="on">Books</span><span>Notes</span><span>Bookmarks</span></div></div>
+    <div class="v col" lang="hi"><div class="tabs"><span class="on">किताबें</span><span>नोट्स</span><span>बुकमार्क</span></div></div>
+
+    <div class="k">List row</div>
+    <div class="v col"><div class="lrow"><i class="mini" style="--c:#1F7A5A"></i><div class="grow"><b>Science, Class 7</b><small>13 chapters, saved on this computer</small></div><i data-icon="chevron"></i></div></div>
+    <div class="v col" lang="hi"><div class="lrow"><i class="mini" style="--c:#1F7A5A"></i><div class="grow"><b>विज्ञान, कक्षा 7</b><small>13 अध्याय, इस कंप्यूटर पर सहेजे गए</small></div><i data-icon="chevron"></i></div></div>
+
+    <div class="k">Progress</div>
+    <div class="v col"><div><div style="display:flex;justify-content:space-between;margin-bottom:.45rem"><span>Downloading Class 8 books</span><b class="num">62%</b></div><div class="bar"><i style="width:62%"></i></div></div></div>
+    <div class="v col" lang="hi"><div><div style="display:flex;justify-content:space-between;margin-bottom:.45rem"><span>कक्षा 8 की किताबें डाउनलोड हो रही हैं</span><b class="num">62%</b></div><div class="bar"><i style="width:62%"></i></div></div></div>
+
+    <div class="k">Toast</div>
+    <div class="v"><div class="toast static"><span class="t-ico"><i data-icon="check"></i></span><div><b>Saved</b><span>Your run hours are updated.</span></div></div></div>
+    <div class="v" lang="hi"><div class="toast static"><span class="t-ico"><i data-icon="check"></i></span><div><b>सहेजा गया</b><span>चलने के घंटे अपडेट हो गए।</span></div></div></div>
+
+    <div class="k">Dialog</div>
+    <div class="v"><div class="dlg"><h3>Restart now?</h3><p>Your work is saved. Khoj will be back in about a minute.</p><div class="actions"><button class="btn sec">Cancel</button><button class="btn pri">Restart</button></div></div></div>
+    <div class="v" lang="hi"><div class="dlg"><h3>अभी रीस्टार्ट करें?</h3><p>आपका काम सहेजा गया है। खोज लगभग एक मिनट में वापस आ जाएगा।</p><div class="actions"><button class="btn sec">रद्द करें</button><button class="btn pri">रीस्टार्ट करें</button></div></div></div>
+
+    <div class="k">PIN pad</div>
+    <div class="v"><div class="pin"><p>Enter guardian PIN</p><div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i></div><div class="keys"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span class="fn">Clear</span><span>0</span><span class="fn">OK</span></div></div></div>
+    <div class="v" lang="hi"><div class="pin"><p>अभिभावक पिन डालें</p><div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i></div><div class="keys"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span class="fn">मिटाएँ</span><span>0</span><span class="fn">ठीक है</span></div></div></div>
+
+    <div class="k">Focus</div>
+    <div class="v col"><div><button class="btn pri focus-l"><i data-icon="book"></i>Continue reading</button></div><div class="navy-swatch night"><div class="lanes"><div class="lane focus"><svg class="needle" aria-hidden="true"><use href="#needle"/></svg><span class="ico"><i data-icon="ask"></i></span><div class="txt"><h3>Ask</h3><p>Ask the tutor anything</p></div><i data-icon="chevron"></i></div></div></div></div>
+    <div class="v col" lang="hi"><div><button class="btn pri focus-l"><i data-icon="book"></i>पढ़ना जारी रखें</button></div><div class="navy-swatch night"><div class="lanes"><div class="lane focus"><svg class="needle" aria-hidden="true"><use href="#needle"/></svg><span class="ico"><i data-icon="ask"></i></span><div class="txt"><h3>पूछो</h3><p>ट्यूटर से कोई भी सवाल पूछो</p></div><i data-icon="chevron"></i></div></div></div></div>
+
+    <div class="k">Icons</div>
+    <div class="v"><div class="icons"><span><i data-icon="book"></i></span><span><i data-icon="ask"></i></span><span><i data-icon="wiki"></i></span><span><i data-icon="code"></i></span><span><i data-icon="settings"></i></span><span><i data-icon="wifi"></i></span><span><i data-icon="volume"></i></span><span><i data-icon="battery"></i></span><span><i data-icon="power"></i></span><span><i data-icon="lock"></i></span><span><i data-icon="phone"></i></span><span><i data-icon="moon"></i></span><span><i data-icon="clock"></i></span><span><i data-icon="search"></i></span></div></div>
+    <div class="v"><div class="swatches">
+      <span><i style="background:#1446A0"></i><b>Khoj blue</b><small>#1446A0</small></span>
+      <span><i style="background:#0B2A66"></i><b>Night blue</b><small>#0B2A66</small></span>
+      <span><i style="background:#2DD4BF"></i><b>North teal</b><small>#2DD4BF</small></span>
+      <span><i style="background:#E6EEF9"></i><b>Mist</b><small>#E6EEF9</small></span>
+      <span><i style="background:#F4F5F7"></i><b>Cloud</b><small>#F4F5F7</small></span>
+      <span><i style="background:#14171C"></i><b>Ink</b><small>#14171C</small></span>
+    </div></div>
+  </div>
+</main>
+<script src="../shared/kit.js"></script>
+</body>
+</html>

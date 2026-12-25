@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Khoj OS, Copy: Books</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="style.css">
+<style>
+  .content { right: 2.2rem; }
+  .bhead { display: flex; align-items: center; gap: 1.2rem; height: calc(var(--line) * 2); }
+  .bhead .title { margin-right: auto; display: flex; align-items: center; gap: .8rem; }
+  .bhead .title .stamp { width: 2.6rem; height: 2.6rem; background: var(--pen); color: #fff; }
+  .bhead .search { margin: 0; width: 22rem; font-size: 1rem; }
+  .classes { display: flex; align-items: flex-end; gap: .3rem; border-bottom: 1.5px solid var(--pen); height: calc(var(--line) * 1.5); }
+  .classes .lab { color: var(--muted); font-size: .9375rem; margin-right: .6rem; padding-bottom: .55rem; }
+  .classes .tab { min-width: 2.9rem; justify-content: center; padding: .35rem .6rem 0; }
+  .classes .tab.on { padding: .35rem 1rem 0; }
+  .body { display: grid; grid-template-columns: 19rem 1fr; gap: 2.8rem; margin-top: var(--line); }
+  .cont .h2 { height: var(--line); }
+  .cont .cover.lg { margin-top: .6rem; }
+  .cont .t { font-size: 1.25rem; font-weight: 600; line-height: 1.4; margin-top: .9rem; }
+  .cont .d { line-height: 1.5; }
+  .cont .pencil { width: 100%; }
+  .cont .btn { width: 100%; }
+  .cont .recent { margin-top: 1.3rem; }
+  .cont .bm .d { font-size: .875rem; }
+  .shelf { margin-bottom: 1.4rem; }
+  .shelf .groups { display: flex; gap: 2rem; align-items: flex-end; padding-bottom: .55rem; border-bottom: 5px solid var(--cover); box-shadow: 0 3px 0 #C4D2E6; }
+  .grp { display: grid; gap: .45rem; }
+  .grp .gl { font-weight: 600; color: var(--pen); font-size: 1rem; height: var(--line); padding-top: .3rem; }
+  .grp .row { display: flex; gap: .8rem; align-items: flex-end; }
+  .shelf .cover { width: 6.6rem; height: 9rem; }
+  .shelf .cover .ct { font-size: .9375rem; top: .65rem; left: .7rem; }
+  .shelf .cover .motif { top: 3.6rem; width: 2.8rem; height: 2.8rem; }
+  .shelf .cover .lbl { font-size: .875rem; line-height: 1.35rem; }
+  .motif.sq { border-radius: 4px !important; transform: translateX(-40%) rotate(45deg) !important; }
+  .motif.ring { border-width: 6px !important; }
+  .motif.half { border-radius: 3rem 3rem 0 0 !important; height: 1.5rem !important; }
+  .cover.sel { outline: 2.5px solid var(--pen); outline-offset: 3px; }
+  .cover .dl { position: absolute; right: .35rem; top: .35rem; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: rgba(255,255,255,.92); color: var(--pen); display: grid; place-items: center; }
+  .cover .dl .ic { width: .8rem; height: .8rem; stroke-width: 3; }
+  .count { color: var(--muted); font-size: .9375rem; margin-left: auto; padding-bottom: .1rem; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="spread">
+    <header class="bar">
+      <div class="mark"><div class="logo">ख</div></div>
+      <div class="field"><span class="k">Day</span><span class="v">Monday</span></div>
+      <div class="field"><span class="k">Date</span><span class="v">13 / 07 / 2026</span></div>
+      <div class="spacer"></div>
+      <div class="stamps">
+        <span class="stamp"><i data-icon="wifi"></i></span>
+        <span class="stamp"><i data-icon="volume"></i></span>
+        <span class="stamp batt"><i data-icon="battery"></i>72%</span>
+        <span class="stamp lang"><b>English</b><span class="lang-alt" lang="hi">हिंदी</span></span>
+        <span class="stamp"><i data-icon="power"></i></span>
+      </div>
+    </header>
+    <div class="pages single">
+      <section class="page ruled">
+        <div class="margin-col"><div class="mtime">4:35<small>pm</small></div><div class="mnote">10 min</div></div>
+        <div class="content">
+          <div class="bhead">
+            <h1 class="title"><span class="stamp"><i data-icon="book"></i></span>Books</h1>
+            <div class="search"><i data-icon="search"></i>Search in Class 7 books</div>
+          </div>
+          <div class="classes">
+            <span class="lab">Class</span>
+            <span class="tab">3</span><span class="tab">4</span><span class="tab">5</span><span class="tab">6</span><span class="tab on">Class 7</span><span class="tab">8</span><span class="tab">9</span><span class="tab">10</span><span class="tab">11</span><span class="tab">12</span>
+            <span class="count">10 books on this computer</span>
+          </div>
+          <div class="body">
+            <div class="cont">
+              <h2 class="h2">Continue reading</h2>
+              <div class="cover lg" style="--c:#2F7D6D"><div class="ct">Science</div><div class="motif"></div><div class="lbl">Class 7</div></div>
+              <div class="t">Chapter 4: Heat</div>
+              <div class="d sub">Page 46 of 58</div>
+              <div class="pencil" style="--p:79%"><span></span></div>
+              <button class="btn primary"><i data-icon="play"></i>Resume at page 46</button>
+              <div class="recent">
+                <div class="bm"><span class="rib" style="--c:#2F6FB5"></span><span class="d">Maths, chapter 2</span></div>
+                <div class="bm"><span class="rib" style="--c:#D7354B"></span><span class="d">Vasant, chapter 3</span></div>
+                <div class="bm"><span class="rib" style="--c:#E0A21B"></span><span class="d">Honeycomb, chapter 2</span></div>
+              </div>
+            </div>
+            <div class="shelves">
+              <div class="shelf"><div class="groups">
+                <div class="grp"><div class="gl">Science</div><div class="row">
+                  <div class="cover sel" style="--c:#2F7D6D"><div class="ct">Science</div><div class="motif"></div><div class="lbl">Class 7</div></div>
+                </div></div>
+                <div class="grp"><div class="gl">Maths</div><div class="row">
+                  <div class="cover" style="--c:#2F6FB5"><div class="ct">Mathematics</div><div class="motif sq"></div><div class="lbl">Class 7</div></div>
+                </div></div>
+                <div class="grp"><div class="gl">English</div><div class="row">
+                  <div class="cover" style="--c:#B9800F"><div class="ct">Honeycomb</div><div class="motif ring"></div><div class="lbl">Class 7</div></div>
+                  <div class="cover" style="--c:#6E4A9A"><div class="ct">An Alien Hand</div><div class="motif half"></div><div class="lbl">Class 7</div></div>
+                </div></div>
+                <div class="grp" lang="hi"><div class="gl">हिंदी</div><div class="row">
+                  <div class="cover" style="--c:#C22E45"><div class="ct">वसंत</div><div class="motif"></div><div class="lbl">कक्षा 7</div></div>
+                  <div class="cover" style="--c:#7D2E5A"><div class="ct">बाल महाभारत कथा</div><div class="motif sq"></div><div class="lbl">कक्षा 7</div></div>
+                </div></div>
+              </div></div>
+              <div class="shelf"><div class="groups">
+                <div class="grp"><div class="gl">Social science</div><div class="row">
+                  <div class="cover" style="--c:#6B5B3E"><div class="ct">Our Pasts II</div><div class="motif half"></div><div class="lbl">Class 7</div></div>
+                  <div class="cover" style="--c:#3C7F38"><div class="ct">Our Environment</div><div class="motif ring"></div><div class="lbl">Class 7</div></div>
+                  <div class="cover" style="--c:#2B4C7E"><div class="ct">Social and Political Life II</div><div class="motif sq"></div><div class="lbl">Class 7</div></div>
+                </div></div>
+                <div class="grp" lang="hi"><div class="gl">संस्कृत</div><div class="row">
+                  <div class="cover" style="--c:#A8620B"><div class="ct">रुचिरा</div><div class="motif"></div><div class="lbl">कक्षा 7</div></div>
+                </div></div>
+              </div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<script src="../shared/kit.js"></script>
+</body>
+</html>

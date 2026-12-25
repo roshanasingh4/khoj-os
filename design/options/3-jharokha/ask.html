@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Khoj OS, Jharokha: Ask</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="style.css">
+<style>
+  .ask { height: calc(100vh - 5.3rem); display: grid; grid-template-columns: 1fr 26rem; gap: 2rem; padding: 1.5rem 2.6rem 1.5rem 3rem; }
+  .chat { display: flex; flex-direction: column; min-height: 0; }
+  .thread { flex: 1; display: flex; flex-direction: column; gap: 1.1rem; min-height: 0; }
+  .q { align-self: flex-end; max-width: 36rem; background: var(--neel); color: var(--chalk); padding: 0.9rem 1.3rem 0.8rem; border-radius: 1.6rem 1.6rem 0.3rem 1.6rem; font-size: 1.08rem; line-height: 1.5; font-weight: 600; }
+  .a { background: var(--chalk); border-radius: var(--seg); padding: 1.8rem 1.8rem 1.4rem; max-width: 46rem; }
+  .a .who { display: flex; align-items: center; gap: 0.7rem; font-weight: 800; font-size: 0.95rem; color: var(--peacock); margin-bottom: 0.6rem; }
+  .a .who i { width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--peacock); color: var(--chalk); display: grid; place-items: center; }
+  .a .who .ic { width: 1.2rem; height: 1.2rem; }
+  .a h3 { font-family: var(--display); font-weight: 400; font-size: 1.5rem; line-height: 1.3; margin-bottom: 0.4rem; }
+  .a p { font-size: 1.03rem; line-height: 1.6; margin-top: 0.55rem; max-width: 42rem; }
+  .a p b { font-weight: 800; }
+  .cite { display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 1rem; background: var(--haldi); border-radius: 1rem; padding: 0.35rem 0.9rem 0.28rem 0.4rem; font-weight: 700; font-size: 0.9rem; }
+  .cite i { width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--marigold); display: grid; place-items: center; }
+  .cite .ic { width: 1rem; height: 1rem; }
+  .follow { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .follow span { border: 2px solid var(--neel); color: var(--neel); border-radius: 1.3rem 1.3rem 0.3rem 0.3rem; padding: 0.45rem 1rem 0.35rem; font-weight: 700; font-size: 0.92rem; }
+  .follow span[lang="hi"] { font-size: 0.98rem; padding: 0.35rem 1rem 0.3rem; }
+  .input { display: flex; align-items: center; gap: 0.8rem; background: var(--chalk); border: 2px solid var(--ink); border-radius: 1.8rem 1.8rem 0.3rem 0.3rem; padding: 0.5rem 0.5rem 0.5rem 1.4rem; margin-top: 1rem; }
+  .input .ph { flex: 1; color: var(--ink-2); font-size: 1.02rem; }
+  .input .send { width: 2.8rem; height: 2.8rem; border-radius: 50%; background: var(--marigold); color: var(--ink); display: grid; place-items: center; }
+  .note { font-size: 0.82rem; color: var(--ink-2); margin-top: 0.5rem; padding-left: 1.4rem; }
+  .page { background: var(--chalk); border-radius: var(--arch); padding: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; }
+  .page .head { background: var(--peacock); color: var(--chalk); padding: 6.2rem 1.8rem 1.1rem; text-align: center; }
+  .page .head .k { font-size: 0.85rem; font-weight: 700; opacity: 0.9; }
+  .page .head .t { font-family: var(--display); font-size: 1.7rem; line-height: 1.25; }
+  .page .head .oc { position: absolute; top: 1.8rem; left: 50%; margin-left: -1.9rem; width: 3.8rem; height: 3.8rem; border-radius: 50%; background: var(--haldi); color: var(--peacock); display: grid; place-items: center; }
+  .page .head .oc .ic { width: 2rem; height: 2rem; }
+  .page .body { padding: 1.3rem 1.8rem 1.4rem; flex: 1; display: flex; flex-direction: column; }
+  .page .body .sec { font-weight: 800; font-size: 1rem; }
+  .page .body p { font-size: 0.92rem; line-height: 1.6; color: var(--ink); margin-top: 0.45rem; }
+  .page .body mark { background: var(--haldi); color: var(--ink); padding: 0.05rem 0.2rem; box-shadow: inset 0 -0.2rem 0 var(--marigold); }
+  .page .body .pno { font-size: 0.85rem; color: var(--ink-2); margin-top: auto; padding-top: 0.8rem; display: flex; justify-content: space-between; align-items: center; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <header class="band">
+    <span class="home-btn"><i data-icon="chevron" style="transform:rotate(180deg)"></i></span>
+    <div class="app-title"><span class="hi" lang="hi">पूछो</span><span class="en">Ask</span></div>
+    <div class="spacer"></div>
+    <div class="status">
+      <span class="lang"><span class="hi" lang="hi">हि</span> English</span>
+      <span class="dot"><i data-icon="wifi"></i></span>
+      <span class="dot"><i data-icon="volume"></i></span>
+      <span class="batt"><i data-icon="battery"></i>72%</span>
+      <div class="clock"><b>4:35<span>pm</span></b><em>Monday, 13 July</em></div>
+      <span class="dot power"><i data-icon="power"></i></span>
+    </div>
+  </header>
+  <main class="ask on-light">
+    <div class="chat">
+      <div class="thread">
+        <div class="q">Why does a steel spoon get hot in hot tea, but a wooden spoon does not?</div>
+        <div class="a">
+          <div class="who"><i data-icon="ask"></i>Tutor, from your Class 7 Science book</div>
+          <h3>Heat travels through steel, but hardly through wood</h3>
+          <p>When one end of a solid gets hot, the heat moves along it to the colder end. This is called <b>conduction</b>.</p>
+          <p>Steel is a metal, and metals are <b>good conductors</b> of heat. So the heat of the tea climbs up the steel spoon and reaches your fingers.</p>
+          <p>Wood is a <b>poor conductor</b>, also called an insulator. Very little heat gets through it, so the top of a wooden spoon stays cool.</p>
+          <span class="cite"><i data-icon="book"></i>Science, Class 7, Chapter 4 "Heat", page 46</span>
+        </div>
+        <div class="follow">
+          <span>What is an insulator?</span>
+          <span>Why do pans have plastic handles?</span>
+          <span lang="hi">हिंदी में समझाओ</span>
+        </div>
+      </div>
+      <div class="input"><span class="ph">Ask in English or Hindi</span><span class="send"><i data-icon="chevron"></i></span></div>
+      <div class="note">Answers come from the NCERT books on this computer. Check the page if you are not sure.</div>
+    </div>
+    <aside class="page">
+      <div class="head">
+        <span class="oc"><i data-icon="book"></i></span>
+        <div class="k">Science, Class 7</div>
+        <div class="t">Chapter 4, Heat</div>
+      </div>
+      <div class="body">
+        <div class="sec">4.3 How heat moves</div>
+        <p>Put a steel spoon in a cup of hot water and touch its other end after a minute. <mark>Heat flows from the hotter part of an object to its colder part. In solids this is called conduction.</mark></p>
+        <p>Materials that let heat pass easily are conductors. Materials that do not are insulators.</p>
+        <div class="pno"><span>Page 46 of 58</span><span class="btn primary small"><i data-icon="book"></i>Open page 46</span></div>
+      </div>
+    </aside>
+  </main>
+</div>
+<script src="../shared/kit.js"></script>
+</body>
+</html>

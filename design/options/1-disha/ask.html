@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Disha: Ask</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true">
+  <defs>
+    <linearGradient id="kbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1446A0"/><stop offset="1" stop-color="#0B2A66"/></linearGradient>
+    <linearGradient id="knorth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#0D9488"/></linearGradient>
+  </defs>
+  <symbol id="khoj" viewBox="0 0 256 256"><circle cx="128" cy="128" r="120" fill="url(#kbg)"/><circle cx="128" cy="128" r="92" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="10"/><g fill="#fff" fill-opacity=".9"><rect x="123" y="20" width="10" height="22" rx="5"/><rect x="123" y="214" width="10" height="22" rx="5"/><rect x="20" y="123" width="22" height="10" rx="5"/><rect x="214" y="123" width="22" height="10" rx="5"/></g><g transform="rotate(35 128 128)"><path d="M128 52 L150 128 L106 128 Z" fill="url(#knorth)"/><path d="M128 204 L150 128 L106 128 Z" fill="#E6EEF9"/></g><circle cx="128" cy="128" r="12" fill="#0B2A66" stroke="#fff" stroke-width="5"/></symbol>
+  <symbol id="needle" viewBox="0 0 40 24"><path d="M39 12 L17 4.5 L17 19.5 Z" fill="#2DD4BF"/><path d="M1 12 L17 4.5 L17 19.5 Z" fill="#E6EEF9" fill-opacity=".45"/><circle cx="17" cy="12" r="3" fill="#0B2A66" stroke="#fff" stroke-width="1.5"/></symbol>
+</svg>
+
+<div class="screen">
+  <main class="app">
+    <header class="appbar">
+      <button class="icon-btn back" aria-label="Back"><i data-icon="chevron"></i></button>
+      <div class="app-title"><span class="a-ico"><i data-icon="ask"></i></span>Ask</div>
+      <div class="grow"></div>
+      <span class="chip"><i data-icon="book"></i>Class 7 books</span>
+    </header>
+    <div class="ask">
+      <aside class="rail">
+        <button class="btn pri"><i data-icon="ask"></i>New question</button>
+        <h3>Today</h3>
+        <div class="q on">Why does a steel spoon get hot in hot tea?<small>Science, Heat</small></div>
+        <div class="q">What is the difference between a fraction and a decimal?<small>Maths, chapter 2</small></div>
+        <div class="q" lang="hi">हिमालय की बेटियाँ किसे कहा गया है?<small lang="en">Hindi, Vasant</small></div>
+        <p class="src"><i data-icon="book"></i><span>Answers come from your NCERT books on this computer. No internet needed.</span></p>
+      </aside>
+      <section class="convo">
+        <div class="thread">
+          <div class="qbub">Why does a steel spoon get hot in hot tea, but a wooden spoon does not?</div>
+          <article class="card ans">
+            <div class="who"><svg><use href="#khoj"/></svg>Khoj tutor</div>
+            <p>Heat moves from the hot tea into the spoon, and then along the spoon up to your fingers. This way of moving heat through a solid is called <strong>conduction</strong>.</p>
+            <p>Steel is a metal, and metals are <strong>good conductors</strong> of heat, so the heat travels up the handle quickly. Wood is a <strong>poor conductor</strong>, also called an insulator. Heat moves through it very slowly, so the wooden handle stays cool enough to hold.</p>
+            <div class="cite">
+              <i class="mini" style="--c:#1F7A5A"></i>
+              <div class="grow"><b>Science, Class 7, Chapter 4: Heat</b><small>Page 46, conductors and insulators</small></div>
+              <button class="btn pri small"><i data-icon="book"></i>Open page 46</button>
+            </div>
+          </article>
+          <div class="follow">
+            <span>What is an insulator?</span>
+            <span>Why are cooking pans made of metal?</span>
+            <span lang="hi">हिंदी में समझाओ</span>
+          </div>
+        </div>
+        <div class="composer"><span class="grow">Ask in English or Hindi</span><button class="send" aria-label="Send"><i data-icon="chevron"></i></button></div>
+      </section>
+    </div>
+  </main>
+  <footer class="shelf">
+    <button class="khoj-btn"><svg><use href="#khoj"/></svg>Khoj</button>
+    <div class="apps"><span class="app-pill"><i data-icon="book"></i>Books</span><span class="app-pill on"><i data-icon="ask"></i>Ask</span></div>
+    <div class="status">
+      <span class="s"><i data-icon="wifi"></i></span>
+      <span class="s"><i data-icon="volume"></i></span>
+      <span class="s"><i data-icon="battery"></i>72%</span>
+      <span class="s lang">English</span>
+      <span class="s time">4:35 pm</span>
+    </div>
+    <button class="power-btn" aria-label="Power"><i data-icon="power"></i></button>
+  </footer>
+</div>
+<script src="../shared/kit.js"></script>
+</body>
+</html>

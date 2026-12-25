@@ -1,0 +1,30 @@
+name: Render design options
+on:
+  push:
+    branches: [main]
+    paths: ['design/**', '.github/workflows/design-options.yml']
+  workflow_dispatch:
+concurrency:
+  group: design-options-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright Chromium
+        run: |
+          npm init -y >/dev/null
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Render mockups
+        run: node design/render.mjs design-shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: design-shots
+          path: design-shots
+          retention-days: 14

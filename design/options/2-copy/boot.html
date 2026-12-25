@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Khoj OS, Copy: boot splash</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="style.css">
+<style>
+  .boot-label { left: 50%; top: 50%; transform: translate(-50%, -54%); width: 30rem; padding: 2.4rem 2.6rem 2.2rem; display: grid; justify-items: center; }
+  .boot-label .words { display: flex; align-items: baseline; gap: 1.1rem; margin-top: 1.4rem; }
+  .boot-label .en { font-size: 3rem; font-weight: 700; color: var(--pen); letter-spacing: -.02em; line-height: 1; }
+  .boot-label .hi { font-size: 2.6rem; font-weight: 600; color: var(--graphite); line-height: 1; padding-top: .3rem; }
+  .ink { position: relative; width: 100%; height: 2rem; margin-top: 1.6rem; border-bottom: 1.5px solid var(--rule); }
+  .ink::before { content: ""; position: absolute; left: 0; right: 0; bottom: -1.5px; border-bottom: 1.5px solid var(--rule); }
+  .ink span { position: absolute; left: 0; bottom: -1.75px; height: 3px; width: 58%; background: var(--pen); border-radius: 2px; }
+  .ink span::after { content: ""; position: absolute; right: -.2rem; top: 50%; width: .5rem; height: .5rem; border-radius: 50%; background: var(--pen); transform: translateY(-50%); }
+  .brandline { position: absolute; right: 3rem; bottom: 2.2rem; color: rgba(255,255,255,.62); font-size: .9375rem; }
+  .brandline b { color: #fff; font-weight: 600; }
+  .corner { position: absolute; right: 0; top: 0; width: 7rem; height: 7rem; background: linear-gradient(225deg, #142250 50%, transparent 50%); }
+</style>
+</head>
+<body>
+<div class="coverscreen">
+  <div class="spine"></div>
+  <div class="corner"></div>
+  <div class="label boot-label">
+    <div class="logo big">ख</div>
+    <div class="words"><span class="en">Khoj</span><span class="hi" lang="hi">खोज</span></div>
+    <div class="ink" role="progressbar" aria-valuenow="58" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+  </div>
+  <div class="brandline"><b>Khoj OS</b> for Classes 3 to 12</div>
+</div>
+<script src="../shared/kit.js"></script>
+</body>
+</html>

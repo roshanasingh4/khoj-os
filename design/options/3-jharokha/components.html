@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Khoj OS, Jharokha: components</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="style.css">
+<style>
+  body { background: var(--haldi); }
+  .sheet-page { width: 100%; }
+  .cs { padding: 1.8rem 2.6rem 3rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; color: var(--ink); }
+  .cs .panel { padding-bottom: 1.5rem; }
+  .cs .wide { grid-column: 1 / -1; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem; margin-top: 1rem; }
+  .pair > div { display: flex; flex-direction: column; gap: 0.9rem; align-items: flex-start; }
+  .pair > div + div { border-left: 2px solid var(--line); padding-left: 1.6rem; }
+  .lang-tag { font-size: 0.8rem; font-weight: 700; color: var(--ink-2); }
+  .line { display: flex; align-items: center; gap: 0.8rem; font-weight: 700; font-size: 0.98rem; }
+  .line[lang="hi"] { font-size: 1rem; }
+  .w { width: 100%; }
+  .pin { display: flex; flex-direction: column; align-items: center; gap: 0.8rem; width: 100%; }
+  .pin .t { font-weight: 800; font-size: 1rem; }
+  .pin .dots { display: flex; gap: 0.7rem; }
+  .pin .dots i { width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid var(--neel); }
+  .pin .dots i.on { background: var(--neel); }
+  .pin .keys { display: grid; grid-template-columns: repeat(3, 3.6rem); gap: 0.6rem; }
+  .pin .keys span { width: 3.6rem; height: 3.6rem; border-radius: 50%; background: var(--haldi); display: grid; place-items: center; font-family: var(--display); font-size: 1.6rem; padding-top: 0.4rem; color: var(--neel); }
+  .pin .keys span.fn { background: none; font-family: var(--ui); font-size: 0.85rem; font-weight: 700; padding-top: 0; }
+  .pin .keys span.ok { background: var(--neel); color: var(--chalk); }
+  .dialog { width: 100%; background: var(--chalk); border: 2px solid var(--ink); border-radius: var(--seg); padding: 1.6rem 1.4rem 1.2rem; box-shadow: 0.45rem 0.45rem 0 var(--marigold); }
+  .dialog .t { font-family: var(--display); font-size: 1.45rem; line-height: 1.3; }
+  .dialog .t[lang="hi"] { line-height: 1.45; }
+  .dialog p { font-size: 0.95rem; line-height: 1.55; margin-top: 0.4rem; color: var(--ink-2); }
+  .dialog .acts { display: flex; gap: 0.7rem; justify-content: flex-end; margin-top: 1rem; }
+  .tabs { display: flex; gap: 0.3rem; border-bottom: 3px solid var(--neel); width: 100%; }
+  .tabs span { padding: 0.6rem 1.1rem 0.45rem; font-weight: 700; font-size: 0.95rem; border-radius: 1.3rem 1.3rem 0 0; }
+  .tabs span.on { background: var(--neel); color: var(--chalk); }
+  .tabs span[lang="hi"], .tabs [lang="hi"] span { padding-top: 0.5rem; }
+  .lrow { display: flex; align-items: center; gap: 0.9rem; width: 100%; background: var(--chalk); border: 2px solid var(--line); border-radius: 0.3rem; padding: 0.7rem 0.9rem; }
+  .lrow .grow { flex: 1; }
+  .lrow .t { font-weight: 800; font-size: 0.98rem; line-height: 1.35; }
+  .lrow .s { font-size: 0.84rem; color: var(--ink-2); line-height: 1.4; }
+  .lrow .ic { width: 1.2rem; height: 1.2rem; }
+  .prog { width: 100%; }
+  .prog .t { display: flex; justify-content: space-between; font-weight: 700; font-size: 0.92rem; margin-bottom: 0.4rem; }
+  .prog .tr { height: 0.85rem; background: rgba(20,21,46,.14); border-radius: 0.45rem; overflow: hidden; }
+  .prog .tr i { display: block; height: 100%; width: 62%; background: var(--peacock); border-radius: 0.45rem; }
+  .toast2 { display: inline-flex; align-items: center; gap: 0.7rem; background: var(--neel); color: var(--chalk); border-radius: 100vmax; padding: 0.4rem 1.3rem 0.4rem 0.4rem; font-weight: 700; }
+  .toast2 i { width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--peacock); display: grid; place-items: center; }
+  .toast2 .ic { width: 1.1rem; height: 1.1rem; stroke-width: 3; }
+  .icons { display: grid; grid-template-columns: repeat(9, 1fr); gap: 1rem; margin-top: 1rem; }
+  .icons div { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 700; color: var(--ink-2); text-align: center; line-height: 1.35; }
+  .icons div i { width: 3.2rem; height: 3.2rem; border-radius: 50%; background: var(--neel); color: var(--haldi); display: grid; place-items: center; }
+  .icons div i .ic { width: 1.6rem; height: 1.6rem; }
+  .icons div:nth-child(4n+2) i { background: var(--peacock); color: var(--chalk); }
+  .icons div:nth-child(4n+3) i { background: var(--marigold); color: var(--ink); }
+  .icons div:nth-child(4n+4) i { background: var(--sindoor); color: var(--chalk); }
+  .swatches { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.8rem; margin-top: 1rem; }
+  .swatches div { height: 5.6rem; border-radius: 2.8rem 2.8rem 0.3rem 0.3rem; padding: 0.6rem; display: flex; flex-direction: column; justify-content: flex-end; font-size: 0.78rem; font-weight: 700; line-height: 1.3; }
+  .type { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem; margin-top: 1rem; }
+  .type .d1 { font-family: var(--display); font-size: 3rem; line-height: 1.35; }
+  .type .d2 { font-family: var(--display); font-size: 1.8rem; line-height: 1.3; }
+  .type .b1 { font-size: 1.05rem; line-height: 1.6; }
+  .type .cap { font-size: 0.8rem; color: var(--ink-2); font-weight: 700; margin-top: 0.3rem; }
+</style>
+</head>
+<body>
+<div class="sheet-page">
+  <header class="band">
+    <div class="wordmark" lang="hi">खोज <small lang="en">Jharokha components</small></div>
+    <div class="spacer"></div>
+    <div class="status">
+      <span class="dot"><i data-icon="wifi"></i></span>
+      <span class="batt"><i data-icon="battery"></i>72%</span>
+      <div class="clock"><b>4:35<span>pm</span></b><em>Monday, 13 July</em></div>
+    </div>
+  </header>
+  <main class="cs">
+    <section class="panel wide">
+      <h2>Colour and type <small lang="hi">रंग और अक्षर</small></h2>
+      <div class="swatches">
+        <div style="background:var(--neel);color:#fff">Neel<br>#1E2160</div>
+        <div style="background:var(--marigold);color:var(--ink)">Marigold<br>#F4A300</div>
+        <div style="background:var(--peacock);color:#fff">Peacock<br>#00716F</div>
+        <div style="background:var(--sindoor);color:#fff">Sindoor<br>#D7263D</div>
+        <div style="background:var(--haldi);color:var(--ink)">Haldi light<br>#FFE7A8</div>
+        <div style="background:#fff;color:var(--ink);border:2px solid var(--line)">Chalk<br>#FFFFFF</div>
+        <div style="background:var(--ink);color:#fff">Ink<br>#14152E</div>
+      </div>
+      <div class="type">
+        <div><div class="d1" lang="hi">खोज, किताबें</div><div class="cap">Rozha One, display, 48 px</div><div class="d2">Good afternoon</div><div class="cap">Rozha One, headings, 28 px</div></div>
+        <div><div class="b1">Martel Sans for every control and sentence. Read offline, in Hindi and English.</div><div class="b1" lang="hi" style="line-height:1.7">मार्टेल सैंस हर बटन और वाक्य के लिए। ऑफ़लाइन पढ़ो, हिंदी और अंग्रेज़ी में।</div><div class="cap">Martel Sans, body, 16 px, line height 1.6 (Hindi 1.7)</div></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Buttons <small lang="hi">बटन</small></h2>
+      <div class="pair">
+        <div><span class="btn primary">Save</span><span class="btn secondary">Cancel</span><span class="btn danger">Remove device</span></div>
+        <div lang="hi"><span class="btn primary" lang="hi">सहेजें</span><span class="btn secondary" lang="hi">रद्द करें</span><span class="btn danger" lang="hi">डिवाइस हटाएँ</span></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Toggles, checkboxes, sliders <small lang="hi">स्विच</small></h2>
+      <div class="pair">
+        <div>
+          <span class="line"><span class="toggle on"></span>SafeSearch on</span>
+          <span class="line"><span class="toggle"></span>Exam mode off</span>
+          <span class="line"><span class="check on"><i data-icon="check"></i></span>Remember this Wi-Fi</span>
+          <span class="line"><span class="check"></span>Show page numbers</span>
+          <div class="slider w"><span class="track"><i style="width:60%"></i><b style="left:60%"></b></span><span class="val">60</span></div>
+        </div>
+        <div lang="hi">
+          <span class="line" lang="hi"><span class="toggle on"></span>सेफ़सर्च चालू</span>
+          <span class="line" lang="hi"><span class="toggle"></span>परीक्षा मोड बंद</span>
+          <span class="line" lang="hi"><span class="check on"><i data-icon="check"></i></span>यह वाई-फ़ाई याद रखें</span>
+          <span class="line" lang="hi"><span class="check"></span>पृष्ठ संख्या दिखाएँ</span>
+          <div class="slider w"><span class="track"><i style="width:60%"></i><b style="left:60%"></b></span><span class="val">60</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Text field <small lang="hi">लिखने की जगह</small></h2>
+      <div class="pair">
+        <div class="w">
+          <div class="field error w"><label>Wi-Fi password</label><div class="input"><span>••••••</span><span class="ph">Show</span></div><div class="msg"><i data-icon="lock"></i>Password must be at least 8 characters</div></div>
+          <div class="field w"><label>Device name</label><div class="input"><span>Khoj PC</span></div></div>
+        </div>
+        <div class="w" lang="hi">
+          <div class="field error w"><label lang="hi">वाई-फ़ाई पासवर्ड</label><div class="input"><span>••••••</span><span class="ph">दिखाएँ</span></div><div class="msg" lang="hi"><i data-icon="lock"></i>पासवर्ड कम से कम 8 अक्षरों का होना चाहिए</div></div>
+          <div class="field w"><label lang="hi">डिवाइस का नाम</label><div class="input"><span>Khoj PC</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>PIN pad <small lang="hi">पिन</small></h2>
+      <div class="pair">
+        <div><div class="pin"><span class="t">Enter guardian PIN</span><span class="dots"><i class="on"></i><i class="on"></i><i></i><i></i></span>
+          <div class="keys"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span class="fn">Clear</span><span>0</span><span class="ok"><i data-icon="check"></i></span></div></div></div>
+        <div lang="hi"><div class="pin"><span class="t" lang="hi">अभिभावक पिन डालें</span><span class="dots"><i class="on"></i><i class="on"></i><i></i><i></i></span>
+          <div class="keys"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span class="fn" lang="hi">मिटाएँ</span><span>0</span><span class="ok"><i data-icon="check"></i></span></div></div></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Dialog and toast <small lang="hi">संदेश</small></h2>
+      <div class="pair">
+        <div>
+          <div class="dialog"><div class="t">Restart now?</div><p>Your work is saved. Khoj will be back in about a minute.</p><div class="acts"><span class="btn secondary small">Cancel</span><span class="btn primary small">Restart</span></div></div>
+          <span class="toast2"><i data-icon="check"></i>Saved</span>
+        </div>
+        <div lang="hi">
+          <div class="dialog"><div class="t" lang="hi">अभी रीस्टार्ट करें?</div><p lang="hi">आपका काम सहेजा गया है। Khoj लगभग एक मिनट में वापस आ जाएगा।</p><div class="acts"><span class="btn secondary small" lang="hi">रद्द करें</span><span class="btn primary small" lang="hi">रीस्टार्ट</span></div></div>
+          <span class="toast2" lang="hi"><i data-icon="check"></i>सहेजा गया</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Tabs, list row, progress <small lang="hi">टैब और सूची</small></h2>
+      <div class="pair">
+        <div>
+          <div class="tabs"><span class="on">Books</span><span>Notes</span><span>Bookmarks</span></div>
+          <div class="lrow"><span class="sq-ic" style="background:var(--marigold);color:var(--ink)"><i data-icon="book"></i></span><span class="grow"><span class="t" style="display:block">Science, Class 7</span><span class="s">Chapter 4, page 46</span></span><i data-icon="chevron"></i></div>
+          <div class="prog"><div class="t"><span>Downloading Class 8 books</span><span>62%</span></div><div class="tr"><i></i></div></div>
+        </div>
+        <div lang="hi">
+          <div class="tabs" lang="hi"><span class="on">किताबें</span><span>नोट्स</span><span>बुकमार्क</span></div>
+          <div class="lrow"><span class="sq-ic" style="background:var(--marigold);color:var(--ink)"><i data-icon="book"></i></span><span class="grow"><span class="t" style="display:block" lang="hi">विज्ञान, कक्षा 7</span><span class="s" lang="hi">अध्याय 4, पृष्ठ 46</span></span><i data-icon="chevron"></i></div>
+          <div class="prog" lang="hi"><div class="t"><span>कक्षा 8 की किताबें डाउनलोड हो रही हैं</span><span>62%</span></div><div class="tr"><i></i></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Focus state <small lang="hi">फ़ोकस</small></h2>
+      <div class="pair">
+        <div><span class="btn primary focus dark">Continue</span><span class="line"><span class="toggle on focus dark"></span>Install lock</span><div class="lrow focus dark"><span class="grow t">Keyboard focus: 3 px Neel ring, 4 px gap</span></div></div>
+        <div lang="hi"><span class="btn primary focus dark" lang="hi">आगे बढ़ें</span><span class="line" lang="hi"><span class="toggle on focus dark"></span>इंस्टॉल लॉक</span><div class="lrow focus dark"><span class="grow t" lang="hi">कीबोर्ड फ़ोकस: गहरा नीला घेरा</span></div></div>
+      </div>
+    </section>
+
+    <section class="panel wide">
+      <h2>Icons <small lang="hi">चिह्न</small></h2>
+      <div class="icons">
+        <div><i data-icon="book"></i>Books<br><span lang="hi">किताबें</span></div>
+        <div><i data-icon="ask"></i>Ask<br><span lang="hi">पूछो</span></div>
+        <div><i data-icon="wiki"></i>Wikipedia<br><span lang="hi">विकिपीडिया</span></div>
+        <div><i data-icon="code"></i>Coding<br><span lang="hi">कोडिंग</span></div>
+        <div><i data-icon="settings"></i>Settings<br><span lang="hi">सेटिंग्स</span></div>
+        <div><i data-icon="wifi"></i>Wi-Fi<br><span lang="hi">वाई-फ़ाई</span></div>
+        <div><i data-icon="volume"></i>Volume<br><span lang="hi">आवाज़</span></div>
+        <div><i data-icon="battery"></i>Battery<br><span lang="hi">बैटरी</span></div>
+        <div><i data-icon="power"></i>Power<br><span lang="hi">पावर</span></div>
+        <div><i data-icon="lock"></i>Lock<br><span lang="hi">लॉक</span></div>
+        <div><i data-icon="phone"></i>Parent phone<br><span lang="hi">फ़ोन</span></div>
+        <div><i data-icon="clock"></i>Time left<br><span lang="hi">समय</span></div>
+        <div><i data-icon="moon"></i>Night<br><span lang="hi">रात</span></div>
+        <div><i data-icon="search"></i>Search<br><span lang="hi">खोजें</span></div>
+        <div><i data-icon="check"></i>Done<br><span lang="hi">हो गया</span></div>
+        <div><i data-icon="play"></i>Continue<br><span lang="hi">पढ़ो</span></div>
+        <div><i data-icon="chevron"></i>Open<br><span lang="hi">खोलें</span></div>
+        <div><i data-icon="code"></i>Python<br><span lang="hi">पाइथन</span></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="../shared/kit.js"></script>
+</body>
+</html>

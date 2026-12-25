@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Khoj OS, Copy: guardian settings</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="style.css">
+<style>
+  .content { right: 2.2rem; }
+  .ghead { display: flex; align-items: center; gap: 1rem; height: calc(var(--line) * 2); }
+  .ghead .title { font-size: 2rem; padding-top: .35rem; margin-right: auto; }
+  .unl { display: inline-flex; align-items: center; gap: .45rem; height: 2.2rem; padding: .25rem .75rem 0; background: rgba(255,228,92,.7); border-radius: 3px; color: var(--graphite); font-weight: 600; font-size: .9375rem; }
+  .unl .ic { color: var(--pen); width: 1.1rem; height: 1.1rem; margin-top: -.2rem; }
+  .linked { display: flex; align-items: center; gap: .7rem; height: var(--line); padding-top: .25rem; font-size: 1rem; }
+  .linked .dot { width: .7rem; height: .7rem; border-radius: 50%; background: #1E8A55; box-shadow: 0 0 0 3px rgba(30,138,85,.2); }
+  .linked b { font-weight: 600; color: var(--graphite); }
+  .linked .sub { margin-left: .2rem; }
+  .linked .lnk { margin-left: auto; color: var(--pen); font-weight: 600; font-size: .9375rem; text-decoration: underline; text-underline-offset: 3px; }
+  .cols { display: grid; grid-template-columns: 1.15fr 1fr 1.1fr; gap: 2.4rem; margin-top: var(--line); }
+  .col .h2 { height: var(--line); }
+  .tt { width: 100%; border-collapse: collapse; }
+  .tt th { text-align: left; font-size: .8125rem; font-weight: 600; color: var(--muted); height: var(--line); padding: .3rem 0 0; }
+  .tt td { height: var(--line); padding: .3rem 0 0; font-size: 1rem; }
+  .tt td.day { font-weight: 600; color: var(--graphite); width: 5.5rem; }
+  .tt .cell { display: inline-block; min-width: 5.3rem; font-family: "Kalam", cursive; color: var(--pen); font-size: 1.15rem; border-bottom: 1.5px dotted #8FA9CC; line-height: 1.5rem; padding: 0 .2rem; }
+  .tt tr.edit .cell.a { background: rgba(255,228,92,.85); outline: 2px solid var(--pen); outline-offset: 1px; border-radius: 2px; }
+  .tt .to { color: var(--muted); padding: 0 .4rem; }
+  .limit { display: flex; align-items: center; gap: .8rem; margin-top: var(--line); height: var(--line); padding-top: .2rem; }
+  .limit .lab { font-weight: 600; flex: 1; }
+  .step-btn { width: 2.2rem; height: 2.2rem; border: 1.5px solid var(--pen); border-radius: 4px; display: grid; place-items: center; color: var(--pen); font-size: 1.3rem; font-weight: 600; background: var(--page); }
+  .limit .hand { font-size: 1.5rem; min-width: 3.6rem; text-align: center; }
+  .srow { display: flex; align-items: center; gap: .9rem; min-height: calc(var(--line) * 1.5); padding: .2rem 0; border-bottom: 1px solid var(--rule); }
+  .srow .grow { flex: 1; min-width: 0; }
+  .srow .t { font-weight: 600; font-size: 1rem; line-height: 1.35; color: var(--graphite); }
+  .srow .d { font-size: .8125rem; color: var(--muted); line-height: 1.35; }
+  .srow .appic { width: 2rem; height: 2rem; flex: none; border: 1.5px solid var(--pen); border-radius: 4px; display: grid; place-items: center; color: var(--pen); }
+  .srow .appic .ic { width: 1.1rem; height: 1.1rem; }
+  .srow.off .appic { border-color: #A9BEDC; color: var(--muted); }
+  .srow.off .t { color: var(--muted); }
+  .site { display: flex; align-items: center; gap: .7rem; height: var(--line); padding-top: .25rem; font-size: 1rem; }
+  .site .x { margin-left: auto; color: var(--margin-ink); font-weight: 600; font-size: .875rem; }
+  .site .ban { width: 1rem; height: 1rem; border: 2px solid var(--margin-ink); border-radius: 50%; position: relative; flex: none; }
+  .site .ban::after { content: ""; position: absolute; left: 50%; top: -1px; bottom: -1px; border-left: 2px solid var(--margin-ink); transform: rotate(45deg); }
+  .addsite { display: flex; gap: .5rem; margin-top: .5rem; }
+  .addsite .input { flex: 1; color: var(--muted); font-size: .9375rem; }
+  .addsite .btn { height: 2.4rem; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="spread">
+    <header class="bar">
+      <div class="mark"><div class="logo">ख</div></div>
+      <div class="field"><span class="k">Day</span><span class="v">Monday</span></div>
+      <div class="field"><span class="k">Date</span><span class="v">13 / 07 / 2026</span></div>
+      <div class="spacer"></div>
+      <div class="stamps">
+        <span class="stamp"><i data-icon="wifi"></i></span>
+        <span class="stamp"><i data-icon="volume"></i></span>
+        <span class="stamp batt"><i data-icon="battery"></i>72%</span>
+        <span class="stamp lang"><b>English</b><span class="lang-alt" lang="hi">हिंदी</span></span>
+        <span class="stamp"><i data-icon="power"></i></span>
+      </div>
+    </header>
+    <div class="pages single">
+      <section class="page ruled">
+        <div class="margin-col"><div class="mtime">4:35<small>pm</small></div></div>
+        <div class="content">
+          <div class="ghead">
+            <h1 class="title">Guardian settings</h1>
+            <span class="unl"><i data-icon="lock"></i>Unlocked for 10 minutes</span>
+            <button class="btn"><i data-icon="lock"></i>Lock</button>
+          </div>
+          <div class="linked"><span class="dot"></span><b>Linked to a parent's phone</b><span class="sub">Last synced 4:12 pm</span><span class="lnk">Unlink this computer</span></div>
+          <div class="cols">
+            <div class="col">
+              <h2 class="h2">Run hours</h2>
+              <table class="tt">
+                <thead><tr><th>Day</th><th>Khoj can be used</th></tr></thead>
+                <tbody>
+                  <tr class="edit"><td class="day">Monday</td><td><span class="cell a">4:00 pm</span><span class="to">to</span><span class="cell">8:00 pm</span></td></tr>
+                  <tr><td class="day">Tuesday</td><td><span class="cell">4:00 pm</span><span class="to">to</span><span class="cell">8:00 pm</span></td></tr>
+                  <tr><td class="day">Wednesday</td><td><span class="cell">4:00 pm</span><span class="to">to</span><span class="cell">8:00 pm</span></td></tr>
+                  <tr><td class="day">Thursday</td><td><span class="cell">4:00 pm</span><span class="to">to</span><span class="cell">8:00 pm</span></td></tr>
+                  <tr><td class="day">Friday</td><td><span class="cell">4:00 pm</span><span class="to">to</span><span class="cell">8:00 pm</span></td></tr>
+                  <tr><td class="day">Saturday</td><td><span class="cell">9:00 am</span><span class="to">to</span><span class="cell">8:00 pm</span></td></tr>
+                  <tr><td class="day">Sunday</td><td><span class="cell">10:00 am</span><span class="to">to</span><span class="cell">6:00 pm</span></td></tr>
+                </tbody>
+              </table>
+              <div class="limit"><span class="lab">Daily limit</span><span class="step-btn">&minus;</span><span class="hand">2 hr</span><span class="step-btn">+</span></div>
+            </div>
+            <div class="col">
+              <h2 class="h2">Allowed apps</h2>
+              <div class="srow"><span class="appic"><i data-icon="book"></i></span><div class="grow"><div class="t">Books</div></div><span class="toggle on"></span></div>
+              <div class="srow"><span class="appic"><i data-icon="ask"></i></span><div class="grow"><div class="t">Ask</div><div class="d">The tutor</div></div><span class="toggle on"></span></div>
+              <div class="srow"><span class="appic"><i data-icon="wiki"></i></span><div class="grow"><div class="t">Wikipedia</div></div><span class="toggle on"></span></div>
+              <div class="srow"><span class="appic"><i data-icon="code"></i></span><div class="grow"><div class="t">Coding</div></div><span class="toggle on"></span></div>
+              <div class="srow"><span class="appic"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h0M16 12h0M8 16h2M12 16h0M16 16h0"/></svg></span><div class="grow"><div class="t">Calculator</div></div><span class="toggle on"></span></div>
+              <div class="srow off"><span class="appic"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20l1.2-4.4L15.5 5.3a2 2 0 0 1 2.9 0l.3.3a2 2 0 0 1 0 2.9L8.4 18.8z"/><path d="M13.5 7.3l3.2 3.2"/></svg></span><div class="grow"><div class="t">Drawing</div><div class="d">Off on school days</div></div><span class="toggle"></span></div>
+            </div>
+            <div class="col">
+              <h2 class="h2">Protection</h2>
+              <div class="srow"><div class="grow"><div class="t">Install lock</div><div class="d">Only you can add or remove apps</div></div><span class="toggle on"></span></div>
+              <div class="srow"><div class="grow"><div class="t">SafeSearch</div><div class="d">Hides adult results in search and Wikipedia</div></div><span class="toggle on"></span></div>
+              <div class="srow"><div class="grow"><div class="t">Exam mode</div><div class="d">Turns off the tutor during exams</div></div><span class="toggle"></span></div>
+              <h2 class="h2" style="margin-top:.9rem">Blocked sites</h2>
+              <div class="site"><span class="ban"></span>instagram.com<span class="x">Remove</span></div>
+              <div class="site"><span class="ban"></span>youtube.com/shorts<span class="x">Remove</span></div>
+              <div class="addsite"><div class="input">Add a website, like example.com</div><button class="btn">Block</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<script src="../shared/kit.js"></script>
+</body>
+</html>

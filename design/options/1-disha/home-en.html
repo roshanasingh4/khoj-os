@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Disha: home</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true">
+  <defs>
+    <linearGradient id="kbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1446A0"/><stop offset="1" stop-color="#0B2A66"/></linearGradient>
+    <linearGradient id="knorth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2DD4BF"/><stop offset="1" stop-color="#0D9488"/></linearGradient>
+  </defs>
+  <symbol id="khoj" viewBox="0 0 256 256"><circle cx="128" cy="128" r="120" fill="url(#kbg)"/><circle cx="128" cy="128" r="92" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="10"/><g fill="#fff" fill-opacity=".9"><rect x="123" y="20" width="10" height="22" rx="5"/><rect x="123" y="214" width="10" height="22" rx="5"/><rect x="20" y="123" width="22" height="10" rx="5"/><rect x="214" y="123" width="22" height="10" rx="5"/></g><g transform="rotate(35 128 128)"><path d="M128 52 L150 128 L106 128 Z" fill="url(#knorth)"/><path d="M128 204 L150 128 L106 128 Z" fill="#E6EEF9"/></g><circle cx="128" cy="128" r="12" fill="#0B2A66" stroke="#fff" stroke-width="5"/></symbol>
+  <symbol id="needle" viewBox="0 0 40 24"><path d="M39 12 L17 4.5 L17 19.5 Z" fill="#2DD4BF"/><path d="M1 12 L17 4.5 L17 19.5 Z" fill="#E6EEF9" fill-opacity=".45"/><circle cx="17" cy="12" r="3" fill="#0B2A66" stroke="#fff" stroke-width="1.5"/></symbol>
+</svg>
+
+<div class="screen night">
+  <main class="home">
+    <svg class="bgring" viewBox="0 0 400 400" aria-hidden="true">
+      <g fill="none" stroke="currentColor"><circle cx="200" cy="200" r="198" stroke-width="1"/><circle cx="200" cy="200" r="172" stroke-width="12" stroke-dasharray="1.5 13.5"/><circle cx="200" cy="200" r="140" stroke-width="1"/></g>
+      <g fill="currentColor"><rect x="196" y="0" width="8" height="40" rx="4"/><rect x="196" y="360" width="8" height="40" rx="4"/><rect x="0" y="196" width="40" height="8" rx="4"/><rect x="360" y="196" width="40" height="8" rx="4"/></g>
+    </svg>
+
+    <section class="left">
+      <div class="dial">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r="88" fill="#fff" fill-opacity=".04"/>
+          <circle cx="100" cy="100" r="78" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="5" stroke-dasharray="0.8 7.37"/>
+          <circle cx="100" cy="100" r="91" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="4.5"/>
+          <rect x="97.5" y="1" width="5" height="15" rx="2.5" fill="#2DD4BF"/>
+          <g fill="#fff" fill-opacity=".9"><rect x="97.5" y="184" width="5" height="15" rx="2.5"/><rect x="1" y="97.5" width="15" height="5" rx="2.5"/><rect x="184" y="97.5" width="15" height="5" rx="2.5"/></g>
+        </svg>
+        <div class="clock"><span class="t">4:35</span><span class="ap">pm</span></div>
+      </div>
+      <div class="greet">
+        <h1>Good afternoon</h1>
+        <p>Monday, 13 July <span class="chip">Class 7</span></p>
+      </div>
+      <div class="meter">
+        <div class="row"><b>10 min left today</b><span>1 hr 50 min of 2 hr</span></div>
+        <div class="bar"><i style="width:92%"></i></div>
+      </div>
+    </section>
+
+    <section class="right">
+      <div class="panel cont">
+        <div class="main">
+          <div class="cover" style="--c:#1F7A5A"><b>Science</b><small>Class 7</small></div>
+          <div>
+            <h2>Heat</h2>
+            <div class="sub">Science, Class 7, Chapter 4</div>
+            <div class="prog"><div class="bar"><i style="width:79%"></i></div><span class="num">Page 46 of 58</span></div>
+          </div>
+          <button class="btn light"><i data-icon="book"></i>Continue reading</button>
+        </div>
+        <div class="recent">
+          <div class="r"><i class="mini" style="--c:#2F5BBF"></i><div><b>Maths, chapter 2</b><span>Fractions and Decimals</span></div></div>
+          <div class="r"><i class="mini" style="--c:#C2410C"></i><div><b lang="hi">वसंत, पाठ 3</b><span lang="hi">हिमालय की बेटियाँ</span></div></div>
+          <div class="r"><i class="mini" style="--c:#7C3AAD"></i><div><b>Honeycomb, chapter 2</b><span>A Gift of Chappals</span></div></div>
+        </div>
+      </div>
+
+      <nav class="lanes">
+        <div class="lane"><span class="ico"><i data-icon="book"></i></span><div class="txt"><h3>Books</h3><p>NCERT textbooks, Class 3 to 12</p></div><i data-icon="chevron"></i></div>
+        <div class="lane focus">
+          <svg class="needle" aria-hidden="true"><use href="#needle"/></svg>
+          <span class="ico"><i data-icon="ask"></i></span><div class="txt"><h3>Ask</h3><p>Ask the tutor anything</p></div><i data-icon="chevron"></i>
+        </div>
+        <div class="lane"><span class="ico"><i data-icon="wiki"></i></span><div class="txt"><h3>Wikipedia</h3><p>Read offline, in Hindi and English</p></div><i data-icon="chevron"></i></div>
+        <div class="lane"><span class="ico"><i data-icon="code"></i></span><div class="txt"><h3>Coding</h3><p>Learn with blocks and Python</p></div><i data-icon="chevron"></i></div>
+        <div class="lane quiet"><span class="ico"><i data-icon="settings"></i></span><div class="txt"><h3>Settings</h3><p>Wi-Fi, language and screen</p></div><i data-icon="chevron"></i></div>
+      </nav>
+    </section>
+  </main>
+
+  <div class="toast" role="status">
+    <span class="t-ico"><i data-icon="clock"></i></span>
+    <div><b>10 minutes of computer time left</b><span>Ask a parent if you need more time.</span></div>
+    <button class="btn sec small">OK</button>
+  </div>
+
+  <footer class="shelf">
+    <button class="khoj-btn"><svg><use href="#khoj"/></svg>Khoj</button>
+    <div class="apps"></div>
+    <div class="status">
+      <span class="s"><i data-icon="wifi"></i></span>
+      <span class="s"><i data-icon="volume"></i></span>
+      <span class="s"><i data-icon="battery"></i>72%</span>
+      <span class="s lang">English</span>
+      <span class="s time">4:35 pm</span>
+    </div>
+    <button class="power-btn" aria-label="Power"><i data-icon="power"></i></button>
+  </footer>
+</div>
+<script src="../shared/kit.js"></script>
+</body>
+</html>
