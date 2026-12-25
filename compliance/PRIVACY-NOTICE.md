@@ -3,7 +3,8 @@
 > **DRAFT. A template, not legal advice.** To be reviewed by a lawyer before use. Replace everything in `[brackets]`.
 > The operator of the dashboard (school, NGO or family) publishes this notice in its own name. The Khoj project is not a
 > party to it. Give it in English and in the language the families use (a Hindi version of the short notice is in
-> `CONSENT.md`; translate this full notice too).
+> `CONSENT.md`; translate this full notice too. Marathi and Gujarati: `PRIVACY-NOTICE.mr.md`,
+> `PRIVACY-NOTICE.gu.md`).
 
 **[ORGANISATION NAME]**, privacy notice for Khoj OS computers and the Khoj dashboard
 
