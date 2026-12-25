@@ -18,7 +18,13 @@ async function newPage({ width = 1366, height = 768, clock = false, mobile = fal
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile, acceptDownloads: true });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => fail('page error: ' + e));
-  page.on('console', (m) => { if (m.type() === 'error' && !/favicon/.test(m.text())) fail('console error: ' + m.text()); });
+  // khoj-web is not running in this test, so the system bar's two read-only copies of its answers fail (502).
+  const khojWeb = /\/api\/(policyd\/v1\/state|system\/status)/;
+  page.on('console', (m) => {
+    if (m.type() !== 'error' || /favicon/.test(m.text())) return;
+    if (/status of 502/.test(m.text()) && khojWeb.test(m.location().url || '')) return;
+    fail('console error: ' + m.text() + ' at ' + (m.location().url || '?'));
+  });
   // Offline: nothing may leave the app's own origin (khoj-web is not running here; its addresses are allowed to fail).
   await page.route('**/*', (r) => {
     const u = r.request().url();
@@ -27,7 +33,14 @@ async function newPage({ width = 1366, height = 768, clock = false, mobile = fal
     fail('external request: ' + u);
     return r.abort();
   });
-  if (clock) await page.clock.install({ time: new Date('2027-01-12T10:00:00+05:30') });
+  if (clock) {
+    // The fake clock is paused after every page load, so only clock.runFor moves it (screenshots and waits take real
+    // time, which must not count towards a lesson). Each load jumps an hour ahead.
+    let t = new Date('2027-01-12T10:00:00+05:30').getTime();
+    await page.clock.install({ time: new Date(t) });
+    const goto = page.goto.bind(page);
+    page.goto = async (...a) => { const r = await goto(...a); t += 3600e3; await page.clock.pauseAt(new Date(t)); return r; };
+  }
   if (init) await page.addInitScript(init);
   return { ctx, page };
 }
@@ -195,6 +208,7 @@ async function typing() {
 
   // Hindi phonetic.
   await page.goto(base + '/practice.html?lesson=ph-02&lang=hi');
+  ok(await page.evaluate(() => window.__skills.lesson.id) === 'ph-02', 'ph-02 opens the phonetic lesson');
   await typeLesson(page, { limit: 17, wrongAt: [3] });
   await page.locator('#chart summary').click();
   await shot(page, 'practice-phonetic-02-hi', { fullPage: true });

@@ -159,7 +159,7 @@ function c3(variant) {
   const solved = variant !== 'starter';
   const rows = [['Month', 'Rainfall (mm)'], ...RAIN];
   const title = variant === 'partial' ? 'Chart' : 'Monthly rainfall';
-  const shapes = solved ? '<table:shapes><draw:frame draw:z-index="0" svg:width="14cm" svg:height="8cm" svg:x="5cm" svg:y="0.5cm"><draw:object draw:notify-on-update-of-ranges="Rainfall.A1:Rainfall.B13" xlink:href="./Object 1" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/></draw:frame></table:shapes>' : '';
+  const shapes = solved ? '<table:shapes><draw:frame draw:z-index="0" svg:width="12cm" svg:height="7.5cm" svg:x="4.6cm" svg:y="0.5cm"><draw:object draw:notify-on-update-of-ranges="Rainfall.A1:Rainfall.B13" xlink:href="./Object 1" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/></draw:frame></table:shapes>' : '';
   const objects = solved ? [['Object 1', { 'content.xml': chartObject('Rainfall', 'A1:B13', 'A2:A13', 'B2:B13', 'B1', title) }, 'application/vnd.oasis.opendocument.chart']] : [];
   return pack('ods', { content: odsContent(sheet('Rainfall', rows, { shapes })), styles: odsStyles(), objects });
 }

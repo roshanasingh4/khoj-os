@@ -128,7 +128,7 @@ export const odsStyles = () => HEAD + `<office:document-styles ${NSDECL} office:
 export function chartObject(sheetName, range, cats, vals, label, title) {
   const q = (r) => `${sheetName}.${r}`;
   return HEAD + `<office:document-content ${NSDECL} office:version="1.3"><office:body><office:chart>`
-    + `<chart:chart chart:class="chart:bar" svg:width="14cm" svg:height="8cm"><chart:title><text:p>${esc(title)}</text:p></chart:title>`
+    + `<chart:chart chart:class="chart:bar" svg:width="12cm" svg:height="7.5cm"><chart:title><text:p>${esc(title)}</text:p></chart:title>`
     + `<chart:plot-area table:cell-range-address="${q(range)}" chart:data-source-has-labels="both">`
     + `<chart:axis chart:dimension="x" chart:name="primary-x"><chart:categories table:cell-range-address="${q(cats)}"/></chart:axis>`
     + '<chart:axis chart:dimension="y" chart:name="primary-y"/>'
@@ -138,17 +138,23 @@ export function chartObject(sheetName, range, cats, vals, label, title) {
 
 // ---------- Impress ----------
 export function odpStyles() {
+  // Title and outline placeholders on the master page, as Impress writes them, so Impress keeps the slide layouts.
+  const ph = (cls, y, h) => `<draw:frame presentation:style-name="Default-${cls === 'title' ? 'title' : 'outline1'}" draw:layer="backgroundobjects" svg:width="25cm" svg:height="${h}cm" svg:x="1.5cm" svg:y="${y}cm" presentation:class="${cls}" presentation:placeholder="true"><draw:text-box/></draw:frame>`;
   return HEAD + `<office:document-styles ${NSDECL} office:version="1.3"><office:styles>`
     + '<style:default-style style:family="graphic"><style:text-properties style:font-name="Liberation Sans" fo:font-size="24pt"/></style:default-style>'
+    + '<style:style style:name="Default-title" style:family="presentation"><style:graphic-properties draw:stroke="none" draw:fill="none" draw:textarea-vertical-align="middle"/><style:paragraph-properties fo:text-align="center"/><style:text-properties fo:font-size="40pt"/></style:style>'
+    + '<style:style style:name="Default-subtitle" style:family="presentation"><style:graphic-properties draw:stroke="none" draw:fill="none" draw:textarea-vertical-align="middle"/><style:paragraph-properties fo:text-align="center"/><style:text-properties fo:font-size="28pt"/></style:style>'
+    + '<style:style style:name="Default-outline1" style:family="presentation"><style:graphic-properties draw:stroke="none" draw:fill="none"/><style:text-properties fo:font-size="28pt"/></style:style>'
     + '</office:styles><office:automatic-styles>'
     + '<style:page-layout style:name="PM1"><style:page-layout-properties fo:margin-top="0cm" fo:margin-bottom="0cm" fo:margin-left="0cm" fo:margin-right="0cm" fo:page-width="28cm" fo:page-height="15.75cm" style:print-orientation="landscape"/></style:page-layout>'
     + '<style:style style:name="Mdp1" style:family="drawing-page"><style:drawing-page-properties draw:fill="solid" draw:fill-color="#ffffff"/></style:style>'
-    + '</office:automatic-styles><office:master-styles><style:master-page style:name="Default" style:page-layout-name="PM1" draw:style-name="Mdp1"/></office:master-styles></office:document-styles>';
+    + '</office:automatic-styles><office:master-styles><style:master-page style:name="Default" style:page-layout-name="PM1" draw:style-name="Mdp1">'
+    + ph('title', 0.8, 2.6) + ph('outline', 4, 10) + '</style:master-page></office:master-styles></office:document-styles>';
 }
 
 /** slides: [{ title, subtitle?, bullets?, body? }], transition: add a fade to every slide */
 export function odpContent(slides, { transition = false } = {}) {
-  const frame = (cls, y, h, inner) => `<draw:frame presentation:class="${cls}" svg:width="25cm" svg:height="${h}cm" svg:x="1.5cm" svg:y="${y}cm"><draw:text-box>${inner}</draw:text-box></draw:frame>`;
+  const frame = (cls, y, h, inner) => `<draw:frame presentation:style-name="pr-${cls}" draw:layer="layout" presentation:class="${cls}" svg:width="25cm" svg:height="${h}cm" svg:x="1.5cm" svg:y="${y}cm"><draw:text-box>${inner}</draw:text-box></draw:frame>`;
   const pages = slides.map((s, i) => {
     let x = frame('title', 0.8, 2.6, `<text:p>${esc(s.title)}</text:p>`);
     if (s.subtitle) x += frame('subtitle', 5, 2.5, `<text:p>${esc(s.subtitle)}</text:p>`);
@@ -159,6 +165,7 @@ export function odpContent(slides, { transition = false } = {}) {
   const dp = transition
     ? '<style:style style:name="dp1" style:family="drawing-page"><style:drawing-page-properties presentation:transition-speed="medium" smil:type="fade" smil:subtype="crossfade"/></style:style>'
     : '<style:style style:name="dp1" style:family="drawing-page"/>';
-  return HEAD + `<office:document-content ${NSDECL} office:version="1.3"><office:automatic-styles>${dp}</office:automatic-styles>`
+  const pr = ['title', 'subtitle', 'outline'].map(c => `<style:style style:name="pr-${c}" style:family="presentation" style:parent-style-name="Default-${c === 'outline' ? 'outline1' : c}"/>`).join('');
+  return HEAD + `<office:document-content ${NSDECL} office:version="1.3"><office:automatic-styles>${dp}${pr}</office:automatic-styles>`
     + `<office:body><office:presentation>${pages}</office:presentation></office:body></office:document-content>`;
 }

@@ -94,7 +94,8 @@
 }
 
 /* ---------- Practice ---------- */
-.sk-practice { display: grid; gap: var(--k-s4); }
+.sk-practice { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--k-s4); }
+.sk-practice > * { min-width: 0; }
 .sk-practice-top { display: flex; align-items: center; gap: var(--k-s3); }
 .sk-practice-top h1 { flex: 1; }
 .sk-stats { display: flex; align-items: flex-end; gap: var(--k-s6); flex-wrap: wrap; }

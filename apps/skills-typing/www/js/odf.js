@@ -389,8 +389,17 @@ export class Doc {
     return all(this.body, 'draw', 'page').map(pg => {
       const frames = kids(pg, 'draw', 'frame');
       const cls = (c) => frames.filter(f => A(f, 'presentation', 'class') === c);
-      const title = cls('title').map(f => f.textContent.trim()).join(' ');
-      const bullets = [...cls('outline'), ...frames.filter(f => !A(f, 'presentation', 'class'))]
+      // The title is the title placeholder; a slide made without layouts (or by another program) may have plain text
+      // boxes only, and then the top box without a list counts as the title.
+      let titleFrames = cls('title');
+      if (!titleFrames.length) {
+        const plain = frames.filter(f => !A(f, 'presentation', 'class') && f.textContent.trim() && !all(f, 'text', 'list').length);
+        const y = (f) => parseFloat(A(f, 'svg', 'y') || '0');
+        plain.sort((a, b) => y(a) - y(b));
+        titleFrames = plain.slice(0, 1);
+      }
+      const title = titleFrames.map(f => f.textContent.trim()).join(' ');
+      const bullets = [...cls('outline'), ...frames.filter(f => !A(f, 'presentation', 'class') && !titleFrames.includes(f))]
         .flatMap(f => all(f, 'text', 'list-item')).map(li => li.textContent.trim()).filter(Boolean);
       const texts = frames.map(f => f.textContent.trim()).filter(Boolean);
       const dp = A(pg, 'draw', 'style-name');

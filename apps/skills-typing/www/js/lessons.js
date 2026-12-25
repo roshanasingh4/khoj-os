@@ -244,7 +244,7 @@ function buildPhonetic() {
   const list = Object.entries(PH).map(([k, pairs]) => {
     const r = rng('ph-' + k);
     const seq = k === 'p7' ? pairs : Array.from({ length: 18 }, (_, i) => (i < pairs.length ? pairs[i] : pick(r, pairs)));
-    return { id: 'ph-' + k.slice(1), layout: 'phonetic', stage: stage[k], kind: k === 'p7' ? 'sentences' : 'words',
+    return { id: 'ph-0' + k.slice(1), layout: 'phonetic', stage: stage[k], kind: k === 'p7' ? 'sentences' : 'words',
       title: titles[k], words: seq.map(([ro, de]) => ({ roman: ro, deva: de.normalize('NFD') })) };
   });
   const all = Object.values(PH).flat();
