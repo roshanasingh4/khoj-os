@@ -63,7 +63,13 @@ try {
 let browser, page;
 try {
   browser = await retry(() => chromium.connectOverCDP(CDP, { timeout: 15000 }), 20);
-  const pages = browser.contexts().flatMap((c) => c.pages());
+  let pages = [];
+  for (let i = 0; i < 20 && !pages.some((p) => p.url().startsWith('http')); i++) {
+    pages = browser.contexts().flatMap((c) => c.pages());
+    if (!pages.length) await sleep(1000);
+    else break;
+  }
+  console.log(`CDP: ${browser.contexts().length} context(s), ${pages.length} page(s)`);
   page = pages.find((p) => p.url().startsWith('http')) || pages[0];
   record('kiosk_cdp', !!page, `pages: ${pages.map((p) => p.url()).join(', ')}`, false);
 } catch (e) { record('kiosk_cdp', false, e.message, false); }
@@ -133,6 +139,9 @@ if (page) {
     await snap('kiosk-4-books');
     const input = page.locator('#bk-q, input[type=search], [role=searchbox], input[name=q], #q, #search, input[type=text]').first();
     await input.waitFor({ timeout: 30000 });
+    // The search box stays disabled until the class index has loaded.
+    await page.waitForFunction(() => { const q = document.querySelector('#bk-q'); return q && !q.disabled; }, null,
+      { timeout: 120000, polling: 1000 }).catch(() => {});
     await input.fill(QUERY);
     await input.press('Enter');
     const n = await page.waitForFunction(() => {
