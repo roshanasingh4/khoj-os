@@ -51,6 +51,9 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | scam | ঠকানো, প্রতারণা | Child screens: ঠকানো; adult screens: প্রতারণা. |
 | never in trouble for telling | বললে কেউ তোমাকে বকবে না | Means not blamed or scolded (review round 6, W1). Never বিপদে পড়বে না (danger). |
 | time-left ring | বৃত্ত | Never আংটি (a finger ring; round 6, B7). |
+| Files, "your bag" | ফাইল, তোমার ব্যাগ | The tour calls Files the child's bag (ব্যাগ). The app label stays ফাইল, as in the installer. |
+| lab mode | ল্যাব মোড | Teacher screens: আপনি. Teacher cards: শিক্ষকের কার্ড; the "Say:" lines inside them are what the teacher tells the child, so they use তুমি. |
+| Real-life tasks (tour) | রোজকার কাজ | The tour's name for the job. The app itself is জীবনের দক্ষতা. |
 | My Documents | আমার ফাইল | `নথি` is official-sounding. |
 | Typing and office skills | টাইপিং আর অফিসের কাজ | |
 | dashboard | ড্যাশবোর্ড | |

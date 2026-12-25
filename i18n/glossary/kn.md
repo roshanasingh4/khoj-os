@@ -49,6 +49,10 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | feeling low | ದುಃಖ | Tele-MANAS wording, round 4. |
 | never in trouble for telling | ಹೇಳಿದ್ದಕ್ಕಾಗಿ ನಿಮ್ಮನ್ನು ಯಾರೂ ಬೈಯುವುದಿಲ್ಲ | Not blamed or scolded (round 6, W1); not ತೊಂದರೆ (difficulty). |
 | time-left ring | ವೃತ್ತ | Never ಉಂಗುರ (a finger ring; round 6, K5). |
+| Files, "your bag" | ಫೈಲ್‌ಗಳು, ನಿಮ್ಮ ಚೀಲ | The tour calls Files the child's bag (ಚೀಲ). The app label stays ಫೈಲ್‌ಗಳು, as in the installer. |
+| lab mode | ಲ್ಯಾಬ್ ಮೋಡ್ | Teacher cards: ಶಿಕ್ಷಕರ ಕಾರ್ಡ್. |
+| Real-life tasks (tour) | ದಿನನಿತ್ಯದ ಕೆಲಸಗಳು | The tour's name for the job. The app itself is ಜೀವನ ಕೌಶಲ್ಯಗಳು. |
+| tour voice | ನೀವು | The whole tour, v2 included, uses ನೀವು and -ಇ/-ಿರಿ imperatives. Only the scammer's lines (s.otp.msg, s.pin.msg, lf.msg) are casual, so the trick stands out (round 6, K6). In the tour, "chapter" is ಅಧ್ಯಾಯ, as the Books app shows it, and "lesson" is ಪಾಠ. |
 | My Documents | ನನ್ನ ಫೈಲ್‌ಗಳು | `ದಾಖಲೆಗಳು` sounds like official records. |
 | Typing and office skills | ಟೈಪಿಂಗ್ ಮತ್ತು ಆಫೀಸ್ ಕೆಲಸ | |
 | dashboard | ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ | |
