@@ -83,13 +83,16 @@ export function setLang(l, remember = true) {
 }
 export function onLang(fn) { langListeners.add(fn); return () => langListeners.delete(fn); }
 
-/** Fill [data-i18n] (text) and [data-i18n-attr="attr:key,attr:key"] elements. */
+const known = key => key in (STRINGS[getLang()] || {}) || key in STRINGS.en;
+
+/** Fill [data-i18n] (text) and [data-i18n-attr="attr:key,attr:key"] elements. Keys this file does not know are left
+ *  alone, so screens with their own strings (the setup screens) are not overwritten with raw keys. */
 export function applyI18n(root = document) {
-  root.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  root.querySelectorAll('[data-i18n]').forEach(el => { if (known(el.dataset.i18n)) el.textContent = t(el.dataset.i18n); });
   root.querySelectorAll('[data-i18n-attr]').forEach(el => {
     for (const pair of el.dataset.i18nAttr.split(',')) {
       const [attr, key] = pair.split(':').map(s => s.trim());
-      if (attr && key) el.setAttribute(attr, t(key));
+      if (attr && key && known(key)) el.setAttribute(attr, t(key));
     }
   });
 }
