@@ -1,12 +1,21 @@
-# Offline Wikipedia for Khoj OS: kiwix-serve on 127.0.0.1:8734, serving only the ZIM files in
-# /usr/share/khoj-os/wiki/zims.list. No network beyond loopback, no writes, no privileges.
+# Offline Wikipedia for Khoj OS: kiwix-serve, serving only the ZIM files in /usr/share/khoj-os/wiki/zims.list. No
+# network beyond loopback, no writes, no privileges.
+# Started on demand, not at boot: khoj-wiki.socket holds 127.0.0.1:8734 and starts khoj-wiki-proxy.service on the first
+# connection, which needs this unit. kiwix-serve listens on 127.0.0.1:8774 in a network namespace of its own that only
+# the proxy joins, so the port cannot be reached around the proxy (and the per-child block of 8734). When the proxy
+# exits after 10 minutes without a connection, nothing needs this unit any more and it stops.
 [Unit]
 Description=Khoj offline Wikipedia (kiwix-serve)
 After=network.target
+StopWhenUnneeded=yes
 
 [Service]
 Type=exec
+Environment=KHOJ_WIKI_PORT=8774
 ExecStart=/usr/lib/khoj-os/wiki/khoj-wiki-start
+# Started only once kiwix-serve accepts connections: systemd-socket-proxyd does not retry a refused connect. Opening
+# the ZIM files can take a while on a slow disk; give up after 60 s.
+ExecStartPost=/bin/bash -c 'for _ in {1..600}; do (exec 3<>/dev/tcp/127.0.0.1/8774) 2>/dev/null && exit 0; sleep 0.1; done; echo "kiwix-serve did not open port 8774" >&2; exit 1'
 Restart=on-failure
 RestartSec=3
 DynamicUser=yes
@@ -24,6 +33,7 @@ ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
 PrivateUsers=yes
+PrivateNetwork=yes
 ProtectProc=invisible
 ProcSubset=pid
 ProtectHostname=yes
@@ -45,6 +55,3 @@ IPAddressAllow=localhost
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallFilter=~@privileged @resources
-
-[Install]
-WantedBy=multi-user.target

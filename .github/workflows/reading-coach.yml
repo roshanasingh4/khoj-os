@@ -160,6 +160,7 @@ jobs:
           share=usr/share/khoj-os/apps/reading-coach
           for f in usr/lib/khoj-os/reading/khoj-reading usr/lib/khoj-os/reading/libvosk.so \
                    usr/share/khoj-os/apps.d/khoj-reading.json usr/lib/systemd/system/khoj-reading.service \
+                   usr/lib/systemd/system/khoj-reading.socket \
                    $share/www/index.html $share/content/index.json $share/LICENSES.md; do
             test -e "$root/$f" || { echo "::error::$f not installed"; exit 1; }
           done
@@ -169,15 +170,17 @@ jobs:
             echo "### Size added to the image"; echo '```'
             du -sh "$root/$share"/* "$root/usr/lib/khoj-os/reading"; echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Install on this runner (ROOTDIR=/) and start the hardened service
+      - name: Install on this runner (ROOTDIR=/); the first request starts the hardened service from its socket
         run: |
           sudo mkdir -p /usr/share/khoj-os/www
           sudo cp -R web/www/shared /usr/share/khoj-os/www/
           sudo cp -R apps/reader-mode/www /usr/share/khoj-os/www/reader-mode
           sudo -E ROOTDIR=/ KHOJ_STRICT=1 sh -eu "$APP/install-into-rootfs.sh"
           sudo systemctl daemon-reload
-          sudo systemctl start khoj-reading.service
+          sudo systemctl start khoj-reading.socket
+          if systemctl is-active --quiet khoj-reading.service; then echo "started before any request"; exit 1; fi
           for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8749/healthz >/dev/null 2>&1 && break; sleep 1; done
+          systemctl is-active khoj-reading.service
           curl -fsS http://127.0.0.1:8749/api/v1/status | tee "$RUNNER_TEMP/status.json"; echo
           python3 -I - "$RUNNER_TEMP/status.json" <<'PY'
           import json, sys

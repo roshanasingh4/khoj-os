@@ -34,14 +34,20 @@ jobs:
           key: zim-${{ hashFiles('apps/wiki/zims.tsv') }}-${{ inputs.wiki_sets || 'default' }}
       - name: Prebuild (kiwix-tools and ZIM files, checked by sha256)
         run: apps/wiki/ci-prebuild.sh
-      - name: Install into this runner (ROOTDIR=/) and start the hardened service
+      - name: Install into this runner (ROOTDIR=/); the first request starts kiwix-serve through the socket
         run: |
           sudo -E ROOTDIR=/ apps/wiki/install-into-rootfs.sh
           sudo systemctl daemon-reload
-          sudo systemctl start khoj-wiki.service
+          sudo systemctl start khoj-wiki.socket
+          if systemctl is-active --quiet khoj-wiki.service; then echo "kiwix-serve started before any request"; exit 1; fi
           for _ in $(seq 1 60); do curl -fs -o /dev/null http://127.0.0.1:8734/ && break; sleep 1; done
-          systemctl status --no-pager khoj-wiki.service || { sudo journalctl -u khoj-wiki.service --no-pager | tail -40; exit 1; }
+          for u in khoj-wiki-proxy.service khoj-wiki.service; do
+            systemctl status --no-pager "$u" || { sudo journalctl -u khoj-wiki.service -u khoj-wiki-proxy.service --no-pager | tail -40; exit 1; }
+          done
+          # kiwix-serve's own port is in its private network namespace: only the proxy reaches it.
+          if curl -fs -o /dev/null http://127.0.0.1:8774/; then echo "kiwix-serve reachable around the proxy"; exit 1; fi
           systemd-analyze security --no-pager khoj-wiki.service | tail -3
+          systemd-analyze security --no-pager khoj-wiki-proxy.service | tail -3
       - name: Search smoke test
         run: |
           set -eu
@@ -59,7 +65,7 @@ jobs:
           [ "$n" -ge 5 ]
           curl -fsS "http://127.0.0.1:8734/suggest?content=$book&term=$q" | head -c 400; echo
           # The service may only talk to loopback.
-          systemctl show -p IPAddressDeny -p IPAddressAllow khoj-wiki.service
+          systemctl show -p IPAddressDeny -p IPAddressAllow -p PrivateNetwork khoj-wiki.service
       - name: Size added to the image
         if: always()
         run: |
@@ -90,12 +96,14 @@ jobs:
         run: go test -count=1 ./...
       - name: Prebuild (server, Pyodide and Blockly, checked by hash)
         run: apps/coding/ci-prebuild.sh
-      - name: Install into this runner (ROOTDIR=/) and start the hardened service
+      - name: Install into this runner (ROOTDIR=/); the first request starts the hardened service from its socket
         run: |
           sudo -E ROOTDIR=/ apps/coding/install-into-rootfs.sh
           sudo systemctl daemon-reload
-          sudo systemctl start khoj-coding.service
+          sudo systemctl start khoj-coding.socket
+          if systemctl is-active --quiet khoj-coding.service; then echo "started before any request"; exit 1; fi
           for _ in $(seq 1 30); do curl -fs http://127.0.0.1:8735/healthz && break; sleep 1; done
+          # Active now: the request above started it from the socket.
           systemctl status --no-pager khoj-coding.service ||
             { sudo journalctl -u khoj-coding.service --no-pager | tail -40; exit 1; }
           curl -fsSI http://127.0.0.1:8735/vendor/pyodide/pyodide.asm.wasm | grep -i '^content-type: application/wasm'

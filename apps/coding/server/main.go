@@ -24,6 +24,7 @@ const csp = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-ev
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8735", "listen address (loopback only)")
 	root := flag.String("root", "/usr/share/khoj-os/apps/coding", "folder to serve")
+	idleExit := flag.Duration("idle-exit", 10*time.Minute, "with socket activation, exit after this long without a request (0: never)")
 	flag.Parse()
 
 	if !strings.HasPrefix(*addr, "127.0.0.1:") && !strings.HasPrefix(*addr, "[::1]:") && !strings.HasPrefix(*addr, "localhost:") {
@@ -39,8 +40,14 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 		MaxHeaderBytes:    16 << 10,
 	}
-	log.Printf("khoj-coding serving %s on http://%s/", *root, *addr)
-	log.Fatal(srv.ListenAndServe())
+	ln, activated, err := listen(*addr)
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("khoj-coding serving %s on http://%s/ (socket activated: %v)", *root, ln.Addr(), activated)
+	if err := serve(srv, ln, activated, *idleExit); err != nil {
+		log.Fatal(err)
+	}
 }
 
 // vendorETag is the validator for everything under /vendor/: a hash of vendor/VERSIONS, which the prebuild writes

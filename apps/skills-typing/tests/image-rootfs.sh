@@ -23,7 +23,9 @@ ROOTDIR=$R KHOJ_STRICT=1 sh -eu ./install-into-rootfs.sh
 test -x "$R/usr/lib/libreoffice/program/soffice"
 test -x "$R/usr/lib/khoj-os/skills/khoj-skills"
 test -f "$R/usr/share/applications/khoj-skills.desktop"
-test -L "$R/etc/systemd/system/multi-user.target.wants/khoj-skills.service"
+# Started by its socket on the first request, not at boot.
+test -L "$R/etc/systemd/system/sockets.target.wants/khoj-skills.socket"
+test ! -e "$R/etc/systemd/system/multi-user.target.wants/khoj-skills.service"
 test "$(readlink "$R/etc/resolv.conf")" = ../run/systemd/resolve/stub-resolv.conf
 test -d "$R/usr/lib/libreoffice/program/resource/hi" || echo "note: no Hindi UI resources found" >&2
 # ${Package} and ${Version} are dpkg-query fields, not shell variables.

@@ -2,9 +2,13 @@
 # Audio arrives over loopback in quarter-second pieces, is recognised in memory and dropped; nothing is written but
 # the per-profile numbers in /var/lib/khoj-reading. No PrivateUsers and no PrivateNetwork: the profile is the owner
 # of the browser's loopback socket, read from /proc/net/tcp, which needs the host's user and network namespaces.
+# Socket activated: khoj-reading.socket holds the port and starts this on the first connection; it exits after
+# -idle-exit (10 minutes) without a request and starts again on the next one. Nothing runs for it at boot. A reading
+# left unfinished is dropped after 2 minutes anyway, and the records are on disk, so the exit loses nothing.
 [Unit]
 Description=Khoj reading coach
-After=network.target
+Requires=khoj-reading.socket
+After=network.target khoj-reading.socket
 
 [Service]
 Type=exec
@@ -57,4 +61,4 @@ SystemCallFilter=@system-service
 SystemCallFilter=~@privileged
 
 [Install]
-WantedBy=multi-user.target
+Also=khoj-reading.socket

@@ -1,0 +1,14 @@
+# Offline Wikipedia on http://127.0.0.1:8734/. systemd listens here and starts khoj-wiki-proxy.service on the first
+# connection, which starts kiwix-serve (khoj-wiki.service), so nothing runs for Wikipedia at boot.
+[Unit]
+Description=Khoj offline Wikipedia socket
+
+[Socket]
+ListenStream=127.0.0.1:8734
+NoDelay=true
+Service=khoj-wiki-proxy.service
+IPAddressAllow=localhost
+IPAddressDeny=any
+
+[Install]
+WantedBy=sockets.target

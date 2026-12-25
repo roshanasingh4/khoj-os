@@ -164,6 +164,7 @@ func main() {
 	shared := flag.String("shared", "/usr/share/khoj-os/www/shared", "the OS design system, served at /shared/")
 	khojWeb := flag.String("khoj-web", "http://127.0.0.1:8730", "khoj-web, for the read-only system state")
 	soffice := flag.String("soffice", "/usr/lib/libreoffice/program/soffice", "LibreOffice, to tell the UI whether it is installed")
+	idleExit := flag.Duration("idle-exit", 10*time.Minute, "with socket activation, exit after this long without a request (0: never)")
 	flag.Parse()
 
 	if !strings.HasPrefix(*addr, "127.0.0.1:") && !strings.HasPrefix(*addr, "[::1]:") && !strings.HasPrefix(*addr, "localhost:") {
@@ -191,6 +192,12 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 		MaxHeaderBytes:    16 << 10,
 	}
-	log.Printf("khoj-skills serving %s on http://%s/", *root, *addr)
-	log.Fatal(srv.ListenAndServe())
+	ln, activated, err := listen(*addr)
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Printf("khoj-skills serving %s on http://%s/ (socket activated: %v)", *root, ln.Addr(), activated)
+	if err := serve(srv, ln, activated, *idleExit); err != nil {
+		log.Fatal(err)
+	}
 }

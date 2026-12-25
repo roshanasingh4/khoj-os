@@ -1,7 +1,10 @@
 # Offline coding apps for Khoj OS: static files from /usr/share/khoj-os/apps/coding on 127.0.0.1:8735.
+# Socket activated: khoj-coding.socket holds the port and starts this on the first connection; it exits after
+# -idle-exit (10 minutes) without a request and starts again on the next one. Nothing runs for it at boot.
 [Unit]
 Description=Khoj offline coding (Python playground and block coding)
-After=network.target
+Requires=khoj-coding.socket
+After=network.target khoj-coding.socket
 
 [Service]
 Type=exec
@@ -43,4 +46,4 @@ SystemCallFilter=@system-service
 SystemCallFilter=~@privileged @resources
 
 [Install]
-WantedBy=multi-user.target
+Also=khoj-coding.socket

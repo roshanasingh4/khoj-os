@@ -2,7 +2,8 @@
 
 "Read aloud" (पढ़कर सुनाओ): a child picks something to read and reads it out loud. The coach follows along word by word,
 then says how it went, kindly. It runs entirely on the computer: speech recognition, stories, records. Served by
-`khoj-reading.service` at `http://127.0.0.1:8749/` (docs/contracts.md).
+`khoj-reading.service` at `http://127.0.0.1:8749/` (docs/contracts.md). The service is socket activated
+(`khoj-reading.socket`): it starts on the first request, not at boot, and exits after 10 minutes without one.
 
 - **Follows the page.** The current word is highlighted and the Abhrak needle sits under it. Words already read get a
   teal underline, a misread word a soft haldi mark ("practise"), a skipped word a dashed line. Nothing is ever red.

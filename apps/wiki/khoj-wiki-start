@@ -1,5 +1,6 @@
 #!/bin/sh
 # Starts kiwix-serve for Khoj OS with only the ZIM files listed in zims.list (checked at build time).
+# khoj-wiki.service sets KHOJ_WIKI_PORT=8774 (behind khoj-wiki.socket on 8734); run by hand it listens on 8734.
 set -eu
 DIR=/usr/share/khoj-os/wiki
 set --

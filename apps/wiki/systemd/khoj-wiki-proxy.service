@@ -1,0 +1,48 @@
+# Passes connections from khoj-wiki.socket (127.0.0.1:8734) to kiwix-serve (khoj-wiki.service), which listens on
+# 127.0.0.1:8774 in its own network namespace; this unit joins that namespace. It exits after 10 minutes without a
+# connection, and then kiwix-serve stops too (StopWhenUnneeded=yes); the next connection starts both again.
+[Unit]
+Description=Khoj offline Wikipedia (socket proxy)
+Requires=khoj-wiki.service khoj-wiki.socket
+After=khoj-wiki.service khoj-wiki.socket
+JoinsNamespaceOf=khoj-wiki.service
+
+[Service]
+Type=notify
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --exit-idle-time=10min 127.0.0.1:8774
+Restart=on-failure
+RestartSec=3
+DynamicUser=yes
+UMask=0077
+MemoryMax=32M
+TasksMax=8
+
+PrivateNetwork=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+# No PrivateUsers: joining kiwix-serve's network namespace needs the host's user namespace.
+ProtectProc=invisible
+ProcSubset=pid
+ProtectHostname=yes
+ProtectClock=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources

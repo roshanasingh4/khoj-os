@@ -1,9 +1,12 @@
 # Typing tutor and office-skills trainer for Khoj OS, on 127.0.0.1:8741.
 # No PrivateUsers and no PrivateNetwork: /api/whoami reads the owner of the browser's loopback socket from
 # /proc/net/tcp, which needs the host's user and network namespaces. It reads the design system from khoj-web's folder.
+# Socket activated: khoj-skills.socket holds the port and starts this on the first connection; it exits after
+# -idle-exit (10 minutes) without a request and starts again on the next one. Nothing runs for it at boot.
 [Unit]
 Description=Khoj typing and office skills
-After=network.target
+Requires=khoj-skills.socket
+After=network.target khoj-skills.socket
 
 [Service]
 Type=exec
@@ -44,4 +47,4 @@ SystemCallFilter=@system-service
 SystemCallFilter=~@privileged @resources
 
 [Install]
-WantedBy=multi-user.target
+Also=khoj-skills.socket

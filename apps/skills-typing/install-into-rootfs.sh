@@ -4,7 +4,8 @@
 #   /usr/lib/khoj-os/skills/khoj-skills          local server on 127.0.0.1:8741
 #   /usr/lib/khoj-os/skills/khoj-skills-open     opens the app in the Khoj browser (used by the launcher)
 #   /usr/share/khoj-os/apps/skills/              pages, lessons, office tasks
-#   /usr/lib/systemd/system/khoj-skills.service  enabled for multi-user.target
+#   /usr/lib/systemd/system/khoj-skills.socket   enabled for sockets.target: starts the server on the first request
+#   /usr/lib/systemd/system/khoj-skills.service  started by the socket, not at boot
 #   /usr/share/khoj-os/apps.d/khoj-skills.json   launcher entry for the shell (app id khoj-skills)
 #   /usr/share/applications/khoj-skills.desktop  launcher entry for the desktop session, icon in hicolor
 # LibreOffice (Writer, Calc, Impress, Hindi language pack) is in the image's package list, recipes/rootfs.yaml; this hook
@@ -24,6 +25,7 @@ if [ -x "$HERE/bin/khoj-skills" ]; then
   install -m 0755 "$HERE/bin/khoj-skills" "$LIB/khoj-skills"
   install -m 0755 "$HERE/launcher/khoj-skills-open" "$LIB/khoj-skills-open"
   install -m 0644 "$HERE/systemd/khoj-skills.service" "$ROOTDIR/usr/lib/systemd/system/khoj-skills.service"
+  install -m 0644 "$HERE/systemd/khoj-skills.socket" "$ROOTDIR/usr/lib/systemd/system/khoj-skills.socket"
   install -m 0644 "$HERE/launcher/khoj-skills.desktop" "$ROOTDIR/usr/share/applications/khoj-skills.desktop"
   install -m 0644 "$HERE/launcher/khoj-skills.json" "$ROOTDIR/usr/share/khoj-os/apps.d/khoj-skills.json"
   install -m 0644 "$HERE/launcher/khoj-skills.svg" "$ROOTDIR/usr/share/icons/hicolor/scalable/apps/khoj-skills.svg"
@@ -32,12 +34,12 @@ if [ -x "$HERE/bin/khoj-skills" ]; then
   cp -R "$HERE/www/." "$SHARE/"
   find "$SHARE" -type d -exec chmod 0755 {} + && find "$SHARE" -type f -exec chmod 0644 {} +
   if [ "$ROOTDIR" = / ]; then
-    systemctl enable khoj-skills.service
+    systemctl enable khoj-skills.socket
   elif command -v systemctl >/dev/null 2>&1; then
-    systemctl --root="$ROOTDIR" enable khoj-skills.service
+    systemctl --root="$ROOTDIR" enable khoj-skills.socket
   else
-    install -d "$ROOTDIR/etc/systemd/system/multi-user.target.wants"
-    ln -sf /usr/lib/systemd/system/khoj-skills.service "$ROOTDIR/etc/systemd/system/multi-user.target.wants/khoj-skills.service"
+    install -d "$ROOTDIR/etc/systemd/system/sockets.target.wants"
+    ln -sf /usr/lib/systemd/system/khoj-skills.socket "$ROOTDIR/etc/systemd/system/sockets.target.wants/khoj-skills.socket"
   fi
   du -sh "$SHARE" "$LIB"
 else

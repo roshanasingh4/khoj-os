@@ -33,7 +33,7 @@ func main() {
 	var err error
 	switch cmd {
 	case "serve":
-		err = serve(args)
+		err = serveCmd(args)
 	case "eval":
 		err = evalCmd(args)
 	case "coverage":
@@ -47,7 +47,7 @@ func main() {
 	}
 }
 
-func serve(args []string) error {
+func serveCmd(args []string) error {
 	fs := flag.NewFlagSet("serve", flag.ExitOnError)
 	addr := fs.String("addr", "127.0.0.1:8749", "listen address (loopback only)")
 	root := fs.String("root", "/usr/share/khoj-os/apps/reading-coach/www", "app pages")
@@ -59,6 +59,7 @@ func serve(args []string) error {
 	models := fs.String("models", "/usr/share/khoj-os/apps/reading-coach/models", "speech recognition models")
 	state := fs.String("state", "/var/lib/khoj-reading", "fluency records, one file per family profile")
 	script := fs.String("script-engine", "", "test only: a JSON file {lang: [words]} heard instead of real speech")
+	idleExit := fs.Duration("idle-exit", 10*time.Minute, "with socket activation, exit after this long without a request (0: never)")
 	fs.Parse(args)
 
 	if !loopbackAddr(*addr) {
@@ -112,8 +113,13 @@ func serve(args []string) error {
 		<-ch
 		_ = hs.Close()
 	}()
-	log.Printf("khoj-reading on http://%s/", *addr)
-	if err := hs.ListenAndServe(); err != http.ErrServerClosed {
+	ln, activated, err := listen(*addr)
+	if err != nil {
+		return err
+	}
+	log.Printf("khoj-reading on http://%s/ (socket activated: %v)", ln.Addr(), activated)
+	// nil after an idle exit (activation.go); http.ErrServerClosed after SIGTERM.
+	if err := serve(hs, ln, activated, *idleExit); err != nil && err != http.ErrServerClosed {
 		return err
 	}
 	return nil

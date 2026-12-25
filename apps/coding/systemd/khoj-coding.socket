@@ -1,0 +1,13 @@
+# Offline coding apps on http://127.0.0.1:8735/. systemd listens here and starts khoj-coding.service on the first
+# connection, so the server does not start (or take memory) at boot.
+[Unit]
+Description=Khoj offline coding socket
+
+[Socket]
+ListenStream=127.0.0.1:8735
+NoDelay=true
+IPAddressAllow=localhost
+IPAddressDeny=any
+
+[Install]
+WantedBy=sockets.target

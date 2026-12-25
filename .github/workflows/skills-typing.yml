@@ -83,7 +83,7 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Install on this runner (ROOTDIR=/) and start the hardened service
+      - name: Install on this runner (ROOTDIR=/); the first request starts the hardened service from its socket
         run: |
           sudo mkdir -p /usr/share/khoj-os/www
           sudo cp -R web/www/shared /usr/share/khoj-os/www/
@@ -91,8 +91,10 @@ jobs:
           # The UI asks whether LibreOffice is there: point at the one installed into the trixie tree above.
           sudo ln -sfn "$ROOTFS/usr/lib/libreoffice" /usr/lib/libreoffice
           sudo systemctl daemon-reload
-          sudo systemctl start khoj-skills.service
+          sudo systemctl start khoj-skills.socket
+          if systemctl is-active --quiet khoj-skills.service; then echo "started before any request"; exit 1; fi
           for _ in $(seq 1 30); do curl -fs http://127.0.0.1:8741/healthz && break; sleep 1; done
+          # Active now: the request above started it from the socket.
           systemctl status --no-pager khoj-skills.service ||
             { sudo journalctl -u khoj-skills.service --no-pager | tail -40; exit 1; }
           curl -fsS http://127.0.0.1:8741/api/whoami | tee whoami.json; echo

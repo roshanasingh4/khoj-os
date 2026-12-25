@@ -1,0 +1,14 @@
+# Reading coach on http://127.0.0.1:8749/. systemd listens here and starts khoj-reading.service on the first
+# connection, so the server does not start (or take memory) at boot. The profile is still the owner of the browser's
+# socket: the accepted connection is an ordinary loopback TCP socket.
+[Unit]
+Description=Khoj reading coach socket
+
+[Socket]
+ListenStream=127.0.0.1:8749
+NoDelay=true
+IPAddressAllow=localhost
+IPAddressDeny=any
+
+[Install]
+WantedBy=sockets.target

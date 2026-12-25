@@ -1,0 +1,14 @@
+# Typing and office skills on http://127.0.0.1:8741/. systemd listens here and starts khoj-skills.service on the first
+# connection, so the server does not start (or take memory) at boot. /api/whoami still finds the browser's socket owner:
+# the accepted connection is an ordinary loopback TCP socket.
+[Unit]
+Description=Khoj typing and office skills socket
+
+[Socket]
+ListenStream=127.0.0.1:8741
+NoDelay=true
+IPAddressAllow=localhost
+IPAddressDeny=any
+
+[Install]
+WantedBy=sockets.target
