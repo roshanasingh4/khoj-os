@@ -447,6 +447,19 @@ Fix:
 - Have the device report the revision it applied (for example in the usage report or a header on the policy fetch), and
   show "not applied yet" on the computer page when it lags.
 
+## Known limits (by design, for the guardian docs)
+
+These are not bugs, but guardians should be told, so they pick the right settings:
+
+- `blocked_sites` matches host names. Web proxies, translation proxies and mirrors of a blocked site are other names, so
+  they open. For a strict list, use `allowed_sites_only` (or exam mode).
+- Anyone who can open the PC case, reset the firmware or boot a USB stick has the whole disk until I4's Secure Boot and
+  encryption work lands. A firmware password and "boot from internal disk only" close most of that today.
+- The family DNS filter is enforced on the device, so it also works on a phone hotspot; filtering done by the home router
+  does not.
+- A student can lock the guardian out of the PIN screen for up to an hour by typing wrong PINs. Recovery is the admin
+  socket (`khoj-policyd ctl`), which needs root.
+
 ## Still to review
 
 - New code as it lands; the image items still open (I2, I3, I4, I6, I7, I8, I10, P4).
