@@ -132,6 +132,8 @@ fi
 # First-boot setup on labwc, for the screen reader (khoj-desktop-setup.service); the kiosk and the desktop wait for it.
 install -m 0755 "$HERE/session/khoj-setup-pending" "$LIB/khoj-setup-pending"
 install -m 0644 "$HERE/session/khoj-desktop-setup.service" "$UNITS/khoj-desktop-setup.service"
+install -m 0644 "$HERE/session/khoj-session-choice.service" "$UNITS/khoj-session-choice.service"
+ln -sf ../khoj-session-choice.service "$UNITS/graphical.target.wants/khoj-session-choice.service"
 install -d -m 0755 "$UNITS/khoj-desktop.service.d" "$UNITS/graphical.target.wants"
 install -m 0644 "$HERE/session/setup-condition.conf" "$UNITS/khoj-kiosk.service.d/61-khoj-setup.conf"
 install -m 0644 "$HERE/session/setup-condition.conf" "$UNITS/khoj-desktop.service.d/61-khoj-setup.conf"

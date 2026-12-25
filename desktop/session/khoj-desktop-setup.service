@@ -1,13 +1,15 @@
 # First-boot setup on labwc (desktop/), instead of the kiosk's Cage: labwc has the KeyboardMonitor the screen reader
 # needs (a11y/), so a blind user can turn Orca on (Ctrl+Alt+N) on the very first screen and use it all through setup.
-# Runs only while setup is still to do (khoj-setup-pending); khoj-kiosk.service and khoj-desktop.service have the
-# opposite check in 61-khoj-setup.conf. When khoj-policyd says the computer is set up, khoj-shell --setup ends the
+# Runs only while setup is still to do (the flag khoj-session-choice.service leaves); khoj-kiosk.service and
+# khoj-desktop.service have the opposite condition in 61-khoj-setup.conf. When khoj-policyd says the computer is set up, khoj-shell --setup ends the
 # session and the computer's usual session starts.
 [Unit]
 Description=Khoj first-boot setup (labwc)
 After=systemd-user-sessions.service systemd-logind.service dbus.socket getty@tty1.service plymouth-start.service plymouth-quit.service systemd-tmpfiles-setup.service
 After=khoj-policyd.service khoj-web.service
-Wants=dbus.socket systemd-logind.service khoj-policyd.service khoj-web.service
+Wants=dbus.socket systemd-logind.service khoj-policyd.service khoj-web.service khoj-session-choice.service
+After=khoj-session-choice.service
+ConditionPathExists=/run/khoj-desktop/setup-pending
 # Not Conflicts= with the kiosk or the desktop: graphical.target wants all three, and two conflicting jobs in one boot
 # transaction make systemd drop one of them, at random (the image boot test saw this one dropped and the kiosk skipped
 # by its check, so nothing started). The khoj-setup-pending checks keep them apart; 61-khoj-setup.conf orders them.
@@ -15,7 +17,6 @@ Conflicts=getty@tty1.service plymouth-quit.service
 OnFailure=plymouth-quit.service
 
 [Service]
-ExecCondition=+/usr/lib/khoj-os/desktop/khoj-setup-pending
 User=student
 WorkingDirectory=~
 PAMName=login
@@ -38,7 +39,7 @@ ExecStartPre=+/usr/bin/sh -c 'echo "khoj-os: setup starting" > /dev/ttyS0 || tru
 ExecStartPre=+-/usr/bin/plymouth quit --retain-splash
 ExecStart=/usr/lib/khoj-os/desktop/khoj-desktop-session
 # Set up: start the usual session (graphical.target pulls in the kiosk or the desktop, whose checks now pass).
-ExecStopPost=+/usr/bin/sh -c '/usr/lib/khoj-os/desktop/khoj-setup-pending || systemctl --no-block start graphical.target'
+ExecStopPost=+/usr/bin/sh -c '/usr/lib/khoj-os/desktop/khoj-setup-pending || { rm -f /run/khoj-desktop/setup-pending; systemctl --no-block start graphical.target; }'
 Restart=on-failure
 RestartSec=2
 

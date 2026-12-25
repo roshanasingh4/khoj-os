@@ -1,8 +1,8 @@
 #!/bin/sh
 # Is first-boot setup still to do? Exit 0 if khoj-policyd's state says "onboarded": false or there is no state yet,
 # 1 if the computer is set up (or the state cannot be read: then the usual session runs, never nothing).
-# With --not the answer is the other way round. Run as root (ExecCondition=+) by khoj-desktop-setup.service and by
-# the kiosk's and the desktop's drop-ins, so exactly one of them starts.
+# With --not the answer is the other way round. Run as root by khoj-session-choice.service (it leaves the flag the
+# setup, kiosk and desktop units check, so exactly one of them starts) and by setup's ExecStopPost.
 state=/var/lib/khoj-policyd/state.json
 if [ ! -e "$state" ]; then
   pending=0
