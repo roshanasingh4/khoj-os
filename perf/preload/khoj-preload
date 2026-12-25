@@ -1,0 +1,16 @@
+#!/bin/sh
+# Khoj OS (perf/): read the files the kiosk needs first (browser, compositor, graphics driver) into the page cache in
+# one sequential pass, early in boot, while systemd is still starting services. On an HDD or eMMC that is a few
+# seconds of streaming instead of thousands of small random reads when the browser starts. Pages stay reclaimable.
+# The list is /usr/lib/khoj-os/perf/preload.list: one shell glob per line, '#' comments.
+LIST=${1:-/usr/lib/khoj-os/perf/preload.list}
+[ -r "$LIST" ] || exit 0
+n=0
+while read -r pat _; do
+  case $pat in ''|'#'*) continue ;; esac
+  for f in $pat; do
+    [ -f "$f" ] || continue
+    cat -- "$f" > /dev/null 2>&1 && n=$((n + 1))
+  done
+done < "$LIST"
+echo "khoj-preload: read $n files"

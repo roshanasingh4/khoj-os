@@ -13,6 +13,13 @@ on:
       cpu_quota:
         description: CPU cap per vCPU in percent of a runner core (empty = no cap)
         default: ''
+      chromium_flags:
+        description: TEST ONLY - extra kiosk browser flags to measure (space-separated)
+        default: ''
+      perf_tuning:
+        description: Include perf/install-into-rootfs.sh (off = measure without perf/'s tuning)
+        type: boolean
+        default: true
   push:
     branches: [main]
     paths:
@@ -216,10 +223,15 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends ostree qemu-system-x86 ovmf imagemagick socat
           docker pull -q "$DEBOS_IMAGE"
       - name: Test hooks (integration test hook + perf probe)
+        env:
+          EXTRA_FLAGS: ${{ inputs.chromium_flags || '' }}
+          PERF_TUNING: ${{ inputs.perf_tuning == false && 'false' || 'true' }}
         run: |
           cp -R ci/integration/nested-hooks zy-nested-hooks
           cp -R ci/integration/rootfs-hook zz-integration-test
           cp -R perf/ci/bench-hook zz-perf-bench
+          if [ -n "$EXTRA_FLAGS" ]; then printf '%s\n' "$EXTRA_FLAGS" > zz-perf-bench/extra-chromium-flags; fi
+          if [ "$PERF_TUNING" = false ]; then rm -f perf/install-into-rootfs.sh; echo "perf tuning: off"; fi
           {
             for s in */install-into-rootfs.sh */*/install-into-rootfs.sh; do
               [ -f "$s" ] || continue
@@ -231,6 +243,8 @@ jobs:
               if [ -f web/dist/books/.demo ] || grep -q demo web/dist/books/index/manifest.json; then echo "books: demo"
               else echo "books: ncert"; fi
             else echo "books: none"; fi
+            echo "perf tuning: $PERF_TUNING"
+            echo "extra browser flags: ${EXTRA_FLAGS:-none}"
           } | tee components.txt
       - name: Build the image (recipes/khoj-os.yaml)
         run: |
@@ -244,6 +258,7 @@ jobs:
         env:
           PERF_DISK_IOPS: ${{ inputs.disk_iops || '400' }}
           PERF_CPU_QUOTA: ${{ inputs.cpu_quota || '' }}
+          PERF_LABEL: ${{ inputs.chromium_flags && format('flags {0}', inputs.chromium_flags) || '' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           rc=0

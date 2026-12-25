@@ -374,6 +374,10 @@ def summary(rep, base):
     w(f"VM: {vm.get('mem_mib')} MiB, {vm.get('cpus')} vCPUs, disk throttled to {int(vm.get('disk_bps', 0)) // 10**6} MB/s and "
       f"{vm.get('disk_iops')} IOPS, CPU quota {vm.get('cpu_quota')}. Commit `{rep.get('commit')}`."
       + (" Differences in brackets are against `perf/baseline.json`." if base else ""))
+    comp = [c for c in rep.get("components") or [] if ":" in c or c.startswith("khoj-browser")]
+    if rep.get("label") or comp:
+        w("")
+        w("; ".join(([f"**{rep['label']}**"] if rep.get("label") else []) + comp))
     w("")
     w("### Budgets")
     w("")
@@ -466,6 +470,8 @@ def main():
     ap.add_argument("raw")
     ap.add_argument("--out", default="perf-out")
     ap.add_argument("--vm", default="")
+    ap.add_argument("--label", default="")
+    ap.add_argument("--components", default="")
     ap.add_argument("--budgets", default=os.path.join(PERF, "budgets.json"))
     ap.add_argument("--baseline", default=os.path.join(PERF, "baseline.json"))
     a = ap.parse_args()
@@ -485,6 +491,10 @@ def main():
         with open(a.baseline, encoding="utf-8") as f:
             base = json.load(f)
     rep = build(raw, vm)
+    rep["label"] = a.label or None
+    if a.components and os.path.exists(a.components):
+        with open(a.components, encoding="utf-8") as f:
+            rep["components"] = [x.strip() for x in f if x.strip()]
     rep["budgets"] = check_budgets(rep, budgets)
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(a.out, "report.json"), "w", encoding="utf-8") as f:

@@ -57,4 +57,20 @@ if [ -f "$s" ] && grep -q /tmp/khoj-test-profile "$s"; then
 else
   echo "zz-perf-bench: warning: no test session script with /tmp/khoj-test-profile; the profile stays where it is" >&2
 fi
+
+# Browser flags to try (perf.yml input chromium_flags, written to ./extra-chromium-flags): added after --kiosk.
+# --disable-features=/--enable-features= lists are merged into the session's own, since Chromium keeps only one.
+if [ -s "$HERE/extra-chromium-flags" ] && [ -f "$s" ]; then
+  read -r flags < "$HERE/extra-chromium-flags" || true
+  for f in $flags; do
+    case $f in
+      --disable-features=*|--enable-features=*)
+        k=${f%%=*}; v=${f#*=}
+        if grep -q -- "$k=" "$s"; then sed -i "s|$k=|$k=$v,|" "$s"; else sed -i "s|--kiosk|--kiosk $f|" "$s"; fi ;;
+      *) sed -i "s|--kiosk|--kiosk $f|" "$s" ;;
+    esac
+  done
+  echo "zz-perf-bench: extra browser flags: $(cat "$HERE/extra-chromium-flags")"
+  grep -n -- '--kiosk' "$s"
+fi
 echo "zz-perf-bench: installed"

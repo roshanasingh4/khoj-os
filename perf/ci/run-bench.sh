@@ -48,4 +48,5 @@ rm -f "$OUT/vars.fd" "$OUT/qmp.sock"
 tr -d '\r' < "$OUT/serial.log" | sed 's/\x1b\[[0-9;?]*[a-zA-Z]//g' > "$OUT/serial.txt" && rm -f "$OUT/serial.log"
 echo "----- serial log, last 40 lines"; tail -40 "$OUT/serial.txt"
 python3 "$HERE/report.py" "$OUT/raw.json" --out "$OUT" \
-  --vm "mem_mib=4096,cpus=2,disk_bps=$BPS,disk_iops=$IOPS,cpu_quota=${QUOTA:-none}"
+  --vm "mem_mib=4096,cpus=2,disk_bps=$BPS,disk_iops=$IOPS,cpu_quota=${QUOTA:-none}" --label "${PERF_LABEL:-}" \
+  --components "${PERF_COMPONENTS:-components.txt}"

@@ -1,0 +1,25 @@
+# Files read into the page cache early in boot by khoj-preload (perf/). One shell glob per line. Keep this to what the
+# kiosk touches before its first page shows: each MB here costs about 10 ms of disk time on a 100 MB/s disk.
+# The Khoj browser (/opt/khoj is /usr/lib/opt/khoj on OSTree).
+/usr/lib/opt/khoj/chrome
+/usr/lib/opt/khoj/*.pak
+/usr/lib/opt/khoj/locales/en-US.pak
+/usr/lib/opt/khoj/locales/en-GB.pak
+/usr/lib/opt/khoj/locales/hi.pak
+/usr/lib/opt/khoj/icudtl.dat
+/usr/lib/opt/khoj/v8_context_snapshot.bin
+/usr/lib/opt/khoj/snapshot_blob.bin
+/usr/lib/opt/khoj/*.so
+/usr/lib/opt/khoj/chrome_crashpad_handler
+# Compositor and Mesa (the Gallium drivers are one library; LLVM is left out, it is large and mostly untouched).
+/usr/bin/cage
+/usr/lib/x86_64-linux-gnu/libwlroots*.so*
+/usr/lib/x86_64-linux-gnu/libgallium-*.so
+/usr/lib/x86_64-linux-gnu/libEGL_mesa.so*
+/usr/lib/x86_64-linux-gnu/libgbm.so*
+/usr/lib/x86_64-linux-gnu/libxkbcommon.so*
+# Fonts the home screen draws with.
+/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf
+/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf
+/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf
+/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf
