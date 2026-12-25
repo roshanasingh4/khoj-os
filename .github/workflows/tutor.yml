@@ -5,8 +5,9 @@ on:
     paths: ['tutor/**', '.github/workflows/tutor.yml']
   workflow_dispatch:
 concurrency:
-  group: tutor-${{ github.ref }}
-  cancel-in-progress: true
+  # Keyed on the commit, so pushes to main never cancel each other's runs.
+  group: tutor-${{ github.sha }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:

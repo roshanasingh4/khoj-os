@@ -12,7 +12,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: dashboard-${{ github.ref }}
+  # Keyed on the commit, so pushes to main never cancel each other's runs.
+  group: dashboard-${{ github.sha }}
   cancel-in-progress: false
 
 defaults:

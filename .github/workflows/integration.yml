@@ -60,7 +60,10 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: stable
-          cache: false
+          # Module and build caches for the component prebuilds (keyed on every go.mod and go.sum).
+          cache-dependency-path: |
+            **/go.mod
+            **/go.sum
       - name: Download cache (books, ZIM files)
         uses: actions/cache@v4
         with:
