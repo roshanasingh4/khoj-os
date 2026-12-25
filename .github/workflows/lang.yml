@@ -41,6 +41,9 @@ jobs:
             'lang/cage/**') }}
           restore-keys: lang-work-
       - name: Prebuild (Debian packages, cage with the input method relay, piper-tts, voices; all checked)
+        # Every voice but the non-commercial ones, so each pinned voice is checked (the image takes default=yes).
+        env:
+          KHOJ_LANG_VOICES: all
         run: lang/ci-prebuild.sh
       - name: Pack the outputs
         run: tar -C lang -cf lang-out.tar out && ls -lh lang-out.tar
@@ -105,11 +108,15 @@ jobs:
       - name: Locales and fonts
         shell: bash
         run: |
-          locale -a | grep -Ei '^(hi_IN|en_IN)\.utf-?8$'
-          test "$(locale -a | grep -Eci '^(hi_IN|en_IN)\.utf-?8$')" = 2
+          re='^(hi|en|mr|gu|bn|kn|ta|te)_IN\.utf-?8$'
+          locale -a | grep -Ei "$re"
+          test "$(locale -a | grep -Eci "$re")" = 8
           apt-get install -y -qq --no-install-recommends fontconfig >/dev/null
-          fc-match -s 'sans-serif:lang=hi' | head -3
-          grep -q Devanagari <<<"$(fc-match 'sans-serif:lang=hi')"
+          for spec in hi:Devanagari mr:Devanagari gu:Gujarati bn:Bengali kn:Kannada ta:Tamil te:Telugu; do
+            font=$(fc-match "sans-serif:lang=${spec%%:*}")
+            echo "${spec%%:*}: $font"
+            grep -q "${spec#*:}" <<<"$font"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

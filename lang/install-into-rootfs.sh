@@ -2,12 +2,12 @@
 # Installs Indian-language support into the image root ($ROOTDIR), from the outputs of ci-prebuild.sh (lang/out/).
 #   packages   the Debian packages in packages.txt and cage <version>+khoj1, with apt, from the local repository
 #              in out/debs (offline). Their own files land where Debian puts them, as for rootfs.yaml.
-#   Hindi      /usr/lib/khoj-os/lang/khoj-ime, Fcitx5 defaults in /usr/share/khoj-os/lang/xdg/fcitx5,
-#   typing     khoj-ime.service, wanted by khoj-kiosk.service
+#   typing     /usr/lib/khoj-os/lang/khoj-ime, Fcitx5 defaults in /usr/share/khoj-os/lang/xdg/fcitx5,
+#              khoj-ime.service (wanted by khoj-kiosk.service), GoVarnam schemes in /usr/share/varnam/schemes
 #   read-aloud /usr/lib/khoj-os/lang/{khoj-tts,python/}, voices in /usr/share/khoj-os/lang/voices,
 #              khoj-tts.socket (127.0.0.1:8738) enabled for sockets.target, and the speech-dispatcher module
 #              "khoj-piper" (sd_khoj-piper in the module directory) so Orca can use the same voices
-#   locales    hi_IN.UTF-8 and en_IN.UTF-8 in /usr/lib/locale (added if configure-rootfs.sh did not)
+#   locales    hi_IN en_IN mr_IN gu_IN bn_IN kn_IN ta_IN te_IN (.UTF-8) in /usr/lib/locale, if missing
 #   licences   /usr/share/doc/khoj-os-lang/LICENSES.md
 # A part whose prebuild output is missing is skipped with a warning, so the image still builds;
 # KHOJ_STRICT=1 makes that fatal. ROOTDIR=/ installs into the running system (CI containers).
@@ -96,21 +96,32 @@ if [ -n "$R" ]; then
 fi
 
 # ---------------------------------------------------------------- locales
-for loc in hi_IN en_IN; do
+for loc in hi_IN en_IN mr_IN gu_IN bn_IN kn_IN ta_IN te_IN; do
   if inroot locale -a 2>/dev/null | grep -qix "$loc.utf8"; then continue; fi
   echo "lang: adding the $loc.UTF-8 locale"
   inroot localedef -i "$loc" -f UTF-8 "$loc.UTF-8"
 done
 
-# ---------------------------------------------------------------- Hindi typing (Fcitx5 + GoVarnam + InScript)
-echo "== lang: Hindi typing"
+# ---------------------------------------------------------------- typing (Fcitx5 + GoVarnam + InScript)
+echo "== lang: typing (phonetic and InScript)"
 install -d -m 0755 "$LIB" "$SHARE/xdg/fcitx5/conf" "$UNITS" "$UNITS/khoj-kiosk.service.wants"
 install -m 0755 "$HERE/ime/khoj-ime" "$LIB/khoj-ime"
 install -m 0644 "$HERE/ime/fcitx5/profile" "$HERE/ime/fcitx5/config" "$SHARE/xdg/fcitx5/"
 install -m 0644 "$HERE/ime/fcitx5/conf/varnam.conf" "$SHARE/xdg/fcitx5/conf/"
 install -m 0644 "$HERE/systemd/khoj-ime.service" "$UNITS/khoj-ime.service"
 ln -sf ../khoj-ime.service "$UNITS/khoj-kiosk.service.wants/khoj-ime.service"
-for f in usr/share/varnam/schemes/hi.vst usr/share/fcitx5/inputmethod/varnamfcitx.conf; do
+# GoVarnam finds schemes in /usr/share/varnam/schemes (Debian's hi.vst and ta.vst are there); each one is a
+# Fcitx5 input method named by its id. The others come from the varnamproject packs, checked again here.
+if [ -s "$OUT/varnam/SHA256SUMS" ]; then
+  (cd "$OUT/varnam" && sha256sum -c --quiet SHA256SUMS)
+  while read -r _sha f; do
+    install -m 0644 "$OUT/varnam/$f" "$R/usr/share/varnam/schemes/$f"
+    echo "lang: GoVarnam scheme ${f%.vst}"
+  done < "$OUT/varnam/SHA256SUMS"
+else
+  skip "no GoVarnam schemes in lang/out/varnam (only hi and ta phonetic typing)"
+fi
+for f in usr/share/varnam/schemes/hi.vst usr/share/varnam/schemes/ta.vst usr/share/fcitx5/inputmethod/varnamfcitx.conf; do
   [ -e "$R/$f" ] || { echo "lang: $f missing after the install" >&2; exit 1; }
 done
 
@@ -125,18 +136,18 @@ else
   cp -R "$OUT/piper/python/." "$LIB/python/"
   install -m 0755 "$HERE/tts/khoj-tts" "$LIB/khoj-tts"
   # Voices: checked again against the pinned sha256, and listed in voices.json for khoj-tts.
-  json="" first_hi="" first_en=""
+  json="" first_hi="" first_en="" with_voice=" "
   while IFS='	' read -r id lang def onnx_sha json_sha licence; do
     printf '%s  %s\n%s  %s\n' "$onnx_sha" "$OUT/voices/$id.onnx" "$json_sha" "$OUT/voices/$id.onnx.json" | sha256sum -c --quiet -
     rm -f "$SHARE/voices/$id.onnx"
     ln "$OUT/voices/$id.onnx" "$SHARE/voices/$id.onnx" 2>/dev/null || cp "$OUT/voices/$id.onnx" "$SHARE/voices/"
     chmod 0644 "$SHARE/voices/$id.onnx"
     install -m 0644 "$OUT/voices/$id.onnx.json" "$SHARE/voices/"
+    # The first voice of each language in the image is its default (voices.tsv lists the preferred one first).
     isdef=false
-    if [ "$def" = yes ]; then
-      if [ "$lang" = hi ] && [ -z "$first_hi" ]; then first_hi=$id; isdef=true; fi
-      if [ "$lang" = en ] && [ -z "$first_en" ]; then first_en=$id; isdef=true; fi
-    fi
+    case $with_voice in *" $lang "*) ;; *) isdef=true; with_voice="$with_voice$lang " ;; esac
+    if [ "$lang" = hi ] && [ -z "$first_hi" ]; then first_hi=$id; fi
+    if [ "$lang" = en ] && [ -z "$first_en" ]; then first_en=$id; fi
     json="$json${json:+,}
     {\"id\": \"$id\", \"lang\": \"$lang\", \"model\": \"$id.onnx\", \"default\": $isdef, \"licence\": \"$licence\"}"
   done < "$OUT/voices/voices.tsv"
@@ -166,13 +177,18 @@ GenericPunctNone ""
 GenericPunctSome ""
 GenericPunctMost ""
 GenericPunctAll ""
-GenericLanguage "hi" "hi" "utf-8"
-GenericLanguage "en" "en" "utf-8"
 CONF
+      # Every language khoj-tts reads: with a Piper voice, or else with eSpeak NG (voice name "espeak-ng").
+      for lang in hi en mr gu bn kn ta te; do
+        echo "GenericLanguage \"$lang\" \"$lang\" \"utf-8\""
+      done
       while IFS='	' read -r id lang _rest; do
-        case $lang in hi) g=MALE1 ;; *) g=FEMALE1 ;; esac
+        case $lang in en) g=FEMALE1 ;; *) g=MALE1 ;; esac
         echo "AddVoice \"$lang\" \"$g\" \"$id\""
       done < "$OUT/voices/voices.tsv"
+      for lang in hi en mr gu bn kn ta te; do
+        case $with_voice in *" $lang "*) ;; *) echo "AddVoice \"$lang\" \"MALE1\" \"espeak-ng\"" ;; esac
+      done
       echo "DefaultVoice \"${first_en:-$first_hi}\""
     } > "$SHARE/speechd/khoj-piper.conf"
     chmod 0644 "$SHARE/speechd/khoj-piper.conf"
@@ -187,7 +203,7 @@ CONF
       grep -Eq '^[[:space:]]*AudioOutputMethod' "$conf" ||
         printf '\n# Khoj OS (lang/): the image has ALSA and no sound server.\nAudioOutputMethod "alsa"\n' >> "$conf"
       grep -Eq '^[[:space:]]*DefaultModule' "$conf" ||
-        printf '# Khoj OS (lang/): Piper voices (Hindi and English) for Orca.\nDefaultModule khoj-piper\n' >> "$conf"
+        printf '# Khoj OS (lang/): Piper voices (eSpeak NG for languages without one) for Orca.\nDefaultModule khoj-piper\n' >> "$conf"
     fi
   else
     skip "speech-dispatcher's sd_generic not found"

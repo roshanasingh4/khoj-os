@@ -1,4 +1,4 @@
-# Khoj OS Fcitx5 settings. Ctrl+Space: English <-> Hinglish. Ctrl+Shift+Space: next input method (InScript).
+# Khoj OS Fcitx5 settings. Ctrl+Space: English <-> the default input method (Hinglish). Ctrl+Shift+Space: next one.
 [Hotkey]
 EnumerateWithTriggerKeys=True
 EnumerateSkipFirst=False

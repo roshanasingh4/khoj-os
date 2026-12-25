@@ -3,11 +3,13 @@
 
   khoj-tts serve [--listen 127.0.0.1:8738]   HTTP API (docs/contracts.md). Under systemd it takes the socket from
                                              khoj-tts.socket and exits after 10 minutes without requests.
-  khoj-tts say [--lang hi|en|auto] [--voice ID] [--rate R] [--play]
+  khoj-tts say [--lang LANG|auto] [--voice ID] [--rate R] [--play]
                                              text on stdin -> WAV on stdout (or played with aplay). Used by the
                                              speech-dispatcher module, so Orca speaks with the same voices.
   khoj-tts check                             import the runtime and list the installed voices.
 
+Languages: hi en mr gu bn kn ta te. A language is read with its Piper voice when the image has one, else with
+eSpeak NG. "auto" goes by the script (Devanagari is read as Hindi: Marathi needs lang "mr").
 Text is never logged or stored; logs hold only lengths, the language and timings.
 """
 
@@ -54,6 +56,7 @@ def onnx_quiet():
             if kept:
                 print("\n".join(kept), file=sys.stderr)
 
+
 VERSION = "1"
 PYTHON_DIR = os.environ.get("KHOJ_TTS_PYTHON", "/usr/lib/khoj-os/lang/python")
 VOICES_DIR = os.environ.get("KHOJ_TTS_VOICES", "/usr/share/khoj-os/lang/voices")
@@ -68,6 +71,16 @@ MAX_WAITING = 4  # requests queued behind the one being synthesised; more get 42
 VOICE_IDLE_S = 300  # unload a voice after 5 minutes unused
 SERVER_IDLE_S = int(os.environ.get("KHOJ_TTS_IDLE_EXIT", "600"))  # socket-activated: exit when idle
 RATE_MIN, RATE_MAX = 0.5, 2.0
+LANGS = ("hi", "en", "mr", "gu", "bn", "kn", "ta", "te")
+# eSpeak NG voice per language, for languages without a Piper voice in the image
+ESPEAK = os.environ.get("KHOJ_TTS_ESPEAK", "/usr/bin/espeak-ng")
+ESPEAK_VOICES = {"hi": "hi", "en": "en-gb", "mr": "mr", "gu": "gu", "bn": "bn", "kn": "kn", "ta": "ta", "te": "te"}
+ESPEAK_WPM = 160
+# Unicode blocks -> language, for lang "auto" (Devanagari: Hindi; Marathi is told apart only by an explicit lang)
+SCRIPTS = (
+    (0x0900, 0x097F, "hi"), (0x0980, 0x09FF, "bn"), (0x0A80, 0x0AFF, "gu"),
+    (0x0B80, 0x0BFF, "ta"), (0x0C00, 0x0C7F, "te"), (0x0C80, 0x0CFF, "kn"),
+)
 
 sys.path.insert(0, PYTHON_DIR)
 
@@ -91,7 +104,7 @@ class Voices:
         self.lock = threading.Lock()
 
     def languages(self):
-        return sorted({v["lang"] for v in self.list})
+        return sorted({v["lang"] for v in self.list} | (set(LANGS) if espeak_ok() else set()))
 
     def pick(self, lang, voice_id=None):
         if voice_id and voice_id in self.by_id and self.by_id[voice_id]["lang"] == lang:
@@ -137,16 +150,51 @@ def clean_text(text):
 
 
 def detect_lang(text):
-    return "hi" if any("\u0900" <= ch <= "\u097f" for ch in text) else "en"
+    """The language of the script most letters are in; English when none is an Indian script."""
+    counts = {}
+    for ch in text:
+        o = ord(ch)
+        for lo, hi, lang in SCRIPTS:
+            if lo <= o <= hi:
+                counts[lang] = counts.get(lang, 0) + 1
+                break
+    return max(counts, key=counts.get) if counts else "en"
+
+
+def espeak_ok():
+    return os.access(ESPEAK, os.X_OK)
+
+
+def synthesize_espeak(text, lang, rate):
+    """eSpeak NG, for a language without a Piper voice. Returns (wav bytes, voice id, seconds of audio)."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory(prefix="khoj-tts-") as tmp:
+        out = os.path.join(tmp, "speech.wav")
+        subprocess.run(
+            [ESPEAK, "-v", ESPEAK_VOICES[lang], "-s", str(int(ESPEAK_WPM * rate)), "-w", out, "-b", "1"],
+            input=text.encode(), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120,
+        )
+        with open(out, "rb") as f:
+            data = f.read()
+        with wave.open(out, "rb") as w:
+            seconds = w.getnframes() / w.getframerate()
+    return data, "espeak-ng-" + lang, seconds
+
+
+def can_speak(voices, lang):
+    return voices.pick(lang) is not None or (lang in ESPEAK_VOICES and espeak_ok())
 
 
 def synthesize(voices, text, lang, voice_id=None, rate=1.0):
     """Returns (wav bytes, voice id, seconds of audio)."""
-    from piper_tts import SynthesisConfig
-
     v = voices.pick(lang, voice_id)
     if v is None:
+        if lang in ESPEAK_VOICES and espeak_ok():
+            return synthesize_espeak(text, lang, rate)
         raise LookupError(lang)
+    from piper_tts import SynthesisConfig
+
     piper_voice = voices.get(v)
     buf = io.BytesIO()
     with wave.open(buf, "wb") as wav:
@@ -253,9 +301,13 @@ class Handler(BaseHTTPRequestHandler):
                         "version": VERSION,
                         "languages": voices.languages(),
                         "voices": [
-                            {"id": v["id"], "lang": v["lang"], "default": bool(v.get("default")),
+                            {"id": v["id"], "lang": v["lang"], "engine": "piper", "default": bool(v.get("default")),
                              "loaded": v["id"] in voices.loaded}
                             for v in voices.list
+                        ] + [
+                            {"id": "espeak-ng-" + lang, "lang": lang, "engine": "espeak-ng", "default": True,
+                             "loaded": False}
+                            for lang in LANGS if espeak_ok() and voices.pick(lang) is None
                         ],
                         "max_text": MAX_TEXT,
                     },
@@ -289,7 +341,7 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(req, dict) or not isinstance(req.get("text"), str):
                 raise ApiError(HTTPStatus.BAD_REQUEST, "bad_request")
             lang = req.get("lang", "auto")
-            if lang not in ("en", "hi", "auto"):
+            if lang not in LANGS and lang != "auto":
                 raise ApiError(HTTPStatus.BAD_REQUEST, "unsupported_lang")
             rate = req.get("rate", 1.0)
             if isinstance(rate, bool) or not isinstance(rate, (int, float)) or not RATE_MIN <= rate <= RATE_MAX:
@@ -304,7 +356,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "text_too_long")
             if lang == "auto":
                 lang = detect_lang(text)
-            if self.server.voices.pick(lang) is None:
+            if not can_speak(self.server.voices, lang):
                 raise ApiError(HTTPStatus.SERVICE_UNAVAILABLE, "no_voice")
 
             with self.server.queue:
@@ -395,9 +447,9 @@ def say(args):
     text = clean_text(sys.stdin.read())[:MAX_TEXT]
     if not text:
         return 0
-    lang = args.lang if args.lang in ("en", "hi") else detect_lang(text)
+    lang = args.lang if args.lang in LANGS else detect_lang(text)
     rate = min(RATE_MAX, max(RATE_MIN, args.rate))
-    voice = None if args.voice in (None, "", "no_voice") else args.voice
+    voice = None if args.voice in (None, "", "no_voice") or args.voice.startswith("espeak-ng") else args.voice
     wav = None
     # The service has the voice loaded already, so ask it. Only when nothing listens (no khoj-tts.socket) is the voice
     # loaded here, and then under a lock, so at most one extra model is ever in memory. A busy service (429) is waited
@@ -449,7 +501,9 @@ def check(_args):
         import piper_tts  # noqa: F401
 
     voices = Voices(VOICES_DIR)
-    print(f"onnxruntime {onnxruntime.__version__}; voices: " + ", ".join(v["id"] for v in voices.list))
+    print(f"onnxruntime {onnxruntime.__version__}; voices: " + ", ".join(v["id"] for v in voices.list)
+          + ("; eSpeak NG for " + ", ".join(lang for lang in LANGS if voices.pick(lang) is None) if espeak_ok() else
+             "; no eSpeak NG"))
     return 0
 
 

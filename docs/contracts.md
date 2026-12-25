@@ -42,7 +42,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `apps/skills-typing/`, `.github/workflows/skills-typing.yml` | Typing tutor (English, Hindi InScript, Hindi phonetic) and LibreOffice practice for CBSE IT (402) |
 | `hub/`, `.github/workflows/hub.yml` | Classroom hub mode: hotspot, DHCP and DNS, the LAN proxy for phones, phone pages and the teacher view (Go) |
 | `classroom/`, `.github/workflows/classroom.yml` | Teacher tools for school labs: the phone remote, show to class, lock screens, quick quiz, student register, weekly summary (`khoj-classroom-agent` and `khoj-classroom-teacher`, Go) |
-| `lang/`, `.github/workflows/lang.yml` | Indian languages: Hindi typing (Fcitx5, GoVarnam, InScript), read-aloud (`khoj-tts`, Piper), Noto Indic fonts, `hi_IN`/`en_IN` locales |
+| `lang/`, `.github/workflows/lang.yml` | Indian languages (hi en mr gu bn kn ta te): typing (Fcitx5, GoVarnam, InScript), read-aloud (`khoj-tts`, Piper, eSpeak NG), Noto Indic fonts, `*_IN` locales |
 | `docs/guides/`, `help/`, `.github/workflows/guides.yml` | User guides (Markdown, English and Hindi): the dashboard's `/help` pages and the OS Help app |
 | `secureboot/`, `.github/workflows/secureboot.yml` | Secure Boot: Debian's signed shim, GRUB and kernel on the ESP, and the Secure Boot boot test |
 | `safety/`, `.github/workflows/safety.yml` | Child online safety: DNS blocklists, the safety screens (`/safety/*`), and the Khoj Safety browser extension |
@@ -278,21 +278,27 @@ whole dependency closure into a local apt repository (`lang/out/debs/`), and bui
 Debian's cage with `lang/cage/ime-relay.patch`, a text-input-v3 and input-method-v2 relay. Debian's cage 0.2.0 has
 no input method support, so without the patch no input method reaches the browser. `lang/install-into-rootfs.sh`
 installs these packages with apt, offline, and replaces the image's cage with the patched one. The packages are Fcitx5
-with GoVarnam (`fcitx5`, `fcitx5-modules`, `fcitx5-varnam`, `libgovarnam1`, `varnam-schemes-hi`), the read-aloud
-runtime (`python3`, `python3-numpy`, `python3-onnxruntime`, `speech-dispatcher`, `alsa-utils`), `fonts-noto-core`,
-`fonts-noto-ui-core` and `locales`. `recipes/` may move them into `rootfs.yaml`; the install then has nothing left to
-do. If `recipes/` trims `fonts-noto-core`, keep the Noto Sans and Serif Devanagari fonts. The eight Khoj locales,
-`en_IN`, `hi_IN`, `mr_IN`, `bn_IN`, `ta_IN`, `te_IN`, `gu_IN` and `kn_IN` (all `.UTF-8`, see `docs/i18n.md`), are made by
-`scripts/configure-rootfs.sh`; `lang/` adds any that are missing (today its fallback loop covers `hi_IN` and `en_IN`
-only: **lang/ to extend it to all eight**). `fonts-noto-core` must keep Noto Sans (and Serif) Devanagari, Bengali,
-Tamil, Telugu, Gujarati and Kannada; a trim of the package keeps those six scripts. The i18n workflow renders every
-screen with these fonts. The read-aloud and typing languages stay Hindi and English until `lang/` adds more; the UI
-language and the input method are independent. Licences:
+with GoVarnam (`fcitx5`, `fcitx5-modules`, `fcitx5-varnam`, `libgovarnam1`, `varnam-schemes-hi`,
+`varnam-schemes-ta`), the read-aloud runtime (`python3`, `python3-numpy`, `python3-onnxruntime`, `speech-dispatcher`,
+`alsa-utils`, `espeak-ng`), `fonts-noto-core`, `fonts-noto-ui-core` and `locales`. `recipes/` may move them into
+`rootfs.yaml`; the install then has nothing left to do. The GoVarnam schemes Debian does not package (`mr`, `gu`,
+`bn`, `kn`, `te`) are installed from the varnamproject release packs into `/usr/share/varnam/schemes/`. The eight
+Khoj locales, `en_IN`, `hi_IN`, `mr_IN`, `bn_IN`, `ta_IN`, `te_IN`, `gu_IN` and `kn_IN` (all `.UTF-8`, see
+`docs/i18n.md`), are made by `scripts/configure-rootfs.sh`; `lang/` adds any of the eight that are missing.
+`fonts-noto-core` must keep Noto Sans (and Serif) Devanagari, Bengali, Tamil, Telugu, Gujarati and Kannada; a trim of
+the package keeps those six scripts. The i18n workflow renders every screen with these fonts. Typing and read-aloud
+cover all eight languages (below); the UI language and the input method are independent. speech-dispatcher's
+`speechd.conf` gets `AudioOutputMethod "alsa"` (the image has no sound server) and `DefaultModule khoj-piper`,
+unless it already sets them. Licences:
 `lang/LICENSES.md`, installed as `/usr/share/doc/khoj-os-lang/LICENSES.md`.
 
-**Hindi typing.** The input method is **Fcitx5** with three input methods: `keyboard-us` (English, the starting state),
-`hi` (phonetic Hindi with GoVarnam: type `namaste`, then Space, to get नमस्ते) and `keyboard-in` (InScript).
-**Ctrl+Space** switches between English and Hindi, and **Ctrl+Shift+Space** moves to the next input method. Fcitx5 talks
+**Typing.** The input method is **Fcitx5**. Its input methods, in order: `keyboard-us` (English, the starting state);
+phonetic typing with GoVarnam, named by the language code: `hi` (the default: type `namaste`, then Space, to get
+नमस्ते), `mr`, `gu`, `bn`, `kn`, `ta`, `te`; and InScript: `keyboard-in` (Hindi), `keyboard-in-marathi`,
+`keyboard-in-guj`, `keyboard-in-ben_inscript`, `keyboard-in-kan`, `keyboard-in-tam`, `keyboard-in-tel`.
+**Ctrl+Space** switches between English and the default input method (`hi`), and **Ctrl+Shift+Space** moves to the
+next input method. The first suggestion is not always the spelling a student wants (in CI, Hindi `namaste` gives
+नमस्टे first: no Hindi word list ships with the scheme); the number keys pick another. Fcitx5 talks
 to the compositor over **input-method-v2**, and the browser talks to the compositor over **text-input-v3** (on by default in
 Chromium 159, no browser flags needed). This path works the same under Cage (with the patch) and labwc 0.8 (natively).
 - `khoj-ime.service` (user `student`) is wanted by `khoj-kiosk.service`, and stops and restarts with it. It runs
@@ -301,18 +307,24 @@ Chromium 159, no browser flags needed). This path works the same under Cage (wit
 - Khoj's defaults are in `/usr/share/khoj-os/lang/xdg/fcitx5/`, placed in `XDG_CONFIG_DIRS` after the student's own
   `~/.config/fcitx5`. The clipboard history and the X11 frontends are off. Varnam's word learning is off, because labs
   share one account.
-- The system bar can show and set the input method over the session D-Bus with `fcitx5-remote -n` (current name) and
-  `fcitx5-remote -s hi|keyboard-us|keyboard-in`, or with Fcitx5's `org.fcitx.Fcitx5` interface.
+- The system bar (or a language setting) can show and set the input method over the session D-Bus with
+  `fcitx5-remote -n` (current name) and `fcitx5-remote -s <name>` (any name above), or with Fcitx5's
+  `org.fcitx.Fcitx5` interface.
 
-**Read-aloud API, `http://127.0.0.1:8738/` (v1).** `khoj-tts`, Piper voices on this computer only, started by
+**Read-aloud API, `http://127.0.0.1:8738/` (v1).** `khoj-tts`, Piper voices (and eSpeak NG for a language without
+one) on this computer only, started by
 `khoj-tts.socket` on the first request. It exits after 10 minutes without requests and unloads a voice after 5 minutes
 unused. It runs as a hardened `DynamicUser` service with loopback-only IP access. Text is never logged or stored.
-- `POST /v1/speak` with `{ "text": string, "lang": "hi"|"en"|"auto", "rate"?: 0.5-2.0, "voice"?: string }` returns
-  `200 audio/wav` (16-bit mono PCM, 22,050 Hz), with headers `X-Khoj-Voice` (the voice id) and `X-Khoj-Audio-Seconds`.
-  `text` is 1 to 5,000 characters after spaces are tidied (send a paragraph or a page at a time); `auto` picks Hindi
-  when the text has Devanagari. Newlines and sentence ends become pauses.
+- `POST /v1/speak` with `{ "text": string, "lang": "hi"|"en"|"mr"|"gu"|"bn"|"kn"|"ta"|"te"|"auto", "rate"?: 0.5-2.0,
+  "voice"?: string }` returns `200 audio/wav` (16-bit mono PCM, 22,050 Hz), with headers `X-Khoj-Voice` (the voice
+  id, or `espeak-ng-<lang>` when eSpeak NG read it) and `X-Khoj-Audio-Seconds`. `text` is 1 to 5,000 characters after
+  spaces are tidied (send a paragraph or a page at a time). `auto` goes by the script most letters are in:
+  Devanagari is Hindi, Bengali `bn`, Gujarati `gu`, Kannada `kn`, Tamil `ta`, Telugu `te`, anything else English.
+  **Marathi is also Devanagari, so Marathi text must be sent with `"lang": "mr"`.** Newlines and sentence ends become
+  pauses.
 - `GET /v1/status` returns
-  `{ "version": "1", "languages": ["en","hi"], "voices": [ { "id", "lang", "default": bool, "loaded": bool } ], "max_text": 5000 }`.
+  `{ "version": "1", "languages": ["bn","en",...], "voices": [ { "id", "lang", "engine": "piper"|"espeak-ng",
+  "default": bool, "loaded": bool } ], "max_text": 5000 }`.
   `GET /healthz` returns `ok`.
 - Errors are `{ "error": code }`: `400 bad_request`, `400 empty_text`, `400 unsupported_lang`, `404 not_found`,
   `413 text_too_long`, `415 unsupported_media_type`, `429 busy` (with `Retry-After`; one sentence is spoken at a time
@@ -321,11 +333,13 @@ unused. It runs as a hardened `DynamicUser` service with loopback-only IP access
   `http://127.0.0.1:8730` or `http://localhost:8730` (others get `403 forbidden_origin`). The response then carries CORS
   headers for that origin, and `OPTIONS` preflights are answered, so the books and Ask screens can call it directly with
   `fetch()`. `khoj-web` may also proxy `/api/tts/*` to `http://127.0.0.1:8738/*`. Writes must be `Content-Type: application/json`.
-- Voices in the image: `hi_IN-rohan-medium` (Hindi, the default) and `en_GB-cori-medium` (English). Both are pinned by
-  revision and sha256 in `lang/voices.tsv`. The two other Hindi voices are non-commercial and are left out unless
-  `KHOJ_LANG_VOICES=all`.
+- Piper voices in the image: `hi_IN-rohan-medium` (Hindi), `en_GB-cori-medium` (English), `mr_IN-google-medium`
+  (Marathi) and `gu_IN-google-medium` (Gujarati), pinned by revision and sha256 in `lang/voices.tsv`. Bangla, Kannada,
+  Tamil and Telugu are read with eSpeak NG; their Piper voices (about 77 MB each) are added with
+  `KHOJ_LANG_VOICES=all`. The two other Hindi voices are non-commercial and are added only by id.
 - **Screen reader.** speech-dispatcher has a `khoj-piper` output module, `sd_khoj-piper` in its module directory, which
-  speaks through `khoj-tts say`. Orca (when the image gets it) can choose it as its synthesizer, in Hindi and English.
+  speaks through `khoj-tts say` (the default module). Orca (when the image gets it) can use it in all eight
+  languages.
 
 ## Life skills and My Documents (`apps/life-skills/`)
 

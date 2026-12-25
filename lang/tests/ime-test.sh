@@ -116,13 +116,28 @@ done
 
 if [ "$EXPECT" = ime ]; then
   [ "$started_im" = hi ] || { echo "FAIL Ctrl+Space should select hi, got $started_im"; fail=1; }
-  # 3. InScript (keyboard-in): fcitx5 maps physical keys through the "in" layout, so press real keycodes
-  #    (wtype's own keymap would hide them). The K key (evdev 37) is क.
-  fcitx5-remote -s keyboard-in; sleep 0.5
-  echo "after switch: $(im)"
-  clear_field; python3 -I "$HERE/vkbd.py" 37; sleep 1
-  check "inscript:k" "$(value)" '^क$'
-  # 4. Back to English: the letters arrive unchanged.
+  # 3. The other phonetic schemes (GoVarnam): one word each, which must come out in that language's script.
+  for spec in mr:namaskar:Devanagari gu:namaste:Gujarati bn:bhalo:Bengali kn:namaskara:Kannada \
+              ta:vanakkam:Tamil te:namaskaram:Telugu; do
+    IFS=: read -r id word script <<<"$spec"
+    fcitx5-remote -s "$id"; sleep 0.5
+    if [ "$(im)" != "$id" ]; then echo "FAIL phonetic:$id: input method is $(im)"; fail=1; continue; fi
+    clear_field; type_text "$word "
+    got=$(value)
+    results+=("$id:$word=$got")
+    check "phonetic:$id:$word" "$got" "^[\\p{$script}\\x{200c}\\x{200d}]+\\s?\$"
+  done
+  # 4. InScript: fcitx5 maps physical keys through the "in" layout and its variants, so press real keycodes
+  #    (wtype's own keymap would hide them). The K key (evdev 37) is KA in each script.
+  for spec in keyboard-in:क keyboard-in-marathi:क keyboard-in-guj:ક keyboard-in-ben_inscript:ক \
+              keyboard-in-kan:ಕ keyboard-in-tam:க keyboard-in-tel:క; do
+    name=${spec%%:*} want=${spec#*:}
+    fcitx5-remote -s "$name"; sleep 0.5
+    if [ "$(im)" != "$name" ]; then echo "FAIL inscript:$name: input method is $(im)"; fail=1; continue; fi
+    clear_field; python3 -I "$HERE/vkbd.py" 37; sleep 1
+    check "inscript:$name" "$(value)" "^$want\$"
+  done
+  # 5. Back to English: the letters arrive unchanged.
   fcitx5-remote -s keyboard-us; sleep 0.5
   clear_field; type_text "school 2"
   check "english" "$(value)" '^school 2$'

@@ -2,12 +2,14 @@
 # apt repository and installed by install-into-rootfs.sh. cage is not listed: it is built from Debian's source with
 # cage/ime-relay.patch (version <debian version>+khoj1) and installed from the same repository.
 
-# Hindi typing: Fcitx5 (Wayland input-method-v2) with GoVarnam phonetic Hindi, and XKB InScript (keyboard-in)
+# Typing: Fcitx5 (Wayland input-method-v2) with GoVarnam phonetic schemes, and XKB InScript (keyboard-in*).
+# Debian packages the hi and ta schemes; mr gu bn kn te come from the varnamproject packs (ci-prebuild.sh).
 fcitx5
 fcitx5-modules
 fcitx5-varnam
 libgovarnam1
 varnam-schemes-hi
+varnam-schemes-ta
 xkb-data
 
 # Read-aloud: Python runtime for piper-tts, speech-dispatcher for Orca, aplay
@@ -16,8 +18,11 @@ python3-numpy
 python3-onnxruntime
 speech-dispatcher
 alsa-utils
+# eSpeak NG: khoj-tts reads a language with it when no Piper voice for it is in the image (bn kn ta te by default)
+espeak-ng
 
-# Fonts and locales (the image already has these; listed so the Devanagari fonts and hi_IN/en_IN never go missing)
+# Fonts and locales (the image already has these; fonts-noto-core has Noto Sans and Serif for Devanagari, Bengali, Gujarati,
+# Kannada, Tamil and Telugu; listed so they never go missing)
 fonts-noto-core
 fonts-noto-ui-core
 locales

@@ -5,10 +5,13 @@
 #             plus cage <debian version>+khoj1 (Debian's cage with cage/ime-relay.patch); manifest.tsv lists them
 #   piper/    the piper-tts wheel (PyPI, pinned sha256), unpacked: the Python package khoj-tts imports
 #   voices/   the Piper voices from voices.tsv (Hugging Face, pinned revision and sha256)
+#   varnam/   GoVarnam phonetic schemes Debian does not package (mr gu bn kn te: varnamproject/schemes release
+#             packs, MPL-2.0, pinned sha256). hi and ta come from Debian (varnam-schemes-hi, varnam-schemes-ta).
 # Environment:
 #   KHOJ_STRICT=1      any failure is fatal (lang.yml). Otherwise a failed part is a warning and is left out, and
 #                      install-into-rootfs.sh installs what is there.
-#   KHOJ_LANG_VOICES   "default" (voices marked default in voices.tsv), "all", or voice ids separated by spaces.
+#   KHOJ_LANG_VOICES   "default" (voices.tsv default=yes), "all" (yes and optional; never the non-commercial "no"
+#                      ones), or voice ids separated by spaces (any voice, "no" ones included).
 set -euo pipefail
 cd "$(dirname "$0")"
 STRICT="${KHOJ_STRICT:-0}"
@@ -21,6 +24,13 @@ PIPER_WHEEL_SHA256=d6a62533362dc536efba5a71723a53c12676466904bea0ffe0d9e731b2e21
 PIPER_SDIST=piper_tts-1.9.2.tar.gz
 PIPER_SDIST_SHA256=cc3504e9e0d2e38e24526830a665a62b50e9e428787f0bf8aecde59f3243593e
 VOICES_REV=$(sed -n 's/^# revision[[:space:]]*//p' voices.tsv)
+# GoVarnam scheme packs (https://github.com/varnamproject/schemes/releases/tag/v1.8.0): id and zip sha256.
+VARNAM_SCHEMES_VERSION=v1.8.0
+VARNAM_SCHEMES="mr:9ba64343ab065fcb038577d2b1d174336b76821808461860ae52bd922d56fa79
+gu:3afebca4cb03f54a30ca77a855b3e4a632e30dacf0020da0c5782cf0523f3c91
+bn:ebeb7383b4e06bf54080643cea19ed2a5e5f76653cf3211aac53c1b87b12939e
+kn:229ac857b67543606f44915533d331f3bd0f6f4d2a8eeea4e45da2c4dd8f145c
+te:587fa0449e91514ade16c2c1733b2ef756563d58dadfb581d31badfee1cb9467"
 
 warn_or_die() {
   if [ "$STRICT" = 1 ]; then echo "error: lang: $*" >&2; exit 1; fi
@@ -34,8 +44,8 @@ fetch() { # url sha256 dest
     mv "$3.part" "$3"
 }
 
-mkdir -p out .work/voices .work/pypi
-rm -rf out/debs out/piper out/voices
+mkdir -p out .work/voices .work/pypi .work/varnam
+rm -rf out/debs out/piper out/voices out/varnam
 
 echo "== Debian packages and cage (debian:trixie)"
 log=.work/trixie-prebuild.log
@@ -68,7 +78,7 @@ mkdir -p out/voices
 while IFS=$'\t' read -r id lang def path onnx_sha json_sha licence; do
   case $id in ''|'#'*) continue ;; esac
   case $WANT in
-    all) ;;
+    all) [ "$def" != no ] || continue ;;
     default) [ "$def" = yes ] || continue ;;
     *) grep -qw -- "$id" <<<"$WANT" || continue ;;
   esac
@@ -83,5 +93,21 @@ while IFS=$'\t' read -r id lang def path onnx_sha json_sha licence; do
   fi
 done < voices.tsv
 [ -s out/voices/voices.tsv ] || { rm -rf out/voices; warn_or_die "no voices"; }
+
+echo "== GoVarnam schemes ($VARNAM_SCHEMES_VERSION)"
+mkdir -p out/varnam
+: > out/varnam/SHA256SUMS
+while IFS=: read -r scheme sha; do
+  zip=".work/varnam/$scheme-$VARNAM_SCHEMES_VERSION.zip"
+  if fetch "https://github.com/varnamproject/schemes/releases/download/$VARNAM_SCHEMES_VERSION/$scheme.zip" "$sha" "$zip" &&
+     python3 -I -c 'import sys, zipfile; open(sys.argv[3], "wb").write(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2]))' \
+       "$zip" "$scheme/$scheme.vst" "out/varnam/$scheme.vst"; then
+    (cd out/varnam && sha256sum "$scheme.vst" >> SHA256SUMS)
+    echo "$scheme: ok ($(du -h "out/varnam/$scheme.vst" | cut -f1))"
+  else
+    rm -f "out/varnam/$scheme.vst"
+    warn_or_die "download or sha256 check failed for the GoVarnam scheme $scheme"
+  fi
+done <<<"$VARNAM_SCHEMES"
 
 du -sh out/* 2>/dev/null || true

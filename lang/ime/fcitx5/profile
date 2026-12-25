@@ -1,5 +1,8 @@
 # Khoj OS default input methods (Fcitx5 profile). Item 0 is the "off" state (English); Ctrl+Space turns on the
-# default input method, phonetic Hindi ("hi": GoVarnam, type "namaste" to get नमस्ते). InScript is "keyboard-in".
+# default input method, phonetic Hindi ("hi": GoVarnam, type "namaste" for Hindi). Ctrl+Shift+Space steps through
+# the others: phonetic Marathi, Gujarati, Bangla, Kannada, Tamil and Telugu (GoVarnam scheme ids), then InScript
+# (XKB layout "in" and its variants: Hindi, Marathi, Gujarati, Bangla, Kannada, Tamil, Telugu).
+# Another default (a student's language) is set with fcitx5-remote -s <name>, or DefaultIM below.
 [Groups/0]
 Name=Default
 Default Layout=us
@@ -14,7 +17,55 @@ Name=hi
 Layout=
 
 [Groups/0/Items/2]
+Name=mr
+Layout=
+
+[Groups/0/Items/3]
+Name=gu
+Layout=
+
+[Groups/0/Items/4]
+Name=bn
+Layout=
+
+[Groups/0/Items/5]
+Name=kn
+Layout=
+
+[Groups/0/Items/6]
+Name=ta
+Layout=
+
+[Groups/0/Items/7]
+Name=te
+Layout=
+
+[Groups/0/Items/8]
 Name=keyboard-in
+Layout=
+
+[Groups/0/Items/9]
+Name=keyboard-in-marathi
+Layout=
+
+[Groups/0/Items/10]
+Name=keyboard-in-guj
+Layout=
+
+[Groups/0/Items/11]
+Name=keyboard-in-ben_inscript
+Layout=
+
+[Groups/0/Items/12]
+Name=keyboard-in-kan
+Layout=
+
+[Groups/0/Items/13]
+Name=keyboard-in-tam
+Layout=
+
+[Groups/0/Items/14]
+Name=keyboard-in-tel
 Layout=
 
 [GroupOrder]
