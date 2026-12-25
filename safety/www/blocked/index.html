@@ -31,7 +31,10 @@
   <!-- "Ask to open this site" (requests/), only for sites the policy blocks, never for a safety category. -->
   <section class="s-ask" id="rq-site" data-testid="ask-site-box" hidden></section>
   <div class="s-foot">
-    <button type="button" class="s-quiet" id="uncomfortable" data-testid="uncomfortable" data-i18n="s.uncomfortable"></button>
+    <button type="button" class="k-btn s-out" id="uncomfortable" data-testid="uncomfortable">
+      <svg class="k-icon" aria-hidden="true" focusable="false"><use href="/shared/icons.svg#close"></use></svg>
+      <span data-i18n="s.uncomfortable"></span>
+    </button>
   </div>
 </main>
 </div>

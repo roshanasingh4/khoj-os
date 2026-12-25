@@ -103,6 +103,9 @@ html:has(.s-stop) { background: var(--k-lock-bg); }
   color: var(--s-ink-2); text-decoration: underline; text-underline-offset: 3px; font-size: 1rem;
 }
 .s-quiet:hover { color: var(--s-ink); }
+/* "Something made me uncomfortable" on the stop screens: a full button, never a small link, with the help page's icon. */
+.s-stop .s-out { min-height: 3rem; padding-inline: var(--k-s4) var(--k-s5); font-size: 1rem; }
+.s-out .k-icon { width: 1.25rem; height: 1.25rem; color: var(--k-accent); }
 .s-foot { display: flex; flex-wrap: wrap; gap: var(--k-s5); align-items: center; border-top: 1px solid var(--s-line); padding-top: var(--k-s4); }
 
 /* ---------- Light screens (help, check) ---------- */
