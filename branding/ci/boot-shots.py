@@ -74,10 +74,29 @@ def keys(qmp, names):
         time.sleep(0.12)
 
 
-def splash(w, h, theme):
-    tag = f'{w}x{h}-{theme}'
+# Centre-top background of each theme (khoj: #111D42 to #080D22, khoj-light: #F3F6FB to #E4EAF4). Plymouth's own
+# text fallback is a grey near #2E3436, so a boot that fell back fails the job instead of slipping past review.
+BG = {'dark': (17, 29, 66), 'light': (243, 246, 251)}
+
+
+def themed(qmp, theme, tag):
+    out = os.path.abspath(os.path.join(SHOTS, '.run', tag + '.ppm'))
+    qmp.cmd('screendump', filename=out)
+    data = open(out, 'rb').read()
+    _, size, _, px = data.split(b'\n', 3)  # QEMU writes "P6\n<w> <h>\n255\n" then RGB bytes
+    w = int(size.split()[0])
+    i = (w * 8 + w // 2) * 3
+    got = tuple(px[i:i + 3])
+    ok = all(abs(a - b) <= 24 for a, b in zip(got, BG[theme]))
+    print(f'  {tag}: background {got}, {theme} theme {"shown" if ok else "NOT shown"}', flush=True)
+    return ok
+
+
+def splash(w, h, theme, run=0):
+    tag = f'{w}x{h}-{theme}' + (f'-run{run}' if run else '')
+    shown = True
     append = f'root=LABEL=khoj-none rd.retry=600 {CMDLINE} plymouth.ignore-serial-consoles ' \
-             f'console=ttyS0,115200 console=tty0 video=Virtual-1:{w}x{h}'
+             f'console=ttyS0,115200 console=tty0 video=Virtual-1:{w}x{h} plymouth.debug'
     if theme == 'light':
         append += ' plymouth.splash=khoj-light'
     p, qmp, ser = qemu(tag, ['-kernel', os.path.join(SRC, 'vmlinuz'), '-initrd', os.path.join(SRC, 'initrd.img'),
@@ -104,6 +123,8 @@ def splash(w, h, theme):
                 done = True
                 break
             shot(qmp, f'{tag}-{name}')
+            if name in ('boot-late', 'password', 'shutdown'):
+                shown = themed(qmp, theme, f'{tag}-{name}') and shown
             if name == 'password':
                 keys(qmp, ['k', 'h', 'o', 'j', 'o', 's'])
                 time.sleep(0.6)
@@ -115,7 +136,9 @@ def splash(w, h, theme):
     if not done:
         print(f'::error::{tag}: the guest did not finish (see serial-{tag}.log)')
         return False
-    return True
+    if not shown:
+        print(f'::error::{tag}: the Khoj OS {theme} splash was not shown (see serial-{tag}.log)')
+    return shown
 
 
 def grub():
@@ -133,5 +156,10 @@ ok = True
 for theme in ('dark', 'light'):
     for w, h in SIZES:
         ok = splash(w, h, theme) and ok
+# Extra boots of each light and dark size, to catch a splash that only sometimes falls back (BOOT_REPEATS, default 2).
+for run in range(1, int(os.environ.get('BOOT_REPEATS', '2')) + 1):
+    for theme in ('dark', 'light'):
+        for w, h in SIZES:
+            ok = splash(w, h, theme, run) and ok
 grub()
 sys.exit(0 if ok else 1)
