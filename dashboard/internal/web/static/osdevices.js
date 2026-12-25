@@ -119,10 +119,13 @@
 
   // After a command is done, show the computer's new state.
   const show = (sel, on) => card.querySelectorAll(sel).forEach((el) => { el.hidden = !on; });
-  const applyDone = (type) => {
+  const applyDone = (cmd) => {
+    const type = cmd.type;
     if (type === 'lock' || type === 'unlock') {
       const locked = type === 'lock';
-      show('[data-show="locked"]', locked);
+      // A warned lock is not on yet: no "Locked" pill, but Unlock is
+      // offered, as it cancels the lock that is waiting.
+      show('[data-show="locked"]', locked && !cmd.warning_seconds);
       show('[data-when="locked"]', locked);
       show('[data-when="unlocked"]', !locked);
       card.querySelectorAll('details.ctl-confirm').forEach((el) => { el.open = false; });
@@ -152,7 +155,7 @@
     const started = Date.now();
     for (;;) {
       const s = cmd.state;
-      if (s === 'done') { say(doneText(cmd) || card.dataset.done, 'ok'); applyDone(cmd.type); return; }
+      if (s === 'done') { say(doneText(cmd) || card.dataset.done, 'ok'); applyDone(cmd); return; }
       if (s === 'failed') { say(cmd.error === 'extend_limit' ? card.dataset.limit : card.dataset.failed, 'error'); return; }
       if (s === 'expired') { say(card.dataset.expired, 'error'); return; }
       const waited = Date.now() - started;
