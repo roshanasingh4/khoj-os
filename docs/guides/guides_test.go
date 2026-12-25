@@ -1,6 +1,7 @@
 package guides
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -112,13 +113,25 @@ func TestSearch(t *testing.T) {
 	// Typos, Hinglish and words that mean the same.
 	for _, c := range []struct{ lang, q, want string }{
 		{"en", "pin bhool gaya", "forgotten-pin"}, {"en", "forgoten pin", "forgotten-pin"}, {"hi", "pin bhool gaya", "forgotten-pin"},
-		{"en", "kitab", "books"}, {"en", "how do i link", "link-a-computer"},
+		{"en", "how do i link", "link-a-computer"},
 	} {
 		hits := Search(l.List(c.lang, nil), c.q)
 		if len(hits) == 0 || hits[0].Slug != c.want {
-			t.Errorf("%s: %q finds %v first, want %s", c.lang, c.q, hits, c.want)
+			t.Errorf("%s: %q finds %s first, want %s", c.lang, c.q, slugs(hits), c.want)
 		}
 	}
+	// Hinglish "kitab" finds the books guides near the top (several have "books" in the title).
+	if hits := slugs(Search(l.List("en", nil), "kitab")); len(hits) < 3 || !slices.Contains(hits[:3], "books") {
+		t.Errorf(`"kitab" finds %s`, hits)
+	}
+}
+
+func slugs(gs []*Guide) []string {
+	out := make([]string, len(gs))
+	for i, g := range gs {
+		out[i] = g.Slug
+	}
+	return out
 }
 
 // A locale may have only some guides: the rest come from its fallback language, with a note in the language shown.
