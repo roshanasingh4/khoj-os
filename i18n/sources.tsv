@@ -2,7 +2,6 @@
 # sources (node i18n/tools/extract.mjs --check <dir> <sources>). When a component loads its JSON directly, delete its
 # line here and make the JSON the source. Columns (tab-separated): catalog dir, then space-separated sources, each
 # <file>[:NAME] where NAME is a variable (default STRINGS) or addStrings.
-web/www/setup/i18n	web/www/setup/common/i18n.js
 classroom/www/i18n	classroom/www/hook.js:addStrings classroom/www/pc.js:addStrings classroom/www/join/join.js:addStrings classroom/www/quiz/quiz.js:addStrings classroom/www/lib/seats.js:addStrings classroom/www/print/print.js:addStrings classroom/www/remote/remote.js:addStrings classroom/www/display/display.js:addStrings
 release/about/i18n	release/about/about.js:addStrings
 safety/www/i18n	safety/www/safety.js:addStrings

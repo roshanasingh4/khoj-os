@@ -24,5 +24,10 @@
   "soon.wiki.title": "Wikipedia is coming soon",
   "soon.wiki.body": "You will be able to read Wikipedia on this computer, even without internet.",
   "soon.coding.title": "Coding is coming soon",
-  "soon.coding.body": "You will be able to learn to code and make your own programs."
+  "soon.coding.body": "You will be able to learn to code and make your own programs.",
+  "app.classroom": "Classroom",
+  "app.classroom.desc": "Join your class and follow your teacher",
+  "@notes": {
+    "app.classroom": "Home tile, shown only in school mode. Opens the classroom screen (join a class with the teacher's code)."
+  }
 }

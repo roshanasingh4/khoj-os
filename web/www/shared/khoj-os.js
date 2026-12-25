@@ -452,6 +452,9 @@ function volumePanel(el) {
   });
 }
 
+/** Open the language list under a button (screens without the system bar use this for their own switch). */
+export function openLanguagePicker(btn) { showPop(btn, langPanel); }
+
 // The language picker: the eight languages, each named in its own script (never translated).
 function langPanel(el) {
   el.innerHTML = `<p class="k-pop-title">${esc(t('bar.lang.pick'))}</p><ul class="k-menu" role="listbox">${LANGUAGES.map(l =>
@@ -633,6 +636,6 @@ function start() {
 }
 
 export const KhojOS = { t, getLang, setLang, onLang, addStrings, applyI18n, icon, esc, api, dialog, confirm, toast, lock, unlock,
-  onState, getState, minutesLeft, formatTime, formatDate, formatDuration, go, setRouter, motionOK, setTheme, setEffects, openHelp, session, setTitle, setScreenReader };
+  onState, getState, minutesLeft, formatTime, formatDate, formatDuration, go, setRouter, motionOK, setTheme, setEffects, openHelp, session, setTitle, setScreenReader, openLanguagePicker, LANGUAGES };
 window.KhojOS = KhojOS;
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

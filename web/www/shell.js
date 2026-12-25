@@ -81,7 +81,7 @@ function renderHome() {
   if (text) el.querySelector('span').textContent = text;
 }
 
-onState(st => { state = st; renderHome(); });
+onState(st => { state = st; renderHome(); $('tile-classroom').hidden = st?.mode !== 'school'; });
 onLang(() => { renderHome(); if (current) render(location.href, false); });
 /* Apps installed with a launcher entry (/usr/share/khoj-os/apps.d/*.json, served as /api/apps) get a tile.
    An app that is the real version of a "coming soon" tile replaces it. */
@@ -93,6 +93,7 @@ function renderApps() {
   nav.querySelectorAll('.tile--soon').forEach(a => { a.hidden = false; });
   const lang = KhojOS.getLang();
   for (const a of apps) {
+    if (a.id === 'khoj-classroom') continue;   // its own tile, shown in school mode
     const href = a.shell_path || a.url;
     const el = document.createElement('a');
     el.className = 'tile';

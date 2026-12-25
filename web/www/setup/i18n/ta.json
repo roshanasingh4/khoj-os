@@ -1,7 +1,5 @@
 {
   "app.name": "Khoj OS",
-  "lang.switch": "English",
-  "lang.switchLabel": "Change language to English (ஆங்கிலத்துக்கு மாற்று)",
   "common.back": "பின்செல்",
   "common.continue": "தொடரவும்",
   "common.cancel": "ரத்துசெய்",
@@ -35,8 +33,6 @@
   "steps.ready": "தயார்",
   "lang.title": "உங்கள் மொழியைத் தேர்ந்தெடுங்கள்",
   "lang.note": "இதைப் பிறகு மாற்றலாம்.",
-  "lang.en.sub": "Continue in English",
-  "lang.hi.sub": "हिन्दी में आगे बढ़ें",
   "welcome.title": "Khoj OS-க்கு வரவேற்கிறோம்",
   "welcome.body": "Khoj OS கற்றலுக்காக உருவாக்கப்பட்ட கணினி. NCERT புத்தகங்கள், தேடல், பயிற்சி எல்லாமே இணையம் இல்லாமலும் இங்கேயே வேலை செய்யும். இதை எப்போது, எப்படிப் பயன்படுத்துவது என்பதைப் பெற்றோர் அல்லது ஆசிரியர் முடிவு செய்வார்.",
   "welcome.p1": "இலவசம், விளம்பரங்கள் இல்லை",

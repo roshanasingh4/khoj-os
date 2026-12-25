@@ -72,8 +72,19 @@ test("language can be switched mid-flow and every string changes", async ({ page
   await page.getByTestId("lang-en").click();
   await expect(page.getByRole("heading", { level: 1, name: "Welcome to Khoj OS" })).toBeVisible();
   await page.locator("#lang-switch").click();
+  await expect(page.locator(".k-pop [data-lang]")).toHaveCount(8);
+  await page.locator('.k-pop [data-lang="hi"]').click();
   await expect(page.getByRole("heading", { level: 1, name: "Khoj OS में आपका स्वागत है" })).toBeVisible();
   await expect(page.locator("#progress-text")).toHaveText("चरण 2 / 9");
+});
+
+test("the language step lists the eight languages, each in its own script", async ({ page }) => {
+  await page.goto("/setup/");
+  const names = await page.locator(".lang-choice").allTextContents();
+  expect(names.map((n) => n.trim())).toEqual(["English", "हिन्दी", "मराठी", "বাংলা", "தமிழ்", "తెలుగు", "ગુજરાતી", "ಕನ್ನಡ"]);
+  await page.getByTestId("lang-te").click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "te");
+  await expect(page.locator("#lang-switch")).toHaveText("తెలుగు");
 });
 
 test("setup validates name and PIN with clear messages", async ({ page }, testInfo) => {

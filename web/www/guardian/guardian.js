@@ -1,6 +1,6 @@
 // Guardian settings: PIN first, then dashboard link, exam mode and local rules.
 import { api, getState, hostOf } from "/setup/common/api.js";
-import { t, setLang, getLang, initialLang, applyI18n, onLangChange, DAY_KEYS } from "/setup/common/i18n.js";
+import { t, setLang, getLang, initialLang, applyI18n, onLangChange, DAY_KEYS, openLanguagePicker, dateLocale } from "/setup/common/i18n.js";
 import { installOsShell, transition } from "/setup/common/os-shell.js";
 import { showError, clearError, isLocked, renderRules, wirePinToggle, digitsOnly, appName } from "/setup/common/ui.js";
 import { mountLink } from "/setup/common/link.js";
@@ -26,7 +26,7 @@ function relabel() {
   if (linkWidget) linkWidget.relabel();
   if (pin && st) renderPanel(false);
 }
-$("#lang-switch").addEventListener("click", () => { setLang(getLang() === "en" ? "hi" : "en"); relabel(); });
+$("#lang-switch").addEventListener("click", (e) => openLanguagePicker(e.currentTarget));
 onLangChange(() => relabel());
 
 // ---------- lock ----------
@@ -130,7 +130,7 @@ function renderConsent() {
   const c = st && st.consent;
   const at = c && c.at ? new Date(c.at) : null;
   $("#consent-status").textContent = at && !isNaN(at)
-    ? t("g.data.consent", { date: at.toLocaleDateString(getLang() === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric" }) })
+    ? t("g.data.consent", { date: at.toLocaleDateString(dateLocale(), { day: "numeric", month: "long", year: "numeric" }) })
     : t("g.data.noConsent");
 }
 

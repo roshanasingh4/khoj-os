@@ -7,7 +7,7 @@ html, body { height: 100%; overflow: hidden; background: var(--k-lock-bg); }
   background: radial-gradient(120% 80% at 70% 30%, color-mix(in srgb, var(--k-lock-bg) 70%, #4C66C8), var(--k-lock-bg) 70%); }
 .b-top { display: flex; align-items: center; padding: var(--k-s4) 0; }
 .b-top .lang-switch { margin-inline-start: auto; color: var(--k-ink); }
-.brand-mark { font-size: var(--ks-text-lg); font-weight: var(--k-w-bold); color: var(--k-accent); }
+.b-top .k-wordmark { font-size: var(--ks-text-lg); }
 .b-main { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: var(--k-s1); }
 .b-main h1 { font-size: var(--ks-text-2xl); }
 .b-next { font-size: var(--ks-text-lg); font-weight: 600; max-width: 40ch; }

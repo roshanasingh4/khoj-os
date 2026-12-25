@@ -1,6 +1,6 @@
 // First-boot setup: one page, one step at a time, with view transitions.
 import { api, getState, hostOf } from "./common/api.js";
-import { t, setLang, getLang, initialLang, applyI18n, onLangChange } from "./common/i18n.js";
+import { t, setLang, getLang, initialLang, applyI18n, onLangChange, openLanguagePicker, LANGUAGES } from "./common/i18n.js";
 import { installOsShell, transition } from "./common/os-shell.js";
 import { showError, clearError, renderRules, wirePinToggle, digitsOnly } from "./common/ui.js";
 import { mountLink } from "./common/link.js";
@@ -70,17 +70,17 @@ document.addEventListener("keydown", (e) => {
 });
 
 onLangChange(() => refreshText());
-$("#lang-switch").addEventListener("click", () => {
-  setLang(getLang() === "en" ? "hi" : "en");
-  refreshText();
-});
+$("#lang-switch").addEventListener("click", (e) => openLanguagePicker(e.currentTarget));
 
-// 1. Language
+// 1. Language: the eight languages in the shared order, each named in its own script.
+$("#lang-choices").innerHTML = LANGUAGES.map((l) =>
+  `<button type="button" class="choice lang-choice" data-lang="${l.code}" lang="${l.code}" data-testid="lang-${l.code}">` +
+  `<span class="choice-title lang-name">${l.name}</span></button>`).join("");
 document.querySelectorAll(".lang-choice").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    setLang(btn.dataset.lang);
-    refreshText();
+  btn.addEventListener("click", async () => {
     document.querySelectorAll(".lang-choice").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+    await setLang(btn.dataset.lang);
+    refreshText();
     next();
   });
 });
@@ -235,7 +235,7 @@ stepEl("done").addEventListener("submit", (e) => { e.preventDefault(); location.
 (async function start() {
   const r = await getState();
   if (r.ok && r.data) state.server = r.data;
-  setLang(initialLang(state.server && state.server.language));
+  await setLang(initialLang(state.server && state.server.language));
   refreshText();
   if (state.server && state.server.onboarded) {
     document.querySelectorAll(".step").forEach((el) => { el.hidden = el.dataset.step !== "done"; });

@@ -16,29 +16,23 @@
 <body>
 <div class="oobe" id="oobe" data-step="language">
   <header class="oobe-top">
-    <div class="brand" aria-hidden="true"><span class="brand-mark">खोज</span><span class="brand-name">Khoj OS</span></div>
+    <div class="brand" aria-hidden="true"><span class="k-wordmark" lang="en"><img src="/shared/khoj-logo.svg" alt="" draggable="false">Khoj</span></div>
     <div class="progress" id="progress" hidden>
       <span class="progress-text" id="progress-text"></span>
       <span class="progress-track" aria-hidden="true"><span class="progress-fill" id="progress-fill"></span></span>
     </div>
-    <button type="button" class="btn btn-quiet lang-switch" id="lang-switch" data-i18n="lang.switch" data-i18n-attr="aria-label:lang.switchLabel"></button>
+    <button type="button" class="btn btn-quiet lang-switch" id="lang-switch"></button>
   </header>
 
   <main class="oobe-main" id="main">
 
     <!-- 1. Language -->
     <form class="step step-hero" data-step="language" novalidate>
-      <div class="hero-mark" aria-hidden="true">खोज</div>
-      <h1 tabindex="-1" class="hero-title"><span lang="en">Choose your language</span><span lang="hi">अपनी भाषा चुनें</span></h1>
-      <div class="lang-choices" role="group" aria-label="Language / भाषा">
-        <button type="button" class="choice lang-choice" data-lang="en" lang="en" data-testid="lang-en">
-          <span class="choice-title lang-name">English</span><span class="choice-sub">Continue in English</span>
-        </button>
-        <button type="button" class="choice lang-choice" data-lang="hi" lang="hi" data-testid="lang-hi">
-          <span class="choice-title lang-name">हिन्दी</span><span class="choice-sub">हिन्दी में आगे बढ़ें</span>
-        </button>
-      </div>
-      <p class="muted"><span lang="en">You can change this later.</span> <span lang="hi">आप इसे बाद में बदल सकते हैं।</span></p>
+      <div class="hero-mark k-wordmark k-wordmark--hero" aria-hidden="true" lang="en"><img src="/shared/khoj-logo.svg" alt="" draggable="false">Khoj</div>
+      <h1 tabindex="-1" class="hero-title" data-i18n="lang.title"></h1>
+      <!-- The eight languages, each named in its own script (setup.js fills it from LANGUAGES). -->
+      <div class="lang-choices" id="lang-choices" role="group" data-i18n-attr="aria-label:lang.title"></div>
+      <p class="muted" data-i18n="lang.note"></p>
     </form>
 
     <!-- 2. Welcome -->

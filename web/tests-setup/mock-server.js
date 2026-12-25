@@ -10,6 +10,8 @@ const crypto = require("crypto");
 
 const PORT = Number(process.env.PORT || 8730);
 const WWW = path.resolve(__dirname, "..", "www");
+// The eight languages policyd accepts (docs/i18n.md).
+const LANGS = ["en", "hi", "mr", "bn", "ta", "te", "gu", "kn"];
 
 const DEFAULT_POLICY = () => ({
   version: 1,
@@ -106,11 +108,11 @@ async function apiRoute(req, res, p) {
     case "POST /v1/onboarding": {
       if (S.onboarded) return send(res, 409, { error: "already_onboarded" });
       const { mode, language, device_name, guardian_pin } = body;
-      if (!["home", "school"].includes(mode) || !["en", "hi"].includes(language) ||
+      if (!["home", "school"].includes(mode) || !LANGS.includes(language) ||
           typeof device_name !== "string" || !device_name.trim() || [...device_name].length > 64 ||
           !/^\d{4,6}$/.test(guardian_pin || "")) return send(res, 400, { error: "bad_request" });
       const c = body.consent;
-      if (c !== undefined && (!c || typeof c.notice !== "string" || !c.notice || !["en", "hi"].includes(c.language)))
+      if (c !== undefined && (!c || typeof c.notice !== "string" || !c.notice || !LANGS.includes(c.language)))
         return send(res, 400, { error: "bad_consent" });
       Object.assign(S, { onboarded: true, mode, language, device_name, pin: guardian_pin,
         consent: c ? { notice: c.notice, language: c.language, at: new Date().toISOString() } : null });
@@ -190,6 +192,8 @@ const HOME_STUB = `<!doctype html><html lang="en"><head><meta charset="utf-8"><t
 function staticRoute(req, res, p) {
   if (p === "/") { res.writeHead(200, { "Content-Type": MIME[".html"] }); return res.end(HOME_STUB); }
   if (p === "/blocked") p = "/blocked/";
+  // As khoj-web: without the classroom component its hook is an empty module.
+  if (p === "/classroom/hook.js") { res.writeHead(200, { "Content-Type": MIME[".js"] }); return res.end("export {};\n"); }
   if (p.endsWith("/")) p += "index.html";
   const file = path.normalize(path.join(WWW, p));
   if (!file.startsWith(WWW + path.sep)) { res.writeHead(403); return res.end(); }

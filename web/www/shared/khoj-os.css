@@ -470,3 +470,8 @@ h1, h2, h3, p { margin: 0; }
 :root:lang(te) { --k-font: "Noto Sans Telugu", "Noto Sans", "Nirmala UI", system-ui, sans-serif; }
 :root:lang(gu) { --k-font: "Noto Sans Gujarati", "Noto Sans", "Nirmala UI", system-ui, sans-serif; }
 :root:lang(kn) { --k-font: "Noto Sans Kannada", "Noto Sans", "Nirmala UI", system-ui, sans-serif; }
+
+/* ---------- Wordmark: the compass logo and "Khoj" in Latin script, in every language ---------- */
+.k-wordmark { display: inline-flex; align-items: center; gap: .35em; font-weight: var(--k-w-bold); line-height: 1;
+  letter-spacing: 0; white-space: nowrap; }
+.k-wordmark img { width: 1.35em; height: 1.35em; flex: none; }
