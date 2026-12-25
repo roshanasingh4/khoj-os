@@ -26,6 +26,7 @@ agreement and may use the data only on our instructions.
 | The name you give the computer, and the computer's own random id | To show you which computer is which | You, and the computer |
 | The rules you set (hours, daily limit, apps, websites, exam mode) | To apply them on the computer | You |
 | **Minutes the computer was used each day** | To show you daily computer time | The computer |
+| How many times each day a safety warning was shown or a harmful site was blocked, and how many times the child pressed "Something made me uncomfortable". Counts only, never which site | To let you know your child may need help | The computer |
 | When the computer last checked in, and last reported its time | To show you that the rules are reaching it | The computer |
 | Your email address, a scrambled form of your password, and sign-in sessions | To let you sign in | You |
 | The group (family or class) you belong to | To show you only your computers | Us |

@@ -31,6 +31,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `hub/`, `.github/workflows/hub.yml` | Classroom hub mode: hotspot, DHCP and DNS, the LAN proxy for phones, phone pages and the teacher view (Go) |
 | `lang/`, `.github/workflows/lang.yml` | Indian languages: Hindi typing (Fcitx5, GoVarnam, InScript), read-aloud (`khoj-tts`, Piper), Noto Indic fonts, `hi_IN`/`en_IN` locales |
 | `safety/`, `.github/workflows/safety.yml` | Child online safety: DNS blocklists, the safety screens (`/safety/*`), and the Khoj Safety browser extension |
+| `compliance/`, `.github/workflows/compliance.yml` | DPDP data map, consent and erasure design, notice and agreement templates; CI scan for telemetry, third-party hosts and CSP |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
@@ -287,7 +288,7 @@ Pages are in `/usr/share/khoj-os/apps/life-skills/`. It works with no network.
   `503 state_error`) until root repairs or removes `/var/lib/khoj-policyd/state.json`. Before onboarding `now_allowed` is
   always true. `next_change` is the next moment `now_allowed` may change.
 - `POST /v1/onboarding` with `{ "mode", "language", "device_name", "guardian_pin" }` marks the device onboarded. The PIN is
-  stored only as a salted PBKDF2-SHA256 hash.
+  stored only as a salted PBKDF2-SHA256 hash. It also takes the guardian's consent (see "Guardian consent and erasure").
 - `POST /v1/link/start` with `{ "dashboard_url" }` returns `{ "qr_payload": string, "pairing_hint": string, "expires_at" }`.
   This is the QR flow: the parent scans the QR code on a phone, signs in to their dashboard and approves the device.
   `GET /v1/link/status` returns `{ "state": "idle"|"waiting"|"linked"|"expired"|"error" }` (`idle`: no link and no QR flow
@@ -295,9 +296,10 @@ Pages are in `/usr/share/khoj-os/apps/life-skills/`. It works with no network.
   The device asks the dashboard every 3 seconds, for at most 30 minutes.
 - `POST /v1/link/code` with `{ "dashboard_url", "pairing_code" }` is the code flow. The code is made on the dashboard and typed
   on the device. It uses the browser's existing pairing protocol (`docs/dashboard-protocol.md` in khoj-browser).
-- `POST /v1/unlink` with `{ "guardian_pin" }` unlinks the device. It works offline; the device also calls
-  `POST /api/v1/unenroll` on the dashboard (for both link flows) without waiting for it. The last policy stays. A `401` from
-  the dashboard unlinks the device the same way.
+- `POST /v1/unlink` with `{ "guardian_pin" }` unlinks the device. It works offline; the device also asks the dashboard to
+  delete its copy of this computer's data (`POST /api/devices/erase`, falling back to `POST /api/v1/unenroll` on a `404`)
+  without waiting for it, and keeps asking on later polls until the dashboard answers. The last policy stays. A `401`
+  from the dashboard unlinks the device the same way.
 - `PUT /v1/policy` with `{ "guardian_pin", "policy" }` sets the policy locally. This is only allowed when the device is not linked.
 - `POST /v1/pin/check` with `{ "guardian_pin" }` returns `204` if the PIN is right. The guardian screen uses it to unlock, and
   it counts towards the same wrong-PIN limit as every other write.
@@ -575,6 +577,44 @@ and has the "Something made me uncomfortable" button: it replaces the page in hi
 not bring the content back) and posts one `alert` event, nothing else. The system bar (`web/www/shared/khoj-os.js`)
 should show a Help item, for example in the power menu, opening `/safety/help/`, in English and Hindi ("Help",
 "मदद"); every safety screen also links to it.
+
+## Guardian consent and erasure (`compliance/`)
+
+Under the DPDP Act a child's data needs a parent's verifiable consent, and the parent can withdraw it and have the data
+erased. The design and its legal analysis are in `compliance/CONSENT.md`; the data each component keeps is in
+`compliance/DATA-MAP.md` (update it in the same push when you store or send something new). The notice version is
+`2026-12-v1`; bump it in setup and the dashboard together when the notice's meaning changes.
+
+**Setup (`web/www/setup/`).** The privacy step is the guardian consent step: a short notice in three parts (stored on
+this computer; sent to the dashboard, daily totals only; your rights: see, correct, delete, withdraw), a "Read the full
+notice" part, and a required tick "I am this child's parent or legal guardian, or I set this computer up for the school,
+and I agree". Setup cannot continue without the tick.
+
+**khoj-policyd.**
+- `POST /v1/onboarding` takes `"consent": { "notice": "2026-12-v1", "language": "en"|"hi" }` (optional, so older setup
+  screens still work; `400 bad_consent` if present but malformed). policyd stores it with the time.
+- `GET /v1/state` returns `"consent": { "notice", "language", "at": RFC3339 } | null`.
+- `POST /v1/erase` with `{ "guardian_pin" }` is "Delete my child's data". On this computer it deletes the daily usage
+  totals, extra time and the consent record, sets the computer's name to `Khoj OS computer`, and unlinks. If the computer
+  was linked, it asks the dashboard to erase its copy (`POST /api/devices/erase`; `/api/v1/unenroll` on a `404`), now
+  and on every later poll until the dashboard answers `2xx`, `401` or `404`; the pending request (dashboard URL and
+  device token) is kept in the state file, root only. The PIN, home or school, language and the current rules stay, so
+  the computer stays set up. Returns the new `/v1/state` body. Works on a computer that is not linked too.
+
+**Guardian screen (`web/www/guardian/`).** A "Your child's data" item: what is stored (the setup notice, layer 1), the
+consent record from `/v1/state`, and "Delete my child's data", with a confirmation that says it cannot be undone.
+
+**Dashboard (`dashboard/`).**
+- `POST /api/devices/erase` (device token, empty body) deletes the computer and everything the dashboard holds about
+  it: the device, its policy, usage and consent record, every claim for it, and its name in old audit entries (replaced
+  with "erased computer"). It writes one audit entry (`device.erase`) with no name in it. `204`; `401` for an unknown
+  token, so a retry after success is also final.
+- The QR approval page (`/link`) shows the same short notice and the same required tick before **Approve** (not before
+  "This is not my computer"). Without it: `400`, message `os.err.consent`. The approval stores the consent record on the
+  computer: `consent_by` (the guardian's account email), `consent_at`, `consent_notice`. **This linking record is the
+  consent artefact.** The computer's page shows it.
+- The computer page's unlink card is "Delete this child's data": it unlinks the computer and erases as above.
+- The SQLite database runs with `secure_delete` on.
 
 ## Privacy rules (all components)
 

@@ -16,7 +16,8 @@
    notice (`os_devices.consent_by`, `consent_at`, `consent_notice`). **That linking record is the consent artefact** for
    what goes to the dashboard. With a pairing code, the code itself was made by a signed-in guardian on the dashboard,
    so the same account made the decision; the dashboard records the code's creator.
-3. **Using the computer.** The dashboard receives the computer's name and its minutes per day. Nothing else.
+3. **Using the computer.** The dashboard receives the computer's name and, per day, its minutes and the safety counts
+   (`safety_events`, `safety_alerts`; DATA-MAP finding C13). Nothing else.
 4. **Withdraw or erase**, at any time, from either side:
    - **On the dashboard:** the computer's page, "Delete this child's data". It unlinks the computer and deletes
      everything the dashboard holds about it: the name, rules, daily totals, the consent record, link requests, and the
@@ -42,8 +43,9 @@ version is `2026-12-v1`; bump it when the meaning changes, so the stored consent
 - **Stored on this computer.** Computer time each day (kept 35 days), the computer's name, the rules and your PIN
   (scrambled). Websites, searches, questions to the tutor and files stay on this computer and are never sent anywhere
   by Khoj.
-- **Sent to your dashboard, only if you link one.** The computer's name and the minutes used each day. Nothing else: no
-  websites, no screen, no typing, no questions.
+- **Sent to your dashboard, only if you link one.** Daily totals only: the computer's name, the minutes used each day,
+  and how many times a safety warning was shown or your child asked for help. Never which websites, and never the
+  screen, typing or questions.
 - **Your rights.** You can see this data, correct it, delete it, and withdraw your consent at any time: in Guardian
   settings on this computer ("Delete my child's data"), or on your dashboard.
 
@@ -55,8 +57,9 @@ version is `2026-12-v1`; bump it when the meaning changes, so the stored consent
 
 - **इस कंप्यूटर पर रखा जाता है।** हर दिन का कंप्यूटर समय (35 दिन तक), कंप्यूटर का नाम, नियम और आपका PIN (बदले
   हुए रूप में)। वेबसाइटें, खोज, ट्यूटर से पूछे सवाल और फ़ाइलें इसी कंप्यूटर पर रहती हैं; Khoj इन्हें कहीं नहीं भेजता।
-- **आपके डैशबोर्ड पर जाता है, सिर्फ़ तब जब आप उसे जोड़ें।** कंप्यूटर का नाम और हर दिन इस्तेमाल हुए मिनट। इसके
-  अलावा कुछ नहीं: न वेबसाइटें, न स्क्रीन, न टाइपिंग, न सवाल।
+- **आपके डैशबोर्ड पर जाता है, सिर्फ़ तब जब आप उसे जोड़ें।** सिर्फ़ रोज़ के कुल आँकड़े: कंप्यूटर का नाम, हर दिन
+  इस्तेमाल हुए मिनट, और कितनी बार सुरक्षा चेतावनी दिखी या आपके बच्चे ने मदद माँगी। कौन-सी वेबसाइटें खुलीं, यह कभी
+  नहीं; न स्क्रीन, न टाइपिंग, न सवाल।
 - **आपके अधिकार।** आप यह डेटा देख सकते हैं, सुधार सकते हैं, मिटा सकते हैं और कभी भी अपनी सहमति वापस ले सकते हैं:
   इस कंप्यूटर की अभिभावक सेटिंग में ("मेरे बच्चे का डेटा मिटाएँ"), या अपने डैशबोर्ड पर।
 
