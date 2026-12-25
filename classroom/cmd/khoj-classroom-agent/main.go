@@ -8,7 +8,9 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
+	"time"
 
 	"github.com/roshanasingh4/khoj-os/classroom/internal/agent"
 )
@@ -29,9 +31,21 @@ func main() {
 	flag.StringVar(&c.DevRoot, "dev-root", "", "CI only: stand-in kiosk pages served at /")
 	flag.BoolVar(&c.Dev, "dev", false, "CI only: accept the kiosk API from other hosts")
 	flag.BoolVar(&c.NoMDNS, "no-mdns", false, "do not look for classes by mDNS")
+	idleExit := flag.Duration("idle-exit", 10*time.Minute, "with socket activation, exit after this long without a kiosk API request while this PC is in no class (0: never)")
 	flag.Parse()
 	log.SetFlags(0)
 	log.Printf("khoj-classroom-agent %s", version)
+	// khoj-classroom-agent.path starts the agent at boot while this file is there.
+	c.PairedMarker = filepath.Join(c.StateDir, "paired")
+	ln, activated, err := listen(c.LocalAddr)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if activated {
+		log.Printf("socket activated: the kiosk API is systemd's socket")
+	}
+	c.Local = ln
+	c.ServeLocal = serveKiosk(activated, *idleExit)
 	a, err := agent.New(c)
 	if err != nil {
 		log.Fatal(err)

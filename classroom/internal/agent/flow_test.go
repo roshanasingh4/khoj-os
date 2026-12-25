@@ -13,6 +13,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -112,8 +114,10 @@ func newRig(t *testing.T, n int) *rig {
 	t.Cleanup(func() { r.lan.Close(); r.disp.Close() })
 	for i := 0; i < n; i++ {
 		l, _ := net.Listen("tcp", "127.0.0.1:0")
-		a, err := New(Config{StateDir: t.TempDir(), LANAddr: l.Addr().String(), Policyd: "none", Dev: true, NoMDNS: true,
-			Teacher: "127.0.0.1:" + strconv.Itoa(port), DeviceName: "Lab PC " + strconv.Itoa(i+1)})
+		dir := t.TempDir()
+		a, err := New(Config{StateDir: dir, LANAddr: l.Addr().String(), Policyd: "none", Dev: true, NoMDNS: true,
+			Teacher: "127.0.0.1:" + strconv.Itoa(port), DeviceName: "Lab PC " + strconv.Itoa(i+1),
+			PairedMarker: filepath.Join(dir, "paired")})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -202,8 +206,16 @@ func TestClassroomFlow(t *testing.T) {
 	if r.state(0)["paired"] == true {
 		t.Fatal("paired with a wrong code")
 	}
+	if r.marked(0) {
+		t.Fatal("the paired marker is there before pairing")
+	}
 
 	r.pairAll(code)
+	for i := range r.agents {
+		if !r.marked(i) || !r.agents[i].Paired() {
+			t.Fatalf("PC %d: paired, but no paired marker", i+1)
+		}
+	}
 	p := r.phone()
 	c, ov := p.do("GET", "/classroom/api/remote/overview", nil)
 	if c != 200 {
@@ -405,6 +417,18 @@ func TestClassroomFlow(t *testing.T) {
 			t.Fatal("removed PC still paired")
 		}
 	}
+	if r.marked(2) || r.agents[2].Paired() {
+		t.Fatal("removed PC still has the paired marker")
+	}
+	if !r.marked(0) {
+		t.Fatal("PC 1 lost the paired marker")
+	}
+}
+
+// marked reports whether agent i's paired marker (khoj-classroom-agent.path watches it) is there.
+func (r *rig) marked(i int) bool {
+	_, err := os.Stat(r.agents[i].cfg.PairedMarker)
+	return err == nil
 }
 
 func TestReplayedSyncRefused(t *testing.T) {

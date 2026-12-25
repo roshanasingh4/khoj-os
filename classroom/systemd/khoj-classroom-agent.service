@@ -1,8 +1,15 @@
+# Follows signed commands from the class this PC is paired with (docs/contracts.md, "Classroom tools"). Started on
+# demand, not at boot: khoj-classroom-agent.socket holds the kiosk API (127.0.0.1:8742) and starts it on the first
+# request, and khoj-classroom-agent.path starts it at boot while this PC is in a class (the agent keeps the file
+# /var/lib/khoj-classroom/agent/paired while it is). In no class it exits after -idle-exit (10 minutes) with no kiosk
+# request open; in a class it stays, for the heartbeats to the teacher and the signed commands on :8743. It does not
+# wait for network-online.target: the heartbeats and the class lookup retry by themselves, and a kiosk request at
+# boot should not wait for the network.
 [Unit]
 Description=Khoj classroom agent (follows signed commands from this PC's class)
 Documentation=https://github.com/roshanasingh4/khoj-os/blob/main/docs/contracts.md
-After=network-online.target khoj-policyd.service
-Wants=network-online.target
+Requires=khoj-classroom-agent.socket
+After=network.target khoj-policyd.service khoj-classroom-agent.socket
 
 [Service]
 Type=simple
@@ -39,4 +46,4 @@ AmbientCapabilities=
 UMask=0077
 
 [Install]
-WantedBy=multi-user.target
+Also=khoj-classroom-agent.socket khoj-classroom-agent.path

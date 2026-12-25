@@ -1,6 +1,6 @@
 // The Classroom screen on a lab PC: join a class with the teacher's code, and say who is sitting here.
 import { addStrings, t, esc, onLang, dialog, toast } from '/shared/khoj-os.js';
-import { onClassroom } from '/classroom/hook.js';
+import { onClassroom, watchClassroom } from '/classroom/hook.js';
 
 addStrings({
   en: {
@@ -163,5 +163,7 @@ onClassroom(s => {
   render();
   if (!s.paired && (wasPaired || classes === null)) discover();
 });
+// This page follows the agent live, paired or not: after joining it shows the class, the roster and the lock.
+watchClassroom();
 onLang(render);
 setTimeout(() => { if (!S) render(); }, 1500);

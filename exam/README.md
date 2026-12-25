@@ -31,7 +31,9 @@ Everything stays on the school's network. Nothing is sent to the internet, and t
    SERVER=http://10.42.0.1:8761
    ```
 
-   Each lab PC then shows up under **Lab computers** in the console, with its host name and key fingerprint.
+   Each lab PC then shows up under **Lab computers** in the console, with its host name and key fingerprint. The agent
+   starts as soon as the file is there (`khoj-exam-agent.path`), with no restart. A PC with no `exam.conf` (and no
+   earlier exam in `/var/lib/khoj-exam`) does not run the agent at all.
 3. In the console: add invigilators (**People**), a seat plan per lab, questions (**Question bank**), a paper and, if the
    ready-made profiles don't fit, an exam profile.
 

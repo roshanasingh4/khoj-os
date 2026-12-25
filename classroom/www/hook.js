@@ -74,16 +74,16 @@ export function classroomState() { return last; }
 const listeners = new Set();
 export function onClassroom(fn) { listeners.add(fn); if (last) fn(last); return () => listeners.delete(fn); }
 
-async function start() {
-  try {
-    const r = await fetch('/api/classroom/state', { cache: 'no-store' });
-    if (!r.ok) return;
-    const s = await r.json();
-    if (!s.installed) return;
-    apply(s);
-    listeners.forEach(fn => fn(s));
-  } catch { return; }
-  const es = new EventSource('/api/classroom/events');
+// Live changes come as server-sent events, which keep the agent running. A page follows them on a PC in a class,
+// or when it asks (the classroom page, watchClassroom). On a PC in no class other pages read the state once, so the
+// agent can exit while nobody uses it (systemd starts it again on the next request).
+let es = null;
+let want = false;
+let ready = false; // the agent answered with installed: true
+
+function follow() {
+  if (es) return;
+  es = new EventSource('/api/classroom/events');
   es.addEventListener('state', e => {
     try {
       const s = JSON.parse(e.data);
@@ -91,6 +91,26 @@ async function start() {
       listeners.forEach(fn => fn(s));
     } catch {}
   });
+}
+
+/** Follow the agent's state as it changes, also on a PC in no class (the classroom page, where a PC joins). */
+export function watchClassroom() {
+  want = true;
+  if (ready) follow();
+}
+
+async function start() {
+  let s;
+  try {
+    const r = await fetch('/api/classroom/state', { cache: 'no-store' });
+    if (!r.ok) return;
+    s = await r.json();
+    if (!s.installed) return;
+    apply(s);
+    listeners.forEach(fn => fn(s));
+  } catch { return; }
+  ready = true;
+  if (s.paired || want) follow();
 }
 
 if (!window.__khojClassroom) {

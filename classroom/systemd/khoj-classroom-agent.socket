@@ -1,0 +1,13 @@
+# The classroom agent's kiosk API on http://127.0.0.1:8742/ (khoj-web proxies /api/classroom/ here). systemd listens
+# and starts khoj-classroom-agent.service on the first connection, so a PC in no class runs nothing for it at boot.
+[Unit]
+Description=Khoj classroom agent socket (the kiosk API)
+
+[Socket]
+ListenStream=127.0.0.1:8742
+NoDelay=true
+IPAddressAllow=localhost
+IPAddressDeny=any
+
+[Install]
+WantedBy=sockets.target

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Install Khoj OS exam mode into the image root ($ROOTDIR). Runs during the image build, after exam/ci-prebuild.sh.
-# Writes only under $ROOTDIR/usr. khoj-exam-agent.service is enabled (it idles until /etc/khoj/exam.conf names a
-# server); khoj-exam-server.service is installed but left off, for the one teacher PC or hub that runs exams.
+# Writes only under $ROOTDIR/usr. khoj-exam-agent.service is enabled, but starts only on a PC set up for exams
+# (/etc/khoj/exam.conf, or the state of an earlier exam); khoj-exam-agent.path starts it when exam.conf appears.
+# khoj-exam-server.service is installed but left off, for the one teacher PC or hub that runs exams.
 set -euo pipefail
 : "${ROOTDIR:?ROOTDIR must be set to the image root}"
 EXAM=$(cd "$(dirname "$0")" && pwd)
@@ -19,6 +20,7 @@ UNITS=$ROOTDIR/usr/lib/systemd/system
 install -Dm755 "$EXAM/bin/khoj-exam" "$LIB/khoj-exam"
 install -Dm644 "$EXAM/conf/exam.conf" "$LIB/exam.conf"
 install -Dm644 "$EXAM/systemd/khoj-exam-agent.service" "$UNITS/khoj-exam-agent.service"
+install -Dm644 "$EXAM/systemd/khoj-exam-agent.path" "$UNITS/khoj-exam-agent.path"
 install -Dm644 "$EXAM/systemd/khoj-exam-server.service" "$UNITS/khoj-exam-server.service"
 install -Dm644 "$EXAM/systemd/khoj-exam.tmpfiles" "$ROOTDIR/usr/lib/tmpfiles.d/khoj-exam.conf"
 install -Dm644 "$EXAM/systemd/khoj-kiosk-exam.conf" "$UNITS/khoj-kiosk.service.d/60-khoj-exam.conf"
@@ -26,10 +28,12 @@ mkdir -p "$ROOTDIR/usr/bin"
 ln -sf ../lib/khoj-os/exam/khoj-exam "$ROOTDIR/usr/bin/khoj-exam"
 
 # Enable the agent without touching /etc: a wants link in /usr, plus presets for preset-all.
-mkdir -p "$UNITS/multi-user.target.wants"
+mkdir -p "$UNITS/multi-user.target.wants" "$UNITS/paths.target.wants"
 ln -sf ../khoj-exam-agent.service "$UNITS/multi-user.target.wants/khoj-exam-agent.service"
+ln -sf ../khoj-exam-agent.path "$UNITS/paths.target.wants/khoj-exam-agent.path"
 install -Dm644 /dev/stdin "$ROOTDIR/usr/lib/systemd/system-preset/80-khoj-exam.preset" <<'PRESET'
 enable khoj-exam-agent.service
+enable khoj-exam-agent.path
 disable khoj-exam-server.service
 PRESET
 

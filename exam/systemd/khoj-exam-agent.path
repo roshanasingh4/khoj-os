@@ -1,0 +1,12 @@
+# Starts the exam agent when /etc/khoj/exam.conf appears (the lab in-charge points this PC at the exam server), so a
+# PC set up while it is on takes part without a restart. At boot multi-user.target starts the agent as before, under
+# the same conditions (khoj-exam-agent.service).
+[Unit]
+Description=Khoj exam agent, once this PC is set up for exams
+
+[Path]
+PathExists=/etc/khoj/exam.conf
+Unit=khoj-exam-agent.service
+
+[Install]
+WantedBy=paths.target

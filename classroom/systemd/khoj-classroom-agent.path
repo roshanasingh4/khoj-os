@@ -1,0 +1,12 @@
+# Starts the classroom agent at boot on a PC that is in a class, so it sends heartbeats to the teacher and takes the
+# teacher's signed commands without waiting for the kiosk's first request. The agent keeps this file exactly while
+# the PC is paired; leaving the class removes it (the running agent then exits once idle).
+[Unit]
+Description=Khoj classroom agent, on a PC in a class
+
+[Path]
+PathExists=/var/lib/khoj-classroom/agent/paired
+Unit=khoj-classroom-agent.service
+
+[Install]
+WantedBy=paths.target

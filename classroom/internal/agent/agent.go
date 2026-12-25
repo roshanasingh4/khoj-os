@@ -45,6 +45,17 @@ type Config struct {
 	Dev            bool   // CI only: the local API may be reached from the LAN
 	NoMDNS         bool
 	Heartbeat      time.Duration
+
+	// Local is the kiosk API's listener (the socket systemd passed in); nil: listen on LocalAddr.
+	Local net.Listener
+
+	// ServeLocal serves the kiosk API on ln; nil: srv.Serve. It may shut srv down and return nil (idle with no
+	// class, see cmd/khoj-classroom-agent), and then the agent stops. paired reports whether this PC is in a class.
+	ServeLocal func(srv *http.Server, ln net.Listener, paired func() bool) error
+
+	// PairedMarker is a file that exists while this PC is in a class (khoj-classroom-agent.path starts the agent
+	// at boot when it is there); "": none.
+	PairedMarker string
 }
 
 type Pairing struct {
@@ -127,7 +138,36 @@ func New(cfg Config) (*Agent, error) {
 	if err := store.Save(a.path, a.st); err != nil {
 		return nil, err
 	}
+	a.markLocked()
 	return a, nil
+}
+
+// Paired reports whether this PC is in a class.
+func (a *Agent) Paired() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.st.Pair != nil
+}
+
+// markLocked keeps cfg.PairedMarker in step with the pairing: the file is there exactly while this PC is in a
+// class.
+func (a *Agent) markLocked() {
+	m := a.cfg.PairedMarker
+	if m == "" {
+		return
+	}
+	if a.st.Pair == nil {
+		if err := os.Remove(m); err != nil && !errors.Is(err, os.ErrNotExist) {
+			log.Printf("paired marker: %v", err)
+		}
+		return
+	}
+	if _, err := os.Stat(m); err == nil {
+		return
+	}
+	if err := os.WriteFile(m, nil, 0o600); err != nil {
+		log.Printf("paired marker: %v", err)
+	}
 }
 
 func (a *Agent) deviceName() string {
@@ -155,6 +195,7 @@ func (a *Agent) saveLocked() {
 		log.Printf("save: %v", err)
 	}
 	a.lastSave = time.Now()
+	a.markLocked()
 }
 
 func (a *Agent) notifyLocked() {
@@ -230,29 +271,41 @@ func (a *Agent) checkPIN(pin string) (int, string) {
 
 // ---- running ----
 
+// Run serves the kiosk API and the LAN commands until ctx ends, a server fails, or ServeLocal returns (idle).
 func (a *Agent) Run(ctx context.Context) error {
-	local := &http.Server{Addr: a.cfg.LocalAddr, Handler: a.LocalHandler(), ReadHeaderTimeout: 10 * time.Second}
+	ln := a.cfg.Local
+	if ln == nil {
+		var err error
+		if ln, err = net.Listen("tcp", a.cfg.LocalAddr); err != nil {
+			return err
+		}
+	}
+	serveLocal := a.cfg.ServeLocal
+	if serveLocal == nil {
+		serveLocal = func(srv *http.Server, ln net.Listener, _ func() bool) error { return srv.Serve(ln) }
+	}
+	local := &http.Server{Handler: a.LocalHandler(), ReadHeaderTimeout: 10 * time.Second}
 	lan := &http.Server{Addr: a.cfg.LANAddr, Handler: a.LANHandler(), ReadHeaderTimeout: 10 * time.Second}
 	a.mu.Lock()
-	log.Printf("khoj-classroom-agent: device %s (%s), kiosk API %s, commands on %s", a.st.DeviceID, a.deviceName(), a.cfg.LocalAddr, a.cfg.LANAddr)
+	log.Printf("khoj-classroom-agent: device %s (%s), kiosk API %s, commands on %s", a.st.DeviceID, a.deviceName(), ln.Addr(), a.cfg.LANAddr)
 	a.mu.Unlock()
 	errc := make(chan error, 2)
-	go func() { errc <- local.ListenAndServe() }()
+	go func() { errc <- serveLocal(local, ln, a.Paired) }()
 	go func() { errc <- lan.ListenAndServe() }()
 	go a.loop(ctx)
+	var err error
 	select {
 	case <-ctx.Done():
-		sctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		defer cancel()
-		local.Shutdown(sctx)
-		lan.Shutdown(sctx)
-		a.mu.Lock()
-		a.saveLocked()
-		a.mu.Unlock()
-		return nil
-	case err := <-errc:
-		return err
+	case err = <-errc:
 	}
+	sctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	local.Shutdown(sctx)
+	lan.Shutdown(sctx)
+	a.mu.Lock()
+	a.saveLocked()
+	a.mu.Unlock()
+	return err
 }
 
 func (a *Agent) loop(ctx context.Context) {

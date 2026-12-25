@@ -61,13 +61,19 @@ jobs:
           find "$root" -printf '%M %p\n' | sort
           test -x "$root/usr/lib/khoj-classroom/khoj-classroom-agent"
           test -f "$root/usr/share/khoj-os/classroom/www/hook.js"
-          test -L "$root/usr/lib/systemd/system/multi-user.target.wants/khoj-classroom-agent.service"
+          # On demand: the socket (the kiosk's first request) and the path (at boot on a PC in a class), not at boot.
+          test -L "$root/usr/lib/systemd/system/sockets.target.wants/khoj-classroom-agent.socket"
+          test -L "$root/usr/lib/systemd/system/paths.target.wants/khoj-classroom-agent.path"
+          if [ -n "$(find "$root/usr/lib/systemd/system" -path '*.wants/khoj-classroom-agent.service')" ]; then
+            echo "::error::khoj-classroom-agent.service is enabled for a target; it should start on demand"; exit 1
+          fi
           outside=$(find "$root" -path "$root/usr" -prune -o -type f -print)
           if [ -n "$outside" ]; then echo "::error::wrote outside /usr: $outside"; exit 1; fi
-          systemd-analyze verify --root="$root" khoj-classroom-agent.service khoj-classroom-teacher.service || true
+          systemd-analyze verify --root="$root" khoj-classroom-agent.service khoj-classroom-agent.socket \
+            khoj-classroom-agent.path khoj-classroom-teacher.service || true
       - name: Systemd hardening score
         run: |
-          sudo cp classroom/systemd/khoj-classroom-agent.service /etc/systemd/system/
+          sudo cp classroom/systemd/khoj-classroom-agent.service classroom/systemd/khoj-classroom-agent.socket /etc/systemd/system/
           sudo systemctl daemon-reload
           systemd-analyze security khoj-classroom-agent.service --no-pager | tail -n 3 || true
 

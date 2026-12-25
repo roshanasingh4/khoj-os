@@ -2,13 +2,20 @@
 # the device key and the saved answers in /var/lib/khoj-exam, talks to the exam server named in /etc/khoj/exam.conf,
 # and locks the PC down while an exam runs. It runs as root because it loads nftables rules, writes runtime udev and
 # modprobe rules, de-authorises USB storage in sysfs, calls khoj-policyd's admin socket and restarts the kiosk.
-# With no SERVER= set it does nothing but answer the page.
+# With no SERVER= set it does nothing but answer the page, and nothing opens the page until an exam runs, so it does
+# not start on a PC never set up for exams: one of the two conditions below must hold. /etc/khoj/exam.conf is where
+# the lab in-charge names the server (exam/README.md, "Setting it up"); khoj-exam-agent.path starts the agent when it
+# appears, with no restart. /var/lib/khoj-exam/attempt.json is written from the first try to reach a server on and
+# never removed, so a PC once set up keeps starting the agent, also with exam.conf removed: a lockdown that was on
+# is applied again at start, as before.
 [Unit]
 Description=Khoj exam agent
 Documentation=https://github.com/roshanasingh4/khoj-os/blob/main/exam/README.md
 After=network-online.target khoj-policyd.service systemd-tmpfiles-setup.service
 Wants=network-online.target
 Before=khoj-kiosk.service
+ConditionPathExists=|/etc/khoj/exam.conf
+ConditionPathExists=|/var/lib/khoj-exam/attempt.json
 
 [Service]
 Type=simple

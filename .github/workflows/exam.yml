@@ -74,6 +74,10 @@ jobs:
           outside=$(find "$root" -mindepth 1 -maxdepth 1 ! -name usr)
           if [ -n "$outside" ]; then echo "wrote outside /usr: $outside"; exit 1; fi
           test -L "$root/usr/lib/systemd/system/multi-user.target.wants/khoj-exam-agent.service"
+          test -L "$root/usr/lib/systemd/system/paths.target.wants/khoj-exam-agent.path"
+          # Only on a PC set up for exams: the agent's conditions name exam.conf and the saved attempt.
+          grep -qx 'ConditionPathExists=|/etc/khoj/exam.conf' "$root/usr/lib/systemd/system/khoj-exam-agent.service"
+          grep -qx 'ConditionPathExists=|/var/lib/khoj-exam/attempt.json' "$root/usr/lib/systemd/system/khoj-exam-agent.service"
           test -f "$root/usr/lib/systemd/system/khoj-kiosk.service.d/60-khoj-exam.conf"
           test -f "$root/usr/share/khoj-os/exam/student/index.html"
           test -f "$root/usr/share/khoj-os/exam/admin/index.html"
@@ -85,7 +89,7 @@ jobs:
       - name: systemd-analyze (units and their sandboxing)
         run: |
           root=$RUNNER_TEMP/root
-          for u in "$root"/usr/lib/systemd/system/khoj-exam*.service; do
+          for u in "$root"/usr/lib/systemd/system/khoj-exam*.service "$root"/usr/lib/systemd/system/khoj-exam*.path; do
             echo "== $(basename "$u")"
             out=$(systemd-analyze verify --root="$root" "$u" 2>&1 || true)
             echo "$out"
