@@ -49,6 +49,14 @@ async function shot(p, name) {
   await p.screenshot({ path: `${out}/${name}.png` });
   console.log('shot', name);
 }
+// waitForFunction evaluates a string, which the installer's CSP (no unsafe-eval) refuses: poll with evaluate instead.
+async function until(p, fn, ms = 10000) {
+  const end = Date.now() + ms;
+  while (!(await p.evaluate(fn))) {
+    if (Date.now() > end) throw new Error(`until: timed out after ${ms} ms`);
+    await p.waitForTimeout(200);
+  }
+}
 const check = (ok, msg) => { if (!ok) problems.push(msg); };
 const run = async (name, fn) => { try { await fn(); } catch (e) { problems.push(`${name}: ${e.message.split('\n')[0]}`); } };
 
@@ -96,7 +104,7 @@ async function walk(lang, { viewport, theme, suffix = '', disk = '/dev/nvme0n1',
     await shot(p, n('6-erase-holding'));
     await p.waitForSelector('[data-screen=progress]:not([hidden])', { timeout: 5000 });
     await p.mouse.up();
-    await p.waitForFunction(() => parseInt(document.querySelector('#pct').textContent) >= 45, null, { timeout: 20000 });
+    await until(p, () => parseInt(document.querySelector('#pct').textContent) >= 45, 20000);
     await shot(p, n('7-progress'));
     await p.waitForSelector('[data-screen=done]:not([hidden])', { timeout: 30000 });
     await shot(p, n('8-done'));
@@ -204,12 +212,12 @@ await run('language remembered', async () => {
   try {
     const p = await page(ins.base, 'en');
     await p.click('[data-testid=lang-ta]');
-    await p.waitForFunction(() => document.documentElement.lang === 'ta');
+    await until(p, () => document.documentElement.lang === 'ta');
     const ctx = await browser.newContext({ viewport: { width: 1024, height: 600 } });
     contexts.push(ctx);
     const q = await ctx.newPage();
     await q.goto(ins.base + '/');
-    await q.waitForFunction(() => document.documentElement.lang === 'ta', null, { timeout: 5000 });
+    await until(q, () => document.documentElement.lang === 'ta', 5000);
     await q.click('summary[data-i18n="lab.title"]');
     await shot(q, 'L-remembered-ta');
   } finally { await ins.stop(); }
