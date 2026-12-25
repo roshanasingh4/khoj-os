@@ -752,13 +752,7 @@ def main():
         purpose_suite(web)
         if ptr:
             type_via_pointer(ptr, web, "bn-easy", "বাংলা")
-        show_layout("hi-easy")
-        web.clear()
-        for p in Planner("hi-easy").plan("नमस्ते", kstate(state())):
-            osk(f"press:{p}")
-        time.sleep(0.6)
-        got = web.text()
-        record("browser:shot-text", got == "नमस्ते", f"{got!r} [{' '.join(f'U+{ord(c):04X}' for c in got)}]")
+        type_via_socket(web, "hi-easy", "नमस्ते", label="browser:shot-text")
         shot("osk-browser-light", 1.0)
         shell("theme:dark")
         osk("set:theme=auto")

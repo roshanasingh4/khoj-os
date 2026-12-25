@@ -58,7 +58,9 @@ cp osk/tests/field.html osk/tests/gtk-field.py /tmp/osk-test/
 
 chown -R student "$OUT"
 status=0
+# Khoj's Fcitx5 defaults for everything on the session bus: a Fcitx5 that D-Bus starts on its own (the first
+# fcitx5-remote call) must not write a profile with English only.
 runuser -u student -- env XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" HOME=/home/student OUT="$OUT" SRC="$SRC" \
-  dbus-run-session -- bash "$SRC/osk/ci/session-test.sh" || status=$?
+  XDG_CONFIG_DIRS=/usr/share/khoj-os/lang/xdg:/etc/xdg dbus-run-session -- bash "$SRC/osk/ci/session-test.sh" || status=$?
 ls -l "$OUT"
 exit "$status"

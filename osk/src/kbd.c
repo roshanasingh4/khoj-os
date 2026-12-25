@@ -94,7 +94,7 @@ static int key_h(void) {
   if (!m || !rows) return want;
   GdkRectangle geo;
   gdk_monitor_get_geometry(m, &geo);
-  int fit = (int)((geo.height * 0.55 - 64) / rows) - SP;
+  int fit = (int)((geo.height * 0.55 - 96) / rows) - SP;   /* 96: the toolbar and the margins */
   return MAX(48, MIN(want, fit));
 }
 static int span(double w, double unit) { return (int)(w * (unit + SP) - SP + 0.5); }

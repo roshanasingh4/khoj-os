@@ -23,6 +23,10 @@ sleep 1
 wayland-info 2>/dev/null | grep -E "input_method|text_input|virtual_keyboard|virtual_pointer" > "$OUT/wayland-globals.txt" || true
 cat "$OUT/wayland-globals.txt"
 
+# A profile from an earlier Fcitx5 would hide Khoj's defaults (lang/ime/fcitx5/profile).
+ls -la ~/.config/fcitx5 2>/dev/null && cat ~/.config/fcitx5/profile 2>/dev/null
+rm -f ~/.config/fcitx5/profile
+
 # Fcitx5 as lang/ime/khoj-ime starts it (Khoj's defaults under the student's settings).
 XDG_CONFIG_DIRS=/usr/share/khoj-os/lang/xdg:/etc/xdg \
   fcitx5 --replace --disable=clipboard,xim,xcb,kimpanel,notificationitem --verbose='*=4,wayland=5,waylandim=5,khojosk=5' > "$OUT/fcitx5.log" 2>&1 &

@@ -51,6 +51,7 @@ static void on_signal(GDBusConnection *c, const char *sender, const char *path, 
   } else if (!strcmp(sig, "SwitchPressed")) {
     const char *k;
     g_variant_get(params, "(&s)", &k);
+    g_message("switch: %s", k);
     access_switch(k);
   }
 }
