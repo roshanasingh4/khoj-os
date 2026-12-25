@@ -38,6 +38,14 @@ Missing test: a contract test that runs the `web/tests-setup` Playwright suite (
 never shown. Change the default to `http://127.0.0.1:8730/` (policyd's `KHOJ_START_URL` override for `/blocked` keeps
 working).
 
+### Apps never reach the image (image vs apps)
+
+The image build only finds hooks one folder deep: `.github/workflows/build.yml:36` runs `*/ci-prebuild.sh` and
+`scripts/run-component-hooks.sh:9` runs `*/install-into-rootfs.sh`. The apps hooks are two deep
+(`apps/wiki/...`, `apps/coding/...`), so offline Wikipedia and coding are silently left out of every image. Either add
+`apps/ci-prebuild.sh` and `apps/install-into-rootfs.sh` that call both sub-apps (keeps the contract as written), or make
+both globs also match `*/*/`. Then add a boot-test check that `khoj-wiki.service` and `khoj-coding.service` are active.
+
 ### Exam mode blocks the student home (policyd)
 
 `policyd/internal/enforce/chromium.go:43-44`: in exam mode the allowlist is only `/blocked`, the API and `khoj://newtab`.
@@ -45,6 +53,12 @@ The student home (`http://127.0.0.1:8730/`) and offline books are blocked too, a
 fixed. If books should stay open in exam mode (PLAN.md only says the tutor is turned off), add `LocalPages`.
 
 ## Correctness
+
+- `apps/coding/server/main.go:66`: everything under `/vendor/` is sent with `max-age=31536000, immutable`, but the paths
+  carry no version (`vendor/pyodide/pyodide.asm.wasm`). After an OS update with a new Pyodide or Blockly, the browser keeps
+  serving the old cached files, possibly mixed with new ones it had not cached before, and Python breaks. Put the version
+  in the path (`vendor/pyodide-314.0.8/`) or drop `immutable` and send an `ETag` from the file hash (OSTree sets every
+  mtime to 0, so `Last-Modified` cannot tell versions apart).
 
 - `web/www/blocked/blocked.js:100`: after extending, the page goes to `/` after 1.5 s. Chromium reloads policy files with a
   delay, so `/` can still be on the `URLBlocklist` for a moment; meanwhile policyd also restarts the kiosk
@@ -57,6 +71,15 @@ fixed. If books should stay open in exam mode (PLAN.md only says the tutor is tu
   GRUB's `blscfg` or ostree's grub2 integration before M7.
 
 ## Performance (4 GB, 2-core PCs)
+
+- **Always-on app servers.** `apps/wiki/systemd/khoj-wiki.service:49` and `apps/coding/systemd/khoj-coding.service:46`
+  start at boot for `multi-user.target`, so every boot pays for kiwix-serve opening its ZIM files (up to `MemoryHigh=384M`)
+  even if Wikipedia is never opened. Start them on demand: a `.socket` unit on the same port plus
+  `systemd-socket-proxyd --exit-idle-time=10min` in front of kiwix-serve, with `StopWhenUnneeded=yes`. The coding server
+  only serves static files; khoj-web could serve that folder (the contract already allows it) and save a process.
+- **Image size from apps.** The image build does not cache ZIM downloads (`apps.yml` does, under
+  `../zim-cache`). Once the apps hooks run in `build.yml`, give its prebuild step the same `KHOJ_WIKI_CACHE` path and
+  `actions/cache` key so the image build reuses `apps.yml`'s download.
 
 - **Font cache rebuilt on every boot.** `scripts/ostree-prepare-tree.sh:19` empties `/var`, which removes
   `/var/cache/fontconfig`. The first browser start on each boot then rescans all of `fonts-noto-core` (hundreds of files),

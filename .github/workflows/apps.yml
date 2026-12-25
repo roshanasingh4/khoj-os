@@ -11,8 +11,9 @@ on:
         description: "ZIM sets from apps/wiki/zims.tsv, comma-separated (default, english, hindi-pictures, schools)"
         default: "default"
 concurrency:
-  group: apps-${{ github.ref }}
-  cancel-in-progress: true
+  # Keyed on the commit, so pushes to main never cancel each other's runs.
+  group: apps-${{ github.sha }}
+  cancel-in-progress: false
 permissions:
   contents: read
 
@@ -78,6 +79,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.22"
+          cache-dependency-path: apps/coding/server/go.mod
       - name: Prebuild (server, Pyodide and Blockly, checked by hash)
         run: apps/coding/ci-prebuild.sh
       - name: Install into this runner (ROOTDIR=/) and start the hardened service
@@ -92,12 +94,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Screenshots (Playwright, Chromium, offline)
+          cache: npm
+          cache-dependency-path: apps/coding/tests/package.json
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('apps/coding/tests/package.json') }}-chromium-shell
+      - name: Screenshots (Playwright, Chromium headless shell, offline)
         working-directory: apps/coding/tests
+        env:
+          PW_CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
         run: |
           sudo apt-get install -y -qq fonts-noto-core fonts-noto-color-emoji fonts-noto-mono >/dev/null
           npm install --no-audit --no-fund
-          npx playwright install --with-deps chromium >/dev/null
+          # Headless screenshots only need the headless shell. On a cache hit only the system libraries are installed.
+          if [ "$PW_CACHE_HIT" = true ]; then npx playwright install-deps chromium >/dev/null
+          else npx playwright install --with-deps --only-shell chromium >/dev/null; fi
           node shots.mjs http://127.0.0.1:8735 out
       - name: Size added to the image
         if: always()
