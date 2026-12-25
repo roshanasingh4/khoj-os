@@ -1,0 +1,28 @@
+# The Khoj OS installer: serves the install screens to the kiosk on 127.0.0.1:8746 and installs onto the one
+# disk the person chooses. Only in the live USB session (kernel argument khoj.live); never on an installed PC.
+# Runs as root because it partitions a disk; see installer/README.md for what it may and may not touch.
+[Unit]
+Description=Khoj OS installer (live USB only)
+ConditionKernelCommandLine=khoj.live
+After=local-fs.target systemd-udevd.service khoj-live-overlay.service
+Before=khoj-kiosk.service
+
+[Service]
+Type=notify
+NotifyAccess=main
+# The kiosk opens the installer instead of the home screen in the live session (see khoj-kiosk.service.d).
+ExecStartPre=/usr/bin/sh -c 'mkdir -p /run/khoj-live && echo KHOJ_START_URL=http://127.0.0.1:8746/ > /run/khoj-live/kiosk.env'
+ExecStart=/usr/lib/khoj-os/installer/khoj-installer
+Restart=on-failure
+RestartSec=2
+# Loopback only; the installer never uses the network.
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+PrivateTmp=yes
+ProtectHome=yes
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

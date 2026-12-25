@@ -1,0 +1,131 @@
+// Screenshots and checks of every installer screen in headless Chromium, against khoj-installer in dry-run mode
+// (nothing is written to any disk; the disk list is installer/testdata/lsblk.json). GitHub Actions only.
+//   node screens.mjs <khoj-installer binary> <shared dir> <lsblk.json> <out dir>
+// Each scenario gets its own installer process (one install per live session, as on a real stick).
+import { chromium } from 'playwright';
+import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+
+const [bin, shared, fixture, out = 'out'] = process.argv.slice(2);
+mkdirSync(out, { recursive: true });
+const problems = [];
+const browser = await chromium.launch();
+let port = 8800;
+
+async function installer(extra = []) {
+  const p = port++;
+  const proc = spawn(bin, ['-dry-run', '-listen', `127.0.0.1:${p}`, '-shared', shared, '-lsblk-json', fixture,
+    '-boot-source', '/dev/sda3', '-cmdline', '/dev/null', ...extra], { stdio: ['ignore', 'pipe', 'pipe'] });
+  proc.stdout.on('data', d => process.stdout.write(`[installer ${p}] ${d}`));
+  proc.stderr.on('data', d => process.stdout.write(`[installer ${p}] ${d}`));
+  const base = `http://127.0.0.1:${p}`;
+  for (let i = 0; i < 50; i++) {
+    try { if ((await fetch(`${base}/api/state`)).ok) break; } catch {}
+    await new Promise(r => setTimeout(r, 100));
+  }
+  return { base, stop: () => proc.kill() };
+}
+
+async function page(base, lang, viewport = { width: 1366, height: 768 }, theme = null) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, locale: lang === 'hi' ? 'hi-IN' : 'en-IN' });
+  await ctx.addInitScript(([l, th]) => {
+    localStorage.setItem('khoj.lang', l);
+    if (th) localStorage.setItem('khoj.theme', th);
+  }, [lang, theme]);
+  const p = await ctx.newPage();
+  const tag = `${lang} ${viewport.width}x${viewport.height}${theme ? ' ' + theme : ''}`;
+  p.on('console', m => { if (m.type() === 'error') problems.push(`[${tag}] console: ${m.text()}`); });
+  p.on('pageerror', e => problems.push(`[${tag}] page error: ${e.message}`));
+  p.on('response', r => { if (r.status() >= 400 && !p.expectFail) problems.push(`[${tag}] ${r.status()} ${new URL(r.url()).pathname}`); });
+  await p.goto(base + '/');
+  await p.waitForSelector('#title:not(:empty)');
+  return p;
+}
+
+async function shot(p, name) {
+  await p.waitForTimeout(450);
+  await p.screenshot({ path: `${out}/${name}.png` });
+  console.log('shot', name);
+}
+const check = (ok, msg) => { if (!ok) problems.push(msg); };
+const run = async (name, fn) => { try { await fn(); } catch (e) { problems.push(`${name}: ${e.message.split('\n')[0]}`); } };
+
+async function walk(lang, { viewport, theme, suffix = '', disk = '/dev/nvme0n1', full = true } = {}) {
+  const ins = await installer();
+  try {
+    const p = await page(ins.base, lang, viewport, theme);
+    const n = s => `${s}-${lang}${suffix}`;
+    await shot(p, n('1-welcome'));
+    await p.click('[data-testid=install]');
+    await p.waitForSelector('.ins-disk');
+    await shot(p, n('2-disks'));
+    // Refused disks: the stick, the mounted stick, the small card. Clicking one chooses nothing.
+    for (const path of ['/dev/sda', '/dev/sdc', '/dev/mmcblk0']) {
+      check(await p.getAttribute(`.ins-disk[data-path="${path}"]`, 'aria-disabled') === 'true', `[${lang}] ${path} is not refused`);
+      await p.click(`.ins-disk[data-path="${path}"]`);
+    }
+    check(await p.isDisabled('#to-erase'), `[${lang}] Continue enabled after clicking refused disks`);
+    await p.click(`.ins-disk[data-path="${disk}"]`);
+    check(!(await p.isDisabled('#to-erase')), `[${lang}] Continue disabled after choosing ${disk}`);
+    await shot(p, n('3-disk-chosen'));
+    await p.click('#to-erase');
+    await p.waitForSelector('[data-screen=erase]:not([hidden])');
+    await shot(p, n('4-erase'));
+    if (!full) return;
+    // Let go too early: nothing starts.
+    const box = await p.locator('#hold').boundingBox();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await p.mouse.move(x, y); await p.mouse.down(); await p.waitForTimeout(900); await p.mouse.up();
+    const j1 = await (await fetch(`${ins.base}/api/job`)).json();
+    check(j1.state === 'idle', `[${lang}] an early release started the install (${j1.state})`);
+    await shot(p, n('5-erase-released'));
+    // Hold: the button fills, then the install starts.
+    await p.mouse.down(); await p.waitForTimeout(1700);
+    await shot(p, n('6-erase-holding'));
+    await p.waitForSelector('[data-screen=progress]:not([hidden])', { timeout: 5000 });
+    await p.mouse.up();
+    await p.waitForFunction(() => parseInt(document.querySelector('#pct').textContent) >= 45, null, { timeout: 20000 });
+    await shot(p, n('7-progress'));
+    await p.waitForSelector('[data-screen=done]:not([hidden])', { timeout: 30000 });
+    await shot(p, n('8-done'));
+    const j2 = await (await fetch(`${ins.base}/api/job`)).json();
+    check(j2.state === 'done' && j2.disk.path === disk, `[${lang}] job ${j2.state} on ${j2.disk?.path}`);
+    check(!j2.log.some(l => /\/dev\/(sd[abc]|mmcblk0)\b/.test(l) && !l.includes(disk)), `[${lang}] the log mentions another disk`);
+  } finally { ins.stop(); }
+}
+
+for (const lang of ['en', 'hi']) await run(`walk ${lang}`, () => walk(lang));
+await run('netbook', () => walk('en', { viewport: { width: 1024, height: 600 }, suffix: '-1024', full: false }));
+await run('netbook hi', () => walk('hi', { viewport: { width: 1024, height: 600 }, suffix: '-1024', full: false }));
+await run('dark', () => walk('en', { theme: 'dark', suffix: '-dark', disk: '/dev/sdb' }));
+
+// The error screen (a pretend failure while copying) and the power-off question.
+await run('error', async () => {
+  for (const lang of ['en', 'hi']) {
+    const ins = await installer(['-dry-run-fail-at', 'copy']);
+    try {
+      const p = await page(ins.base, lang);
+      await p.click('[data-testid=install]');
+      await p.click('.ins-disk[data-path="/dev/vda"]');
+      await p.click('#to-erase');
+      await p.locator('#hold').focus();
+      await p.keyboard.down('Space'); await p.waitForTimeout(3300); await p.keyboard.up('Space');
+      await p.waitForSelector('[data-screen=error]:not([hidden])', { timeout: 30000 });
+      await p.click('.ins-details summary');
+      await shot(p, `9-error-${lang}`);
+    } finally { ins.stop(); }
+  }
+});
+await run('power off', async () => {
+  const ins = await installer();
+  try {
+    const p = await page(ins.base, 'hi');
+    await p.click('[data-testid=poweroff]');
+    await p.waitForSelector('dialog[open], .k-dialog, [role=dialog]', { timeout: 3000 });
+    await shot(p, '0-poweroff-hi');
+  } finally { ins.stop(); }
+});
+
+await browser.close();
+if (problems.length) { console.log('PROBLEMS:\n' + problems.join('\n')); process.exit(1); }
+console.log('installer screens: all checks passed');

@@ -1,0 +1,271 @@
+name: installer (live USB and disk install)
+# Builds the live USB image, installs Khoj OS from it onto a blank virtual disk in QEMU (UEFI and BIOS), boots the
+# installed disk alone, and screenshots every installer screen. Reuses the image build's recipe and scripts
+# unchanged (installer/ci/live-recipe.sh derives the stick's recipe from recipes/khoj-os.yaml).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'installer/**'
+      - 'recipes/khoj-os.yaml'
+      - 'scripts/install-bootloader.sh'
+      - 'scripts/boot-test.sh'
+      - '.github/workflows/installer.yml'
+  workflow_dispatch:
+concurrency:
+  # Keyed on the commit, so pushes to main never cancel each other's runs.
+  group: installer-${{ github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+env:
+  DEBOS_IMAGE: godebos/debos:latest
+
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version-file: installer/go.mod
+          cache: false
+      - name: gofmt
+        working-directory: installer
+        run: test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
+      - name: go vet
+        working-directory: installer
+        run: go vet ./...
+      - name: go test (disk safety, GPT checked with sfdisk, dry-run install, server rules)
+        working-directory: installer
+        run: go test -count=1 -race ./...
+      - name: Shell scripts parse
+        run: |
+          bash -n installer/ci-prebuild.sh installer/install-into-rootfs.sh installer/ci/live-recipe.sh \
+            installer/ci/vm-install-test.sh
+          sh -n installer/sbin/khoj-live-overlay installer/ci/live-finish.sh
+      - name: ci-prebuild.sh
+        run: installer/ci-prebuild.sh
+      - name: The live recipe is derived from the image recipe
+        run: installer/ci/live-recipe.sh && cat installer/live.yaml
+      - name: install-into-rootfs.sh into a scratch root
+        run: |
+          root=$RUNNER_TEMP/root
+          ROOTDIR=$root installer/install-into-rootfs.sh
+          find "$root" | sort
+          outside=$(find "$root" -mindepth 1 -maxdepth 1 ! -name usr)
+          if [ -n "$outside" ]; then echo "wrote outside /usr: $outside"; exit 1; fi
+          cmp scripts/install-bootloader.sh "$root/usr/lib/khoj-os/installer/install-bootloader.sh"
+          for u in khoj-installer khoj-live-overlay; do
+            grep -q '^ConditionKernelCommandLine=khoj.live$' "$root/usr/lib/systemd/system/$u.service"
+          done
+      - name: systemd-analyze (units)
+        run: |
+          root=$RUNNER_TEMP/root
+          for u in "$root"/usr/lib/systemd/system/khoj-*.service; do
+            echo "== $(basename "$u")"
+            out=$(systemd-analyze verify --root="$root" "$u" 2>&1 || true)
+            echo "$out"
+            if grep -Ei 'unknown (key|section)|failed to parse|invalid' <<<"$out"; then exit 1; fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-bin
+          path: installer/bin/
+          retention-days: 3
+
+  screens:
+    needs: go
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with: {name: installer-bin, path: installer/bin}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: installer/ci/package.json}
+      - name: Fonts the OS ships
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core >/dev/null
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('installer/ci/package.json') }}-chromium-shell
+      - name: Playwright (headless shell; only system libraries on a cache hit)
+        working-directory: installer/ci
+        env:
+          PW_CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
+        run: |
+          npm install --no-audit --no-fund
+          if [ "$PW_CACHE_HIT" = true ]; then npx playwright install-deps chromium >/dev/null
+          else npx playwright install --with-deps --only-shell chromium >/dev/null; fi
+      - name: Every screen, English and Hindi, 1366x768 and 1024x600, light and dark (dry run)
+        working-directory: installer/ci
+        run: |
+          chmod +x ../bin/khoj-installer
+          node screens.mjs "$PWD/../bin/khoj-installer" "$GITHUB_WORKSPACE/web/www/shared" \
+            "$GITHUB_WORKSPACE/installer/testdata/lsblk.json" out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: installer-screens
+          path: installer/ci/out/
+
+  usb:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          # Module and build caches for the component prebuilds (keyed on every go.mod and go.sum).
+          cache-dependency-path: |
+            **/go.mod
+            **/go.sum
+      # Copied from build.yml (same actions, paths and keys, so the caches it saved are hit here).
+      - name: Cache the tutor's llama.cpp builds and models
+        uses: actions/cache@v4
+        with:
+          path: |
+            tutor/bin/llama-server-*
+            tutor/bin/llama.stamp
+            tutor/models
+          key: image-tutor-${{ hashFiles('tutor/models.json', 'tutor/ci/build-llama.sh') }}
+          restore-keys: tutor-${{ hashFiles('tutor/models.json', 'tutor/ci/build-llama.sh') }}
+      - name: Cache the books search model and JS packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            web/.work/models
+            web/.work/*.tgz
+          key: web-models-${{ hashFiles('web/ci-prebuild.sh') }}
+      - name: Cache the offline Wikipedia downloads (ZIM files, checked by sha256 in the prebuild)
+        uses: actions/cache@v4
+        with:
+          path: apps/wiki/zim
+          key: image-zim-${{ hashFiles('apps/wiki/zims.tsv') }}
+      - name: Cache the language packages, cage build and voices (same key as lang.yml)
+        uses: actions/cache@v4
+        with:
+          path: lang/.work
+          key: >-
+            lang-work-${{ hashFiles('lang/voices.tsv', 'lang/packages.txt', 'lang/ci-prebuild.sh', 'lang/ci/**',
+            'lang/cage/**') }}
+          restore-keys: lang-work-
+      - name: Component prebuild hooks (*/ci-prebuild.sh)
+        env:
+          # NCERT textbooks may not be redistributed, and this image is uploaded as an artifact: no books in it
+          # (as in integration.yml's release image). Also skips the slow and often refused ncert.nic.in download.
+          KHOJ_SKIP_BOOKS: "1"
+        # The hooks are independent (each writes only into its own folder), so they run in parallel: most of the time is
+        # downloads and the tutor's llama.cpp build. Each hook's output is shown in its own group when it ends.
+        run: |
+          mkdir -p "$RUNNER_TEMP/prebuild"
+          pids=()
+          hooks=()
+          for s in */ci-prebuild.sh; do
+            [ -f "$s" ] || continue
+            log="$RUNNER_TEMP/prebuild/${s%%/*}.log"
+            ( start=$(date +%s); rc=0; bash -eu "$s" || rc=$?
+              echo "== $s: exit $rc after $(( $(date +%s) - start )) s"; exit $rc ) \
+              > "$log" 2>&1 &
+            pids+=("$!")
+            hooks+=("$s")
+          done
+          [ ${#hooks[@]} -gt 0 ] || { echo "no component prebuild hooks found"; exit 0; }
+          failed=0
+          for i in "${!pids[@]}"; do
+            rc=0; wait "${pids[$i]}" || rc=$?
+            echo "::group::${hooks[$i]} (exit $rc)"
+            cat "$RUNNER_TEMP/prebuild/${hooks[$i]%%/*}.log"
+            echo "::endgroup::"
+            if [ "$rc" != 0 ]; then echo "::error::${hooks[$i]} failed"; failed=1; fi
+          done
+          exit "$failed"
+      - name: Get the Khoj browser package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p debs out
+          gh release download -R roshanasingh4/khoj-browser --pattern 'khoj-linux-x64.deb' -O debs/khoj.deb
+          dpkg-deb -f debs/khoj.deb Package Version
+          echo "ROOTFS_KEY=rootfs-v1-$(cat recipes/rootfs.yaml debs/khoj.deb | sha256sum | cut -c1-24)" >> "$GITHUB_ENV"
+      - name: Restore the cached rootfs (saved by build.yml)
+        id: rootfs
+        uses: actions/cache/restore@v4
+        with:
+          path: out/rootfs.tar.gz
+          key: ${{ env.ROOTFS_KEY }}
+      - name: Host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ostree
+          docker pull -q "$DEBOS_IMAGE"
+      - name: Build the rootfs (debootstrap + packages), only on a cache miss
+        if: steps.rootfs.outputs.cache-hit != 'true'
+        run: ./scripts/debos.sh recipes/rootfs.yaml && ls -lh out
+      - name: Build the live USB image (installer/live.yaml, from recipes/khoj-os.yaml)
+        run: |
+          installer/ci/live-recipe.sh
+          rm -rf out/repo && ostree init --repo=out/repo --mode=archive
+          ./scripts/debos.sh installer/live.yaml
+          rm -rf out/repo
+          ls -lhs out
+      - name: Compress the USB image
+        run: zstd -T0 -10 --sparse out/khoj-os-live.img -o khoj-os-live-usb.img.zst && ls -lh khoj-os-live-usb.img.zst
+      - uses: actions/upload-artifact@v4
+        with:
+          name: khoj-os-live-usb
+          path: khoj-os-live-usb.img.zst
+          compression-level: 0
+          retention-days: 7
+
+  install:
+    needs: usb
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {mode: uefi, lang: en}
+          - {mode: bios, lang: hi}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils ovmf imagemagick socat
+      - uses: actions/download-artifact@v4
+        with:
+          name: khoj-os-live-usb
+      - name: Install from the stick, then boot the installed disk (${{ matrix.mode }}, ${{ matrix.lang }})
+        run: |
+          zstd -d --sparse khoj-os-live-usb.img.zst -o live.img && rm khoj-os-live-usb.img.zst
+          installer/ci/vm-install-test.sh live.img ${{ matrix.mode }} ${{ matrix.lang }} test-out/install-${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: install-test-${{ matrix.mode }}
+          path: |
+            test-out/
+            !test-out/**/*.img

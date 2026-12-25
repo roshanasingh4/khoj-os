@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en" data-khoj-no-bar data-khoj-no-lock>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Khoj OS</title>
+<style>html{background:#9DBEEB}</style>
+<link rel="stylesheet" href="/shared/khoj-os.css">
+<link rel="stylesheet" href="/installer.css">
+<script type="module" src="/shared/khoj-os.js"></script>
+<script type="module" src="/installer.js"></script>
+</head>
+<body>
+<!-- Icons only the installer uses (the shared set has no disk or USB stick). -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-disk" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 14.5h18"/><circle cx="16.5" cy="16.9" r=".6" fill="currentColor"/><path d="M6.5 16.9h4"/></g></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 10v4M10 10v4M13 10v4"/></g></symbol>
+  <symbol id="i-usb" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="9" width="10" height="12" rx="2"/><path d="M9 9V3.5h6V9"/><path d="M11 5.8h.01M13 5.8h.01"/></g></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h8.5L19 7v12.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1z"/><path d="M9.5 3.5v3.5M12.5 3.5v3.5M15.5 3.5v3.5"/></g></symbol>
+  <symbol id="i-try" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/><path d="M10.5 8.3v4.4l3.8-2.2z"/></g></symbol>
+  <symbol id="i-install" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M12 3v7.5"/><path d="M8.5 7.5 12 11l3.5-3.5"/><path d="M6.5 16.5h4"/></g></symbol>
+</svg>
+
+<div class="ins-wall" id="wall" aria-hidden="true"></div>
+
+<div class="ins" id="ins" data-screen="welcome">
+  <p class="ins-practice" id="practice" hidden data-i18n="practice"></p>
+
+  <section class="ins-win k-mica" aria-labelledby="title">
+    <!-- The steps of an install. On the welcome screen the language is chosen; the rail appears from the disk step. -->
+    <nav class="ins-rail" aria-label="Steps" data-i18n-attr="aria-label:steps.label">
+      <div class="ins-brand"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#khoj"/></svg><span>Khoj OS</span></div>
+      <ol class="ins-steps" id="steps">
+        <li data-step="language"><i aria-hidden="true"></i><span data-i18n="steps.language"></span></li>
+        <li data-step="disks"><i aria-hidden="true"></i><span data-i18n="steps.disks"></span></li>
+        <li data-step="erase"><i aria-hidden="true"></i><span data-i18n="steps.erase"></span></li>
+        <li data-step="progress"><i aria-hidden="true"></i><span data-i18n="steps.progress"></span></li>
+        <li data-step="done"><i aria-hidden="true"></i><span data-i18n="steps.done"></span></li>
+      </ol>
+    </nav>
+
+    <div class="ins-body">
+      <!-- Welcome: language, then try or install -->
+      <div class="ins-screen" data-screen="welcome">
+        <div class="ins-hello">
+          <svg class="ins-mark" aria-hidden="true"><use href="/shared/icons.svg#khoj"/></svg>
+          <h1 class="ins-h1" id="title" tabindex="-1" data-i18n="welcome.title"></h1>
+          <p class="ins-lede" data-i18n="welcome.lede"></p>
+        </div>
+        <div class="ins-lang" role="radiogroup" aria-label="Language / भाषा">
+          <button type="button" role="radio" data-lang="en" lang="en" data-testid="lang-en">English</button>
+          <button type="button" role="radio" data-lang="hi" lang="hi" data-testid="lang-hi">हिन्दी</button>
+        </div>
+        <div class="ins-choices">
+          <button type="button" class="ins-choice" id="go-try" data-testid="try">
+            <svg class="k-icon" aria-hidden="true"><use href="#i-try"/></svg>
+            <span class="ins-choice-t" data-i18n="try.title"></span>
+            <span class="ins-choice-b" data-i18n="try.body"></span>
+          </button>
+          <button type="button" class="ins-choice is-main" id="go-install" data-testid="install">
+            <svg class="k-icon" aria-hidden="true"><use href="#i-install"/></svg>
+            <span class="ins-choice-t" data-i18n="install.title"></span>
+            <span class="ins-choice-b" data-i18n="install.body"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Choose the disk -->
+      <form class="ins-screen" data-screen="disks" hidden novalidate>
+        <h1 class="ins-h1" tabindex="-1" data-i18n="disks.title"></h1>
+        <p class="ins-lede" data-i18n="disks.lede"></p>
+        <div class="ins-disks" id="disks" role="radiogroup" data-i18n-attr="aria-label:disks.title" aria-busy="true">
+          <p class="ins-muted" data-i18n="disks.loading"></p>
+        </div>
+        <div class="ins-actions">
+          <button type="button" class="k-btn" data-go="welcome" data-i18n="common.back"></button>
+          <button type="button" class="k-btn k-btn--quiet" id="rescan" data-i18n="disks.rescan"></button>
+          <button type="submit" class="k-btn k-btn--primary" id="to-erase" disabled data-i18n="common.continue"></button>
+        </div>
+      </form>
+
+      <!-- Confirm: this erases the disk. Hold to confirm. -->
+      <div class="ins-screen ins-erase" data-screen="erase" hidden>
+        <div class="ins-erase-head">
+          <svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#alert"/></svg>
+          <h1 class="ins-h1" tabindex="-1" id="erase-title"></h1>
+        </div>
+        <p class="ins-erase-lede" data-i18n="erase.lede"></p>
+        <div class="ins-loss" id="loss"></div>
+        <p class="ins-muted" data-i18n="erase.other"></p>
+        <div class="ins-hold-wrap">
+          <button type="button" class="ins-hold" id="hold" data-testid="hold">
+            <span class="ins-hold-fill" aria-hidden="true"></span>
+            <span class="ins-hold-label" id="hold-label" data-i18n="erase.hold"></span>
+          </button>
+          <p class="ins-hold-hint" id="hold-hint" aria-live="polite" data-i18n="erase.hint"></p>
+        </div>
+        <div class="ins-actions">
+          <button type="button" class="k-btn" data-go="disks" data-i18n="erase.keep"></button>
+        </div>
+      </div>
+
+      <!-- Installing -->
+      <div class="ins-screen" data-screen="progress" hidden>
+        <h1 class="ins-h1" tabindex="-1" data-i18n="progress.title"></h1>
+        <p class="ins-lede" id="progress-on"></p>
+        <div class="ins-meter">
+          <span class="ins-pct k-num" id="pct">0%</span>
+          <div class="ins-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"
+               data-i18n-attr="aria-label:progress.title"><span></span></div>
+        </div>
+        <ol class="ins-stages" id="stages">
+          <li data-stage="disk"><i aria-hidden="true"></i><span data-i18n="stage.disk"></span></li>
+          <li data-stage="copy"><i aria-hidden="true"></i><span data-i18n="stage.copy"></span><span class="ins-copied k-num" id="copied"></span></li>
+          <li data-stage="deploy"><i aria-hidden="true"></i><span data-i18n="stage.deploy"></span></li>
+          <li data-stage="bootloader"><i aria-hidden="true"></i><span data-i18n="stage.bootloader"></span></li>
+          <li data-stage="finish"><i aria-hidden="true"></i><span data-i18n="stage.finish"></span></li>
+        </ol>
+        <p class="ins-keep"><svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#info"/></svg><span data-i18n="progress.keep"></span></p>
+      </div>
+
+      <!-- Done -->
+      <div class="ins-screen ins-done" data-screen="done" hidden>
+        <div class="ins-done-mark" aria-hidden="true"><svg class="k-icon"><use href="/shared/icons.svg#check"/></svg></div>
+        <h1 class="ins-h1" tabindex="-1" data-i18n="done.title"></h1>
+        <p class="ins-lede" data-i18n="done.body"></p>
+        <ol class="ins-next">
+          <li data-i18n="done.n1"></li>
+          <li data-i18n="done.n2"></li>
+          <li data-i18n="done.n3"></li>
+        </ol>
+        <div class="ins-actions">
+          <button type="button" class="k-btn k-btn--quiet" data-power="poweroff" data-i18n="power.off"></button>
+          <button type="button" class="k-btn k-btn--primary" data-power="reboot" id="restart" data-testid="restart" data-i18n="done.restart"></button>
+        </div>
+      </div>
+
+      <!-- Failed -->
+      <div class="ins-screen" data-screen="error" hidden>
+        <h1 class="ins-h1" tabindex="-1" data-i18n="error.title"></h1>
+        <p class="ins-lede" id="error-body"></p>
+        <details class="ins-details"><summary data-i18n="error.details"></summary><pre id="error-log"></pre></details>
+        <div class="ins-actions">
+          <button type="button" class="k-btn" data-power="reboot" data-i18n="power.restart"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="ins-power">
+    <button type="button" class="k-btn k-btn--quiet" data-power="poweroff" data-testid="poweroff">
+      <svg class="k-icon" aria-hidden="true"><use href="/shared/icons.svg#power"/></svg><span data-i18n="power.off"></span>
+    </button>
+  </div>
+</div>
+</body>
+</html>

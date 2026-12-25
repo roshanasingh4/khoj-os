@@ -1,0 +1,18 @@
+# Live USB session: keep everything written to /var in memory (an overlay on tmpfs), so every start from the
+# stick is fresh and "Try Khoj OS" leaves nothing behind. If the overlay can't be made, the session still starts.
+[Unit]
+Description=Khoj OS live USB: keep changes in memory
+ConditionKernelCommandLine=khoj.live
+DefaultDependencies=no
+RequiresMountsFor=/var
+After=ostree-remount.service systemd-remount-fs.service var.mount
+Before=local-fs.target systemd-tmpfiles-setup.service systemd-journal-flush.service systemd-random-seed.service
+Before=systemd-update-utmp.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/khoj-os/installer/khoj-live-overlay
+
+[Install]
+WantedBy=local-fs.target

@@ -54,6 +54,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `school/`, `.github/workflows/school.yml` | The school dashboard `khoj-school` (Go): staff, classes and rosters, labs and enrolment, policies, remote actions, exams and updates admin, reports |
 | `i18n/`, `web/www/shared/i18n/`, `.github/workflows/i18n.yml` | Translations: the shared catalog format (`<component>/i18n/<locale>.json`, ICU MessageFormat), the JS loader, the Go package and the catalog and overflow checks (see `docs/i18n.md`). Each component still owns its own `i18n/` folder |
 | `hardware/`, `.github/workflows/hardware.yml`, `.github/ISSUE_TEMPLATE/hardware-report.yml` | Real school PCs: firmware, microcode, Wi-Fi, audio, VA-API and printing packages, `khoj-hwreport`, the QEMU device matrix |
+| `installer/`, `.github/workflows/installer.yml` | The live USB stick and the installer that puts Khoj OS onto a PC's disk (Go) |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
@@ -90,6 +91,7 @@ only in GitHub Actions.
 | Classroom teacher server, for phones and lab PCs (`khoj-classroom-teacher.service`, LAN) | `:8744` | `classroom/` |
 | Classroom teacher screen (QR code for the phone, desks, live quiz) | `http://127.0.0.1:8745/` | `classroom/` |
 | `khoj-profiles` admin socket (root only, no PIN) | `/run/khoj/profiles.sock` | `profiles/` |
+| Installer screens and API (`khoj-installer.service`, live USB session only) | `http://127.0.0.1:8746/` | `installer/` |
 
 The exceptions to loopback-only are hub mode's proxy (`khoj-hub.service`), which listens on the classroom network's
 own address (`10.42.0.1:80`) while the hub is on (see "Classroom hub mode" below), and the classroom tools' two LAN
@@ -1445,6 +1447,37 @@ These are the calls `school/` makes; the owning components confirm or change the
 - **updates/**: the per-lab channel, pause and rollout rings reach khoj-update as the policy's `update_channel` and `updates_paused`
   (policyd returns them in `/v1/state`'s `policy`). Versions per channel come from the update site
   (`-updates-url`, `latest.txt` per channel) for display only.
+## Live USB and installer (`installer/`)
+
+The stick is built from `recipes/khoj-os.yaml` itself (`installer/ci/live-recipe.sh` derives `installer/live.yaml`),
+so the stick and an installed PC run the same OSTree commit. Details: `installer/README.md`.
+
+- **Labels.** The stick's root partition is `khoj-live`; an installed disk's is `khoj-root` (GRUB on an installed
+  disk searches for `khoj-root`, so the stick's label must never be `khoj-root`). Installed layout, the same as the
+  image: GPT with BIOS boot (1 MiB), `EFI` (256 MiB, FAT32) and `khoj-root` (ext4, the rest).
+- **`khoj.live`** on the kernel command line marks the live session. `installer/install-into-rootfs.sh` puts the
+  installer into every image, but its units (`khoj-installer.service`, `khoj-live-overlay.service`) have
+  `ConditionKernelCommandLine=khoj.live`, so they never run on an installed PC. In the live session:
+  - `/var` is an overlay on tmpfs (`/run/khoj-live/var`): nothing written there survives a restart.
+  - `khoj-installer.service` writes `/run/khoj-live/kiosk.env` (`KHOJ_START_URL=http://127.0.0.1:8746/`) and a
+    drop-in, `khoj-kiosk.service.d/50-khoj-live.conf`, reads it, so the kiosk opens the installer. "Try Khoj OS"
+    goes to `http://127.0.0.1:8730/` as usual.
+- **`khoj.installer.test=<serial>:<en|hi>`** (CI only): the installer screens walk themselves through an install
+  onto the disk with that serial and announce each screen on the serial port as `khoj-installer: screen <name>`.
+- **Kernel arguments.** An installed PC gets the stick's arguments minus `khoj.live`, `khoj.installer.*`, `root=`,
+  `ostree=` and `BOOT_IMAGE=`, plus `root=UUID=<its root>`. So a change to the image's `append-kernel-cmdline`
+  reaches installed PCs.
+- **Bootloader.** The installer runs the image's `scripts/install-bootloader.sh` unchanged against the new disk
+  (`IMAGEMNTDIR` = the new root, `IMAGE` = the disk), so that script must keep working on a disk other than the
+  build's. Then it runs `secureboot/install-esp.sh <deployment> <esp>` (shipped next to it), and on UEFI writes one
+  "Khoj OS" `Boot####` entry for `\EFI\BOOT\BOOTX64.EFI`, first in `BootOrder` (reused on a reinstall). The stick's
+  own `grub.cfg` and ESP stubs are pointed at `khoj-live` by `installer/ci/live-finish.sh`.
+- **First boot** of an installed PC is a fresh `/var`, so khoj-web shows `/setup/`.
+- **API** (`127.0.0.1:8746`, loopback `Host` only, writes JSON from the same origin): `GET /api/state`,
+  `GET /api/disks` (each disk: `path`, `id` fingerprint, `model`, `size`, `tran`, `oses`, `parts`, `refused`),
+  `POST /api/install` `{ "path", "id", "confirm": "erase <path>" }`, `GET /api/job`, `POST /api/power`
+  `{ "action": "reboot"|"poweroff" }` (409 while installing). `refused` is `installer_media`, `mounted`, `in_use`,
+  `read_only` or `too_small`.
 
 ## Hardware support (`hardware/`)
 

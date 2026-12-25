@@ -1,0 +1,15 @@
+#!/bin/sh
+# Live USB session: put a tmpfs overlay on /var (see khoj-live-overlay.service). Never fails the boot.
+set -u
+R=/run/khoj-live/var
+mkdir -p "$R"
+if ! mountpoint -q "$R"; then
+  mount -t tmpfs -o mode=0755,size=50% khoj-live-var "$R" || { echo "khoj-live: no tmpfs for /var"; exit 0; }
+fi
+mkdir -p "$R/upper" "$R/work"
+if mount -t overlay khoj-live-var -o "lowerdir=/var,upperdir=$R/upper,workdir=$R/work" /var; then
+  echo "khoj-live: /var changes stay in memory"
+else
+  echo "khoj-live: overlay on /var failed; changes are written to the stick"
+fi
+exit 0
