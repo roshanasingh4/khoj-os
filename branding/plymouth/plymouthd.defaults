@@ -1,0 +1,6 @@
+# Khoj OS (installed by branding/install-into-rootfs.sh): the boot splash and when it appears.
+# /etc/plymouth/plymouthd.conf, if it sets a Theme, still wins.
+[Daemon]
+Theme=khoj
+ShowDelay=0
+DeviceTimeout=8

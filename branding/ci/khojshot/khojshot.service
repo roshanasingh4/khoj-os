@@ -1,0 +1,8 @@
+[Unit]
+Description=Khoj OS splash screenshots (CI only)
+DefaultDependencies=no
+After=plymouth-start.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/khojshot
