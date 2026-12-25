@@ -98,7 +98,7 @@ type UsageDay struct {
 	Practice *Practice
 	// Reading is the day's reading coach totals; nil if not reported. A
 	// day reported without them keeps what is held.
-	Reading  *Reading
+	Reading *Reading
 }
 
 // Reading is a day's reading coach totals: nothing but these three

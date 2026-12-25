@@ -367,7 +367,7 @@ type usageDay struct {
 	// Practice is the day's maths practice totals (optional).
 	Practice *usagePractice `json:"practice"`
 	// Reading is the day's reading coach totals (optional).
-	Reading  *usageReading  `json:"reading"`
+	Reading *usageReading `json:"reading"`
 }
 
 type usageReading struct {
