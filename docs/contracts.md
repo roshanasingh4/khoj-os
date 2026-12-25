@@ -42,6 +42,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `lab/`, `.github/workflows/lab.yml` | School-lab resilience: lab mode, power cuts and UPS, GRUB recovery entries, mass imaging (`lab/README.md`) |
 | `apps/reader-mode/`, `.github/workflows/reader-mode.yml` | The reading layer: read-aloud with word and syllable highlighting, line focus, spacing, reader view, Hindi-English word help, OS-wide high contrast and large text (JS module, eSpeak NG voice, contrast extension) |
 | `school/`, `.github/workflows/school.yml` | The school dashboard `khoj-school` (Go): staff, classes and rosters, labs and enrolment, policies, remote actions, exams and updates admin, reports |
+| `i18n/`, `web/www/shared/i18n/`, `.github/workflows/i18n.yml` | Translations: the shared catalog format (`<component>/i18n/<locale>.json`, ICU MessageFormat), the JS loader, the Go package and the catalog and overflow checks (see `docs/i18n.md`). Each component still owns its own `i18n/` folder |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 

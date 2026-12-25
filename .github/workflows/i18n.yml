@@ -1,0 +1,39 @@
+name: i18n (catalogs, loader, overflow)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**/i18n/**'
+      - 'i18n/**'
+      - 'web/www/shared/**'
+      - '.github/workflows/i18n.yml'
+  workflow_dispatch:
+concurrency:
+  group: i18n-${{ github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  unit:
+    name: Loader and Go package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with: {go-version-file: i18n/go.mod, cache-dependency-path: i18n/go.mod}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: gofmt
+        working-directory: i18n
+        run: test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
+      - name: go vet
+        working-directory: i18n
+        run: go vet ./...
+      - name: go test
+        working-directory: i18n
+        run: go test -count=1 ./...
+      - name: JS loader tests
+        run: node --test i18n/tools/*.test.mjs
