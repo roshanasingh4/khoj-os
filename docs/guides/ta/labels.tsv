@@ -4,28 +4,28 @@
 # {n}, {q}, {lang} and {shown} are filled in by the page: keep them as they are.
 #
 # The guides' own labels (sections, statuses, notes, steps).
-# section.parents	For parents
-# section.parents.intro	Link your child's computer, set its rules and see its time.
-# section.teachers	For teachers
-# section.teachers.intro	Use Khoj OS in a classroom: the hub for phones and exam mode.
-# section.admins	For lab admins
-# section.admins.intro	Install Khoj OS on lab computers, keep them updated and set them up again.
-# section.troubleshooting	Fix a problem
-# section.troubleshooting.intro	Short checks for the most common problems. These guides are also on every Khoj OS computer, for when there is no internet.
-# section.students	For students
-# section.students.intro	How to use your Khoj OS computer.
+section.parents	பெற்றோருக்கு
+section.parents.intro	உங்கள் குழந்தையின் கணினியை இணையுங்கள், அதன் விதிகளை அமையுங்கள், அதன் நேரத்தைப் பாருங்கள்.
+section.teachers	ஆசிரியர்களுக்கு
+section.teachers.intro	வகுப்பறையில் Khoj OS-ஐப் பயன்படுத்துங்கள்: போன்களுக்கான hub, தேர்வு பயன்முறை.
+section.admins	ஆய்வக நிர்வாகிகளுக்கு
+section.admins.intro	ஆய்வகக் கணினிகளில் Khoj OS-ஐ நிறுவுங்கள், புதுப்பித்து வையுங்கள், மீண்டும் அமையுங்கள்.
+section.troubleshooting	பிரச்சினையைச் சரிசெய்யுங்கள்
+section.troubleshooting.intro	பொதுவான பிரச்சினைகளுக்கான சிறிய சரிபார்ப்புகள். இணையம் இல்லாதபோது பயன்பட, இந்த வழிகாட்டிகள் ஒவ்வொரு Khoj OS கணினியிலும் உள்ளன.
+section.students	மாணவர்களுக்கு
+section.students.intro	உங்கள் Khoj OS கணினியை எப்படிப் பயன்படுத்துவது.
 # status.ready	
-# status.early	Early version
-# status.planned	Coming later
-# status.early.long	This works in the current development builds of Khoj OS. Some parts may change.
-# status.planned.long	This is not in Khoj OS yet. This guide says what you can do today.
-# callout.tip	Tip
-# callout.note	Good to know
-# callout.warning	Careful
-# shot.missing	Picture coming soon
-# steps	{n} steps
-# steps.1	1 step
-# fallback	This guide is not in {lang} yet, so it is shown in {shown}.
+status.early	தொடக்கப் பதிப்பு
+status.planned	பிறகு வரும்
+status.early.long	இது Khoj OS-இன் தற்போதைய மேம்பாட்டுப் பதிப்புகளில் வேலை செய்கிறது. சில பகுதிகள் மாறலாம்.
+status.planned.long	இது இன்னும் Khoj OS-இல் இல்லை. இன்று நீங்கள் என்ன செய்யலாம் என்று இந்த வழிகாட்டி சொல்கிறது.
+callout.tip	குறிப்பு
+callout.note	தெரிந்துகொள்ளுங்கள்
+callout.warning	கவனம்
+shot.missing	படம் விரைவில் வரும்
+steps	{n} படிகள்
+steps.1	1 படி
+fallback	இந்த வழிகாட்டி இன்னும் {lang} மொழியில் இல்லை, அதனால் {shown} மொழியில் காட்டப்படுகிறது.
 #
 # Language names, for the note on guides not translated yet (lang.<code>).
 # lang.en	
@@ -33,16 +33,16 @@
 # lang.ta	
 #
 # The Help app on the computer (os.<key>).
-# os.title	Help
-# os.intro	Short guides for using this computer, and fixes for common problems. They work without internet.
-# os.search	Search help
-# os.placeholder	Search, for example books or Wi-Fi
-# os.none	No guides match “{q}”.
-# os.hint	Try one word, like books, sound or PIN.
-# os.count	{n} guides found
-# os.count1	1 guide found
-# os.results	Search results
-# os.all	All help
-# os.onpage	On this page
-# os.more	More guides
-# os.online	Parents and teachers can find more guides on their dashboard, under Help.
+os.title	உதவி
+os.intro	இந்தக் கணினியைப் பயன்படுத்தச் சிறிய வழிகாட்டிகள், பொதுவான பிரச்சினைகளுக்குத் தீர்வுகள். இணையம் இல்லாமலும் இவை வேலை செய்யும்.
+os.search	உதவியில் தேடுங்கள்
+os.placeholder	தேடுங்கள், எடுத்துக்காட்டாக புத்தகங்கள் அல்லது Wi-Fi
+os.none	“{q}” உடன் பொருந்தும் வழிகாட்டி இல்லை.
+os.hint	புத்தகங்கள், ஒலி, PIN போல ஒரு சொல்லை முயலுங்கள்.
+os.count	{n} வழிகாட்டிகள் கிடைத்தன
+os.count1	1 வழிகாட்டி கிடைத்தது
+os.results	தேடல் முடிவுகள்
+os.all	எல்லா உதவியும்
+os.onpage	இந்தப் பக்கத்தில்
+os.more	மேலும் வழிகாட்டிகள்
+os.online	பெற்றோரும் ஆசிரியர்களும் தங்கள் டாஷ்போர்டில், உதவி பகுதியில் மேலும் வழிகாட்டிகளைக் காணலாம்.
