@@ -29,7 +29,7 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | Khoj OS, Khoj | Khoj OS, Khoj | Never translated or transliterated. |
 | Books (app) | புத்தகங்கள் | |
 | Ask (tutor) | கேளுங்கள் (பயிற்றுநர்) | The app name in a menu: `கேளுங்கள்`. **Never call the AI tutor `ஆசிரியர்`** (that is a human teacher): children must not mistake the tutor for a teacher. |
-| tutor | பயிற்றுநர் | In running text: `Ask பயிற்றுநர்`. Never `ஆசிரியர்`. |
+| tutor | பயிற்றுநர் | In running text, quote the app name: `‘கேளுங்கள்’ பயிற்றுநர்`. Never `ஆசிரியர்`, never the English "Ask". |
 | Coding (app) | கோடிங் | Loanword; TN ICT books use it. |
 | Khoj browser | Khoj உலாவி | |
 | Life skills | வாழ்க்கைத் திறன்கள் | |
@@ -102,6 +102,7 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | allow / allowed | அனுமதி / அனுமதிக்கப்பட்டது | |
 | device | சாதனம் | |
 | privacy | தனியுரிமை | |
+| scrambled (a stored PIN or code, hashed) | மாற்றப்பட்ட வடிவில் | Never `மறைகுறியாக்கப்பட்டது` ("encrypted"): a hash cannot be decrypted, and the privacy notice must not claim otherwise. **Needs native review.** |
 | privacy notice | தனியுரிமை அறிவிப்பு | |
 | consent | ஒப்புதல் | |
 | data | தரவு | |
@@ -198,6 +199,11 @@ These are recommendations for `lang/`, which owns the input methods and voices. 
 - **Fonts:** Noto Sans Tamil and Noto Serif Tamil are in `fonts-noto-core`, already installed.
 - **Locale:** `ta_IN.UTF-8`.
 
+## Status messages
+
+A message shown after something happened is past or passive, not future: "Locked again after 5 minutes without
+use" = `5 நிமிடங்கள் பயன்படுத்தாததால் மீண்டும் பூட்டப்பட்டது`.
+
 ## Countdowns and word order
 
 Tamil is verb-final, so a countdown shown after a label must come before the verb. Until a component has one
@@ -207,4 +213,6 @@ message with a `{time}` placeholder, write the label so the number can follow it
 ## Waiting for native review
 
 - `தேர்வு பயன்முறை` (exam mode).
+- `மாற்றப்பட்ட வடிவில்` for the scrambled PIN (`privacy.stays1`).
+- `முற்பகல் {t}` / `பிற்பகல் {t}` as the AM/PM pair.
 - `சட்டப்படியான பாதுகாவலர்` in the setup consent line (`privacy.consent`).

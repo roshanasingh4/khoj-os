@@ -13,6 +13,13 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 - Address the reader politely with `మీరు` and the `-ండి` imperative, in buttons and sentences alike
   (`కొనసాగించండి`, `మళ్ళీ ప్రయత్నించండి`), on every screen, children's screens included: short and warm,
   never commanding.
+- **No "we".** There is no Khoj company holding data, so never write `మేము` forms (`ఉంచుతాం`, `పంపము`,
+  `చేయలేకపోయాం`). Make the computer or the dashboard the subject, or use the passive: `డాష్‌బోర్డ్‌ను
+  చేరుకోలేకపోయింది`, `పంపబడవు`, `జోడించబడ్డాయి`, `తెరుచుకోలేదు`. The inclusive `మొదలుపెడదాం` ("let's begin") is fine.
+- A standing state is `లింక్ అయి ఉంది` (is linked); `లింక్ అయింది` is the event (got linked). Not linked =
+  `లింక్ చేయలేదు`, never `లింక్ కాలేదు` (reads as "linking failed").
+- A message shown after something happened is past or passive, not future: `5 నిమిషాలు వాడకపోవడంతో మళ్ళీ లాక్ అయింది`.
+- Quote app names that are also verbs: `‘అడగండి’ ట్యూటర్`, so `అడగండి` does not read as "ask".
 - Screens a child sees (time over, blocked, Books) use short, friendly sentences. Guardian and dashboard screens may
   be a little more formal, but never legal-sounding.
 - Numbers stay in Western digits (0-9). Telugu numerals are not used.
@@ -77,7 +84,7 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | PIN | PIN | |
 | code | కోడ్ | "Pairing code" = `పెయిరింగ్ కోడ్`. |
 | QR code | QR కోడ్ | |
-| link (verb, to a dashboard) | లింక్ చేయండి | "Linked" = `లింక్ అయింది`. |
+| link (verb, to a dashboard) | లింక్ చేయండి | "Is linked" = `లింక్ అయి ఉంది`; "got linked" = `లింక్ అయింది`. |
 | unlink | లింక్ తీసివేయండి | |
 | sign in | సైన్ ఇన్ చేయండి | |
 | sign out | సైన్ అవుట్ చేయండి | |
@@ -100,6 +107,7 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | allow / allowed | అనుమతించండి / అనుమతి ఉంది | |
 | device | పరికరం | |
 | privacy | గోప్యత | |
+| scrambled (a stored PIN or code, hashed) | మార్చిన రూపంలో | Never `గుప్తీకరించి` ("encrypted"): a hash cannot be decrypted. **Needs native review.** |
 | privacy notice | గోప్యతా నోటీసు | |
 | consent | అంగీకారం | "I agree" = `నేను అంగీకరిస్తున్నాను`. |
 | data | డేటా | |
@@ -207,4 +215,6 @@ message with a `{time}` placeholder, write the label so the number can follow it
 
 ## Waiting for native review
 
-- The setup consent line (`privacy.consent`), for the child and guardian wording.
+- The setup consent line (`privacy.consent`), for the child and guardian wording (`సంరక్షకుడిని/సంరక్షకురాలిని`).
+- `మార్చిన రూపంలో` for the scrambled PIN; the "we"-free wording in privacy and data text; `లింక్ అయి ఉంది`.
+- `తర్వాత వచ్చే విద్యార్థి` ("the next child") in `privacy.more4`.
