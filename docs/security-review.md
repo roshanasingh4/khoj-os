@@ -20,26 +20,28 @@ still covers), **Low** (defence in depth).
 
 | # | Severity | Area | Finding | Status |
 |---|---|---|---|---|
-| I1 | Critical | image | GRUB menu and kernel command line can be edited | Open |
-| I2 | High | image | Browser starts with no baseline lockdown policy (DevTools, `file://`, internal pages) | Open |
+| I1 | Critical | image | GRUB menu and kernel command line can be edited | Open (patch below) |
+| I2 | High | image | Browser starts with no baseline lockdown policy (DevTools, `file://`, internal pages) | Mostly covered by the P1 fix (policyd writes the lockdown in every mode); open until the image ships a fallback |
 | I3 | High | image, policyd | Run hours trust the wall clock, which the firmware setup screen can change | Open |
 | I4 | High | image | Booting another OS from USB reads and rewrites everything; data is not encrypted | Open |
-| I5 | Medium | image | Cage is started with VT switching on; gettys and SysRq are on | Open |
+| I5 | Medium | image | Cage is started with VT switching on; gettys and SysRq are on | In progress (image owner is dropping `-s`); `NAutoVTs=0` and SysRq still open |
 | I6 | Medium | image | The browser package and the debos container are not pinned | Open |
 | I7 | Medium | image | OSTree commits are not signed (matters once USB/LAN updates land, M7) | Open |
 | I8 | Low | image | The student account is in the `input` group and has a login shell | Open |
 | I9 | Low | image | The kiosk unit can hit systemd's start limit | Open |
 | I10 | Low | image | Serial console and serial getty are on in every build | Open |
-| P1 | High | policyd | Browser lockdown keys are only set while blocked or in exam mode | Open |
-| P2 | High | policyd, apps | `allowed_apps` is not enforced below the UI: local app ports stay reachable | Open |
-| P3 | High | policyd | An unreadable or newer-schema state file resets the device to first-boot setup | Open |
+| P1 | High | policyd | Browser lockdown keys are only set while blocked or in exam mode | Fixed in `dbd06ff` |
+| P2 | High | policyd, apps | `allowed_apps` is not enforced below the UI: local app ports stay reachable | Fixed in `dbd06ff` (URL blocklist per app) |
+| P3 | High | policyd | An unreadable or newer-schema state file resets the device to first-boot setup | Fixed in `dbd06ff` (fails closed; newer schema read-only) |
 | P4 | Medium | policyd, image | `nftables` and `polkitd` are not in the image, so the DNS block and install lock do nothing | Open |
-| P5 | Medium | policyd, dashboard | The QR claim token is also the secret that collects the device token | Dashboard side designed with two secrets; policyd fallback still puts the claim token in the QR |
-| P6 | Low | policyd | Claim token can end up in the journal through HTTP client errors | Open |
-| P7 | Low | policyd | PIN rules: 4 digits accepted server-side, weak PINs only refused in the UI | Open |
+| P5 | Medium | policyd, dashboard | The QR claim token is also the secret that collects the device token | Fixed: dashboard uses a separate link code (`e933788`), policyd no longer rebuilds the QR (`45eaf97`) |
+| P6 | Low | policyd | Claim token can end up in the journal through HTTP client errors | Fixed in `dbd06ff` |
+| P7 | Low | policyd | PIN rules: 4 digits accepted server-side, weak PINs only refused in the UI | Fixed in `dbd06ff` (`weak_pin`) |
 | W1 | Medium | web | `khoj-web` must check `Host` and pass `Origin` through on `/api/policyd/*` | Fixed in `34a8905` (khoj-web landed with both) |
 | W2 | Low | web | Wi-Fi password is passed to `busctl` on the command line | Open |
-| T1 | Medium | CI | The test image opens remote debugging and LAN port forwards; nothing stops it reaching a real PC | Open |
+| T1 | Medium | CI | The test image opens remote debugging and LAN port forwards; nothing stops it reaching a real PC | Partly fixed in `f33e6ad` (TEST-ONLY artifact, release build refuses test hooks); in-image check and banner open |
+| D1 | Medium | dashboard | Re-linking takes over an existing computer by its self-reported id | Open |
+| D2 | Low | dashboard | Daily usage is kept for 400 days by default | Open |
 
 ## Image (`recipes/`, `scripts/`, `overlay/`), reviewed at `c4dcbd7`
 
@@ -61,6 +63,25 @@ Fix:
   password, and none exists. Recovery is reinstalling from USB, which is the same trust level as I4.
 - Hide the menu as PLAN.md says (`set timeout_style=hidden`, `set timeout=0`), so there is less to poke at.
 - When OSTree writes new boot entries on update, regenerate `grub.cfg` the same way (keep `--unrestricted`).
+
+Patch for `scripts/install-bootloader.sh` (the image owner was editing nearby files, so it is not pushed from here):
+
+```sh
+  echo 'search --no-floppy --label khoj-root --set root'
+  echo 'set superusers="khoj"'        # no password line: nobody can edit entries or open the GRUB shell
+  ...
+    echo "menuentry '$title' --unrestricted {"
+  ...
+} > "$CFG"
+# Build-time test: superuser set, no password defined, every entry --unrestricted.
+grep -qx 'set superusers="khoj"' "$CFG"
+if grep -Eq '^[[:space:]]*password(_pbkdf2)?[[:space:]]' "$CFG"; then exit 1; fi
+[ "$(grep -c '^menuentry ' "$CFG")" = "$(grep -c '^menuentry .* --unrestricted {$' "$CFG")" ]
+```
+
+For I5 and a boot-time test, `boot-report` can print `khoj-os: lockdown ok` when `/proc/sys/kernel/sysrq` is `0` and
+`busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager NAutoVTs` is `u 0`,
+and `boot-test.sh` can require that line.
 
 ### I2. High: the browser starts with no baseline lockdown policy
 
@@ -333,7 +354,40 @@ PC running it controls the browser. Today only the release flavour is published 
 - name the test artifact so it can't be mistaken for a release (`khoj-os-TEST-ONLY-*.img.zst`) and keep its retention short;
 - the test build should show a visible "test build" banner on screen, not only on the serial port.
 
+## Dashboard, reviewed at `319d2f7`
+
+What is right: claim tokens, link codes and device tokens are 32 random bytes, stored only as SHA-256 hashes; the QR
+carries a link code that cannot collect the device token, and the token is handed out once inside a transaction
+(`dashboard/internal/store/sqlite/devicepolicy.go:62-110`). `PUT /api/devices/{id}/policy` and the `/computers/{id}`
+pages check group membership and answer 404 for other people's computers, so ids cannot be probed (no IDOR found).
+The guardian endpoint under `/api/` checks `Origin` and a CSRF header; dashboard forms use Go's cross-origin protection
+and CSRF tokens. Request logs carry the route pattern, never the path or query, so tokens stay out of the log. Usage
+reports are validated strictly (unknown fields refused, dates and minutes bounded).
+
+### D1. Medium: re-linking takes over an existing computer by its self-reported id
+
+`claim/start` is unauthenticated and the device id in it is whatever the caller says. When a claim is approved into a
+group that already has a Khoj OS computer with that id, `CollectDeviceClaim` gives the existing record a new token
+(`devicepolicy.go:79-89`, "A computer linked again ... keeps its policy and usage; its old token stops working"). The
+real computer then gets `401`, unlinks itself and keeps its last policy, while the dashboard keeps showing it as linked
+and takes usage from the new holder of the token. A student who reads the device id (it is in `/v1/state`) and gets a
+guardian to approve one more QR code (it can carry the same computer name) ends up with later rule changes no longer
+reaching the PC and with control over the usage the guardian sees.
+
+Fix:
+
+- Don't take over a computer that was seen recently. Either make a new record, or show on the approval page
+  "This replaces <nickname>, last seen <time>" and require an explicit choice.
+- Better: when a computer re-links, prove it is the same one. policyd can send a hash of its current device token in
+  `claim/start`; only then reuse the record.
+- On the device, when a `401` unlinks it, show the guardian a notice on the next PIN screen (today it only logs).
+
+### D2. Low: usage kept for 400 days
+
+`dashboard/internal/store/store.go:44` sets `RetentionDays: 400`, and `PurgeOSDevices` uses it for daily usage. For
+children's data under DPDP, keep the default short (for example 90 days, enough for a term), show the period on the
+computer page, and let the guardian erase a computer's usage without unlinking it.
+
 ## Still to review
 
-- **dashboard:** claim tokens long, random, single-use and expiring; device tokens stored hashed; device IDs in URLs
-  checked against the signed-in guardian (IDOR); usage limited to daily totals.
+- New code as it lands; the image items still open (I2, I3, I4, I6, I7, I8, I10, P4).
