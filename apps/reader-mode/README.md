@@ -72,7 +72,7 @@ these boundaries, so a highlight never splits a cluster.
 
 - **Khoj's own pages**: `theme.js` sets `<html data-k-contrast>` and `<html data-k-text="large">`, which switch the
   `--k-*` tokens of `/shared/khoj-os.css` (`www/theme/tokens.css`: white, yellow and cyan on black, every text pair at
-  least 7:1; text tokens at 125%).
+  least 7:1; `--k-t-m`, which sizes the page, at 125%, so all text and controls grow together).
 - **Every other page**: the extension "Khoj OS contrast and text size" (`extension/`, MV3) adds the same tokens to
   Khoj's pages and a plain white-on-black style sheet and 125% zoom to other sites, in a cascade layer that
   page styles cannot beat. It is packed and signed at prebuild (`tools/crx3/`) and force-installed from local files

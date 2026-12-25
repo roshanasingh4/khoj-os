@@ -1,7 +1,7 @@
 /* Khoj OS high contrast and large text: token overrides for the design system (/shared/khoj-os.css, Abhrak tokens).
    Switched by attributes on <html>, set by /reader-mode/theme.js on Khoj's pages and by the contrast extension:
      <html data-k-contrast>        white, yellow and cyan on black, solid surfaces; every text pair is at least 7:1
-     <html data-k-text="large">    text size tokens 125% and larger controls; spacing tokens keep their size
+     <html data-k-text="large">    everything sized in rem (text, controls) at 125%
    They win over the light and dark themes (html:root is more specific than :root[data-theme]). Chromium ignores the
    system's high contrast setting, so the OS carries its own (apps/reader-mode/README.md). */
 
@@ -47,21 +47,9 @@ html:root[data-k-contrast] :is(.k-bar, .k-pop, .k-dialog, .k-toast, .k-card, .k-
 html:root[data-k-contrast] .k-bar { border-bottom: 2px solid #FFFFFF; }
 html:root[data-k-contrast] :is(.k-pop, .k-dialog, .k-toast, .k-card, .k-context) { border-width: 2px; border-style: solid; }
 
-html:root[data-k-text="large"] {
-  --k-t-xs: .9375rem;      /* 15 */
-  --k-t-s: 1.015625rem;    /* 16.25 */
-  --k-t-m: 1.09375rem;     /* 17.5, body */
-  --k-t-body-l: 1.171875rem;
-  --k-t-l: 1.5625rem;      /* 25 */
-  --k-t-xl: 2.1875rem;     /* 35 */
-  --k-t-2xl: 2.5rem;       /* 40 */
-  --k-t-3xl: 3.125rem;     /* 50 */
-  --k-target: 2.75rem;     /* 44 px controls */
-  --k-bar-h: 3.5rem;
-}
-html:root[data-k-text="large"]:lang(hi) {
-  --k-t-xs: 1.015625rem;
-  --k-t-s: 1.09375rem;
-  --k-t-m: 1.171875rem;
-  --k-t-body-l: 1.25rem;
+/* khoj-os.css sizes <html> with --k-t-m and every other size is in rem, so scaling --k-t-m scales all text (and the
+   controls with it) by the same 125%. Scaling the other tokens too would compound to about 156%. */
+html:root[data-k-text="large"] { --k-t-m: 1.09375rem; }                 /* 14 px body to 17.5 px */
+html:root[data-k-text="large"]:is(:lang(hi), :lang(mr), :lang(bn), :lang(ta), :lang(te), :lang(gu), :lang(kn)) {
+  --k-t-m: 1.328125rem;                                                 /* 17 px body to 21.25 px */
 }

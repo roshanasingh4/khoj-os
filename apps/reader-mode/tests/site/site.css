@@ -5,7 +5,7 @@
 .story-text p { margin: 0 0 1em; max-width: 64ch; }
 .story-text:lang(hi) { line-height: 1.85; }
 .story-credit { margin-top: var(--k-s6); padding-top: var(--k-s3); border-top: 1px solid var(--k-line); font-size: var(--k-t-s); color: var(--k-ink-2); }
-.story-credit a { color: var(--k-primary); }
+.story-credit a { color: var(--k-primary); overflow-wrap: anywhere; }
 .book { display: grid; gap: var(--k-s3); justify-items: center; padding: var(--k-s4); background: var(--k-surface-2); min-height: calc(100vh - var(--k-bar-h)); }
 .book-bar { display: flex; gap: var(--k-s2); align-items: center; }
 .book canvas { background: #fff; box-shadow: var(--k-shadow); }

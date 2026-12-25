@@ -64,6 +64,8 @@ function toParagraphs(lines) {
       if (/[A-Za-z]-$/.test(text) && /^[a-z]/.test(t)) text = text.slice(0, -1) + t;   // re-join hyphenated English words
       else text += (text ? ' ' : '') + t;
     }
+    // A space right after a virama, before a consonant, splits a conjunct: PDFs place its glyphs apart.
+    text = text.replace(/\u094D\s+(?=[\u0915-\u0939\u0958-\u095F])/g, '\u094D');
     return { text, lang: detectLang(text), heading: p.heading && text.length < 120 };
   }).filter(p => /[\p{L}\p{N}]/u.test(p.text));
 }
