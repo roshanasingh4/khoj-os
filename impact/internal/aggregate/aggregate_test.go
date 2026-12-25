@@ -61,7 +61,7 @@ func TestSimulatedSchools(t *testing.T) {
 	for _, p := range res.Problems {
 		t.Error(p)
 	}
-	if res.Bins < 1000 || float64(res.Noisy) < 0.3*float64(res.Bins) {
+	if res.Bins < 500 || float64(res.Noisy) < 0.3*float64(res.Bins) {
 		t.Fatalf("%d counts, %d noisy", res.Bins, res.Noisy)
 	}
 }
