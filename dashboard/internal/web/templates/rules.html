@@ -24,7 +24,7 @@
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <input type="hidden" name="revision" value="{{$f.Revision}}">
     <input type="hidden" name="hub" value="{{$f.Hub}}"><input type="hidden" name="blocked_apps" value="{{$f.BlockedApps}}">
-    <input type="hidden" name="update_channel" value="{{$f.UpdateChannel}}">{{if $f.UpdatesPaused}}<input type="hidden" name="updates_paused" value="on">{{end}}{{if $f.UpdateNightOnly}}<input type="hidden" name="update_night_only" value="on">{{end}}{{if $f.HealthReports}}<input type="hidden" name="health_reports" value="on">{{end}}
+    <input type="hidden" name="update_channel" value="{{$f.UpdateChannel}}">{{if $f.UpdatesPaused}}<input type="hidden" name="updates_paused" value="on">{{end}}{{if $f.UpdateNightOnly}}<input type="hidden" name="update_night_only" value="on">{{end}}
 
     <section class="card rules-sec" id="sec-time" aria-labelledby="time-h">
       <div class="card-head">
@@ -181,6 +181,16 @@
         <p class="hint" id="exam-sites-hint">{{.T "os.examsites.hint"}}</p>
         <textarea id="exam_sites" name="exam_sites" rows="2" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="exam-sites-hint{{with $f.Err "exam_sites"}} err-exam{{end}}"{{with $f.Err "exam_sites"}} aria-invalid="true"{{end}}>{{$f.ExamSites}}</textarea>
         {{with $f.Err "exam_sites"}}<p class="field-error" id="err-exam" role="alert">{{$.T .}}{{range $f.Bad "exam_sites"}} <span class="mono">{{.}}</span>{{end}}</p>{{end}}
+      </div>
+      </div>
+    </section>
+
+    <section class="card rules-sec" id="sec-health" aria-labelledby="health-h">
+      <div class="card-head"><h2 id="health-h">{{.T "os.health.h"}}</h2></div>
+      <div class="card-body">
+      <div class="row">
+        <div class="row-text"><label for="health_reports">{{.T "os.health"}}</label><p class="hint" id="health-hint">{{.T "os.health.hint"}}</p></div>
+        <input class="switch" type="checkbox" role="switch" id="health_reports" name="health_reports" value="on" aria-describedby="health-hint"{{if $f.HealthReports}} checked{{end}}>
       </div>
       </div>
     </section>
