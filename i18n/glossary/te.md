@@ -152,6 +152,7 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | exercise | అభ్యాసం | |
 | marks, score | మార్కులు | |
 | read aloud | బిగ్గరగా చదవండి | Button: `చదివి వినిపించండి`. |
+| Read aloud (reading-coach app) | గట్టిగా చదవండి | Everyday `గట్టిగా` in the app. Dashboard report heading: `గట్టిగా చదవడం`. |
 | science, maths, social studies | సైన్స్ / విజ్ఞాన శాస్త్రం, గణితం, సాంఘిక శాస్త్రం | |
 | English, Hindi, Tamil, Telugu | ఇంగ్లీష్, హిందీ, తమిళం, తెలుగు | |
 | meaning | అర్థం | |

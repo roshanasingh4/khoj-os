@@ -148,6 +148,7 @@ name in setup, the shell, Books, the dashboard and the apps. When a new word is 
 | exercise | பயிற்சி | |
 | marks, score | மதிப்பெண் | |
 | read aloud | சத்தமாகப் படி | Button: `படித்துக் காட்டு`. |
+| Read aloud (reading-coach app) | சத்தமாகப் படியுங்கள் | Polite form, like every child screen. Dashboard report heading: `சத்தமாகப் படித்தல்`. |
 | science, maths, social science | அறிவியல், கணிதம், சமூக அறிவியல் | |
 | English, Hindi, Tamil, Telugu | ஆங்கிலம், இந்தி, தமிழ், தெலுங்கு | |
 | meaning | பொருள் | |
