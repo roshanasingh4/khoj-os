@@ -45,10 +45,10 @@ finish() {
   normalise "$name"
 }
 
-# The level everything is matched to: the loudest 50 ms window (RMS peak) at -20 dBFS, with the true sample peak
-# kept under -3 dBFS. Short UI sounds have no meaningful integrated loudness, so a windowed RMS is the fair measure.
-TARGET_RMS=-20
-CEILING=-3
+# The level everything is matched to: the loudest 50 ms window (RMS peak) at -24 dBFS, with the sample peak
+# kept under -1.5 dBFS. Short UI sounds have no meaningful integrated loudness, so a windowed RMS is the fair measure.
+TARGET_RMS=-24
+CEILING=-1.5
 normalise() {
   local name=$1 stats rmspk peak gain
   stats=$("${SOX[@]}" "$T/room.wav" -n stats -w 0.05 2>&1)
@@ -72,22 +72,22 @@ note "$T/s3.wav" $D5 1.5 0.30 -10
 finish desktop-login "$T/s1.wav" "$T/s2.wav" "$T/s3.wav" "$T/s4.wav"
 
 # Notification: two light notes, a fifth apart, going up.
-note "$T/n1.wav" $A5 0.45 0.00 -6
-note "$T/n2.wav" $E6 0.50 0.09 -10
+note "$T/n1.wav" $A5 0.70 0.00 -6
+note "$T/n2.wav" $E6 0.75 0.09 -10
 finish message-new-instant "$T/n1.wav" "$T/n2.wav"
 
 # Error: two low, soft notes going down a third. Rounded, never a buzzer.
-note "$T/e1.wav" $E4 0.24 0.00 -6
-note "$T/e2.wav" $C4 0.34 0.11 -6
+note "$T/e1.wav" $E4 0.36 0.00 -6
+note "$T/e2.wav" $C4 0.48 0.11 -6
 "${SOX[@]}" -m "$T/e1.wav" "$T/e2.wav" "$T/e.wav" lowpass 2600
 finish dialog-error "$T/e.wav"
 
 # Plug in: Sa then Pa, quick and rising. Unplug: the same, falling.
-note "$T/a1.wav" $D5 0.26 0.00 -6
-note "$T/a2.wav" $A5 0.32 0.07 -8
+note "$T/a1.wav" $D5 0.40 0.00 -6
+note "$T/a2.wav" $A5 0.50 0.07 -8
 finish device-added "$T/a1.wav" "$T/a2.wav"
-note "$T/r1.wav" $A5 0.26 0.00 -8
-note "$T/r2.wav" $D5 0.32 0.07 -6
+note "$T/r1.wav" $A5 0.40 0.00 -8
+note "$T/r2.wav" $D5 0.50 0.07 -6
 finish device-removed "$T/r1.wav" "$T/r2.wav"
 
 # Screenshot: a two-blade shutter, two short bands of noise with a faint tick.

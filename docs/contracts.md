@@ -58,6 +58,7 @@ git fetch origin && git rebase origin/main && git push origin HEAD:main
 | `hardware/`, `.github/workflows/hardware.yml`, `.github/ISSUE_TEMPLATE/hardware-report.yml` | Real school PCs: firmware, microcode, Wi-Fi, audio, VA-API and printing packages, `khoj-hwreport`, the QEMU device matrix |
 | `installer/`, `.github/workflows/installer.yml` | The live USB stick and the installer that puts Khoj OS onto a PC's disk (Go) |
 | `release/`, `.github/workflows/release.yml`, `release-tools.yml`, `CHANGELOG.md`, `docs/releasing.md` | Versions, the release workflow (signing, SBOM, provenance), the release guards, licence and source compliance, the About page (`/about/`) |
+| `branding/`, `.github/workflows/branding.yml` | The Khoj OS logo and app icon, boot splash (Plymouth), GRUB theme, sound theme, wallpaper pack and pointer settings (`branding/README.md`) |
 
 Each component has its own workflow, `.github/workflows/<component>.yml`, running its tests on pushes to `main`.
 
@@ -1709,6 +1710,40 @@ See `release/README.md` and `docs/releasing.md`. What other components can rely 
   from os-release and every licence, in English and Hindi, from a copy of `LICENSES/` in `/about/licences/`. Asked of
   `web/`: link "About this computer" (`/about/`) from Settings or the guardian screen. khoj-web may later serve
   `/usr/share/doc/khoj-os/LICENSES/` itself at `/about/licences/`; then `release/` stops copying it.
+
+## Branding and boot (`branding/`)
+
+Usage rules for the logo are in `branding/README.md`. Everything `branding/install-into-rootfs.sh` installs is pre-built
+and committed; it only copies files into `/usr`.
+
+| Path in the image | What it is | For |
+|---|---|---|
+| `/usr/share/plymouth/themes/khoj`, `khoj-light` | Boot splash (dark default, light), with `plymouthd.defaults` setting `Theme=khoj` | the initramfs, shutdown |
+| `/usr/lib/dracut/dracut.conf.d/50-khoj-plymouth.conf` | Puts Plymouth and both splash variants into the initramfs | `scripts/build-initramfs.sh` |
+| `/usr/share/grub/themes/khoj/`, `/usr/share/khoj-os/branding/grub-theme.cfg` | GRUB theme and the lines that load it, with the hidden menu | the bootloader step |
+| `/usr/share/khoj-os/branding/cmdline.txt` | The splash's kernel arguments | the image recipe |
+| `/usr/share/khoj-os/branding/logo/*.svg`, `favicon.*`, `apple-touch-icon.png` | Symbol, wordmarks and lockups (English, Hindi, both; colour and one colour) | setup, web, desktop, installer |
+| `/usr/share/icons/hicolor/*/apps/khoj-os.png`, `scalable/apps/khoj-os.svg`, `symbolic/apps/khoj-os-symbolic.svg` | The OS app icon (`Icon=khoj-os`, `LOGO=khoj-os` in os-release) | desktop, settings |
+| `/usr/share/sounds/khoj/` | Sound theme `khoj`: `desktop-login`, `message-new-instant`, `dialog-error`, `device-added`, `device-removed`, `screen-capture` | desktop |
+| `/usr/share/backgrounds/khoj-os/sahyadri-{light,dark}.svg`, `-1920x1080.jpg`, `-2560x1440.jpg` | The Abhrak wallpapers, from `design/desktop/2-abhrak/os.js` | desktop, lock screen, greeter |
+| `/usr/lib/environment.d/60-khoj-cursor.conf` | `XCURSOR_THEME=Adwaita`, `XCURSOR_SIZE=24` | user sessions |
+
+**Requested of the image owner:**
+- Kernel command line (`recipes/khoj-os.yaml`, `append-kernel-cmdline`): add
+  `quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0`. While `console=ttyS0,115200` stays for the
+  boot test, also add `plymouth.ignore-serial-consoles`; otherwise Plymouth falls back to text.
+- `scripts/install-bootloader.sh`: copy `$DEP/usr/share/grub/themes/khoj` to `$M/boot/grub/themes/khoj`, and write the
+  lines of `$DEP/usr/share/khoj-os/branding/grub-theme.cfg` into `grub.cfg` after `search ... --set root`, in place of
+  `set timeout=2` and `terminal_output console serial` (keep `serial` and `terminal_input console serial` for the boot
+  test: `terminal_output gfxterm serial`). The update path (M7) must copy the theme too.
+- `/usr/lib/os-release`: `LOGO=khoj-os`.
+- If `/etc/plymouth/plymouthd.conf` in the rootfs sets a `Theme`, run `plymouth-set-default-theme khoj` in
+  `scripts/configure-rootfs.sh` (branding may not write `/etc`). Debian's file sets none today.
+
+**For the desktop and settings:** the light splash is chosen with the kernel argument `plymouth.splash=khoj-light`
+(`ostree admin kargs edit-in-place --append-if-missing=plymouth.splash=khoj-light`, and `--delete-if-present` to go
+back), for example when the student picks the light theme. The sound theme name is `khoj`. The wallpaper files above are
+the same artwork `desktop/` extracts for itself; either may be used.
 
 ## Privacy rules (all components)
 

@@ -96,8 +96,8 @@ TILE = 'M13 3H32a3 3 0 0 1 2.1.9l10 10A3 3 0 0 1 45 16V35a10 10 0 0 1-10 10H13A1
 FOLD = 'M33.2 3.3V11.2a3.6 3.6 0 0 0 3.6 3.6h7.9z'
 CREASE = 'M33.2 3.3V11.2a3.6 3.6 0 0 0 3.6 3.6h7.9'
 NEEDLE = {  # (north, south, hub radius, hub stroke)
-    'full': ('M24 9.4L28.9 24H19.1z', 'M24 38.6L28.9 24H19.1z', 2.3, 1.1),
-    'small': ('M24 8.4L30.2 24H17.8z', 'M24 39.6L30.2 24H17.8z', 2.7, 1.4),
+    'full': ('M24 9.4L28.1 24H19.9z', 'M24 38.6L28.1 24H19.9z', 1.9, 0.9),
+    'small': ('M24 8.4L29.4 24H18.6z', 'M24 39.6L29.4 24H18.6z', 2.3, 1.2),
 }
 
 
@@ -106,8 +106,8 @@ def symbol_body(uid, variant='full', shadow=False):
     north, south, hub_r, hub_w = NEEDLE[variant]
     d = (f'<defs><linearGradient id="{uid}t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2464CC"/>'
          f'<stop offset="1" stop-color="{NEEL_DEEP}"/></linearGradient>'
-         f'<linearGradient id="{uid}n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{TEAL_LIGHT}"/>'
-         f'<stop offset="1" stop-color="{TEAL}"/></linearGradient>'
+         f'<linearGradient id="{uid}n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7AF0DD"/>'
+         f'<stop offset="1" stop-color="#14A897"/></linearGradient>'
          f'<linearGradient id="{uid}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/>'
          f'<stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".1"/>'
          f'</linearGradient><linearGradient id="{uid}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E4ECFC"/>'
@@ -117,7 +117,7 @@ def symbol_body(uid, variant='full', shadow=False):
     d += f'<path d="{TILE}" fill="url(#{uid}t)"/>'
     if variant == 'full':
         d += f'<path d="{TILE}" fill="url(#{uid}s)"/>'
-    d += (f'<g transform="rotate(35 24 24)"><path d="{north}" fill="url(#{uid}n)"/><path d="{south}" fill="{PAPER}"/></g>'
+    d += (f'<g transform="rotate(35 24 24)"><path d="{north}" fill="url(#{uid}n)"/><path d="{south}" fill="{PAPER}" fill-opacity=".8"/></g>'
           f'<circle cx="24" cy="24" r="{hub_r}" fill="{NEEL_DEEP}" stroke="#fff" stroke-width="{hub_w}"/>'
           f'<path d="{FOLD}" transform="translate(-.6 .8)" fill="#0A1430" fill-opacity=".22"/>'
           f'<path d="{FOLD}" fill="url(#{uid}f)"/>')
@@ -206,12 +206,12 @@ class Text:
 
 LAT_S = Font(instance('NotoSans-VF.ttf', 600))
 LAT_R = Font(instance('NotoSans-VF.ttf', 400))
-DEV_S = Font(instance('NotoSansDevanagari-VF.ttf', 600))
+DEV_S = Font(instance('NotoSansDevanagari-VF.ttf', 540))
 DEV_R = Font(instance('NotoSansDevanagari-VF.ttf', 400))
 CAP = LAT_S.cap / LAT_S.upem          # cap height per unit of font size (Latin)
 _j = Text([(DEV_S, 'ज', 0)], 100)
 HEADLINE = -_j.bounds[1] / 100        # Devanagari headline (shirorekha) height per unit of font size
-DEV_MATCH = CAP / HEADLINE * 1.04     # Devanagari size that sits level with Latin capitals
+DEV_MATCH = CAP / HEADLINE * 0.97     # Devanagari size that sits level with Latin capitals
 
 
 def wordmark(lang, size):
@@ -248,9 +248,9 @@ def lockup(kind, scheme, F=100.0):
     cap = CAP * F
     if kind == 'bi':
         en = wordmark('en', F)
-        hi = wordmark('hi', F * 0.62)
-        hl = HEADLINE * F * 0.62 * DEV_MATCH
-        block = cap + 0.5 * cap + hl
+        hi = wordmark('hi', F * 0.58)
+        hl = HEADLINE * F * 0.58 * DEV_MATCH
+        block = cap + 0.68 * cap + hl
         body_h = block
     else:
         body_h = 1.95 * cap
@@ -273,7 +273,7 @@ def lockup(kind, scheme, F=100.0):
         top, bottom = min(pad, base + t.bounds[1]), max(S - pad, base + t.bounds[3])
     else:
         b1 = cy - block / 2 + cap
-        b2 = b1 + 0.5 * cap + hl
+        b2 = b1 + 0.68 * cap + hl
         parts.append(en.path(ink, tx - en.bounds[0], b1))
         parts.append(hi.path(ink, tx - hi.bounds[0], b2))
         right = tx + max(en.width, hi.width)

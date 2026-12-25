@@ -112,8 +112,8 @@ oscillators and noise: no samples, nothing recorded. Each tone is a soft struck 
 | `device-added.oga`, `device-removed.oga` | A USB stick or charger plugged in or out: rising and falling pair |
 | `screen-capture.oga` (also `camera-shutter`) | A screenshot: a soft two-blade shutter |
 
-All are mono, 48 kHz Ogg Vorbis, and normalised to the same level: the loudest 50 ms window at -20 dBFS RMS, with the
-peak under -3 dBFS. `sounds/levels.txt` has the measured levels. The desktop picks the theme with the sound theme name
+All are mono, 48 kHz Ogg Vorbis, and normalised to the same level: the loudest 50 ms window at -24 dBFS RMS, with the
+peak under -1.5 dBFS. `sounds/levels.txt` has the measured levels. The desktop picks the theme with the sound theme name
 `khoj` (`org.gnome.desktop.sound theme-name`, or `XDG` sound theme lookups through libcanberra).
 
 ## Wallpapers
