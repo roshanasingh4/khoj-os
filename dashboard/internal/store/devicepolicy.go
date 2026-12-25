@@ -81,8 +81,18 @@ type OSDevice struct {
 
 // UsageDay is one day of computer time reported by a Khoj OS computer.
 type UsageDay struct {
-	Date    string // YYYY-MM-DD in the computer's time zone
-	Minutes int
+	Date         string // YYYY-MM-DD in the computer's time zone
+	Minutes      int
+	SafetyAlerts int // times the student asked for help that day
+}
+
+// Event kinds a computer reports for its guardian.
+const EventClockChanged = "clock_changed"
+
+// OSEvent is one event a computer reported: its kind and time, nothing else.
+type OSEvent struct {
+	Kind string
+	At   time.Time
 }
 
 // AppUsage is one app's minutes on one day.
@@ -152,10 +162,11 @@ type DevicePolicyStore interface {
 	// DenyDeviceClaim moves a waiting, unexpired claim to denied.
 	DenyDeviceClaim(ctx context.Context, linkHash []byte, by string, now time.Time) error
 	// CollectDeviceClaim marks an approved, unexpired claim used and links
-	// the computer in one transaction. If the claim's group already has a
-	// Khoj OS device with the same OSDeviceID, that device gets the new
-	// token and keeps its policy; otherwise a new device is created with
-	// id newID and policy defaultPolicy. ErrNotFound if the claim is not
+	// the computer in one transaction: always as a new device with id
+	// newID, never by taking over an existing one (security review D1).
+	// If the claim's group already has a Khoj OS device with the same
+	// OSDeviceID, the new device starts with that device's policy, else
+	// with defaultPolicy; the old device is left as it is. ErrNotFound if the claim is not
 	// approved or has expired, so each claim gives out one token only.
 	CollectDeviceClaim(ctx context.Context, claimHash, tokenHash []byte, newID string, defaultPolicy []byte, now time.Time) (OSDevice, error)
 
@@ -193,6 +204,10 @@ type DevicePolicyStore interface {
 	// AppUsage returns the device's per-app minutes from from to to
 	// (inclusive), by date then app.
 	AppUsage(ctx context.Context, deviceID, from, to string) ([]AppUsage, error)
+	// AddOSEvents stores events, each once (a repeat is ignored).
+	AddOSEvents(ctx context.Context, deviceID string, events []OSEvent) error
+	// OSEvents returns a computer's events since a time, newest first.
+	OSEvents(ctx context.Context, deviceID string, since time.Time) ([]OSEvent, error)
 
 	// CreateOSCommand stores c. If c.RequestID is not empty and the same
 	// guardian already made a command with it for the device, that command

@@ -219,10 +219,53 @@ func (s *DB) purgeCommands(ctx context.Context, now time.Time, retentionDays int
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM os_commands WHERE issued_at < ?`, unix(now.Add(-store.CommandRetention))); err != nil {
 		return 0, err
 	}
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM os_events WHERE at < ?`, unix(now.AddDate(0, 0, -retentionDays))); err != nil {
+		return 0, err
+	}
 	res, err := s.db.ExecContext(ctx, `DELETE FROM os_app_usage WHERE date < ?`, now.UTC().AddDate(0, 0, -retentionDays).Format(time.DateOnly))
 	if err != nil {
 		return 0, err
 	}
 	n, _ := res.RowsAffected()
 	return n, nil
+}
+
+// AddOSEvents stores a computer's events; one already held is ignored.
+func (s *DB) AddOSEvents(ctx context.Context, deviceID string, events []store.OSEvent) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, e := range events {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO os_events(device_id, kind, at) VALUES (?, ?, ?)
+			ON CONFLICT DO NOTHING`, deviceID, e.Kind, unix(e.At)); err != nil {
+			if isForeignKey(err) {
+				return store.ErrNotFound
+			}
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// OSEvents returns a computer's events since a time, newest first.
+func (s *DB) OSEvents(ctx context.Context, deviceID string, since time.Time) ([]store.OSEvent, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT kind, at FROM os_events WHERE device_id = ? AND at >= ? ORDER BY at DESC LIMIT 20`,
+		deviceID, unix(since))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []store.OSEvent
+	for rows.Next() {
+		var e store.OSEvent
+		var at int64
+		if err := rows.Scan(&e.Kind, &at); err != nil {
+			return nil, err
+		}
+		e.At = time.Unix(at, 0).UTC()
+		out = append(out, e)
+	}
+	return out, rows.Err()
 }

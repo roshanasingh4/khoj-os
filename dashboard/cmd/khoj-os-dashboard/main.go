@@ -144,7 +144,15 @@ func seedDemo(ctx context.Context, st *sqlite.DB, cfg server.Config, out string)
 		}
 		days = append(days, store.UsageDay{Date: now.AddDate(0, 0, -i).Format(time.DateOnly), Minutes: m})
 	}
+	// Yesterday the student asked for help once (a count, nothing else).
+	if len(days) > 1 {
+		days[1].SafetyAlerts = 1
+	}
 	if err := st.ReplaceUsage(ctx, d.ID, days, now); err != nil {
+		return err
+	}
+	// The computer's clock was changed this morning.
+	if err := st.AddOSEvents(ctx, d.ID, []store.OSEvent{{Kind: store.EventClockChanged, At: now.Add(-5 * time.Hour).Truncate(time.Minute)}}); err != nil {
 		return err
 	}
 	// Minutes per app over the last week (whole minutes per app id only).

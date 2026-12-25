@@ -11,6 +11,7 @@ package api
 //	GET  /api/devices/claim/status     device, with its claim token
 //	GET  /api/devices/policy           device, bearer device token, ETag
 //	POST /api/devices/usage            device, bearer device token
+//	POST /api/devices/events           device, bearer device token
 //	PUT  /api/devices/{id}/policy      guardian, dashboard session + CSRF
 
 import (
@@ -56,6 +57,8 @@ const (
 	UsageWindow        = time.Hour
 	PolicyPutLimit     = 120 // per guardian
 	PolicyPutWindow    = time.Hour
+	EventsLimit        = 60 // per device
+	EventsWindow       = time.Hour
 
 	MaxUsageDays    = 31
 	MaxUsageMinutes = 1440
@@ -84,6 +87,7 @@ type devicePolicyLimits struct {
 	poll         *ratelimit.Limiter
 	ack          *ratelimit.Limiter
 	command      *ratelimit.Limiter
+	events       *ratelimit.Limiter
 }
 
 func newDevicePolicyLimits() devicePolicyLimits {
@@ -97,12 +101,13 @@ func newDevicePolicyLimits() devicePolicyLimits {
 		poll:         ratelimit.New(PollLimit, PollWindow),
 		ack:          ratelimit.New(AckLimit, AckWindow),
 		command:      ratelimit.New(CommandLimit, CommandWindow),
+		events:       ratelimit.New(EventsLimit, EventsWindow),
 	}
 }
 
 func (l devicePolicyLimits) setClock(now func() time.Time) {
 	for _, x := range []*ratelimit.Limiter{l.claimStart, l.claimStatus, l.claimUnknown, l.policyFetch, l.usage, l.policyPut,
-		l.poll, l.ack, l.command} {
+		l.poll, l.ack, l.command, l.events} {
 		x.SetClock(now)
 	}
 }
@@ -112,6 +117,7 @@ func (a *API) registerDevicePolicy(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/devices/claim/status", a.claimStatus)
 	mux.HandleFunc("GET /api/devices/policy", a.devicePolicy)
 	mux.HandleFunc("POST /api/devices/usage", a.deviceUsage)
+	mux.HandleFunc("POST /api/devices/events", a.deviceEvents)
 	mux.HandleFunc("POST /api/devices/erase", a.deviceErase)
 	mux.HandleFunc("PUT /api/devices/{id}/policy", a.putDevicePolicy)
 	a.registerCommands(mux)
@@ -124,7 +130,7 @@ func devicePolicyAllow(path string) string {
 		return allow
 	}
 	switch path {
-	case "/api/devices/claim/start", "/api/devices/usage", "/api/devices/erase":
+	case "/api/devices/claim/start", "/api/devices/usage", "/api/devices/erase", "/api/devices/events":
 		return http.MethodPost
 	case "/api/devices/claim/status", "/api/devices/policy":
 		return "GET, HEAD"
@@ -353,9 +359,10 @@ func (a *API) devicePolicy(w http.ResponseWriter, r *http.Request) {
 }
 
 type usageDay struct {
-	Date    string         `json:"date"`
-	Minutes *int           `json:"minutes"`
-	Apps    map[string]int `json:"apps"`
+	Date         string         `json:"date"`
+	Minutes      *int           `json:"minutes"`
+	Apps         map[string]int `json:"apps"`
+	SafetyAlerts *int           `json:"safety_alerts"`
 }
 
 type usageRequest struct {
@@ -365,6 +372,11 @@ type usageRequest struct {
 
 // MaxUsageApps is the most apps one day of a usage report may name.
 const MaxUsageApps = 50
+
+// MaxSafetyAlerts is the most help alerts one day may carry. Safety
+// warnings (safety_events) never leave the computer, so a report with them
+// is refused as an unknown field.
+const MaxSafetyAlerts = 100
 
 // ValidateUsage checks a usage report against the protocol limits, relative
 // to now, and returns the days to store and, for days that carry apps, the
@@ -400,7 +412,14 @@ func ValidateUsage(req usageRequest, now time.Time) ([]store.UsageDay, map[strin
 		if d.Minutes == nil || *d.Minutes < 0 || *d.Minutes > MaxUsageMinutes {
 			return nil, nil, fmt.Errorf("bad minutes for %s", d.Date)
 		}
-		out = append(out, store.UsageDay{Date: d.Date, Minutes: *d.Minutes})
+		day := store.UsageDay{Date: d.Date, Minutes: *d.Minutes}
+		if a := d.SafetyAlerts; a != nil {
+			if *a < 0 || *a > MaxSafetyAlerts {
+				return nil, nil, fmt.Errorf("bad safety_alerts for %s", d.Date)
+			}
+			day.SafetyAlerts = *a
+		}
+		out = append(out, day)
 		if d.Apps == nil {
 			continue
 		}

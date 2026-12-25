@@ -20,6 +20,7 @@
 <div class="wrap page settings">
   <nav class="toc" aria-label="{{.T "os.sections"}}">
     <ul>
+      {{if .Data.Notices}}<li><a href="#sec-notices">{{.T "os.notice.h"}}</a></li>{{end}}
       <li><a href="#sec-controls">{{.T "os.ctl.h"}}</a></li>
       <li><a href="#sec-time">{{.T "os.time.h"}}</a></li>
       <li><a href="#sec-limit">{{.T "os.limit.h"}}</a></li>
@@ -33,6 +34,18 @@
   </nav>
   <div class="settings-main">
   {{$r := .Data.Remote}}
+  {{if .Data.Notices}}
+  <section class="card notices-card" id="sec-notices" aria-labelledby="notices-h">
+    <div class="card-head"><h2 id="notices-h">{{.T "os.notice.h"}}</h2></div>
+    <div class="card-body">
+      <ul class="notice-list">
+        {{range .Data.Notices}}<li class="notice {{if .Alert}}notice-warn{{else}}notice-info{{end}}">{{if .Alert}}{{template "ic-alert"}}{{else}}{{template "ic-clock"}}{{end}}<span>{{.Text}}</span></li>
+        {{end}}
+      </ul>
+      {{if .Data.HasAlert}}<p class="hint">{{.T "os.notice.help.hint"}}</p>{{end}}
+    </div>
+  </section>
+  {{end}}
   <section class="card controls" id="sec-controls" aria-labelledby="ctl-h" data-device="{{$d.ID}}" data-csrf="{{.CSRF}}"
     data-sending="{{.T "os.ctl.sending"}}" data-done="{{.T "os.ctl.done"}}" data-waiting="{{.TN "os.ctl.waiting" "time" "{time}"}}"
     data-expired="{{.T "os.ctl.expired"}}" data-failed="{{.T "os.ctl.failed"}}" data-limit="{{.T "os.ctl.failed.limit"}}"
@@ -86,6 +99,7 @@
   <form method="post" action="/computers/{{$d.ID}}/policy" class="rules" id="rules" novalidate>
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <input type="hidden" name="revision" value="{{$f.Revision}}">
+    <input type="hidden" name="hub" value="{{$f.Hub}}"><input type="hidden" name="blocked_apps" value="{{$f.BlockedApps}}">
 
     <section class="card rules-sec" id="sec-time" aria-labelledby="time-h">
       <div class="card-head">

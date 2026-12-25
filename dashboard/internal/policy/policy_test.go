@@ -8,6 +8,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -131,7 +133,6 @@ func TestParseAccepts(t *testing.T) {
 		"limit 1":        {"daily_limit_minutes", `1`},
 		"limit 1440":     {"daily_limit_minutes", `1440`},
 		"overnight":      {"run_hours", `[{"days":["fri","sat"],"start":"21:00","end":"02:00"}]`},
-		"end at start":   {"run_hours", `[{"days":["sun"],"start":"06:00","end":"06:00"}]`},
 		"end midnight":   {"run_hours", `[{"days":["sun"],"start":"06:00","end":"00:00"},{"days":["mon"],"start":"00:00","end":"01:00"}]`},
 		"allowed sites":  {"allowed_sites", `["ncert.nic.in","*.khanacademy.org"]`},
 		"exam sites":     {"exam_sites", `["exam.example.com"]`},
@@ -329,5 +330,125 @@ func TestAppRules(t *testing.T) {
 	// Unknown fields in a rule are refused like anywhere else.
 	if _, err := Parse(edit(t, "app_rules", `{"khoj-wiki":{"limit":5}}`)); err == nil {
 		t.Error("unknown field in a rule accepted")
+	}
+}
+
+// casesDir holds the policies shared with khoj-policyd (docs/contracts.md,
+// "Shared validation cases"): valid/ the dashboard may save and the
+// computer takes, invalid/ both refuse.
+const casesDir = "../../../docs/policy-cases"
+
+// caseBody returns a case as the dashboard would receive it. Cases written
+// for the computer may leave out fields the dashboard requires; those come
+// from the default policy, so the case tests only what it sets.
+func caseBody(t *testing.T, b []byte) []byte {
+	t.Helper()
+	if len(b) > MaxPolicyBytes {
+		return b
+	}
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(b, &m); err != nil {
+		return b
+	}
+	var def map[string]json.RawMessage
+	if err := json.Unmarshal(Default().JSON(), &def); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"version", "install_allowed", "run_hours", "daily_limit_minutes", "allowed_apps",
+		"blocked_sites", "allowed_sites_only", "safe_search", "exam_mode"} {
+		if _, ok := m[k]; !ok {
+			m[k] = def[k]
+		}
+	}
+	out, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func TestPolicyCases(t *testing.T) {
+	if _, err := os.Stat(casesDir); err != nil {
+		t.Skip("no docs/policy-cases in this checkout")
+	}
+	for _, kind := range []string{"valid", "invalid"} {
+		files, err := filepath.Glob(filepath.Join(casesDir, kind, "*.json"))
+		if err != nil || len(files) == 0 {
+			t.Fatalf("no %s cases: %v", kind, err)
+		}
+		for _, f := range files {
+			b, err := os.ReadFile(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			p, err := Parse(caseBody(t, b))
+			switch {
+			case kind == "valid" && err != nil:
+				t.Errorf("%s/%s: refused: %v", kind, filepath.Base(f), err)
+			case kind == "invalid" && err == nil:
+				t.Errorf("%s/%s: accepted", kind, filepath.Base(f))
+			case kind == "valid":
+				// What the dashboard saves parses again unchanged.
+				if q, err := Parse(p.JSON()); err != nil || string(q.JSON()) != string(p.JSON()) {
+					t.Errorf("%s/%s: round trip: %v", kind, filepath.Base(f), err)
+				}
+			}
+		}
+	}
+}
+
+func TestNewAppsAndHub(t *testing.T) {
+	old, err := Parse([]byte(contractExample))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A policy from before the version-2 apps keeps them allowed.
+	for id, want := range map[string]bool{"khoj-books": true, "khoj-practice": true, "khoj-welcome-tour": true, "org.gnome.Calculator": false} {
+		if got := old.AppAllowed(id); got != want {
+			t.Errorf("old policy: %s allowed %v, want %v", id, got, want)
+		}
+	}
+	if strings.Contains(string(old.JSON()), "allowed_apps_version") || strings.Contains(string(old.JSON()), "hub") {
+		t.Errorf("optional fields were added: %s", old.JSON())
+	}
+	two := 2
+	old.AllowedAppsVersion = &two
+	old.BlockedApps = []string{"khoj-books"}
+	if old.AppAllowed("khoj-practice") || old.AppAllowed("khoj-books") {
+		t.Error("version 2 or blocked_apps did not block")
+	}
+	d := Default()
+	for _, id := range KnownApps {
+		if !d.AppAllowed(id) {
+			t.Errorf("the default policy leaves out %s", id)
+		}
+	}
+	for name, tc := range map[string]struct{ field, value, wantField string }{
+		"hub other":       {"hub", `"school"`, "hub"},
+		"hub number":      {"hub", `1`, ""},
+		"apps version":    {"allowed_apps_version", `1001`, "allowed_apps_version"},
+		"blocked browser": {"blocked_apps", `["khoj-browser"]`, "blocked_apps[0]"},
+		"blocked twice":   {"blocked_apps", `["khoj-books","khoj-books"]`, "blocked_apps[1]"},
+		"blocked bad id":  {"blocked_apps", `["a b"]`, "blocked_apps[0]"},
+		"start is end":    {"run_hours", `[{"days":["mon"],"start":"09:00","end":"09:00"}]`, "run_hours[0].end"},
+		"midnight both":   {"run_hours", `[{"days":["mon"],"start":"00:00","end":"00:00"}]`, "run_hours[0].end"},
+	} {
+		_, err := Parse(edit(t, tc.field, tc.value))
+		var pe *Error
+		if !errors.As(err, &pe) || pe.Field != tc.wantField {
+			t.Errorf("%s: got %v, want an error on %q", name, err, tc.wantField)
+		}
+	}
+	for _, h := range []string{"off", "teacher", "on"} {
+		p, err := Parse(edit(t, "hub", `"`+h+`"`))
+		if err != nil || p.Hub != h || !strings.Contains(string(p.JSON()), `"hub":"`+h+`"`) {
+			t.Errorf("hub %s: %v %s", h, err, p.JSON())
+		}
+	}
+	big := `{"version":1,"install_allowed":false,"run_hours":[],"daily_limit_minutes":null,"allowed_apps":["khoj-browser"],` +
+		`"blocked_sites":[],"allowed_sites_only":false,"safe_search":true,"exam_mode":false,"exam_sites":["` +
+		strings.Repeat("a", MaxPolicyBytes) + `.example"]}`
+	if _, err := Parse([]byte(big)); err == nil {
+		t.Error("a policy over 64 KiB was accepted")
 	}
 }

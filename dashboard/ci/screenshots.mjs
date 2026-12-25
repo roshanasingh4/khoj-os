@@ -114,6 +114,7 @@ for (const scheme of ['light', 'dark']) {
       await page.fill('#exam_sites', 'exam.example.org');
       await part('usage', '#sec-use');
       await part('unlink', '#sec-unlink');
+      await part('notices', '#sec-notices');
       await part('controls', '#sec-controls');
       await part('rules-applimits', '#sec-apprules');
       await part('appuse', '#sec-appuse');

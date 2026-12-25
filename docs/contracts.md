@@ -946,7 +946,8 @@ most 64 KiB; unknown fields are refused. Errors are `{ "error": "<code>" }` with
 - `POST /api/devices/events` (device) sends generic events for the guardian, each once:
   `{ "schema": 1, "events": [ { "kind": "clock_changed", "at": RFC3339 (UTC, whole minutes) } ] }`, 1 to 20 events. Reply
   `200` or `204`; a `404` means the dashboard does not take events, and they are not sent again. The dashboard shows them
-  on the device's page in the same words as the guardian screen. Asked of `dashboard/` (not built yet).
+  on the device's page in the same words as the guardian screen. `dashboard/` takes `clock_changed` (whole minutes, UTC,
+  within a day of its own time and 62 days back), stores each once, refuses other kinds, and shows the last 7 days.
 - Linking with a pairing code uses the browser protocol's `POST /api/v1/enroll` with `"platform": "linux"`; its
   `device_token` is used for the endpoints above too.
 - Safety counts ride on the usage report. Each day may also carry `"safety_events": 0..1000` (warning screens shown

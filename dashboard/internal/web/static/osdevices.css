@@ -218,6 +218,12 @@ details.more .field { padding-bottom: 8px; }
 
 .unlink .check label { font-weight: 600; }
 
+/* ---------- Notices: help alerts and the computer's events ---------- */
+.notice-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.notice-list + .hint { margin-top: 12px; }
+.notice-warn { border-color: var(--accent); background: var(--accent-soft); }
+.notice-warn .ic { color: var(--accent); }
+
 /* ---------- Right now: instant commands ---------- */
 .ctl-state { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .ctl-state [hidden] { display: none; }

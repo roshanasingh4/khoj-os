@@ -575,6 +575,8 @@ type policyForm struct {
 	SafeSearch       bool
 	ExamMode         bool
 	AppRules         []appRuleForm
+	Hub              string
+	BlockedApps      string
 	Revision         int64
 	Errors           map[string]string   // field -> i18n key
 	BadLines         map[string][]string // field -> lines that could not be read
@@ -635,7 +637,8 @@ func formFromPolicy(p policy.Policy, rev int64, lang string) policyForm {
 	}
 	var other []string
 	for _, id := range policy.KnownApps {
-		f.Apps = append(f.Apps, appChoice{ID: id, On: slices.Contains(p.AllowedApps, id), Locked: id == policy.BrowserApp, NameKey: appNameKey(id)})
+		// A Khoj app newer than the policy shows as on: the computer allows it.
+		f.Apps = append(f.Apps, appChoice{ID: id, On: p.AppAllowed(id), Locked: id == policy.BrowserApp, NameKey: appNameKey(id)})
 	}
 	for _, a := range p.AllowedApps {
 		if !slices.Contains(policy.KnownApps, a) {
@@ -648,6 +651,8 @@ func formFromPolicy(p policy.Policy, rev int64, lang string) policyForm {
 	f.ExamSites = showSites(p.ExamSites)
 	f.FamilyFilter = p.FamilyFilter
 	f.AppRules = appRuleForms(p)
+	// Kept through the form as they are (the editor does not show them).
+	f.Hub, f.BlockedApps = p.Hub, strings.Join(p.BlockedApps, " ")
 	return f
 }
 
@@ -785,6 +790,18 @@ func policyFromForm(r *http.Request, lang string) (policy.Policy, policyForm, bo
 	f.InstallAllowed, f.AllowedSitesOnly, f.SafeSearch, f.ExamMode = p.InstallAllowed, p.AllowedSitesOnly, p.SafeSearch, p.ExamMode
 	f.FamilyFilter = p.FamilyFilter
 	p.AppRules, f.AppRules = readAppRules(r, &f)
+	// The checkboxes show every known app, so the policy says so: a known
+	// app left unticked is off, and one that ships later stays allowed.
+	v := policy.AppsVersion
+	p.AllowedAppsVersion = &v
+	f.Hub, f.BlockedApps = r.PostFormValue("hub"), r.PostFormValue("blocked_apps")
+	p.Hub = f.Hub
+	for _, a := range strings.Fields(f.BlockedApps) {
+		// An app ticked or listed now is no longer blocked.
+		if !slices.Contains(p.AllowedApps, a) && !slices.Contains(p.BlockedApps, a) {
+			p.BlockedApps = append(p.BlockedApps, a)
+		}
+	}
 
 	if len(f.Errors) > 0 {
 		return p, f, false
@@ -860,6 +877,59 @@ type computerData struct {
 	Days     int // days with a report
 	AppToday []appUseRow
 	AppWeek  []appUseRow
+	Notices  []notice
+}
+
+// notice is one line for the guardian at the top of the computer page: a
+// help alert or an event the computer reported.
+type notice struct {
+	Text  string
+	Alert bool // a help alert, shown more strongly
+}
+
+// HasAlert reports whether a help alert is among the notices.
+func (c computerData) HasAlert() bool {
+	for _, n := range c.Notices {
+		if n.Alert {
+			return true
+		}
+	}
+	return false
+}
+
+// noticeDays is how far back help alerts and events are shown.
+const noticeDays = 7
+
+// noticesOf lists help alerts (newest day first) and the computer's events
+// of the last noticeDays days.
+func (w *Web) noticesOf(r *http.Request, lang string, d store.OSDevice) ([]notice, error) {
+	now := w.localNow()
+	today := now.Format(time.DateOnly)
+	days, err := w.st.Usage(r.Context(), d.ID, now.AddDate(0, 0, -(noticeDays-1)).Format(time.DateOnly), today)
+	if err != nil {
+		return nil, err
+	}
+	var out []notice
+	for i := len(days) - 1; i >= 0; i-- {
+		u := days[i]
+		switch {
+		case u.SafetyAlerts == 0:
+		case u.Date == today:
+			out = append(out, notice{Text: T(lang, "os.notice.help.today"), Alert: true})
+		default:
+			out = append(out, notice{Text: T(lang, "os.notice.help.day", formatDate(lang, u.Date)), Alert: true})
+		}
+	}
+	events, err := w.st.OSEvents(r.Context(), d.ID, w.Now().AddDate(0, 0, -noticeDays))
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range events {
+		if e.Kind == store.EventClockChanged {
+			out = append(out, notice{Text: T(lang, "os.notice.clock", formatDateTime(lang, e.At))})
+		}
+	}
+	return out, nil
 }
 
 func (w *Web) usageRows(r *http.Request, d store.OSDevice, limit int) ([]usageRow, int, int, error) {
@@ -944,9 +1014,14 @@ func (w *Web) renderComputer(rw http.ResponseWriter, r *http.Request, st *reqSta
 		w.internal(rw, r, "app usage", err)
 		return
 	}
+	notices, err := w.noticesOf(r, st.lang, d)
+	if err != nil {
+		w.internal(rw, r, "notices", err)
+		return
+	}
 	w.render(rw, r, status, "computer", &Page{Nav: "computers", Error: errKey,
 		Data: computerData{Device: d, Status: s, Remote: rv, Form: *f, Usage: rows, Limit: s.Limit, Total: total, Days: n,
-			AppToday: today, AppWeek: week}})
+			AppToday: today, AppWeek: week, Notices: notices}})
 }
 
 func (w *Web) computerPage(rw http.ResponseWriter, r *http.Request, st *reqState) {

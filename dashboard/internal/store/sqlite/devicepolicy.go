@@ -75,29 +75,29 @@ func (s *DB) CollectDeviceClaim(ctx context.Context, claimHash, tokenHash []byte
 	if err != nil {
 		return store.OSDevice{}, notFound(err)
 	}
-	// A computer linked again to the same group (after a reset, say) keeps
-	// its policy and usage; its old token stops working.
-	var id string
-	err = tx.QueryRowContext(ctx, `SELECT d.id FROM devices d JOIN os_devices o ON o.device_id = d.id
-		WHERE d.group_id = ? AND d.platform = ? AND o.os_device_id = ? ORDER BY d.created_at LIMIT 1`,
-		groupID, store.PlatformKhojOS, osID).Scan(&id)
+	// A link never takes over an existing entry (security review D1): the
+	// id in a claim is whatever the caller says, so a second link with a
+	// known id is a new computer, and the old entry keeps its token. A
+	// computer linked again to the same group (after a reset, say) starts
+	// from the rules its old entry had; usage is not copied.
+	pol := string(defaultPolicy)
+	var old string
+	err = tx.QueryRowContext(ctx, `SELECT o.policy FROM devices d JOIN os_devices o ON o.device_id = d.id
+		WHERE d.group_id = ? AND d.platform = ? AND o.os_device_id = ? ORDER BY d.created_at DESC LIMIT 1`,
+		groupID, store.PlatformKhojOS, osID).Scan(&old)
 	switch {
 	case err == nil:
-		if _, err := tx.ExecContext(ctx, `UPDATE devices SET token_hash = ?, device_name = ?, nickname = ? WHERE id = ?`,
-			tokenHash, name, nickname, id); err != nil {
-			return store.OSDevice{}, err
-		}
-	case errors.Is(err, sql.ErrNoRows):
-		id = newID
-		if _, err := tx.ExecContext(ctx, `INSERT INTO devices(id, group_id, token_hash, nickname, device_name, platform, khoj_version, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, '', ?)`, id, groupID, tokenHash, nickname, name, store.PlatformKhojOS, unix(now)); err != nil {
-			return store.OSDevice{}, err
-		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO os_devices(device_id, os_device_id, policy, revision, updated_by, updated_at)
-			VALUES (?, ?, ?, 1, '', ?)`, id, osID, string(defaultPolicy), unix(now)); err != nil {
-			return store.OSDevice{}, err
-		}
-	default:
+		pol = old
+	case !errors.Is(err, sql.ErrNoRows):
+		return store.OSDevice{}, err
+	}
+	id := newID
+	if _, err := tx.ExecContext(ctx, `INSERT INTO devices(id, group_id, token_hash, nickname, device_name, platform, khoj_version, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, '', ?)`, id, groupID, tokenHash, nickname, name, store.PlatformKhojOS, unix(now)); err != nil {
+		return store.OSDevice{}, err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO os_devices(device_id, os_device_id, policy, revision, updated_by, updated_at)
+		VALUES (?, ?, ?, 1, '', ?)`, id, osID, pol, unix(now)); err != nil {
 		return store.OSDevice{}, err
 	}
 	// The approval is the guardian's consent (compliance/CONSENT.md).
@@ -209,8 +209,9 @@ func (s *DB) ReplaceUsage(ctx context.Context, id string, days []store.UsageDay,
 		return err
 	}
 	for _, d := range days {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO os_usage(device_id, date, minutes) VALUES (?, ?, ?)
-			ON CONFLICT(device_id, date) DO UPDATE SET minutes = excluded.minutes`, id, d.Date, d.Minutes); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO os_usage(device_id, date, minutes, safety_alerts) VALUES (?, ?, ?, ?)
+			ON CONFLICT(device_id, date) DO UPDATE SET minutes = excluded.minutes, safety_alerts = excluded.safety_alerts`,
+			id, d.Date, d.Minutes, d.SafetyAlerts); err != nil {
 			return err
 		}
 	}
@@ -219,7 +220,8 @@ func (s *DB) ReplaceUsage(ctx context.Context, id string, days []store.UsageDay,
 
 // Usage returns reported days in a date range, oldest first.
 func (s *DB) Usage(ctx context.Context, id, from, to string) ([]store.UsageDay, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT date, minutes FROM os_usage WHERE device_id = ? AND date >= ? AND date <= ? ORDER BY date`, id, from, to)
+	rows, err := s.db.QueryContext(ctx, `SELECT date, minutes, safety_alerts FROM os_usage
+		WHERE device_id = ? AND date >= ? AND date <= ? ORDER BY date`, id, from, to)
 	if err != nil {
 		return nil, err
 	}
@@ -227,7 +229,7 @@ func (s *DB) Usage(ctx context.Context, id, from, to string) ([]store.UsageDay, 
 	var out []store.UsageDay
 	for rows.Next() {
 		var d store.UsageDay
-		if err := rows.Scan(&d.Date, &d.Minutes); err != nil {
+		if err := rows.Scan(&d.Date, &d.Minutes, &d.SafetyAlerts); err != nil {
 			return nil, err
 		}
 		out = append(out, d)

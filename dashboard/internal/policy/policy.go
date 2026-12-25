@@ -35,8 +35,11 @@ const (
 	MaxSites         = 500 // in each of blocked_sites, allowed_sites and exam_sites
 	MinDailyLimit    = 1
 	MaxDailyLimit    = 1440
-	MaxPolicyBytes   = 96 << 10
+	MaxPolicyBytes   = 64 << 10 // as the contract's request bodies
 	MaxAppRules      = 100
+	MaxBlockedApps   = 100
+	MaxAppsVersion   = 1000
+	AppsVersion      = 2 // the version of KnownApps (allowed_apps_version)
 	BrowserApp       = "khoj-browser"
 	minutesInDay     = 24 * 60
 	maxRangesPerDays = 4
@@ -46,8 +49,25 @@ const (
 var Days = []string{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}
 
 // KnownApps are Khoj's own apps, offered as checkboxes on the dashboard.
-// Other app ids (Flatpak ids) can be added by hand.
-var KnownApps = []string{BrowserApp, "khoj-books", "khoj-tutor", "khoj-coding", "khoj-wiki"}
+// Other app ids (Flatpak ids) can be added by hand. The list is versioned
+// (allowed_apps_version in the contract): version 1 was the first five,
+// version 2 added life skills, typing, maths practice and the welcome tour.
+var KnownApps = []string{
+	BrowserApp, "khoj-books", "khoj-tutor", "khoj-coding", "khoj-wiki",
+	"khoj-lifeskills", "khoj-skills", "khoj-practice", "khoj-welcome-tour",
+}
+
+// appSince is the KnownApps version that first had each app.
+var appSince = map[string]int{
+	"khoj-lifeskills": 2, "khoj-skills": 2, "khoj-practice": 2, "khoj-welcome-tour": 2,
+}
+
+// Hub modes (the policy's hub field). Missing means HubTeacher.
+const (
+	HubOff     = "off"
+	HubTeacher = "teacher"
+	HubOn      = "on"
+)
 
 // Range is one weekly range of allowed computer time, in the device's
 // local time. "24:00" as End means the end of the day; an End at or before
@@ -76,6 +96,32 @@ type Policy struct {
 	// AppRules are per-app limits and hours, keyed by app id. Left out of
 	// the JSON when empty, so policies without them keep their ETag.
 	AppRules map[string]AppRule `json:"app_rules,omitempty"`
+	// Hub is the classroom hub mode: off, teacher or on ("" is teacher).
+	Hub string `json:"hub,omitempty"`
+	// AllowedAppsVersion is the KnownApps version AllowedApps was chosen
+	// from (nil is 1). Known apps that came later stay allowed unless
+	// BlockedApps names them.
+	AllowedAppsVersion *int `json:"allowed_apps_version,omitempty"`
+	// BlockedApps are apps turned off on purpose, whatever AllowedApps says.
+	BlockedApps []string `json:"blocked_apps,omitempty"`
+}
+
+// AppAllowed reports whether app id may run under p, as khoj-policyd
+// decides it: listed and not blocked, or a known app newer than the
+// policy's AllowedAppsVersion and not blocked.
+func (p Policy) AppAllowed(id string) bool {
+	if slices.Contains(p.BlockedApps, id) {
+		return false
+	}
+	if slices.Contains(p.AllowedApps, id) {
+		return true
+	}
+	v := 1
+	if p.AllowedAppsVersion != nil {
+		v = *p.AllowedAppsVersion
+	}
+	since, known := appSince[id]
+	return known && since > v
 }
 
 // AppRule narrows when one app may be in front: a daily limit in minutes
@@ -92,7 +138,7 @@ func (r AppRule) Empty() bool { return r.DailyLimitMinutes == nil && len(r.RunHo
 // Default is the policy a computer gets when it is linked: Khoj's own apps,
 // every day from 06:00 to 21:00, no daily limit, no installs, SafeSearch on.
 func Default() Policy {
-	return Policy{
+	p := Policy{
 		Version:        Version,
 		InstallAllowed: false,
 		RunHours:       []Range{{Days: slices.Clone(Days), Start: "06:00", End: "21:00"}},
@@ -103,6 +149,9 @@ func Default() Policy {
 		ExamSites:      []string{},
 		FamilyFilter:   true,
 	}
+	v := AppsVersion
+	p.AllowedAppsVersion = &v
+	return p
 }
 
 // Error is a validation error. Field names the part of the policy that is
@@ -123,19 +172,22 @@ func errf(field, format string, args ...any) error {
 // so that a client that forgets one never turns a protection off by
 // accident; the optional ones take the contract's defaults.
 type wire struct {
-	Version           *int                `json:"version"`
-	InstallAllowed    *bool               `json:"install_allowed"`
-	RunHours          *[]Range            `json:"run_hours"`
-	DailyLimitMinutes json.RawMessage     `json:"daily_limit_minutes"`
-	AllowedApps       *[]string           `json:"allowed_apps"`
-	BlockedSites      *[]string           `json:"blocked_sites"`
-	AllowedSitesOnly  *bool               `json:"allowed_sites_only"`
-	SafeSearch        *bool               `json:"safe_search"`
-	ExamMode          *bool               `json:"exam_mode"`
-	AllowedSites      *[]string           `json:"allowed_sites"`
-	ExamSites         *[]string           `json:"exam_sites"`
-	FamilyFilter      *bool               `json:"family_filter"`
-	AppRules          *map[string]AppRule `json:"app_rules"`
+	Version            *int                `json:"version"`
+	InstallAllowed     *bool               `json:"install_allowed"`
+	RunHours           *[]Range            `json:"run_hours"`
+	DailyLimitMinutes  json.RawMessage     `json:"daily_limit_minutes"`
+	AllowedApps        *[]string           `json:"allowed_apps"`
+	BlockedSites       *[]string           `json:"blocked_sites"`
+	AllowedSitesOnly   *bool               `json:"allowed_sites_only"`
+	SafeSearch         *bool               `json:"safe_search"`
+	ExamMode           *bool               `json:"exam_mode"`
+	AllowedSites       *[]string           `json:"allowed_sites"`
+	ExamSites          *[]string           `json:"exam_sites"`
+	FamilyFilter       *bool               `json:"family_filter"`
+	AppRules           *map[string]AppRule `json:"app_rules"`
+	Hub                *string             `json:"hub"`
+	AllowedAppsVersion *int                `json:"allowed_apps_version"`
+	BlockedApps        *[]string           `json:"blocked_apps"`
 }
 
 // Parse decodes and validates a policy. Unknown fields, missing required
@@ -198,6 +250,13 @@ func Parse(b []byte) (Policy, error) {
 	}
 	if w.AppRules != nil && len(*w.AppRules) > 0 {
 		p.AppRules = *w.AppRules
+	}
+	if w.Hub != nil {
+		p.Hub = *w.Hub
+	}
+	p.AllowedAppsVersion = w.AllowedAppsVersion
+	if w.BlockedApps != nil && len(*w.BlockedApps) > 0 {
+		p.BlockedApps = *w.BlockedApps
 	}
 	if raw := bytes.TrimSpace(w.DailyLimitMinutes); !bytes.Equal(raw, []byte("null")) {
 		n, err := strconv.Atoi(string(raw))
@@ -275,6 +334,30 @@ func (p Policy) Validate() error {
 		// nothing at all.
 		return errf("allowed_apps", "must include %q", BrowserApp)
 	}
+	switch p.Hub {
+	case "", HubOff, HubTeacher, HubOn:
+	default:
+		return errf("hub", "must be off, teacher or on")
+	}
+	if v := p.AllowedAppsVersion; v != nil && (*v < 0 || *v > MaxAppsVersion) {
+		return errf("allowed_apps_version", "must be 0 to %d", MaxAppsVersion)
+	}
+	if len(p.BlockedApps) > MaxBlockedApps {
+		return errf("blocked_apps", "has more than %d apps", MaxBlockedApps)
+	}
+	blocked := map[string]bool{}
+	for i, a := range p.BlockedApps {
+		f := fmt.Sprintf("blocked_apps[%d]", i)
+		switch {
+		case !ValidAppID(a):
+			return errf(f, "is not an app id")
+		case a == BrowserApp:
+			return errf(f, "%q cannot be blocked: it is the session itself", BrowserApp)
+		case blocked[a]:
+			return errf(f, "%q is listed twice", a)
+		}
+		blocked[a] = true
+	}
 	if len(p.AppRules) > MaxAppRules {
 		return errf("app_rules", "has more than %d rules", MaxAppRules)
 	}
@@ -349,6 +432,11 @@ func validRunHours(name string, ranges []Range) error {
 		if !ok {
 			return errf(f+".end", "must be a time from 00:00 to 24:00")
 		}
+		if end == start {
+			// Not a whole day (that is 00:00 to 24:00) and not nothing:
+			// refused, as on the computer.
+			return errf(f+".end", "must differ from start")
+		}
 		for _, d := range r.Days {
 			if starts[d]++; starts[d] > maxRangesPerDays {
 				return errf(f, "more than %d ranges start on %s", maxRangesPerDays, d)
@@ -404,6 +492,14 @@ func (p Policy) Normalize() Policy {
 	out.BlockedSites = cloneList(p.BlockedSites)
 	out.AllowedSites = cloneList(p.AllowedSites)
 	out.ExamSites = cloneList(p.ExamSites)
+	out.BlockedApps = nil
+	if len(p.BlockedApps) > 0 {
+		out.BlockedApps = slices.Clone(p.BlockedApps)
+	}
+	if p.AllowedAppsVersion != nil {
+		v := *p.AllowedAppsVersion
+		out.AllowedAppsVersion = &v
+	}
 	if p.DailyLimitMinutes != nil {
 		v := *p.DailyLimitMinutes
 		out.DailyLimitMinutes = &v

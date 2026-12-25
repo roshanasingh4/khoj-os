@@ -482,20 +482,30 @@ func TestRelinkKeepsPolicy(t *testing.T) {
 	if _, err := e.st.SaveDevicePolicy(context.Background(), id1, p.JSON(), 0, "g@example.com", e.clock()); err != nil {
 		t.Fatal(err)
 	}
+	// A second link with the same machine id is a new entry: it cannot take
+	// over the first one (security review D1), whose token keeps working.
 	id2, tok2 := e.linkComputer(phone, "machine-0001", gid)
-	if id1 != id2 {
-		t.Fatalf("relinking made a new device %s (was %s)", id2, id1)
+	if id1 == id2 {
+		t.Fatal("relinking took over the existing entry")
 	}
-	e.want(e.do(nil, http.MethodGet, "/api/devices/policy", "", bearer(tok1)...), http.StatusUnauthorized, "old token")
+	e.want(e.do(nil, http.MethodGet, "/api/devices/policy", "", bearer(tok1)...), 200, "old token")
 	r := e.do(nil, http.MethodGet, "/api/devices/policy", "", bearer(tok2)...)
 	e.want(r, 200, "new token")
 	if !strings.Contains(r.body, `"exam_mode":true`) {
-		t.Fatalf("policy lost on relink: %s", r.body)
+		t.Fatalf("the new entry did not start from the old rules: %s", r.body)
 	}
-	// Another machine id is another computer.
-	id3, _ := e.linkComputer(phone, "machine-0002", gid)
-	if id3 == id1 {
+	// Usage on the new entry does not reach the old one.
+	e.want(e.do(nil, http.MethodPost, "/api/devices/usage", `{"days":[{"date":"2026-12-18","minutes":5}]}`, bearer(tok2)...), 200, "usage")
+	if u, _ := e.st.Usage(context.Background(), id1, "2026-12-01", "2026-12-31"); len(u) != 0 {
+		t.Fatalf("usage went to the old entry: %+v", u)
+	}
+	// Another machine id is another computer, with the default rules.
+	id3, tok3 := e.linkComputer(phone, "machine-0002", gid)
+	if id3 == id1 || id3 == id2 {
 		t.Fatal("different machine got the same device")
+	}
+	if r := e.do(nil, http.MethodGet, "/api/devices/policy", "", bearer(tok3)...); strings.TrimSpace(r.body) != string(policy.Default().JSON()) {
+		t.Fatalf("a new machine did not get the default rules: %s", r.body)
 	}
 }
 
@@ -869,8 +879,9 @@ func TestPolicyForm(t *testing.T) {
 		SafeSearch:   true,
 		ExamMode:     true,
 	}
-	limit := 150
+	limit, apps := 150, policy.AppsVersion
 	want.DailyLimitMinutes = &limit
+	want.AllowedAppsVersion = &apps
 	if string(p.JSON()) != string(want.Normalize().JSON()) {
 		t.Fatalf("saved policy\n%s\nwant\n%s", p.JSON(), want.Normalize().JSON())
 	}
