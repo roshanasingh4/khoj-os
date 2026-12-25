@@ -40,6 +40,10 @@
   "toolboxWords": "शब्द",
   "toolboxMaths": "गणित",
   "toolboxLoops": "दोहराना",
-  "toolboxLogic": "तर्क",
-  "toolboxVariables": "चर"
+  "toolboxLogic": "अगर-तो",
+  "toolboxVariables": "डिब्बे (वेरिएबल)",
+  "zoomIn": "ब्लॉक बड़े करो",
+  "zoomOut": "ब्लॉक छोटे करो",
+  "zoomReset": "ब्लॉक को सामान्य आकार में बीच में लाओ",
+  "trash": "कूड़ेदान: ब्लॉक हटाने के लिए उसे यहाँ खींचकर लाओ"
 }

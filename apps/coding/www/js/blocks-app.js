@@ -44,9 +44,17 @@ const theme = Blockly.Theme.defineTheme("khoj", {
     scrollbarOpacity: 0.8,
     insertionMarkerColour: token("--k-text"),
   },
-  fontStyle: { family: token("--k-font"), weight: "600", size: 12 },
+  fontStyle: { family: token("--k-font"), weight: "600", size: 16 },
   startHats: false,
 });
+
+// Categories show their colour as a dot before the name, not as a stripe down one edge.
+class DotCategory extends Blockly.ToolboxCategory {
+  addColourBorder_(colour) {
+    if (this.rowDiv_ && colour) this.rowDiv_.style.setProperty("--k-cat", colour);
+  }
+}
+Blockly.registry.register(Blockly.registry.Type.TOOLBOX_ITEM, Blockly.ToolboxCategory.registrationName, DotCategory, true);
 
 const cat = (name, colour, blocks) => ({
   kind: "category", name: t(name), colour,
@@ -78,6 +86,18 @@ const workspace = Blockly.inject($("workspace"), {
   zoom: { controls: true, wheel: false, startScale: 0.9 },
   rtl: false,
 });
+
+// Name the zoom buttons and the bin, for a tooltip and for screen readers.
+const svgNS = "http://www.w3.org/2000/svg";
+for (const [selector, key] of [[".blocklyZoomIn", "zoomIn"], [".blocklyZoomOut", "zoomOut"], [".blocklyZoomReset", "zoomReset"], [".blocklyTrash", "trash"]]) {
+  for (const g of $("workspace").querySelectorAll(selector)) {
+    const title = document.createElementNS(svgNS, "title");
+    title.textContent = t(key);
+    g.prepend(title);
+    g.setAttribute("role", "button");
+    g.setAttribute("aria-label", t(key));
+  }
+}
 
 let saved = null;
 try { saved = JSON.parse(localStorage.getItem(saveKey)); } catch {}

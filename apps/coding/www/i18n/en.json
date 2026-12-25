@@ -41,5 +41,9 @@
   "toolboxMaths": "Maths",
   "toolboxLoops": "Loops",
   "toolboxLogic": "Logic",
-  "toolboxVariables": "Variables"
+  "toolboxVariables": "Variables",
+  "zoomIn": "Make the blocks bigger",
+  "zoomOut": "Make the blocks smaller",
+  "zoomReset": "Blocks back to normal size, in the middle",
+  "trash": "Bin: drag a block here to remove it"
 }

@@ -11,7 +11,7 @@ export const pythonLessons = [
     title: { en: "Say namaste", hi: "नमस्ते बोलो" },
     body: {
       en: "print() shows words on the screen. Put the words inside quotes, then press Run.",
-      hi: "print() स्क्रीन पर शब्द दिखाता है। शब्दों को उद्धरण चिह्नों \" \" के अंदर लिखो, फिर चलाओ दबाओ।",
+      hi: "print() स्क्रीन पर शब्द दिखाता है। शब्दों को उल्टे कॉमा \" \" के अंदर लिखो, फिर चलाओ दबाओ।",
     },
     task: {
       en: "Add a second line that prints your own name.",
@@ -26,7 +26,7 @@ export const pythonLessons = [
     title: { en: "Boxes with names", hi: "नाम वाले डिब्बे" },
     body: {
       en: "A variable is a box with a name. name = \"Asha\" puts the word Asha in a box called name.",
-      hi: "चर (variable) एक नाम वाला डिब्बा है। name = \"Asha\" से Asha शब्द name नाम के डिब्बे में चला जाता है।",
+      hi: "वेरिएबल (variable) एक नाम वाला डिब्बा है। name = \"Asha\" से Asha शब्द name नाम के डिब्बे में चला जाता है।",
     },
     task: { en: "Change the name and the age to your own.", hi: "नाम और उम्र बदलकर अपनी लिखो।" },
     code: 'name = "Asha"\nage = 12\nprint("My name is", name)\nprint("Next year I will be", age + 1)\n',

@@ -150,6 +150,17 @@ a.k-button { color: var(--k-text); text-decoration: none; white-space: nowrap; }
 /* Blocks ------------------------------------------------------------------------------------------------- */
 .k-workspace { min-height: 0; position: relative; }
 .k-workspace > div { position: absolute; inset: 0; }
+/* Toolbox: readable names, 44px rows, the category colour as a dot (no edge stripes). */
+.k-workspace .blocklyToolbox { font-size: var(--k-step-0); }
+.k-workspace .blocklyToolbox .blocklyTreeRow,
+.k-workspace .blocklyToolbox .blocklyToolboxCategory { border-left: 0 !important; border-right: 0 !important; }
+.k-workspace .blocklyToolbox .blocklyToolboxCategory {
+  min-height: 2.75rem; display: flex; align-items: center; padding: 0 var(--k-space-3);
+}
+.k-workspace .blocklyToolbox [style*="--k-cat"]::before {
+  content: ""; flex: none; width: 0.75rem; height: 0.75rem; margin-right: var(--k-space-2); border-radius: 50%;
+  background: var(--k-cat); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12);
+}
 .k-blocks-bottom { display: grid; grid-template-columns: 1fr 1fr; min-height: 0; }
 .k-peek { display: flex; flex-direction: column; min-height: 0; background: var(--k-ink-raised); color: var(--k-ink-text); border-top: 1px solid var(--k-ink-line); }
 .k-peek .k-pane-head { min-height: 2.5rem; background: transparent; border-bottom: 0; }
@@ -188,6 +199,17 @@ a.k-button { color: var(--k-text); text-decoration: none; white-space: nowrap; }
   .k-split { grid-template-columns: 1fr; grid-template-rows: auto 70vh; height: auto; }
   .k-lesson { border-right: 0; border-bottom: 1px solid var(--k-line); }
   .k-choices { grid-template-columns: 1fr; }
-  .k-blocks-bottom { grid-template-columns: 1fr; }
+  /* Toolbox: readable names, 44px rows, the category colour as a dot (no edge stripes). */
+.k-workspace .blocklyToolbox { font-size: var(--k-step-0); }
+.k-workspace .blocklyToolbox .blocklyTreeRow,
+.k-workspace .blocklyToolbox .blocklyToolboxCategory { border-left: 0 !important; border-right: 0 !important; }
+.k-workspace .blocklyToolbox .blocklyToolboxCategory {
+  min-height: 2.75rem; display: flex; align-items: center; padding: 0 var(--k-space-3);
+}
+.k-workspace .blocklyToolbox [style*="--k-cat"]::before {
+  content: ""; flex: none; width: 0.75rem; height: 0.75rem; margin-right: var(--k-space-2); border-radius: 50%;
+  background: var(--k-cat); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+.k-blocks-bottom { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
