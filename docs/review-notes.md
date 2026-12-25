@@ -7,7 +7,7 @@ Fixed items are removed.
 Fixed since the first notes: `/v1/pin/check`, `shutdown_at`, `rate_limited` with `retry_after`/`attempts_left`, the
 `/v1/extend` range (policyd and setup UI); the kiosk start page (image); exam mode keeping the student home open (policyd);
 the time-over screen waiting for `now_allowed` (setup UI); `time_left_minutes` (policyd now sends it); the tutor's
-token budget, run hours, exam-mode kill, answer deadline, Hinglish grounding and CI cache (tutor); root-owned UI files (web); apps hooks
+token budget, run hours, exam-mode kill, answer deadline, Hinglish grounding and CI cache (tutor); root-owned UI files (web); hidden GRUB menu (image); apps hooks
 in the image build and Pyodide/Blockly caching across updates (review).
 
 ## Contract and integration
@@ -48,11 +48,10 @@ When policyd's `policy.Parse` rejects a fetched policy, the device keeps its old
 
 ### Hub mode (classroom hotspot)
 
-- **Firewall can fail open.** `hub/sbin/khoj-hub-net:100` carries on without rules when `nft` is missing, and
-  `nftables`, `dnsmasq-base` and `iw` are not in `recipes/rootfs.yaml`, so that is the real image case. The hotspot also
+- **Firewall can fail open.** `hub/sbin/khoj-hub-net:100` carries on without rules when `nft` is missing (the
+  packages are in `recipes/rootfs.yaml` now, but the script should still refuse to start without them). The hotspot also
   comes up before the rules load, and a failed `nft -f` exits a oneshot whose `ExecStop` then never runs. Refuse to start
-  without `nft`, load the table before `connection up`, `trap ... down` on error, and add `ExecStopPost=... down`. Add the
-  packages to the rootfs (image owner).
+  without `nft`, load the table before `connection up`, `trap ... down` on error, and add `ExecStopPost=... down`.
 - **Phones can reach each other.** The hotspot connection (`hub/sbin/khoj-hub-net`, `[wifi]` section around line 152)
   has no `ap-isolation=1`; phone-to-phone traffic is switched inside the Wi-Fi stack and never reaches the nftables
   forward chain. Set it and add a phone-to-phone check to the netns test.
@@ -101,8 +100,6 @@ When policyd's `policy.Parse` rejects a fetched policy, the device keeps its old
   `busctl`'s command line (readable in `/proc/<pid>/cmdline`), every attempt adds a new saved profile (wrong passwords pile
   up and NetworkManager keeps retrying them), and only WPA-PSK is handled. Reuse or update the saved connection for the
   SSID, delete it when activation fails, and keep the secret off the command line.
-- `scripts/install-bootloader.sh:32`: `set timeout=2` shows the GRUB menu on every boot. PLAN.md asks for a hidden menu
-  (`timeout_style=hidden`, menu on Shift/Esc).
 - `scripts/install-bootloader.sh`: `grub.cfg` is written once at build time from the BLS entries. After an OSTree update
   (M7) `ostree admin deploy` will not rewrite it, so the new deployment never boots and rollback does not work. Use GRUB's
   `blscfg` or ostree's grub2 integration before M7.
