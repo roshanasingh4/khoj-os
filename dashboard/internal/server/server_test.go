@@ -870,8 +870,8 @@ func TestPolicyForm(t *testing.T) {
 	}
 	limit := 150
 	want.DailyLimitMinutes = &limit
-	if string(p.JSON()) != string(want.JSON()) {
-		t.Fatalf("saved policy\n%s\nwant\n%s", p.JSON(), want.JSON())
+	if string(p.JSON()) != string(want.Normalize().JSON()) {
+		t.Fatalf("saved policy\n%s\nwant\n%s", p.JSON(), want.Normalize().JSON())
 	}
 
 	// The editor shows the saved rules again.
