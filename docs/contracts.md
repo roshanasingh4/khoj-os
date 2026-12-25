@@ -1704,8 +1704,10 @@ for the local apps).
   - The app starts as from Start: khoj-policyd's `/v1/apps/allowed` is asked first.
   - The browser hands `khoj:` links to `xdg-open`, which runs `/usr/share/applications/khoj-desktop-links.desktop`
     (`MimeType=x-scheme-handler/khoj`, `Exec=khoj-shell --open-url %u`; also `khoj-shell --cmd url:<link>`). Chromium
-    asks once before it opens the scheme; `browser/` may allow it for `http://127.0.0.1:*` pages without asking
-    (`AutoLaunchProtocolsFromOrigins`). In the kiosk the link does nothing.
+    asks once before it opens the scheme; khoj-policyd's managed policy (`/etc/khoj/policies/managed/khoj-os.json`)
+    allows it without asking (`AutoLaunchProtocolsFromOrigins`, protocol `khoj`) only from the local Khoj origins:
+    `http://127.0.0.1:` 8730 (khoj-web), 8736, 8738, 8740, 8745, 8756 and every known app's own port (built-in and
+    `apps.d`); never an internet origin, which still gets the prompt. In the kiosk the link does nothing.
   - `desktop.yml` checks that `khoj://app/files?path=Downloads` opens Files at `~/Downloads`, that `../../etc` and
     `/etc` are not passed, and that `xdg-open` finds the handler.
 - **Files.** `apps.json` has a `files` entry (Nautilus, `nautilus --new-window <folder>`), offered when
@@ -2627,7 +2629,9 @@ Run by hand with `image: release`, or weekly, it boots the `v0.0.1-dev` release 
   Intel SOF and AMD ACP laptops may have no speaker output. Today `khoj-tts` and Chromium play straight to ALSA.
 - `policyd/` and `hub/`: `avahi-daemon` (mDNS, UDP 5353) now runs so that driverless printers can be found. The
   nftables rules should allow it on lab networks. Hub mode should keep it off the hotspot interface
-  (`deny-interfaces`).
+  (`deny-interfaces`). (policyd: done. Its `khoj_policyd_classroom` input chain, in home and school mode, takes UDP
+  5353 only from private and link-local addresses, drops it from the hub network `10.42.0.0/24` first, and drops it
+  from everywhere else; `hub/` still owns `deny-interfaces` and its own table.)
 
 ## Releases and licences (`release/`)
 
