@@ -67,6 +67,15 @@ async function check(page, label, phone) {
 }
 
 // ---------- The dashboard ----------
+// Pictures in guides load lazily; a full-page capture would show empty frames. Load them all first.
+async function loadImages(page) {
+  await page.evaluate(async () => {
+    const imgs = [...document.images];
+    imgs.forEach((i) => { i.loading = 'eager'; });
+    await Promise.all(imgs.map((i) => (i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; }))));
+  });
+}
+
 const dashGuides = ['link-a-computer', 'hours-and-limits', 'stop-wiping', 'classroom-hub', 'child-profiles', 'forgotten-pin'];
 const checked = new Set();
 for (const scheme of ['light', 'dark']) {
@@ -78,6 +87,7 @@ for (const scheme of ['light', 'dark']) {
       const page = await ctx.newPage();
       watch(page, `dashboard ${tag}`);
       const shot = async (name, full = true) => {
+        await loadImages(page);
         await check(page, `dashboard ${name}-${tag}`, vpName === 'phone');
         await page.screenshot({ path: path.join(outDir, `dashboard-${name}-${tag}.png`), fullPage: full });
       };
@@ -163,6 +173,7 @@ for (const vpName of ['desktop', 'netbook']) {
     watch(page, `os ${tag}`);
     const shot = async (name, full = true) => {
       await page.waitForTimeout(300);
+      await loadImages(page);
       await check(page, `os ${name}-${tag}`, false);
       await page.screenshot({ path: path.join(outDir, `os-${name}-${tag}.png`), fullPage: full });
     };
