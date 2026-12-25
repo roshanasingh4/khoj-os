@@ -37,6 +37,7 @@ agreement a reader will notice; **P3** word choice and tone.
 
 ## Marathi (mr)
 
+- [ ] **P1** beta feedback (`beta/www/feedback/feedback.js`, mr block) and the notices after f5a2666: PIN before a child's words or picture, GitHub outside India, picture warning ("काळे करा").
 - [ ] **P1** compliance `PRIVACY-NOTICE.mr.md` and `CONSENT.md` (मराठी layers): updated to 81b1aa7 and round 15 (C1 to C4). Lawyer and native review of the legal terms: डेटा फिड्युशियरी, पडताळणीयोग्य संमती, नामनिर्देशन, भारतीय डेटा संरक्षण मंडळ, तक्रार निवारणाचा संपर्क.
 - [ ] **P3** setup `privacy.stays1` and the notices: PIN/password "बदललेल्या स्वरूपात, hash" for scrambled (C4).
 - [ ] **P1** tour `s.tell.ok` (W1): "तुम्हाला कधीच कोणी रागावणार नाही" for "never in trouble for telling".
@@ -60,6 +61,7 @@ agreement a reader will notice; **P3** word choice and tone.
 
 ## Gujarati (gu)
 
+- [ ] **P1** beta feedback (`beta/www/feedback/feedback.js`, gu block) and the notices after f5a2666: PIN before a child's words or picture, GitHub outside India, picture warning ("કાળા કરી દો").
 - [ ] **P1** compliance `PRIVACY-NOTICE.gu.md` and `CONSENT.md` (ગુજરાતી layers): updated to 81b1aa7 and round 15 (C1 to C4). Lawyer and native review of the legal terms: ડેટા ફિડ્યુશિયરી, ચકાસી શકાય તેવી સંમતિ, નામાંકન, ભારતીય ડેટા સંરક્ષણ બોર્ડ, ફરિયાદ નિવારણનો સંપર્ક.
 - [ ] **P3** setup `privacy.stays1` and the notices: PIN/password "બદલેલા રૂપમાં, hash" for scrambled (C4).
 - [ ] **P1** tour `s.tell.ok` (W1): "ક્યારેય કોઈ ઠપકો નહીં આપે" for "never in trouble for telling".
