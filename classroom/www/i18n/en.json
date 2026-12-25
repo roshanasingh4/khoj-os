@@ -44,6 +44,7 @@
   "pc.leave.body": "Only your teacher or the lab in-charge can do this. They type the PIN.",
   "pc.pin": "Guardian PIN",
   "pc.leave.wrong": "That PIN is not right.",
+  "pc.six": "Up to 6 names on one computer",
   "pc.exam": "Exam mode is on. The class can only lock this screen.",
   "j.title": "Class quiz",
   "j.lang": "हिन्दी",

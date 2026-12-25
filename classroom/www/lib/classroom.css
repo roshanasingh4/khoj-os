@@ -158,6 +158,12 @@
 .c-pc { max-width: 52rem; }
 .c-names { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--k-s2); margin: var(--k-s4) 0; }
 .c-names .k-chip { min-height: 3.25rem; font-size: var(--k-t-m); justify-content: flex-start; border-radius: var(--k-r-m); }
+.c-names .k-chip { gap: var(--k-s3); text-align: left; }
+.c-name-roll { min-width: 1.75rem; color: var(--k-ink-2); font-variant-numeric: tabular-nums; font-weight: var(--k-w-regular); }
+.c-names .k-chip[aria-pressed="true"] .c-name-roll { color: inherit; opacity: .8; }
+.c-name-name { min-width: 0; overflow-wrap: anywhere; }
+.c-done { position: sticky; bottom: 0; margin: 0; padding: var(--k-s3) 0; background: var(--k-bg, var(--k-surface)); }
+.c-done .k-btn:disabled { opacity: .5; cursor: not-allowed; }
 .c-codebox { font-size: var(--k-t-2xl); letter-spacing: .3em; text-align: center; font-variant-numeric: tabular-nums; max-width: 16rem; }
 .c-quiz-q { font-size: var(--k-t-2xl); font-weight: var(--k-w-bold); line-height: var(--k-lh-tight); margin: var(--k-s4) 0 var(--k-s5); }
 .c-choices { display: grid; gap: var(--k-s3); }

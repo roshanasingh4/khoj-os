@@ -20,7 +20,7 @@ addStrings({
     'pc.done': 'Done, that is me', 'pc.saved': 'Thank you. Your teacher can see you are here.', 'pc.noroster': 'Your teacher has not added the class list yet.',
     'pc.here': 'At this computer: {names}', 'pc.quiz': 'Go to the quiz', 'pc.leave': 'Leave this class',
     'pc.leave.q': 'Leave this class?', 'pc.leave.body': 'Only your teacher or the lab in-charge can do this. They type the PIN.', 'pc.pin': 'Guardian PIN',
-    'pc.leave.wrong': 'That PIN is not right.', 'pc.exam': 'Exam mode is on. The class can only lock this screen.',
+    'pc.leave.wrong': 'That PIN is not right.', 'pc.six': 'Up to 6 names on one computer', 'pc.exam': 'Exam mode is on. The class can only lock this screen.',
   },
   hi: {
     'pc.none': 'इस कंप्यूटर पर कक्षा नहीं चल रही है।',
@@ -39,7 +39,7 @@ addStrings({
     'pc.done': 'हो गया, यही मैं हूँ', 'pc.saved': 'धन्यवाद। शिक्षक देख सकते हैं कि आप यहाँ हैं।', 'pc.noroster': 'शिक्षक ने अभी कक्षा की सूची नहीं जोड़ी है।',
     'pc.here': 'इस कंप्यूटर पर: {names}', 'pc.quiz': 'क्विज़ पर जाएँ', 'pc.leave': 'यह कक्षा छोड़ें',
     'pc.leave.q': 'यह कक्षा छोड़ें?', 'pc.leave.body': 'यह सिर्फ़ शिक्षक या लैब प्रभारी कर सकते हैं। वे PIN लिखें।', 'pc.pin': 'अभिभावक PIN',
-    'pc.leave.wrong': 'यह PIN सही नहीं है।', 'pc.exam': 'परीक्षा मोड चालू है। कक्षा सिर्फ़ यह स्क्रीन लॉक कर सकती है।',
+    'pc.leave.wrong': 'यह PIN सही नहीं है।', 'pc.six': 'एक कंप्यूटर पर 6 नाम तक', 'pc.exam': 'परीक्षा मोड चालू है। कक्षा सिर्फ़ यह स्क्रीन लॉक कर सकती है।',
   },
 });
 
@@ -91,14 +91,17 @@ function renderJoin() {
 function renderClass() {
   const names = S.students.map(s => s.name).join(', ');
   const ids = picked || new Set(S.students.map(s => s.id));
+  // In roll-number order, the way the register is read out; the roll number is its own quiet part of the chip.
+  const roster = [...S.roster].sort((a, b) => (a.roll || '').localeCompare(b.roll || '', undefined, { numeric: true }));
   root.innerHTML = `<h1 class="k-h1">${esc(t('pc.in', { cls: S.class_name }))}</h1>
     <p class="k-lede">${esc(S.connected ? t('pc.on') : t('pc.off'))}</p>
     ${S.exam ? `<p class="c-note">${esc(t('pc.exam'))}</p>` : ''}
     ${S.quiz?.open ? `<p><a class="k-btn k-btn--primary" href="/classroom/quiz/">${esc(t('pc.quiz'))}</a></p>` : ''}
     <h2 class="c-h" style="margin-top:var(--k-s6)">${esc(t('pc.who'))}</h2>
     ${S.roster.length ? `<p class="c-note">${esc(t('pc.who.lede'))}</p>
-      <div class="c-names">${S.roster.map(s => `<button class="k-chip" type="button" data-sid="${esc(s.id)}" aria-pressed="${ids.has(s.id)}">${esc(s.name)}</button>`).join('')}</div>
-      <p><button class="k-btn k-btn--primary" type="button" id="done" ${picked ? '' : 'hidden'}>${esc(t('pc.done'))}</button></p>
+      <div class="c-names">${roster.map(s => `<button class="k-chip" type="button" data-sid="${esc(s.id)}" aria-pressed="${ids.has(s.id)}">${
+        s.roll ? `<span class="c-name-roll">${esc(s.roll)}</span> ` : ''}<span class="c-name-name">${esc(s.name)}</span></button>`).join('')}</div>
+      <p class="c-done"><button class="k-btn k-btn--primary c-big" type="button" id="done" ${picked ? '' : 'disabled'}>${esc(t('pc.done'))}</button></p>
       ${names && !picked ? `<p class="c-note">${esc(t('pc.here', { names }))}</p>` : ''}`
       : `<p class="c-note">${esc(t('pc.noroster'))}</p>`}
     <p style="margin-top:var(--k-s7)"><button class="k-btn k-btn--quiet" type="button" id="leave">${esc(t('pc.leave'))}</button></p>`;
@@ -110,11 +113,13 @@ root.addEventListener('click', async e => {
   const n = e.target.closest('[data-sid]');
   if (n) {
     picked ||= new Set(S.students.map(s => s.id));
-    if (picked.has(n.dataset.sid)) picked.delete(n.dataset.sid); else if (picked.size < 6) picked.add(n.dataset.sid);
+    if (picked.has(n.dataset.sid)) picked.delete(n.dataset.sid);
+    else if (picked.size < 6) picked.add(n.dataset.sid);
+    else { toast({ kind: 'warn', title: t('pc.six'), timeout: 3000 }); return; }
     render();
     return;
   }
-  if (e.target.closest('#done')) {
+  if (e.target.closest('#done') && picked) {
     try {
       S = await post('/api/classroom/signin', { students: [...picked] });
       picked = null;
