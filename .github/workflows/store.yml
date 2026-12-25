@@ -48,7 +48,8 @@ jobs:
       - name: Scripts parse
         run: |
           sh -n store/install-into-rootfs.sh
-          bash -n store/ci-prebuild.sh store/ci/trixie-prebuild.sh store/tests/e2e.sh store/made-by-khoj/build-repo.sh store/made-by-khoj/site.sh
+          bash -n store/ci-prebuild.sh store/ci/trixie-prebuild.sh store/tests/e2e.sh \
+            store/made-by-khoj/build-repo.sh store/made-by-khoj/site.sh
           python3 -m py_compile store/ci/flathub.py store/ci/remote-check.py store/tests/fakes.py
           python3 -c "import ast,sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]" \
             store/lib/khoj-store-flatpak store/tests/fake-flatpak

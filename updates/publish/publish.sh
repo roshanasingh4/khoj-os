@@ -152,10 +152,10 @@ fetch_apps() { # DIR: download and unpack the newest made-by-khoj-* release into
   grep -q ' made-by-khoj-repo\.tar\.zst$' "$dir/dl/SHA256SUMS" || die "$tag: SHA256SUMS has no line for the repository"
   (cd "$dir/dl" && sha256sum -c --ignore-missing SHA256SUMS) || die "$tag: the download does not match SHA256SUMS"
   # Only repo/ and plain files and folders inside it.
-  if zstd -dc "$dir/dl/made-by-khoj-repo.tar.zst" | tar -tv | grep -Ev '^[d-]' | grep -q .; then
+  if [ -n "$(zstd -dc "$dir/dl/made-by-khoj-repo.tar.zst" | tar -tv | grep -Ev '^[d-]')" ]; then
     die "$tag: the archive holds links or devices"
   fi
-  if zstd -dc "$dir/dl/made-by-khoj-repo.tar.zst" | tar -t | grep -Ev '^(\./)?repo(/|$)' | grep -q .; then
+  if [ -n "$(zstd -dc "$dir/dl/made-by-khoj-repo.tar.zst" | tar -t | grep -Ev '^(\./)?repo(/|$)')" ]; then
     die "$tag: the archive holds files outside repo/"
   fi
   zstd -dc "$dir/dl/made-by-khoj-repo.tar.zst" | tar -x --no-same-owner --no-same-permissions -C "$dir/x"
