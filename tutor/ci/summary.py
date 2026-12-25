@@ -16,6 +16,8 @@ for r in rows:
     res = "pass" if r["ok"] else ("soft fail" if r.get("soft") else "FAIL")
     if r.get("reason"):
         res += f" (refused: {r['reason']})"
+    if r.get("notes"):
+        res += " (" + "; ".join(r["notes"]) + ")"
     ft = r.get("first_token_s")
     print(f"| {r['label']} | {r['name']} | {res} | {r.get('model') or ''} | {t.get('prompt_tokens', '')} | "
           f"{t.get('prompt_tokens_per_second', 0):.1f} | {t.get('tokens', '')} | {t.get('tokens_per_second', 0):.1f} | "
@@ -33,4 +35,6 @@ print("\n<details><summary>Answers</summary>\n")
 for r in rows:
     if r.get("answer"):
         print(f"- **{r['label']} / {r['name']}** {r.get('citations')}: {r['answer']}")
+        if r.get("streamed") and r["streamed"].strip() != r["answer"].strip():
+            print(f"  - streamed before checks: {r['streamed']}")
 print("\n</details>")

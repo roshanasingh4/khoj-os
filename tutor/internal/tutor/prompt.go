@@ -165,6 +165,8 @@ var languageRule = map[string]string{
 	LangHinglish: "Write in simple Hinglish: Hindi words written in English letters, the way the student wrote.",
 }
 
+const mathsReminder = "(Guide me with the steps and a hint. Do not tell me the final answer: I will work it out.)"
+
 // SystemPrompt is the tutor's rules. Keep the passage format and refusal text in step with
 // the fine-tuning data, so the fine-tuned model can replace the placeholder without changes.
 func SystemPrompt(class int, lang string, maths bool) string {
@@ -197,8 +199,13 @@ func BuildMessages(class int, question string, passages []Passage, lang string, 
 		}
 		fmt.Fprintf(&ctx, "[%d] (%s)\n%s", i+1, passageLabel(p), strings.TrimSpace(p.Text))
 	}
+	user := fmt.Sprintf("Passages:\n%s\n\nQuestion: %s", ctx.String(), strings.TrimSpace(question))
+	if maths {
+		// Small models follow the last line best.
+		user += "\n\n" + mathsReminder
+	}
 	return []ChatMessage{
 		{Role: "system", Content: SystemPrompt(class, lang, maths)},
-		{Role: "user", Content: fmt.Sprintf("Passages:\n%s\n\nQuestion: %s", ctx.String(), strings.TrimSpace(question))},
+		{Role: "user", Content: user},
 	}
 }

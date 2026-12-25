@@ -143,6 +143,14 @@ func TestFinalize(t *testing.T) {
 	if !o.Refused || o.Answer != Refusal(LangHinglish, 7) {
 		t.Fatalf("refusal: %+v", o)
 	}
+	o = Finalize("Green plants make their own food by photosynthesis using sunlight [1]. I couldn't find this in your NCERT books for Class 7.", 7, LangEN, photosynthesis)
+	if o.Refused || o.Answer != "Green plants make their own food by photosynthesis using sunlight [1]." {
+		t.Fatalf("answer with a refusal tail: %+v", o)
+	}
+	o = Finalize("I couldn't find this in your NCERT books for Class 7 [1].", 7, LangEN, photosynthesis)
+	if !o.Refused {
+		t.Fatalf("cited refusal: %+v", o)
+	}
 	if o := Finalize("  ", 7, LangEN, photosynthesis); !o.Refused || o.Reason != ReasonEmpty {
 		t.Fatalf("empty: %+v", o)
 	}

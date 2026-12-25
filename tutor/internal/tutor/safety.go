@@ -257,6 +257,20 @@ var refusalMarkers = []string{
 // IsRefusal reports whether the model's answer is a refusal.
 func IsRefusal(text string) bool { return containsPhrase(normalize(text), refusalMarkers) }
 
+var sentence = regexp.MustCompile(`[^.!?।\n]*[.!?।]+[ \t]*|[^.!?।\n]+|\n`)
+
+// dropRefusalSentences removes the sentences of text that are refusals.
+func dropRefusalSentences(text string) string {
+	var b strings.Builder
+	for _, s := range sentence.FindAllString(text, -1) {
+		if s != "\n" && IsRefusal(s) {
+			continue
+		}
+		b.WriteString(s)
+	}
+	return strings.TrimSpace(b.String())
+}
+
 // Citation ties an answer to a passage.
 type Citation struct {
 	Index   int        `json:"index"`
@@ -305,7 +319,13 @@ func Finalize(raw string, class int, lang string, passages []Passage) Outcome {
 		return refuse(ReasonEmpty)
 	}
 	if IsRefusal(text) {
-		return refuse(ReasonNotInPassages)
+		// Small models sometimes answer with citations and then add the refusal sentence as well.
+		// Keep such an answer without the refusal; a refusal on its own stays a refusal.
+		rest := dropRefusalSentences(text)
+		if len(ParseCitations(rest, len(passages))) == 0 || len(contentTokens(bracket.ReplaceAllString(rest, " "))) < 4 {
+			return refuse(ReasonNotInPassages)
+		}
+		text = rest
 	}
 	idx := ParseCitations(text, len(passages))
 	inferred := false
