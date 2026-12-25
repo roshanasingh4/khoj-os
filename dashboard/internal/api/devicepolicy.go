@@ -366,6 +366,33 @@ type usageDay struct {
 
 	// Practice is the day's maths practice totals (optional).
 	Practice *usagePractice `json:"practice"`
+	// Reading is the day's reading coach totals (optional).
+	Reading  *usageReading  `json:"reading"`
+}
+
+type usageReading struct {
+	Sessions *int `json:"sessions"`
+	Minutes  *int `json:"minutes"`
+	Words    *int `json:"words"`
+}
+
+// Reading limits, as policyd applies them.
+const (
+	MaxReadingSessions = 500
+	MaxReadingWords    = 200000
+)
+
+// validReading checks a day's reading totals and returns them as stored.
+func validReading(r *usageReading) (*store.Reading, bool) {
+	if r == nil {
+		return nil, true
+	}
+	if r.Sessions == nil || *r.Sessions < 1 || *r.Sessions > MaxReadingSessions ||
+		r.Minutes == nil || *r.Minutes < 0 || *r.Minutes > MaxUsageMinutes ||
+		r.Words == nil || *r.Words < 0 || *r.Words > MaxReadingWords {
+		return nil, false
+	}
+	return &store.Reading{Sessions: *r.Sessions, Minutes: *r.Minutes, Words: *r.Words}, true
 }
 
 type usagePractice struct {
@@ -387,8 +414,9 @@ type usageRequest struct {
 }
 
 type usageProfileDay struct {
-	Date    string `json:"date"`
-	Minutes *int   `json:"minutes"`
+	Date    string        `json:"date"`
+	Minutes *int          `json:"minutes"`
+	Reading *usageReading `json:"reading"`
 }
 
 type usageProfile struct {
@@ -447,7 +475,11 @@ func ValidateProfileUsage(profiles []usageProfile, dates map[string]bool) ([]sto
 			if d.Minutes == nil || *d.Minutes < 0 || *d.Minutes > MaxUsageMinutes {
 				return nil, fmt.Errorf("bad minutes for profile %s", p.ID)
 			}
-			out = append(out, store.ProfileUsage{Date: d.Date, ProfileID: p.ID, Name: p.Name, Kind: kind, Minutes: *d.Minutes})
+			reading, ok := validReading(d.Reading)
+			if !ok {
+				return nil, fmt.Errorf("bad reading for profile %s", p.ID)
+			}
+			out = append(out, store.ProfileUsage{Date: d.Date, ProfileID: p.ID, Name: p.Name, Kind: kind, Minutes: *d.Minutes, Reading: reading})
 		}
 	}
 	return out, nil
@@ -534,6 +566,11 @@ func ValidateUsage(req usageRequest, now time.Time) ([]store.UsageDay, map[strin
 			}
 			day.Practice = &store.Practice{Minutes: *p.Minutes, SkillsMastered: *p.SkillsMastered}
 		}
+		reading, ok := validReading(d.Reading)
+		if !ok {
+			return nil, nil, fmt.Errorf("bad reading for %s", d.Date)
+		}
+		day.Reading = reading
 		out = append(out, day)
 		if d.Apps == nil {
 			continue

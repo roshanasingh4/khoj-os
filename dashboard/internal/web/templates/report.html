@@ -27,6 +27,14 @@
     <p class="hint">{{$.T "rp.practice.hint"}}</p>
   </section>
   {{end}}
+  {{with .Data.Week.Reading}}
+  <section class="card practice-card" id="sec-reading" aria-labelledby="reading-h">
+    <h2 id="reading-h" class="sublabel">{{$.T "rp.reading.h"}}</h2>
+    <p class="practice-say">{{if eq .Days 1}}{{$.T "rp.reading.days.one"}}{{else}}{{$.T "rp.reading.days" .Days}}{{end}}</p>
+    <p class="muted">{{$.T "rp.reading.detail" ($.Minutes .Minutes) .Words}}</p>
+    <p class="hint">{{$.T "rp.reading.hint"}}</p>
+  </section>
+  {{end}}
   {{if .Data.Kids}}
   <section class="card kids-card" id="sec-kids" aria-labelledby="kids-h">
     <h2 id="kids-h">{{.T "rp.kids.h"}}</h2>
@@ -43,6 +51,7 @@
         <ol class="kw-days" role="list">
           {{range .Week.Days}}<li{{if .Today}} class="today"{{end}}><span class="kw-wd">{{.Label}}</span><span class="kw-m num">{{if lt .Minutes 0}}<span aria-hidden="true">–</span><span class="sr-only">{{$.T "os.use.none"}}</span>{{else}}{{.Minutes}}<span class="sr-only"> {{$.T "rp.kids.min"}}</span>{{end}}</span></li>{{end}}
         </ol>
+        {{if .Reading}}<p class="kw-read">{{if eq .Reading 1}}{{$.T "rp.reading.days.one"}}{{else}}{{$.T "rp.reading.days" .Reading}}{{end}}</p>{{end}}
       </li>
       {{end}}
     </ul>

@@ -790,8 +790,12 @@ The full API is in `apps/reading-coach/README.md`; the parts other components us
   are left out; a day over 500 sessions, 1440 minutes or 200000 words is not taken. A dashboard that answers `400` to
   either gets the report without it (the rest, `profiles` and `apps` included, still goes). The coach's minutes are in
   `apps` as `khoj-reading` from the focus reports, like every app.
-- `dashboard/`: add `khoj-reading` to `KnownApps` (with its `appSince` version, so older policies allow it), and show
-  `reading` in the usage card if policyd sends it.
+- `dashboard/`: add `khoj-reading` to `KnownApps` (with its `appSince` version, so older policies allow it). ~~Show
+  `reading` if policyd sends it.~~ Done: the dashboard takes `reading` in `days[]` and `profiles[].days[]` (all three
+  numbers required, sessions 1 to 500, minutes 0 to 1440, words 0 to 200000; `wcpm`, `accuracy` or any other field is
+  refused), stores them (`os_usage`, `os_profile_usage`; a day sent again without `reading` keeps it), and Report says
+  "Reading practice: 3 days this week" / "पढ़ने का अभ्यास: इस हफ़्ते 3 दिन" with the minutes and words, and each
+  child's own days when more than one child uses the computer.
 - `desktop/`: a pinned app in `desktop/session/apps.json` (`policy_id` `khoj-reading`, `--app=http://127.0.0.1:8749/`,
   icon from `/usr/share/icons/hicolor/scalable/apps/khoj-reading.svg`).
 - `store/`: a `khoj-reading` entry in `catalog.json` (preinstalled).

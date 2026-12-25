@@ -160,6 +160,7 @@ for (const scheme of ['light', 'dark']) {
       await part('report-week', '.week-card');
       await part('report-kids', '#sec-kids');
       await part('report-practice', '#sec-practice');
+      await part('report-reading', '#sec-reading');
 
       // Confirm sheets, then the receipt of a lock: the demo computer never
       // connects, so it says the lock happens when the computer next does.

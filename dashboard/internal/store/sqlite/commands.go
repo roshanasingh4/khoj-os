@@ -325,8 +325,10 @@ func (s *DB) ReplaceProfileUsage(ctx context.Context, deviceID string, dates []s
 		}
 	}
 	for _, p := range rows {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO os_profile_usage(device_id, date, profile_id, name, kind, minutes) VALUES (?, ?, ?, ?, ?, ?)`,
-			deviceID, p.Date, p.ProfileID, p.Name, p.Kind, p.Minutes); err != nil {
+		rs, rm, rw := readingArgs(p.Reading)
+		if _, err := tx.ExecContext(ctx, `INSERT INTO os_profile_usage(device_id, date, profile_id, name, kind, minutes,
+			reading_sessions, reading_minutes, reading_words) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			deviceID, p.Date, p.ProfileID, p.Name, p.Kind, p.Minutes, rs, rm, rw); err != nil {
 			if isForeignKey(err) {
 				return store.ErrNotFound
 			}
@@ -338,7 +340,7 @@ func (s *DB) ReplaceProfileUsage(ctx context.Context, deviceID string, dates []s
 
 // ProfileUsage returns per-profile minutes in a date range, by date then profile.
 func (s *DB) ProfileUsage(ctx context.Context, deviceID, from, to string) ([]store.ProfileUsage, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT date, profile_id, name, kind, minutes FROM os_profile_usage
+	rows, err := s.db.QueryContext(ctx, `SELECT date, profile_id, name, kind, minutes, reading_sessions, reading_minutes, reading_words FROM os_profile_usage
 		WHERE device_id = ? AND date >= ? AND date <= ? ORDER BY date, profile_id`, deviceID, from, to)
 	if err != nil {
 		return nil, err
@@ -347,9 +349,11 @@ func (s *DB) ProfileUsage(ctx context.Context, deviceID, from, to string) ([]sto
 	var out []store.ProfileUsage
 	for rows.Next() {
 		var p store.ProfileUsage
-		if err := rows.Scan(&p.Date, &p.ProfileID, &p.Name, &p.Kind, &p.Minutes); err != nil {
+		var rs, rm, rw sql.NullInt64
+		if err := rows.Scan(&p.Date, &p.ProfileID, &p.Name, &p.Kind, &p.Minutes, &rs, &rm, &rw); err != nil {
 			return nil, err
 		}
+		p.Reading = readingOf(rs, rm, rw)
 		out = append(out, p)
 	}
 	return out, rows.Err()

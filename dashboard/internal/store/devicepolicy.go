@@ -96,6 +96,17 @@ type UsageDay struct {
 	// Practice is the day's maths practice totals; nil if the computer
 	// did not report them. A day reported without them keeps what is held.
 	Practice *Practice
+	// Reading is the day's reading coach totals; nil if not reported. A
+	// day reported without them keeps what is held.
+	Reading  *Reading
+}
+
+// Reading is a day's reading coach totals: nothing but these three
+// numbers (never speed or accuracy).
+type Reading struct {
+	Sessions int
+	Minutes  int
+	Words    int
 }
 
 // Practice is a day's maths practice totals, summed over everyone on the
@@ -120,6 +131,7 @@ type ProfileUsage struct {
 	Name      string // as typed on the computer; may be empty
 	Kind      string // student or parent
 	Minutes   int
+	Reading   *Reading // nil if the profile did not read that day
 }
 
 // Instant command types, sent from the dashboard to a computer.

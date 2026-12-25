@@ -232,6 +232,22 @@ type weekView struct {
 	// Practice is the week's maths practice; nil if no day of the week
 	// reported it.
 	Practice *practiceWeek
+	// Reading is the week's reading coach totals; nil if no day of the
+	// week reported them.
+	Reading *readingWeek
+}
+
+// readingWeek is a week of reading coach totals, in plain words on Report.
+type readingWeek struct {
+	Days    int // days with a reading session
+	Minutes int
+	Words   int
+}
+
+func (r *readingWeek) add(x *store.Reading) {
+	r.Days++
+	r.Minutes += x.Minutes
+	r.Words += x.Words
 }
 
 // practiceWeek is a week of maths practice totals, in plain words on
@@ -302,6 +318,7 @@ func (w *Web) weekOf(r *http.Request, lang string, d store.OSDevice, limit int) 
 	got := map[string]int{}
 	weekFrom := now.AddDate(0, 0, -6).Format(time.DateOnly)
 	var practice *practiceWeek
+	var reading *readingWeek
 	for _, u := range days {
 		got[u.Date] = u.Minutes
 		if p := u.Practice; p != nil && u.Date >= weekFrom {
@@ -314,9 +331,15 @@ func (w *Web) weekOf(r *http.Request, lang string, d store.OSDevice, limit int) 
 			practice.Minutes += p.Minutes
 			practice.Skills += p.SkillsMastered
 		}
+		if x := u.Reading; x != nil && u.Date >= weekFrom {
+			if reading == nil {
+				reading = &readingWeek{}
+			}
+			reading.add(x)
+		}
 	}
 	v := lastWeek(lang, now, got, limit)
-	v.Practice = practice
+	v.Practice, v.Reading = practice, reading
 	for i := 7; i < 14; i++ {
 		if m, ok := got[now.AddDate(0, 0, -i).Format(time.DateOnly)]; ok {
 			v.Previous = max(v.Previous, 0) + m
@@ -356,6 +379,7 @@ type kidWeek struct {
 	Name    string
 	Initial string
 	Week    weekView
+	Reading int // days this child read with the reading coach
 }
 
 // kidsOf returns each child profile's week, from the usage report's
@@ -372,8 +396,9 @@ func (w *Web) kidsOf(r *http.Request, lang string, d store.OSDevice) ([]kidWeek,
 		return nil, err
 	}
 	type kid struct {
-		name string
-		got  map[string]int
+		name    string
+		got     map[string]int
+		reading int
 	}
 	by := map[string]*kid{}
 	var ids []string
@@ -388,6 +413,9 @@ func (w *Web) kidsOf(r *http.Request, lang string, d store.OSDevice) ([]kidWeek,
 			ids = append(ids, u.ProfileID)
 		}
 		k.got[u.Date] = u.Minutes
+		if u.Reading != nil {
+			k.reading++
+		}
 		k.name = strings.TrimSpace(u.Name) // rows come by date: the latest name wins
 	}
 	if len(ids) < 2 {
@@ -401,7 +429,7 @@ func (w *Web) kidsOf(r *http.Request, lang string, d store.OSDevice) ([]kidWeek,
 		if name == "" {
 			name = by[id].name
 		}
-		k := kidWeek{Name: name, Initial: initialOf(name), Week: lastWeek(lang, now, by[id].got, 0)}
+		k := kidWeek{Name: name, Initial: initialOf(name), Week: lastWeek(lang, now, by[id].got, 0), Reading: by[id].reading}
 		if name == "" {
 			k.Name, k.Initial = T(lang, "rp.kids.unnamed", i+1), fmt.Sprint(i+1)
 		}

@@ -466,6 +466,7 @@ ul.list, ol.list { list-style: none; margin: 0; padding: 0; }
 .kw-days li { display: grid; gap: 2px; }
 .kw-wd { font-size: 12px; color: var(--ink-2); font-weight: 600; }
 .kw-m { font-size: 14px; font-weight: 650; color: var(--ink); }
+.kw-read { margin-top: 10px; font-size: 14px; font-weight: 650; color: var(--ink-2); }
 .kw-days .today .kw-wd { color: var(--ink); font-weight: 750; }
 
 /* A day's allowed hours, with a line for now */

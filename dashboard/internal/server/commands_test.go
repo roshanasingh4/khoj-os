@@ -704,3 +704,71 @@ func TestUsagePractice(t *testing.T) {
 		}
 	}
 }
+
+func TestUsageReading(t *testing.T) {
+	e := newEnv(t)
+	c, _, id, tok := e.guardianComputer("g@example.com", "machine-0001")
+	post := func(body string) resp { return e.do(nil, http.MethodPost, "/api/devices/usage", body, bearer(tok)...) }
+	report := func() string {
+		return html.UnescapeString(e.do(c, http.MethodGet, "/computers/"+id+"/report", "").body)
+	}
+
+	e.want(post(`{"days":[{"date":"2026-12-18","minutes":30}]}`), 200, "no reading")
+	if strings.Contains(report(), `id="sec-reading"`) {
+		t.Error("reading card without reading")
+	}
+
+	// The computer's days and two children's, one of whom read with no
+	// minutes counted by khoj-profiles.
+	e.want(post(`{"schema":1,"days":[{"date":"2026-12-18","minutes":95,"reading":{"sessions":2,"minutes":12,"words":340}},`+
+		`{"date":"2026-12-17","minutes":60},`+
+		`{"date":"2026-12-16","minutes":40,"reading":{"sessions":1,"minutes":8,"words":200}},`+
+		`{"date":"2026-12-02","minutes":40,"reading":{"sessions":1,"minutes":30,"words":900}}],"profiles":[`+
+		`{"id":"meera","name":"Meera","kind":"student","days":[{"date":"2026-12-18","minutes":0,"reading":{"sessions":2,"minutes":12,"words":340}},`+
+		`{"date":"2026-12-16","minutes":40,"reading":{"sessions":1,"minutes":8,"words":200}}]},`+
+		`{"id":"arjun","name":"Arjun","days":[{"date":"2026-12-18","minutes":50}]}]}`), 200, "reading")
+	got, err := e.st.Usage(context.Background(), id, "2026-12-16", "2026-12-18")
+	if err != nil || len(got) != 3 || got[2].Reading == nil || got[2].Reading.Words != 340 || got[1].Reading != nil {
+		t.Fatalf("stored reading %+v %v", got, err)
+	}
+	pu, err := e.st.ProfileUsage(context.Background(), id, "2026-12-18", "2026-12-18")
+	if err != nil || len(pu) != 2 || pu[0].Reading != nil || pu[1].Reading == nil || pu[1].Reading.Sessions != 2 || pu[1].Minutes != 0 {
+		t.Fatalf("stored profile reading %+v %v", pu, err)
+	}
+	body := report()
+	for _, s := range []string{`id="sec-reading"`, "Reading practice: 2 days this week", "20 min reading aloud, 540 words in all.",
+		"Recordings, speed and mistakes stay on the computer."} {
+		if !strings.Contains(body, s) {
+			t.Errorf("report does not show %q", s)
+		}
+	}
+	// Meera read on 2 days, Arjun on none: only Meera's card says so.
+	kids := body[strings.Index(body, `id="sec-kids"`):]
+	if strings.Count(kids, "Reading practice: 2 days this week") != 1 || strings.Contains(kids, "Reading practice: 1 day") {
+		t.Errorf("each child's reading days: %.600s", kids)
+	}
+
+	// A day sent again without reading keeps it.
+	e.want(post(`{"days":[{"date":"2026-12-18","minutes":99}]}`), 200, "again")
+	if got, _ = e.st.Usage(context.Background(), id, "2026-12-18", "2026-12-18"); len(got) != 1 || got[0].Reading == nil || got[0].Reading.Minutes != 12 {
+		t.Fatalf("reading lost by a day without it: %+v", got)
+	}
+
+	for name, r := range map[string]string{
+		"no sessions":   `{"sessions":0,"minutes":1,"words":1}`,
+		"many sessions": `{"sessions":501,"minutes":1,"words":1}`,
+		"minutes over":  `{"sessions":1,"minutes":1441,"words":1}`,
+		"words over":    `{"sessions":1,"minutes":1,"words":200001}`,
+		"negative":      `{"sessions":1,"minutes":-1,"words":1}`,
+		"no words":      `{"sessions":1,"minutes":1}`,
+		"speed":         `{"sessions":1,"minutes":1,"words":1,"wcpm":80}`,
+		"accuracy":      `{"sessions":1,"minutes":1,"words":1,"accuracy":0.9}`,
+	} {
+		if res := post(`{"days":[{"date":"2026-12-18","minutes":5,"reading":` + r + `}]}`); res.code != http.StatusBadRequest {
+			t.Errorf("day %s: %d %s", name, res.code, res.body)
+		}
+		if res := post(`{"days":[{"date":"2026-12-18","minutes":5}],"profiles":[{"id":"a","name":"x","days":[{"date":"2026-12-18","minutes":0,"reading":` + r + `}]}]}`); res.code != http.StatusBadRequest {
+			t.Errorf("profile %s: %d %s", name, res.code, res.body)
+		}
+	}
+}

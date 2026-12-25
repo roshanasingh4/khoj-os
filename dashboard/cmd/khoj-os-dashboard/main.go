@@ -172,6 +172,11 @@ func seedDemo(ctx context.Context, st *sqlite.DB, cfg server.Config, out string)
 	for i, p := range map[int]store.Practice{0: {Minutes: 18, SkillsMastered: 1}, 1: {Minutes: 22, SkillsMastered: 2}, 3: {Minutes: 15}} {
 		days[i].Practice = &p
 	}
+	// The reading coach on four days (sessions, minutes and words only).
+	for i, r := range map[int]store.Reading{0: {Sessions: 2, Minutes: 12, Words: 340}, 1: {Sessions: 1, Minutes: 8, Words: 210},
+		2: {Sessions: 3, Minutes: 15, Words: 460}, 5: {Sessions: 1, Minutes: 6, Words: 150}} {
+		days[i].Reading = &r
+	}
 	// Yesterday the student asked for help once (a count, nothing else).
 	if len(days) > 1 {
 		days[1].SafetyAlerts = 1
@@ -221,7 +226,11 @@ func seedDemo(ctx context.Context, st *sqlite.DB, cfg server.Config, out string)
 			if m == 0 {
 				continue
 			}
-			profileDays = append(profileDays, store.ProfileUsage{Date: dates[i], ProfileID: k.id, Name: k.name, Kind: "student", Minutes: m})
+			pd := store.ProfileUsage{Date: dates[i], ProfileID: k.id, Name: k.name, Kind: "student", Minutes: m}
+			if k.id == "asha" && i < 3 || k.id == "kabir" && i == 5 {
+				pd.Reading = &store.Reading{Sessions: 1, Minutes: 10, Words: 250}
+			}
+			profileDays = append(profileDays, pd)
 		}
 	}
 	if err := st.ReplaceProfileUsage(ctx, d.ID, dates, profileDays); err != nil {
