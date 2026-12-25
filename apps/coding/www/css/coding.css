@@ -167,12 +167,12 @@ a.k-button { color: var(--k-text); text-decoration: none; white-space: nowrap; }
 .k-peek pre { flex: 1; margin: 0; padding: 0 var(--k-space-4) var(--k-space-4); overflow: auto; font: var(--k-step--1)/1.6 var(--k-font-mono); color: var(--k-ink-text); }
 
 /* Home: two ways to code --------------------------------------------------------------------------------- */
-.k-home {
+main.k-home {
   height: calc(100% - var(--k-bar-height)); overflow: auto;
   display: grid; place-content: center; gap: var(--k-space-8);
   padding: var(--k-space-8);
 }
-.k-home h2 { margin: 0; font-size: var(--k-step-2); font-weight: 700; }
+main.k-home h2 { margin: 0; font-size: var(--k-step-2); font-weight: 700; }
 .k-choices { display: grid; grid-template-columns: repeat(2, minmax(14rem, 22rem)); gap: var(--k-space-6); }
 .k-choice {
   display: grid; grid-template-rows: 9rem auto auto; gap: var(--k-space-2);
