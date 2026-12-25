@@ -202,6 +202,11 @@ func seedDemo(ctx context.Context, st *sqlite.DB, cfg server.Config, out string)
 	if err := st.SaveRemoteState(ctx, d.ID, store.RemoteState{InternetPaused: true, At: now.Add(-3 * time.Minute)}); err != nil {
 		return err
 	}
+	// Its OS update: a new version downloaded, waiting for a restart.
+	if err := st.SaveUpdateStatus(ctx, d.ID, store.UpdateStatus{Channel: "stable", Version: "2026.12.20.41", State: "staged",
+		StagedVersion: "2026.12.24.57", UpdatedAt: now.Add(-2 * time.Hour), ReceivedAt: now.Add(-2 * time.Hour)}); err != nil {
+		return err
+	}
 	// The child forgot the PIN and asked for a new one.
 	asked := now.Add(-20 * time.Minute)
 	if err := st.SavePinReset(ctx, d.ID, asked.UTC().Format(time.RFC3339), asked); err != nil {
@@ -227,6 +232,10 @@ func seedDemo(ctx context.Context, st *sqlite.DB, cfg server.Config, out string)
 		return err
 	}
 	if err := st.TouchOSDevice(ctx, d3.ID, now.Add(-50*time.Hour)); err != nil {
+		return err
+	}
+	if err := st.SaveUpdateStatus(ctx, d3.ID, store.UpdateStatus{Channel: "stable", Version: "2026.12.20.41", State: "idle",
+		UpdatedAt: now.Add(-50 * time.Hour), ReceivedAt: now.Add(-50 * time.Hour)}); err != nil {
 		return err
 	}
 

@@ -576,3 +576,40 @@ func (w *Web) pinConfirm(rw http.ResponseWriter, r *http.Request, st *reqState, 
 	}
 	w.renderPin(rw, r, st, d, http.StatusOK, "", hash, at)
 }
+
+// --- software updates ---
+
+// updateView is the computer's OS version and update state in plain
+// words, from its last report.
+type updateView struct {
+	Reported   bool
+	Version    string
+	Say        string // i18n key: os.upd.s.*
+	Tone       string // go, warn, rest
+	Staged     string // the version that starts at the next restart
+	Channel    string // canary, beta or stable
+	ReceivedAt time.Time
+}
+
+func updateViewOf(us store.UpdateStatus, paused bool) updateView {
+	v := updateView{Reported: !us.ReceivedAt.IsZero(), Version: us.Version, Channel: us.Channel, ReceivedAt: us.ReceivedAt}
+	switch {
+	case !v.Reported:
+		v.Say, v.Tone = "os.upd.none", toneRest
+	case paused || us.State == "paused":
+		v.Say, v.Tone = "os.upd.s.paused", toneRest
+	case us.State == "staged":
+		v.Say, v.Tone, v.Staged = "os.upd.s.staged", toneWarn, us.StagedVersion
+	case us.State == "checking" || us.State == "downloading" || us.State == "staging":
+		v.Say, v.Tone = "os.upd.s.busy", toneGo
+	case us.State == "rebooting" || us.State == "booting":
+		v.Say, v.Tone = "os.upd.s.restart", toneWarn
+	case us.State == "rolled_back":
+		v.Say, v.Tone = "os.upd.s.rolled_back", toneWarn
+	case us.State == "error":
+		v.Say, v.Tone = "os.upd.s.error", toneWarn
+	default:
+		v.Say, v.Tone = "os.upd.s.idle", toneGo
+	}
+	return v
+}

@@ -166,6 +166,19 @@ type RemoteState struct {
 	At             time.Time // zero if never reported
 }
 
+// UpdateStatus is the computer's last report of its OS version and update
+// state (docs/contracts.md, "Update status on the dashboard"). Nothing else:
+// no error text, no network details.
+type UpdateStatus struct {
+	Channel       string // canary, beta or stable
+	Version       string // "" if the computer did not say
+	Commit        string
+	State         string    // status.json's state
+	StagedVersion string    // "" if none
+	UpdatedAt     time.Time // the computer's own time of the status
+	ReceivedAt    time.Time // the dashboard's clock; zero if never reported
+}
+
 // DevicePolicyStore is the storage for Khoj OS device policies.
 type DevicePolicyStore interface {
 	// CreateDeviceClaim stores a waiting claim.
@@ -244,6 +257,10 @@ type DevicePolicyStore interface {
 	SaveRemoteState(ctx context.Context, deviceID string, st RemoteState) error
 	// RemoteState returns what the computer last said about itself.
 	RemoteState(ctx context.Context, deviceID string) (RemoteState, error)
+	// SaveUpdateStatus stores the computer's last update report.
+	SaveUpdateStatus(ctx context.Context, deviceID string, st UpdateStatus) error
+	// UpdateStatus returns the last update report (zero ReceivedAt if none).
+	UpdateStatus(ctx context.Context, deviceID string) (UpdateStatus, error)
 	// SavePinReset records the computer's waiting forgotten-PIN request.
 	// The same requestedAt again keeps the first ReceivedAt.
 	SavePinReset(ctx context.Context, deviceID, requestedAt string, now time.Time) error

@@ -269,3 +269,34 @@ func (s *DB) ClearPinReset(ctx context.Context, deviceID, requestedAt string) er
 	_, err := s.db.ExecContext(ctx, `DELETE FROM os_pin_reset WHERE device_id = ? AND requested_at = ?`, deviceID, requestedAt)
 	return err
 }
+
+// SaveUpdateStatus stores the computer's last update report.
+func (s *DB) SaveUpdateStatus(ctx context.Context, deviceID string, st store.UpdateStatus) error {
+	_, err := s.db.ExecContext(ctx, `INSERT INTO os_update_status(device_id, channel, version, commit_id, state, staged_version,
+		updated_at, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(device_id) DO UPDATE SET channel = excluded.channel, version = excluded.version, commit_id = excluded.commit_id,
+		state = excluded.state, staged_version = excluded.staged_version, updated_at = excluded.updated_at,
+		received_at = excluded.received_at`,
+		deviceID, st.Channel, st.Version, st.Commit, st.State, st.StagedVersion, unix(st.UpdatedAt), unix(st.ReceivedAt))
+	if isForeignKey(err) {
+		return store.ErrNotFound
+	}
+	return err
+}
+
+// UpdateStatus returns the computer's last update report (zero if none).
+func (s *DB) UpdateStatus(ctx context.Context, deviceID string) (store.UpdateStatus, error) {
+	var st store.UpdateStatus
+	var updated, received int64
+	err := s.db.QueryRowContext(ctx, `SELECT channel, version, commit_id, state, staged_version, updated_at, received_at
+		FROM os_update_status WHERE device_id = ?`, deviceID).
+		Scan(&st.Channel, &st.Version, &st.Commit, &st.State, &st.StagedVersion, &updated, &received)
+	if errors.Is(err, sql.ErrNoRows) {
+		return store.UpdateStatus{}, nil
+	}
+	if err != nil {
+		return st, err
+	}
+	st.UpdatedAt, st.ReceivedAt = fromUnix(updated), fromUnix(received)
+	return st, nil
+}

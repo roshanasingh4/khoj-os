@@ -37,6 +37,17 @@
     <div class="lane-scale" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
     <p class="hint">{{if $s.Waiting}}{{.T "os.seen.never.long"}}{{else}}{{.T "os.seen.long" ($.Ago $s.LastSeenAt)}}{{end}}</p>
   </div>
+  {{with .Data.Updates}}
+  <div class="section-h"><h2 id="upd-h">{{$.T "os.upd.h"}}</h2><a href="/computers/{{$d.ID}}/rules#sec-updates">{{$.T "nav.rules"}}</a></div>
+  <section class="list upd {{.Tone}}" id="sec-upd" aria-labelledby="upd-h">
+    <div class="lrow"><span class="disc {{if eq .Tone "go"}}green{{else if eq .Tone "warn"}}amber{{end}}">{{if eq .Tone "go"}}{{template "i-check"}}{{else if eq .Tone "warn"}}{{template "i-refresh"}}{{else}}{{template "i-clock"}}{{end}}</span>
+      <span class="txt"><span class="t">{{$.T .Say}}</span>
+        <span class="d">{{if .Version}}{{$.T "os.upd.version" .Version}}{{else if .Reported}}{{$.T "os.upd.version.none"}}{{else}}{{$.T "os.upd.none.d"}}{{end}}{{if .Staged}} {{$.T "os.upd.staged" .Staged}}{{end}}</span>
+        {{if and .Channel (ne .Channel "stable")}}<span class="d">{{$.T "os.upd.channel" .Channel}}</span>{{end}}
+        {{if .Reported}}<span class="d">{{$.T "os.upd.seen" ($.Ago .ReceivedAt)}}</span>{{end}}
+      </span></div>
+  </section>
+  {{end}}
   <ul class="list">
     <li><a class="lrow" href="/computers/{{$d.ID}}/rules"><span class="disc blue">{{template "i-rules"}}</span><span class="txt"><span class="t">{{.T "nav.rules"}}</span><span class="d">{{.T "os.go.rules"}}</span></span><span class="end">{{template "i-chev"}}</span></a></li>
     <li><a class="lrow" href="/computers/{{$d.ID}}/report"><span class="disc amber">{{template "i-report"}}</span><span class="txt"><span class="t">{{.T "nav.report"}}</span><span class="d">{{.T "os.go.report"}}</span></span><span class="end">{{template "i-chev"}}</span></a></li>

@@ -115,6 +115,7 @@ for (const scheme of ['light', 'dark']) {
       await shot('today');
       await part('pinreset', '#sec-pin');
       await part('notices', '#sec-notices');
+      await part('updates', '#sec-upd');
       // The PIN page the request links to (the confirm step needs the
       // browser's hash; ci/e2e-remote.mjs goes through it on a real computer).
       await page.goto(computer + '/pin');
@@ -137,6 +138,7 @@ for (const scheme of ['light', 'dark']) {
         await part('rules-applimit-sheet', '#sec-apprules');
       }
       await part('rules-exam', '#sec-exam');
+      await part('rules-updates', '#sec-updates');
       await part('unlink', '#sec-unlink');
       // The editor's script: switch Sunday to set hours and see the ribbon.
       await page.check('input[name="day_sun"][value="hours"]', { force: true });

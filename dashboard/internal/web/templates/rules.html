@@ -24,7 +24,7 @@
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <input type="hidden" name="revision" value="{{$f.Revision}}">
     <input type="hidden" name="hub" value="{{$f.Hub}}"><input type="hidden" name="blocked_apps" value="{{$f.BlockedApps}}">
-    <input type="hidden" name="update_channel" value="{{$f.UpdateChannel}}">{{if $f.UpdatesPaused}}<input type="hidden" name="updates_paused" value="on">{{end}}{{if $f.UpdateNightOnly}}<input type="hidden" name="update_night_only" value="on">{{end}}
+    <input type="hidden" name="update_channel" value="{{$f.UpdateChannel}}">
 
     <section class="card rules-sec" id="sec-time" aria-labelledby="time-h">
       <div class="card-head">
@@ -181,6 +181,20 @@
         <p class="hint" id="exam-sites-hint">{{.T "os.examsites.hint"}}</p>
         <textarea id="exam_sites" name="exam_sites" rows="2" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="exam-sites-hint{{with $f.Err "exam_sites"}} err-exam{{end}}"{{with $f.Err "exam_sites"}} aria-invalid="true"{{end}}>{{$f.ExamSites}}</textarea>
         {{with $f.Err "exam_sites"}}<p class="field-error" id="err-exam" role="alert">{{$.T .}}{{range $f.Bad "exam_sites"}} <span class="mono">{{.}}</span>{{end}}</p>{{end}}
+      </div>
+      </div>
+    </section>
+
+    <section class="card rules-sec" id="sec-updates" aria-labelledby="updates-h">
+      <div class="card-head"><h2 id="updates-h">{{.T "os.upd.h"}}</h2><p class="muted">{{.T "os.upd.intro"}}</p></div>
+      <div class="card-body">
+      <div class="row">
+        <div class="row-text"><label for="updates_paused">{{.T "os.upd.pause"}}</label><p class="hint" id="updates_paused-hint">{{.T "os.upd.pause.hint"}}</p></div>
+        <input class="switch" type="checkbox" role="switch" id="updates_paused" name="updates_paused" value="on" aria-describedby="updates_paused-hint"{{if $f.UpdatesPaused}} checked{{end}}>
+      </div>
+      <div class="row">
+        <div class="row-text"><label for="update_night_only">{{.T "os.upd.night"}}</label><p class="hint" id="update_night_only-hint">{{.T "os.upd.night.hint"}}</p></div>
+        <input class="switch" type="checkbox" role="switch" id="update_night_only" name="update_night_only" value="on" aria-describedby="update_night_only-hint"{{if $f.UpdateNightOnly}} checked{{end}}>
       </div>
       </div>
     </section>

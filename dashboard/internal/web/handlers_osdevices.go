@@ -909,6 +909,7 @@ type computerData struct {
 	Card     childCard
 	Week     weekView
 	Routines []routineView
+	Updates  updateView
 }
 
 // pinResetView is the forgotten-PIN card: the form, or that the new PIN
@@ -1070,10 +1071,16 @@ func (w *Web) renderDevice(rw http.ResponseWriter, r *http.Request, st *reqState
 		w.internal(rw, r, "pin reset", err)
 		return
 	}
+	us, err := w.st.UpdateStatus(r.Context(), d.ID)
+	if err != nil {
+		w.internal(rw, r, "update status", err)
+		return
+	}
 	nav := map[string]string{"computer": "computer", "rules": "rules", "report": "report"}[page]
 	w.render(rw, r, status, page, &Page{Nav: nav, Error: errKey,
 		Data: computerData{Device: d, Status: s, Remote: rv, Form: *f, Usage: rows, Limit: s.Limit, Total: total, Days: n,
-			AppToday: today, AppWeek: week, Notices: notices, PinReset: pin, Card: card, Week: wk, Routines: routines}})
+			AppToday: today, AppWeek: week, Notices: notices, PinReset: pin, Card: card, Week: wk, Routines: routines,
+			Updates: updateViewOf(us, f.UpdatesPaused)}})
 }
 
 func (w *Web) computerPage(rw http.ResponseWriter, r *http.Request, st *reqState) {
