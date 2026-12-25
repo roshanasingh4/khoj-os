@@ -114,7 +114,7 @@ cmd_site() {
   rm -rf "$site/refs/heads/khoj-publish"
   # Only deltas to a channel head.
   while IFS= read -r name; do
-    if ! printf '%s\n' "$hs" | grep -qx "${name#*-}"; then ostree static-delta delete --repo="$site" "$name" >/dev/null; fi
+    if ! grep -qx "${name#*-}" <<<"$hs"; then ostree static-delta delete --repo="$site" "$name" >/dev/null; fi
   done < <(ostree static-delta list --repo="$site" 2>/dev/null | grep -E '^[0-9a-f]{64}(-[0-9a-f]{64})?$' || true)
   delta_sizes() {
     local n
@@ -238,7 +238,7 @@ cmd_release() {
     local hs name
     hs=$(heads "$repo")
     while IFS= read -r name; do
-      if ! printf '%s\n' "$hs" | grep -qx "${name#*-}"; then ostree static-delta delete --repo="$repo" "$name"; fi
+      if ! grep -qx "${name#*-}" <<<"$hs"; then ostree static-delta delete --repo="$repo" "$name"; fi
     done < <(ostree static-delta list --repo="$repo" | grep -E '^[0-9a-f]{64}' || true)
     rollout_line "$WORK/rollout.conf" "$channel" "$head" "$percent" "$halt"
   else

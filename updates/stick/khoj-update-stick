@@ -92,10 +92,10 @@ fetch() {
         rm -rf "$rel/repo" "$rel"/*.part-* "$rel/SHA256SUMS"
         download "https://github.com/$GITHUB_REPO/releases/download/$tag/SHA256SUMS" "$rel/SHA256SUMS"
         local name
-        for name in $(awk '{print $2}' "$rel/SHA256SUMS" | grep '^khoj-os-repo\.tar\.part-'); do
+        while IFS= read -r name; do
           say "downloading $name"
           download "https://github.com/$GITHUB_REPO/releases/download/$tag/$name" "$rel/$name"
-        done
+        done < <(awk '$2 ~ /^khoj-os-repo\.tar\.part-/ { print $2 }' "$rel/SHA256SUMS")
         (cd "$rel" && grep 'khoj-os-repo\.tar\.part-' SHA256SUMS | sha256sum -c --quiet) || die "download damaged"
         mkdir -p "$rel/repo"
         cat "$rel"/khoj-os-repo.tar.part-* | tar -x -C "$rel/repo"

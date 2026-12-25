@@ -68,10 +68,10 @@ apply_policy() {
   local v
   v=$(printf '%s' "$POLICY_JSON" | grep -o '"update_channel": *"[a-z]*"' | sed 's/.*"\([a-z]*\)"$/\1/' | head -1 || true)
   if [ -n "$v" ]; then CHANNEL=$v; fi
-  if printf '%s' "$POLICY_JSON" | grep -q '"updates_paused": *true'; then PAUSED=1; fi
-  if printf '%s' "$POLICY_JSON" | grep -q '"updates_paused": *false'; then PAUSED=0; fi
-  if printf '%s' "$POLICY_JSON" | grep -q '"update_night_only": *true'; then NIGHT_ONLY=1; fi
-  if printf '%s' "$POLICY_JSON" | grep -q '"update_night_only": *false'; then NIGHT_ONLY=0; fi
+  if grep -q '"updates_paused": *true' <<<"$POLICY_JSON"; then PAUSED=1; fi
+  if grep -q '"updates_paused": *false' <<<"$POLICY_JSON"; then PAUSED=0; fi
+  if grep -q '"update_night_only": *true' <<<"$POLICY_JSON"; then NIGHT_ONLY=1; fi
+  if grep -q '"update_night_only": *false' <<<"$POLICY_JSON"; then NIGHT_ONLY=0; fi
   return 0
 }
 
@@ -413,7 +413,7 @@ flatpak_sideload() { # MOUNT: update Flatpak apps from a stick made with `flatpa
   log "flatpak: updating apps from $m"
   timeout 1800 flatpak update --system --noninteractive --sideload-repo="$m/.ostree/repo" >&2 || log "flatpak update failed"
   # New apps only when the guardian's policy allows installs.
-  if [ -f "$m/khoj-update/flatpaks.list" ] && printf '%s' "$POLICY_JSON" | grep -q '"install_allowed": *true'; then
+  if [ -f "$m/khoj-update/flatpaks.list" ] && grep -q '"install_allowed": *true' <<<"$POLICY_JSON"; then
     local remote app
     while read -r remote app; do
       case $remote in ''|'#'*) continue ;; esac
@@ -501,9 +501,9 @@ cmd_apply() {
   local reason="" st=$POLICY_JSON idle
   if [ -f "$RUN/approved" ]; then
     reason="a guardian approved"
-  elif printf '%s' "$st" | grep -q '"exam_mode": *true'; then
+  elif grep -q '"exam_mode": *true' <<<"$st"; then
     log "exam mode is on: the update waits for a guardian or for the end of the exam"
-  elif printf '%s' "$st" | grep -q '"now_allowed": *false'; then
+  elif grep -q '"now_allowed": *false' <<<"$st"; then
     reason="the computer is outside its allowed time"
   else
     idle=$(idle_seconds)
