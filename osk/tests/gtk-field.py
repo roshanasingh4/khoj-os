@@ -13,6 +13,7 @@ import sys
 
 import gi
 
+gi.require_version("Gdk", "4.0")
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
@@ -81,10 +82,10 @@ class App(Gtk.Application):
             with open(p, encoding="utf-8") as f:
                 cmd = f.read().strip()
             os.unlink(p)
-            self.run(cmd)
+            self.do_cmd(cmd)
         return True
 
-    def run(self, cmd):
+    def do_cmd(self, cmd):
         if cmd == "clear":
             self.entry.set_text("")
             self.entry.grab_focus()
