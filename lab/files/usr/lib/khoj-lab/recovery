@@ -51,8 +51,8 @@ key_combo() {
   [ "$a" = $'\x0b' ] && [ "$b" = $'\x12' ]
 }
 pin_prompt() {
-  local pin r code i
-  for i in 1 2 3 4 5; do
+  local pin r code
+  for _ in 1 2 3 4 5; do
     t "Enter the guardian PIN, then press Enter:" "अभिभावक पिन डालें और Enter दबाएँ:" \
       "Guardian PIN daaliye aur Enter dabaiye:"
     read -r -s -p "PIN: " pin || return 1; echo
@@ -71,11 +71,11 @@ pin_prompt() {
 }
 PINCHECK=/usr/lib/khoj-lab/khoj-lab-pincheck
 offline_prompt() { # 0 right PIN, 1 wrong PINs, 2 no hash can be read (or no checker)
-  local pin out rc i
+  local pin out rc
   [ -x "$PINCHECK" ] || { say "recovery: no offline PIN check in this image"; return 2; }
   "$PINCHECK" -probe 2>/dev/null || { say "recovery: no readable PIN hash on the disk"; return 2; }
   say "recovery: khoj-policyd cannot check the PIN; checking it against the disk"
-  for i in 1 2 3 4 5; do
+  for _ in 1 2 3 4 5; do
     t "Enter the guardian PIN (or the school admin PIN), then press Enter:" \
       "अभिभावक पिन (या स्कूल एडमिन पिन) डालें और Enter दबाएँ:" \
       "Guardian PIN (ya school admin PIN) daaliye aur Enter dabaiye:"

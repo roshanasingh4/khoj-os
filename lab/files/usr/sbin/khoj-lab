@@ -211,9 +211,8 @@ GRUB
 }
 # At start, khoj-update rewrites grub.cfg first (khoj-update-boot.service); wait for that, so the block is added after.
 wait_for_updates() {
-  local i
   systemctl -q is-active khoj-update-boot.service 2>/dev/null || return 0
-  for i in $(seq 90); do [ -f /run/khoj-update/status.json ] && return 0; sleep 1; done
+  for _ in $(seq 90); do [ -f /run/khoj-update/status.json ] && return 0; sleep 1; done
 }
 kargs_repair() { # every deployment boots with fsck.repair=yes (repair after a power cut, never an emergency shell)
   local e

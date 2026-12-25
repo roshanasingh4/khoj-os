@@ -59,6 +59,7 @@ make_fixtures() {
 s = b"0123456789abcdef"
 e = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=").decode()
 print("pbkdf2-sha256$1000$" + e(s) + "$" + e(hashlib.pbkdf2_hmac("sha256", b"4826", s, 1000, 32)))')
+  # shellcheck disable=SC2054 # QEMU options contain commas
   EXTRA=(-device qemu-xhci,id=xhci -drive if=none,id=stick,format=raw,file="$FX/stick.img"
          -device usb-storage,bus=xhci.0,drive=stick -drive file="$FX/spare.img",format=raw,if=virtio)
 }

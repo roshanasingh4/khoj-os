@@ -6,7 +6,7 @@
 # The patterns are single-quoted on purpose.
 # shellcheck disable=SC2016
 set -uo pipefail
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../.." || exit 1
 fail=0
 refused() { if "$@" 2>/dev/null; then return 1; fi; return 0; }
 check() { if [ "$2" = 0 ]; then echo "== pass $1"; else echo "== FAIL $1"; fail=1; fi; }
