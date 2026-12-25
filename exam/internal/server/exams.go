@@ -711,7 +711,7 @@ func (s *Server) agentSync(w http.ResponseWriter, r *http.Request) {
 		case seat == nil:
 			reply.Phase = "not_in_plan"
 		case msg.Login && model.ValidRoll(msg.Roll):
-			a = s.login(e, seat, msg, env.Key, now, &reply)
+			a = s.admit(e, seat, msg, env.Key, now, &reply)
 			if a == nil {
 				writeJSON(w, 200, reply)
 				return
@@ -822,9 +822,9 @@ func (s *Server) findExam(msg SyncMsg) (*Exam, *Attempt) {
 	return nil, nil
 }
 
-// login admits a roll number at a seat, or puts it in front of the
+// admit admits a roll number at a seat, or puts it in front of the
 // invigilator.
-func (s *Server) login(e *Exam, seat *model.Seat, msg SyncMsg, key string, now time.Time, reply *SyncReply) *Attempt {
+func (s *Server) admit(e *Exam, seat *model.Seat, msg SyncMsg, key string, now time.Time, reply *SyncReply) *Attempt {
 	reply.Roll = msg.Roll
 	if other := e.attempts[msg.Roll]; other != nil {
 		if other.State == "submitted" {

@@ -27,12 +27,17 @@ jobs:
         with:
           go-version-file: exam/go.mod
           cache: false
-      - name: gofmt
+      - name: go build
         working-directory: exam
-        run: test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
+        run: go build ./...
       - name: go vet
+        if: success() || failure()
         working-directory: exam
         run: go vet ./...
+      - name: gofmt
+        if: success() || failure()
+        working-directory: exam
+        run: test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
       - name: go test
         working-directory: exam
         run: go test -count=1 -race ./...
