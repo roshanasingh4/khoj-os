@@ -3,8 +3,8 @@ html, body { height: 100%; overflow: hidden; }
 .oobe { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
 .oobe-top { display: flex; align-items: center; gap: var(--ks-gap); padding: 16px var(--ks-pad); view-transition-name: oobe-top; }
 .brand { display: flex; align-items: baseline; gap: 10px; }
-.brand-mark { font-size: var(--ks-text-lg); font-weight: 700; color: var(--k-primary); }
-.brand-name { font-weight: 700; }
+.brand-mark { font-size: var(--ks-text-lg); font-weight: var(--k-w-bold); color: var(--k-primary); }
+.brand-name { font-weight: var(--k-w-bold); }
 .progress { flex: 1; display: grid; gap: 6px; max-width: 420px; margin-inline: auto; }
 .progress-text { font-size: var(--ks-text-sm); color: var(--k-ink-2); text-align: center; }
 .progress-track { display: block; height: 8px; border-radius: 8px; background: var(--k-line); overflow: hidden; }
@@ -23,7 +23,7 @@ html, body { height: 100%; overflow: hidden; }
 
 /* Language: full-screen welcome with the Khoj OS identity */
 .step-hero { align-items: center; text-align: center; justify-content: center; }
-.hero-mark { font-size: clamp(4rem, 14vh, 8rem); font-weight: 700; line-height: 1; color: var(--k-primary); margin-bottom: var(--ks-gap); }
+.hero-mark { font-size: clamp(4rem, 14vh, 8rem); font-weight: var(--k-w-bold); line-height: 1; color: var(--k-primary); margin-bottom: var(--ks-gap); }
 .hero-title { display: grid; gap: 4px; }
 .lang-choices { display: grid; grid-template-columns: repeat(2, minmax(220px, 300px)); gap: var(--ks-gap); margin: var(--ks-gap) 0; }
 .lang-choice { text-align: center; justify-items: center; min-height: 120px; }
@@ -31,7 +31,7 @@ html, body { height: 100%; overflow: hidden; }
 .oobe[data-step="language"] .brand { visibility: hidden; }
 
 .pin-pair { display: flex; flex-wrap: wrap; gap: 0 var(--ks-pad); }
-.privacy-lead { font-weight: 700; color: var(--k-ink); }
+.privacy-lead { font-weight: var(--k-w-bold); color: var(--k-ink); }
 .privacy-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--ks-gap) var(--ks-pad); }
 .privacy-cols h2 { font-size: var(--ks-text); }
 
@@ -45,7 +45,7 @@ html, body { height: 100%; overflow: hidden; }
 .lk-steps { margin: 0 0 var(--ks-gap); padding-inline-start: 1.4em; display: grid; gap: 4px; }
 .lk-hint { display: block; font-size: var(--ks-text-xl); letter-spacing: .15em; }
 .lk-hint-wrap { margin-bottom: 8px; }
-.lk-status { font-weight: 700; margin-bottom: 4px; }
+.lk-status { font-weight: var(--k-w-bold); margin-bottom: 4px; }
 
 .ready-mark { width: 72px; height: 72px; border-radius: 50%; background: var(--k-ok); margin-bottom: var(--ks-gap); position: relative; }
 .ready-mark::after { content: ""; position: absolute; left: 24px; top: 14px; width: 18px; height: 32px; border: solid var(--k-surface); border-width: 0 6px 6px 0; transform: rotate(45deg); }

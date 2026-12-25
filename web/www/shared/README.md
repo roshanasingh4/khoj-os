@@ -8,8 +8,42 @@ Every Khoj OS screen uses these files, so the whole OS looks and behaves as one 
 | `khoj-os.js` | System bar, language, dialogs, toasts, lock screen, time warnings, and suppression of browser shortcuts and menus |
 | `icons.svg` | The icon set (24×24 symbols, `currentColor`) |
 
-The visual identity is not final. Every colour, font, radius and motion value is a token (`--k-*`) at the top of
-`khoj-os.css`, so a new identity is a new token block. Use tokens, never raw values, in your own CSS.
+The identity is **Abhrak** (spec: `design/IDENTITY.md`). Every colour, font, radius, shadow, material and motion
+value is a token (`--k-*`) at the top of `khoj-os.css`. Use tokens, never raw values, in your own CSS.
+
+## Tokens
+
+| Group | Tokens | Light | Dark |
+|---|---|---|---|
+| Background | `--k-bg` | #EDF1F7 | #131826 |
+| Surfaces | `--k-surface`, `--k-surface-2`, `--k-surface-3` | #FFFFFF, #E9EDF3, #DDE3EC | #1E2433, #262D3E, #303849 |
+| Text | `--k-ink`, `--k-ink-2` (secondary, 7:1), `--k-ink-3` (icons only) | #141820, #465063, #6E7788 | #EEF1F6, #B5BDCB, #8A93A5 |
+| Lines | `--k-line`, `--k-line-strong` (field borders, 3:1), `--k-hairline` (1 px inner edge of every surface), `--k-edge` (top highlight) | #D5DBE5, #858D9C | #343C4F, #7A8396 |
+| Khoj Neel | `--k-primary`, `--k-on-primary`, `--k-primary-soft`, `--k-focus` | #1446A0, #FFFFFF, #E3EBFA | #8DB2FF, #0A1A3F, 16% Neel |
+| Haldi | `--k-accent`, `--k-on-accent`: highlights, warnings. Never text on light | #E9A21F | #F5B841 |
+| Sui teal | `--k-needle` (time left, running and "now" markers), `--k-needle-ink` (teal text) | #0D9488, #0B7A6F | #2DD4BF, #5EE3D0 |
+| Status | `--k-danger`, `--k-ok`, `--k-mark` (search hits) | #C4314B, #0B7A4B, #FFE7A3 | #FF8A9B, #6FD3A0, #6B4E12 |
+| Taskbar | `--k-bar-bg`, `--k-bar-solid`, `--k-bar-ink`, `--k-bar-hover`, `--k-bar-press` | 86% #ECF1F9 | 84% #121725 |
+| Lock, time over | `--k-lock-bg`, `--k-lock-ink` | #0D1838, #FFFFFF | same |
+| Materials | `--k-mica` (windows, opaque), `--k-sheet` / `--k-sheet-solid` (flyouts), `--k-blur`, `--k-noise` | | |
+| Elevation | `--k-shadow-1` control, `-2` card, `-3` flyout and dialog, `-4` window; `--k-shadow` = `-3` | | |
+| Type | `--k-t-xs` 12, `--k-t-s` 13, `--k-t-m` 14 body, `--k-t-body-l` 15, `--k-t-l` 20, `--k-t-xl` 28, `--k-t-2xl` 32, `--k-t-3xl` = `--k-t-display` 40; `--k-w-regular` 400, `--k-w-bold` 600, `--k-w-light` 300 (lock clock only). Hindi (`lang="hi"`) bumps xs/s/m to 13/14/15 and line height to 1.6 | | |
+| Shape | `--k-r-s` 4 controls, `--k-r-m` 6 buttons and fields, `--k-r-l` 8 cards, windows, dialogs, `--k-r-xl` 14 flyouts, `--k-r-pill`; `--k-target` 36 px | | |
+| Motion | `--k-ease` (0,0,0,1) in, `--k-ease-in` (.3,0,1,1) out; `--k-fast` 100, `--k-med` 167, `--k-slow` 250, `--k-flyout` 200 (slide 12 px + fade), `--k-window` 250 ms | | |
+
+Old names still work: `--k-shadow`, `--k-accent` (now Haldi), `--k-bar-*` (now the light taskbar sheet, so a
+screen that wants a dark OS state uses `--k-lock-*`).
+
+## Theme and solid mode
+
+- **Theme:** light by default. `html[data-theme="dark"]` or, with no `data-theme`, `prefers-color-scheme: dark`
+  picks the dark palette. `khoj-os.js` sets `data-theme` from `localStorage['khoj.theme']`; call `KhojOS.setTheme('dark' | 'light' | null)`.
+- **Solid mode:** `html.k-solid` turns every sheet and the taskbar into an opaque fill, removes live blur and
+  shortens motion to an 83 ms fade. `khoj-os.js` sets it on machines with 4 GB of memory or less, or when
+  `localStorage['khoj.effects']` is `'solid'` (`'full'` forces blur on); call `KhojOS.setEffects('solid' | 'full' | null)`.
+  Reduced transparency, forced colours and a missing `backdrop-filter` also get solid fills.
+- Paint material with `--k-sheet-fill`, `--k-bar-fill` and `--k-blur-fill` (or the `.k-sheet` and `.k-mica`
+  classes), never `--k-sheet` directly, so solid mode applies.
 
 ## Using it on a screen
 
@@ -19,7 +53,7 @@ The visual identity is not final. Every colour, font, radius and motion value is
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<style>html{background:#F3F5F4}</style>            <!-- no white flash before the CSS loads -->
+<style>html{background:#EDF1F7}@media (prefers-color-scheme:dark){html:not([data-theme=light]){background:#131826}}</style>  <!-- no flash before the CSS loads -->
 <link rel="stylesheet" href="/shared/khoj-os.css">
 <script type="module" src="/shared/khoj-os.js"></script>
 <script type="module" src="./my-screen.js"></script>
@@ -64,6 +98,7 @@ import { KhojOS, t, addStrings, dialog, confirm, toast } from '/shared/khoj-os.j
 | `icon(name, cls)` | `<svg>` markup for an icon from `icons.svg`. |
 | `formatTime(d)`, `formatDate(d, opts)`, `formatDuration(min)` | Times and durations in the current language. |
 | `go(path)` | Go to a screen (switches views when inside the shell). |
+| `setTheme(t)`, `setEffects(fx)` | Theme (`'light'`, `'dark'`, `null` to follow the system) and effects (`'solid'`, `'full'`, `null` for automatic). Remembered on the computer. |
 | `esc(s)` | HTML-escape. |
 
 Time warnings (10, 5 and 1 minutes left) are shown as toasts on every screen that loads `khoj-os.js`.
@@ -72,12 +107,13 @@ Time warnings (10, 5 and 1 minutes left) are shown as toasts on every screen tha
 
 | Class | Use |
 |---|---|
-| `k-btn`, `k-btn--primary`, `k-btn--danger`, `k-btn--quiet`, `k-btn--icon` | Buttons (44 px or taller) |
+| `k-btn`, `k-btn--primary`, `k-btn--danger`, `k-btn--quiet`, `k-btn--icon` | Buttons (36 px or taller) |
 | `k-seg` with `button[aria-checked]` or `button[aria-pressed]` | Segmented choice (language, class) |
 | `k-chip` with `aria-pressed` | Filter chips |
 | `k-field`, `k-field-label`, `k-input`, `k-field-hint`, `k-field-error`, `k-check`, `k-range` | Form fields |
 | `k-progress` (`> span` with `--k-fill: 40%`), `k-progress is-indeterminate` | Progress bar |
 | `k-card`, `k-page`, `k-screen`, `k-h1`, `k-h2`, `k-lede` | Page scaffolding |
+| `k-sheet`, `k-mica`, `k-num` | Flyout material (blur, or solid), window material, tabular numerals |
 | `k-menu`, `k-menu-item`, `k-pop` | Menus and panels |
 | `k-icon` | Icons: `<svg class="k-icon"><use href="/shared/icons.svg#books"/></svg>` |
 | `k-visually-hidden` | Text for screen readers only |

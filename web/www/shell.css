@@ -25,7 +25,7 @@
 .tile-desc { font-size: var(--k-t-s); color: var(--k-ink-2); }
 .tile-soon { justify-self: start; font-size: var(--k-t-xs); font-weight: var(--k-w-bold); padding: 2px var(--k-s2); border-radius: var(--k-r-pill); background: var(--k-surface-2); color: var(--k-ink-2); }
 .tile--main { grid-column: span 2; grid-row: span 2; min-height: 16rem; background: var(--k-primary); border-color: var(--k-primary); color: var(--k-on-primary); }
-.tile--main .tile-icon { width: 3.5rem; height: 3.5rem; color: var(--k-accent); }
+.tile--main .tile-icon { width: 3.5rem; height: 3.5rem; color: var(--k-on-primary); }
 .tile--main .tile-name { font-size: var(--k-t-2xl); }
 .tile--main .tile-desc { color: inherit; opacity: .9; font-size: var(--k-t-m); max-width: 24em; }
 .tile--main:hover { border-color: var(--k-accent); }

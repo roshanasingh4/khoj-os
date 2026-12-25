@@ -524,6 +524,31 @@ function suppressBrowser() {
   addEventListener('click', e => { const a = e.target.closest?.('a[target]'); if (a) a.removeAttribute('target'); }, true);
 }
 
+/* ---------- Theme and effects ---------- */
+// Theme: localStorage['khoj.theme'] is 'light' or 'dark'; unset follows prefers-color-scheme (CSS does that).
+// Effects: solid surfaces (no live blur, short fades) on machines with 4 GB or less, or when
+// localStorage['khoj.effects'] is 'solid'. 'full' forces blur on.
+const THEME_KEY = 'khoj.theme';
+const FX_KEY = 'khoj.effects';
+function applyTheme() {
+  const root = document.documentElement;
+  const theme = localStorage.getItem(THEME_KEY);
+  if (theme === 'light' || theme === 'dark') root.dataset.theme = theme; else delete root.dataset.theme;
+  const fx = localStorage.getItem(FX_KEY);
+  const mem = navigator.deviceMemory;
+  root.classList.toggle('k-solid', fx === 'solid' || (fx !== 'full' && typeof mem === 'number' && mem <= 4));
+}
+function setTheme(theme) {
+  if (theme === 'light' || theme === 'dark') localStorage.setItem(THEME_KEY, theme); else localStorage.removeItem(THEME_KEY);
+  applyTheme();
+}
+function setEffects(fx) {
+  if (fx === 'solid' || fx === 'full') localStorage.setItem(FX_KEY, fx); else localStorage.removeItem(FX_KEY);
+  applyTheme();
+}
+applyTheme();
+addEventListener('storage', e => { if (e.key === THEME_KEY || e.key === FX_KEY) applyTheme(); });
+
 /* ---------- Start ---------- */
 function start() {
   document.documentElement.lang = getLang();
@@ -537,6 +562,6 @@ function start() {
 }
 
 export const KhojOS = { t, getLang, setLang, onLang, addStrings, applyI18n, icon, esc, api, dialog, confirm, toast, lock, unlock,
-  onState, getState, minutesLeft, formatTime, formatDate, formatDuration, go, setRouter, motionOK };
+  onState, getState, minutesLeft, formatTime, formatDate, formatDuration, go, setRouter, motionOK, setTheme, setEffects };
 window.KhojOS = KhojOS;
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

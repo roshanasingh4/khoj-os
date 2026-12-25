@@ -1,8 +1,10 @@
-/* Time-over screen: the system bar's dark colours, so it reads as an OS state, not a page. */
-html, body { height: 100%; overflow: hidden; background: var(--k-bar-bg); }
-.b-shell { --k-ink: var(--k-bar-ink); --k-ink-2: color-mix(in srgb, var(--k-bar-ink) 82%, var(--k-bar-bg));
-  --ks-line-strong: color-mix(in srgb, var(--k-bar-ink) 55%, var(--k-bar-bg)); --k-primary: var(--k-accent);
-  display: grid; grid-template-rows: auto 1fr auto; height: 100vh; padding: 0 var(--ks-pad); color: var(--k-ink); background: var(--k-bar-bg); }
+/* Time-over screen: the lock colours (night blue, white text), so it reads as an OS state, not a page. */
+html, body { height: 100%; overflow: hidden; background: var(--k-lock-bg); }
+.b-shell { --k-ink: var(--k-lock-ink); --k-ink-2: color-mix(in srgb, var(--k-lock-ink) 82%, var(--k-lock-bg));
+  --ks-line-strong: color-mix(in srgb, var(--k-lock-ink) 55%, var(--k-lock-bg)); --k-primary: var(--k-accent); --k-on-primary: var(--k-on-accent);
+  --k-focus: var(--k-lock-ink);
+  display: grid; grid-template-rows: auto 1fr auto; height: 100vh; padding: 0 var(--ks-pad); color: var(--k-ink);
+  background: radial-gradient(120% 80% at 70% 30%, color-mix(in srgb, var(--k-lock-bg) 70%, #4C66C8), var(--k-lock-bg) 70%); }
 .b-top { display: flex; align-items: center; padding: var(--k-s4) 0; }
 .b-top .lang-switch { margin-inline-start: auto; color: var(--k-ink); }
 .brand-mark { font-size: var(--ks-text-lg); font-weight: var(--k-w-bold); color: var(--k-accent); }
