@@ -9,11 +9,14 @@ sysrq=$(cat /proc/sys/kernel/sysrq 2>/dev/null)
 vts=$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager NAutoVTs 2>/dev/null)
 [ "$vts" = "u 0" ] || lock="$lock autovts=$vts"
 echo "khoj-os: lockdown $lock"
+# The browser of whichever user the session runs as: the student, a family profile's user, or khoj-greeter (the profile
+# picker, profiles/). Only root's processes are left out.
+browsers() { ps -eo user:20=,args= | awk '$1 != "root" && $0 ~ /\/opt\/khoj\//'; }
 i=0
 while [ $i -lt 90 ]; do
-  if pgrep -u student -f '/opt/khoj/' >/dev/null; then
+  if [ -n "$(browsers)" ]; then
     sleep 5
-    echo "khoj-os: browser running"; pgrep -a -u student -f '/opt/khoj/' | head -3 | cut -c1-200
+    echo "khoj-os: browser running"; browsers | head -3 | cut -c1-200
     exit 0
   fi
   i=$((i+1)); sleep 2

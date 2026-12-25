@@ -6,8 +6,9 @@ After=khoj-kiosk.service ostree-remount.service
 ConditionPathExists=/dev/ttyS0
 
 [Service]
-Type=oneshot
-RemainAfterExit=yes
+# Type=exec, not oneshot: graphical.target wants this unit, and a oneshot would hold the target (and the boot time
+# systemd-analyze reports) until the report ends, up to 180 s (docs/review-notes.md, Performance).
+Type=exec
 ExecStart=/usr/lib/khoj-os/boot-report
 StandardOutput=tty
 StandardError=tty
