@@ -47,7 +47,7 @@ jobs:
           file policyd/bin/khoj-policyd
           grep -q 'statically linked' <<< "$(file policyd/bin/khoj-policyd)"
       - name: shellcheck
-        run: shellcheck policyd/ci-prebuild.sh policyd/install-into-rootfs.sh
+        run: shellcheck policyd/ci-prebuild.sh policyd/install-into-rootfs.sh policyd/ci/*.sh
       - name: install-into-rootfs.sh into a scratch root
         run: |
           root=$(mktemp -d)

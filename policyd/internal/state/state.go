@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/roshanasingh4/khoj-os/policyd/internal/atomicfile"
+	"github.com/roshanasingh4/khoj-os/policyd/internal/clock"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/pin"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/policy"
 )
@@ -64,7 +65,54 @@ type State struct {
 	ExtraUntil   time.Time `json:"extra_until"`
 	ExtraDate    string    `json:"extra_date,omitempty"`
 	ExtraMinutes int       `json:"extra_minutes,omitempty"`
+
+	// Clock is khoj-policyd's own time estimate and floor.
+	Clock clock.Saved `json:"clock"`
+	// Events are generic events for the guardian (newest last, at most
+	// MaxEvents), such as EventClockChanged.
+	Events []Event `json:"events,omitempty"`
 }
+
+// Event is something the guardian should know about. Only its kind and
+// time are kept: no detail about what the student did.
+type Event struct {
+	Kind string    `json:"kind"`
+	At   time.Time `json:"at"`
+	// Sent: the linked dashboard has it.
+	Sent bool `json:"sent,omitempty"`
+}
+
+// Event kinds.
+const (
+	// EventClockChanged: the clock was set back or forward (in the
+	// firmware setup screen, or as root).
+	EventClockChanged = "clock_changed"
+)
+
+// MaxEvents is how many events are kept.
+const MaxEvents = 20
+
+// AddEvent records an event at at, unless the newest event of the same
+// kind is less than EventGap older.
+func (st *State) AddEvent(kind string, at time.Time) bool {
+	for i := len(st.Events) - 1; i >= 0; i-- {
+		e := st.Events[i]
+		if e.Kind == kind {
+			if d := at.Sub(e.At); d < EventGap && d > -EventGap {
+				return false
+			}
+			break
+		}
+	}
+	st.Events = append(st.Events, Event{Kind: kind, At: at.UTC().Truncate(time.Minute)})
+	if n := len(st.Events) - MaxEvents; n > 0 {
+		st.Events = append([]Event(nil), st.Events[n:]...)
+	}
+	return true
+}
+
+// EventGap is the shortest time between two events of one kind.
+const EventGap = 10 * time.Minute
 
 // KeepDays is how many days of usage totals are kept.
 const KeepDays = 35

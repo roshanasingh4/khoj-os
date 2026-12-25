@@ -17,6 +17,21 @@ device policy below the browser. The API and policy format are in [docs/contract
   Checks run one at a time. The CI step "PIN hash time" prints how long one hash takes on the runner; an old 2-core
   PC is slower (roughly 0.5 to 1.5 s), which is paid once per guardian action.
 
+## Time
+
+Run hours and the daily limit use khoj-policyd's own time, not the wall clock, which the firmware setup screen can
+change (docs/security-review.md, I3; details in docs/contracts.md, "Time"):
+
+- An anchor plus `CLOCK_BOOTTIME`, with the latest value saved as a floor in `state.json`. A boot whose wall clock (or
+  hardware clock, `/sys/class/rtc/rtc0`) is more than 5 minutes behind the floor starts from the floor.
+- Trusted sources move the anchor: NTP (timedated's `NTPSynchronized`, every minute), the guardian (`POST /v1/clock`), the
+  dashboard's `Date` header over verified TLS, and a school hub's signed time if `/etc/khoj/hub-time.conf` exists.
+- Used time is counted on `CLOCK_BOOTTIME`. A clock change is a generic `clock_changed` event in `/v1/state` and on the
+  dashboard (`POST /api/devices/events`).
+- `dist/10-khoj-clock.rules` (polkit) denies setting the time, zone, NTP and timesyncd's servers to every user; only
+  khoj-policyd, as root, sets them for the guardian. `dist/khoj-timesyncd.conf` points timesyncd at NPL India and NIC first.
+- `.github/workflows/policyd-clock.yml` checks this in QEMU: the student is refused, and an old `-rtc base=` keeps the limit.
+
 ## Linking
 
 - **QR code:** `POST /v1/link/start` calls the dashboard's `POST /api/devices/claim/start` and returns the QR payload.
@@ -48,8 +63,8 @@ directory and a command runner, so its tests run without root.
 ## Image
 
 `ci-prebuild.sh` builds `bin/khoj-policyd` (linux/amd64, `CGO_ENABLED=0`). `install-into-rootfs.sh` copies the binary to
-`/usr/bin`, the unit, the kiosk drop-in, tmpfiles and the polkit fallback rule into `$ROOTDIR/usr`, and enables
-`khoj-policyd.service`. The image needs the `nftables` and `polkitd` packages for the DNS rules and the install lock;
+`/usr/bin`, the unit, the kiosk drop-in, tmpfiles, the polkit fallback and clock rules and the timesyncd servers into
+`$ROOTDIR/usr`, and enables `khoj-policyd.service` and `systemd-timesyncd.service` (the package is in `recipes/rootfs.yaml`). The image needs the `nftables` and `polkitd` packages for the DNS rules and the install lock;
 without them those parts log errors or do nothing, and the rest works.
 
-Flags: `-listen`, `-socket`, `-state-dir`, `-root`, `-tz`, `-dry-run` (log `systemctl` and `nft` instead of running them).
+Flags: `-listen`, `-socket`, `-state-dir`, `-root`, `-tz`, `-hub-time`, `-dry-run` (log `systemctl` and `nft` instead of running them).

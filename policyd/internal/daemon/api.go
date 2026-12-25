@@ -19,6 +19,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/roshanasingh4/khoj-os/policyd/internal/clock"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/dashboard"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/pin"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/policy"
@@ -114,6 +115,8 @@ func (d *Daemon) routes(admin bool) http.Handler {
 	route("/v1/pin", http.MethodPost, d.postPIN)
 	route("/v1/pin/check", http.MethodPost, d.postPINCheck)
 	route("/v1/apps/allowed", http.MethodGet, d.getAppAllowed)
+	route("/v1/clock", http.MethodPost, d.postClock)
+	route("/v1/events/clear", http.MethodPost, d.postEventsClear)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not_found"})
 	})
@@ -165,21 +168,23 @@ func decode(r *http.Request, v any) error {
 
 // StateResponse is GET /v1/state.
 type StateResponse struct {
-	Onboarded        bool          `json:"onboarded"`
-	Mode             string        `json:"mode"`
-	Language         string        `json:"language"`
-	Linked           bool          `json:"linked"`
-	DashboardURL     *string       `json:"dashboard_url"`
-	ServerName       *string       `json:"server_name"`
-	DeviceID         string        `json:"device_id"`
-	DeviceName       string        `json:"device_name"`
-	Policy           policy.Policy `json:"policy"`
-	NowAllowed       bool          `json:"now_allowed"`
-	NextChange       *string       `json:"next_change"`
-	BlockedReason    *string       `json:"blocked_reason"`
-	UsedMinutesToday int           `json:"used_minutes_today"`
-	TimeLeftMinutes  *int          `json:"time_left_minutes"`
-	ShutdownAt       *string       `json:"shutdown_at"`
+	Onboarded        bool            `json:"onboarded"`
+	Mode             string          `json:"mode"`
+	Language         string          `json:"language"`
+	Linked           bool            `json:"linked"`
+	DashboardURL     *string         `json:"dashboard_url"`
+	ServerName       *string         `json:"server_name"`
+	DeviceID         string          `json:"device_id"`
+	DeviceName       string          `json:"device_name"`
+	Policy           policy.Policy   `json:"policy"`
+	NowAllowed       bool            `json:"now_allowed"`
+	NextChange       *string         `json:"next_change"`
+	BlockedReason    *string         `json:"blocked_reason"`
+	UsedMinutesToday int             `json:"used_minutes_today"`
+	TimeLeftMinutes  *int            `json:"time_left_minutes"`
+	ShutdownAt       *string         `json:"shutdown_at"`
+	Clock            ClockResponse   `json:"clock"`
+	Events           []EventResponse `json:"events"`
 }
 
 func strPtr(s string) *string {
@@ -198,7 +203,8 @@ func timePtr(t time.Time, loc *time.Location) *string {
 }
 
 func (d *Daemon) stateLocked() StateResponse {
-	now := d.cfg.Now()
+	now := d.nowLocked()
+	loc := d.loc.Load()
 	s := d.statusLocked(now)
 	resp := StateResponse{
 		Onboarded:        d.st.Onboarded,
@@ -209,9 +215,15 @@ func (d *Daemon) stateLocked() StateResponse {
 		DeviceName:       d.st.DeviceName,
 		Policy:           d.st.Policy,
 		NowAllowed:       s.Allowed,
-		NextChange:       timePtr(s.NextChange, d.cfg.Location),
+		NextChange:       timePtr(s.NextChange, loc),
 		BlockedReason:    strPtr(s.Reason),
 		UsedMinutesToday: int(d.usedSecondsLocked(now) / 60),
+		Clock: ClockResponse{
+			Now:     now.In(loc).Format(time.RFC3339),
+			Trusted: d.st.Clock.Trusted(),
+			Source:  d.st.Clock.Source,
+		},
+		Events: d.eventsLocked(),
 	}
 	if d.st.Linked {
 		resp.DashboardURL = strPtr(d.st.DashboardURL)
@@ -222,7 +234,7 @@ func (d *Daemon) stateLocked() StateResponse {
 		resp.TimeLeftMinutes = &m
 	}
 	if !s.Allowed && !d.blockedSince.IsZero() {
-		resp.ShutdownAt = timePtr(d.blockedSince.Add(d.cfg.Grace), d.cfg.Location)
+		resp.ShutdownAt = timePtr(d.blockedSince.Add(d.cfg.Grace), loc)
 	}
 	return resp
 }
@@ -247,7 +259,7 @@ func (d *Daemon) checkPIN(admin bool, p string) error {
 	defer d.pinMu.Unlock()
 	d.mu.Lock()
 	hash := d.st.PINHash
-	wait := d.st.PINLockout.Wait(d.cfg.Now())
+	wait := d.st.PINLockout.Wait(d.nowLocked())
 	d.mu.Unlock()
 	if hash == "" {
 		return fail(http.StatusConflict, "not_onboarded")
@@ -268,7 +280,7 @@ func (d *Daemon) checkPIN(admin bool, p string) error {
 		}
 		return nil
 	}
-	now := d.cfg.Now()
+	now := d.nowLocked()
 	d.st.PINLockout.Fail(now)
 	d.saveLocked()
 	e := fail(http.StatusForbidden, "pin_wrong")
@@ -434,7 +446,7 @@ func (d *Daemon) postLinkStart(_ http.ResponseWriter, r *http.Request, admin boo
 		d.cfg.Log.Warn("claim start", "err", err)
 		return nil, dashboardError(err)
 	}
-	now := d.cfg.Now()
+	now := d.now()
 	expires := claim.ExpiresAt
 	if expires.Before(now) || expires.After(now.Add(MaxClaimTime)) {
 		expires = now.Add(MaxClaimTime)
@@ -455,7 +467,7 @@ func (d *Daemon) postLinkStart(_ http.ResponseWriter, r *http.Request, admin boo
 	return LinkStartResponse{
 		QRPayload:   claim.QRURL,
 		PairingHint: hint,
-		ExpiresAt:   expires.In(d.cfg.Location).Format(time.RFC3339),
+		ExpiresAt:   expires.In(d.loc.Load()).Format(time.RFC3339),
 	}, nil
 }
 
@@ -583,10 +595,10 @@ func (d *Daemon) postExtend(_ http.ResponseWriter, r *http.Request, admin bool) 
 	if req.Minutes < MinExtendMinutes || req.Minutes > MaxExtendMinutes {
 		return nil, fail(http.StatusBadRequest, "bad_minutes")
 	}
-	now := d.cfg.Now()
-	today := policy.DateKey(now, d.cfg.Location)
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	now := d.nowLocked()
+	today := policy.DateKey(now, d.loc.Load())
 	if d.st.ExtraDate != today {
 		d.st.ExtraDate, d.st.ExtraMinutes = today, 0
 	}
@@ -666,8 +678,102 @@ func (d *Daemon) getAppAllowed(_ http.ResponseWriter, r *http.Request, _ bool) (
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	ok, reason := d.st.Policy.AppAllowed(app)
-	if ok && !d.statusLocked(d.cfg.Now()).Allowed {
+	if ok && !d.statusLocked(d.nowLocked()).Allowed {
 		ok, reason = false, "time_over"
 	}
 	return AppResponse{App: app, Allowed: ok, Reason: strPtr(reason)}, nil
+}
+
+// postClock lets the guardian set the clock or the time zone. polkit lets
+// nobody else do it (dist/10-khoj-clock.rules); khoj-policyd asks
+// timedated as root. A clock that NTP keeps right is not set by hand.
+func (d *Daemon) postClock(_ http.ResponseWriter, r *http.Request, admin bool) (any, error) {
+	var req struct {
+		pinRequest
+		Time     *string `json:"time"`
+		Timezone *string `json:"timezone"`
+	}
+	if err := decode(r, &req); err != nil {
+		return nil, err
+	}
+	if err := d.checkPIN(admin, req.GuardianPIN); err != nil {
+		return nil, err
+	}
+	var when time.Time
+	if req.Time != nil {
+		t, err := time.Parse(time.RFC3339, *req.Time)
+		if err != nil || t.Year() < 2024 || t.Year() > 2100 {
+			return nil, fail(http.StatusBadRequest, "bad_time")
+		}
+		when = t
+	}
+	var loc *time.Location
+	if req.Timezone != nil {
+		if !clock.ValidZone(*req.Timezone) {
+			return nil, fail(http.StatusBadRequest, "bad_timezone")
+		}
+		loc, _ = time.LoadLocation(*req.Timezone)
+	}
+	if req.Time == nil && req.Timezone == nil {
+		return nil, fail(http.StatusBadRequest, "bad_request")
+	}
+	td := d.cfg.Timedate
+	if td == nil {
+		return nil, fail(http.StatusServiceUnavailable, "clock_unavailable")
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), time.Minute)
+	defer cancel()
+	if !when.IsZero() {
+		if synced, err := td.NTPSynced(ctx); err == nil && synced {
+			return nil, fail(http.StatusConflict, "clock_synced")
+		}
+	}
+	if loc != nil {
+		if err := td.SetTimezone(ctx, *req.Timezone); err != nil {
+			d.cfg.Log.Error("set time zone", "err", err)
+			return nil, fail(http.StatusServiceUnavailable, "clock_unavailable")
+		}
+		d.loc.Store(loc)
+		d.cfg.Log.Info("time zone set by the guardian", "zone", *req.Timezone)
+	}
+	if !when.IsZero() {
+		d.mu.Lock()
+		d.settingClock = true
+		d.mu.Unlock()
+		err := td.SetTime(ctx, when)
+		if err == nil {
+			d.trustTime(clock.SourceGuardian, when)
+		}
+		d.mu.Lock()
+		d.settingClock = false
+		d.jumpAt = time.Time{}
+		d.mu.Unlock()
+		if err != nil {
+			d.cfg.Log.Error("set time", "err", err)
+			return nil, fail(http.StatusServiceUnavailable, "clock_unavailable")
+		}
+		d.cfg.Log.Info("clock set by the guardian")
+	}
+	signal(d.kick)
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.stateLocked(), nil
+}
+
+// postEventsClear forgets the guardian events (the guardian has seen them).
+func (d *Daemon) postEventsClear(_ http.ResponseWriter, r *http.Request, admin bool) (any, error) {
+	var req pinRequest
+	if err := decode(r, &req); err != nil {
+		return nil, err
+	}
+	if err := d.checkPIN(admin, req.GuardianPIN); err != nil {
+		return nil, err
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.st.Events = nil
+	if err := d.saveLocked(); err != nil {
+		return nil, err
+	}
+	return d.stateLocked(), nil
 }

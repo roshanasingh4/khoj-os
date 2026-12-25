@@ -34,6 +34,7 @@ type fakeDashboard struct {
 	revoked     bool
 	notModified int
 	usage       []string
+	events      []string
 	unenrolled  chan string
 }
 
@@ -106,6 +107,14 @@ func (f *fakeDashboard) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		b, _ := io.ReadAll(r.Body)
 		f.usage = append(f.usage, string(b))
+		w.WriteHeader(http.StatusNoContent)
+	case "POST /api/devices/events":
+		if !authed {
+			reply(401, map[string]string{"error": "unauthorized"})
+			return
+		}
+		b, _ := io.ReadAll(r.Body)
+		f.events = append(f.events, string(b))
 		w.WriteHeader(http.StatusNoContent)
 	case "POST /api/v1/unenroll":
 		f.unenrolled <- r.Header.Get("Authorization")

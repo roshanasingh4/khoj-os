@@ -22,7 +22,7 @@ still covers), **Low** (defence in depth).
 |---|---|---|---|---|
 | I1 | Critical | image, updates | GRUB menu and kernel command line can be edited | Fixed: menu lock in `install-bootloader.sh` and `khoj-grub-cfg`, with tests |
 | I2 | High | image | Browser starts with no baseline lockdown policy (DevTools, `file://`, internal pages) | Fixed: P1 (`dbd06ff`) plus the image's own `khoj-os-kiosk.json` (`a9d991e`) |
-| I3 | High | image, policyd | Run hours trust the wall clock, which the firmware setup screen can change | Open |
+| I3 | High | image, policyd | Run hours trust the wall clock, which the firmware setup screen can change | Fixed in policyd (own time with a floor, NTP, polkit); a forward change while off is caught only at the next trusted time |
 | I4 | High | image | Booting another OS from USB reads and rewrites everything; data is not encrypted | Open (Secure Boot in `11832b8` does not stop it; see R1) |
 | R1 | High | image, setup docs | Wiping or replacing the OS: firmware lock, recovery entries, installer, recovery USB, fleet alerts | Partly fixed (GRUB lock, `rd.emergency=reboot`); rest open |
 | I5 | Medium | image | Cage is started with VT switching on; gettys and SysRq are on | Fixed: `a9d991e` (no `-s`, `NAutoVTs=0`) and `kernel.sysrq=0`, checked by the boot test |
@@ -145,6 +145,13 @@ Fix (image + policyd):
 - Count the daily limit with a monotonic clock (`CLOCK_BOOTTIME`) and persist the used minutes, so clock changes don't
   reset it.
 - Use the dashboard's time as the reference whenever the device is linked and online.
+
+Status: done in `policyd/` and `recipes/rootfs.yaml` (`systemd-timesyncd`). khoj-policyd keeps its own time on
+`CLOCK_BOOTTIME` with a saved floor, trusts NTP, the guardian, the dashboard's TLS `Date` and a signed hub time, counts
+usage on the boot clock, and reports a generic `clock_changed` event (docs/contracts.md, "Time"). polkit denies the
+timedate1 and timesync1 actions to every user. Left: the hub's signed time endpoint and the dashboard and guardian
+screen showing events (asked in the contracts); a forward change made while the computer is off is only caught at
+the next trusted time.
 
 ### I4. High: booting another OS from USB reads and rewrites everything
 

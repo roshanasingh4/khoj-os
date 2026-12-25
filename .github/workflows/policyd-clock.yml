@@ -1,0 +1,44 @@
+name: policyd clock (QEMU)
+# Boots a Debian 13 VM with khoj-policyd: the student can't change the clock, and an old hardware clock
+# (-rtc base=) does not give back used time (docs/security-review.md, I3). See policyd/ci/clock-qemu.sh.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'policyd/**'
+      - '.github/workflows/policyd-clock.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: policyd-clock-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  qemu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: policyd/go.mod
+          cache: true
+          cache-dependency-path: policyd/go.mod
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils cloud-image-utils e2fsprogs
+      - name: Build khoj-policyd (ci-prebuild.sh)
+        run: ./policyd/ci-prebuild.sh
+      - name: Clock check in QEMU
+        run: ./policyd/ci/clock-qemu.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: policyd-clock
+          path: test-out/clock/
+          retention-days: 7

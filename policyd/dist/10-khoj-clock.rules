@@ -1,0 +1,13 @@
+// Khoj OS: nobody but khoj-policyd changes the clock (policyd/README.md,
+// docs/security-review.md I3). timedated lets root (khoj-policyd, which sets
+// the clock for the guardian behind the PIN) through without asking polkit,
+// so this rule only ever sees other users: the student and services.
+polkit.addRule(function(action, subject) {
+    var id = action.id;
+    // set-time, set-timezone, set-local-rtc and set-ntp; and timesyncd's
+    // runtime NTP servers, which could point it at a wrong clock.
+    if (id.indexOf("org.freedesktop.timedate1.") === 0 || id.indexOf("org.freedesktop.timesync1.") === 0) {
+        return polkit.Result.NO;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

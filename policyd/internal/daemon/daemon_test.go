@@ -30,18 +30,18 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-type clock struct {
+type wallClock struct {
 	mu sync.Mutex
 	t  time.Time
 }
 
-func (c *clock) Now() time.Time {
+func (c *wallClock) Now() time.Time {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.t
 }
 
-func (c *clock) Advance(d time.Duration) {
+func (c *wallClock) Advance(d time.Duration) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.t = c.t.Add(d)
@@ -51,7 +51,10 @@ type env struct {
 	t     *testing.T
 	d     *Daemon
 	fake  *enforce.Fake
-	clock *clock
+	clock *wallClock
+	// src, if set, is the daemon's clock source instead of one made from clock.
+	src   clockSource
+	td    timedateIface
 	dir   string
 	loc   *time.Location
 	api   http.Handler
@@ -66,7 +69,7 @@ func newEnv(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	e := &env{t: t, fake: enforce.NewFake(), dir: t.TempDir(), loc: loc,
-		clock: &clock{t: time.Date(2026, 12, 25, 10, 0, 0, 0, loc)}}
+		clock: &wallClock{t: time.Date(2026, 12, 25, 10, 0, 0, 0, loc)}}
 	e.start()
 	return e
 }
@@ -80,6 +83,8 @@ func (e *env) start() {
 		Dashboard: dashboard.New("test"),
 		Log:       slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Now:       e.clock.Now,
+		Clock:     e.src,
+		Timedate:  e.td,
 		ClaimPoll: 5 * time.Millisecond,
 	})
 	if err != nil {

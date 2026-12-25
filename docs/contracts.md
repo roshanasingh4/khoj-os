@@ -393,6 +393,19 @@ follows the khoj-web screen rules (shared design system, English and Hindi, CSP 
   "Foreground app reports" below. Returns `{ "app": string|null, "allowed": bool, "reason": null|"not_listed"|"exam_mode"|
   "time_over"|"app_limit"|"app_hours", "minutes_left": int|null, "warning": bool }` for that app. `400 bad_app` for an
   id that is not an app id, `400 bad_source`.
+- `GET /v1/state` also returns `"clock": { "now": RFC3339, "trusted": bool, "source": "ntp"|"guardian"|"dashboard"|"hub"|"rtc"|"floor" }`
+  and `"events": [ { "kind": "clock_changed", "at": RFC3339 } ]` (oldest first, at most 20). `clock.now` is khoj-policyd's
+  own time, which run hours, the daily limit's date, extra time and the PIN lockout all use (see "Time" below);
+  `trusted` is true once NTP, the guardian, the dashboard or the hub has confirmed it this boot. Events are generic:
+  the guardian screen shows `clock_changed` as "The computer's clock was changed" (हिंदी: "कंप्यूटर की घड़ी बदली गई"),
+  with its time and nothing else, and a way to dismiss them.
+- `POST /v1/events/clear` with `{ "guardian_pin" }` forgets the events and returns the new `/v1/state` body.
+- `POST /v1/clock` with `{ "guardian_pin", "time"?: RFC3339, "timezone"?: string }` (at least one) sets the clock or the time
+  zone through timedated. Only the guardian can: polkit denies `org.freedesktop.timedate1.*` (set-time, set-timezone,
+  set-ntp, set-local-rtc) and `org.freedesktop.timesync1.*` to every user, and khoj-policyd asks as root. A time set this
+  way is trusted (`source: "guardian"`) and is not reported as a change. Returns the new `/v1/state` body. Errors:
+  `400 bad_time` (not RFC3339, or outside 2024 to 2100), `400 bad_timezone` (not an IANA zone name), `409 clock_synced`
+  (NTP keeps the clock right; the time zone may still be set), `503 clock_unavailable`.
 - Every write except onboarding needs `{ "guardian_pin" }`, or must come from the admin socket. That includes
   `/v1/link/start` and `/v1/link/code`.
 - Errors are `{ "error": "<code>" }` with a matching HTTP status. The UI relies on these codes:
@@ -403,7 +416,8 @@ follows the khoj-web screen rules (shared design system, English and Hindi, CSP 
   - `409 already_onboarded`, `409 linked` (for `PUT /v1/policy` on a linked device), `409 not_linked`, `400 bad_request`.
   - also `401 pin_required`, `409 not_onboarded`, `400 bad_policy`, `400 bad_dashboard_url`, `400 bad_pairing_code`,
     `400 bad_minutes`, `400 bad_pin`, `400 weak_pin` (one digit repeated, a run like `1234` or `9876`, or a year
-    `19xx`/`20xx`), `502 dashboard_unsupported` (the dashboard has no such endpoint), `503 state_error`.
+    `19xx`/`20xx`), `502 dashboard_unsupported` (the dashboard has no such endpoint), `503 state_error`, and the
+    `/v1/clock` errors above.
 - Requests must have a loopback `Host`; a browser `Origin`, if sent, must be `http://127.0.0.1:8730` (or `localhost`), and
   writes must be `Content-Type: application/json` (`403 forbidden_host`, `403 forbidden_origin`, `415`).
 
@@ -446,10 +460,39 @@ Optional fields, with their defaults when missing:
   `"off"` (no such folder), `"usb"` (to USB sticks that have a `Khoj My work` folder) or `"hub"` (to the hub).
 
 Rules: site patterns are `example.com` (that host only) or `*.example.com` (the host and its subdomains), lower-case ASCII
-(punycode). `run_hours` times are wall-clock times in the device's zone (Asia/Kolkata); `end` may be `24:00`, and an `end`
+(punycode). `run_hours` times are wall-clock times in the device's zone (Asia/Kolkata), read from khoj-policyd's own time
+(see "Time" below); `end` may be `24:00`, and an `end`
 at or before `start` runs past midnight into the next day. An empty `run_hours` allows any time. `daily_limit_minutes` is
 1 to 1440 or `null`; time counts only while the kiosk session runs and the computer is allowed, and starts again at local
 midnight. Unknown fields are ignored and missing fields take the defaults.
+
+### Time (khoj-policyd)
+
+The clock can be changed in the firmware setup screen, so run hours and the daily limit do not trust it on its own
+(security review I3).
+
+- **Time sync.** The image has `systemd-timesyncd` with `time.nplindia.org`, `samay1.nic.in` and `samay2.nic.in` first and
+  `in.pool.ntp.org`/`pool.ntp.org` as the fallback (`/usr/lib/systemd/timesyncd.conf.d/50-khoj.conf`, from `policyd/`).
+- **khoj-policyd's own time** is an anchor plus the time since then on `CLOCK_BOOTTIME`, which nobody can set. It keeps the
+  latest value as a floor in its state file (saved every minute). At boot the anchor is the wall clock, unless the wall
+  clock is more than 5 minutes behind the floor: then it is the floor plus the time since boot.
+- **Trusted sources**, best first: NTP (timedated's `NTPSynchronized`, checked every minute), the guardian
+  (`POST /v1/clock`), the `Date` header of any dashboard reply over verified TLS, and the school hub's signed time (below).
+  A lesser source does not replace a better one from the last hour.
+- **`clock_changed`** is recorded when the wall clock or the hardware clock starts a boot more than 5 minutes behind the
+  floor, when the wall clock moves more than 5 minutes against `CLOCK_BOOTTIME` during a boot and NTP did not do it, and
+  when a trusted time is more than an hour behind the floor (the clock had been set forward). A forward change made
+  while the computer is off can't be told from the time it was off until a trusted time comes; a firmware password
+  (I4) closes that.
+- **Offline, nothing trusted:** used time is counted on `CLOCK_BOOTTIME`, per date of khoj-policyd's own time, so a clock
+  change neither adds nor removes minutes, and run hours use khoj-policyd's own time. A computer whose clock was set
+  back stays at the floor until a trusted time or the guardian sets it.
+
+**Hub time** (asked of `hub/`, not built yet). `GET http://khoj.lan/time/v1?nonce=<32 hex>` returns
+`{ "time": RFC3339 with fractions, "nonce": the same nonce, "sig": base64 Ed25519 signature of "khoj-hub-time/1\n" + nonce + "\n" + time }`.
+The hub makes its key once and shows the public key (base64) in the teacher view. A lab admin pins it on each computer in
+`/etc/khoj/hub-time.conf` (`url=http://khoj.lan/time/v1` and `key=<base64>`). khoj-policyd asks every 10 minutes while NTP has
+not synchronised the clock, and uses answers that came back within 5 seconds.
 
 `khoj-policyd` enforces the policy below the browser:
 - **Run hours and daily limit:** outside the allowed hours it shows `khoj-web` `/blocked`, and after a 5-minute grace period it
@@ -675,6 +718,10 @@ most 64 KiB; unknown fields are refused. Errors are `{ "error": "<code>" }` with
   a day with `apps` replaces that day's per-app minutes. A dashboard from before `apps` answers `400`: the device then
   sends the same report without `apps`, and does not send `apps` again until it restarts.
 - Instant commands, the per-app rules editor and per-app usage: see "Instant commands" below.
+- `POST /api/devices/events` (device) sends generic events for the guardian, each once:
+  `{ "schema": 1, "events": [ { "kind": "clock_changed", "at": RFC3339 (UTC, whole minutes) } ] }`, 1 to 20 events. Reply
+  `200` or `204`; a `404` means the dashboard does not take events, and they are not sent again. The dashboard shows them
+  on the device's page in the same words as the guardian screen. Asked of `dashboard/` (not built yet).
 - Linking with a pairing code uses the browser protocol's `POST /api/v1/enroll` with `"platform": "linux"`; its
   `device_token` is used for the endpoints above too.
 - Safety counts ride on the usage report. Each day may also carry `"safety_events": 0..1000` (warning screens shown

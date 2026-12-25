@@ -52,6 +52,10 @@ type Client struct {
 	HTTP *http.Client
 	// Version is sent as khoj_version when enrolling.
 	Version string
+	// OnTime, if set, is given the time from the Date header of every
+	// reply that came over verified TLS (khoj-policyd's second time
+	// source, after NTP). Set it before the client is used.
+	OnTime func(time.Time)
 }
 
 // New returns a client with timeouts that does not follow redirects, so a
@@ -253,6 +257,19 @@ type UsageDay struct {
 	Minutes int    `json:"minutes"`
 }
 
+// Event is a generic event for the guardian: its kind and when, nothing else.
+type Event struct {
+	Kind string `json:"kind"`
+	At   string `json:"at"`
+}
+
+// ReportEvents sends events, such as clock_changed.
+func (c *Client) ReportEvents(ctx context.Context, base, token string, events []Event) error {
+	body := map[string]any{"schema": 1, "events": events}
+	_, err := c.do(ctx, http.MethodPost, base+"/api/devices/events", token, "", body, nil)
+	return err
+}
+
 // ReportUsage sends daily minute totals, and nothing else.
 func (c *Client) ReportUsage(ctx context.Context, base, token string, days []UsageDay) error {
 	body := map[string]any{"schema": 1, "days": days}
@@ -294,6 +311,7 @@ func (c *Client) do(ctx context.Context, method, u, token, etag string, in, out 
 		return nil, err
 	}
 	defer resp.Body.Close()
+	c.noteTime(resp)
 	data, err := io.ReadAll(io.LimitReader(resp.Body, MaxBodyBytes+1))
 	if err != nil {
 		return nil, err
@@ -328,4 +346,17 @@ func (c *Client) do(ctx context.Context, method, u, token, etag string, in, out 
 		return nil, ErrNotFound
 	}
 	return nil, &HTTPError{Status: resp.StatusCode, Code: e.Error}
+}
+
+// noteTime passes the Date of a reply that came over verified TLS to OnTime.
+// Date has whole seconds, so half a second is added.
+func (c *Client) noteTime(resp *http.Response) {
+	if c.OnTime == nil || resp.TLS == nil || len(resp.TLS.VerifiedChains) == 0 {
+		return
+	}
+	t, err := http.ParseTime(resp.Header.Get("Date"))
+	if err != nil {
+		return
+	}
+	c.OnTime(t.Add(500 * time.Millisecond))
 }

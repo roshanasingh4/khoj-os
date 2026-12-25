@@ -13,8 +13,10 @@ import (
 	"path/filepath"
 	"sort"
 	"sync"
+	"sync/atomic"
 	"time"
 
+	"github.com/roshanasingh4/khoj-os/policyd/internal/clock"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/dashboard"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/enforce"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/policy"
@@ -33,6 +35,8 @@ const (
 	MaxExtraMinutesPerDay = 240
 	MinExtendMinutes      = 1
 	MaxExtendMinutes      = 240
+	DefaultClockCheck     = time.Minute
+	DefaultHubCheck       = 10 * time.Minute
 )
 
 // Config configures a Daemon. Zero durations take the defaults.
@@ -42,13 +46,23 @@ type Config struct {
 	Enforcer  enforce.Enforcer
 	Dashboard *dashboard.Client
 	Log       *slog.Logger
-	Now       func() time.Time
+	// Now is the wall clock for tests that set no Clock.
+	Now func() time.Time
+	// Clock reads the clocks (default: clock.Derived from Now).
+	Clock clock.Source
+	// Timedate is systemd-timedated (NTP status, setting the clock). Nil:
+	// no NTP status, and the guardian cannot set the clock.
+	Timedate clock.Timedate
+	// Hub is the school hub's signed time, or nil.
+	Hub *clock.Hub
 
 	Tick           time.Duration
 	PollInterval   time.Duration
 	ReportInterval time.Duration
 	Grace          time.Duration
 	ClaimPoll      time.Duration
+	ClockCheck     time.Duration
+	HubCheck       time.Duration
 }
 
 // ReasonStateError is the blocked_reason while the state file is
@@ -85,10 +99,23 @@ type Daemon struct {
 	linkState  string
 	linkCancel context.CancelFunc
 
-	lastTick     time.Time
+	loc atomic.Pointer[time.Location]
+
+	// The boot clock at the last tick, for counting usage.
+	lastBoot     time.Duration
+	lastBootID   string
 	blockedSince time.Time
 	poweredOff   bool
 	savedMinute  int64
+	savedFloor   time.Time
+
+	// The clock: a wall clock jump waiting for clockLoop to check NTP, and
+	// the guardian setting the clock.
+	jumpAt       time.Time
+	settingClock bool
+	checkClock   chan struct{}
+	hubAsked     bool
+	lastHub      time.Duration
 
 	applyMu sync.Mutex
 	pinMu   sync.Mutex
@@ -109,6 +136,9 @@ func New(cfg Config) (*Daemon, error) {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
+	if cfg.Clock == nil {
+		cfg.Clock = clock.Derived{Now: cfg.Now}
+	}
 	if cfg.Dashboard == nil {
 		cfg.Dashboard = dashboard.New("")
 	}
@@ -120,6 +150,8 @@ func New(cfg Config) (*Daemon, error) {
 	setDefault(&cfg.ReportInterval, DefaultReportInterval)
 	setDefault(&cfg.Grace, DefaultGrace)
 	setDefault(&cfg.ClaimPoll, DefaultClaimPoll)
+	setDefault(&cfg.ClockCheck, DefaultClockCheck)
+	setDefault(&cfg.HubCheck, DefaultHubCheck)
 
 	store := state.Store{Dir: cfg.StateDir}
 	id, err := store.DeviceID()
@@ -161,7 +193,16 @@ func New(cfg Config) (*Daemon, error) {
 		broken:    broken,
 		kick:      make(chan struct{}, 1),
 		pollNow:   make(chan struct{}, 1),
+
+		checkClock: make(chan struct{}, 1),
 	}
+	d.loc.Store(cfg.Location)
+	if cfg.Dashboard.OnTime == nil {
+		cfg.Dashboard.OnTime = func(t time.Time) { d.trustTime(clock.SourceDashboard, t) }
+	}
+	d.mu.Lock()
+	d.nowLocked()
+	d.mu.Unlock()
 	if !readOnly {
 		if err := store.Save(st); err != nil {
 			return nil, err
@@ -199,6 +240,7 @@ func (d *Daemon) saveLocked() error {
 func (d *Daemon) Run(ctx context.Context) error {
 	d.Tick(ctx)
 	go d.pollLoop(ctx)
+	go d.clockLoop(ctx)
 	t := time.NewTicker(d.cfg.Tick)
 	defer t.Stop()
 	for {
@@ -224,32 +266,36 @@ func (d *Daemon) statusLocked(now time.Time) policy.Status {
 	if !d.st.Onboarded {
 		return policy.Status{Allowed: true, MinutesLeft: -1}
 	}
-	today := policy.DateKey(now, d.cfg.Location)
+	today := policy.DateKey(now, d.loc.Load())
 	u := policy.Usage{
 		Used:       time.Duration(d.st.UsageSeconds[today]) * time.Second,
 		ExtraUntil: d.st.ExtraUntil,
 	}
-	return d.st.Policy.Evaluate(now, d.cfg.Location, u)
+	return d.st.Policy.Evaluate(now, d.loc.Load(), u)
 }
 
 // Tick counts usage, applies the policy and powers off after the grace
 // period. It is called every Config.Tick and after every change.
 func (d *Daemon) Tick(ctx context.Context) {
 	active := d.cfg.Enforcer.SessionActive(ctx)
-	now := d.cfg.Now()
 
 	d.mu.Lock()
-	if active && !d.lastTick.IsZero() && d.statusLocked(now).Allowed {
-		step := now.Sub(d.lastTick)
+	now, r := d.readLocked()
+	// Usage is counted on the boot clock, so changing the wall clock
+	// neither adds nor removes used time.
+	if active && d.lastBootID == r.BootID && d.statusLocked(now).Allowed {
+		step := r.Boot - d.lastBoot
 		if step > 0 && step <= 2*d.cfg.Tick+time.Second {
-			today := policy.DateKey(now, d.cfg.Location)
+			today := policy.DateKey(now, d.loc.Load())
 			d.st.UsageSeconds[today] += int64(step / time.Second)
 		}
 	}
-	d.lastTick = now
+	d.lastBoot, d.lastBootID = r.Boot, r.BootID
 	d.pruneUsageLocked(now)
-	if m := d.usedSecondsLocked(now) / 60; m != d.savedMinute {
+	// The floor is saved at least every minute.
+	if m := d.usedSecondsLocked(now) / 60; m != d.savedMinute || now.Sub(d.savedFloor) >= time.Minute || now.Before(d.savedFloor) {
 		d.savedMinute = m
+		d.savedFloor = now
 		d.saveLocked()
 	}
 
@@ -294,11 +340,11 @@ func (d *Daemon) Tick(ctx context.Context) {
 }
 
 func (d *Daemon) usedSecondsLocked(now time.Time) int64 {
-	return d.st.UsageSeconds[policy.DateKey(now, d.cfg.Location)]
+	return d.st.UsageSeconds[policy.DateKey(now, d.loc.Load())]
 }
 
 func (d *Daemon) pruneUsageLocked(now time.Time) {
-	cut := policy.DateKey(now.AddDate(0, 0, -state.KeepDays), d.cfg.Location)
+	cut := policy.DateKey(now.AddDate(0, 0, -state.KeepDays), d.loc.Load())
 	for k := range d.st.UsageSeconds {
 		if k < cut {
 			delete(d.st.UsageSeconds, k)
@@ -353,23 +399,23 @@ func (d *Daemon) Poll(ctx context.Context) error {
 		if d.token == token {
 			d.st.Policy = res.Policy
 			d.st.PolicyETag = res.ETag
-			d.st.PolicyFetchedAt = d.cfg.Now()
+			d.st.PolicyFetchedAt = d.nowLocked()
 			d.saveLocked()
 			d.cfg.Log.Info("new policy from dashboard", "etag", res.ETag)
 		}
 		d.mu.Unlock()
 		signal(d.kick)
 	}
-	return d.reportUsage(ctx, base, token)
+	return errors.Join(d.reportUsage(ctx, base, token), d.reportEvents(ctx, base, token))
 }
 
 // reportUsage sends today and every day since the last report, at most
 // once per ReportInterval unless the date changed. Only minute totals per
 // date are sent (khoj-browser ADR 0010).
 func (d *Daemon) reportUsage(ctx context.Context, base, token string) error {
-	now := d.cfg.Now()
-	today := policy.DateKey(now, d.cfg.Location)
 	d.mu.Lock()
+	now := d.nowLocked()
+	today := policy.DateKey(now, d.loc.Load())
 	if d.st.LastReportDate == today && now.Sub(d.st.LastReportAt) < d.cfg.ReportInterval {
 		d.mu.Unlock()
 		return nil
@@ -489,7 +535,7 @@ func (d *Daemon) watchClaim(ctx context.Context, gen int, base string, claim *da
 			return
 		case <-t.C:
 		}
-		if !d.cfg.Now().Before(expires) {
+		if !d.now().Before(expires) {
 			finish(LinkExpired)
 			return
 		}

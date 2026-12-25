@@ -20,6 +20,7 @@ actions:
       - systemd
       - systemd-sysv
       - systemd-resolved
+      - systemd-timesyncd  # time sync for run hours (khoj-policyd, security review I3)
       - udev
       - dbus
       - dbus-user-session

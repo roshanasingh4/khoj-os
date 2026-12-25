@@ -263,3 +263,32 @@ func TestErrorsAndLimits(t *testing.T) {
 		t.Errorf("404: %v", err)
 	}
 }
+
+func TestDateHeaderOnlyOverTLS(t *testing.T) {
+	date := time.Date(2026, 12, 25, 4, 30, 0, 0, time.UTC)
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Date", date.Format(http.TimeFormat))
+		w.WriteHeader(http.StatusNoContent)
+	})
+	var got []time.Time
+	tlsSrv := httptest.NewTLSServer(h)
+	defer tlsSrv.Close()
+	c := New("test")
+	c.HTTP = tlsSrv.Client()
+	c.OnTime = func(t time.Time) { got = append(got, t) }
+	if err := c.ReportUsage(context.Background(), tlsSrv.URL, "tok", []UsageDay{{Date: "2026-12-25"}}); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || !got[0].Equal(date.Add(500*time.Millisecond)) {
+		t.Errorf("TLS Date: %v", got)
+	}
+	plain := httptest.NewServer(h)
+	defer plain.Close()
+	c.HTTP = plain.Client()
+	if err := c.ReportEvents(context.Background(), plain.URL, "tok", []Event{{Kind: "clock_changed", At: "2026-12-25T04:30:00Z"}}); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 {
+		t.Errorf("Date over plain HTTP used: %v", got)
+	}
+}

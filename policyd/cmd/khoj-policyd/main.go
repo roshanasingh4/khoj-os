@@ -27,6 +27,7 @@ import (
 	"time"
 	_ "time/tzdata" // schedules must work even without /usr/share/zoneinfo
 
+	"github.com/roshanasingh4/khoj-os/policyd/internal/clock"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/daemon"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/dashboard"
 	"github.com/roshanasingh4/khoj-os/policyd/internal/enforce"
@@ -39,6 +40,7 @@ const (
 	defaultSocket = "/run/khoj/policyd.sock"
 	defaultState  = "/var/lib/khoj-policyd"
 	defaultZone   = "Asia/Kolkata"
+	defaultHub    = "/etc/khoj/hub-time.conf"
 )
 
 func main() {
@@ -58,6 +60,7 @@ func run() error {
 	root := flag.String("root", "/", "root directory for enforcement files")
 	tz := flag.String("tz", "", "time zone for run hours (default: the system's, else "+defaultZone+")")
 	dryRun := flag.Bool("dry-run", false, "log commands (systemctl, nft) instead of running them")
+	hubConf := flag.String("hub-time", defaultHub, "school hub time configuration (url= and key=); used if it exists")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
 	if *showVersion {
@@ -78,6 +81,12 @@ func run() error {
 		return err
 	}
 
+	hub, err := clock.LoadHub(*hubConf)
+	if err != nil {
+		log.Error("hub time configuration ignored", "err", err)
+		hub = nil
+	}
+
 	runner := enforce.Runner(enforce.Exec)
 	if *dryRun {
 		runner = func(_ context.Context, name string, args ...string) error {
@@ -91,6 +100,9 @@ func run() error {
 		Enforcer:  &enforce.System{Root: *root, Run: runner, Log: log},
 		Dashboard: dashboard.New(version),
 		Log:       log,
+		Clock:     &clock.System{},
+		Timedate:  clock.Timedated{Run: clock.ExecOutput},
+		Hub:       hub,
 	})
 	if err != nil {
 		return err
