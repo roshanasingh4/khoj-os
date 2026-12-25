@@ -179,3 +179,19 @@ jobs:
         with:
           name: boot-test-${{ matrix.mode }}
           path: test-out/
+  tls-key-unique:
+    # Each computer makes its own TLS key on first boot: the UEFI and BIOS boots of one image must show different ones.
+    needs: boot-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: boot-test-*
+          path: bt
+      - name: Two boots, two keys
+        run: |
+          a=$(cat bt/boot-test-uefi/uefi/tls-key.txt); b=$(cat bt/boot-test-bios/bios/tls-key.txt)
+          echo "uefi: $a  bios: $b"
+          if [ -z "$a" ] || [ -z "$b" ]; then echo "::error::a boot printed no tls-key fingerprint"; exit 1; fi
+          if [ "$a" = "$b" ]; then echo "::error::both boots of one image have the same TLS key ($a)"; exit 1; fi

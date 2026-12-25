@@ -1,6 +1,7 @@
 #!/bin/sh
 # Boot the image in QEMU (CI only), wait for the kiosk, save serial log + screenshots.
-# Passes only if the serial console shows: the kiosk started, `ostree admin status` worked and the browser is running.
+# Passes only if the serial console shows: the kiosk started, `ostree admin status` worked, the computer made its own
+# TLS key (khoj-ssl-cert.service) and the browser is running.
 set -u
 IMG=$1; MODE=$2; OUT=test-out/$MODE; mkdir -p "$OUT"
 cp --sparse=always "$IMG" "$OUT/disk.img"   # a throwaway copy, so the two boot modes don't share state
@@ -39,7 +40,9 @@ fail=0
 if has "khoj-os: kiosk starting"; then echo "OK   khoj-os: kiosk starting"
 elif has "khoj-os: setup starting"; then echo "OK   khoj-os: setup starting (first-boot setup)"
 else echo "MISS khoj-os: kiosk starting or khoj-os: setup starting"; fail=1; fi
-for want in "khoj-os: ostree-status ok" "khoj-os: lockdown ok" "khoj-os: browser running"; do
+for want in "khoj-os: ostree-status ok" "khoj-os: lockdown ok" "khoj-os: tls-key ok" "khoj-os: browser running"; do
   if has "$want"; then echo "OK   $want"; else echo "MISS $want"; fail=1; fi
 done
+# The key's fingerprint, for the check that two boots of one image made different keys (build.yml, tls-key-unique).
+tr -d '\r' < "$OUT/serial.log" | sed -n 's/.*khoj-os: tls-key ok \([0-9A-Fa-f]*\).*/\1/p' | tail -1 > "$OUT/tls-key.txt"
 if [ $fail = 0 ]; then echo "BOOT TEST $MODE: passed"; else echo "BOOT TEST $MODE: failed"; exit 1; fi

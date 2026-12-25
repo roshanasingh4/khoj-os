@@ -9,6 +9,14 @@ sysrq=$(cat /proc/sys/kernel/sysrq 2>/dev/null)
 vts=$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager NAutoVTs 2>/dev/null)
 [ "$vts" = "u 0" ] || lock="$lock autovts=$vts"
 echo "khoj-os: lockdown $lock"
+# This computer's own TLS key (khoj-ssl-cert.service, first boot): a short fingerprint of its certificate, so the CI can
+# check that two boots of one image made different keys. The image itself ships none.
+k=/etc/ssl/private/ssl-cert-snakeoil.key c=/etc/ssl/certs/ssl-cert-snakeoil.pem
+if [ -s "$k" ] && [ -s "$c" ] && fp=$(openssl x509 -in "$c" -noout -fingerprint -sha256 2>/dev/null); then
+  echo "khoj-os: tls-key ok $(printf '%s' "${fp#*=}" | tr -d ':' | cut -c1-16)"
+else
+  echo "khoj-os: tls-key MISSING"; systemctl --no-pager status khoj-ssl-cert.service 2>&1 | head -15
+fi
 # The browser of whichever user the session runs as: the student, a family profile's user, or khoj-greeter (the profile
 # picker, profiles/). Only root's processes are left out.
 browsers() { ps -eo user:20=,args= | awk '$1 != "root" && $0 ~ /\/opt\/khoj\//'; }

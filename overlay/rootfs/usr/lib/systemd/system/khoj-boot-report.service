@@ -2,7 +2,7 @@
 # The CI boot test reads these lines. Nothing leaves the computer.
 [Unit]
 Description=Khoj OS boot report on the serial console
-After=khoj-kiosk.service ostree-remount.service
+After=khoj-kiosk.service ostree-remount.service khoj-ssl-cert.service
 ConditionPathExists=/dev/ttyS0
 
 [Service]
