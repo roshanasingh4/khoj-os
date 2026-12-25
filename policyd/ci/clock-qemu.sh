@@ -41,8 +41,9 @@ boot() { # phase, extra qemu options...
     -drive file="$WORK/disk.qcow2",if=virtio \
     -drive file="$WORK/payload.img",format=raw,if=virtio \
     -drive file="$WORK/seed.img",format=raw,if=virtio \
-    -serial file:"$OUT/serial-$phase.log" "$@" || echo "qemu ($phase) exited with $?"
-  tr -d '\r' <"$OUT/serial-$phase.log" | grep -a 'KHOJ-CLOCK' || true
+    -serial file:"$OUT/console-$phase.log" -serial file:"$OUT/results-$phase.log" "$@" \
+    || echo "qemu ($phase) exited with $?"
+  tr -d '\r' <"$OUT/results-$phase.log" | grep -a 'KHOJ-CLOCK' || true
 }
 
 boot phase1 -rtc base=utc -nic user,model=virtio-net-pci
@@ -50,10 +51,10 @@ boot phase2 -rtc base="$OLD_RTC" -nic none
 
 fail=0
 for want in "phase1 PASS" "phase2 PASS"; do
-  if grep -qa "KHOJ-CLOCK: $want" "$OUT"/serial-*.log; then echo "OK   $want"; else echo "MISS $want"; fail=1; fi
+  if grep -qa "KHOJ-CLOCK: $want" "$OUT"/results-*.log; then echo "OK   $want"; else echo "MISS $want"; fail=1; fi
 done
 if [ $fail = 1 ]; then
-  for f in "$OUT"/serial-*.log; do echo "----- $f, last 120 lines"; tail -120 "$f" | tr -d '\r'; done
+  for f in "$OUT"/results-*.log; do echo "----- $f, last 120 lines"; tail -120 "$f" | tr -d '\r'; done
   echo "CLOCK CHECK: failed"; exit 1
 fi
 echo "CLOCK CHECK: passed"

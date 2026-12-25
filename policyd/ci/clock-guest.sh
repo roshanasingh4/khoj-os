@@ -3,9 +3,10 @@
 #   phase1: install khoj-policyd, use up a 1-minute daily limit, check that the student can't change the clock and that
 #           a change by root is caught, then power off.
 #   phase2: booted with an old hardware clock (-rtc base=) and no network: the limit must still hold.
-# Results go to the serial console as "KHOJ-CLOCK: ..." lines.
+# Results go to the second serial port (ttyS1: no console and no getty, which would hang up the tty) as
+# "KHOJ-CLOCK: ..." lines.
 set -u
-exec >/dev/ttyS0 2>&1
+exec >/dev/ttyS1 2>&1
 PIN='"guardian_pin":"2580"'
 API=http://127.0.0.1:8731
 STATE=/var/lib/khoj-clock-test
