@@ -1570,7 +1570,7 @@ received with `ttl_seconds` of 0 or less is acknowledged as `expired` and not ca
 
 **Warning before the lock (asked of `web/` and the session in `desktop/`).** While `lock_at` is set, the shell (`web/`) and
 khoj-shell (`desktop/`) show one notice the child cannot miss, above any app: EN "Save your work" / "This computer locks in
-{n} seconds." and HI "अपना काम सहेज लें" / "यह कंप्यूटर {n} सेकंड में लॉक हो जाएगा।" (`lockwarn.title` and `lockwarn.body`
+{n} seconds." and HI "अपना काम सहेज लें" / "यह कंप्यूटर {n} सेकंड में लॉक हो जाएगा।" (khoj-shell counts it as m:ss, "This computer locks in 1:00.") (`lockwarn.title` and `lockwarn.body`
 in `web/www/shared/i18n`; `n` from `lock_in_seconds`, counting down), with no button that hides it. Done in `web/` by
 `shared/khoj-os.js` (an alert toast on every page that loads it). Done in `desktop/` by khoj-shell (`desktop/shell/lockwarn.c`):
 a layer-shell surface at the top centre in the overlay layer (above windows, Start and quick settings), counting down

@@ -151,14 +151,15 @@ state 'import datetime as D; s["events"]=[{"kind": "time_added", "at": D.datetim
 shot time-added-light 2
 sleep 7
 # the warning before the lock ("Warning before the lock"): above the app in front, with no way to hide it
-state 'import datetime as D; s["lock_at"]=(D.datetime.now(D.timezone.utc) + D.timedelta(seconds=45)).isoformat(); s["lock_in_seconds"]=45'
+cmd activate:ask   # an app window open under it
+state 'import datetime as D; s["lock_at"]=(D.datetime.now(D.timezone.utc) + D.timedelta(seconds=60)).isoformat(); s["lock_in_seconds"]=60'
 shot lock-warn-light 2
 cmd quick; shot lock-warn-over-panel-light 1; cmd close
 state 's["lock_at"]=None; s["lock_in_seconds"]=None; s["locked"]=True; s["blocked_reason"]="locked"'
 shot remote-lock-light 2.5
 state 's["locked"]=False; s["blocked_reason"]=None'
 sleep 2
-for want in "lockwarn: shown, 45 s" "lockwarn: gone" "lock: locked by the guardian" "lock: the guardian's lock lifted"; do
+for want in "lockwarn: shown, 60 s" "lockwarn: gone" "lock: locked by the guardian" "lock: the guardian's lock lifted"; do
   grep -q "$want" "$OUT/session.log" || { echo "remote commands: no \"$want\" in the log"; fails=$((fails + 1)); }
 done
 # Khoj Apps ("Khoj Apps"): a Flatpak app the store installs shows in Start at once with its own name and icon; one that

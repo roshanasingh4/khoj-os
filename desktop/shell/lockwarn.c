@@ -16,8 +16,8 @@ static int seconds_left(void) {
 
 static void paint(void) {
   int n = seconds_left();
-  g_autofree char *ns = g_strdup_printf("%d", n);
-  g_autofree char *b = trf(n == 1 ? "lockwarn_body_one" : "lockwarn_body", ns, NULL);
+  g_autofree char *ns = g_strdup_printf("%d:%02d", n / 60, n % 60);   /* "1:00", counting down */
+  g_autofree char *b = trf("lockwarn_body", ns, NULL);
   gtk_label_set_text(GTK_LABEL(title_l), tr("lockwarn_title"));
   gtk_label_set_text(GTK_LABEL(body_l), b);
 }
