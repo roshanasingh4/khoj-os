@@ -26,6 +26,7 @@ type server struct {
 	firmware string
 	minBytes int64
 	power    func(string) error
+	lang     *langStore
 }
 
 // The same rules as every khoj-web screen (docs/contracts.md): no inline scripts, nothing remote, same origin only.
@@ -40,6 +41,7 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("GET /api/job", s.jobStatus)
 	mux.HandleFunc("POST /api/power", s.powerAction)
 	mux.HandleFunc("POST /api/test/mark", s.mark)
+	mux.HandleFunc("POST /api/lang", s.setLang)
 	// khoj-os.js asks every screen's origin for policyd's state. The live installer has no policy: "null" is the
 	// design system's answer for "no policyd", so no lock screen and no time warnings.
 	mux.HandleFunc("GET /api/policyd/v1/state", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, nil) })
@@ -107,6 +109,8 @@ func (s *server) state(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, 200, map[string]any{
 		"version": version, "dry_run": s.dryRun, "firmware": s.firmware, "test": s.test,
 		"min_bytes": s.minBytes, "job": s.job.Status(),
+		// The language chosen last time on this stick ("" for none).
+		"lang": s.lang.get(),
 		// Where "Try Khoj OS" goes: the normal Khoj OS screens, served by khoj-web in this live session.
 		"try_url": "http://127.0.0.1:8730/",
 	})

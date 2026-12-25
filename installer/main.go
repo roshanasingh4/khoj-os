@@ -47,6 +47,7 @@ func main() {
 	cmdlineFile := flag.String("cmdline", "/proc/cmdline", "the kernel command line")
 	console := flag.String("console", "/dev/ttyS0", "where test markers go (only with khoj.installer.test)")
 	failAt := flag.String("dry-run-fail-at", "", "dry run only: pretend this step fails (prepare, partition, format, copy, deploy, bootloader)")
+	langFile := flag.String("lang-file", "", "where to remember the language (default: on the stick's EFI partition; none in a dry run)")
 	testFlag := flag.String("test", "", "dry run only: walk the screens unattended, SERIAL[:en|hi|mr|bn|ta|te|gu|kn]")
 	answerFile := flag.String("answer-file", "/sysroot/khoj-installer-answer.json", "signed answer file for an unattended test")
 	flag.Parse()
@@ -128,7 +129,11 @@ func main() {
 	} else {
 		www, _ = fs.Sub(wwwFS, "www")
 	}
-	s := &server{job: j, list: list, www: www, shared: *shared, dryRun: *dryRun, test: test, firmware: firmware,
+	lf := *langFile
+	if lf == "" && !*dryRun {
+		lf = stickLangFile("/boot/efi")
+	}
+	s := &server{lang: newLangStore(lf), job: j, list: list, www: www, shared: *shared, dryRun: *dryRun, test: test, firmware: firmware,
 		minBytes: *minBytes, power: power}
 	if test != nil {
 		// The disk list, once, for the CI log: the stick must be refused.

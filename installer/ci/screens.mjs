@@ -68,12 +68,21 @@ async function walk(lang, { viewport, theme, suffix = '', disk = '/dev/nvme0n1',
       await p.click(`.ins-disk[data-path="${path}"]`, { force: true });
     }
     check(await p.isDisabled('#to-erase'), `[${lang}] Continue enabled after clicking refused disks`);
+    check(await p.isVisible('#choose-hint'), `[${lang}] no "Choose a disk above" while nothing is chosen`);
+    check(!(await p.textContent('#disks')).includes('/dev/'), `[${lang}] the disk list shows device names`);
     await p.click(`.ins-disk[data-path="${disk}"]`);
     check(!(await p.isDisabled('#to-erase')), `[${lang}] Continue disabled after choosing ${disk}`);
+    check(await p.isHidden('#choose-hint'), `[${lang}] "Choose a disk above" still shown`);
+    check(await p.locator(`.ins-disk[data-path="${disk}"] .ins-tick .k-icon`).evaluate(e => getComputedStyle(e).opacity === '1'),
+      `[${lang}] the chosen disk has no tick`);
     await shot(p, n('3-disk-chosen'));
     await p.click('#to-erase');
     await p.waitForSelector('[data-screen=erase]:not([hidden])');
     await shot(p, n('4-erase'));
+    const say = await p.textContent('.ins-say');
+    const os = { '/dev/nvme0n1': 'Windows', '/dev/sdb': 'Linux', '/dev/sdd': 'Khoj OS' }[disk];
+    check(say && (!os || say.includes(os)), `[${lang}] the erase screen does not say what is lost: ${say}`);
+    check(!(await p.locator('.ins-parts').evaluate(e => e.open)), `[${lang}] Details open by itself`);
     if (!full) return;
     // Let go too early: nothing starts.
     const box = await p.locator('#hold').boundingBox();
@@ -123,7 +132,7 @@ async function layoutProblems(p) {
       if (own && (r.right > innerWidth + 1 || r.left < -1)) bad.push(`off screen: "${own.slice(0, 40)}"`);
     }
     // The title and (on the erase screen) the hold button: scrolled into view, nothing else may be drawn over them.
-    for (const sel of ['.ins-screen:not([hidden]) .ins-h1', '.ins-screen:not([hidden]) #hold']) {
+    for (const sel of ['.ins-screen:not([hidden]) .ins-h1', '.ins-screen:not([hidden]) #hold', '.ins-screen:not([hidden]) [data-testid=keep]']) {
       const el = document.querySelector(sel);
       if (!el) continue;
       el.scrollIntoView({ block: 'nearest' });
@@ -132,6 +141,10 @@ async function layoutProblems(p) {
         const hit = document.elementFromPoint(x, y);
         if (hit && !el.contains(hit)) { bad.push(`${sel} is covered by .${hit.className || hit.tagName}`); break; }
       }
+    }
+    for (const b of document.querySelectorAll('.ins-screen:not([hidden]) button, .ins-screen:not([hidden]) summary')) {
+      if (vis(b) && b.getBoundingClientRect().height < 40) bad.push(`small target (${Math.round(b.getBoundingClientRect().height)} px): "${b.textContent.trim().slice(0, 30)}"`);
+      if (vis(b) && b.tagName === 'BUTTON' && b.getBoundingClientRect().height < 44) bad.push(`button under 44 px: "${b.textContent.trim().slice(0, 30)}"`);
     }
     return bad;
   });
@@ -151,7 +164,7 @@ await run('every language', async () => {
       await p.click('.ins-disk[data-path="/dev/sdd"]');
       await p.click('#to-erase');
       await p.waitForSelector('[data-screen=erase]:not([hidden])');
-      check(await p.locator('.ins-khoj').count() === 1, `[${lang}] no "this disk has Khoj OS" warning`);
+      check((await p.textContent('.ins-say')).includes('Khoj OS'), `[${lang}] no "this disk has Khoj OS" warning`);
       await settle(p);
       await shot(p, `L-erase-${lang}`);
       for (const b of await layoutProblems(p)) problems.push(`[${lang} erase] ${b}`);
@@ -176,8 +189,30 @@ await run('error', async () => {
       await p.waitForSelector('[data-screen=error]:not([hidden])', { timeout: 30000 });
       await p.click('.ins-details summary');
       await shot(p, `9-error-${lang}`);
+      // Try again: back to the erase screen for the same disk (held again before anything happens).
+      await p.click('[data-testid=error-retry]');
+      await p.waitForSelector('[data-screen=erase]:not([hidden])', { timeout: 10000 });
+      check((await p.textContent('#erase-title')).includes('21.5'), `[${lang}] Try again did not come back to the same disk`);
+      await settle(p);
+      await p.click('[data-testid=keep]');
+      await p.waitForSelector('[data-screen=disks]:not([hidden])');
     } finally { await ins.stop(); }
   }
+});
+await run('language remembered', async () => {
+  const ins = await installer();
+  try {
+    const p = await page(ins.base, 'en');
+    await p.click('[data-testid=lang-ta]');
+    await p.waitForFunction(() => document.documentElement.lang === 'ta');
+    const ctx = await browser.newContext({ viewport: { width: 1024, height: 600 } });
+    contexts.push(ctx);
+    const q = await ctx.newPage();
+    await q.goto(ins.base + '/');
+    await q.waitForFunction(() => document.documentElement.lang === 'ta', null, { timeout: 5000 });
+    await q.click('summary[data-i18n="lab.title"]');
+    await shot(q, 'L-remembered-ta');
+  } finally { await ins.stop(); }
 });
 await run('power off', async () => {
   const ins = await installer();

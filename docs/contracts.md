@@ -2424,6 +2424,9 @@ so the stick and an installed PC run the same OSTree commit. Details: `installer
   `POST /api/install` `{ "path", "id", "confirm": "erase <path>" }`, `GET /api/job`, `POST /api/power`
   `{ "action": "reboot"|"poweroff" }` (409 while installing). `refused` is `installer_media`, `mounted`, `in_use`,
   `read_only` or `too_small`.
+- **Language on the stick:** `POST /api/lang` `{ "lang": "<code>" }` remembers the welcome screen's choice in
+  `khoj/installer-lang` on the stick's EFI partition (only when that partition is on the same disk as `/sysroot`;
+  otherwise for this session only), and `GET /api/state` returns it as `lang`, so the next computer opens in it.
 
 ## Hardware support (`hardware/`)
 

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -31,7 +32,7 @@ func testServer(t *testing.T, test *testConfig) (*server, http.Handler) {
 	s := &server{
 		job:  job.New(job.Config{DryRun: true, ListDisks: list, DryRunCopy: 200 * time.Millisecond}),
 		list: list, www: fstest.MapFS{"index.html": {Data: []byte("<!doctype html>")}}, shared: t.TempDir(),
-		dryRun: true, test: test, power: func(string) error { return nil },
+		dryRun: true, test: test, power: func(string) error { return nil }, lang: newLangStore(""),
 	}
 	return s, s.routes()
 }
@@ -134,6 +135,41 @@ func TestInstallFlow(t *testing.T) {
 	}
 	if c := do(h, "POST", "/api/test/mark", `{"screen":"../x"}`).Code; c != 400 {
 		t.Errorf("bad mark: %d", c)
+	}
+}
+
+func TestLangStore(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "khoj", "installer-lang")
+	s := newLangStore(p)
+	if s.get() != "" || s.set("xx") == nil {
+		t.Fatal("empty store or unknown language accepted")
+	}
+	if err := s.set("ta"); err != nil {
+		t.Fatal(err)
+	}
+	if got := newLangStore(p).get(); got != "ta" {
+		t.Errorf("remembered %q", got)
+	}
+	if err := os.WriteFile(p, []byte("<script>\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := newLangStore(p).get(); got != "" {
+		t.Errorf("a bad file gave %q", got)
+	}
+	var none *langStore
+	if none.get() != "" {
+		t.Error("nil store")
+	}
+
+	_, h := testServer(t, nil)
+	if w := do(h, "POST", "/api/lang", `{"lang":"xx"}`); w.Code != 400 {
+		t.Errorf("unknown language: %d", w.Code)
+	}
+	if w := do(h, "POST", "/api/lang", `{"lang":"kn"}`); w.Code != 204 {
+		t.Errorf("set: %d %s", w.Code, w.Body)
+	}
+	if w := do(h, "GET", "/api/state", ""); !strings.Contains(w.Body.String(), `"lang":"kn"`) {
+		t.Errorf("state: %s", w.Body)
 	}
 }
 

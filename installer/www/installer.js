@@ -1,5 +1,5 @@
 // The Khoj OS installer screens: welcome (language, try or install), disk, erase (hold to confirm), progress, done.
-// Talks only to khoj-installer on this origin (/api/*). Every string has English and Hindi.
+// Talks only to khoj-installer on this origin (/api/*). Strings: www/i18n/<code>.json, eight languages.
 import { addCatalog, t, getLang, setLang, onLang, api, confirm, motionOK, LANGUAGES } from '/shared/khoj-os.js';
 import { wallpaper } from '/sahyadri.js';
 
@@ -65,6 +65,7 @@ function kind(d) {
   return 'disk';
 }
 const ICON = { usb: 'i-usb', mmc: 'i-card', nvme: 'i-chip' };
+const where = d => ['usb', 'mmc'].includes(kind(d)) ? t(`kind.${kind(d)}`) : t('where.inside');
 function name(d) {
   let v = (d.vendor || '').trim();
   const m = (d.model || '').trim();
@@ -87,6 +88,7 @@ function renderDisks() {
   const box = $('#disks');
   box.setAttribute('aria-busy', String(disks === null));
   $('#to-erase').disabled = !chosen;
+  $('#choose-hint').hidden = !!chosen;
   if (disks === null) { box.innerHTML = `<p class="ins-muted">${esc(t('disks.loading'))}</p>`; return; }
   if (disks === 'failed') { box.innerHTML = `<p class="ins-muted">${esc(t('disks.failed'))}</p>`; return; }
   const usable = disks.filter(d => !d.refused);
@@ -97,9 +99,10 @@ function renderDisks() {
         ${off ? 'aria-disabled="true"' : ''} data-serial="${esc(d.serial || '')}">
       <svg class="k-icon" aria-hidden="true"><use href="#${ICON[kind(d)] || 'i-disk'}"/></svg>
       <span><span class="ins-disk-name">${esc(name(d))}</span>
-        <span class="ins-disk-sub"><span>${esc(t(`kind.${kind(d)}`))}</span><span class="ins-dev">${esc(d.path)}</span>${oses}
+        <span class="ins-disk-sub"><span>${esc(where(d))}</span>${oses}
         ${off ? `<span class="ins-why">${esc(t(`why.${d.refused}`))}</span>` : ''}</span></span>
       <span class="ins-disk-size">${esc(size(d.size))}</span>
+      <span class="ins-tick" aria-hidden="true"><svg class="k-icon"><use href="/shared/icons.svg#check"/></svg></span>
     </button>`;
   }).join('');
 }
@@ -110,6 +113,7 @@ $('#disks').addEventListener('click', e => {
   chosen = b.dataset.path;
   for (const x of $$('.ins-disk')) x.setAttribute('aria-checked', String(x === b));
   $('#to-erase').disabled = false;
+  $('#choose-hint').hidden = true;
 });
 $('#rescan').addEventListener('click', loadDisks);
 $('[data-screen="disks"]').addEventListener('submit', e => {
@@ -126,11 +130,13 @@ function renderErase() {
   const fsName = p => ({ ntfs: 'NTFS', vfat: 'FAT32', exfat: 'exFAT', ext4: 'ext4', swap: 'swap', btrfs: 'Btrfs', xfs: 'XFS', apfs: 'APFS' }[p.fstype] || p.fstype || t('erase.nofs'));
   const rows = d.parts.map(p => `<tr><td>${esc(p.label || p.partlabel || p.path.replace('/dev/', ''))}</td><td>${esc(fsName(p))}</td>
     <td class="k-num">${esc(size(p.size))}</td></tr>`).join('');
-  const what = d.oses.filter(o => o !== 'empty' && o !== 'unknown').map(o => t(`os.${o}`)).join(', ');
-  const khoj = d.oses.includes('khoj') ? `<p class="ins-khoj">${esc(t('erase.khoj'))}</p>` : '';
-  $('#loss').innerHTML = khoj + (d.parts.length
-    ? `<h2>${esc(t('erase.has'))}${what ? `: ${esc(what)}` : ''}</h2><table>${rows}</table>`
-    : `<h2>${esc(t('erase.empty'))}</h2>`);
+  const os = ['khoj', 'windows', 'macos', 'linux', 'files', 'unknown'].find(o => d.oses.includes(o));
+  const say = os ? t(`erase.${os}`) : t('erase.empty');
+  const details = `<details class="ins-parts"><summary>${esc(t('erase.details'))}</summary>
+    <p>${esc(t('erase.device', { dev: d.path }))}</p>${rows ? `<table>${rows}</table>` : ''}</details>`;
+  const open = $('#loss .ins-parts')?.open;
+  $('#loss').innerHTML = `<p class="ins-say">${esc(say)}</p>${details}`;
+  if (open) $('#loss .ins-parts').open = true;
   if (!holding && !installing) setHoldText(t('erase.hold'));
 }
 
@@ -234,6 +240,16 @@ function renderError() {
   $('#error-log').textContent = [job?.error, '', ...(job?.log || [])].filter(x => x !== undefined).join('\n');
 }
 
+$('#err-retry').addEventListener('click', async () => {
+  const again = chosen || job?.disk?.path;
+  installing = false;
+  await loadDisks();
+  chosen = Array.isArray(disks) && disks.some(d => d.path === again && !d.refused) ? again : null;
+  resetHold();
+  show(chosen ? 'erase' : 'disks');
+});
+$('#err-other').addEventListener('click', () => { installing = false; chosen = null; show('disks'); loadDisks(); });
+
 /* ---------- welcome, power ---------- */
 // The language picker: the eight languages in the shared order, each named in its own script.
 $('.ins-lang').replaceChildren(...LANGUAGES.map(l => {
@@ -242,7 +258,10 @@ $('.ins-lang').replaceChildren(...LANGUAGES.map(l => {
   b.setAttribute('role', 'radio');
   b.dataset.lang = l.code;
   b.dataset.testid = `lang-${l.code}`;
-  b.addEventListener('click', () => setLang(l.code));
+  b.addEventListener('click', () => {
+    setLang(l.code);
+    api('/api/lang', { method: 'POST', body: { lang: l.code } }).catch(() => {});
+  });
   return b;
 }));
 render();
@@ -261,6 +280,8 @@ for (const b of $$('[data-power]')) {
 async function start() {
   try { info = await api('/api/state'); } catch { info = null; }
   $('#practice').hidden = !info?.dry_run;
+  // The language chosen last time on this stick, unless one was already chosen in this session.
+  if (info?.lang && !localStorage.getItem('khoj.lang') && info.lang !== getLang()) await setLang(info.lang);
   job = info?.job || null;
   if (job?.state === 'running') { installing = true; chosen = job.disk?.path; show('progress'); poll(); }
   else if (job?.state === 'done') show('done');

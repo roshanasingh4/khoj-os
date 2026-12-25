@@ -61,6 +61,11 @@
             <span class="ins-choice-b" data-i18n="install.body"></span>
           </button>
         </div>
+        <details class="ins-lab">
+          <summary data-i18n="lab.title"></summary>
+          <p data-i18n="lab.b1"></p>
+          <p data-i18n="lab.b2"></p>
+        </details>
       </div>
 
       <!-- Choose the disk -->
@@ -73,6 +78,7 @@
         <div class="ins-actions">
           <button type="button" class="k-btn" data-go="welcome" data-i18n="common.back"></button>
           <button type="button" class="k-btn k-btn--quiet" id="rescan" data-i18n="disks.rescan"></button>
+          <span class="ins-choose" id="choose-hint" data-i18n="disks.choose"></span>
           <button type="submit" class="k-btn k-btn--primary" id="to-erase" disabled data-i18n="common.continue"></button>
         </div>
       </form>
@@ -87,14 +93,14 @@
         <div class="ins-loss" id="loss"></div>
         <p class="ins-muted" data-i18n="erase.other"></p>
         <div class="ins-hold-wrap">
-          <button type="button" class="ins-hold" id="hold" data-testid="hold">
-            <span class="ins-hold-fill" aria-hidden="true"></span>
-            <span class="ins-hold-label" id="hold-label" data-i18n="erase.hold"></span>
-          </button>
+          <div class="ins-hold-row">
+            <button type="button" class="ins-hold" id="hold" data-testid="hold">
+              <span class="ins-hold-fill" aria-hidden="true"></span>
+              <span class="ins-hold-label" id="hold-label" data-i18n="erase.hold"></span>
+            </button>
+            <button type="button" class="k-btn" data-go="disks" data-testid="keep" data-i18n="erase.keep"></button>
+          </div>
           <p class="ins-hold-hint" id="hold-hint" aria-live="polite" data-i18n="erase.hint"></p>
-        </div>
-        <div class="ins-actions">
-          <button type="button" class="k-btn" data-go="disks" data-i18n="erase.keep"></button>
         </div>
       </div>
 
@@ -123,8 +129,8 @@
         <h1 class="ins-h1" tabindex="-1" data-i18n="done.title"></h1>
         <p class="ins-lede" data-i18n="done.body"></p>
         <ol class="ins-next">
-          <li data-i18n="done.n1"></li>
           <li data-i18n="done.n2"></li>
+          <li data-i18n="done.n1"></li>
           <li data-i18n="done.n3"></li>
         </ol>
         <div class="ins-actions">
@@ -139,7 +145,9 @@
         <p class="ins-lede" id="error-body"></p>
         <details class="ins-details"><summary data-i18n="error.details"></summary><pre id="error-log"></pre></details>
         <div class="ins-actions">
-          <button type="button" class="k-btn" data-power="reboot" data-i18n="power.restart"></button>
+          <button type="button" class="k-btn k-btn--quiet" data-power="reboot" data-i18n="power.restart"></button>
+          <button type="button" class="k-btn" id="err-other" data-testid="error-other" data-i18n="error.other"></button>
+          <button type="button" class="k-btn k-btn--primary" id="err-retry" data-testid="error-retry" data-i18n="error.retry"></button>
         </div>
       </div>
     </div>
