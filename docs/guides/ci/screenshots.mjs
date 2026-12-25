@@ -31,7 +31,14 @@ const viewports = {
 };
 
 function watch(page, tag) {
-  page.on('console', (m) => { if (m.type() === 'error') problems.push(`${tag}: console: ${m.text()}`); });
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    // khoj-web runs here without khoj-policyd, khoj-tts or the fleet agent, so its proxies to them answer 502. That is
+    // this test's setup, not a help page problem: note it and go on.
+    const url = (m.location() && m.location().url) || '';
+    if (/status of 502/.test(m.text()) && /\/api\//.test(url)) { console.log(`${tag}: no service behind ${url} (502), ignored`); return; }
+    problems.push(`${tag}: console: ${m.text()}${url ? ` (${url})` : ''}`);
+  });
   page.on('pageerror', (e) => {
     // Chromium aborts a cross-document view transition when a page moves on at once (the Help app following the
     // computer's language). Harmless, and not something the page can catch.
