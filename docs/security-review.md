@@ -34,10 +34,12 @@ still covers), **Low** (defence in depth).
 | P2 | High | policyd, apps | `allowed_apps` is not enforced below the UI: local app ports stay reachable | Open |
 | P3 | High | policyd | An unreadable or newer-schema state file resets the device to first-boot setup | Open |
 | P4 | Medium | policyd, image | `nftables` and `polkitd` are not in the image, so the DNS block and install lock do nothing | Open |
-| P5 | Medium | policyd, dashboard | The QR claim token is also the secret that collects the device token | Open |
+| P5 | Medium | policyd, dashboard | The QR claim token is also the secret that collects the device token | Dashboard side designed with two secrets; policyd fallback still puts the claim token in the QR |
 | P6 | Low | policyd | Claim token can end up in the journal through HTTP client errors | Open |
 | P7 | Low | policyd | PIN rules: 4 digits accepted server-side, weak PINs only refused in the UI | Open |
-| W1 | Medium | web (pending) | `khoj-web` must check `Host` and pass `Origin` through on `/api/policyd/*` | Open |
+| W1 | Medium | web | `khoj-web` must check `Host` and pass `Origin` through on `/api/policyd/*` | Fixed in `34a8905` (khoj-web landed with both) |
+| W2 | Low | web | Wi-Fi password is passed to `busctl` on the command line | Open |
+| T1 | Medium | CI | The test image opens remote debugging and LAN port forwards; nothing stops it reaching a real PC | Open |
 
 ## Image (`recipes/`, `scripts/`, `overlay/`), reviewed at `c4dcbd7`
 
@@ -212,6 +214,9 @@ on `127.0.0.1:8733` later. Nothing in the Chromium policy refers to them, so in 
 guardian turned off by following any link to its address, or from DevTools while P1 is open. The contract says
 "only listed apps can start".
 
+The tutor (`tutor/internal/tutor/policy.go`) already asks policyd and refuses when exam mode is on or `khoj-tutor` is not
+allowed, failing closed when policyd is down. Wikipedia and coding are static servers and cannot do the same.
+
 Fix: map each app id to its local origin in policyd (`khoj-tutor` to `http://127.0.0.1:8733`, and so on) and put the
 origins of apps that are not allowed into `URLBlocklist` in every mode. Optionally also stop their units
 (`systemctl stop`), which saves memory on 4 GB PCs. Test: with `khoj-coding` removed from `allowed_apps`, the policy
@@ -251,6 +256,12 @@ Fix (contract change, policyd and dashboard): the device makes a random `claim_s
 `claim/start`, and must present the secret to `claim/status`. The QR carries only the public claim id. The dashboard
 hands the device token out once, then forgets it, and stores only a hash of it.
 
+Update (dashboard work in progress): the dashboard's `claim/start` makes two secrets, a claim token that stays on the
+computer and a separate link code for the QR, and gives the device token out once. One gap is left on the device side:
+`policyd/internal/dashboard/client.go:150-154` replaces the dashboard's `qr_url` with `base + "/link?c=" + claim_token`
+when the hosts differ. That puts the secret claim token in the QR code, which undoes the split. If `qr_url` is missing or
+points elsewhere, fail the link with `dashboard_error` instead of building one.
+
 ### P6. Low: claim token in logs
 
 `client.go:167` puts the claim token in the query string. When the request fails, Go's `*url.Error` includes the full
@@ -284,9 +295,45 @@ the proxy's own request. `khoj-web` must:
 - for `/api/system` power actions, require `POST` with `Content-Type: application/json` and an allowed `Origin`, so a
   web page cannot turn the PC off.
 
+## Web (`khoj-web`), reviewed at `34a8905`
+
+`web/internal/server/server.go:136-198` refuses non-loopback `Host` values (DNS rebinding), refuses state-changing
+requests whose `Origin` (or `Sec-Fetch-Site`) is not its own, and the `/api/policyd/*` proxy keeps the browser's
+`Origin`, sets `Host` to policyd's and drops cookies. `/api/system/*` writes need `application/json`. Static files are
+served through `os.Root` with dot-files hidden. The unit runs as a `DynamicUser` with no capabilities, and the polkit rule
+grants power and Wi-Fi actions to that user only. This closes W1.
+
+### W2. Low: Wi-Fi password on a command line
+
+`web/internal/system/system.go:571-572` passes the Wi-Fi password as a `busctl` argument. While the call runs, any local
+process can read it from `/proc/<pid>/cmdline` (`ProtectProc=invisible` only changes what khoj-web itself sees). Error
+messages are redacted, which is good. Fix: call NetworkManager over D-Bus from Go (for example `godbus/dbus`), or mount
+`/proc` with `hidepid=invisible` for the whole system.
+
+Note, by design: Wi-Fi and power actions need no PIN, so a student can join a phone hotspot. That does not weaken the
+policy (it is enforced on the device and works offline), but guardians should know that a phone hotspot also bypasses
+any filtering done by the home router.
+
+## Tutor, reviewed at `1c8f6a1`
+
+Loopback only, `Host` and `Origin` checks, `llama-server` reachable only on a unix socket in a 0700 runtime directory,
+`DynamicUser`, no network beyond loopback, and it fails closed when policyd cannot be reached. Logs carry the language,
+model and token counts, not the question. Good as is.
+
+## CI
+
+### T1. Medium: the test image must never reach a real PC
+
+`ci/integration/rootfs-hook/install-into-rootfs.sh` builds a test flavour with Chromium remote debugging, forwards from
+`0.0.0.0` to khoj-web, policyd and the debugging port, and a journal dump on a TCP port. Anyone on the same network as a
+PC running it controls the browser. Today only the release flavour is published (`.github/workflows/integration.yml`,
+`release` job), which is right. Make that hard to break:
+
+- the release boot test should fail if `/usr/lib/khoj-os-test` exists or anything listens on a non-loopback address;
+- name the test artifact so it can't be mistaken for a release (`khoj-os-TEST-ONLY-*.img.zst`) and keep its retention short;
+- the test build should show a visible "test build" banner on screen, not only on the serial port.
+
 ## Still to review
 
-- **web:** `khoj-web` (Go), the student home, books, `/api/system`.
 - **dashboard:** claim tokens long, random, single-use and expiring; device tokens stored hashed; device IDs in URLs
   checked against the signed-in guardian (IDOR); usage limited to daily totals.
-- **tutor:** loopback only, Host check, no question logs leaving the device, off in exam mode.
