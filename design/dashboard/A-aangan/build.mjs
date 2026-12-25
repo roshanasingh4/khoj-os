@@ -209,7 +209,7 @@ function kidRow(k, state, line) {
 
 function appbarHome() {
   return `<header class="appbar"><div class="title"><h1>${t('Namaste', 'नमस्ते')}</h1><p class="sub">${t('Sharma family', 'शर्मा परिवार')}</p></div>
-  ${langpill()}<button class="iconbtn" aria-label="${t('Updates', 'सूचनाएँ')}">${ic('bell')}</button></header>`;
+  ${langpill()}<button class="iconbtn bell" aria-label="${t('Updates: 1 new', 'सूचनाएँ: 1 नई')}">${ic('bell')}<span class="unread"></span></button></header>`;
 }
 function appbarBack(title, sub = '', extra = '') {
   return `<header class="appbar"><button class="iconbtn" aria-label="${t('Back', 'वापस')}">${ic('back')}</button>
@@ -468,6 +468,7 @@ let THEME = 'light';
 S.welcome = () => `<div class="ob">${statusbar()}
 <div class="art">${linkArt(THEME === 'dark')}</div>
 <div class="copy">
+  <div class="brandline"><svg viewBox="0 0 256 256" aria-hidden="true">${KHOJ_LOGO}</svg>Khoj</div>
   <h1>${t("Your child's computer, on your phone", 'बच्चे का कंप्यूटर, आपके फ़ोन पर')}</h1>
   <ul class="points">
     <li><span class="ic green">${ic('clock')}</span>${t('See how much time is left today', 'देखें आज कितना समय बचा है')}</li>
@@ -547,7 +548,7 @@ S['wide-home'] = () => {
   const A = apps();
   const total = A.reduce((s, a) => s + a.min, 0);
   const nav = [['home', t('Home', 'होम')], ['rules', t('Rules', 'नियम')], ['report', t('Report', 'रिपोर्ट')], ['help', t('Help', 'मदद')]];
-  return `<div class="wide"><nav class="rail"><div class="brand"><span class="mk"><svg viewBox="0 0 256 256" aria-hidden="true">${KHOJ_LOGO}</svg></span>${t('Khoj family', 'खोज परिवार')}</div>
+  return `<div class="wide"><nav class="rail"><div class="brand"><span class="mk"><svg viewBox="0 0 256 256" aria-hidden="true">${KHOJ_LOGO}</svg></span>${t('Khoj family', 'Khoj परिवार')}</div>
   ${nav.map(([k, l], i) => `<a href="#"${i === 0 ? ' aria-current="page"' : ''}>${ic(k)}${l}</a>`).join('')}
   <span class="sp"></span>${langpill()}<div class="who">${ic('family')}${t('Sharma family', 'शर्मा परिवार')}</div></nav>
 <div class="pane"><header><h1>${t('Namaste', 'नमस्ते')}</h1><button class="iconbtn tinted" aria-label="${t('Updates', 'सूचनाएँ')}">${ic('bell')}</button></header>
