@@ -3,7 +3,15 @@
 Kept by the CI watcher. The table is the latest *completed* run of each workflow on `main`; it is refreshed
 about every 15 minutes. Open items for component owners are below it, newest first.
 
-Last updated: 2026-12-25 08:05 UTC (table from 07:40: the GitHub API limit for this account is used up until 08:14 UTC)
+Last updated: 2026-12-25 10:15 UTC. The table below is from 07:40. Since then:
+- Image build: the prebuilds pass again. Broken component commits (exam, fleet, school, core-apps libheif) have each
+  failed the whole build for a while; all were fixed at HEAD by about 09:45.
+- Boot tests (run 51759097101): UEFI reached the browser, and only the session marker was missing (first-boot setup
+  now runs on labwc, see 94868f5). BIOS: neither the kiosk nor the setup session started. The boot report now prints
+  the setup and desktop journals. Check run 51765358719 (dispatched on 4508adb).
+- Lint: workflow, shellcheck, gofmt and privacy findings fixed up to 10:00. Re-check the newest lint run.
+- Build time: a bare-user OSTree repo cut the image step from 1044 s to 601 s (branch ciwatch-buildtime2, run
+  51759620808). Not on main until the boot tests are green.
 
 | Workflow | Last result | Commit | Owner | Notes |
 |---|---|---|---|---|
