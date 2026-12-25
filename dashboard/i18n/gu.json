@@ -481,7 +481,7 @@
   "os.ctl.done.lock_warned": "1 મિનિટમાં લૉક થશે. તમારા બાળકને પોતાનું કામ સાચવવા કહ્યું છે.",
   "os.ctl.done.unlock": "ખૂલી ગયું.",
   "os.ctl.done.add_time": "{minutes} મિનિટ ઉમેરી.",
-  "os.ctl.done.pause_internet": "ઇન્ટરનેટ થોભાવ્યું.",
+  "os.ctl.done.pause_internet": "ઇન્ટરનેટ રોક્યું.",
   "os.ctl.done.resume_internet": "ઇન્ટરનેટ ફરી ચાલુ છે.",
   "os.ctl.waiting": "કમ્પ્યુટર ઑનલાઇન આવશે ત્યારે પહોંચશે ({time} સુધી).",
   "os.ctl.expired": "સમય પૂરો થયો. કમ્પ્યુટર સમયસર ઑનલાઇન આવ્યું નહીં.",
