@@ -538,7 +538,7 @@ func (s *Server) handleAsk(w http.ResponseWriter, r *http.Request) {
 		ev.send(errorEvent{Type: "error", Error: "model_failed"})
 		return
 	}
-	out := Finalize(raw, req.Class, lang, passages)
+	out := Finalize(raw, req.Class, lang, passages, maths)
 	t := &TimingsOut{LoadMS: loadMS, TotalMS: float64(time.Since(began).Microseconds()) / 1000}
 	if tm != nil {
 		t.PromptTokens, t.PromptMS, t.PromptTPS = tm.PromptN, tm.PromptMS, tm.PromptPerSecond

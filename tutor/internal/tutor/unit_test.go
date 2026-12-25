@@ -131,30 +131,35 @@ func TestParseCitations(t *testing.T) {
 }
 
 func TestFinalize(t *testing.T) {
-	o := Finalize("<think>\n\n</think>\n\nPlants make their own food by photosynthesis [1].", 7, LangEN, photosynthesis)
+	o := Finalize("<think>\n\n</think>\n\nPlants make their own food by photosynthesis [1].", 7, LangEN, photosynthesis, false)
 	if o.Refused || o.Answer != "Plants make their own food by photosynthesis [1]." || len(o.Citations) != 1 || o.Citations[0].ID != "sci7-1-3" {
 		t.Fatalf("%+v", o)
 	}
-	o = Finalize("Cricket is played with a bat and a ball on a large field by two teams [1].", 7, LangEN, photosynthesis)
+	o = Finalize("Cricket is played with a bat and a ball on a large field by two teams [1].", 7, LangEN, photosynthesis, false)
 	if !o.Refused || o.Reason != ReasonUngrounded {
 		t.Fatalf("ungrounded: %+v", o)
 	}
-	o = Finalize("Mujhe yeh nahi mila.", 7, LangHinglish, photosynthesis)
+	o = Finalize("Mujhe yeh nahi mila.", 7, LangHinglish, photosynthesis, false)
 	if !o.Refused || o.Answer != Refusal(LangHinglish, 7) {
 		t.Fatalf("refusal: %+v", o)
 	}
-	o = Finalize("Green plants make their own food by photosynthesis using sunlight [1]. I couldn't find this in your NCERT books for Class 7.", 7, LangEN, photosynthesis)
+	o = Finalize("Green plants make their own food by photosynthesis using sunlight [1]. I couldn't find this in your NCERT books for Class 7.", 7, LangEN, photosynthesis, false)
 	if o.Refused || o.Answer != "Green plants make their own food by photosynthesis using sunlight [1]." {
 		t.Fatalf("answer with a refusal tail: %+v", o)
 	}
-	o = Finalize("I couldn't find this in your NCERT books for Class 7 [1].", 7, LangEN, photosynthesis)
+	o = Finalize("I couldn't find this in your NCERT books for Class 7 [1].", 7, LangEN, photosynthesis, false)
 	if !o.Refused {
 		t.Fatalf("cited refusal: %+v", o)
 	}
-	if o := Finalize("  ", 7, LangEN, photosynthesis); !o.Refused || o.Reason != ReasonEmpty {
+	perim := []Passage{{ID: "m", Book: "Mathematics", Text: "For a rectangle, perimeter = 2 × (length + breadth)."}}
+	o = Finalize("Step 1: add the length and the breadth of the rectangle. Step 2: now multiply this sum by two to get the perimeter.", 6, LangEN, perim, true)
+	if o.Refused || len(o.Citations) != 1 || !o.Citations[0].Inferred {
+		t.Fatalf("maths steps without [n]: %+v", o)
+	}
+	if o := Finalize("  ", 7, LangEN, photosynthesis, false); !o.Refused || o.Reason != ReasonEmpty {
 		t.Fatalf("empty: %+v", o)
 	}
-	b, _ := json.Marshal(Finalize("x", 7, LangEN, photosynthesis).Citations)
+	b, _ := json.Marshal(Finalize("x", 7, LangEN, photosynthesis, false).Citations)
 	if string(b) != "[]" {
 		t.Fatalf("citations must encode as [], got %s", b)
 	}

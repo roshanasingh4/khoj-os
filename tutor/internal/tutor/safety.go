@@ -302,7 +302,9 @@ const (
 )
 
 const (
-	inferMinOverlap  = 0.6
+	// Maths steps use many words that are not in the passage (add, multiply, step).
+	inferMinOverlapMaths = 0.3
+	inferMinOverlap      = 0.6
 	inferMinWords    = 3
 	groundMinOverlap = 0.2
 	groundMinWords   = 5
@@ -310,7 +312,7 @@ const (
 
 // Finalize checks the model's answer: refusals become the standard refusal in the student's
 // language, and an answer must cite a passage and share words with what it cites.
-func Finalize(raw string, class int, lang string, passages []Passage) Outcome {
+func Finalize(raw string, class int, lang string, passages []Passage, maths bool) Outcome {
 	text := strings.TrimSpace(visibleText(raw, false))
 	refuse := func(reason string) Outcome {
 		return Outcome{Answer: Refusal(lang, class), Refused: true, Reason: reason, Citations: []Citation{}}
@@ -340,7 +342,11 @@ func Finalize(raw string, class int, lang string, passages []Passage) Outcome {
 				}
 			}
 		}
-		if best < 0 || bestOv < inferMinOverlap {
+		minOv := inferMinOverlap
+		if maths {
+			minOv = inferMinOverlapMaths
+		}
+		if best < 0 || bestOv < minOv {
 			return refuse(ReasonNoCitation)
 		}
 		idx, inferred = []int{best + 1}, true

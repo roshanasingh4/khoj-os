@@ -165,7 +165,7 @@ var languageRule = map[string]string{
 	LangHinglish: "Write in simple Hinglish: Hindi words written in English letters, the way the student wrote.",
 }
 
-const mathsReminder = "(Guide me with the steps and a hint. Do not tell me the final answer: I will work it out.)"
+const mathsReminder = "(Guide me with the steps and a hint, and write the passage number like [1]. Do not tell me the final answer: I will work it out.)"
 
 // SystemPrompt is the tutor's rules. Keep the passage format and refusal text in step with
 // the fine-tuning data, so the fine-tuned model can replace the placeholder without changes.
