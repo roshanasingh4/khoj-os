@@ -16,7 +16,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: reading-coach-${{ github.sha }}
+  # A running run finishes (other apps' pushes touch shared/ too); only the newest push waits, older waiting runs drop.
+  group: reading-coach-${{ github.ref }}
   cancel-in-progress: false
 
 env:
