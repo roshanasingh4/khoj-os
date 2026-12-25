@@ -137,6 +137,10 @@
 /* ---------- Form mission ---------- */
 .ls-form { display: grid; gap: var(--k-s4); }
 .ls-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k-s4) var(--k-s5); }
+/* Date of birth: day, month, year side by side; the month gets the most room for its name. */
+.ls-dob { display: grid; grid-template-columns: minmax(4.5rem, 1fr) minmax(7.5rem, 2fr) minmax(5.5rem, 1.3fr); gap: var(--k-s2); }
+.ls-dob-part { display: grid; gap: var(--k-s1); min-width: 0; }
+.ls-dob-label { font-size: var(--k-t-m); color: var(--k-ink-2); }
 .k-field.is-invalid .k-input { border-color: var(--k-danger); }
 .ls-summary { padding: var(--k-s4); border: 2px solid var(--k-danger); border-radius: var(--k-r-m); background: color-mix(in srgb, var(--k-danger) 6%, var(--k-surface)); }
 .ls-summary:focus { outline: none; }

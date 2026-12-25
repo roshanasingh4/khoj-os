@@ -1,5 +1,5 @@
 // Mission: fill a scholarship-style application form, read its errors, fix them and keep the application number.
-import { t } from '/shared/khoj-os.js';
+import { t, formatDate } from '/shared/khoj-os.js';
 import { h, tx, ic, practiceFrame, looksLikeID } from '../ui.js';
 
 const strings = {
@@ -17,7 +17,7 @@ const strings = {
     'form.intro': 'Fields marked * are required. Use made-up details: this is practice.',
     'form.idnote': 'Real forms may ask for an ID number. Type a real ID number only on an official website you opened yourself, never on a link someone sent you, and never here.',
     'form.f.name': 'Student\'s full name *', 'form.f.parent': 'Parent or guardian\'s name *',
-    'form.f.dob': 'Date of birth *', 'form.f.gender': 'Gender *', 'form.f.class': 'Class *',
+    'form.f.dob': 'Date of birth *', 'form.f.dob.d': 'Day', 'form.f.dob.m': 'Month', 'form.f.dob.y': 'Year', 'form.f.gender': 'Gender *', 'form.f.class': 'Class *',
     'form.f.school': 'School name *', 'form.f.mobile': 'Mobile number *', 'form.f.mobile.hint': '10 digits, without +91. For practice, make one up.',
     'form.f.email': 'Email (optional)', 'form.f.income': 'Family income per year, in rupees *',
     'form.f.income.hint': 'Digits only, like 120000', 'form.f.marks': 'Marks in your last exam, in percent *',
@@ -29,6 +29,8 @@ const strings = {
     'form.e.required': 'This is required.',
     'form.e.letters': 'Use letters only (at least 3).',
     'form.e.dob': 'Students aged 10 to 25 can apply. Check the year.',
+    'form.e.dob.part': 'Choose the day, the month and the year.',
+    'form.e.dob.day': 'That month does not have so many days. Check the day.',
     'form.e.mobile.digits': 'Type digits only, with no spaces or +91.',
     'form.e.mobile.len': 'A mobile number has 10 digits. You typed {n}.',
     'form.e.mobile.start': 'Indian mobile numbers start with 6, 7, 8 or 9.',
@@ -74,7 +76,7 @@ const strings = {
     'form.intro': '* वाले खाने ज़रूरी हैं। नकली जानकारी भरें: यह अभ्यास है।',
     'form.idnote': 'असली फ़ॉर्म में पहचान संख्या माँगी जा सकती है। असली पहचान संख्या सिर्फ़ उसी सरकारी वेबसाइट पर लिखें जो आपने ख़ुद खोली हो। किसी के भेजे लिंक पर कभी नहीं, और यहाँ कभी नहीं।',
     'form.f.name': 'छात्र का पूरा नाम *', 'form.f.parent': 'माता-पिता या अभिभावक का नाम *',
-    'form.f.dob': 'जन्म तिथि *', 'form.f.gender': 'लिंग *', 'form.f.class': 'कक्षा *',
+    'form.f.dob': 'जन्म तिथि *', 'form.f.dob.d': 'दिन', 'form.f.dob.m': 'महीना', 'form.f.dob.y': 'साल', 'form.f.gender': 'लिंग *', 'form.f.class': 'कक्षा *',
     'form.f.school': 'स्कूल का नाम *', 'form.f.mobile': 'मोबाइल नंबर *', 'form.f.mobile.hint': '10 अंक, +91 के बिना। अभ्यास के लिए कोई भी बना लें।',
     'form.f.email': 'ईमेल (ज़रूरी नहीं)', 'form.f.income': 'परिवार की सालाना आय, रुपयों में *',
     'form.f.income.hint': 'सिर्फ़ अंक, जैसे 120000', 'form.f.marks': 'पिछली परीक्षा के अंक, प्रतिशत में *',
@@ -86,6 +88,8 @@ const strings = {
     'form.e.required': 'यह भरना ज़रूरी है।',
     'form.e.letters': 'सिर्फ़ अक्षर लिखें (कम से कम 3)।',
     'form.e.dob': '10 से 25 साल के छात्र आवेदन कर सकते हैं। साल जाँचें।',
+    'form.e.dob.part': 'दिन, महीना और साल, तीनों चुनें।',
+    'form.e.dob.day': 'उस महीने में इतने दिन नहीं होते। दिन जाँचें।',
     'form.e.mobile.digits': 'सिर्फ़ अंक लिखें, बिना स्पेस या +91 के।',
     'form.e.mobile.len': 'मोबाइल नंबर में 10 अंक होते हैं। आपने {n} लिखे।',
     'form.e.mobile.start': 'भारत के मोबाइल नंबर 6, 7, 8 या 9 से शुरू होते हैं।',
@@ -127,9 +131,12 @@ function validate(v) {
   for (const k of text) if (v[k] && looksLikeID(v[k])) e[k] = 'form.e.id';
   if (!e.name) { if (!v.name.trim()) e.name = 'form.e.required'; else if (!NAME.test(v.name.trim())) e.name = 'form.e.letters'; }
   if (!e.parent) { if (!v.parent.trim()) e.parent = 'form.e.required'; else if (!NAME.test(v.parent.trim())) e.parent = 'form.e.letters'; }
-  if (!v.dob) e.dob = 'form.e.required';
+  const [y, mo, d] = v.dob.split('-').map(Number);
+  if (!y && !mo && !d) e.dob = 'form.e.required';
+  else if (!y || !mo || !d) e.dob = 'form.e.dob.part';
+  else if (new Date(y, mo, 0).getDate() < d) e.dob = 'form.e.dob.day';
   else {
-    const age = (Date.now() - new Date(v.dob).getTime()) / (365.25 * 864e5);
+    const age = (Date.now() - new Date(y, mo - 1, d).getTime()) / (365.25 * 864e5);
     if (!(age >= 10 && age <= 25)) e.dob = 'form.e.dob';
   }
   if (!v.gender) e.gender = 'form.e.required';
@@ -164,6 +171,24 @@ function render(stage, api) {
   const input = (type, extra = {}) => h('input', { class: 'k-input', type, autocomplete: 'off', ...extra });
   const select = (opts) => h('select', { class: 'k-input' }, h('option', { value: '', i18n: 'form.choose' }), opts);
 
+  // Date of birth: three lists (day, month, year), so nobody has to guess a mm/dd/yyyy order. Month names follow the language.
+  const top = new Date().getFullYear();
+  const dobDay = select(Array.from({ length: 31 }, (_, i) => h('option', { value: String(i + 1) }, String(i + 1))));
+  const dobMonth = select(Array.from({ length: 12 }, (_, i) => h('option', { value: String(i + 1) }, formatDate(new Date(2000, i, 1), { month: 'long' }))));
+  const dobYear = select(Array.from({ length: 36 }, (_, i) => h('option', { value: String(top - i) }, String(top - i))));
+  dobMonth.id = 'f-dob-m';
+  dobYear.id = 'f-dob-y';
+  for (const el of [dobMonth, dobYear]) el.setAttribute('aria-describedby', 'f-dob-err');
+  const dobPart = (key, el, forId) => h('div', { class: 'ls-dob-part' },
+    h('label', { class: 'ls-dob-label', for: forId }, tx(key)), el);
+  const dobField = () => {
+    const f = field('dob', 'form.f.dob', dobDay);
+    // field() put the day list straight under the main label; put it in the row with the other two instead.
+    f.insertBefore(h('div', { class: 'ls-dob' }, dobPart('form.f.dob.d', dobDay, 'f-dob'), dobPart('form.f.dob.m', dobMonth, 'f-dob-m'),
+      dobPart('form.f.dob.y', dobYear, 'f-dob-y')), err.dob);
+    return f;
+  };
+
   const summary = h('div', { class: 'ls-summary', role: 'alert', hidden: true, tabindex: '-1', 'data-test': 'form-summary' });
   const declare = h('input', { type: 'checkbox', id: 'f-declare' });
   fields.declare = declare;
@@ -176,7 +201,7 @@ function render(stage, api) {
     h('div', { class: 'ls-form-grid' },
       field('name', 'form.f.name', input('text')),
       field('parent', 'form.f.parent', input('text')),
-      field('dob', 'form.f.dob', input('date', { max: '2026-12-31' })),
+      dobField(),
       field('gender', 'form.f.gender', select(['f', 'm', 'o'].map(g => h('option', { value: g, i18n: `form.g.${g}` })))),
       field('cls', 'form.f.class', select([6, 7, 8, 9, 10, 11, 12].map(n => h('option', { value: String(n) }, t('form.class.n', { n }))))),
       field('school', 'form.f.school', input('text')),
@@ -190,7 +215,7 @@ function render(stage, api) {
     h('div', { class: 'ls-form-actions' }, h('button', { class: 'k-btn k-btn--primary ls-site-btn', type: 'submit', 'data-test': 'form-apply' }, tx('form.apply'))));
 
   const values = () => ({
-    name: fields.name.value, parent: fields.parent.value, dob: fields.dob.value, gender: fields.gender.value,
+    name: fields.name.value, parent: fields.parent.value, dob: dobDay.value || dobMonth.value || dobYear.value ? `${dobYear.value}-${dobMonth.value}-${dobDay.value}` : '', gender: fields.gender.value,
     cls: fields.cls.value, school: fields.school.value, mobile: fields.mobile.value, email: fields.email.value,
     income: fields.income.value, marks: fields.marks.value, declare: declare.checked,
   });
@@ -203,6 +228,7 @@ function render(stage, api) {
       el.hidden = !m;
       el.textContent = m ? (Array.isArray(m) ? t(m[0], m[1]) : t(m)) : '';
       fields[k].setAttribute('aria-invalid', m ? 'true' : 'false');
+      if (k === 'dob') for (const el of [dobMonth, dobYear]) el.setAttribute('aria-invalid', m ? 'true' : 'false');
       fields[k].closest('.k-field')?.classList.toggle('is-invalid', Boolean(m));
     }
     const keys = Object.keys(e);
