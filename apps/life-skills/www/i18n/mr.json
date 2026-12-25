@@ -88,7 +88,7 @@
   "docs.close": "बंद करा",
   "docs.delete.q": "{name} हटवायचे?",
   "docs.delete.body": "ते ‘माझी कागदपत्रे’ मधून काढले जाईल. त्यानंतर काही सेकंद तुम्ही ‘पूर्ववत करा’ दाबून ते परत आणू शकता.",
-  "docs.deleted": "{name} हटवले",
+  "docs.deleted": "{name} हटवले.",
   "docs.undo": "पूर्ववत करा",
   "docs.restored": "{name} परत आणले",
   "docs.rename.h": "{name} चे नाव बदला",
