@@ -1,0 +1,8 @@
+{
+  "name": "khoj-os-i18n-overflow",
+  "private": true,
+  "description": "Renders key Khoj OS screens in every language at 1024x600 and 390 px wide and flags clipped text.",
+  "license": "MIT",
+  "scripts": { "test": "playwright test" },
+  "devDependencies": { "@playwright/test": "^1.50.0" }
+}

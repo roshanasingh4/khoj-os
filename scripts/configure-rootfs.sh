@@ -3,7 +3,12 @@
 set -eux
 echo khoj-os > /etc/hostname
 printf '127.0.0.1 localhost\n127.0.1.1 khoj-os\n::1 localhost ip6-localhost ip6-loopback\n' > /etc/hosts
-sed -i 's/^# *en_IN UTF-8/en_IN UTF-8/; s/^# *hi_IN UTF-8/hi_IN UTF-8/; s/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
+# The eight Khoj languages (docs/i18n.md), each as <code>_IN.UTF-8, plus en_US for tools that expect it.
+for loc in en_IN hi_IN mr_IN bn_IN ta_IN te_IN gu_IN kn_IN; do
+  if grep -q "^# *$loc UTF-8" /etc/locale.gen; then sed -i "s/^# *$loc UTF-8/$loc UTF-8/" /etc/locale.gen
+  elif ! grep -q "^$loc UTF-8" /etc/locale.gen; then echo "$loc UTF-8" >> /etc/locale.gen; fi
+done
+sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
 locale-gen
 echo 'LANG=en_IN.UTF-8' > /etc/default/locale
 ln -sf /usr/share/zoneinfo/Asia/Kolkata /etc/localtime

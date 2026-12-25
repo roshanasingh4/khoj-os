@@ -278,8 +278,13 @@ installs these packages with apt, offline, and replaces the image's cage with th
 with GoVarnam (`fcitx5`, `fcitx5-modules`, `fcitx5-varnam`, `libgovarnam1`, `varnam-schemes-hi`), the read-aloud
 runtime (`python3`, `python3-numpy`, `python3-onnxruntime`, `speech-dispatcher`, `alsa-utils`), `fonts-noto-core`,
 `fonts-noto-ui-core` and `locales`. `recipes/` may move them into `rootfs.yaml`; the install then has nothing left to
-do. If `recipes/` trims `fonts-noto-core`, keep the Noto Sans and Serif Devanagari fonts. The `hi_IN.UTF-8` and
-`en_IN.UTF-8` locales are made by `scripts/configure-rootfs.sh`, and by `lang/` if they are missing. Licences:
+do. If `recipes/` trims `fonts-noto-core`, keep the Noto Sans and Serif Devanagari fonts. The eight Khoj locales,
+`en_IN`, `hi_IN`, `mr_IN`, `bn_IN`, `ta_IN`, `te_IN`, `gu_IN` and `kn_IN` (all `.UTF-8`, see `docs/i18n.md`), are made by
+`scripts/configure-rootfs.sh`; `lang/` adds any that are missing (today its fallback loop covers `hi_IN` and `en_IN`
+only: **lang/ to extend it to all eight**). `fonts-noto-core` must keep Noto Sans (and Serif) Devanagari, Bengali,
+Tamil, Telugu, Gujarati and Kannada; a trim of the package keeps those six scripts. The i18n workflow renders every
+screen with these fonts. The read-aloud and typing languages stay Hindi and English until `lang/` adds more; the UI
+language and the input method are independent. Licences:
 `lang/LICENSES.md`, installed as `/usr/share/doc/khoj-os-lang/LICENSES.md`.
 
 **Hindi typing.** The input method is **Fcitx5** with three input methods: `keyboard-us` (English, the starting state),

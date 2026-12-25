@@ -7,6 +7,11 @@ on:
       - 'i18n/**'
       - 'web/www/shared/**'
       - '.github/workflows/i18n.yml'
+      # Screens the overflow pass renders
+      - 'web/www/**'
+      - 'web/tests-setup/mock-server.js'
+      - 'desktop/shell/i18n.c'
+      - 'dashboard/internal/web/messages*.go'
   workflow_dispatch:
 concurrency:
   group: i18n-${{ github.sha }}
@@ -37,6 +42,23 @@ jobs:
         run: go test -count=1 ./...
       - name: JS loader tests
         run: node --test i18n/tools/*.test.mjs
+  catalogs:
+    name: Keys, placeholders and coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      # Components whose strings still live in code: their en/hi catalogs must equal the code (i18n/sources.tsv).
+      - name: Catalogs match the code they were extracted from
+        run: node i18n/tools/extract.mjs --check --all
+      # Fails on: missing en.json, keys missing from hi, keys en lacks, bad ICU, placeholder mismatches, keys used in
+      # code but missing from en or hi. Writes the coverage table for the other six languages to the job summary.
+      - name: Check catalogs (coverage in the job summary)
+        run: node i18n/tools/check.mjs
   c:
     name: C loader (json-glib)
     runs-on: ubuntu-24.04
@@ -53,3 +75,70 @@ jobs:
           # shellcheck disable=SC2046
           cc -std=c11 -Wall -Wextra -Werror -o /tmp/khoj-i18n-test test.c khoj-i18n.c $(pkg-config --cflags --libs json-glib-1.0)
           /tmp/khoj-i18n-test testdata
+  overflow:
+    name: Overflow (${{ matrix.locale }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        locale: [en, hi, mr, bn, ta, te, gu, kn]
+    defaults:
+      run:
+        working-directory: i18n/overflow
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: i18n/overflow/package.json
+      - name: Noto fonts for every script (as on the device)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-ui-core
+      - name: Install test tools
+        run: npm install --no-audit --no-fund
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium-shell
+      - name: Install Chromium (headless shell)
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Chromium system libraries (browser restored from cache)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - name: Render key screens at 1024x600 and 390 wide; flag clipped text
+        env:
+          KHOJ_LOCALE: ${{ matrix.locale }}
+        run: npx playwright test
+      - name: Overflow table in the job summary
+        if: always()
+        env:
+          LOCALE: ${{ matrix.locale }}
+        run: |
+          f="out/overflow-$LOCALE.tsv"
+          {
+            echo "## Overflow: $LOCALE"
+            if [ -s "$f" ]; then
+              echo
+              echo "| Screen | Viewport | Element | Problem | Text |"
+              echo "|---|---|---|---|---|"
+              awk -F'\t' '{ gsub(/\|/, "/"); printf "| %s | %s | `%s` | %s | %s |\n", $2, $3, $4, $5, $6 }' "$f"
+            else
+              echo "No clipped text."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: i18n-screens-${{ matrix.locale }}
+          path: i18n/overflow/out/
+          if-no-files-found: warn
