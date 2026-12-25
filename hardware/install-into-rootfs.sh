@@ -98,6 +98,16 @@ else
     inroot dpkg-query -W -f '${Status}\n' "$p" 2>/dev/null | grep -q 'install ok installed' ||
       { echo "hardware: package $p is not installed" >&2; exit 1; }
   done
+  # Off by default: smartd (smartmontools) and the NUT monitor (nut-client) start nothing until a component asks.
+  # Their postinst scripts enabled them; this removes those links (and masks nothing, so a component can enable them).
+  for u in smartmontools.service smartd.service nut-monitor.service nut-client.service nut.target; do
+    inroot systemctl disable "$u" >/dev/null 2>&1 || true
+  done
+  for u in smartmontools.service smartd.service nut-monitor.service nut-client.service; do
+    if inroot systemctl is-enabled "$u" 2>/dev/null | grep -qx enabled; then
+      echo "hardware: $u is still enabled" >&2; exit 1
+    fi
+  done
   ls "$R"/usr/lib/*/dri/*_drv_video.so 2>/dev/null || echo "hardware: no VA-API drivers found" >&2
   du -sh "$R/usr/lib/firmware" 2>/dev/null || true
 fi

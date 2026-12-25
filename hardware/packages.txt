@@ -59,6 +59,11 @@ printer-driver-brlaser
 sane-airscan
 sane-utils
 
+# Disk health (smartctl) and UPS state (upsc) for fleet/'s health reports. Only the commands are used: the daemons
+# these packages enable (smartd, nut-monitor) are disabled by install-into-rootfs.sh.
+smartmontools
+nut-client
+
 # For khoj-hwreport and the CI hardware check
 pciutils
 usbutils

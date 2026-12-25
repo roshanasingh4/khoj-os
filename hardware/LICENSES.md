@@ -64,6 +64,8 @@ What this means for Khoj OS:
 | `sane-airscan`, `sane-utils` | GPL-2.0+ |
 | `avahi-daemon` (pulled in by `ipp-usb` and `cups`) | LGPL-2.1+ |
 | `pciutils`, `usbutils` | GPL-2.0+ |
+| `smartmontools` | GPL-2.0+ |
+| `nut-client` (Network UPS Tools) | GPL-2.0+ |
 
 The GPL packages come from Debian, and their source is in Debian's archive at the versions `packages.tsv` lists. A
 Khoj OS release should point to `https://snapshot.debian.org/` for those exact versions, or keep the source packages

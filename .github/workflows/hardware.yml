@@ -144,6 +144,11 @@ jobs:
                    intel-ucode amd-ucode regulatory.db; do
             ls -d "/usr/lib/firmware/$f"* >/dev/null || { echo "missing /usr/lib/firmware/$f"; exit 1; }
           done
+          test -x /usr/sbin/smartctl && test -x /usr/bin/upsc
+          for u in smartmontools.service smartd.service nut-monitor.service nut-client.service; do
+            st=$(systemctl is-enabled "$u" 2>/dev/null || true)
+            if [ "$st" = enabled ]; then echo "$u must be disabled by default"; exit 1; fi
+          done
           echo "iwlwifi firmware files: $(find /usr/lib/firmware -maxdepth 1 -name 'iwlwifi-*.ucode' | wc -l)"
           ls /usr/lib/x86_64-linux-gnu/dri/*_drv_video.so
           test -f /usr/lib/dracut/dracut.conf.d/90-khoj-hardware.conf

@@ -2498,6 +2498,8 @@ so the stick and an installed PC run the same OSTree commit. Details: `installer
 - printing and scanning: `cups`, `cups-filters`, `ipp-usb`, `printer-driver-hpcups`, `-escpr`, `-brlaser`,
   `sane-airscan`, `sane-utils`, and `avahi-daemon`, which these pull in. `cups-browsed` must never be installed.
 - tools: `pciutils`, `usbutils`
+- health: `smartmontools` (`smartctl`) and `nut-client` (`upsc`) for `fleet/`. Their daemons (smartd, nut-monitor)
+  are disabled in the image; only the commands are used.
 
 `recipes/` may move any of these into `rootfs.yaml`; the install then has nothing left to do for them. Without the
 prebuild output the hook skips the packages with a warning; `KHOJ_STRICT=1` (in `hardware.yml`) makes that fatal.
