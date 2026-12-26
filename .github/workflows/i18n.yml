@@ -12,6 +12,7 @@ on:
       - 'compliance/PRIVACY-NOTICE*.md'
       - 'ci/i18n-script-mix*'
       - 'web/tests-setup/consent_match.py'
+      - 'school/ci/consent-terms.py'
       # Screens the overflow pass renders
       - 'web/www/**'
       - 'web/tests-setup/mock-server.js'
@@ -67,6 +68,21 @@ jobs:
       - name: Consent notices (CONSENT.md and CONSENT.<lang>.md Layer 1) equal the setup screen, word for word
         run: python3 -I web/tests-setup/consent_match.py .
       # Components whose strings still live in code: their en/hi catalogs must equal the code (i18n/sources.tsv).
+      # The school dashboard's six consent and notice keys name the parent or lawful guardian in the setup consent
+      # screen's words, in all 8 languages.
+      - name: School consent texts use the setup consent wording (school/ci/consent-terms.py)
+        run: |
+          # Self-test: a Hindi notice that says only माता-पिता must fail.
+          t="$RUNNER_TEMP/consent"; mkdir -p "$t/web/www/setup" "$t/school"
+          cp -r web/www/setup/i18n "$t/web/www/setup/"; cp -r school/i18n "$t/school/"
+          python3 -I - "$t/school/i18n/hi.json" <<'PY'
+          import json, sys
+          d = json.load(open(sys.argv[1], encoding='utf-8'))
+          d['photos.notice'] = d['photos.notice'].replace(' या कानूनी संरक्षक', '')
+          json.dump(d, open(sys.argv[1], 'w', encoding='utf-8'), ensure_ascii=False)
+          PY
+          if python3 -I school/ci/consent-terms.py "$t"; then echo "::error::self-test: bare माता-पिता not caught"; exit 1; fi
+          python3 -I school/ci/consent-terms.py .
       - name: Catalogs match the code they were extracted from
         run: node i18n/tools/extract.mjs --check --all
       # Fails on: missing en.json, keys missing from hi, keys en lacks, bad ICU, placeholder mismatches, keys used in
@@ -74,7 +90,7 @@ jobs:
       - name: Check catalogs (coverage in the job summary)
         run: node i18n/tools/check.mjs
       # One Hindi term for the PIN: "माता-पिता या टीचर का पिन", and "माता-पिता या टीचर" elsewhere (never अभिभावक). Legal
-      # text says "माता-पिता या कानूनी संरक्षक" and is not in the catalogs.
+      # and consent text says "माता-पिता या कानूनी संरक्षक" (checked in the step above for school).
       - name: Hindi PIN and parent terms
         run: |
           bad=$(git ls-files '*/i18n/hi.json' 'docs/guides/hi/*' | xargs grep -n -e 'अभिभावक' -e 'या शिक्षक का पिन' || true)
