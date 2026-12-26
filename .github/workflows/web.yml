@@ -129,8 +129,10 @@ jobs:
            "next_change":null,"time_left_minutes":45}
           JSON
           python3 -I web/tests/fake_policyd.py 8731 "$RUNNER_TEMP/state.json" &
+          # Lab notices come from a folder of the test's own (on the device lab/ writes /run/khoj-notify).
+          mkdir -p "$RUNNER_TEMP/khoj-notify"
           web/bin/khoj-web -www web/www -books web/dist/books -books-state "$RUNNER_TEMP/state1" \
-            -policyd http://127.0.0.1:8731 -no-system &
+            -policyd http://127.0.0.1:8731 -no-system -notify-dir "$RUNNER_TEMP/khoj-notify" &
           # A second khoj-web as on a fresh release image: no books, so the Books screen offers to get them. Its
           # manifest is the NCERT one plus the demo book, so the demo PDFs can be imported and indexed in the browser.
           python3 -I - web/books-pipeline/books-manifest.json web/dist/books/pdf "$RUNNER_TEMP/manifest2.json" <<'PY'
@@ -151,8 +153,11 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8740/api/books/status | head -c 300; echo
           curl -fsSI http://127.0.0.1:8730/ | grep -iE 'cross-origin|content-security'
+          test "$(curl -fsS http://127.0.0.1:8730/api/system/notifications)" = '{"notifications":[]}'
       - name: Screenshots
         working-directory: web/tests
+        env:
+          KHOJ_NOTIFY_DIR: ${{ runner.temp }}/khoj-notify
         run: node screens.mjs http://127.0.0.1:8730 out http://127.0.0.1:8740 ../dist/books/pdf
       - name: Redirect to setup while not onboarded
         run: |

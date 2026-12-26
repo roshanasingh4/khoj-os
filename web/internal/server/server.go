@@ -38,8 +38,9 @@ type Config struct {
 	AppsDir    string       // launcher entries (<id>.json), e.g. /usr/share/khoj-os/apps.d
 	Proxies    []Proxy      // other local services on the shell's origin (/api/a11y/, /api/classroom/)
 	Mounts     []Mount      // other components' static pages (/a11y/, /classroom/); missing folders are skipped
-	System     System       // system state and actions; nil answers 503 on /api/system/* (not a11y)
+	System     System       // system state and actions; nil answers 503 on /api/system/* (not a11y, notifications)
 	A11yState  string       // high contrast and large text, /api/system/a11y (e.g. /var/lib/khoj-web/a11y.json)
+	NotifyDir  string       // system notices, /api/system/notifications (e.g. /run/khoj-notify); "": none
 	Logger     *log.Logger
 }
 
@@ -290,6 +291,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.serveBooks(w, r)
 	case p == "/api/system/a11y":
 		s.serveA11y(w, r)
+	case p == "/api/system/notifications":
+		s.serveNotifications(w, r)
 	case strings.HasPrefix(p, "/api/system/"):
 		s.serveSystem(w, r)
 	case strings.HasPrefix(p, "/api/"):

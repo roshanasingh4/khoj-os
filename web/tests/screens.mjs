@@ -2,7 +2,7 @@
 //   node screens.mjs <base url> <out dir>
 // /api/system/status is answered with a fixture (the runner has no Wi-Fi or battery); policyd is a fake.
 import { chromium } from 'playwright';
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 
 const [base = 'http://127.0.0.1:8730', out = 'out', fresh = '', demoPdf = ''] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
@@ -24,8 +24,8 @@ const problems = [];
 const impactDays = [];   // what the books screen posted to the fleet agent (mocked: the school opted in)
 const browser = await chromium.launch();
 
-async function page(size, lang) {
-  const ctx = await browser.newContext({ viewport: sizes[size], deviceScaleFactor: 1, locale: lang === 'hi' ? 'hi-IN' : 'en-IN' });
+async function page(size, lang, viewport = sizes[size]) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, locale: lang === 'hi' ? 'hi-IN' : 'en-IN' });
   await ctx.addInitScript(l => localStorage.setItem('khoj.lang', l), lang);
   const p = await ctx.newPage();
   p.on('console', m => { if (m.type() === 'error') problems.push(`[${size} ${lang}] console: ${m.text()}`); });
@@ -130,6 +130,8 @@ for (const size of Object.keys(sizes)) {
   const p = await ctx.newPage();
   p.on('pageerror', e => problems.push(`[desktop session] page error: ${e.message}`));
   await p.route('**/api/system/status', r => r.fulfill({ json: status }));
+  let noticePolls = 0;
+  p.on('request', r => { if (r.url().includes('/api/system/notifications')) noticePolls++; });
   await p.goto(base + '/books/?khoj-session=desktop');
   await p.waitForSelector('.bk-spine, .gb, .bk-empty', { timeout: 20000 });
   await shot(p, 'desktop-session-books-dark');
@@ -138,7 +140,87 @@ for (const size of Object.keys(sizes)) {
   await p.evaluate(() => window.KhojOS.go('/'));
   await p.waitForTimeout(300);
   if (await p.$('.k-bar')) problems.push('[desktop session] the bar came back after navigating');
+  await p.waitForTimeout(2500);
+  if (noticePolls) problems.push(`[desktop session] the page asked for system notices (${noticePolls}); khoj-shell shows them`);
   await ctx.close();
+}
+
+// Lab notices: files in a folder of the test's own, as lab/ writes /run/khoj-notify/ (a temporary name, then a
+// rename), listed by the real khoj-web (-notify-dir) and shown by the kiosk home, at 1024x600.
+const notifyDir = process.env.KHOJ_NOTIFY_DIR;
+if (notifyDir) {
+  mkdirSync(notifyDir, { recursive: true });
+  const put = n => {
+    writeFileSync(`${notifyDir}/.${n.id}.tmp`, JSON.stringify(n));
+    renameSync(`${notifyDir}/.${n.id}.tmp`, `${notifyDir}/${n.id}.json`);
+  };
+  const clear = () => { for (const f of readdirSync(notifyDir)) rmSync(`${notifyDir}/${f}`, { force: true }); };
+  const ups = () => ({ id: 'ups-power', kind: 'warn', title: { en: 'Running on battery', hi: 'बैटरी पर चल रहा है' },
+    body: { en: 'The power is off. Save your work now.', hi: 'बिजली चली गई है। अपना काम अभी सहेज लें।' },
+    created: new Date().toISOString(), timeout_ms: 0 });
+  // No Hindi body: the Hindi screen shows the English one.
+  const usb = { id: 'usb-sync', kind: 'info', title: { en: 'My work is copied', hi: 'My work कॉपी हो गया' },
+    body: { en: 'You can remove the USB stick now.' }, created: new Date().toISOString(), timeout_ms: 5000 };
+  const T = { en: { ups: 'Running on battery', usb: 'My work is copied' }, hi: { ups: 'बैटरी पर चल रहा है', usb: 'My work कॉपी हो गया' } };
+  for (const lang of ['en', 'hi']) {
+    const tag = `[notices ${lang}]`;
+    clear();
+    put(ups());
+    // Half written (the writer was cut off) and a temporary file: never shown.
+    writeFileSync(`${notifyDir}/disk-check.json`, '{"id":"disk-check","kind":"info","title":{"en":"Checking the di');
+    writeFileSync(`${notifyDir}/.saving-work.tmp`, JSON.stringify({ id: 'saving-work', title: { en: 'Saving your work' } }));
+    const p = await page('lab', lang, { width: 1024, height: 600 });
+    await p.goto(base + '/');
+    await p.waitForSelector('.k-bar');
+    const sel = id => `.k-toast[data-notice="${id}"]`;
+    const count = id => p.locator(sel(id)).count();
+    await p.waitForSelector(sel('ups-power'), { timeout: 8000 }).catch(() => problems.push(`${tag} ups-power not shown`));
+    put(usb);
+    await p.waitForSelector(sel('usb-sync'), { timeout: 5000 }).catch(() => problems.push(`${tag} usb-sync not shown`));
+    const text = async id => ((await p.$(sel(id))) ? (await p.textContent(sel(id))).trim() : '');
+    if (!(await text('ups-power')).includes(T[lang].ups)) problems.push(`${tag} ups-power not in the language: ${await text('ups-power')}`);
+    if (!(await text('usb-sync')).includes(T[lang].usb)) problems.push(`${tag} usb-sync title: ${await text('usb-sync')}`);
+    if (!(await text('usb-sync')).includes('You can remove the USB stick now.')) problems.push(`${tag} usb-sync body did not fall back to English`);
+    if (await p.$('.k-toast:has-text("Checking the di"), .k-toast:has-text("Saving your work")')) problems.push(`${tag} a half-written or temporary file was shown`);
+    // The design rules: no side stripe, Noto fonts, 44 px close buttons, inside a 1024x600 screen.
+    const look = await p.$$eval('.k-toast[data-notice]', els => els.map(el => {
+      const cs = getComputedStyle(el), r = el.getBoundingClientRect(), b = el.querySelector('button').getBoundingClientRect();
+      return { left: cs.borderLeftWidth, ff: getComputedStyle(el.querySelector('.k-toast-title')).fontFamily,
+        lang: el.querySelector('.k-toast-title').lang, box: [r.left, r.top, r.right, r.bottom], btn: [b.width, b.height],
+        scroll: el.scrollWidth <= el.clientWidth };
+    }));
+    for (const l of look) {
+      if (parseFloat(l.left) > 0) problems.push(`${tag} a toast has a side border (${l.left})`);
+      if (!/Noto/.test(l.ff)) problems.push(`${tag} toast font is ${l.ff}`);
+      if (l.btn[0] < 44 || l.btn[1] < 44) problems.push(`${tag} close button is ${l.btn.join('x')}`);
+      if (l.box[0] < 0 || l.box[2] > 1024 || l.box[3] > 600 || !l.scroll) problems.push(`${tag} toast does not fit 1024x600: ${l.box}`);
+    }
+    if (lang === 'hi' && look[0]?.lang !== 'hi') problems.push(`${tag} the Hindi title is not marked lang=hi`);
+    await shot(p, `notices-${lang}-1024x600`);
+    // Shown once per id and created, however often the shell asks.
+    await p.waitForTimeout(2500);
+    if ((await count('ups-power')) !== 1) problems.push(`${tag} ups-power shown ${await count('ups-power')} times`);
+    // timeout_ms 5000: it goes by itself, and does not come back while its file is still there.
+    await p.waitForSelector(sel('usb-sync'), { state: 'detached', timeout: 6000 }).catch(() => problems.push(`${tag} usb-sync did not time out`));
+    await p.waitForTimeout(2500);
+    if (await count('usb-sync')) problems.push(`${tag} usb-sync came back after its timeout`);
+    // timeout_ms 0: up until the file goes, then taken away.
+    if ((await count('ups-power')) !== 1) problems.push(`${tag} ups-power did not stay up`);
+    if (lang === 'en') {
+      await p.evaluate(() => window.KhojOS.setLang('hi', false));
+      await p.waitForFunction(() => document.querySelector('.k-toast[data-notice="ups-power"]')?.textContent.includes('बैटरी'), null, { timeout: 4000 })
+        .catch(() => problems.push(`${tag} ups-power did not follow a language change`));
+      await shot(p, 'notices-en-then-hi-1024x600');
+      await p.evaluate(() => window.KhojOS.setLang('en', false));
+    }
+    rmSync(`${notifyDir}/ups-power.json`);
+    await p.waitForSelector(sel('ups-power'), { state: 'detached', timeout: 5000 }).catch(() => problems.push(`${tag} ups-power stayed after its file went`));
+    // The same id with a new created is a new notice.
+    put(ups());
+    await p.waitForSelector(sel('ups-power'), { timeout: 5000 }).catch(() => problems.push(`${tag} a new ups-power was not shown`));
+    await p.context().close();
+  }
+  clear();
 }
 
 // The parent's remote controls and per-app limits, as the child sees them (mocked policyd answers).

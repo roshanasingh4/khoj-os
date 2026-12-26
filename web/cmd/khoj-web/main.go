@@ -31,6 +31,7 @@ func main() {
 	a11y := flag.String("a11y", "http://127.0.0.1:8751", "screen reader switch, proxied at /api/a11y/ (empty: off)")
 	fleet := flag.String("fleet", "http://127.0.0.1:8764", "fleet agent: /api/fleet/v1/impact, .../impact/practice and .../impact/day only (empty: off)")
 	a11yState := flag.String("a11y-state", "/var/lib/khoj-web/a11y.json", "high contrast and large text setting (/api/system/a11y)")
+	notifyDir := flag.String("notify-dir", "/run/khoj-notify", "system notices from root services (/api/system/notifications)")
 	tts := flag.String("tts", "http://127.0.0.1:8738", "khoj-tts, proxied at /api/tts/ (empty: off)")
 	classroom := flag.String("classroom", "http://127.0.0.1:8742", "classroom agent, proxied at /api/classroom/ (empty: off)")
 	requestsAPI := flag.String("requests", "http://127.0.0.1:8748", "children's requests (khoj-requests), proxied at /api/requests/ (empty: off)")
@@ -54,7 +55,8 @@ func main() {
 	if err != nil || pu.Scheme != "http" || pu.Host == "" {
 		logger.Fatalf("bad -policyd URL %q", *policyd)
 	}
-	cfg := server.Config{WWW: *www, Books: *books, Policyd: pu, AppsDir: *appsDir, Logger: logger, A11yState: *a11yState}
+	cfg := server.Config{WWW: *www, Books: *books, Policyd: pu, AppsDir: *appsDir, Logger: logger, A11yState: *a11yState,
+		NotifyDir: *notifyDir}
 	for _, p := range []struct {
 		prefix, target string
 		strip          bool
