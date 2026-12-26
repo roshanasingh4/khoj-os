@@ -2820,7 +2820,8 @@ can read the directory directly). **Done in `web/`:** khoj-web reads the folder 
 digits, `.`, `_`, `-`, at most 64) or a title are skipped. Titles and bodies may be an object by language or a plain
 string (English); empty texts are left out, texts are cut at 600 characters, an unknown `kind` is `info`, and
 `timeout_ms` is at most a day. **Every Khoj page shows them:** the shared runtime (`/shared/khoj-os.js`) polls every
-2 seconds (every 10 after repeated failures, not while hidden; a 404 stops it for that page) on the ports that answer
+2 seconds, the first time 3 seconds after the page starts (every 10 after repeated failures, not while hidden; a
+request is given up after 4 seconds; a 404 stops it for that page) on the ports that answer
 it: khoj-web's 8730 and the app servers that pass it through (8739 life skills, 8741 typing, 8747 Khoj Apps, 8749
 reading coach, 8756 feedback, 8760 the exam page). It shows each notice once per `id` and `created` with `toast()`
 (a bell for `info`, the alert icon and tinted surface for `warn` and `error`; no side stripes), picks the text by the

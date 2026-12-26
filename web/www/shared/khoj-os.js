@@ -719,6 +719,7 @@ addEventListener('storage', e => { if (e.key === THEME_KEY || e.key === FX_KEY) 
  * khoj-shell (desktop/shell/sysnotice.c). <html data-khoj-no-notices> turns it off for a screen. Only the ports that
  * answer it ask: khoj-web's and the apps that pass it through; a 404 stops the asking for that page. */
 const NOTICE_POLL_MS = 2000;
+const NOTICE_FIRST_MS = 3000;
 const NOTICE_PORTS = new Set(['8730', '8739', '8741', '8747', '8749', '8756', '8760']);
 const noticesShown = new Map();   // id -> { key, remove, el, notice }
 let noticeTimer = 0;
@@ -779,13 +780,16 @@ function applyNotices(list) {
 async function pollNotices() {
   clearTimeout(noticeTimer);
   if (!document.hidden) {
+    // Never left pending: a request that does not finish in 4 s is given up, and every body is read or dropped.
+    const ac = new AbortController();
+    const giveUp = setTimeout(() => ac.abort(), 4000);
     try {
-      const r = await fetch('/api/system/notifications', { cache: 'no-store' });
-      if (r.status === 404) return;   // this server has no notices
-      if (!r.ok) throw new Error(String(r.status));
+      const r = await fetch('/api/system/notifications', { cache: 'no-store', signal: ac.signal });
+      if (r.status === 404) { r.body?.cancel().catch(() => {}); noticeTimer = 0; return; }   // this server has no notices
+      if (!r.ok) { r.body?.cancel().catch(() => {}); throw new Error(String(r.status)); }
       applyNotices((await r.json()).notifications);
       noticeFailures = 0;
-    } catch { noticeFailures++; }
+    } catch { noticeFailures++; } finally { clearTimeout(giveUp); }
   }
   // No pass-through on this port, or khoj-web restarting: ask less often until it answers.
   noticeTimer = setTimeout(pollNotices, noticeFailures > 3 ? NOTICE_POLL_MS * 5 : NOTICE_POLL_MS);
@@ -794,8 +798,9 @@ function startNotices() {
   if (session() === 'desktop' || window.top !== window.self || !NOTICE_PORTS.has(location.port) ||
     document.documentElement.hasAttribute('data-khoj-no-notices')) return;
   onLang(() => { for (const s of noticesShown.values()) if (s.el?.isConnected) fillNotice(s.el, s.notice); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) pollNotices(); });
-  pollNotices();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && noticeTimer) pollNotices(); });
+  // The first ask waits until the page has loaded and settled, so it never competes with the page itself.
+  noticeTimer = setTimeout(pollNotices, NOTICE_FIRST_MS);
 }
 
 /* ---------- Start ---------- */

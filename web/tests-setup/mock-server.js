@@ -384,6 +384,8 @@ async function systemRoute(req, res, p) {
     if (j.ok) S.net = { state: "connected", kind: "wifi", ssid: j.ssid, strength: j.strength };
     else S.net = { state: "disconnected", kind: null, ssid: null, strength: null };
   }
+  // System notices (lab/ writes /run/khoj-notify; docs/contracts.md): none in these tests.
+  if (req.method === "GET" && p === "/notifications") return send(res, 200, { notifications: [] });
   if (req.method === "GET" && p === "/status")
     return send(res, 200, { network: S.net, battery: null, volume: null, power: { can_poweroff: true, can_reboot: true } });
   if (req.method === "GET" && p === "/wifi")
