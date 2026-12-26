@@ -73,6 +73,8 @@ got=$(python3 -I -c 'import json,sys; n=json.load(open(sys.argv[1])); print(" ".
   "$t/notify/ups-power.json" 2>/dev/null)
 if [ "$got" = "$want" ]; then ok=0; else ok=1; fi
 check "notices: a notice carries every catalog language (${got:-none})" $ok
+grep -qF -- '-path "$MYWORK_STORE/My Documents" -prune' lab/files/usr/sbin/khoj-lab
+check "hub copy of My work leaves out My Documents" $?
 # Every script under lab/files and lab/imaging is executable in git (a 0644 /usr/sbin/khoj-lab once failed every unit).
 bad=$(git ls-files -s lab/files lab/imaging | while read -r mode _ _ f; do
   if [ "$(head -c 2 "$f")" = '#!' ] && [ "$mode" != 100755 ]; then echo "$f"; fi; done)

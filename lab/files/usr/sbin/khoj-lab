@@ -368,6 +368,13 @@ cmd_usb_sync() {
   sync; umount "$mnt" && rmdir "$mnt"
   notify usb-sync info notice.usb-copied 8000
 }
+# Files of My work for the school hub: new since the last copy, never life-skills' My Documents (it can hold scans of
+# Aadhaar cards or certificates; the USB copy keeps it).
+hub_files() {
+  local -a newer=()
+  if [ -f "$KL_VAR/hub-sync.stamp" ]; then newer=(-newer "$KL_VAR/hub-sync.stamp"); fi
+  find "$MYWORK_STORE" -path "$MYWORK_STORE/My Documents" -prune -o -type f "${newer[@]}" -print0 2>/dev/null
+}
 cmd_hub_sync() {
   if ! lab_mode_on || [ "$(my_work_mode)" != hub ]; then return 0; fi
   local hub; hub=$(conf_get HUB_URL "")
@@ -377,8 +384,7 @@ cmd_hub_sync() {
   while IFS= read -r -d '' f; do
     rel=${f#"$MYWORK_STORE"/}
     curl -fsS --max-time 60 -T "$f" "$hub/api/hub/v1/my-work/$id/$(printf '%s' "$rel" | sed 's/ /%20/g')" && n=$((n+1))
-  done < <(find "$MYWORK_STORE" -type f -newer "$KL_VAR/hub-sync.stamp" -print0 2>/dev/null ||
-           find "$MYWORK_STORE" -type f -print0)
+  done < <(hub_files)
   touch "$KL_VAR/hub-sync.stamp"
   say "hub: $n files copied"
 }

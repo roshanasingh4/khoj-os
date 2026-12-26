@@ -27,11 +27,13 @@ It applies from the next start. On every start in lab mode:
   left in `/var` (temp files, lingering user services) is deleted too. The reset is a copy on disk, not a tmpfs, so a
   4 GB PC does not spend RAM on browser caches; a power cut during the reset is finished at the next start.
 - **Who.** The `student` account, the school kiosk user. Family profiles (`profiles/`, users `kp-*`) are for homes and are
-  not reset. Everything else in the home is temporary in lab mode, including life-skills' `Documents/My Documents`.
+  not reset. Everything else in the home is temporary in lab mode. life-skills keeps its My Documents in
+  `~/My work/My Documents` in lab mode, so it stays with My work.
 - **My work.** `~/My work` is a bind mount of `/var/lib/khoj-lab/my-work` and survives restarts (`MY_WORK=off` turns it
   off). It is per computer: the seat a student uses. With `MY_WORK=usb` it is copied to any USB stick that has a folder
   called `Khoj My work` at the top (into `Khoj My work/<computer name>/`); sticks without that folder are left alone.
   With `MY_WORK=hub` it is copied to the hub every 10 minutes (provisional, needs the hub of M6; see the contract).
+  The hub copy leaves out `My Documents` (it can hold scans of Aadhaar cards or certificates); the USB copy keeps it.
 - **/etc.** The OS in `/usr` is already read-only (OSTree). OSTree keeps the pristine `/etc` of the deployment in
   `/usr/etc` and merges local changes on every update; `ostree admin config-diff` lists those changes and
   `khoj-lab-etc.service` undoes them early in the start. Kept: machine identity and accounts
