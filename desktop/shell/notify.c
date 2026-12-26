@@ -240,7 +240,7 @@ void notify_full(const char *icon, const char *from, const char *title, const ch
 }
 
 /* A notification that stays up for `seconds` (-1: until notify_remove), for the system notices (sysnotice.c). */
-void notify_show(const char *icon, const char *from, const char *title, const char *body, gboolean urgent, int seconds) {
+void notify_hold(const char *icon, const char *from, const char *title, const char *body, gboolean urgent, int seconds) {
   next_secs = seconds < 0 ? 24 * 3600 : seconds;
   notify_full(icon, from, title, body, urgent);
 }

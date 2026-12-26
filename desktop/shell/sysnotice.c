@@ -51,7 +51,7 @@ static void show(const char *name, const char *path) {
   if (old) notify_remove(old->title, old->body);
   gboolean alert = !g_strcmp0(kind, "warn") || !g_strcmp0(kind, "error");
   g_message("sysnotice: %s (%s)", id ? id : name, kind);
-  notify_show(alert ? "alert" : "khoj", tr("khoj_os"), title, body, alert, ms > 0 ? (int)((ms + 999) / 1000) : -1);
+  notify_hold(alert ? "alert" : "khoj", tr("khoj_os"), title, body, alert, ms > 0 ? (int)((ms + 999) / 1000) : -1);
   Shown *s = g_new0(Shown, 1);
   s->key = g_strdup(key);
   s->title = g_strdup(title);

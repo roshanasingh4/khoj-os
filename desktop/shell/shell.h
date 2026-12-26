@@ -76,7 +76,7 @@ void apps_launch(KApp *app);                /* asks policyd first, then starts i
 void apps_launch_arg(KApp *app, const char *arg);   /* the same, with one more argument (open:, settings:) */
 void apps_exam_changed(gboolean exam);
 char *app_off_body(const char *name, const char *reason);   /* "Wikipedia is off until the exam ends at 11:00 am." */      /* policy.c: closes the exam_off apps when exam mode starts */
-/* Other components' apps and icons (docs/contracts.md, "Desktop session"): <dir>/apps/*.json, <dir>/icons/ */
+/* Other components' apps and icons (docs/contracts.md, "Desktop session"): <dir>/apps/<name>.json, <dir>/icons/ */
 #define KHOJ_DESKTOP_EXTRA_DEFAULT "/usr/share/khoj-os/desktop.d"
 const char *shell_extra_dir(void);
 void shell_typing(const char *method);      /* typing:<method>|toggle|english|native|phonetic|inscript, main.c */
@@ -257,7 +257,7 @@ int profile_time_left(void);               /* minutes, or -1 */
 void profile_switch(void);
 void lockwarn_update(int seconds);   /* the "Save your work" countdown above everything; < 0 hides it */
 void toast_for(const char *icon, const char *title, const char *body, int seconds);   /* shown for longer */
-void notify_show(const char *icon, const char *from, const char *title, const char *body, gboolean urgent, int seconds);
+void notify_hold(const char *icon, const char *from, const char *title, const char *body, gboolean urgent, int seconds);
 void notify_remove(const char *title, const char *body);
 void sysnotice_init(void);                  /* /run/khoj-notify/ (lab/) as notifications */
 void notify_full(const char *from_icon, const char *from, const char *title, const char *body, gboolean urgent);
