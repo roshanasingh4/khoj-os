@@ -15,19 +15,24 @@ StartLimitBurst=5
 Type=exec
 User=student
 Group=student
-ExecStart=/usr/lib/khoj-os/life-skills/khoj-lifeskills -addr 127.0.0.1:8739 -root /usr/share/khoj-os/apps/life-skills -shared /usr/share/khoj-os/www/shared -docs "/var/home/student/Documents/My Documents"
+# In lab mode (LAB_MODE=on in /var/lib/khoj-lab/lab.conf) the home is cleared on every start, Documents included, so
+# My Documents is kept in "My work/My Documents" instead, which khoj-lab keeps (docs/contracts.md). The "+" runs
+# tmpfiles as root, outside the sandbox, so ~/Documents is there again after a lab reset before it is bound in.
+ExecStartPre=+-/usr/bin/systemd-tmpfiles --create /usr/lib/tmpfiles.d/khoj-lifeskills.conf
+ExecStart=/usr/lib/khoj-os/life-skills/khoj-lifeskills -addr 127.0.0.1:8739 -root /usr/share/khoj-os/apps/life-skills -shared /usr/share/khoj-os/www/shared -docs "/var/home/student/Documents/My Documents" -lab-conf /var/lib/khoj-lab/lab.conf -my-work "/var/home/student/My work"
 Restart=on-failure
 RestartSec=5
 UMask=0077
 MemoryMax=96M
 TasksMax=32
 
-# Only the Documents folder of the student's home is visible, and writable: an empty read-only /var/home with that one
-# folder bound in. Not ProtectHome=yes: on Khoj OS /home is a link to /var/home, so it made /var/home inaccessible
+# Only the Documents folder of the student's home (and in lab mode My work) is visible, and writable: an empty
+# read-only /var/home with those folders bound in (each only if it is there; lab.conf stays readable). Not ProtectHome=yes: on Khoj OS /home is a link to /var/home, so it made /var/home inaccessible
 # over the bind, and the service could not see Documents (it restarted for ever in release dry run 51770737847).
 # /root and /run/user stay hidden as ProtectHome would hide them.
 TemporaryFileSystem=/var/home:ro
-BindPaths=/var/home/student/Documents
+BindPaths=-/var/home/student/Documents
+BindPaths="-/var/home/student/My work"
 InaccessiblePaths=-/root -/run/user
 ProtectSystem=strict
 NoNewPrivileges=yes

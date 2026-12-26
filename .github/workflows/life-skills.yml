@@ -118,6 +118,69 @@ jobs:
           sudo test -f "$docs/marksheets/Marksheet_Class10_2026.pdf"
           test "$(sudo stat -c %U "$docs/photos/Photo.jpg")" = student
           sudo journalctl -u khoj-lifeskills.service --no-pager | tail -20
+      - name: Lab mode keeps My Documents in My work, across a home reset
+        working-directory: apps/life-skills/tests
+        run: |
+          set -eu
+          base=http://127.0.0.1:8739
+          home=/var/home/student
+          store=/var/lib/khoj-lab/my-work
+          started() { for _ in $(seq 1 30); do curl -fs "$base/healthz" >/dev/null && return 0; sleep 1; done
+            sudo journalctl -u khoj-lifeskills.service --no-pager | tail -30; return 1; }
+          where() { curl -fsS "$base/api/docs/v1/files" | python3 -I -c 'import json,sys; d=json.load(sys.stdin)
+          print(d["location"], d["temporary"], " ".join(sorted(f["folder"] + "/" + f["name"] for f in d["files"])))'; }
+          # A lab-mode start as khoj-lab does it (lab/, docs/contracts.md): lab.conf, a fresh home without Documents,
+          # and My work bound in from /var/lib/khoj-lab/my-work. The service starts again on the next request.
+          lab_start() { # LAB_MODE MY_WORK
+            sudo systemctl stop khoj-lifeskills.service
+            sudo systemctl reset-failed khoj-lifeskills.service khoj-lifeskills.socket || true   # the start limit
+            if mountpoint -q "$home/My work"; then sudo umount "$home/My work"; fi
+            sudo install -d -m 0755 /var/lib/khoj-lab
+            printf 'LAB_MODE=%s\nMY_WORK=%s\n' "$1" "$2" | sudo tee /var/lib/khoj-lab/lab.conf
+            sudo rm -rf "$home/Documents" "$home/My work"
+            if [ "$2" != off ]; then
+              sudo install -d -m 0700 -o student -g student "$store" "$home/My work"
+              sudo mount --bind "$store" "$home/My work"
+            fi
+          }
+          sudo mv "$home/Documents" "$RUNNER_TEMP/Documents.before"
+          printf '\377\330\377\340lab photo' > lab.jpg
+
+          lab_start on usb
+          started
+          test "$(where)" = "My work/My Documents False "
+          curl -fsS -X PUT --data-binary @lab.jpg "$base/api/docs/v1/files/photos/Lab_Photo.jpg"
+          sudo test -f "$store/My Documents/photos/Lab_Photo.jpg"
+          test "$(sudo stat -c %U "$store/My Documents/photos/Lab_Photo.jpg")" = student
+          pid=$(systemctl show -p MainPID --value khoj-lifeskills.service)
+          sudo nsenter -t "$pid" -m test -d "$home/My work/My Documents/photos"
+          if sudo nsenter -t "$pid" -m test -e "$home/private.txt"; then echo "the service can see the home"; exit 1; fi
+          node labdocs.mjs "$base" out docs-lab-mywork-1024x600 en "My work › My Documents"
+          node labdocs.mjs "$base" out docs-lab-mywork-hi-1024x600 hi "My work › My Documents"
+
+          # The next start: the home is reset again, and the document is still there.
+          lab_start on usb
+          started
+          test "$(where)" = "My work/My Documents False photos/Lab_Photo.jpg"
+
+          # My work turned off: documents stay in the home folder (made again by tmpfiles before the service
+          # starts), and the page says they go at the next restart.
+          lab_start on off
+          started
+          test "$(where)" = "Documents/My Documents True "
+          sudo test -d "$home/Documents/My Documents/photos"
+          node labdocs.mjs "$base" out docs-lab-temporary-1024x600 en "until it restarts"
+
+          # Lab mode off: as before, in the home folder.
+          lab_start off usb
+          sudo rm -rf "$home/Documents"
+          sudo mv "$RUNNER_TEMP/Documents.before" "$home/Documents"
+          started
+          where | tee where.txt
+          grep -q '^Documents/My Documents False .*photos/Photo.jpg' where.txt
+          if grep -q Lab_Photo where.txt; then echo "lab mode off but My work is listed"; exit 1; fi
+          sudo rm -f /var/lib/khoj-lab/lab.conf
+          sudo journalctl -u khoj-lifeskills.service --no-pager | grep 'documents in' | tail -5
       - name: Summary
         if: always()
         run: |

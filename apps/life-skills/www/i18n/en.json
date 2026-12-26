@@ -38,6 +38,8 @@
   "docs.warn.h": "Never type an Aadhaar number or any ID number here",
   "docs.warn.body": "This folder never needs ID numbers, and refuses names that look like one. Do not keep scans of Aadhaar, PAN or bank cards here: anyone using this computer could see and copy the numbers on them.",
   "docs.where.server": "Saved on this computer, in your home folder: Documents › My Documents.",
+  "docs.where.mywork": "Saved on this computer, in My work › My Documents. It is kept when the computer restarts.",
+  "docs.where.temporary": "Saved on this computer only until it restarts: this lab computer clears your home folder every time. Copy what you need before you leave.",
   "docs.where.folder": "Saved in the folder you chose: {name}.",
   "docs.where.picker": "Choose a folder on this computer to keep your documents in.",
   "docs.where.download": "Each document you save is downloaded to this computer.",

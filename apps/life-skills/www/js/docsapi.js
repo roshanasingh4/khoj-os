@@ -1,5 +1,6 @@
 // Where My Documents lives.
-//  1. The app's own server (khoj-lifeskills): ~/Documents/My Documents, through /api/docs/v1/ (docs/contracts.md).
+//  1. The app's own server (khoj-lifeskills): ~/Documents/My Documents (in lab mode ~/My work/My Documents), through
+//     /api/docs/v1/ (docs/contracts.md).
 //  2. If that cannot be reached: a folder the student picks (File System Access API), for this visit only.
 //  3. Otherwise: each saved file is downloaded.
 import { looksLikeID } from './ui.js';

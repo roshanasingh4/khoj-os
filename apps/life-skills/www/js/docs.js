@@ -23,6 +23,8 @@ addStrings({
     'docs.warn.h': 'Never type an Aadhaar number or any ID number here',
     'docs.warn.body': 'This folder never needs ID numbers, and refuses names that look like one. Do not keep scans of Aadhaar, PAN or bank cards here: anyone using this computer could see and copy the numbers on them.',
     'docs.where.server': 'Saved on this computer, in your home folder: Documents › My Documents.',
+    'docs.where.mywork': 'Saved on this computer, in My work › My Documents. It is kept when the computer restarts.',
+    'docs.where.temporary': 'Saved on this computer only until it restarts: this lab computer clears your home folder every time. Copy what you need before you leave.',
     'docs.where.folder': 'Saved in the folder you chose: {name}.',
     'docs.where.picker': 'Choose a folder on this computer to keep your documents in.',
     'docs.where.download': 'Each document you save is downloaded to this computer.',
@@ -73,6 +75,8 @@ addStrings({
     'docs.warn.h': 'यहाँ कभी आधार नंबर या कोई पहचान संख्या मत लिखना',
     'docs.warn.body': 'इस फ़ोल्डर को पहचान संख्या की कभी ज़रूरत नहीं, और यह ऐसे दिखने वाले नाम नहीं लेता। आधार, पैन या बैंक कार्ड की स्कैन यहाँ मत रखो: इस कंप्यूटर को इस्तेमाल करने वाला कोई भी उन पर लिखे नंबर देख और कॉपी कर सकता है।',
     'docs.where.server': 'इसी कंप्यूटर पर, तुम्हारे होम फ़ोल्डर में सहेजा जाता है: Documents › My Documents',
+    'docs.where.mywork': 'इसी कंप्यूटर पर, My work › My Documents में सहेजा जाता है। कंप्यूटर दोबारा चालू होने पर भी यह बना रहता है।',
+    'docs.where.temporary': 'यह सिर्फ़ कंप्यूटर के दोबारा चालू होने तक सहेजा रहता है: यह लैब कंप्यूटर हर बार तुम्हारा होम फ़ोल्डर साफ़ कर देता है। जाने से पहले जो चाहिए, उसकी कॉपी ले लो।',
     'docs.where.folder': 'तुम्हारे चुने फ़ोल्डर में सहेजा जाता है: {name}',
     'docs.where.picker': 'दस्तावेज़ रखने के लिए इस कंप्यूटर पर कोई फ़ोल्डर चुनो।',
     'docs.where.download': 'तुम जो भी दस्तावेज़ सहेजते हो, वह इस कंप्यूटर पर डाउनलोड होता है।',
@@ -260,7 +264,9 @@ export function renderDocs(view) {
     folderBtn.hidden = mode !== 'picker';
     let res = { files: [], used: 0 };
     try { res = await docs.list(); } catch (e) { note({ kind: 'error', title: errText(e) }); }
-    where.textContent = mode === 'server' ? t('docs.where.server') : mode === 'folder' ? t('docs.where.folder', { name: res.location || '' })
+    // In lab mode the server keeps documents in My work (kept), or says the home is cleared on restart.
+    const serverWhere = res.temporary ? 'docs.where.temporary' : res.location === 'My work/My Documents' ? 'docs.where.mywork' : 'docs.where.server';
+    where.textContent = mode === 'server' ? t(serverWhere) : mode === 'folder' ? t('docs.where.folder', { name: res.location || '' })
       : mode === 'picker' ? t('docs.where.picker') : t('docs.where.download');
     used.textContent = mode === 'server' || mode === 'folder' ? t('docs.used', { used: kb(res.used || 0) }) : '';
     all = res.files || [];

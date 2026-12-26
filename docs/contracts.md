@@ -219,6 +219,9 @@ Backed by NetworkManager, UPower and logind over D-Bus (through `busctl`) and AL
   until khoj-web answers, the toast says it could not forget the network.
 - `POST /api/system/volume` with `{ "percent"?: 0-100, "muted"?: bool }` returns the new volume.
 - `POST /api/system/power` with `{ "action": "poweroff"|"reboot" }` returns 202 and asks logind.
+- `GET /api/system/notifications` returns `{ "notifications": [ { "id", "kind": "info"|"warn"|"error", "title": { lang:
+  text }, "body": { lang: text }, "created", "timeout_ms" } ] }`, the system notices in `/run/khoj-notify/`
+  (`-notify-dir`; see "Lab mode, notices and recovery"), oldest first. It works without the D-Bus backend.
 
 The image needs `alsa-utils` (for `amixer`) and `libnss-systemd` (so polkit can name khoj-web's dynamic user).
 `web/` installs a polkit rule that lets only khoj-web power off, restart and join Wi-Fi.
@@ -597,14 +600,25 @@ Pages are in `/usr/share/khoj-os/apps/life-skills/`. It works with no network.
   http://localhost:8730`, COOP `same-origin`, COEP `require-corp`, CORP `same-site` (the shell on port 8730 is the same
   site, so it can frame the app). Requests need a loopback `Host` (others get 421).
 - The service runs as `student` (the image's kiosk user), not a dynamic user, because My Documents is in the
-  student's home. It sees only `/var/home/student/Documents` (`TemporaryFileSystem=/var/home:ro` plus `BindPaths`),
-  and its own tmpfiles.d entry creates `~/Documents/My Documents`. Loopback-only IP access, no capabilities.
+  student's home. It sees only `/var/home/student/Documents` and, when it is there, `/var/home/student/My work`
+  (`TemporaryFileSystem=/var/home:ro` plus optional `BindPaths`), and its own tmpfiles.d entry creates
+  `~/Documents/My Documents` (at boot, and as root before every start, so it is back after a lab reset).
+  Loopback-only IP access, no capabilities.
+- **Lab mode.** At every start it reads `/var/lib/khoj-lab/lab.conf` (`-lab-conf`) as khoj-lab does. With
+  `LAB_MODE=on` the home is cleared on every restart, so My Documents is kept in
+  `/var/home/student/My work/My Documents` (`-my-work`; My work is lab's bind mount of `/var/lib/khoj-lab/my-work`,
+  kept across restarts and copied with the rest of My work to a USB stick or the hub). `MY_WORK` there says where
+  My work is copied (`off|usb|hub`), not a path: with `MY_WORK=off`, or when the My work folder is not there or not
+  usable, documents stay in `~/Documents/My Documents` and the listing says `"temporary": true`. Without lab.conf,
+  or with `LAB_MODE=off`, nothing changes.
 
 **My Documents API (`/api/docs/v1/`, JSON errors `{ "error": code }`).** Files live in
-`/var/home/student/Documents/My Documents/<folder>/`, `<folder>` one of `marksheets`, `certificates`, `photos`,
+`/var/home/student/Documents/My Documents/<folder>/` (in lab mode `/var/home/student/My work/My Documents/<folder>/`), `<folder>` one of `marksheets`, `certificates`, `photos`,
 `other`. Only JPEG, PNG and PDF are kept (the first bytes are checked), at most 10 MiB each and 500 MiB in all.
-- `GET /api/docs/v1/files` returns `{ "location": "Documents/My Documents", "folders": [...], "files": [ { "folder",
-  "name", "size", "modified": RFC3339, "type" } ], "used": bytes, "quota": bytes }`, newest first.
+- `GET /api/docs/v1/files` returns `{ "location": "Documents/My Documents"|"My work/My Documents", "temporary": bool,
+  "folders": [...], "files": [ { "folder", "name", "size", "modified": RFC3339, "type" } ], "used": bytes,
+  "quota": bytes }`, newest first. The page says where documents are kept from `location` and `temporary` (in lab
+  mode: "It is kept when the computer restarts", or "only until it restarts").
 - `GET /api/docs/v1/files/<folder>/<name>` returns the file. `PUT` the same path with the file as the body saves it
   (`201` with the entry; `409 exists` unless `?replace=1`). `DELETE` moves it to a hidden trash (`204`), so the page
   can offer "Undo" for 10 seconds.
@@ -2798,7 +2812,19 @@ in `/run/khoj-notify/` (directory 0755 root, files 0644, written atomically), an
 `{ "notifications": [ ... ] }` (oldest first; unreadable or malformed files are skipped). The shell polls it every 2
 seconds and shows each notice once per `id` and `created`, with `toast()` in the chosen language, and hides it when it
 disappears. **Asked of `web/`** (the endpoint and the kiosk shell) **and `desktop/`** (khoj-shell's notifications, which
-can read the directory directly). On `saving-work` (a UPS with an empty battery; the computer shuts down a few seconds later) the shell also
+can read the directory directly). **Done in `web/`:** khoj-web reads the folder on each request (`-notify-dir`, default
+`/run/khoj-notify`; a missing folder is an empty list) and lists only regular `*.json` files of at most 32 KiB: dot-files
+(the writers' temporary names), links, folders, half-written or malformed JSON, and files without a valid `id` (letters,
+digits, `.`, `_`, `-`, at most 64) or a title are skipped. Titles and bodies may be an object by language or a plain
+string (English); empty texts are left out, texts are cut at 600 characters, an unknown `kind` is `info`, and
+`timeout_ms` is at most a day. The kiosk shell (`web/www/notices.js`, loaded by the home) polls every 2 seconds
+(every 10 after repeated failures, not while hidden), shows each notice once per `id` and `created` with `toast()`
+(a bell for `info`, the alert icon and tinted surface for `warn` and `error`; no side stripes), picks the text by the
+language's fallback chain (the chosen language, its fallback, English, then any text the file has) and updates it
+when the language changes, keeps it up until the file goes when `timeout_ms` is 0, takes any notice away when its
+file goes, and sends `khoj:save` to its frames on `saving-work`. A notice the student closes stays closed until its
+`created` changes. In the desktop session the page does not poll (khoj-shell shows them). `web.yml` tests it at
+1024x600 in English and Hindi (`notices-en-1024x600.png`, `notices-hi-1024x600.png`). On `saving-work` (a UPS with an empty battery; the computer shuts down a few seconds later) the shell also
 asks open apps to save (`postMessage({ "type": "khoj:save" })` to its frames). Ids used now: `ups-power`, `ups-low`,
 `saving-work`, `usb-sync`, `disk-check`. **Done in `desktop/`** (`desktop/shell/sysnotice.c`): khoj-shell reads the directory
 itself (watched, and every 2 seconds), shows each notice once per `id` and `created` as a normal notification (the
@@ -2885,7 +2911,10 @@ checked with `khoj-lab-pincheck -admin`) and keeps `/var/lib/khoj-policyd/school
 `/var/lib/khoj-policyd/device-id`.
 
 **Asked of `apps/life-skills/`:** in lab mode (`LAB_MODE=on` in `/var/lib/khoj-lab/lab.conf`) the home is temporary;
-keep My Documents under `/var/home/student/My work/` instead, which survives restarts.
+keep My Documents under `/var/home/student/My work/` instead, which survives restarts. **Done in `apps/life-skills/`:**
+in lab mode with My work on (`MY_WORK=usb` or `hub`, or left out) My Documents is `My work/My Documents`; with
+`MY_WORK=off` it stays in the home and the page warns that it goes at the next restart (see "Life skills and My
+Documents"). life-skills.yml checks it on the installed service across a simulated lab reset.
 
 **My work on the hub** (provisional, for the hub of M6): `PUT <HUB_URL>/api/hub/v1/my-work/<machine-id>/<path>` with the
 file as the body; the hub keeps one folder per computer.

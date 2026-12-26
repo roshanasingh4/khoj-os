@@ -26,6 +26,10 @@ type Config struct {
 	Docs     string // My Documents
 	Upstream string // khoj-web base URL
 	Quota    int64  // bytes
+	// Location is how GET /api/docs/v1/files names Docs (default "Documents/My Documents"); Temporary says it is
+	// cleared on every restart (lab mode without My work).
+	Location  string
+	Temporary bool
 }
 
 // Server is the khoj-lifeskills HTTP handler.
@@ -369,7 +373,11 @@ func (s *Server) serveDocs(w http.ResponseWriter, r *http.Request, rest string) 
 			return
 		}
 		files, used := s.list()
-		writeJSON(w, http.StatusOK, map[string]any{"location": "Documents/My Documents", "folders": Folders,
+		loc := s.cfg.Location
+		if loc == "" {
+			loc = homeLocation
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"location": loc, "temporary": s.cfg.Temporary, "folders": Folders,
 			"files": files, "used": used, "quota": s.cfg.Quota})
 		return
 	}
