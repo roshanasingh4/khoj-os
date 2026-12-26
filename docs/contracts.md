@@ -2802,7 +2802,7 @@ can read the directory directly). On `saving-work` (a UPS with an empty battery;
 asks open apps to save (`postMessage({ "type": "khoj:save" })` to its frames). Ids used now: `ups-power`, `ups-low`,
 `saving-work`, `usb-sync`, `disk-check`. **Done in `desktop/`** (`desktop/shell/sysnotice.c`): khoj-shell reads the directory
 itself (watched, and every 2 seconds), shows each notice once per `id` and `created` as a normal notification (the
-popup and the Today panel, Khoj OS as the sender, an alert icon for `warn` and `error`), in the student's language from
+popup and the Today panel, Khoj OS as the sender, a bell, or an alert icon for `warn` and `error`), in the student's language from
 the file (Hindi for Marathi and Gujarati when the file has no text in them, else English), keeps it up until the file
 goes when `timeout_ms` is 0, and takes it away then. `desktop.yml` checks it (`notice-light.png`, `notice-hi-light.png`).
 
