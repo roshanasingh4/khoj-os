@@ -60,7 +60,7 @@ func TestPhotosOffByDefault(t *testing.T) {
 	}
 	admin := e.browser()
 	admin.login(f.emails["admin"])
-	if _, body := admin.get("/school"); !strings.Contains(body, "Our notice to parents says a small photo of each student is kept") {
+	if _, body := admin.get("/school"); !strings.Contains(body, "Our notice to parents or lawful guardians says a small photo of each student is kept") {
 		t.Fatal("the setting does not name the photos in the notice to parents")
 	}
 	if code, _ := admin.post("/school/photos", url.Values{"photos": {"on"}}); code != 400 {

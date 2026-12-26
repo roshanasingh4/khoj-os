@@ -772,7 +772,7 @@ func (s *Server) studentDelete(w http.ResponseWriter, r *http.Request, c *Ctx) {
 }
 
 // photosPost turns student photos on or off (compliance K1). On needs the
-// admin to confirm that the notice to parents names the photos; off
+// admin to confirm that the notice to parents or lawful guardians names the photos; off
 // deletes every photo.
 func (s *Server) photosPost(w http.ResponseWriter, r *http.Request, c *Ctx) {
 	on := r.FormValue("photos") == "on"
