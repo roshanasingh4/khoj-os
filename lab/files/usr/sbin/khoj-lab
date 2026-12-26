@@ -246,7 +246,19 @@ kargs_repair() { # every deployment boots with fsck.repair=yes (repair after a p
     say "disk: could not add fsck.repair=yes to the kernel arguments"
   fi
 }
-grub_write() {
+# One grub.cfg writer at a time (docs/contracts.md): khoj-update's khoj-grub-cfg and this script take the same lock,
+# held from reading grub.cfg (or grubenv) to the rename.
+GRUB_LOCK=/run/khoj-grub.lock
+grub_locked() { # command... : run it holding the grub.cfg lock
+  local rc
+  exec 8>>"$GRUB_LOCK"
+  if ! flock -w 120 8; then exec 8>&-; say "grub: another writer kept $GRUB_LOCK for 2 minutes; not written"; return 1; fi
+  "$@"; rc=$?
+  exec 8>&-
+  return $rc
+}
+grub_write() { grub_locked grub_write_unlocked; }
+grub_write_unlocked() {
   local b cfg new
   b=$(boot_dir) || { say "grub: no /boot found"; return 0; }
   cfg=$b/grub/grub.cfg
@@ -281,7 +293,7 @@ cmd_grub_update() {
 }
 grubenv() { # grub-editenv arguments
   local b; b=$(boot_dir) || return 1
-  with_rw_boot /usr/sbin/khoj-lab _grubenv "$b/grub/grubenv" "$@"
+  grub_locked with_rw_boot /usr/sbin/khoj-lab _grubenv "$b/grub/grubenv" "$@"
 }
 cmd_boot_once() {
   case ${1:-} in
@@ -452,8 +464,10 @@ case ${1:-help} in
   hub-sync) cmd_hub_sync ;;
   lan-update) cmd_lan_update "${2:-}" ;;
   _boot-install) # src dest-relative-to-boot (inside with_rw_boot)
+    # A temporary name of lab's own (never khoj-update's grub.cfg.khoj-new), in the same directory as the target.
     b=$(boot_dir) || exit 1
-    install -m 0644 "$2" "$b/$3.khoj-new" && sync "$b/$3.khoj-new" && mv -f "$b/$3.khoj-new" "$b/$3" && settle_boot ;;
+    t=$(mktemp "$(dirname "$b/$3")/.khoj-lab.XXXXXX") || exit 1
+    if install -m 0644 "$2" "$t" && sync "$t" && mv -f "$t" "$b/$3"; then settle_boot; else rm -f "$t"; exit 1; fi ;;
   _grubenv) # file args... (inside with_rw_boot)
     f=$2; shift 2
     [ -f "$f" ] || grub-editenv "$f" create

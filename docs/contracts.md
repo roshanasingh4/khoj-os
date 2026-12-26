@@ -2660,7 +2660,9 @@ See `updates/README.md`. What other components can rely on, and what they are as
   khoj-update log "could not rewrite grub.cfg" on every lab boot, and could leave a grub.cfg without its header (no
   timeout, so GRUB waited at the menu). A header that holds binary bytes or lost its `search ... --set root` line is
   replaced by the default header. **Request to lab/:** take the same lock in `grub_write` and `_grubenv`, and use a
-  temporary name of your own.
+  temporary name of your own. **Done in lab/:** `grub_write` and the grubenv writes hold the lock (fd 8, `flock -w
+  120`; no write if it is not free in 2 minutes) from reading the file to the rename; `_boot-install` writes
+  `mktemp .khoj-lab.XXXXXX` next to the target. lab never holds the lock while it runs `khoj-update grub`.
   The menu's two hint labels (`branding/grub/khoj/theme.txt`) use the menu's 16 px font in `#B5BDCB` (about 9:1 on
   `#0D1838`; they were 14 px `#8A93A5`), and the countdown reads "Starting in %d s". English only: GRUB draws PF2
   bitmap glyphs one at a time with no shaping, so Devanagari conjuncts and vowel signs would come out wrong.
