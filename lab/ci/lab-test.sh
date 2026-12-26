@@ -287,10 +287,20 @@ if [ -n "$PINHASH" ]; then
   if [ "'"${2:-}"'" = held ]; then
     dd if=/dev/zero of="$spare" bs=1M count=8 conv=fsync status=none   # the run before wrote it: start blank
     systemctl start --no-block "khoj-update-usb@${dev##*/}.service"
-    for i in $(seq 45); do held=$(findmnt -rno TARGET --source "$dev" | head -1); [ -n "$held" ] && break; sleep 2; done
-    if [ -n "$held" ]; then echo "held: by the updater at $held"
-    else mkdir -p /run/khoj-held && mount -o ro,nosuid,nodev,noexec "$dev" /run/khoj-held && held=/run/khoj-held &&
-      echo "held: the updater did not keep it mounted; held read-only by the test at $held"; fi
+    u="khoj-update-usb@${dev##*/}.service"
+    # Wait for the updater to finish looking at the stick (it may mount it for a moment while it does).
+    for i in $(seq 90); do
+      st=$(systemctl show -p ActiveState --value "$u"); [ "$i" -gt 3 ] && case $st in inactive|failed) true ;; *) false ;; esac && break
+      sleep 2
+    done
+    held=$(findmnt -rno TARGET --source "$dev" | head -1)
+    if [ -n "$held" ]; then echo "held: still mounted by the updater at $held"
+    else
+      [ "$(systemctl show -p ActiveState --value "$u")" = inactive ] && [ "$(systemctl show -p ExecMainStatus --value "$u")" = 0 ] &&
+        echo "released: the updater checked the stick and left it unmounted"
+      mkdir -p /run/khoj-held && mount -o ro,nosuid,nodev,noexec "$dev" /run/khoj-held && held=/run/khoj-held &&
+        echo "held: read-only by the test at $held (as the desktop or another program would)"
+    fi
   fi
   # 1: the only image on the stick; 1: the only disk offered (the spare; the running disk and the stick are not listed)
   { sleep 3; printf "1\n"; sleep 25; printf "1\n"; sleep 3; printf "YES\n"; sleep 30; printf "\n\n"; } |
@@ -300,7 +310,7 @@ if [ -n "$PINHASH" ]; then
   [ -n "$held" ] && echo "still mounted after the re-image: $(findmnt -rno TARGET --source "$dev" | head -1)"
   systemctl stop "khoj-update-usb@*" >/dev/null 2>&1; [ "$held" = /run/khoj-held ] && umount /run/khoj-held
   echo "spare-sha=$(head -c 4194304 "$spare" | sha256sum | cut -d" " -f1)"
-  echo "spare-nonzero=$(head -c 4194304 "$spare" | tr -d "\000" | wc -c)"' 200
+  echo "spare-nonzero=$(head -c 4194304 "$spare" | tr -d "\000" | wc -c)"' 420
   }
   for v in a b c; do
     l3 $v > "$OUT/L3-$v.txt"
@@ -317,8 +327,8 @@ if [ -n "$PINHASH" ]; then
   if grep -q '^held: ' "$OUT/L3-d-held.txt" && grep -q 'signed and checked' "$OUT/L3-d-held.txt" &&
      grep -q "spare-sha=$IMGSUM" "$OUT/L3-d-held.txt"; then ok=0; else ok=1; fi
   check "L3: re-image finds the signed image on a stick that is already mounted read-only" 1 $ok
-  grep -q '^held: by the updater' "$OUT/L3-d-held.txt"
-  check "L3: (the stick was held by khoj-update-usb@ itself)" 0 $?
+  grep -q '^released: ' "$OUT/L3-d-held.txt"
+  check "khoj-update-usb@ released the stick after checking it" 0 $?
   grep -q 'check=0' "$OUT/L3-d.txt"; check "recovery option 3 is offered with a signed image on the stick" 1 $?
   grep -q 'Inside this computer, 67 MB, \|इस कंप्यूटर के अंदर, 67 MB, ' "$OUT/L3-d.txt"
   check "re-image lists disks by number, size and what is on them" 0 $?
