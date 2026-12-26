@@ -71,6 +71,7 @@ check() { # name required(1|0) status(0 = pass) [detail]
 }
 start_vm() {
   run=$((run+1)); SER=$OUT/serial-$run.log
+  SER_MARK=0
   qemu-system-x86_64 -machine q35 -enable-kvm -cpu host -smp 2 -m 4096 \
     -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
     -drive if=pflash,format=raw,file="$OUT/vars.fd" \
@@ -94,18 +95,37 @@ vm() { # command [seconds]: run as root in the VM, print its output (last line E
   printf '%s\n' "$o"
 }
 vm_ok() { [[ $(vm "$@") == *EXIT=0* ]]; }
+# A start must never stop at the GRUB menu (a school PC has to start on its own). If one does, the test notes it,
+# presses Enter once so the rest of the checks still run, and fails "no start stopped at the GRUB menu" at the end.
+GRUB_STALLS=0 SER_MARK=0
 wait_up() { # [boot id to differ from] [seconds]
-  local old=${1:-} limit=${2:-600} t=0 id
+  local old=${1:-} limit=${2:-600} t=0 id nudged=""
   while [ $t -lt "$limit" ]; do
     alive || return 1
+    if [ -z "$nudged" ] && [ $t -ge 90 ] &&
+       tail -c +"$((SER_MARK + 1))" "$SER" 2>/dev/null | grep -aq 'Press enter to boot the selected OS'; then
+      nudged=1; GRUB_STALLS=$((GRUB_STALLS + 1))
+      echo "== the GRUB menu is waiting (start $GRUB_STALLS that stopped); pressing Enter"
+      shot "grub-stall-$GRUB_STALLS"
+      qmp '{"execute":"send-key","arguments":{"keys":[{"type":"qcode","data":"ret"}]}}' >/dev/null
+    fi
     id=$(vm 'cat /proc/sys/kernel/random/boot_id' 10 | head -1)
-    if [[ $id =~ ^[0-9a-f-]{36}$ ]] && [ "$id" != "$old" ]; then BOOT=$id; return 0; fi
+    if [[ $id =~ ^[0-9a-f-]{36}$ ]] && [ "$id" != "$old" ]; then
+      BOOT=$id
+      if [ -n "$nudged" ]; then
+        vm 'f=/boot/grub; [ -f $f/grub.cfg ] || f=/sysroot/boot/grub; cat $f/grub.cfg; echo "--- grubenv"; cat $f/grubenv
+  echo "--- ESP"; find /boot/efi/EFI -maxdepth 2 2>/dev/null; cat /boot/efi/EFI/debian/grub.cfg 2>/dev/null' 30 \
+          > "$OUT/grub-stall-$GRUB_STALLS.txt"
+      fi
+      return 0
+    fi
     sleep 5; t=$((t+5))
   done
   return 1
 }
 restart() { # restart the VM from inside and wait for the next start
   local old=$BOOT
+  SER_MARK=$(wc -c < "$SER")
   vm 'systemd-run --on-active=2 systemctl reboot' 20 >/dev/null
   wait_up "$old" 600
 }
@@ -218,7 +238,7 @@ for _ in $(seq 100); do
 done
 check "Khoj recovery shows its console (English and Hindi)" 0 $ok
 sleep 5; shot recovery
-old=$BOOT; qmp '{"execute":"system_reset"}' >/dev/null
+old=$BOOT; SER_MARK=$(wc -c < "$SER"); qmp '{"execute":"system_reset"}' >/dev/null
 wait_up "$old" 600; check "start after recovery" 1 $?
 d=$(deployment); check "the next normal start is the new deployment again (B)" 0 "$(is "$d" B)" "booted $d"
 
@@ -358,4 +378,5 @@ ok=1
 for _ in $(seq 60); do alive || { ok=0; break; }; sleep 3; done
 if [ $ok = 0 ] && tail -n +"$lines" "$SER" | grep -qa 'notice saving-work'; then ok=0; else ok=1; fi
 check "UPS low battery: \"Saving your work…\", then a clean power-off" 0 $ok
+check "no start stopped at the GRUB menu" 1 "$([ "$GRUB_STALLS" = 0 ]; echo $?)" "$GRUB_STALLS stopped"
 finish
