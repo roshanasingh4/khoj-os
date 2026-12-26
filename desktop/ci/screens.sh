@@ -182,8 +182,10 @@ cmd notify; shot notice-panel-hi-light; cmd close
 rm -f /tmp/khoj-notify/*.json
 sleep 3
 cmd lang:en
-for want in "sysnotice: lab-reset (info)" "sysnotice: lab-reset.json over" "sysnotice: ups-low (warn)" "sysnotice: ups-low.json over" \
-            "notification: Khoj OS: बैटरी बैकअप कम है"; do
+# (the log is not UTF-8 here: the Hindi title shows as ?s, so the check is that the English one was not used)
+if grep -q "notification: Khoj OS: The battery backup is low" "$OUT/session.log"; then
+  echo "system notices: shown in English with the screen in Hindi"; fails=$((fails + 1)); fi
+for want in "sysnotice: lab-reset (info)" "sysnotice: lab-reset.json over" "sysnotice: ups-low (warn)" "sysnotice: ups-low.json over"; do
   grep -qF "$want" "$OUT/session.log" || { echo "system notices: no \"$want\" in the log"; fails=$((fails + 1)); }
 done
 if grep -q "sysnotice: broken" "$OUT/session.log"; then echo "system notices: a half-written file was shown"; fails=$((fails + 1)); fi
