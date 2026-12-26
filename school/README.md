@@ -34,7 +34,7 @@ Every way ends with the computer holding a device token and the school's pinned 
 
 - **Enrolment code**: 8 characters, for one lab, single or multi-use, ending after 1 to 336 hours. Shown once, with a QR
   code. Revoke it from the enrolment page.
-- **QR pairing**: the computer shows a QR code and a 6-digit match number; staff scan it, compare the number, pick the
+- **QR pairing** ("Approve from a phone" on the computer): the computer shows a QR code and a 6-digit match number; staff scan it, compare the number, pick the
   lab and approve.
 - **School network (hub only)**: "Accept computers for Lab 2" opens a 30-minute window; computers that find the hub
   over mDNS wait in the lab's list and are approved together.
