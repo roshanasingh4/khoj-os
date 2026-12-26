@@ -2837,7 +2837,11 @@ case the reset does not happen. A school computer's school gets `POST /api/schoo
 `{ "schema": 1, "ownership", "reset_at": RFC3339 }` and nothing about anyone who used the computer. Each takes at most
 30 seconds. It answers `{ "dashboard", "school" }`, each `"sent"`, `"failed"`, `"not_supported"` (the school answers
 `404`) or `"none"`. **Asked of `lab/`:** call it from the recovery factory reset and show a failure ("The parent's
-dashboard could not be told") without stopping the reset. **Asked of `school/`:** take that notice (`204`) and show it
+dashboard could not be told") without stopping the reset. **Done in `lab/`:** after the typed YES, the recovery console runs
+`khoj-policyd ctl POST /v1/factory-reset/notify '{}'` (at most 75 s, `factory_reset_notify` in
+`lab/files/usr/lib/khoj-lab/common.sh`), logs `recovery: before the factory reset: dashboard=X school=Y`, shows "The
+parent's dashboard could not be told" / "The school could not be told" for `failed` (or that neither could be told when
+policyd does not answer), in English and Hindi, and then resets. lab.yml checks both an answer and policyd being down. **Asked of `school/`:** take that notice (`204`) and show it
 on the computer's page ("Reset from its recovery menu on ..."); the computer stays enrolled.
 policyd also has `echo "$pin" | khoj-policyd pin-check [-state-dir dir]` (root only): the same check against
 `pin_hash` with policyd's own lockout (`pin_lockout`, the only field it rewrites), printing one line and exiting 0 `ok`,

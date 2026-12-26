@@ -116,6 +116,18 @@ policyd_http() { # method path [json]
   printf '%s\n%s\n' "${code:-000}" "$(printf '%s' "$resp" | sed '1,/^\r\{0,1\}$/d')"
 }
 
+# Before a factory reset: khoj-policyd tells the linked parent dashboard (erase) and the school (a notice), each in at
+# most 30 s (POST /v1/factory-reset/notify, admin socket, docs/contracts.md). Prints "dashboard=X school=Y", each
+# sent, failed, not_supported or none, or unknown when policyd did not answer. Never fails: the reset goes on.
+factory_reset_notify() {
+  local out d s
+  out=$(timeout 75 /usr/bin/khoj-policyd ctl POST /v1/factory-reset/notify '{}' 2>/dev/null) || out=""
+  d=$(printf '%s' "$out" | grep -o '"dashboard" *: *"[a-z_]*"' | sed 's/.*"\([a-z_]*\)"$/\1/' | head -1)
+  s=$(printf '%s' "$out" | grep -o '"school" *: *"[a-z_]*"' | sed 's/.*"\([a-z_]*\)"$/\1/' | head -1)
+  echo "dashboard=${d:-unknown} school=${s:-unknown}"
+  return 0
+}
+
 # ---- signatures. Images and their checksums are signed with the Khoj OS key, the same one as the updates
 # (docs/contracts.md, "Signing"): SHA256SUMS with a detached SHA256SUMS.asc (or .sig).
 KEYS_DIR=/usr/share/khoj-os/updates/keys

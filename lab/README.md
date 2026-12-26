@@ -89,7 +89,9 @@ has no Devanagari font; in Devanagari elsewhere).
 1. **Go back to the previous version** (`ostree admin set-default`, or a one-time start of it).
 2. **Factory reset**: at the next start `/var` is erased early (files, settings, Wi-Fi, the parent or school link),
    `/etc` reset and a new machine id made, keeping the OS and the books (`var-keep.conf`; the books in the image are in
-   read-only `/usr`). It can turn the PC off instead of restarting, to clone its disk to other PCs.
+   read-only `/usr`). It can turn the PC off instead of restarting, to clone its disk to other PCs. Just before, khoj-policyd
+   tells a linked parent dashboard (which erases this computer) and the school; if it can't, the console says so and
+   the reset goes on.
 3. **Put Khoj OS on this computer again from a USB stick**: from a release image on a stick, next to the release's
    `SHA256SUMS` and `SHA256SUMS.asc`; only images signed with the Khoj OS key (`updates/keys/khoj-os-updates.asc`,
    installed in `/usr/share/khoj-os/updates/keys/`) are written. Shown as "not ready yet" until a stick with a signed

@@ -182,6 +182,27 @@ do_factory_reset() {
     "Khoj OS और किताबें बनी रहेंगी। फिर कंप्यूटर पहली बार की सेटिंग से शुरू होगा।" \
     "Khoj OS aur kitaaben bani rahengi. Phir computer pehli baar ki setting se shuru hoga."
   confirm || return
+  # Tell the parent's dashboard and the school first; whatever the answer, the reset goes on.
+  t "Telling the parent's dashboard and the school, if there are any (up to a minute)…" \
+    "माता-पिता के डैशबोर्ड और स्कूल को बताया जा रहा है, अगर जुड़े हों (एक मिनट तक)…" \
+    "Mata-pita ke dashboard aur school ko bataya ja raha hai, agar jude hon (ek minute tak)…"
+  local told; told=$(factory_reset_notify)
+  say "recovery: before the factory reset: $told"
+  case $told in
+    *dashboard=unknown*)
+      t "Khoj OS could not tell the parent's dashboard or the school. The reset goes on." \
+        "Khoj OS माता-पिता के डैशबोर्ड या स्कूल को नहीं बता सका। रीसेट जारी है।" \
+        "Khoj OS mata-pita ke dashboard ya school ko nahi bata saka. Reset jaari hai." ;;
+    *)
+      case $told in *dashboard=failed*)
+        t "The parent's dashboard could not be told. The reset goes on." \
+          "माता-पिता के डैशबोर्ड को नहीं बताया जा सका। रीसेट जारी है।" \
+          "Mata-pita ke dashboard ko nahi bataya ja saka. Reset jaari hai." ;; esac
+      case $told in *school=failed*)
+        t "The school could not be told. The reset goes on." \
+          "स्कूल को नहीं बताया जा सका। रीसेट जारी है।" \
+          "School ko nahi bataya ja saka. Reset jaari hai." ;; esac ;;
+  esac
   /usr/sbin/khoj-lab factory-reset --yes || { pause; return; }
   t "1  Restart now    2  Turn off (to copy this disk to other computers first)" \
     "1  अभी फिर से चालू करें    2  बंद करें (पहले इस डिस्क को दूसरे कंप्यूटरों पर कॉपी करने के लिए)" \

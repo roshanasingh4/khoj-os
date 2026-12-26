@@ -356,6 +356,22 @@ else
   check "security checks L1-L3 (no test keys)" 1 1
 fi
 
+# ---- factory reset notice: the recovery console asks khoj-policyd to tell the dashboard and the school first, and
+# goes on with the reset whatever the answer (the reset itself is not run here)
+vm 'systemctl start khoj-policyd.service >/dev/null 2>&1
+  for i in $(seq 30); do [ -S /run/khoj/policyd.sock ] && break; sleep 1; done
+  (. /usr/lib/khoj-lab/common.sh; echo "up: $(factory_reset_notify); rc=$?")
+  systemctl mask --runtime --now khoj-policyd.service >/dev/null 2>&1
+  s=$(date +%s); (. /usr/lib/khoj-lab/common.sh; echo "down: $(factory_reset_notify); rc=$?"); echo "down-seconds=$(( $(date +%s) - s ))"
+  systemctl unmask --runtime khoj-policyd.service >/dev/null 2>&1; systemctl start khoj-policyd.service >/dev/null 2>&1' 200 \
+  > "$OUT/factory-reset-notify.txt"
+grep -Eq '^up: dashboard=(sent|failed|not_supported|none) school=(sent|failed|not_supported|none); rc=0' "$OUT/factory-reset-notify.txt"
+check "factory reset: khoj-policyd answers the notice (dashboard and school)" 1 $? \
+  "$(sed -n 's/^up: //p' "$OUT/factory-reset-notify.txt" | head -1)"
+if grep -q '^down: dashboard=unknown school=unknown; rc=0' "$OUT/factory-reset-notify.txt" &&
+   [ "$(sed -n 's/^down-seconds=//p' "$OUT/factory-reset-notify.txt")" -lt 80 ]; then ok=0; else ok=1; fi
+check "factory reset: with khoj-policyd down the notice fails quietly and the reset is not held up" 1 $ok
+
 # ---- lab sign-out (info): khoj-lab-wipe.service resets the home without a restart; My work stays
 vm 'h=/var/home/student; echo x > $h/signout-test; chown student: $h/signout-test
   mkdir -p "/var/lib/khoj-lab/my-work"; echo keep > "/var/lib/khoj-lab/my-work/signout-keep"
