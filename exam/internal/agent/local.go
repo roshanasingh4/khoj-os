@@ -40,6 +40,7 @@ func (a *Agent) Handler() http.Handler {
 	m.HandleFunc("GET /api/policyd/v1/state", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"onboarded": true, "now_allowed": true, "exam": true})
 	})
+	m.HandleFunc("GET /api/system/notifications", a.notices)
 	m.Handle("GET /shared/", http.StripPrefix("/shared/", static(a.opt.Shared)))
 	m.Handle("GET /i18n/", http.StripPrefix("/i18n/", i18n.Handler()))
 	// The shared runtime loads the classroom tools' hook on every page; classroom tools stay out of exams.

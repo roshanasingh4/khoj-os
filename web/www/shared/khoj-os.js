@@ -709,6 +709,95 @@ function setEffects(fx) {
 applyTheme();
 addEventListener('storage', e => { if (e.key === THEME_KEY || e.key === FX_KEY) applyTheme(); });
 
+/* ---------- System notices (docs/contracts.md, "Lab mode, notices and recovery") ----------
+ * Root services such as lab/ put one JSON file per notice in /run/khoj-notify/ (a UPS on battery, a USB copy, a disk
+ * check); khoj-web lists them at GET /api/system/notifications, and app servers on other ports pass that through.
+ * Every 2 seconds the top-level Khoj page asks and shows each notice once per id and created, as a toast in the
+ * student's language (the file's own text, then the language's fallback, then English). timeout_ms 0 keeps it up
+ * until the file is removed; any notice is taken away when its file goes. A page framed inside another (an app
+ * inside the home) leaves it to the top page, so a notice is never shown twice; the desktop session leaves it to
+ * khoj-shell (desktop/shell/sysnotice.c). <html data-khoj-no-notices> turns it off for a screen. Only the ports that
+ * answer it ask: khoj-web's and the apps that pass it through; a 404 stops the asking for that page. */
+const NOTICE_POLL_MS = 2000;
+const NOTICE_PORTS = new Set(['8730', '8739', '8741', '8747', '8749', '8756', '8760']);
+const noticesShown = new Map();   // id -> { key, remove, el, notice }
+let noticeTimer = 0;
+let noticeFailures = 0;
+
+function noticeText(texts) {
+  if (!texts || typeof texts !== 'object') return null;
+  for (const l of order()) if (typeof texts[l] === 'string' && texts[l].trim()) return { text: texts[l], lang: l };
+  // No text in any of those: whatever the file has, rather than nothing.
+  const [l, text] = Object.entries(texts).find(([, v]) => typeof v === 'string' && v.trim()) || [];
+  return text ? { text, lang: l } : null;
+}
+// The notice's text in its toast, in the chosen language, with lang set so the right Noto face is used.
+function fillNotice(el, n) {
+  const title = noticeText(n.title), body = noticeText(n.body);
+  const tt = el.querySelector('.k-toast-title');
+  if (tt && title) { tt.textContent = title.text; tt.lang = title.lang; }
+  let b = el.querySelector('.k-toast-body');
+  if (body) {
+    if (!b && tt) { b = document.createElement('p'); b.className = 'k-toast-body'; tt.after(b); }
+    if (b) { b.textContent = body.text; b.lang = body.lang; }
+  } else b?.remove();
+}
+function showNotice(n) {
+  // A UPS with an empty battery: the computer turns off in a few seconds. This page and the apps in its frames save
+  // what they can.
+  if (n.id === 'saving-work') {
+    const msg = { type: 'khoj:save' };
+    try { window.postMessage(msg, location.origin); } catch { /* no origin */ }
+    for (const f of document.querySelectorAll('iframe')) {
+      try { f.contentWindow?.postMessage(msg, '*'); } catch { /* gone */ }
+    }
+  }
+  const title = noticeText(n.title);
+  if (!title) return null;
+  const alert = n.kind === 'warn' || n.kind === 'error';
+  const remove = toast({ kind: alert ? n.kind : 'info', iconName: alert ? 'alert' : 'bell', title: title.text,
+    body: noticeText(n.body)?.text || '', timeout: n.timeout_ms > 0 ? n.timeout_ms : 0 });
+  const el = toastBox?.lastElementChild || null;
+  if (el) { el.dataset.notice = n.id; fillNotice(el, n); }
+  return { remove, el };
+}
+function applyNotices(list) {
+  const now = new Map();
+  for (const n of Array.isArray(list) ? list : []) if (n && typeof n.id === 'string' && n.id) now.set(n.id, n);
+  const key = n => `${n.id}|${n.created || ''}`;
+  for (const [id, s] of noticesShown) {
+    const n = now.get(id);
+    if (!n || key(n) !== s.key) { s.remove?.(); noticesShown.delete(id); }
+  }
+  for (const [id, n] of now) {
+    if (noticesShown.has(id)) continue;
+    const shown = showNotice(n);
+    // Kept even when the student closes it: once per id and created.
+    noticesShown.set(id, { key: key(n), remove: shown?.remove, el: shown?.el, notice: n });
+  }
+}
+async function pollNotices() {
+  clearTimeout(noticeTimer);
+  if (!document.hidden) {
+    try {
+      const r = await fetch('/api/system/notifications', { cache: 'no-store' });
+      if (r.status === 404) return;   // this server has no notices
+      if (!r.ok) throw new Error(String(r.status));
+      applyNotices((await r.json()).notifications);
+      noticeFailures = 0;
+    } catch { noticeFailures++; }
+  }
+  // No pass-through on this port, or khoj-web restarting: ask less often until it answers.
+  noticeTimer = setTimeout(pollNotices, noticeFailures > 3 ? NOTICE_POLL_MS * 5 : NOTICE_POLL_MS);
+}
+function startNotices() {
+  if (session() === 'desktop' || window.top !== window.self || !NOTICE_PORTS.has(location.port) ||
+    document.documentElement.hasAttribute('data-khoj-no-notices')) return;
+  onLang(() => { for (const s of noticesShown.values()) if (s.el?.isConnected) fillNotice(s.el, s.notice); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pollNotices(); });
+  pollNotices();
+}
+
 /* ---------- Start ---------- */
 function start() {
   document.documentElement.lang = getLang();
@@ -719,6 +808,7 @@ function start() {
   setInterval(tickClocks, 10000);
   pollState();
   setInterval(pollState, 30000);
+  startNotices();
   // Classroom (lab PCs): the teacher's lock, pushed pages and quizzes. khoj-web serves an empty module without it.
   import('/classroom/hook.js').catch(() => {});
   // High contrast and large text for the whole OS (apps/reader-mode, docs/contracts.md "Reading layer"); khoj-web

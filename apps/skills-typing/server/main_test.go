@@ -46,6 +46,16 @@ func get(t *testing.T, s http.Handler, method, url, host string) *httptest.Respo
 	return w
 }
 
+// khoj-web down: the lab notices are an empty list, not an error, so the page stays quiet.
+func TestNoticesWithoutKhojWeb(t *testing.T) {
+	s, _ := newTestServer(t)
+	s.khojWeb = "http://127.0.0.1:1"
+	w := get(t, s, "GET", "/api/system/notifications", "127.0.0.1:8741")
+	if w.Code != 200 || strings.TrimSpace(w.Body.String()) != `{"notifications":[]}` {
+		t.Errorf("got %d %s", w.Code, w.Body)
+	}
+}
+
 func TestRoutes(t *testing.T) {
 	s, _ := newTestServer(t)
 	cases := []struct {
@@ -64,6 +74,8 @@ func TestRoutes(t *testing.T) {
 		{"GET", "/api/system/wifi", "127.0.0.1:8741", 404}, // only the allowlisted GETs are proxied
 		{"GET", "/api/policyd/v1/state", "127.0.0.1:8741", 200},
 		{"GET", "/api/system/status", "127.0.0.1:8741", 200},
+		{"GET", "/api/system/notifications", "127.0.0.1:8741", 200},
+		{"POST", "/api/system/notifications", "127.0.0.1:8741", 405},
 	}
 	for _, c := range cases {
 		w := get(t, s, c.method, c.url, c.host)

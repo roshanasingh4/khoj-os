@@ -303,6 +303,28 @@ func TestTTSProxyDropsOrigin(t *testing.T) {
 	}
 }
 
+// The lab notices (docs/contracts.md) reach the shared runtime on this port too: khoj-web's list, GET only.
+func TestNotificationsPassThrough(t *testing.T) {
+	e := newEnv(t)
+	web := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/system/notifications" || r.Method != http.MethodGet {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, `{"notifications":[{"id":"ups-power","kind":"warn","title":{"en":"Running on battery"}}]}`)
+	}))
+	t.Cleanup(web.Close)
+	e.srv.cfg.Web = web.URL
+	res, b := e.do(t, "GET", "/api/system/notifications", "", nil)
+	if res.StatusCode != 200 || !bytes.Contains(b, []byte(`"ups-power"`)) {
+		t.Errorf("GET: %d %s", res.StatusCode, b)
+	}
+	if res, _ := e.do(t, "DELETE", "/api/system/notifications", "", nil, "Origin", e.ts.URL); res.StatusCode == 200 {
+		t.Errorf("DELETE was passed through")
+	}
+}
+
 func TestStoreKeepsAYear(t *testing.T) {
 	dir := t.TempDir()
 	s, _ := NewStore(dir)

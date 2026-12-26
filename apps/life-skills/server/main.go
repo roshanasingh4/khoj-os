@@ -5,7 +5,8 @@
 //   - the OS design system at /shared/ (-shared, the folder khoj-web installs), so the app looks like the rest of the OS;
 //   - /api/docs/v1/*: the student's My Documents folder (-docs, or in lab mode My Documents inside -my-work), for
 //     scans and photos only (JPEG, PNG, PDF);
-//   - read-only copies of khoj-web's /api/policyd/v1/state and /api/system/{status,wifi} for the system bar.
+//   - read-only copies of khoj-web's /api/policyd/v1/state and /api/system/{status,wifi} for the system bar, and
+//     /api/system/notifications for the lab notices the shared runtime shows.
 //
 // File names that look like an ID number (Aadhaar, PAN, account numbers) are refused: the app never stores them.
 package main

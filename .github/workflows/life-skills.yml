@@ -181,6 +181,25 @@ jobs:
           if grep -q Lab_Photo where.txt; then echo "lab mode off but My work is listed"; exit 1; fi
           sudo rm -f /var/lib/khoj-lab/lab.conf
           sudo journalctl -u khoj-lifeskills.service --no-pager | grep 'documents in' | tail -5
+      - name: A lab notice shows on Life skills, through this server's pass-through to khoj-web
+        working-directory: apps/life-skills/tests
+        run: |
+          set -eu
+          base=http://127.0.0.1:8739
+          # Without khoj-web the list is empty, not an error.
+          test "$(curl -fsS "$base/api/system/notifications")" = '{"notifications":[]}'
+          # A stand-in khoj-web on 8730 that lists one notice, as khoj-web lists /run/khoj-notify.
+          web=$RUNNER_TEMP/fake-khoj-web
+          mkdir -p "$web/api/system"
+          printf '%s' '{"notifications":[{"id":"ups-power","kind":"warn","title":{"en":"Running on battery","hi":"बैटरी पर चल रहा है"},"body":{"en":"The power is off. Save your work now."},"created":"2026-12-26T10:00:00+05:30","timeout_ms":0}]}' \
+            > "$web/api/system/notifications"
+          python3 -I -m http.server 8730 --bind 127.0.0.1 --directory "$web" >/dev/null 2>&1 &
+          fake=$!
+          for _ in $(seq 1 20); do curl -fs "$base/api/system/notifications" | grep -q ups-power && break; sleep 0.5; done
+          curl -fsS "$base/api/system/notifications" | grep -q ups-power
+          node notice.mjs "$base" out en "Running on battery"
+          node notice.mjs "$base" out hi "बैटरी पर चल रहा है"
+          kill "$fake"
       - name: Summary
         if: always()
         run: |

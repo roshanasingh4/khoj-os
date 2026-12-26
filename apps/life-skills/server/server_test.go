@@ -272,4 +272,16 @@ func TestProxyIsReadOnly(t *testing.T) {
 	if w := do(s, "POST", "/api/system/status", []byte(`{}`), map[string]string{"Origin": "http://127.0.0.1:8739"}); w.Code != 405 {
 		t.Fatalf("status write: %d", w.Code)
 	}
+	// The lab notices, for the shared runtime's toasts: passed through, read only.
+	if w := do(s, "GET", "/api/system/notifications", nil, nil); w.Code != 200 || w.Header().Get("Content-Type") != "application/json" {
+		t.Fatalf("notifications: %d %s", w.Code, w.Body)
+	}
+	if w := do(s, "DELETE", "/api/system/notifications", nil, map[string]string{"Origin": "http://127.0.0.1:8739"}); w.Code != 405 {
+		t.Fatalf("notifications write: %d", w.Code)
+	}
+	// khoj-web down: an empty list, not an error, so the page stays quiet.
+	up.Close()
+	if w := do(s, "GET", "/api/system/notifications", nil, nil); w.Code != 200 || strings.TrimSpace(w.Body.String()) != `{"notifications":[]}` {
+		t.Fatalf("notifications without khoj-web: %d %s", w.Code, w.Body)
+	}
 }

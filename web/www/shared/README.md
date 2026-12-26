@@ -99,6 +99,7 @@ import { KhojOS, t, addStrings, dialog, confirm, toast } from '/shared/khoj-os.j
 | `dialog({ title, body, iconName, danger, fields, actions })` | A modal dialog. `fields: [{ id, label, type, hint, minlength }]`, `actions: [{ id, label, kind: 'primary'\|'danger' }]`. Resolves `{ action, values }`; `action` is `null` for Esc. |
 | `confirm({ title, body, ok, cancel, danger, iconName })` | Yes/no. Resolves `true` or `false`. |
 | `toast({ title, body, kind: 'info'\|'warn'\|'error', timeout, iconName })` | A notification at the top right. Returns a function that removes it. |
+| System notices | Not called: the top-level page polls `GET /api/system/notifications` every 2 s and shows lab notices (UPS, USB copies, disk checks) as toasts, once per `id` and `created`, and posts `{ type: 'khoj:save' }` to itself and its frames on `saving-work`. Framed pages and the desktop session leave it out; `<html data-khoj-no-notices>` turns it off. An app server on its own port passes that GET through to khoj-web (see docs/contracts.md). |
 | `lock({ title, body, iconName })`, `unlock()` | The full-screen lock screen. |
 | `onState(fn)`, `getState()` | khoj-policyd's `/v1/state`, polled every 30 s (`null` when policyd is down). |
 | `minutesLeft(state)` | Minutes of computer time left now, or `null` if there is no limit. |

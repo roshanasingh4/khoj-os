@@ -159,6 +159,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.usage(w, r)
 	case p == "/api/tts/v1/status" && get, p == "/api/tts/v1/speak" && r.Method == http.MethodPost:
 		s.proxyTTS(w, r, strings.TrimPrefix(p, "/api/tts"))
+	case p == "/api/system/notifications" && get:
+		s.notices(w, r)
 	case p == "/api/policyd/v1/state" && get, p == "/api/system/status" && get, classIndex.MatchString(p) && get:
 		s.proxyGet(w, r, p)
 	case strings.HasPrefix(p, "/api/") || strings.HasPrefix(p, "/v1/") || strings.HasPrefix(p, "/books/"):
@@ -386,6 +388,27 @@ func (s *Server) usage(w http.ResponseWriter, r *http.Request) {
 }
 
 // ---------- Proxies (read-only, no request headers forwarded) ----------
+
+// notices passes khoj-web's lab notices through for the shared runtime's toasts (docs/contracts.md). When khoj-web
+// does not answer, the list is empty: the notices are best effort, and the page stays quiet.
+func (s *Server) notices(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	body := []byte(`{"notifications":[]}`)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimSuffix(s.cfg.Web, "/")+"/api/system/notifications", nil)
+	if err == nil {
+		if res, err := s.client.Do(req); err == nil {
+			b, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+			res.Body.Close()
+			if err == nil && res.StatusCode == http.StatusOK && json.Valid(b) {
+				body = b
+			}
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write(body)
+}
 
 func (s *Server) proxyGet(w http.ResponseWriter, r *http.Request, p string) {
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)

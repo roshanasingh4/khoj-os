@@ -216,6 +216,28 @@ func TestHostAndOrigin(t *testing.T) {
 	}
 }
 
+// The lab notices (docs/contracts.md) reach the shared runtime on this port too: khoj-web's list, GET only.
+func TestNotificationsPassThrough(t *testing.T) {
+	e := newEnv(t)
+	web := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/system/notifications" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"notifications":[{"id":"ups-power","kind":"warn","title":{"en":"Running on battery"}}]}`)
+	}))
+	t.Cleanup(web.Close)
+	e.srv.cfg.Web = web.URL
+	st, body := e.do("GET", "/api/system/notifications", nil)
+	if list, _ := body["notifications"].([]any); st != 200 || len(list) != 1 {
+		t.Errorf("GET: %d %v", st, body)
+	}
+	if st, _ := e.do("POST", "/api/system/notifications", map[string]any{}, "Origin", "http://127.0.0.1:8730"); st != 405 {
+		t.Errorf("POST: %d", st)
+	}
+}
+
 func TestPrepareShowsExactlyWhatIsSent(t *testing.T) {
 	e := newEnv(t)
 	st, out := e.do("POST", "/api/feedback/v1/prepare", map[string]any{

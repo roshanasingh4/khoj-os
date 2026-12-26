@@ -34,6 +34,7 @@ type Options struct {
 	WWW      string // www/ (student/)
 	Shared   string // the design system
 	RunDir   string // /run/khoj-exam
+	Web      string // khoj-web, for the lab notices (default http://127.0.0.1:8730)
 	DeviceID string
 	Host     string
 	Version  string

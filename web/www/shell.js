@@ -2,7 +2,6 @@
 // Views switch without page loads (History API + View Transitions).
 import { KhojOS, t, addCatalog, onLang, onState, minutesLeft, formatDate, formatDuration, setRouter, motionOK, api, toast, session } from '/shared/khoj-os.js';
 import { startFocusReports } from '/focus.js';
-import { startNotices } from '/notices.js';
 
 await addCatalog('/i18n/');
 
@@ -136,7 +135,5 @@ onLang(renderApps);
 
 renderHome();
 render(location.href, false);
-// Lab notices (UPS, USB copies, disk checks) from /run/khoj-notify, as toasts; kiosk only.
-startNotices();
 // Prepare downloaded books for search in the background, a little after start-up.
 setTimeout(() => import('/books/getbooks.js').then(m => m.startIndexer()).catch(() => {}), 8000);

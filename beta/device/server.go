@@ -173,6 +173,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.proxyGet(w, r, s.cfg.Policyd+"/v1/state")
+	case p == "/api/system/notifications":
+		if !get {
+			fail(w, http.StatusMethodNotAllowed, "invalid")
+			return
+		}
+		s.notices(w, r)
 	case p == "/api/system/status" || p == "/api/system/wifi":
 		if !get {
 			fail(w, http.StatusMethodNotAllowed, "invalid")
@@ -250,6 +256,27 @@ func contentType(name string) string {
 }
 
 // proxyGet copies one read-only answer for the system bar. No request headers are forwarded.
+// notices passes khoj-web's lab notices through for the shared runtime's toasts (docs/contracts.md). When khoj-web
+// does not answer, the list is empty: the notices are best effort, and the page stays quiet.
+func (s *Server) notices(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	body := []byte(`{"notifications":[]}`)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimSuffix(s.cfg.Web, "/")+"/api/system/notifications", nil)
+	if err == nil {
+		if res, err := s.local.Do(req); err == nil {
+			b, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+			res.Body.Close()
+			if err == nil && res.StatusCode == http.StatusOK && json.Valid(b) {
+				body = b
+			}
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write(body)
+}
+
 func (s *Server) proxyGet(w http.ResponseWriter, r *http.Request, target string) {
 	body, status, err := s.localGet(r.Context(), target)
 	if err != nil || !json.Valid(body) {

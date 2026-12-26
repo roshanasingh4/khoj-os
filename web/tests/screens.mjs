@@ -213,6 +213,29 @@ if (notifyDir) {
       await shot(p, 'notices-en-then-hi-1024x600');
       await p.evaluate(() => window.KhojOS.setLang('en', false));
     }
+    if (lang === 'en') {
+      // An app framed inside the home leaves the notices to the home: one toast, none in the frame. On saving-work
+      // the home and its frames are asked to save (a UPS with an empty battery).
+      await p.evaluate(() => new Promise(done => {
+        const f = document.createElement('iframe');
+        f.src = '/books/'; f.style.cssText = 'position:fixed;left:0;bottom:0;width:600px;height:300px';
+        f.onload = done; document.body.append(f);
+      }));
+      const frame = p.frames().find(f => f !== p.mainFrame() && f.url().includes('/books/'));
+      await frame.evaluate(() => { window.__saves = 0; addEventListener('message', e => { if (e.data?.type === 'khoj:save') window.__saves++; }); });
+      await p.evaluate(() => { window.__saves = 0; addEventListener('message', e => { if (e.data?.type === 'khoj:save') window.__saves++; }); });
+      put({ id: 'saving-work', kind: 'error', title: { en: 'Saving your work', hi: 'तुम्हारा काम सहेजा जा रहा है' },
+        body: { en: 'The computer will turn off in a few seconds.' }, created: new Date().toISOString(), timeout_ms: 0 });
+      await p.waitForSelector(sel('saving-work'), { timeout: 5000 }).catch(() => problems.push(`${tag} saving-work not shown`));
+      await p.waitForTimeout(2500);
+      if ((await count('saving-work')) !== 1) problems.push(`${tag} saving-work shown ${await count('saving-work')} times`);
+      if (await frame.locator('.k-toast[data-notice]').count()) problems.push(`${tag} the framed page showed notices too`);
+      if ((await p.evaluate(() => window.__saves)) !== 1) problems.push(`${tag} the home was not asked to save once`);
+      if ((await frame.evaluate(() => window.__saves)) !== 1) problems.push(`${tag} the framed app was not asked to save once`);
+      await shot(p, 'notices-saving-work-framed-en-1024x600');
+      rmSync(`${notifyDir}/saving-work.json`);
+      await p.evaluate(() => document.querySelector('iframe')?.remove());
+    }
     rmSync(`${notifyDir}/ups-power.json`);
     await p.waitForSelector(sel('ups-power'), { state: 'detached', timeout: 5000 }).catch(() => problems.push(`${tag} ups-power stayed after its file went`));
     // The same id with a new created is a new notice.

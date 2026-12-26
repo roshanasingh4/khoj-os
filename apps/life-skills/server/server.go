@@ -156,6 +156,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, "ok\n")
 	case strings.HasPrefix(p, "/api/docs/v1/"):
 		s.serveDocs(w, r, strings.TrimPrefix(p, "/api/docs/v1/"))
+	case p == "/api/system/notifications":
+		if !get {
+			fail(w, http.StatusMethodNotAllowed, "invalid")
+			return
+		}
+		s.proxyNotices(w, r)
 	case p == "/api/policyd/v1/state" || p == "/api/system/status" || p == "/api/system/wifi":
 		if !get {
 			fail(w, http.StatusMethodNotAllowed, "invalid")
@@ -260,6 +266,27 @@ func (s *Server) proxyGet(w http.ResponseWriter, r *http.Request, p string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(res.StatusCode)
+	_, _ = w.Write(body)
+}
+
+// proxyNotices passes khoj-web's lab notices through for the shared runtime's toasts (docs/contracts.md). When
+// khoj-web does not answer, the list is empty: the notices are best effort, and the page stays quiet.
+func (s *Server) proxyNotices(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	body := []byte(`{"notifications":[]}`)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimSuffix(s.cfg.Upstream, "/")+"/api/system/notifications", nil)
+	if err == nil {
+		if res, err := s.client.Do(req); err == nil {
+			b, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+			res.Body.Close()
+			if err == nil && res.StatusCode == http.StatusOK && json.Valid(b) {
+				body = b
+			}
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
 	_, _ = w.Write(body)
 }
 

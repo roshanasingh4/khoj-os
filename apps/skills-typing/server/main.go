@@ -6,8 +6,8 @@
 //     same-origin, exactly as on khoj-web, and the reading layer at /reader-mode/ from beside it (theme.js is an
 //     empty module when apps/reader-mode is not installed: the shared runtime imports it on every page);
 //   - a few read-only JSON endpoints: /api/whoami (the OS account of the browser that is asking, so progress is kept
-//     per OS user, and whether LibreOffice is installed) and GET-only proxies of khoj-web's /api/policyd/v1/state and /api/system/status (system bar, lock
-//     screen). Writes are never proxied: the bar's Wi-Fi, volume and power actions stay on khoj-web's own pages.
+//     per OS user, and whether LibreOffice is installed) and GET-only proxies of khoj-web's /api/policyd/v1/state, /api/system/status (system bar, lock
+//     screen) and /api/system/notifications (lab notices). Writes are never proxied: the bar's Wi-Fi, volume and power actions stay on khoj-web's own pages.
 //
 // Office files are checked in the browser; they are never uploaded here.
 package main
@@ -84,6 +84,8 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, "ok\n")
 	case p == "/api/whoami":
 		s.whoami(w, r)
+	case p == "/api/system/notifications":
+		s.notices(w, r)
 	case proxied[p]:
 		s.proxy(w, r, p)
 	case strings.HasPrefix(p, "/api/"):
@@ -158,6 +160,25 @@ func (s *server) proxy(w http.ResponseWriter, r *http.Request, p string) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(res.StatusCode)
 	_, _ = io.Copy(w, io.LimitReader(res.Body, 256<<10))
+}
+
+// notices passes khoj-web's lab notices through for the shared runtime's toasts (docs/contracts.md). When khoj-web
+// does not answer, the list is empty: the notices are best effort, and the page stays quiet.
+func (s *server) notices(w http.ResponseWriter, r *http.Request) {
+	body := []byte(`{"notifications":[]}`)
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, s.khojWeb+"/api/system/notifications", nil)
+	if err == nil {
+		if res, err := s.client.Do(req); err == nil {
+			b, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+			res.Body.Close()
+			if err == nil && res.StatusCode == http.StatusOK && json.Valid(b) {
+				body = b
+			}
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write(body)
 }
 
 func (s *server) whoami(w http.ResponseWriter, r *http.Request) {

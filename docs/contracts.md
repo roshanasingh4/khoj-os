@@ -593,8 +593,8 @@ Pages are in `/usr/share/khoj-os/apps/life-skills/`. It works with no network.
   `.example` addresses. No real portal's name, logo or branding is used.
 - The design system: the server serves `/shared/*` from khoj-web's installed `/usr/share/khoj-os/www/shared/`, so the
   pages load `/shared/khoj-os.css` and `/shared/khoj-os.js` like every other screen. For the system bar it copies
-  three read-only answers from khoj-web: `GET /api/policyd/v1/state`, `GET /api/system/status` and
-  `GET /api/system/wifi` (no request headers are forwarded; writes are never proxied, so the bar's power and Wi-Fi
+  four read-only answers from khoj-web: `GET /api/policyd/v1/state`, `GET /api/system/status`,
+  `GET /api/system/wifi` and `GET /api/system/notifications` (the lab notices; an empty list when khoj-web is down) (no request headers are forwarded; writes are never proxied, so the bar's power and Wi-Fi
   actions work only inside the shell). Inside an iframe the page leaves out its own system bar.
 - Headers: CSP `script-src 'self'` (no inline scripts), `frame-ancestors 'self' http://127.0.0.1:8730
   http://localhost:8730`, COOP `same-origin`, COEP `require-corp`, CORP `same-site` (the shell on port 8730 is the same
@@ -607,7 +607,9 @@ Pages are in `/usr/share/khoj-os/apps/life-skills/`. It works with no network.
 - **Lab mode.** At every start it reads `/var/lib/khoj-lab/lab.conf` (`-lab-conf`) as khoj-lab does. With
   `LAB_MODE=on` the home is cleared on every restart, so My Documents is kept in
   `/var/home/student/My work/My Documents` (`-my-work`; My work is lab's bind mount of `/var/lib/khoj-lab/my-work`,
-  kept across restarts and copied with the rest of My work to a USB stick or the hub). `MY_WORK` there says where
+  kept across restarts and copied with the rest of My work to a USB stick; **never to the school hub**: `khoj-lab
+  hub-sync` leaves `My Documents` out, because it can hold scans of Aadhaar cards or caste and income certificates,
+  while copying to a USB stick is the student's own act). `MY_WORK` there says where
   My work is copied (`off|usb|hub`), not a path: with `MY_WORK=off`, or when the My work folder is not there or not
   usable, documents stay in `~/Documents/My Documents` and the listing says `"temporary": true`. Without lab.conf,
   or with `LAB_MODE=off`, nothing changes.
@@ -2817,14 +2819,23 @@ can read the directory directly). **Done in `web/`:** khoj-web reads the folder 
 (the writers' temporary names), links, folders, half-written or malformed JSON, and files without a valid `id` (letters,
 digits, `.`, `_`, `-`, at most 64) or a title are skipped. Titles and bodies may be an object by language or a plain
 string (English); empty texts are left out, texts are cut at 600 characters, an unknown `kind` is `info`, and
-`timeout_ms` is at most a day. The kiosk shell (`web/www/notices.js`, loaded by the home) polls every 2 seconds
-(every 10 after repeated failures, not while hidden), shows each notice once per `id` and `created` with `toast()`
+`timeout_ms` is at most a day. **Every Khoj page shows them:** the shared runtime (`/shared/khoj-os.js`) polls every
+2 seconds (every 10 after repeated failures, not while hidden; a 404 stops it for that page) on the ports that answer
+it: khoj-web's 8730 and the app servers that pass it through (8739 life skills, 8741 typing, 8747 Khoj Apps, 8749
+reading coach, 8756 feedback, 8760 the exam page). It shows each notice once per `id` and `created` with `toast()`
 (a bell for `info`, the alert icon and tinted surface for `warn` and `error`; no side stripes), picks the text by the
 language's fallback chain (the chosen language, its fallback, English, then any text the file has) and updates it
 when the language changes, keeps it up until the file goes when `timeout_ms` is 0, takes any notice away when its
-file goes, and sends `khoj:save` to its frames on `saving-work`. A notice the student closes stays closed until its
-`created` changes. In the desktop session the page does not poll (khoj-shell shows them). `web.yml` tests it at
-1024x600 in English and Hindi (`notices-en-1024x600.png`, `notices-hi-1024x600.png`). On `saving-work` (a UPS with an empty battery; the computer shuts down a few seconds later) the shell also
+file goes, and on `saving-work` posts `{ "type": "khoj:save" }` to its own window and to its frames. A notice the
+student closes stays closed until its `created` changes. Only the top-level page asks: a page framed inside another
+(an app inside the home) leaves it to that page, so a notice is never shown twice. The desktop session does not ask
+(khoj-shell shows them), and `<html data-khoj-no-notices>` turns it off for a screen. **An app server on its own
+port** answers `GET /api/system/notifications` by passing khoj-web's answer through (GET only) and answers
+`{ "notifications": [] }` (200) when khoj-web does not answer, so its pages stay quiet; Khoj Apps already passes
+`/api/system/*` through. A new app port that loads the shared runtime adds the same and is added to the list above.
+`web.yml` tests it at 1024x600 in English and Hindi (`notices-en-1024x600.png`, `notices-hi-1024x600.png`, and
+`notices-saving-work-framed-en-1024x600.png`: one toast with an app framed in the home, and both asked to save);
+`life-skills.yml` shows one on Life skills on 8739 (`notice-en-1024x600.png`, `notice-hi-1024x600.png`). On `saving-work` (a UPS with an empty battery; the computer shuts down a few seconds later) the shell also
 asks open apps to save (`postMessage({ "type": "khoj:save" })` to its frames). Ids used now: `ups-power`, `ups-low`,
 `saving-work`, `usb-sync`, `disk-check`. `title` and `body` may carry any of the eight language codes; lab's notices
 carry every language in `lab/i18n/<lang>.json` (en and hi always; checked by i18n.yml and lab.yml), so a reader picks
@@ -2919,7 +2930,8 @@ in lab mode with My work on (`MY_WORK=usb` or `hub`, or left out) My Documents i
 Documents"). life-skills.yml checks it on the installed service across a simulated lab reset.
 
 **My work on the hub** (provisional, for the hub of M6): `PUT <HUB_URL>/api/hub/v1/my-work/<machine-id>/<path>` with the
-file as the body; the hub keeps one folder per computer.
+file as the body; the hub keeps one folder per computer. `My Documents` (life skills' scans and certificates) is never
+sent to the hub; the USB copy keeps it.
 
 ## Reading layer (`apps/reader-mode/`)
 
