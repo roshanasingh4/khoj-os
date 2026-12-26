@@ -2779,7 +2779,9 @@ the summary), `latest.txt` (`tag=<release>`, `<channel>=<version> <commit>`), `r
 
 **Lab mode setting.** khoj-policyd writes `/var/lib/khoj-lab/lab.conf` (mode 0644, written atomically: temp file and
 rename) whenever the policy it applies has `lab_mode` or `lab_my_work`, with the lines `LAB_MODE=on|off` and
-`MY_WORK=off|usb|hub` (and `HUB_URL=http://...` once the hub exists). Without those fields it leaves the file alone, so
+`MY_WORK=off|usb|hub` (and `HUB_URL=http://...` once the hub exists; done: on a school computer whose school dashboard
+is reached over the school network (an `http://` address that is not loopback, the hub), khoj-policyd adds
+`HUB_URL=http://<host>[:<port>]`, that address's origin only; none otherwise). Without those fields it leaves the file alone, so
 root can also set it with `khoj-lab mode on|off` and `khoj-lab my-work ...`. `lab/` reads it early in every start.
 The guardian screen shows a "Lab mode (reset on restart)" switch in school mode, saved with `PUT /v1/policy`.
 `/v1/state` may report `"lab_mode": bool`.
@@ -2828,6 +2830,15 @@ file is honoured too. Only when neither hash can be read does recovery fall back
 `lab/` here before changing either); store the school's `admin_pin_hash` (from enrolment and the config) in
 `state.json` as `admin_pin_hash`; and add a way to tell the linked dashboard before a factory reset (for example
 `POST /v1/factory-reset/notify` on the admin socket), which recovery will call once it exists.
+**Done in `policyd/`:** `POST /v1/factory-reset/notify` with `{}` on the admin socket only (`404` on 8731), to call just
+before the reset. A linked parent dashboard is asked to erase this computer and all it holds about it
+(`POST /api/devices/erase`, as an unlink does) and the link is dropped; if it cannot be reached, the erase stays queued in
+case the reset does not happen. A school computer's school gets `POST /api/school/v1/devices/factory-reset` with
+`{ "schema": 1, "ownership", "reset_at": RFC3339 }` and nothing about anyone who used the computer. Each takes at most
+30 seconds. It answers `{ "dashboard", "school" }`, each `"sent"`, `"failed"`, `"not_supported"` (the school answers
+`404`) or `"none"`. **Asked of `lab/`:** call it from the recovery factory reset and show a failure ("The parent's
+dashboard could not be told") without stopping the reset. **Asked of `school/`:** take that notice (`204`) and show it
+on the computer's page ("Reset from its recovery menu on ..."); the computer stays enrolled.
 policyd also has `echo "$pin" | khoj-policyd pin-check [-state-dir dir]` (root only): the same check against
 `pin_hash` with policyd's own lockout (`pin_lockout`, the only field it rewrites), printing one line and exiting 0 `ok`,
 1 `pin_wrong attempts_left=N` (`retry_after=S` once the next try must wait), 3 `state_error`, 4 `rate_limited

@@ -495,6 +495,11 @@ func (d *Daemon) labConfLocked(p policy.Policy) *enforce.LabConf {
 		return nil
 	}
 	c := &enforce.LabConf{MyWork: p.LabMyWork}
+	// The school's dashboard over the school network is the hub "My work"
+	// goes to (MY_WORK=hub).
+	if school.IsSchool(d.ownershipLocked()) && d.st.School != nil && school.IsLANBase(d.st.School.URL) {
+		c.HubURL = d.st.School.URL
+	}
 	if p.LabMode != nil {
 		c.Mode = *p.LabMode
 	} else {

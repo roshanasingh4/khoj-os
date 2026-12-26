@@ -668,6 +668,24 @@ func (d *Daemon) queueEraseLocked(base, token string) {
 	go d.flushErases(context.Background())
 }
 
+// eraseAt asks one dashboard to erase this computer; nil when it is done
+// or nothing is left to ask (2xx, 401, or 404 on both endpoints).
+func (d *Daemon) eraseAt(ctx context.Context, base, token string) error {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	err := d.cfg.Dashboard.EraseDevice(ctx, base, token)
+	if errors.Is(err, dashboard.ErrNotFound) {
+		err = d.cfg.Dashboard.Unenroll(ctx, base, token)
+		if errors.Is(err, dashboard.ErrNotFound) {
+			err = nil
+		}
+	}
+	if errors.Is(err, dashboard.ErrUnauthorized) {
+		err = nil
+	}
+	return err
+}
+
 // flushErases asks each pending dashboard to erase this computer:
 // POST /api/devices/erase, or /api/v1/unenroll on a dashboard that does not
 // have it. A 2xx, 401 (the dashboard no longer knows the token) or 404 ends
@@ -681,19 +699,7 @@ func (d *Daemon) flushErases(ctx context.Context) {
 	pending := append([]state.PendingErase(nil), d.st.PendingErase...)
 	d.mu.Unlock()
 	for _, p := range pending {
-		cctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-		err := d.cfg.Dashboard.EraseDevice(cctx, p.DashboardURL, p.Token)
-		if errors.Is(err, dashboard.ErrNotFound) {
-			err = d.cfg.Dashboard.Unenroll(cctx, p.DashboardURL, p.Token)
-			if errors.Is(err, dashboard.ErrNotFound) {
-				err = nil
-			}
-		}
-		cancel()
-		if errors.Is(err, dashboard.ErrUnauthorized) {
-			err = nil
-		}
-		if err != nil {
+		if err := d.eraseAt(ctx, p.DashboardURL, p.Token); err != nil {
 			d.cfg.Log.Warn("dashboard erase", "err", err)
 			continue
 		}

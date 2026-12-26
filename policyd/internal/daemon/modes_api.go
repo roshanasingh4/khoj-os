@@ -67,6 +67,7 @@ func (d *Daemon) modeRoutes(route func(string, string, handler), admin bool) {
 		// Factory reset is only on the root-only admin socket, which the
 		// recovery menu uses. The student session cannot reach it.
 		route("/v1/factory-reset", http.MethodPost, d.postFactoryReset)
+		route("/v1/factory-reset/notify", http.MethodPost, d.postFactoryResetNotify)
 	}
 }
 

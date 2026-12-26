@@ -434,3 +434,25 @@ func TestUnknownLoopbackPortsClosed(t *testing.T) {
 		t.Error("the wiki, not allowed, is not blocked")
 	}
 }
+
+// HUB_URL goes in lab.conf as the hub's origin, only for a plain http
+// address.
+func TestSystemLabConfHubURL(t *testing.T) {
+	s, _ := newSystem(t)
+	p := filepath.Join(s.Root, LabConfPath)
+	for in, want := range map[string]string{
+		"http://10.42.0.1:8753":            "HUB_URL=http://10.42.0.1:8753\n",
+		"http://khoj-hub.local:8753/x?y=1": "HUB_URL=http://khoj-hub.local:8753\n",
+		"https://school.example":           "",
+		"http://u:p@10.0.0.1":              "",
+		"http://10.0.0.1;reboot":           "",
+		"":                                 "",
+	} {
+		if err := s.Apply(context.Background(), Desired{Lab: &LabConf{MyWork: "hub", HubURL: in}}); err != nil {
+			t.Fatal(err)
+		}
+		if b, _ := os.ReadFile(p); string(b) != "LAB_MODE=off\nMY_WORK=hub\n"+want {
+			t.Errorf("%q: lab.conf %q", in, b)
+		}
+	}
+}

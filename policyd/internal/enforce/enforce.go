@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -67,6 +68,24 @@ type Desired struct {
 type LabConf struct {
 	Mode   bool
 	MyWork string
+	// HubURL is the school hub's origin (http://host[:port]), where lab/
+	// copies "My work" with MY_WORK=hub; empty without a hub.
+	HubURL string
+}
+
+// hubOrigin returns u as http://host[:port] when it is a plain http URL
+// with nothing a shell line could misread, else "".
+func hubOrigin(u string) string {
+	p, err := url.Parse(u)
+	if err != nil || p.Scheme != "http" || p.Host == "" || p.User != nil {
+		return ""
+	}
+	for _, c := range p.Host {
+		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || strings.ContainsRune(".-:[]", c)) {
+			return ""
+		}
+	}
+	return "http://" + p.Host
 }
 
 // Enforcer applies a Desired state. Apply is called often (every tick) and
@@ -379,7 +398,11 @@ func (s *System) applyLab(d Desired) error {
 	if work != "off" && work != "hub" {
 		work = "usb"
 	}
-	_, err := s.write(LabConfPath, []byte("LAB_MODE="+mode+"\nMY_WORK="+work+"\n"))
+	conf := "LAB_MODE=" + mode + "\nMY_WORK=" + work + "\n"
+	if hub := hubOrigin(d.Lab.HubURL); hub != "" {
+		conf += "HUB_URL=" + hub + "\n"
+	}
+	_, err := s.write(LabConfPath, []byte(conf))
 	return err
 }
 

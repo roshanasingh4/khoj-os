@@ -58,6 +58,8 @@ type fakeSchool struct {
 	enrolled   []map[string]any
 	unenrols   int
 	updates    []map[string]any // update-status reports
+	takeNotice bool             // answers factory-reset notices (else 404)
+	notices    []map[string]any
 }
 
 func newFakeSchool(t *testing.T) *fakeSchool {
@@ -166,6 +168,19 @@ func (f *fakeSchool) serve(w http.ResponseWriter, r *http.Request) {
 		reply(200, out)
 	case "POST /api/school/v1/devices/unenrol":
 		f.unenrols++
+		w.WriteHeader(204)
+	case "POST /api/school/v1/devices/factory-reset":
+		if !f.takeNotice {
+			reply(404, map[string]string{"error": "not_found"})
+			return
+		}
+		if !authed {
+			reply(401, map[string]string{"error": "unauthorized"})
+			return
+		}
+		var m map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&m)
+		f.notices = append(f.notices, m)
 		w.WriteHeader(204)
 	case "POST /api/school/v1/devices/update-status":
 		if !authed {
@@ -898,5 +913,75 @@ func TestUpdateReportToTheSchool(t *testing.T) {
 	defer f.mu.Unlock()
 	if len(f.updates) != 1 || f.updates[0]["checked_at"] != "2026-12-25T09:58:00Z" || f.updates[0]["version"] != "2026.12.1" {
 		t.Errorf("school update reports %v", f.updates)
+	}
+}
+
+// A lab computer whose school dashboard is on the school network (the
+// hub) gives lab/ that address as HUB_URL.
+func TestLabConfHasTheHub(t *testing.T) {
+	m := newModesEnv(t)
+	f := newFakeSchool(t)
+	m.want(m.enrolCode(f, "school_lab"), 200, "")
+	m.d.Tick(context.Background())
+	if d, _ := m.fake.Last(); d.Lab == nil || d.Lab.HubURL != "" {
+		t.Fatalf("a loopback school is not a hub: %+v", d.Lab)
+	}
+	m.d.mu.Lock()
+	m.d.st.School.URL = "http://10.42.0.1:8753"
+	m.d.mu.Unlock()
+	m.d.Tick(context.Background())
+	if d, _ := m.fake.Last(); d.Lab == nil || d.Lab.HubURL != "http://10.42.0.1:8753" {
+		t.Errorf("hub url: %+v", d.Lab)
+	}
+}
+
+// Before the recovery menu's factory reset, the school is told (nothing
+// about students) and a linked parent dashboard is asked to erase.
+func TestFactoryResetNotify(t *testing.T) {
+	m := newModesEnv(t)
+	f := newFakeSchool(t)
+	// The student session cannot reach it.
+	m.want(m.do("POST", "/v1/factory-reset/notify", map[string]any{}), 404, "")
+	r := m.call(m.admin, "POST", "/v1/factory-reset/notify", map[string]any{})
+	m.want(r, 200, "")
+	if r.body["dashboard"] != "none" || r.body["school"] != "none" {
+		t.Errorf("nothing to tell: %s", r.raw)
+	}
+	m.want(m.enrolCode(f, "school_issued"), 200, "")
+	r = m.call(m.admin, "POST", "/v1/factory-reset/notify", map[string]any{})
+	if r.body["school"] != "not_supported" {
+		t.Errorf("a school without the endpoint: %s", r.raw)
+	}
+	f.set(func(f *fakeSchool) { f.notices = []map[string]any{}; f.takeNotice = true })
+	r = m.call(m.admin, "POST", "/v1/factory-reset/notify", map[string]any{})
+	if r.body["school"] != "sent" {
+		t.Errorf("school: %s", r.raw)
+	}
+	f.mu.Lock()
+	n := f.notices
+	f.mu.Unlock()
+	if len(n) != 1 || n[0]["schema"] != 1.0 || n[0]["ownership"] != "school_issued" || len(n[0]) != 3 {
+		t.Errorf("notice %v", n)
+	}
+
+	// A linked parent dashboard: erased and unlinked.
+	var erased []string
+	var mu sync.Mutex
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		erased = append(erased, r.Method+" "+r.URL.Path)
+		mu.Unlock()
+		w.WriteHeader(204)
+	}))
+	defer srv.Close()
+	m.linkTo(srv.URL)
+	r = m.call(m.admin, "POST", "/v1/factory-reset/notify", map[string]any{})
+	if r.body["dashboard"] != "sent" || m.state()["linked"] != false {
+		t.Errorf("dashboard: %s", r.raw)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(erased) != 1 || erased[0] != "POST /api/devices/erase" {
+		t.Errorf("dashboard calls %v", erased)
 	}
 }

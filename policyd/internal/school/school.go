@@ -456,6 +456,14 @@ func (c *Client) ReportUpdateStatus(ctx context.Context, base, token string, bod
 	return err
 }
 
+// NotifyFactoryReset tells the school this computer is about to be reset
+// from the recovery menu (POST /api/school/v1/devices/factory-reset; the
+// body says nothing about anyone who used it).
+func (c *Client) NotifyFactoryReset(ctx context.Context, base, token string, body any) error {
+	_, _, err := c.do(ctx, http.MethodPost, base+"/api/school/v1/devices/factory-reset", token, "", body, nil)
+	return err
+}
+
 // Unenrol tells the school to forget the device.
 func (c *Client) Unenrol(ctx context.Context, base, token string) error {
 	_, _, err := c.do(ctx, http.MethodPost, base+"/api/school/v1/devices/unenrol", token, "", struct{}{}, nil)
