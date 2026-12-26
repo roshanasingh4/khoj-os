@@ -98,6 +98,11 @@ agreement a reader will notice; **P3** word choice and tone.
 - [ ] **P3** shell `h_min`, `bar_time`: "{0} மணி {1} நிமி" for a duration left (could read as a clock time?); short
       weekdays and months (`dshort.*`, `mshort.*`, requests `day.*`). [NR]
 - [ ] **P3** books `subject.*`: Tamil Nadu board names (கணக்குப்பதிவியல், வணிகவியல், மனையியல், தகவல் தொழில்நுட்பப் பயிற்சிகள்). [NR]
+- [ ] **P2** school dashboard (`school/i18n/ta.json`, all keys): roll number பதிவு எண் (exam) against வரிசை எண் (classroom);
+      update ring கட்டம்; fleet கணினித் தொகுப்பு; impact report கற்றல் அறிக்கைகள்; `impact.notice.given`, `photos.notice`
+      keep the school's own "we" (கொடுத்துவிட்டோம், எங்கள்); short weekdays `day.*`; rules cascade shortened for phones. [NR]
+- [ ] **P3** reading coach: whole app moved to the polite register (app name சத்தமாகப் படியுங்கள்); lab notices
+      (`lab/i18n/ta.json`): வட்டு for disk, "My work" kept in Latin. [NR]
 
 ## Telugu (te)
 
@@ -117,6 +122,11 @@ agreement a reader will notice; **P3** word choice and tone.
 - [ ] **P3** shell `h`, `h_min`: "గం" / "నిమి" abbreviations; short weekdays and months. [NR]
 - [ ] **P3** books `subject.*`: board names (విజ్ఞాన శాస్త్రం, సమాజ శాస్త్రం for Sociology, పరిసరాల విజ్ఞానం, అకౌంటెన్సీ). [NR]
 - [ ] **P3** requests: టీచర్ there against ఉపాధ్యాయులు elsewhere; `inbox.state.*` "approved by: {by}" form. [NR]
+- [ ] **P2** school dashboard (`school/i18n/te.json`, all keys): `impact.notice.given`, `photos.notice` keep the school's own
+      "we" (మేము); `impact.lead` "noise" as కొద్దిగా తేడా; `ago.*` నిమి. / గం.; ring రింగ్; learning reports అభ్యాస
+      నివేదికలు; `filter` చూపించండి; short weekdays `day.*`. [NR]
+- [ ] **P3** reading coach: whole app moved to the polite register (app name గట్టిగా చదవండి, గట్టిగా vs బిగ్గరగా in the
+      glossary); dashboard `rp.kids.unnamed` పిల్లలు {0} (not బిడ్డ); lab notices: కరెంటు పోయింది for a power cut. [NR]
 - [ ] **P3** welcome tour `s.h.14416`: "ఆందోళనలు" (worries) vs "బాధలు" (E17).
 - [ ] **P3** safety `c.v.unknown.body`: "చెప్పలేదు" may read as "did not say"; "చెప్పలేకపోతోంది" (SF3).
 
