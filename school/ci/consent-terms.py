@@ -1,4 +1,4 @@
-"""The school dashboard's consent and notice texts must name the parent or lawful guardian in the setup consent
+"""The school dashboard's consent and notice texts must name the parent or legal guardian in the setup consent
    screen's own words, in every language.
    For each locale, TERMS holds the phrase (cut before any case ending, so plural and dative forms still match). The
    check fails if the phrase is not in that locale's setup consent lines (web/www/setup/i18n/<lang>.json
@@ -9,10 +9,8 @@ import json, sys
 KEYS = ['impact.notice', 'impact.notice.how', 'impact.notice.given', 'err.impactnotice',
         'photos.on.lead', 'photos.notice']
 SETUP_KEYS = ['privacy.consent.home', 'privacy.readFirst']
-# en: the school text says "lawful guardian" (the DPDP Act's term); the setup screen says "guardian", so only that
-# word is matched against setup.
 TERMS = {
-    'en': ('lawful guardian', 'guardian'),
+    'en': ('legal guardian', None),
     'hi': ('माता-पिता या कानूनी संरक्षक', None),
     'mr': ('आई, वडील किंवा कायदेशीर पालक', None),
     'bn': ('বাবা-মা বা আইনি অভিভাবক', None),
@@ -36,7 +34,7 @@ def check(root, terms=TERMS):
             if not text:
                 bad.append(f'{lang}: school key {k} missing')
             elif term not in text:
-                bad.append(f'{lang}: school {k} does not name the parent or lawful guardian ("{term}"): {text}')
+                bad.append(f'{lang}: school {k} does not name the parent or legal guardian ("{term}"): {text}')
     return bad
 
 
@@ -46,4 +44,4 @@ if __name__ == '__main__':
         print(f'::error::{b}')
     if bad:
         sys.exit(1)
-    print(f'{len(TERMS)} languages x {len(KEYS)} school consent keys name the parent or lawful guardian as setup does')
+    print(f'{len(TERMS)} languages x {len(KEYS)} school consent keys name the parent or legal guardian as setup does')

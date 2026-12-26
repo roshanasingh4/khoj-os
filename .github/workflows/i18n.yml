@@ -68,7 +68,7 @@ jobs:
       - name: Consent notices (CONSENT.md and CONSENT.<lang>.md Layer 1) equal the setup screen, word for word
         run: python3 -I web/tests-setup/consent_match.py .
       # Components whose strings still live in code: their en/hi catalogs must equal the code (i18n/sources.tsv).
-      # The school dashboard's six consent and notice keys name the parent or lawful guardian in the setup consent
+      # The school dashboard's six consent and notice keys name the parent or legal guardian in the setup consent
       # screen's words, in all 8 languages.
       - name: School consent texts use the setup consent wording (school/ci/consent-terms.py)
         run: |
