@@ -151,6 +151,9 @@ jobs:
           cp -R updates/ci/rootfs-hook/. zz-updates-test/
           cp "$RUNNER_TEMP/ci-key.asc" zz-updates-test/ci-key.asc
           cp secureboot/install-esp.sh zz-updates-test/install-esp.sh
+          # khoj-lab grub-block only (no lab units): the recovery entries must survive every khoj-update rewrite.
+          cp lab/files/usr/sbin/khoj-lab zz-updates-test/khoj-lab
+          cp lab/files/usr/lib/khoj-lab/common.sh zz-updates-test/khoj-lab-common.sh
           ls -1 -- */install-into-rootfs.sh
       - name: Build image v1 (recipes/khoj-os.yaml)
         run: |

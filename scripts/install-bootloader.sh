@@ -70,6 +70,18 @@ fi
     echo "}"
   done
 } > "$CFG"
+# lab/'s recovery entries in the very first boot menu (docs/contracts.md, "Asked of the image build"), as
+# updates/device/khoj-grub-cfg adds them on every later rewrite: only a whole block, BEGIN to END.
+if [ -x "$DEP/usr/sbin/khoj-lab" ]; then
+  LAB_BLOCK="$M/boot/grub/.khoj-lab-block"
+  if chroot "$DEP" /usr/sbin/khoj-lab grub-block /boot > "$LAB_BLOCK" &&
+     [ "$(head -1 "$LAB_BLOCK")" = '### BEGIN khoj-lab ###' ] && [ "$(tail -1 "$LAB_BLOCK")" = '### END khoj-lab ###' ]; then
+    cat "$LAB_BLOCK" >> "$CFG"
+  else
+    echo "install-bootloader: khoj-lab grub-block gave no block; the recovery entries come with the first start" >&2
+  fi
+  rm -f "$LAB_BLOCK"
+fi
 cat "$CFG"
 # Check the lock: a superuser is set, no password is defined, and every entry is --unrestricted.
 grep -qx 'set superusers="khoj"' "$CFG"

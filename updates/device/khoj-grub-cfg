@@ -90,6 +90,21 @@ header() {
   fi
   default_header
 }
+# lab/'s recovery entries (docs/contracts.md, "Asked of updates/"): `khoj-lab grub-block` prints its whole block,
+# "### BEGIN khoj-lab ###" to "### END khoj-lab ###", from the same BLS entries, and it goes after ours in every
+# grub.cfg written here, so a rewrite never drops them. A block that fails or does not look like that is left out
+# (khoj-lab-grub.path adds it again), never half-written. KHOJ_LAB names another khoj-lab (tests).
+KHOJ_LAB=${KHOJ_LAB:-/usr/sbin/khoj-lab}
+lab_block() {
+  [ -x "$KHOJ_LAB" ] || return 0
+  if blk=$(timeout 60 "$KHOJ_LAB" grub-block "$BOOT" 2>/dev/null) &&
+     [ "$(printf '%s\n' "$blk" | head -1)" = '### BEGIN khoj-lab ###' ] &&
+     [ "$(printf '%s\n' "$blk" | tail -1)" = '### END khoj-lab ###' ]; then
+    printf '%s\n' "$blk"
+  else
+    echo "khoj-grub-cfg: khoj-lab grub-block gave no block; the recovery entries are left out this time" >&2
+  fi
+}
 new=$(mktemp "$BOOT/grub/.grub.cfg.XXXXXX")
 trap 'rm -f "$new"' EXIT
 {
@@ -162,6 +177,7 @@ GRUB
     echo "  initrd /boot$initrd"
     echo "}"
   done
+  lab_block
 } > "$new"
 
 # The lock must be there and must never stop a normal boot: one superuser line, no password, every entry unrestricted.

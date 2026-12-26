@@ -12,6 +12,8 @@
 #     The real chain needs the secureboot/ prebuild, which this test leaves out. It tests the ESP update path, and
 #     UEFI boots go through it.
 #   - a stand-in GRUB theme (/usr/share/grub/themes/khoj/version, grub-theme.cfg), to test the theme copy into /boot
+#   - lab/'s khoj-lab and its common.sh (copied here by the workflow), without lab's units: only for
+#     `khoj-lab grub-block`, so the recovery entries in grub.cfg can only come from the image build and khoj-grub-cfg
 set -eu
 : "${ROOTDIR:?ROOTDIR must be set to the image root}"
 here=$(cd "$(dirname "$0")" && pwd)
@@ -64,6 +66,10 @@ Restart=always
 WantedBy=multi-user.target
 UNIT
 systemctl --root="$ROOTDIR" enable khoj-update-ci-agent.service
+if [ -f "$here/khoj-lab" ]; then
+  install -D -m 0755 "$here/khoj-lab" "$ROOTDIR/usr/sbin/khoj-lab"
+  install -D -m 0644 "$here/khoj-lab-common.sh" "$ROOTDIR/usr/lib/khoj-lab/common.sh"
+fi
 SB=$ROOTDIR/usr/lib/khoj-os/secureboot
 if [ ! -s "$SB/shimx64.efi" ]; then
   install -D -m 0644 "$here/install-esp.sh" "$SB/install-esp.sh"

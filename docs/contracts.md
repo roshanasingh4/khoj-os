@@ -2841,6 +2841,16 @@ without khoj-lab writing grub.cfg a second time; and leave `khoj_next` in gruben
 the very first boot menu: `chroot "$DEP" /usr/sbin/khoj-lab grub-block /boot >> "$CFG"` (with `/boot` of the image
 mounted in `$DEP`, as for grub-install). Until both are done, `khoj-lab-grub.service` adds the block during the first
 start, so it is in the menu from the second start on, and again after each rewrite.
+**Done in `updates/`, and in the image build:** `khoj-grub-cfg` appends `khoj-lab grub-block "$BOOT"` (60 s at most)
+after its entries in every grub.cfg it writes, inside the shared lock (`grub-block` only prints and takes no lock).
+Only a whole block is used: output whose first line is not `### BEGIN khoj-lab ###` or whose last is not
+`### END khoj-lab ###`, or a non-zero exit, leaves the block out of that rewrite, with a warning, and
+`khoj-lab-grub.path` adds it again. `scripts/install-bootloader.sh` appends it the same way after the first grub.cfg,
+before the menu-lock check, so the recovery entries are in the very first boot menu. Tested in `updates.yml`:
+`updates/ci/test-grub-cfg.sh` (with a stand-in khoj-lab: once, after the entries, kept across a new deployment, left
+out when broken) and `updates/ci/test-update.sh`, whose image carries lab's real khoj-lab and common.sh but none of
+lab's units, so after four updates and a rollback the block in grub.cfg can only have come from the image build and
+`khoj-grub-cfg`; the test checks it is there once and that "Khoj recovery" boots the newest deployment.
 
 **Factory reset** erases `/var` early in the next start, except `var-keep.conf`: books and Wikipedia files added after the
 image belong in `/var/lib/khoj-os/books/` and `/var/lib/khoj-os/wiki/`, which are kept. Components must recreate their

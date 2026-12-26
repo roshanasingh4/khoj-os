@@ -210,6 +210,18 @@ if [ -n "$root" ] && sudo mount -o ro,noload "$root" "$OUT/root"; then
   else echo "FAIL grub.cfg lacks v3's theme lines"; FAILED=1; fi
   if [ "$(sudo grep -c '^set khoj_theme_version=' "$OUT/root/boot/grub/grub.cfg")" = 1 ]; then echo "OK   one set of theme lines"
   else echo "FAIL theme lines repeated in grub.cfg"; FAILED=1; fi
+  # lab/'s recovery entries (khoj-lab grub-block; lab's own units are not in this image): put in by the image build,
+  # still there, once, after every khoj-update deploy and rollback, and made from the deployment booted last.
+  gc=$OUT/root/boot/grub/grub.cfg
+  if [ "$(sudo grep -cx '### BEGIN khoj-lab ###' "$gc")" = 1 ] && [ "$(sudo grep -cx '### END khoj-lab ###' "$gc")" = 1 ]
+  then echo "OK   grub.cfg has the khoj-lab recovery block once"
+  else echo "FAIL grub.cfg lacks the khoj-lab recovery block (or has it twice)"; FAILED=1; fi
+  if sudo grep -q "^menuentry 'Khoj recovery' --unrestricted {" "$gc"; then echo "OK   grub.cfg has the Khoj recovery entry"
+  else echo "FAIL grub.cfg has no Khoj recovery entry after the updates"; FAILED=1; fi
+  k_first=$(sudo awk '/^menuentry /{m=1} m && /^  linux /{print $2; exit}' "$gc")
+  k_rec=$(sudo awk "/^menuentry 'Khoj recovery' /{m=1} m && /^  linux /{print \$2; exit}" "$gc")
+  if [ -n "$k_first" ] && [ "$k_first" = "$k_rec" ]; then echo "OK   the recovery entry boots the newest deployment"
+  else echo "FAIL the recovery entry boots '$k_rec', the first entry '$k_first'"; FAILED=1; fi
   if sudo test -e "$OUT/root/boot/grub/themes/khoj.previous"; then echo "FAIL khoj.previous is still there"; FAILED=1; fi
   # 32-bit UEFI (secureboot/): once the deployment carries the ia32 chain, the ESP must have BOOTIA32.EFI too.
   if sudo sh -c "ls '$OUT'/root/ostree/deploy/khoj/deploy/*.0/usr/lib/khoj-os/secureboot/shimia32.efi" >/dev/null 2>&1; then

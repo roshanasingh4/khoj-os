@@ -92,4 +92,41 @@ for _ in 1 2 3 4 5 6; do sh "$gen" --boot "$t/boot" >/dev/null 2>&1 & done
 wait
 unset KHOJ_GRUB_LOCK
 check "parallel"
+# 9. lab/'s recovery block (khoj-lab grub-block) goes after our entries, once, on every rewrite; a khoj-lab that fails
+#    or prints something else adds nothing.
+cat > "$t/khoj-lab" <<'EOF2'
+#!/bin/sh
+[ "$1" = grub-block ] && [ "$2" = "$KHOJ_TEST_BOOT" ] || exit 2
+case ${KHOJ_TEST_LAB:-ok} in fail) echo "### BEGIN khoj-lab ###"; exit 1 ;; junk) echo "half a block"; exit 0 ;; esac
+printf "### BEGIN khoj-lab ###\nmenuentry 'Khoj recovery' --unrestricted {\n  linux /boot/x systemd.unit=khoj-recovery.target\n}\n### END khoj-lab ###\n"
+EOF2
+chmod +x "$t/khoj-lab"
+KHOJ_LAB=$t/khoj-lab KHOJ_TEST_BOOT=$t/boot
+export KHOJ_LAB KHOJ_TEST_BOOT
+lab() { # name: the block is there exactly once, after the two khoj-update entries
+  [ "$(grep -cx '### BEGIN khoj-lab ###' "$cfg")" = 1 ] && [ "$(grep -cx '### END khoj-lab ###' "$cfg")" = 1 ] ||
+    fail "$1: want the khoj-lab block once"
+  [ "$(grep -c "^menuentry 'Khoj recovery' --unrestricted {\$" "$cfg")" = 1 ] || fail "$1: no recovery entry"
+  [ "$(sed -n '/^### BEGIN khoj-lab ###$/q; p' "$cfg" | grep -c '^menuentry ')" = 2 ] ||
+    fail "$1: the khoj-lab block must come after the khoj-update entries"
+  [ "$(tail -1 "$cfg")" = '### END khoj-lab ###' ] || fail "$1: the khoj-lab block must end grub.cfg"
+}
+sh "$gen" --boot "$t/boot" >/dev/null
+lab "lab"
+sh "$gen" --boot "$t/boot" --check || fail "lab: a second run would change grub.cfg"
+# A new deployment (what khoj-update deploy does): the block is still there, once.
+printf 'title Khoj OS 3\nlinux /ostree/khoj-3/vmlinuz\ninitrd /ostree/khoj-3/initramfs.img\noptions root=LABEL=khoj-root ostree=/ostree/boot.1/khoj/3/0\n' \
+  > "$t/boot/loader/entries/ostree-3-khoj.conf"
+rm "$t/boot/loader/entries/ostree-1-khoj.conf"
+sh "$gen" --boot "$t/boot" >/dev/null
+lab "lab deploy"
+grep -m1 '^menuentry ' "$cfg" | grep -q "Khoj OS 3" || fail "lab deploy: newest entry must be first"
+for bad in fail junk; do
+  KHOJ_TEST_LAB=$bad sh "$gen" --boot "$t/boot" 2>/dev/null >/dev/null
+  ! grep -q 'khoj-lab ###\|Khoj recovery' "$cfg" || fail "lab $bad: a broken khoj-lab block was written"
+  [ "$(grep -c '^menuentry ' "$cfg")" = 2 ] || fail "lab $bad: want the 2 khoj-update entries"
+done
+sh "$gen" --boot "$t/boot" >/dev/null
+lab "lab again"
+unset KHOJ_LAB KHOJ_TEST_BOOT
 echo "khoj-grub-cfg: ok"
