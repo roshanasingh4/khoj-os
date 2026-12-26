@@ -191,12 +191,16 @@ jobs:
           # A stand-in khoj-web on 8730 that lists one notice, as khoj-web lists /run/khoj-notify.
           web=$RUNNER_TEMP/fake-khoj-web
           mkdir -p "$web/api/system"
-          printf '%s' '{"notifications":[{"id":"ups-power","kind":"warn","title":{"en":"Running on battery","hi":"बैटरी पर चल रहा है"},"body":{"en":"The power is off. Save your work now."},"created":"2026-12-26T10:00:00+05:30","timeout_ms":0}]}' \
-            > "$web/api/system/notifications"
+          cat > "$web/api/system/notifications" <<'JSON'
+          {"notifications":[{"id":"ups-power","kind":"warn",
+            "title":{"en":"Running on battery","hi":"बैटरी पर चल रहा है"},
+            "body":{"en":"The power is off. Save your work now."},
+            "created":"2026-12-26T10:00:00+05:30","timeout_ms":0}]}
+          JSON
           python3 -I -m http.server 8730 --bind 127.0.0.1 --directory "$web" >/dev/null 2>&1 &
           fake=$!
-          for _ in $(seq 1 20); do curl -fs "$base/api/system/notifications" | grep -q ups-power && break; sleep 0.5; done
-          curl -fsS "$base/api/system/notifications" | grep -q ups-power
+          for _ in $(seq 1 20); do grep -q ups-power <<<"$(curl -fs "$base/api/system/notifications")" && break; sleep 0.5; done
+          grep -q ups-power <<<"$(curl -fsS "$base/api/system/notifications")"
           node notice.mjs "$base" out en "Running on battery"
           node notice.mjs "$base" out hi "बैटरी पर चल रहा है"
           kill "$fake"
