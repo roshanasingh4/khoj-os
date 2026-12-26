@@ -5,9 +5,7 @@ set -u
 # shellcheck source=lab/files/usr/lib/khoj-lab/common.sh
 . /usr/lib/khoj-lab/common.sh
 say "ups: low battery, saving work and shutting down"
-notify saving-work warn "Saving your work…" "आपका काम सहेजा जा रहा है…" \
-  "The UPS battery is almost empty. The computer is shutting down." \
-  "यूपीएस की बैटरी लगभग खाली है। कंप्यूटर बंद हो रहा है।"
+notify saving-work warn notice.saving-work
 timeout 10 /usr/sbin/khoj-lab hub-sync >/dev/null 2>&1 || true
 sleep "${KHOJ_UPS_SAVE_SECONDS:-8}"
 sync

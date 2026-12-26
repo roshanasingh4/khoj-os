@@ -2826,7 +2826,9 @@ file goes, and sends `khoj:save` to its frames on `saving-work`. A notice the st
 `created` changes. In the desktop session the page does not poll (khoj-shell shows them). `web.yml` tests it at
 1024x600 in English and Hindi (`notices-en-1024x600.png`, `notices-hi-1024x600.png`). On `saving-work` (a UPS with an empty battery; the computer shuts down a few seconds later) the shell also
 asks open apps to save (`postMessage({ "type": "khoj:save" })` to its frames). Ids used now: `ups-power`, `ups-low`,
-`saving-work`, `usb-sync`, `disk-check`. **Done in `desktop/`** (`desktop/shell/sysnotice.c`): khoj-shell reads the directory
+`saving-work`, `usb-sync`, `disk-check`. `title` and `body` may carry any of the eight language codes; lab's notices
+carry every language in `lab/i18n/<lang>.json` (en and hi always; checked by i18n.yml and lab.yml), so a reader picks
+the student's language and falls back as below. **Done in `desktop/`** (`desktop/shell/sysnotice.c`): khoj-shell reads the directory
 itself (watched, and every 2 seconds), shows each notice once per `id` and `created` as a normal notification (the
 popup and the Today panel, Khoj OS as the sender, a bell, or an alert icon for `warn` and `error`), in the student's language from
 the file (Hindi for Marathi and Gujarati when the file has no text in them, else English), keeps it up until the file

@@ -1,0 +1,18 @@
+{
+  "@meta": {
+    "component": "lab",
+    "locale": "hi"
+  },
+  "notice.disk-check.title": "डिस्क की जाँच होगी",
+  "notice.disk-check.body": "अगली बार चालू होने पर कंप्यूटर अपनी डिस्क की जाँच और मरम्मत करेगा।",
+  "notice.usb-copying.title": "My work USB स्टिक पर कॉपी हो रहा है…",
+  "notice.usb-copying.body": "अभी स्टिक मत निकालो।",
+  "notice.usb-copied.title": "My work कॉपी हो गया",
+  "notice.usb-copied.body": "अब तुम USB स्टिक निकाल सकते हो।",
+  "notice.ups-power.title": "बैटरी पर चल रहा है",
+  "notice.ups-power.body": "बिजली चली गई है। अपना काम अभी सहेज लो।",
+  "notice.ups-low.title": "बैटरी कम है",
+  "notice.ups-low.body": "तुम्हारा काम सुरक्षित रखने के लिए कंप्यूटर जल्दी ही बंद हो जाएगा।",
+  "notice.saving-work.title": "तुम्हारा काम सहेजा जा रहा है…",
+  "notice.saving-work.body": "यूपीएस की बैटरी लगभग खाली है। कंप्यूटर बंद हो रहा है।"
+}

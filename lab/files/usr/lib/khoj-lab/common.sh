@@ -43,16 +43,41 @@ conf_set() { # key value: rewrites lab.conf atomically
 
 # ---- notices for the shell: one JSON file per notice in /run/khoj-notify (docs/contracts.md) ----
 jesc() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; printf '%s' "$s"; }
-notify() { # id kind title_en title_hi body_en body_hi [timeout_ms]
+# Notice texts are in lab/i18n/<lang>.json (en and hi required, mr bn ta te gu kn as translated; i18n.yml checks
+# them), installed to /usr/share/khoj-lab/i18n. A notice carries every language its catalogs have.
+KL_I18N=${KL_I18N:-/usr/share/khoj-lab/i18n}
+notify() { # id kind catalog-key [timeout_ms]: the texts are <key>.title and <key>.body
   install -d -m 0755 "$NOTIFY_DIR"
-  local t="$NOTIFY_DIR/.$1.tmp"
-  printf '{"id":"%s","kind":"%s","title":{"en":"%s","hi":"%s"},"body":{"en":"%s","hi":"%s"},"created":"%s","timeout_ms":%s}\n' \
-    "$(jesc "$1")" "$(jesc "$2")" "$(jesc "$3")" "$(jesc "$4")" "$(jesc "$5")" "$(jesc "$6")" \
-    "$(date -Iseconds)" "${7:-0}" > "$t" && chmod 0644 "$t" && mv -f "$t" "$NOTIFY_DIR/$1.json"
-  say "notice $1: $3"
+  local t="$NOTIFY_DIR/.$1.tmp" titles
+  titles=$(python3 -I - "$KL_I18N" "$1" "$2" "$3" "${4:-0}" "$(date -Iseconds)" "$t" <<'PY'
+import glob, json, os, sys
+cat, nid, kind, key, timeout, created, out = sys.argv[1:8]
+title, body = {}, {}
+for f in sorted(glob.glob(os.path.join(cat, "*.json"))):
+    loc = os.path.basename(f)[:-5]
+    try:
+        with open(f, encoding="utf-8") as fh:
+            m = json.load(fh)
+    except (OSError, ValueError):
+        continue
+    if isinstance(m.get(key + ".title"), str) and m[key + ".title"]:
+        title[loc] = m[key + ".title"]
+        if isinstance(m.get(key + ".body"), str):
+            body[loc] = m[key + ".body"]
+if "en" not in title:
+    title["en"] = key
+with open(out, "w", encoding="utf-8") as fh:
+    json.dump({"id": nid, "kind": kind, "title": title, "body": body, "created": created,
+               "timeout_ms": int(timeout)}, fh, ensure_ascii=False)
+    fh.write("\n")
+print(title["en"] + "\t" + title.get("hi", title["en"]))
+PY
+  ) || { rm -f "$t"; say "notice $1: could not be written"; return 0; }
+  chmod 0644 "$t" && mv -f "$t" "$NOTIFY_DIR/$1.json"
+  say "notice $1: ${titles%%$'\t'*}"
   # During shutdown or boot the splash may be up instead of the shell.
   if command -v plymouth >/dev/null && plymouth --ping 2>/dev/null; then
-    plymouth display-message --text="$3 / $4" 2>/dev/null || true
+    plymouth display-message --text="${titles%%$'\t'*} / ${titles#*$'\t'}" 2>/dev/null || true
   fi
 }
 unnotify() { rm -f "$NOTIFY_DIR/$1.json"; }

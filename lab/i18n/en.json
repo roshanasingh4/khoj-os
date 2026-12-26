@@ -1,0 +1,32 @@
+{
+  "@meta": {
+    "component": "lab",
+    "locale": "en"
+  },
+  "@notes": {
+    "notice.disk-check.title": "System notice (toast in the desktop or kiosk) after a power cut left disk errors. Short title.",
+    "notice.disk-check.body": "Body of the disk-check notice: the check runs by itself at the next start.",
+    "notice.usb-copying.title": "Lab mode: the student's \"My work\" folder is being copied to their USB stick. Keep \"My work\" in Latin script: it is the folder's name.",
+    "notice.usb-copying.body": "Body: the stick must stay in until the copy is done.",
+    "notice.usb-copied.title": "The copy of \"My work\" to the USB stick is done. Keep \"My work\" in Latin script.",
+    "notice.usb-copied.body": "Body: the stick can now be pulled out.",
+    "notice.ups-power.title": "Mains power is off and the computer runs on its UPS battery. Short title.",
+    "notice.ups-power.body": "Body: tells the student to save their work now.",
+    "notice.ups-low.title": "The UPS battery is nearly empty. Short title.",
+    "notice.ups-low.body": "Body: the computer will turn itself off soon so nothing is lost.",
+    "notice.saving-work.title": "Shown, also on the boot splash, while the computer saves and shuts down because the UPS battery is empty.",
+    "notice.saving-work.body": "Body of the saving-work notice."
+  },
+  "notice.disk-check.title": "The disk will be checked",
+  "notice.disk-check.body": "The computer will check and repair its disk the next time it starts.",
+  "notice.usb-copying.title": "Copying My work to the USB stick…",
+  "notice.usb-copying.body": "Do not remove the stick yet.",
+  "notice.usb-copied.title": "My work is copied",
+  "notice.usb-copied.body": "You can remove the USB stick now.",
+  "notice.ups-power.title": "Running on battery",
+  "notice.ups-power.body": "The power is off. Save your work now.",
+  "notice.ups-low.title": "Battery low",
+  "notice.ups-low.body": "The computer will turn off soon to keep your work safe.",
+  "notice.saving-work.title": "Saving your work…",
+  "notice.saving-work.body": "The UPS battery is almost empty. The computer is shutting down."
+}

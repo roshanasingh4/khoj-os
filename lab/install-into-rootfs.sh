@@ -2,6 +2,7 @@
 # Installs khoj-lab (lab mode, power-cut resilience, recovery) into the image root ($ROOTDIR). Run by the image
 # build (scripts/run-component-hooks.sh) after lab/ci-prebuild.sh. Writes only under $ROOTDIR/usr.
 #   files/usr/...              scripts, units, keep lists, udev/tmpfiles/sysusers/sysctl snippets
+#   i18n/<lang>.json           the texts of lab's system notices (to /usr/share/khoj-lab/i18n)
 #   bin/khoj-lab-pincheck      the offline PIN check for Khoj recovery (prebuild, from pincheck/)
 #   debs/*.deb (prebuild)      Network UPS Tools, zstd and gpgv from Debian trixie, unpacked into /usr (only the
 #                              packages the image does not have yet; no maintainer scripts, no /etc, no /var)
@@ -19,6 +20,9 @@ U=$ROOTDIR/usr/lib/systemd/system
   install -m "$m" -o root -g root "$HERE/files/$f" "$ROOTDIR/$f"
 done
 install -d -m 0755 "$ROOTDIR/usr/lib/khoj-lab/home-template"
+# The notice texts (i18n/<lang>.json, read by notify in common.sh).
+install -d -m 0755 "$ROOTDIR/usr/share/khoj-lab/i18n"
+install -m 0644 -o root -g root "$HERE"/i18n/*.json "$ROOTDIR/usr/share/khoj-lab/i18n/"
 # The offline PIN check (pincheck/, built by the prebuild). Without it Khoj recovery checks the PIN only through
 # khoj-policyd and, if that cannot answer, offers only a signed re-image.
 if [ -x "$HERE/bin/khoj-lab-pincheck" ]; then
