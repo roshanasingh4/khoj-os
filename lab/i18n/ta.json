@@ -1,0 +1,18 @@
+{
+  "@meta": {
+    "component": "lab",
+    "locale": "ta"
+  },
+  "notice.disk-check.title": "வட்டு சரிபார்க்கப்படும்",
+  "notice.disk-check.body": "அடுத்த முறை தொடங்கும்போது கணினி தன் வட்டைச் சரிபார்த்துச் சரிசெய்யும்.",
+  "notice.usb-copying.title": "My work USB ஸ்டிக்கில் நகலெடுக்கப்படுகிறது…",
+  "notice.usb-copying.body": "ஸ்டிக்கை இப்போதே எடுக்க வேண்டாம்.",
+  "notice.usb-copied.title": "My work நகலெடுக்கப்பட்டது",
+  "notice.usb-copied.body": "இப்போது USB ஸ்டிக்கை எடுக்கலாம்.",
+  "notice.ups-power.title": "பேட்டரியில் இயங்குகிறது",
+  "notice.ups-power.body": "மின்சாரம் இல்லை. உங்கள் வேலையை இப்போதே சேமியுங்கள்.",
+  "notice.ups-low.title": "பேட்டரி குறைவாக உள்ளது",
+  "notice.ups-low.body": "உங்கள் வேலையைப் பாதுகாக்க, கணினி விரைவில் அணைந்துவிடும்.",
+  "notice.saving-work.title": "உங்கள் வேலை சேமிக்கப்படுகிறது…",
+  "notice.saving-work.body": "UPS பேட்டரி கிட்டத்தட்ட காலியாகிவிட்டது. கணினி அணைகிறது."
+}

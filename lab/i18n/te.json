@@ -1,0 +1,18 @@
+{
+  "@meta": {
+    "component": "lab",
+    "locale": "te"
+  },
+  "notice.disk-check.title": "డిస్క్ చెక్ చేయబడుతుంది",
+  "notice.disk-check.body": "కంప్యూటర్ తదుపరిసారి మొదలైనప్పుడు తన డిస్క్‌ను చెక్ చేసి సరిచేస్తుంది.",
+  "notice.usb-copying.title": "My work USB స్టిక్‌కు కాపీ అవుతోంది…",
+  "notice.usb-copying.body": "స్టిక్‌ను ఇప్పుడే తీయకండి.",
+  "notice.usb-copied.title": "My work కాపీ అయింది",
+  "notice.usb-copied.body": "ఇప్పుడు USB స్టిక్‌ను తీయవచ్చు.",
+  "notice.ups-power.title": "బ్యాటరీపై నడుస్తోంది",
+  "notice.ups-power.body": "కరెంటు పోయింది. మీ పనిని ఇప్పుడే సేవ్ చేయండి.",
+  "notice.ups-low.title": "బ్యాటరీ తక్కువగా ఉంది",
+  "notice.ups-low.body": "మీ పనిని సురక్షితంగా ఉంచడానికి కంప్యూటర్ త్వరలో ఆఫ్ అవుతుంది.",
+  "notice.saving-work.title": "మీ పని సేవ్ అవుతోంది…",
+  "notice.saving-work.body": "UPS బ్యాటరీ దాదాపు ఖాళీ అయింది. కంప్యూటర్ ఆఫ్ అవుతోంది."
+}

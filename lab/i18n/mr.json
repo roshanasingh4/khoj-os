@@ -1,0 +1,18 @@
+{
+  "@meta": {
+    "component": "lab",
+    "locale": "mr"
+  },
+  "notice.disk-check.title": "डिस्क तपासली जाईल",
+  "notice.disk-check.body": "पुढच्या वेळी सुरू होताना कॉम्प्युटर त्याची डिस्क तपासेल आणि दुरुस्त करेल.",
+  "notice.usb-copying.title": "My work USB स्टिकवर कॉपी होत आहे…",
+  "notice.usb-copying.body": "स्टिक अजून काढू नका.",
+  "notice.usb-copied.title": "My work कॉपी झाले",
+  "notice.usb-copied.body": "आता तुम्ही USB स्टिक काढू शकता.",
+  "notice.ups-power.title": "बॅटरीवर चालू आहे",
+  "notice.ups-power.body": "वीज गेली आहे. तुमचे काम आत्ताच सेव्ह करा.",
+  "notice.ups-low.title": "बॅटरी कमी आहे",
+  "notice.ups-low.body": "तुमचे काम सुरक्षित राहावे म्हणून कॉम्प्युटर लवकरच बंद होईल.",
+  "notice.saving-work.title": "तुमचे काम सेव्ह होत आहे…",
+  "notice.saving-work.body": "UPS ची बॅटरी जवळजवळ संपली आहे. कॉम्प्युटर बंद होत आहे."
+}

@@ -1,0 +1,18 @@
+{
+  "@meta": {
+    "component": "lab",
+    "locale": "gu"
+  },
+  "notice.disk-check.title": "ડિસ્ક તપાસવામાં આવશે",
+  "notice.disk-check.body": "આગલી વાર ચાલુ થતી વખતે કમ્પ્યુટર તેની ડિસ્ક તપાસશે અને સુધારશે.",
+  "notice.usb-copying.title": "My work USB સ્ટિક પર કૉપિ થઈ રહ્યું છે…",
+  "notice.usb-copying.body": "સ્ટિક હજી કાઢશો નહીં.",
+  "notice.usb-copied.title": "My work કૉપિ થઈ ગયું",
+  "notice.usb-copied.body": "હવે તમે USB સ્ટિક કાઢી શકો છો.",
+  "notice.ups-power.title": "બૅટરી પર ચાલે છે",
+  "notice.ups-power.body": "વીજળી ગઈ છે. તમારું કામ હમણાં જ સાચવો.",
+  "notice.ups-low.title": "બૅટરી ઓછી છે",
+  "notice.ups-low.body": "તમારું કામ સલામત રહે તે માટે કમ્પ્યુટર થોડી વારમાં બંધ થઈ જશે.",
+  "notice.saving-work.title": "તમારું કામ સાચવી રહ્યા છીએ…",
+  "notice.saving-work.body": "UPSની બૅટરી લગભગ ખાલી છે. કમ્પ્યુટર બંધ થઈ રહ્યું છે."
+}

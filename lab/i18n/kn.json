@@ -1,0 +1,18 @@
+{
+  "@meta": {
+    "component": "lab",
+    "locale": "kn"
+  },
+  "notice.disk-check.title": "ಡಿಸ್ಕ್ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ",
+  "notice.disk-check.body": "ಮುಂದಿನ ಬಾರಿ ಶುರುವಾಗುವಾಗ ಕಂಪ್ಯೂಟರ್ ತನ್ನ ಡಿಸ್ಕ್ ಅನ್ನು ಪರಿಶೀಲಿಸಿ ಸರಿಪಡಿಸುತ್ತದೆ.",
+  "notice.usb-copying.title": "My work ಅನ್ನು USB ಸ್ಟಿಕ್‌ಗೆ ನಕಲಿಸಲಾಗುತ್ತಿದೆ…",
+  "notice.usb-copying.body": "ಸ್ಟಿಕ್ ಅನ್ನು ಇನ್ನೂ ತೆಗೆಯಬೇಡಿ.",
+  "notice.usb-copied.title": "My work ನಕಲಿಸಲಾಗಿದೆ",
+  "notice.usb-copied.body": "ಈಗ ನೀವು USB ಸ್ಟಿಕ್ ತೆಗೆಯಬಹುದು.",
+  "notice.ups-power.title": "ಬ್ಯಾಟರಿಯಲ್ಲಿ ನಡೆಯುತ್ತಿದೆ",
+  "notice.ups-power.body": "ವಿದ್ಯುತ್ ಹೋಗಿದೆ. ಈಗಲೇ ನಿಮ್ಮ ಕೆಲಸ ಉಳಿಸಿ.",
+  "notice.ups-low.title": "ಬ್ಯಾಟರಿ ಕಡಿಮೆ",
+  "notice.ups-low.body": "ನಿಮ್ಮ ಕೆಲಸ ಸುರಕ್ಷಿತವಾಗಿಡಲು ಕಂಪ್ಯೂಟರ್ ಸ್ವಲ್ಪ ಹೊತ್ತಿನಲ್ಲಿ ಆಫ್ ಆಗುತ್ತದೆ.",
+  "notice.saving-work.title": "ನಿಮ್ಮ ಕೆಲಸ ಉಳಿಸಲಾಗುತ್ತಿದೆ…",
+  "notice.saving-work.body": "UPS ಬ್ಯಾಟರಿ ಬಹುತೇಕ ಖಾಲಿಯಾಗಿದೆ. ಕಂಪ್ಯೂಟರ್ ಆಫ್ ಆಗುತ್ತಿದೆ."
+}

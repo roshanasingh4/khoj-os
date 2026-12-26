@@ -1,0 +1,18 @@
+{
+  "@meta": {
+    "component": "lab",
+    "locale": "bn"
+  },
+  "notice.disk-check.title": "ডিস্ক পরীক্ষা করা হবে",
+  "notice.disk-check.body": "পরের বার চালু হওয়ার সময় কম্পিউটার নিজের ডিস্ক পরীক্ষা করে ঠিক করে নেবে।",
+  "notice.usb-copying.title": "My work USB স্টিকে কপি হচ্ছে…",
+  "notice.usb-copying.body": "এখনই স্টিকটা খুলো না।",
+  "notice.usb-copied.title": "My work কপি হয়ে গেছে",
+  "notice.usb-copied.body": "এখন USB স্টিকটা খুলে নিতে পারো।",
+  "notice.ups-power.title": "ব্যাটারিতে চলছে",
+  "notice.ups-power.body": "কারেন্ট চলে গেছে। এখনই তোমার কাজ সেভ করো।",
+  "notice.ups-low.title": "ব্যাটারি কম",
+  "notice.ups-low.body": "তোমার কাজ নিরাপদ রাখতে কম্পিউটার একটু পরেই বন্ধ হয়ে যাবে।",
+  "notice.saving-work.title": "তোমার কাজ সেভ হচ্ছে…",
+  "notice.saving-work.body": "UPS-এর ব্যাটারি প্রায় শেষ। কম্পিউটার বন্ধ হচ্ছে।"
+}
