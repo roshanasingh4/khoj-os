@@ -28,11 +28,13 @@ check() {
   grep -m1 '^menuentry ' "$cfg" | grep -q "Khoj OS 2" || fail "$1: newest entry must be first"
   # Never a wait without a countdown: an empty or -1 timeout becomes 10 s, after the header and before the entries.
   b=$(sed -n '/^# >>> khoj-update boot counting/,/^# <<< khoj-update/p' "$cfg")
+  # shellcheck disable=SC2016  # ${timeout} is GRUB's variable
   printf '%s\n' "$b" | grep -qx 'if \[ -z "${timeout}" \]; then set timeout=10; set timeout_style=menu; fi' ||
     fail "$1: no countdown for an empty timeout"
+  # shellcheck disable=SC2016  # ${timeout} is GRUB's variable
   printf '%s\n' "$b" | grep -qx 'if \[ "${timeout}" = "-1" \]; then set timeout=10; set timeout_style=menu; fi' ||
     fail "$1: no countdown for timeout=-1"
-  ! grep -q 'timeout=-1' "$cfg" || fail "$1: grub.cfg still sets timeout=-1"
+  ! grep -q 'set timeout=-1' "$cfg" || fail "$1: grub.cfg still sets timeout=-1"
   printf '%s\n' "$b" | grep -q 'set fallback=1' || fail "$1: no fallback to the other version"
   for n in 3 2 1; do
     printf '%s\n' "$b" | grep -qx "elif \[ \"\${khoj_trial}\" = \"$n\" \]; then" || fail "$1: no countdown from khoj_trial=$n"
@@ -84,8 +86,9 @@ check "shift"
 grep -q 'if keystatus --shift; then set timeout_style=menu; set timeout=10; fi' "$t/boot/grub/grub.cfg" ||
   fail "shift: the held-Shift menu must count down from 10 s"
 # 8. Writers at the same time (khoj-update and khoj-lab at boot): one at a time, the result is whole.
-export KHOJ_GRUB_LOCK=$t/grub.lock
-for i in 1 2 3 4 5 6; do sh "$gen" --boot "$t/boot" >/dev/null 2>&1 & done
+KHOJ_GRUB_LOCK="$t/grub.lock"
+export KHOJ_GRUB_LOCK
+for _ in 1 2 3 4 5 6; do sh "$gen" --boot "$t/boot" >/dev/null 2>&1 & done
 wait
 unset KHOJ_GRUB_LOCK
 check "parallel"

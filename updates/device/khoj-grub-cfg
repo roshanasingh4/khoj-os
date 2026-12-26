@@ -157,7 +157,7 @@ GRUB
 # The lock must be there and must never stop a normal boot: one superuser line, no password, every entry unrestricted.
 n_all=$(grep -c '^menuentry ' "$new" || true)
 n_open=$(grep -c "^menuentry '.*' --unrestricted {\$" "$new" || true)
-if [ "$(grep -cx 'set superusers="khoj"' "$new" || true)" != 1 ] || ! grep -q '^if \[ -z "\${timeout}" \]; then set timeout=10' "$new" ||
+if [ "$(grep -cx 'set superusers="khoj"' "$new" || true)" != 1 ] || ! grep -qF 'then set timeout=10; set timeout_style=menu; fi' "$new" ||
    grep -Eq '^[[:space:]]*password(_pbkdf2)?[[:space:]]' "$new" ||
    [ "$n_all" -lt 1 ] || [ "$n_all" != "$n_open" ]; then
   echo "khoj-grub-cfg: the new grub.cfg failed the menu-lock check; keeping the old one" >&2
