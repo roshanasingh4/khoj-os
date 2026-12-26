@@ -41,8 +41,17 @@
   {{template "devicetable" (dict "P" $ "Rows" $d.Devices "Lab" false)}}
 </section>
 
-{{if $d.CanEdit}}
 <section class="panel">
+  <h2>{{.T "lab.history"}}</h2>
+  {{if $d.History}}
+  <ul class="log">{{range $d.History}}
+    <li>{{if .DeviceID}}<a href="/devices/{{.DeviceID}}">{{.DeviceName}}</a>{{else}}{{.DeviceName}}{{end}}: {{$.T (print "event." .Kind) ($.Date .At)}}</li>
+  {{end}}</ul>
+  {{else}}<p class="muted">{{.T "lab.history.none"}}</p>{{end}}
+</section>
+
+{{if $d.CanEdit}}
+<section class="panel" id="enrol">
   <h2>{{.T "enrol.title"}}</h2>
   <p>{{.T "enrol.lead"}}</p>
   <div class="methods">

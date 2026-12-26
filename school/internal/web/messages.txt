@@ -677,3 +677,10 @@ updates.canary.help|Canary gets the newest builds first and may break. Use it on
 err.canaryoff|The canary channel is not offered. Turn it on under Advanced first.|कैनरी चैनल उपलब्ध नहीं है। पहले उन्नत में इसे चालू करें।
 audit.updates.canary.on|Offered the canary update channel for labs|लैब के लिए कैनरी अपडेट चैनल चालू किया
 audit.updates.canary.off|Stopped offering the canary channel; %v labs moved to beta|कैनरी चैनल बंद किया; %v लैब बीटा पर गईं
+event.factory_reset|Reset to factory settings on %v|%v को फ़ैक्टरी सेटिंग पर रीसेट किया गया
+dev.needsenrol|Needs to join again|फिर से जोड़ना होगा
+dev.needsenrol.how|It needs to join the school again: on the computer, enter a code for its lab, or choose it from the waiting list.|इसे स्कूल से फिर जोड़ना होगा: कंप्यूटर पर इसकी लैब का कोड डालें, या इसे प्रतीक्षा सूची से चुनें।
+dev.needsenrol.link|Ways to add computers to this lab|इस लैब में कंप्यूटर जोड़ने के तरीके
+lab.history|History|इतिहास
+lab.history.none|Nothing yet. Factory resets of this lab's computers show here.|अभी कुछ नहीं। इस लैब के कंप्यूटरों के फ़ैक्टरी रीसेट यहाँ दिखते हैं।
+audit.device.reset|%v said it is being reset to factory settings|%v ने बताया कि उसे फ़ैक्टरी सेटिंग पर रीसेट किया जा रहा है

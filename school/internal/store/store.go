@@ -515,6 +515,9 @@ func (s *Store) Purge(keepDays int) error {
 	if _, err := s.DB.Exec(`DELETE FROM usage WHERE date < ?`, cut); err != nil {
 		return err
 	}
+	if _, err := s.DB.Exec(`DELETE FROM device_events WHERE at < ?`, now-int64(keepDays)*86400); err != nil {
+		return err
+	}
 	_, err := s.DB.Exec(`DELETE FROM audit WHERE at < ?`, now-int64(keepDays)*86400)
 	return err
 }

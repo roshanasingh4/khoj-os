@@ -95,6 +95,7 @@ type labData struct {
 	CanPow  bool
 	LabMode labModeState
 	CanRule bool
+	History []store.DeviceEvent
 }
 
 type newCode struct {
@@ -139,6 +140,7 @@ func (s *Server) labLoad(w http.ResponseWriter, r *http.Request, c *Ctx) (labDat
 		LabMode: s.labModeOf(c.Org.ID, "lab", l.ID), CanRule: Can(c.Role(), PermPolLab)}
 	devs, _ := s.St.Devices(c.Org.ID, store.DeviceFilter{LabID: l.ID})
 	d.Devices, d.Fleet = s.rows(r, c, devs)
+	d.History, _ = s.St.LabEvents(c.Org.ID, d.Lab.ID, 50)
 	if d.CanEdit {
 		all, _ := s.St.EnrolCodes(c.Org.ID)
 		for _, x := range all {

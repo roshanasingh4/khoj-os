@@ -36,6 +36,7 @@ func main() {
 	prefix := flag.String("name", "Sim PC", "computer name prefix")
 	dur := flag.Duration("for", time.Minute, "how long to run")
 	out := flag.String("out", "", "write what each computer saw to this JSON file")
+	reset := flag.Int("factory-reset", 0, "computer number (from 1) that sends the factory-reset notice once it has joined")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -58,7 +59,7 @@ func main() {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if err := run(ctx, d, *code, fileData, *lan); err != nil && ctx.Err() == nil {
+			if err := run(ctx, d, *code, fileData, *lan, *reset == i+1); err != nil && ctx.Err() == nil {
 				log.Printf("%s: %v", d.Name, err)
 			}
 		}()
@@ -76,7 +77,7 @@ func main() {
 	}
 }
 
-func run(ctx context.Context, d *sim.Device, code string, file []byte, lan bool) error {
+func run(ctx context.Context, d *sim.Device, code string, file []byte, lan, reset bool) error {
 	switch {
 	case code != "":
 		if err := d.EnrolCode(ctx, code); err != nil {
@@ -105,6 +106,12 @@ func run(ctx context.Context, d *sim.Device, code string, file []byte, lan bool)
 	}
 	if err := d.Report(ctx, "2026.12.2"); err != nil {
 		return err
+	}
+	if reset {
+		if err := d.FactoryReset(ctx); err != nil {
+			return err
+		}
+		log.Printf("%s sent the factory-reset notice", d.Name)
 	}
 	last := time.Now()
 	for ctx.Err() == nil {

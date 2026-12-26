@@ -2841,8 +2841,13 @@ dashboard could not be told") without stopping the reset. **Done in `lab/`:** af
 `khoj-policyd ctl POST /v1/factory-reset/notify '{}'` (at most 75 s, `factory_reset_notify` in
 `lab/files/usr/lib/khoj-lab/common.sh`), logs `recovery: before the factory reset: dashboard=X school=Y`, shows "The
 parent's dashboard could not be told" / "The school could not be told" for `failed` (or that neither could be told when
-policyd does not answer), in English and Hindi, and then resets. lab.yml checks both an answer and policyd being down. **Asked of `school/`:** take that notice (`204`) and show it
-on the computer's page ("Reset from its recovery menu on ..."); the computer stays enrolled.
+policyd does not answer), in English and Hindi, and then resets. lab.yml checks both an answer and policyd being down. **Done in `school/`:** `POST /api/school/v1/devices/factory-reset` takes the
+device token like the other device calls and only these fields (anything else, `schema` other than 1, an `ownership`
+other than `school_lab` or `school_issued`, or a `reset_at` that is not RFC 3339 is `400`; a `reset_at` in the future
+or more than a day old is taken as the school's now). It answers `204`, records the reset in the computer's row and in its
+lab's history ("Reset to factory settings on <date>", kept as long as the audit log), and marks the computer "Needs to
+join again" until it enrols again (same `device_id`, a new token). The old token keeps working, in case the reset does not
+happen.
 policyd also has `echo "$pin" | khoj-policyd pin-check [-state-dir dir]` (root only): the same check against
 `pin_hash` with policyd's own lockout (`pin_lockout`, the only field it rewrites), printing one line and exiting 0 `ok`,
 1 `pin_wrong attempts_left=N` (`retry_after=S` once the next try must wait), 3 `state_error`, 4 `rate_limited

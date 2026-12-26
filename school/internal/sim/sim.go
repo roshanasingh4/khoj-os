@@ -48,7 +48,8 @@ type Device struct {
 	Handled   []string // command types acted on, in order
 	Rejected  int      // commands whose signature did not verify
 
-	Seen []ConfigSeen // every new configuration (200), in order
+	Seen  []ConfigSeen // every new configuration (200), in order
+	Reset bool         // it sent the factory-reset notice
 }
 
 // Error is a non-2xx reply.
@@ -247,6 +248,22 @@ func (d *Device) Policy() map[string]any {
 	return p
 }
 
+// FactoryReset sends the notice policyd sends just before a factory reset
+// from the recovery menu: the ownership mode and the time, nothing else.
+func (d *Device) FactoryReset(ctx context.Context) error {
+	now := time.Now()
+	if d.Clock != nil {
+		now = d.Clock()
+	}
+	_, _, err := d.call(ctx, http.MethodPost, "factory-reset", map[string]any{"schema": 1, "ownership": "school_lab", "reset_at": now.UTC().Format(time.RFC3339)}, nil)
+	if err == nil {
+		d.mu.Lock()
+		d.Reset = true
+		d.mu.Unlock()
+	}
+	return err
+}
+
 // Report sends update status and two days of use.
 func (d *Device) Report(ctx context.Context, version string) error {
 	if _, _, err := d.call(ctx, http.MethodPost, "update-status", map[string]any{"schema": 1, "channel": "stable", "version": version, "state": "idle"}, nil); err != nil {
@@ -350,6 +367,7 @@ type Snapshot struct {
 	Rejected int          `json:"rejected"`
 	Apps     any          `json:"allowed_apps"`
 	Configs  []ConfigSeen `json:"configs"`
+	Reset    bool         `json:"factory_reset"`
 }
 
 // Snapshot copies the state.
@@ -357,7 +375,7 @@ func (d *Device) Snapshot() Snapshot {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	s := Snapshot{ID: d.ID, Name: d.Name, School: d.School, Locked: d.Locked, Paused: d.Paused, Messages: append([]string(nil), d.Messages...),
-		Handled: append([]string(nil), d.Handled...), Rejected: d.Rejected, Configs: append([]ConfigSeen(nil), d.Seen...)}
+		Handled: append([]string(nil), d.Handled...), Rejected: d.Rejected, Configs: append([]ConfigSeen(nil), d.Seen...), Reset: d.Reset}
 	if p, ok := d.Config["policy"].(map[string]any); ok {
 		s.Apps = p["allowed_apps"]
 	}

@@ -38,6 +38,7 @@ func (s *Server) routesDevice(m *http.ServeMux) {
 	m.HandleFunc("POST "+deviceAPI+"update-status", s.device(s.apiUpdateStatus))
 	m.HandleFunc("POST "+deviceAPI+"usage", s.device(s.apiUsage))
 	m.HandleFunc("POST "+deviceAPI+"unenrol", s.device(s.apiUnenrol))
+	m.HandleFunc("POST "+deviceAPI+"factory-reset", s.device(s.apiFactoryReset))
 	m.HandleFunc("POST "+deviceAPI+"commands/poll", s.device(s.apiPoll))
 	m.HandleFunc("POST "+deviceAPI+"commands/{id}/ack", s.device(s.apiAck))
 	m.HandleFunc(deviceAPI, func(w http.ResponseWriter, r *http.Request) { jsonErr(w, http.StatusNotFound, "not_found") })
@@ -682,6 +683,42 @@ func (s *Server) apiUsage(w http.ResponseWriter, r *http.Request, d store.Device
 func (s *Server) apiUnenrol(w http.ResponseWriter, r *http.Request, d store.Device) {
 	s.St.UnenrolDevice(d.ID)
 	s.St.Audit(d.OrgID, 0, "device.unenrol", d.Name)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// apiFactoryReset: the computer is about to be reset to factory settings
+// from its recovery menu (policyd's POST /v1/factory-reset/notify). The
+// body is only the ownership mode and the time, nothing about anyone who
+// used it. The school records it, shows it on the computer and in its
+// lab's history, and marks the computer as needing to join again. The
+// token keeps working, in case the reset does not happen.
+func (s *Server) apiFactoryReset(w http.ResponseWriter, r *http.Request, d store.Device) {
+	var req struct {
+		Schema    int    `json:"schema"`
+		Ownership string `json:"ownership"`
+		ResetAt   string `json:"reset_at"`
+	}
+	if !decode(w, r, &req) {
+		return
+	}
+	if req.Schema != 1 || (req.Ownership != store.OwnLab && req.Ownership != store.OwnIssued) {
+		jsonErr(w, http.StatusBadRequest, "bad_request")
+		return
+	}
+	now := s.Now()
+	at, err := time.Parse(time.RFC3339, req.ResetAt)
+	if err != nil {
+		jsonErr(w, http.StatusBadRequest, "bad_request")
+		return
+	}
+	if at.After(now) || at.Before(now.Add(-24*time.Hour)) {
+		at = now // a wrong clock: the school's time is what it is told
+	}
+	if err := s.St.FactoryReset(d, at); err != nil {
+		jsonErr(w, http.StatusInternalServerError, "internal")
+		return
+	}
+	s.St.Audit(d.OrgID, 0, "device.reset", d.Name)
 	w.WriteHeader(http.StatusNoContent)
 }
 

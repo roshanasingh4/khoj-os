@@ -21,7 +21,7 @@ for _ in $(seq 1 50); do curl -fsS -o /dev/null "$base/login" && break; sleep 0.
 curl -fsS -o /dev/null "$base/login"
 
 code=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["enrol_code"])' "$out/demo.json")
-./bin/khoj-school-simdevice -url "$base" -code "$code" -n 3 -for 170s -out "$out/sim.json" > "$out/sim.log" 2>&1 &
+./bin/khoj-school-simdevice -url "$base" -code "$code" -n 3 -factory-reset 3 -for 170s -out "$out/sim.json" > "$out/sim.log" 2>&1 &
 sim=$!
 sleep 3
 
@@ -72,6 +72,13 @@ for d in devs:
 with open(sys.argv[3], "a") as f:
     f.write("\n### Lab session roster (K2)\n\n| Computer | Roster during the booking | valid_until | Roster after |\n|---|---|---|---|\n" + "\n".join(lines) + "\n")
 print("ok: the roster follows the booking, valid_until", end_s)
+PY
+# Factory reset: Sim PC 03 sent the notice; the pages are checked in shots.mjs.
+python3 - "$out/sim.json" <<'PY'
+import json, sys
+r = [d["name"] for d in json.load(open(sys.argv[1])) if d.get("factory_reset")]
+assert r == ["Sim PC 03"], r
+print("ok: factory-reset notice sent by", r[0])
 PY
 python3 - "$work/impact.json" <<'PY'
 import json, sys

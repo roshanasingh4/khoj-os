@@ -124,6 +124,8 @@ CREATE TABLE devices (
   update_state TEXT NOT NULL DEFAULT '',
   staged_version TEXT NOT NULL DEFAULT '',
   update_checked INTEGER NOT NULL DEFAULT 0, -- when the computer last checked for updates (its report)
+  reset_at INTEGER NOT NULL DEFAULT 0, -- the last factory reset it told us about (from its recovery menu)
+  needs_enrol INTEGER NOT NULL DEFAULT 0, -- reset since: it must join again
   locked INTEGER NOT NULL DEFAULT 0,
   internet_paused INTEGER NOT NULL DEFAULT 0,
   state_at INTEGER NOT NULL DEFAULT 0,
@@ -235,3 +237,16 @@ CREATE TABLE pairs (
   expires_at INTEGER NOT NULL
 ) STRICT;
 CREATE INDEX pairs_org ON pairs(org_id, state);
+
+-- What happened to a lab's computers, for the lab's history (factory resets).
+-- Nothing about students. Kept as long as the audit log.
+CREATE TABLE device_events (
+  id INTEGER PRIMARY KEY,
+  org_id INTEGER NOT NULL REFERENCES orgs(id) ON DELETE CASCADE,
+  lab_id INTEGER REFERENCES labs(id) ON DELETE SET NULL,
+  device_id INTEGER REFERENCES devices(id) ON DELETE SET NULL,
+  device_name TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX device_events_lab ON device_events(org_id, lab_id, at);

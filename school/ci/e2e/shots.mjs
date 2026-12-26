@@ -129,6 +129,23 @@ for (const view of Object.keys(views)) {
   await page.screenshot({ path: path.join(out, 'desktop-en-admin-school-impact-on.png'), fullPage: true });
   await ctx.close();
 }
+// The factory-reset notice from Sim PC 03 (run-e2e.sh): its row says it needs to join again, and the lab's history
+// and the computer's page say when it was reset, in English and Hindi.
+for (const [lang, reset, rejoin] of [['en', 'Reset to factory settings on', 'Needs to join again'],
+                                     ['hi', 'को फ़ैक्टरी सेटिंग पर रीसेट किया गया', 'फिर से जोड़ना होगा']]) {
+  const { ctx, page } = await session('desktop', lang, 'admin');
+  await page.goto(`/labs/${demo.lab2_id}`);
+  const lab = await page.locator('main').innerText();
+  const history = await page.locator('section', { has: page.locator('ul.log') }).innerText().catch(() => '');
+  if (!lab.includes(rejoin)) problems.push(`${lang} lab page: "${rejoin}" missing for Sim PC 03`);
+  if (!history.includes('Sim PC 03') || !history.includes(reset)) problems.push(`${lang} lab history: the reset of Sim PC 03 is missing`);
+  await page.locator('section', { has: page.locator('ul.log') }).screenshot({ path: path.join(out, `desktop-${lang}-admin-lab-history.png`) });
+  await page.getByRole('link', { name: 'Sim PC 03' }).first().click();
+  await page.waitForLoadState('load');
+  if (!(await page.locator('main').innerText()).includes(reset)) problems.push(`${lang} computer page: the reset is missing`);
+  await page.screenshot({ path: path.join(out, `desktop-${lang}-admin-device-reset.png`), fullPage: true });
+  await ctx.close();
+}
 await browser.close();
 if (problems.length) {
   console.error(problems.join('\n'));

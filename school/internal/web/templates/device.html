@@ -9,6 +9,9 @@
 </section>
 {{end}}
 
+{{if not $v.ResetAt.IsZero}}
+<p class="notice{{if $v.NeedsEnrol}} warn{{end}}">{{template "ic-alert"}}<span>{{.T "event.factory_reset" (.Date $v.ResetAt)}}.{{if $v.NeedsEnrol}} {{.T "dev.needsenrol.how"}}{{if $v.LabID}} <a href="/labs/{{$v.LabID}}#enrol">{{.T "dev.needsenrol.link"}}</a>{{end}}{{end}}</span></p>
+{{end}}
 <section class="panel">
   <dl class="facts cols">
     <div><dt>{{.T "dev.health"}}</dt><dd>{{if $v.Fleet}}{{template "health" $v.Fleet.Health}}{{else}}<span class="muted">{{.T "fleet.off"}}</span>{{end}}</dd></div>

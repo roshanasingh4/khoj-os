@@ -420,6 +420,8 @@ type Device struct {
 	UpdateState string
 	Staged      string    // the version downloaded and waiting for a restart
 	Checked     time.Time // when the computer last checked for updates
+	ResetAt     time.Time // the last factory reset it told us about
+	NeedsEnrol  bool      // reset since, so it must join again
 	Locked      bool
 	InetPaused  bool
 	StateAt     time.Time
@@ -433,16 +435,16 @@ func (d Device) Online(now time.Time) bool { return now.Sub(d.LastSeen) < Online
 
 const deviceCols = `d.id, d.org_id, COALESCE(d.lab_id, 0), COALESCE(l.name, ''), d.hw_id, d.name, d.ownership, d.released,
 	COALESCE(d.student_id, 0), COALESCE(st.name, ''), COALESCE(st.class_id, 0), d.os_version, d.channel, d.update_state,
-	d.staged_version, d.update_checked, d.locked, d.internet_paused, d.state_at, d.enrolled_at, d.last_seen, d.health_reports`
+	d.staged_version, d.update_checked, d.reset_at, d.needs_enrol, d.locked, d.internet_paused, d.state_at, d.enrolled_at, d.last_seen, d.health_reports`
 const deviceFrom = ` FROM devices d LEFT JOIN labs l ON l.id = d.lab_id LEFT JOIN students st ON st.id = d.student_id`
 
 func scanDevice(sc interface{ Scan(...any) error }) (Device, error) {
 	var d Device
 	var rel, locked, paused int
-	var st, en, seen, checked int64
+	var st, en, seen, checked, reset int64
 	err := sc.Scan(&d.ID, &d.OrgID, &d.LabID, &d.LabName, &d.HWID, &d.Name, &d.Ownership, &rel, &d.StudentID, &d.StudentName, &d.ClassID,
-		&d.OSVersion, &d.Channel, &d.UpdateState, &d.Staged, &checked, &locked, &paused, &st, &en, &seen, &d.Health)
-	d.Released, d.EnrolledAt, d.LastSeen, d.Checked = rel == 1, unix(en), unix(seen), unix(checked)
+		&d.OSVersion, &d.Channel, &d.UpdateState, &d.Staged, &checked, &reset, &d.NeedsEnrol, &locked, &paused, &st, &en, &seen, &d.Health)
+	d.Released, d.EnrolledAt, d.LastSeen, d.Checked, d.ResetAt = rel == 1, unix(en), unix(seen), unix(checked), unix(reset)
 	d.Locked, d.InetPaused, d.StateAt = locked == 1, paused == 1, unix(st)
 	return d, err
 }
@@ -457,7 +459,7 @@ func (s *Store) EnrolDevice(orgID, labID int64, hwID, name, ownership, tokenHash
 	var id int64
 	err := s.DB.QueryRow(`INSERT INTO devices (org_id, lab_id, hw_id, name, ownership, token_hash, enrolled_at, last_seen) VALUES (?,?,?,?,?,?,?,?)
 		ON CONFLICT (org_id, hw_id) DO UPDATE SET lab_id = excluded.lab_id, name = excluded.name, ownership = excluded.ownership,
-		token_hash = excluded.token_hash, released = 0, enrolled_at = excluded.enrolled_at, last_seen = excluded.last_seen
+		token_hash = excluded.token_hash, released = 0, needs_enrol = 0, enrolled_at = excluded.enrolled_at, last_seen = excluded.last_seen
 		RETURNING id`, orgID, lab, hwID, name, ownership, tokenHash, s.now(), s.now()).Scan(&id)
 	if isUnique(err) {
 		return 0, ErrConflict
@@ -568,6 +570,54 @@ func (s *Store) SeenDevice(id int64) {
 func (s *Store) SetUpdateStatus(id int64, version, channel, state, staged string, checked time.Time) {
 	s.DB.Exec(`UPDATE devices SET os_version = ?, channel = ?, update_state = ?, staged_version = ?, update_checked = ? WHERE id = ?`,
 		version, channel, state, staged, checked.Unix(), id)
+}
+
+// FactoryReset records that a computer is being reset to factory settings
+// (it said so from its recovery menu): it needs to join again, and its
+// lab's history shows it.
+func (s *Store) FactoryReset(d Device, at time.Time) error {
+	if err := affected(s.DB.Exec(`UPDATE devices SET reset_at = ?, needs_enrol = 1 WHERE id = ?`, at.Unix(), d.ID)); err != nil {
+		return err
+	}
+	var lab any
+	if d.LabID != 0 {
+		lab = d.LabID
+	}
+	_, err := s.DB.Exec(`INSERT INTO device_events (org_id, lab_id, device_id, device_name, kind, at) VALUES (?,?,?,?,?,?)`,
+		d.OrgID, lab, d.ID, d.Name, EventFactoryReset, at.Unix())
+	return err
+}
+
+// EventFactoryReset is a device event: reset to factory settings.
+const EventFactoryReset = "factory_reset"
+
+// DeviceEvent is one entry in a lab's history.
+type DeviceEvent struct {
+	DeviceID   int64
+	DeviceName string
+	Kind       string
+	At         time.Time
+}
+
+// LabEvents is a lab's history, newest first.
+func (s *Store) LabEvents(orgID, labID int64, limit int) ([]DeviceEvent, error) {
+	rows, err := s.DB.Query(`SELECT COALESCE(device_id, 0), device_name, kind, at FROM device_events WHERE org_id = ? AND lab_id = ?
+		ORDER BY at DESC, id DESC LIMIT ?`, orgID, labID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []DeviceEvent
+	for rows.Next() {
+		var e DeviceEvent
+		var at int64
+		if err := rows.Scan(&e.DeviceID, &e.DeviceName, &e.Kind, &at); err != nil {
+			return nil, err
+		}
+		e.At = unix(at)
+		out = append(out, e)
+	}
+	return out, rows.Err()
 }
 
 // SetDeviceState stores the state a computer sends with a command poll.
