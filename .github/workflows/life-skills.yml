@@ -134,7 +134,7 @@ jobs:
           lab_start() { # LAB_MODE MY_WORK
             sudo systemctl stop khoj-lifeskills.service
             sudo systemctl reset-failed khoj-lifeskills.service khoj-lifeskills.socket || true   # the start limit
-            if mountpoint -q "$home/My work"; then sudo umount "$home/My work"; fi
+            if sudo mountpoint -q "$home/My work"; then sudo umount "$home/My work"; fi
             sudo install -d -m 0755 /var/lib/khoj-lab
             printf 'LAB_MODE=%s\nMY_WORK=%s\n' "$1" "$2" | sudo tee /var/lib/khoj-lab/lab.conf
             sudo rm -rf "$home/Documents" "$home/My work"
