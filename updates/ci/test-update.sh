@@ -113,6 +113,14 @@ wait_for "khoj-update: staged $V2 (version 2.0-ci) from internet" 900 "$AT" || r
 STAGED_AT=$AT
 grep -c 'GET /repo/deltas/' "$OUT/internet-http.log" | sed 's/^/static delta requests to the internet server: /'
 wait_for "khoj-update: restarting into $V2" 300 "$AT" || report
+RESTART_AT=$AT
+# A power cut in the middle of the trial boot: GRUB must still count down and start a version on its own (it may never
+# stop at the menu), and the counted try is spent: the next boot is the last try of v2, which then confirms.
+wait_for "khoj-update: trial boot of $V2 (tries left: 1)" 600 "$AT" || report
+qmp '{"execute":"system_reset"}' >/dev/null
+echo "== power cut (system_reset) during the trial boot of v2"
+wait_for "khoj-update: trial boot of $V2 (tries left: 0)" 600 "$AT" || report
+never_since "Press enter to boot the selected OS" "$RESTART_AT" || report
 # The staged version started the idle watch (it is what lets the idle restart happen).
 A0=$AT
 wait_for "khoj-update-ci: units idle=active" 1 "$STAGED_AT" || report

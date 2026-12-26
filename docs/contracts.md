@@ -2648,7 +2648,19 @@ See `updates/README.md`. What other components can rely on, and what they are as
     commands that are safe to run twice.
 - **Esc window:** `khoj-grub-cfg` ends its block with `if [ "${timeout}" = "0" ]; then set timeout_style=hidden;
   set timeout=1; fi`, after the header (so after `grub-theme.cfg`): every boot waits 1 second in which Esc, F4 or F8
-  opens the menu, because many UEFI firmwares never report Shift. A held Shift (`timeout=-1`) still wins.
+  opens the menu, because many UEFI firmwares never report Shift.
+- **Never a menu without a countdown** (school PCs start on their own): after the Esc window the block turns an
+  empty timeout or `timeout=-1` into `timeout=10` with `timeout_style=menu`, and a header's held-Shift `timeout=-1` is
+  rewritten to 10. With two or more versions it sets `fallback` to the other entry, so a version that cannot be loaded
+  starts the other one. Only a key pressed at the menu stops the countdown (GRUB's own rule). `khoj_trial` counts
+  down from any value 1 to 9.
+- **One grub.cfg writer at a time:** every writer of `/boot/grub/grub.cfg` (khoj-update's `khoj-grub-cfg`, and
+  khoj-lab's recovery block) takes `flock /run/khoj-grub.lock` and writes its own temporary file in `/boot/grub`
+  (`khoj-grub-cfg` uses `mktemp .grub.cfg.XXXXXX`), then renames it. Two writers sharing `grub.cfg.khoj-new` made
+  khoj-update log "could not rewrite grub.cfg" on every lab boot, and could leave a grub.cfg without its header (no
+  timeout, so GRUB waited at the menu). A header that holds binary bytes or lost its `search ... --set root` line is
+  replaced by the default header. **Request to lab/:** take the same lock in `grub_write` and `_grubenv`, and use a
+  temporary name of your own.
   The menu's two hint labels (`branding/grub/khoj/theme.txt`) use the menu's 16 px font in `#B5BDCB` (about 9:1 on
   `#0D1838`; they were 14 px `#8A93A5`), and the countdown reads "Starting in %d s". English only: GRUB draws PF2
   bitmap glyphs one at a time with no shaping, so Devanagari conjuncts and vowel signs would come out wrong.

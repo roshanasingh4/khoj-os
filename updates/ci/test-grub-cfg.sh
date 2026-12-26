@@ -26,6 +26,18 @@ check() {
   t0=$(grep -n 'set timeout=0$' "$cfg" | tail -1 | cut -d: -f1)
   [ "${t1:-0}" -gt "${t0:-0}" ] || fail "$1: the Esc window must come after the header's timeout"
   grep -m1 '^menuentry ' "$cfg" | grep -q "Khoj OS 2" || fail "$1: newest entry must be first"
+  # Never a wait without a countdown: an empty or -1 timeout becomes 10 s, after the header and before the entries.
+  b=$(sed -n '/^# >>> khoj-update boot counting/,/^# <<< khoj-update/p' "$cfg")
+  printf '%s\n' "$b" | grep -qx 'if \[ -z "${timeout}" \]; then set timeout=10; set timeout_style=menu; fi' ||
+    fail "$1: no countdown for an empty timeout"
+  printf '%s\n' "$b" | grep -qx 'if \[ "${timeout}" = "-1" \]; then set timeout=10; set timeout_style=menu; fi' ||
+    fail "$1: no countdown for timeout=-1"
+  ! grep -q 'timeout=-1' "$cfg" || fail "$1: grub.cfg still sets timeout=-1"
+  printf '%s\n' "$b" | grep -q 'set fallback=1' || fail "$1: no fallback to the other version"
+  for n in 3 2 1; do
+    printf '%s\n' "$b" | grep -qx "elif \[ \"\${khoj_trial}\" = \"$n\" \]; then" || fail "$1: no countdown from khoj_trial=$n"
+  done
+  for f in "$t"/boot/grub/.grub.cfg.*; do [ ! -e "$f" ] || fail "$1: a temporary file was left ($f)"; done
 }
 # 1. No grub.cfg yet: the default header.
 sh "$gen" --boot "$t/boot" >/dev/null
@@ -46,7 +58,7 @@ mkdir -p "$t/boot/grub/themes/khoj"
 # shellcheck disable=SC2016 # $root is GRUB's variable
 printf 'loadfont ($root)/boot/grub/themes/khoj/a.pf2\nset theme=($root)/boot/grub/themes/khoj/theme.txt\nset khoj_theme_version=v2\n' \
   > "$t/boot/grub/themes/khoj/grub-theme.cfg"
-printf "insmod part_gpt\nloadfont old.pf2\nif [ x != y ]; then loadfont old2.pf2; fi\nset theme=old.txt\nset timeout=0\nmenuentry 'old' {\n  linux /boot/x\n}\n" > "$t/boot/grub/grub.cfg"
+printf "insmod part_gpt\nsearch --no-floppy --label khoj-root --set root\nloadfont old.pf2\nif [ x != y ]; then loadfont old2.pf2; fi\nset theme=old.txt\nset timeout=0\nmenuentry 'old' {\n  linux /boot/x\n}\n" > "$t/boot/grub/grub.cfg"
 sh "$gen" --boot "$t/boot" >/dev/null
 check "theme"
 cfg=$t/boot/grub/grub.cfg
@@ -55,4 +67,26 @@ cfg=$t/boot/grub/grub.cfg
 sh "$gen" --boot "$t/boot" >/dev/null
 [ "$(grep -c '^set khoj_theme_version=v2$' "$cfg")" = 1 ] || fail "theme: repeated after a second run"
 sh "$gen" --boot "$t/boot" --check || fail "theme: a third run would change grub.cfg"
+# 6. A damaged grub.cfg (NUL bytes in the header, as two writers sharing one temporary file once left): the default
+#    header is used, so the timeout is there again.
+{ printf 'insmod part_gpt\n'; head -c 64 /dev/zero; printf "\nset timeout=0\nmenuentry 'old' --unrestricted {\n  linux /boot/x\n}\n"; } \
+  > "$t/boot/grub/grub.cfg"
+rm -rf "$t/boot/grub/themes"
+sh "$gen" --boot "$t/boot" 2>/dev/null >/dev/null
+check "damaged"
+grep -qx 'search --no-floppy --label khoj-root --set root' "$cfg" || fail "damaged: the default header was not used"
+[ "$(LC_ALL=C tr -d '\11\12\40-\176' < "$cfg" | wc -c)" -eq 0 ] || fail "damaged: grub.cfg still holds binary bytes"
+# 7. An old header whose held Shift waited for ever (timeout=-1) now counts down.
+printf "insmod part_gpt\nsearch --no-floppy --label khoj-root --set root\nset timeout=0\nif keystatus --shift; then set timeout_style=menu; set timeout=-1; fi\nmenuentry 'old' {\n  linux /boot/x\n}\n" \
+  > "$t/boot/grub/grub.cfg"
+sh "$gen" --boot "$t/boot" >/dev/null
+check "shift"
+grep -q 'if keystatus --shift; then set timeout_style=menu; set timeout=10; fi' "$t/boot/grub/grub.cfg" ||
+  fail "shift: the held-Shift menu must count down from 10 s"
+# 8. Writers at the same time (khoj-update and khoj-lab at boot): one at a time, the result is whole.
+export KHOJ_GRUB_LOCK=$t/grub.lock
+for i in 1 2 3 4 5 6; do sh "$gen" --boot "$t/boot" >/dev/null 2>&1 & done
+wait
+unset KHOJ_GRUB_LOCK
+check "parallel"
 echo "khoj-grub-cfg: ok"

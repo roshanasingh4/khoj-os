@@ -56,23 +56,42 @@ default_header() {
   echo 'terminal_output console serial'
   echo 'set timeout_style=hidden'
   echo 'set timeout=0'
-  echo 'if keystatus --shift; then set timeout_style=menu; set timeout=-1; fi'
+  echo 'if keystatus --shift; then set timeout_style=menu; set timeout=10; fi'
   echo 'set gfxpayload=keep'
 }
 
 # The GRUB theme that is in /boot (khoj-update copies a confirmed version's theme there, with the grub-theme.cfg that
 # goes with it). When it is there, its lines replace the theme lines the image's header was built with.
 THEME_CFG=$BOOT/grub/themes/khoj/grub-theme.cfg
+# One writer at a time: khoj-update (boot, deploy, khoj-update-grub.path) and khoj-lab (its recovery block) all
+# rewrite grub.cfg, and two at once used to share one temporary file, which could leave a grub.cfg without its header
+# (no timeout: GRUB then waits at the menu for ever). KHOJ_GRUB_LOCK is the lock file every writer takes.
+LOCK=${KHOJ_GRUB_LOCK:-/run/khoj-grub.lock}
+if command -v flock >/dev/null 2>&1 && { [ -w "$LOCK" ] || { [ ! -e "$LOCK" ] && [ -w "${LOCK%/*}" ]; }; }; then
+  exec 8>>"$LOCK"
+  flock -w 120 8 || { echo "khoj-grub-cfg: another grub.cfg writer still holds $LOCK" >&2; exit 1; }
+fi
+
+# The header of the current file, without the older khoj-update blocks. A header that is not plain text, or lost
+# its search line (a damaged grub.cfg), is replaced by the default one rather than carried on.
+old_header() { # (a held Shift's timeout=-1 from an older image becomes a 10 s countdown)
+  sed -n '/^menuentry /q; p' "$CFG" | sed '/^# >>> khoj-update/,/^# <<< khoj-update/d' |
+    sed 's/set timeout=-1/set timeout=10/g' | grep -v '^[[:space:]]*set superusers=' || true
+}
 header() {
   if [ -f "$CFG" ] && grep -q '^menuentry ' "$CFG"; then
-    # The header of the current file, without the older khoj-update blocks.
-    sed -n '/^menuentry /q; p' "$CFG" | sed '/^# >>> khoj-update/,/^# <<< khoj-update/d' |
-      grep -v '^[[:space:]]*set superusers=' || true
-  else
-    default_header
+    h=$(old_header)
+    bad=$(sed -n '/^menuentry /q; p' "$CFG" | LC_ALL=C tr -d '\11\12\15\40-\176' | head -c 1 | wc -c)
+    if [ "$bad" -eq 0 ] && printf '%s\n' "$h" | grep -q '^search .*--set root'; then
+      printf '%s\n' "$h"
+      return
+    fi
+    echo "khoj-grub-cfg: the header of $CFG is damaged; using the default one" >&2
   fi
+  default_header
 }
-new=$CFG.khoj-new
+new=$(mktemp "$BOOT/grub/.grub.cfg.XXXXXX")
+trap 'rm -f "$new"' EXIT
 {
   if [ -s "$THEME_CFG" ]; then
     header | grep -Ev '^[[:space:]]*(loadfont |if .*loadfont |set theme=|insmod gfxterm|insmod png|terminal_output gfxterm|set gfxmode=|set menu_color_)' || true
@@ -87,13 +106,16 @@ new=$CFG.khoj-new
 # >>> khoj-update boot counting (updates/device/khoj-grub-cfg; do not edit)
 set default=0
 if [ -f /boot/grub/grubenv ]; then load_env --file /boot/grub/grubenv khoj_trial; fi
-if [ "${khoj_trial}" = "2" ]; then
-  set khoj_trial=1
-  save_env --file /boot/grub/grubenv khoj_trial
-elif [ "${khoj_trial}" = "1" ]; then
-  set khoj_trial=0
+if [ "${khoj_trial}" = "9" ]; then
+  set khoj_trial=8
   save_env --file /boot/grub/grubenv khoj_trial
 GRUB
+  # One branch per count, so any BOOT_TRIES from 1 to 9 counts down.
+  for n in 8 7 6 5 4 3 2 1; do
+    # shellcheck disable=SC2016  # ${khoj_trial} is GRUB's variable
+    printf 'elif [ "${khoj_trial}" = "%s" ]; then\n  set khoj_trial=%s\n  save_env --file /boot/grub/grubenv khoj_trial\n' \
+      "$n" "$((n - 1))"
+  done
   if [ "$count" -ge 2 ]; then
     cat <<'GRUB'
 elif [ "${khoj_trial}" = "0" ]; then
@@ -102,12 +124,23 @@ GRUB
   fi
   cat <<'GRUB'
 fi
-# A 1-second window in which Esc (or F4, F8) opens the menu: many UEFI firmwares never report Shift. A header that
-# already waits (a held Shift sets timeout=-1) is left alone.
+# A 1-second window in which Esc (or F4, F8) opens the menu: many UEFI firmwares never report Shift.
 if [ "${timeout}" = "0" ]; then
   set timeout_style=hidden
   set timeout=1
 fi
+# A school computer must start on its own: GRUB never waits without a countdown, whatever the header asked for (an
+# old header's held-Shift timeout=-1, or none at all). Only a key pressed at the menu stops the countdown.
+if [ -z "${timeout}" ]; then set timeout=10; set timeout_style=menu; fi
+if [ "${timeout}" = "-1" ]; then set timeout=10; set timeout_style=menu; fi
+GRUB
+  if [ "$count" -ge 2 ]; then
+    cat <<'GRUB'
+# If the chosen version cannot be loaded at all, start the other one instead of stopping at an error.
+if [ "${default}" = "1" ]; then set fallback=0; else set fallback=1; fi
+GRUB
+  fi
+  cat <<'GRUB'
 # <<< khoj-update
 GRUB
   printf '%s\n' "$entries" | while IFS= read -r e; do
@@ -124,22 +157,20 @@ GRUB
 # The lock must be there and must never stop a normal boot: one superuser line, no password, every entry unrestricted.
 n_all=$(grep -c '^menuentry ' "$new" || true)
 n_open=$(grep -c "^menuentry '.*' --unrestricted {\$" "$new" || true)
-if [ "$(grep -cx 'set superusers="khoj"' "$new" || true)" != 1 ] ||
+if [ "$(grep -cx 'set superusers="khoj"' "$new" || true)" != 1 ] || ! grep -q '^if \[ -z "\${timeout}" \]; then set timeout=10' "$new" ||
    grep -Eq '^[[:space:]]*password(_pbkdf2)?[[:space:]]' "$new" ||
    [ "$n_all" -lt 1 ] || [ "$n_all" != "$n_open" ]; then
   echo "khoj-grub-cfg: the new grub.cfg failed the menu-lock check; keeping the old one" >&2
-  rm -f "$new"
   exit 1
 fi
 
 if [ -f "$CFG" ] && cmp -s "$new" "$CFG"; then
-  rm -f "$new"
   exit 0
 fi
 if [ "$CHECK" = 1 ]; then
-  rm -f "$new"
   exit 1
 fi
+chmod 0644 "$new"
 sync "$new" 2>/dev/null || sync
 mv -f "$new" "$CFG"
 sync

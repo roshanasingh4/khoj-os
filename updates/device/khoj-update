@@ -814,6 +814,7 @@ cmd_boot() {
     fi
   fi
   grub_refresh   # also adds boot counting to the grub.cfg the image was built with
+  if [ -n "$trial" ] && [ "$BOOTED" = "$DEFAULT" ]; then say "trial boot of $BOOTED (tries left: $trial)"; fi
   if [ -n "$trial" ] && [ "$BOOTED" = "$DEFAULT" ]; then boot_log trial "$BOOTED"; else boot_log boot "$BOOTED"; fi
   set_status booting ""
   if [ "$BOOTED" != "$DEFAULT" ]; then staged_wait; fi
