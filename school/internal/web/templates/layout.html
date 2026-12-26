@@ -16,10 +16,12 @@
 <header class="top">
   <a class="brand" href="/">{{template "mark"}}<span class="brand-name">Khoj</span>{{if .Ctx}}{{if .Ctx.Org.Name}}<span class="brand-school">{{.Ctx.Org.Name}}</span>{{end}}{{end}}</a>
   <div class="top-tools">
-    <div class="seg-links" role="group" aria-label="{{.T "nav.language"}}">
-      <a href="/lang/en?next={{.Path}}" lang="en"{{if eq .Lang "en"}} aria-current="true"{{end}}>English</a>
-      <a href="/lang/hi?next={{.Path}}" lang="hi"{{if eq .Lang "hi"}} aria-current="true"{{end}}>हिन्दी</a>
-    </div>
+    <details class="menu langmenu">
+      <summary aria-label="{{.T "nav.language"}}">{{template "ic-globe"}}<span lang="{{.Lang}}">{{langname .Lang}}</span></summary>
+      <ul class="menu-pop" role="list">{{$p := .}}{{range langs}}
+        <li><a href="/lang/{{.Code}}?next={{$p.Path}}" lang="{{.Code}}" hreflang="{{.Code}}"{{if eq .Code $p.Lang}} aria-current="true"{{end}}>{{.Name}}{{if ne .Code "en"}} <span class="muted small" lang="en">{{.English}}</span>{{end}}</a></li>
+      {{end}}</ul>
+    </details>
     {{if .Ctx}}
     <details class="menu">
       <summary aria-label="{{.T "nav.account"}}">{{template "ic-user"}}<span class="menu-name">{{.Ctx.User.Name}}</span></summary>

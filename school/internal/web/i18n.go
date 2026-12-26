@@ -5,59 +5,53 @@
 package web
 
 import (
-	_ "embed"
 	"encoding/json"
-	"fmt"
+	"strconv"
 	"strings"
 
+	"github.com/roshanasingh4/khoj-os/i18n"
+	catalog "github.com/roshanasingh4/khoj-os/school/i18n"
 	"github.com/roshanasingh4/khoj-os/school/internal/store"
 )
 
-// messages.txt holds every string the dashboard shows, in English and
-// Hindi, one "key|en|hi" line each.
-//
-//go:embed messages.txt
-var messagesTxt string
-
-var messages = parseMessages(messagesTxt)
-
-func parseMessages(s string) map[string][2]string {
-	out := map[string][2]string{}
-	for _, line := range strings.Split(s, "\n") {
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		parts := strings.SplitN(line, "|", 3)
-		if len(parts) != 3 {
-			panic("messages.txt: bad line: " + line)
-		}
-		un := func(v string) string { return strings.ReplaceAll(v, `\n`, "\n") }
-		out[parts[0]] = [2]string{un(parts[1]), un(parts[2])}
+// The dashboard's strings are in school/i18n/<locale>.json (docs/i18n.md):
+// en and hi complete, the other six languages as translators fill them.
+// A key a language lacks falls back to English.
+var bundle = func() *i18n.Bundle {
+	b, err := i18n.Load(catalog.FS, ".", i18n.Options{Fallback: map[string]string{"*": "en"}})
+	if err != nil {
+		panic(err)
 	}
-	return out
+	return b
+}()
+
+// Languages are the UI languages, in picker order, each named in its own
+// script (docs/i18n.md).
+var Languages = i18n.Languages
+
+// langOK reports whether l is one of the eight UI languages.
+func langOK(l string) bool { return l != "" && i18n.Normalize(l) == l }
+
+// hasMessage reports whether English has the key (every key starts there).
+func hasMessage(key string) bool {
+	_, _, ok := bundle.For("en").Lookup(key)
+	return ok
 }
 
-// tr translates a key, formatting any arguments. A missing key shows as
-// itself (the tests check that none is missing).
+// tr translates a key. Arguments fill the message's positional
+// placeholders {0}, {1}, ...; a key no catalog has shows as itself (the
+// tests check that none is missing).
 func tr(lang, key string, args ...any) string {
-	m, ok := messages[key]
-	if !ok {
-		return key
+	a := make(i18n.Args, len(args))
+	for i, v := range args {
+		a[strconv.Itoa(i)] = v
 	}
-	s := m[0]
-	if lang == "hi" && m[1] != "" {
-		s = m[1]
-	}
-	if len(args) > 0 {
-		return fmt.Sprintf(s, args...)
-	}
-	return s
+	return bundle.For(lang).T(key, a)
 }
 
 // isFlash reports whether ?ok= names a known confirmation.
 func isFlash(f string) bool {
-	_, ok := messages["ok."+f]
-	return ok
+	return hasMessage("ok." + f)
 }
 
 // codeKindKey names an enrolment code's kind as a message key, for the audit log.
@@ -87,7 +81,7 @@ func auditText(lang string, e store.AuditEntry) string {
 		vals[i] = a
 	}
 	key := "audit." + e.Action
-	if _, ok := messages[key]; !ok {
+	if !hasMessage(key) {
 		return strings.TrimSpace(e.Action + " " + strings.Join(args, ", "))
 	}
 	return tr(lang, key, vals...)

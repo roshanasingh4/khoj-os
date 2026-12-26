@@ -403,7 +403,7 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request, c *Ctx) {
 
 func (s *Server) setLang(w http.ResponseWriter, r *http.Request) {
 	l := r.PathValue("lang")
-	if l == "en" || l == "hi" {
+	if langOK(l) {
 		s.setCookie(w, cookieLang, l, 365*86400, false)
 	}
 	http.Redirect(w, r, safeNext(r.URL.Query().Get("next")), http.StatusSeeOther)

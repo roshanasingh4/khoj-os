@@ -24,6 +24,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/roshanasingh4/khoj-os/i18n"
 	"github.com/roshanasingh4/khoj-os/school/internal/auth"
 	"github.com/roshanasingh4/khoj-os/school/internal/integrations"
 	"github.com/roshanasingh4/khoj-os/school/internal/ratelimit"
@@ -140,6 +141,10 @@ func (s *Server) parseTemplates() error {
 				}
 			}
 			return false
+		},
+		"langs": func() []i18n.Language { return Languages },
+		"langname": func(code string) string {
+			return i18n.Lookup(code).Name
 		},
 		"updkey":  updateKey,
 		"updtone": updateTone,
@@ -461,13 +466,11 @@ func (p *Page) loc() *time.Location {
 }
 
 func (s *Server) lang(r *http.Request) string {
-	if c, err := r.Cookie(cookieLang); err == nil && (c.Value == "hi" || c.Value == "en") {
-		return c.Value
+	saved := ""
+	if c, err := r.Cookie(cookieLang); err == nil && langOK(c.Value) {
+		saved = c.Value
 	}
-	if strings.HasPrefix(r.Header.Get("Accept-Language"), "hi") {
-		return "hi"
-	}
-	return "en"
+	return i18n.Negotiate(r.Header.Get("Accept-Language"), saved)
 }
 
 func (s *Server) page(r *http.Request, c *Ctx, title, nav string, data any) *Page {

@@ -19,6 +19,10 @@ on:
       - 'web/internal/**'
       - 'desktop/shell/i18n.c'
       - 'dashboard/internal/web/messages*.go'
+      # The school dashboard's pages (school/i18n/ is covered above)
+      - 'school/internal/web/**'
+      - 'school/ci/i18n-overflow.sh'
+      - 'school/ci/e2e/**'
   workflow_dispatch:
 concurrency:
   # One run per workflow per branch: a running job finishes; only the newest push waits, older waiting runs are dropped.
@@ -202,4 +206,44 @@ jobs:
         with:
           name: i18n-screens-${{ matrix.locale }}
           path: i18n/overflow/out/
+          if-no-files-found: warn
+
+  school-overflow:
+    # The school dashboard (school/i18n/): every page as admin, teacher and head teacher, on a phone and a desktop, in
+    # each language. Fails on a page wider than the screen, clipped text, or, once the language has translations, a page
+    # with none of its script (school/ci/i18n-overflow.sh). Until then a language shows English, the fallback.
+    name: School dashboard overflow (${{ matrix.locale }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        locale: [en, hi, mr, bn, ta, te, gu, kn]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: school/go.mod
+          cache-dependency-path: school/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Noto fonts for every script
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-ui-core >/dev/null
+      - name: Build khoj-school
+        run: bash -eu school/ci-prebuild.sh
+      - name: Playwright
+        working-directory: school/ci/e2e
+        run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Every page in ${{ matrix.locale }}
+        run: school/ci/i18n-overflow.sh "${{ matrix.locale }}"
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: i18n-school-${{ matrix.locale }}
+          path: school/out/i18n-${{ matrix.locale }}/
+          retention-days: 7
           if-no-files-found: warn

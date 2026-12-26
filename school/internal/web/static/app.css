@@ -337,3 +337,10 @@ details.help summary, details summary { cursor: pointer; color: var(--k-primary)
 details.advanced > summary { display: flex; align-items: center; min-height: var(--target); font-weight: 650; }
 details.advanced[open] > summary { margin-bottom: var(--k-s2); }
 @media (max-width: 560px) { .panel-pad { padding: var(--k-s5) var(--k-s4) 0; } }
+
+/* ---------- Language picker: the eight languages, each in its own script ---------- */
+.langmenu summary { background: var(--k-surface); box-shadow: var(--lift); color: var(--k-ink); }
+.langmenu .menu-pop { list-style: none; margin: 0; min-width: 240px; max-height: min(70vh, 480px); overflow-y: auto; }
+.langmenu .menu-pop a { justify-content: space-between; gap: var(--k-s3); }
+.langmenu .menu-pop a[aria-current="true"] { background: var(--k-primary-soft); color: var(--k-primary); }
+@media (max-width: 560px) { .langmenu summary span { display: none; } }

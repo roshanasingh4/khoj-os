@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'school/**'
+      - 'i18n/*.go'
+      - 'i18n/go.mod'
       - 'web/www/shared/khoj-os.css'
       - '.github/workflows/school.yml'
   workflow_dispatch:
@@ -61,7 +63,7 @@ jobs:
           bash -eu school/ci-prebuild.sh
           for b in school/bin/*; do grep -q 'statically linked' <<< "$(file "$b")" || { file "$b"; exit 1; }; done
       - name: shellcheck
-        run: shellcheck school/ci-prebuild.sh school/install-into-rootfs.sh school/ci/run-e2e.sh
+        run: shellcheck school/ci-prebuild.sh school/install-into-rootfs.sh school/ci/run-e2e.sh school/ci/i18n-overflow.sh
       - name: install-into-rootfs.sh into a scratch root
         run: |
           root=$(mktemp -d)

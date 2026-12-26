@@ -2,6 +2,8 @@
 // (khoj-school -demo). Before the screenshots it locks Computer lab 2 and shows its computers a message, which the
 // simulated computers (khoj-school-simdevice) must act on. Fails on any page error, CSP report or failed request.
 //   node shots.mjs <demo.json> <out dir>
+// SHOTS_LANGS=mr (default en,hi) picks the languages; SHOTS_PAGES_ONLY=1 (i18n.yml, one job per language) only renders
+// the pages and checks them: no remote actions, and also clipped text and, once a language has translations, its script.
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,6 +13,15 @@ const out = process.argv[3];
 const password = process.env.KHOJ_DEMO_PASSWORD;
 fs.mkdirSync(out, { recursive: true });
 
+const LANGS = (process.env.SHOTS_LANGS || 'en,hi').split(',');
+const PAGES_ONLY = process.env.SHOTS_PAGES_ONLY === '1';
+const SCRIPT = { hi: /[\u0900-\u097F]/, mr: /[\u0900-\u097F]/, bn: /[\u0980-\u09FF]/, ta: /[\u0B80-\u0BFF]/,
+  te: /[\u0C00-\u0C7F]/, gu: /[\u0A80-\u0AFF]/, kn: /[\u0C80-\u0CFF]/ };
+// How many keys a language's catalog has: a language with none yet shows English (the fallback), which is fine.
+const translated = (l) => {
+  try { return Object.keys(JSON.parse(fs.readFileSync(new URL(`../../i18n/${l}.json`, import.meta.url), 'utf8'))).filter((k) => k[0] !== '@').length; }
+  catch { return 0; }
+};
 const views = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
 const pages = {
   public: [
@@ -50,7 +61,7 @@ const problems = [];
 const browser = await chromium.launch();
 
 async function session(view, lang, role) {
-  const ctx = await browser.newContext({ viewport: views[view], baseURL: demo.base, locale: lang === 'hi' ? 'hi-IN' : 'en-IN' });
+  const ctx = await browser.newContext({ viewport: views[view], baseURL: demo.base, locale: `${lang}-IN` });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => problems.push(`${role} ${lang} ${view}: page error ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') problems.push(`${role} ${lang} ${view}: console ${m.text()} at ${page.url()}`); });
@@ -67,7 +78,7 @@ async function session(view, lang, role) {
 }
 
 // The remote actions, through the dashboard as a lab in-charge would use it.
-{
+if (!PAGES_ONLY) {
   const { ctx, page } = await session('desktop', 'en', 'admin');
   await page.goto(`/labs/${demo.lab2_id}`);
   await Promise.all([page.waitForNavigation(), page.click('form:has(input[name=type][value=lock]) button')]);
@@ -79,7 +90,7 @@ async function session(view, lang, role) {
 }
 
 for (const view of Object.keys(views)) {
-  for (const lang of ['en', 'hi']) {
+  for (const lang of LANGS) {
     for (const [role, list] of Object.entries(pages)) {
       const { ctx, page } = await session(view, lang, role);
       for (const [name, url] of list) {
@@ -106,6 +117,24 @@ for (const view of Object.keys(views)) {
           });
           problems.push(`${role} ${name} ${lang} ${view}: ${overflow}px wider than the screen: ${wide}`);
         }
+        if (PAGES_ONLY) {
+          // Text cut off by its own box (overflow hidden or an ellipsis), as the i18n overflow pass checks.
+          const clipped = await page.evaluate(() => {
+            const out = [];
+            for (const el of document.querySelectorAll('main *, header *')) {
+              if (el.closest('.sr, .table-wrap, .brand-school, [hidden]') || !el.offsetParent) continue; // the school's name is cut on purpose
+              if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+              const cs = getComputedStyle(el);
+              const cuts = cs.overflowX === 'hidden' || cs.overflowX === 'clip' || cs.textOverflow === 'ellipsis';
+              if (cuts && el.scrollWidth > el.clientWidth + 1) out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')}: "${el.textContent.trim().slice(0, 40)}"`);
+            }
+            return out.slice(0, 5);
+          });
+          for (const c of clipped) problems.push(`${role} ${name} ${lang} ${view}: text clipped: ${c}`);
+          if (SCRIPT[lang] && translated(lang) > 0 && !SCRIPT[lang].test(await page.locator('main').innerText())) {
+            problems.push(`${role} ${name} ${lang} ${view}: no ${lang} text on the page`);
+          }
+        }
         await page.screenshot({ path: path.join(out, `${view}-${lang}-${role}-${name}.png`), fullPage: true });
       }
       await ctx.close();
@@ -113,7 +142,7 @@ for (const view of Object.keys(views)) {
   }
 }
 // Dark theme, once.
-{
+if (!PAGES_ONLY) {
   const { ctx, page } = await session('desktop', 'en', 'admin');
   await page.goto('/theme/dark');
   await page.goto(`/labs/${demo.lab2_id}`);
@@ -121,7 +150,7 @@ for (const view of Object.keys(views)) {
   await ctx.close();
 }
 // Last: the school admin turns on learning reports (run-e2e.sh checks the file khoj-school wrote).
-{
+if (!PAGES_ONLY) {
   const { ctx, page } = await session('desktop', 'en', 'admin');
   await page.goto('/school');
   await page.check('form[action="/school/impact"] input[name=notice]');
@@ -131,7 +160,7 @@ for (const view of Object.keys(views)) {
 }
 // The factory-reset notice from Sim PC 03 (run-e2e.sh): its row says it needs to join again, and the lab's history
 // and the computer's page say when it was reset, in English and Hindi.
-for (const [lang, reset, rejoin] of [['en', 'Reset to factory settings on', 'Needs to join again'],
+for (const [lang, reset, rejoin] of PAGES_ONLY ? [] : [['en', 'Reset to factory settings on', 'Needs to join again'],
                                      ['hi', 'को फ़ैक्टरी सेटिंग पर रीसेट किया गया', 'फिर से जोड़ना होगा']]) {
   const { ctx, page } = await session('desktop', lang, 'admin');
   await page.goto(`/labs/${demo.lab2_id}`);

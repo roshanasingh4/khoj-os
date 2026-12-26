@@ -5,12 +5,14 @@
 package web
 
 import (
+	"encoding/json"
 	"io/fs"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -145,23 +147,59 @@ func TestMessages(t *testing.T) {
 			}
 		}
 	}
-	verb := regexp.MustCompile(`%(\[\d\])?v`)
+	en, hi := catalogJSON(t, "en"), catalogJSON(t, "hi")
 	for k := range used {
-		m, ok := messages[k]
-		if !ok {
+		if en[k] == "" {
 			t.Errorf("missing message %q", k)
+		} else if hi[k] == "" {
+			t.Errorf("%q: missing from hi.json", k)
+		}
+	}
+	// Every catalog: no key English lacks, and the same placeholders as English.
+	ph := regexp.MustCompile(`\{(\d+)\}`)
+	set := func(s string) string {
+		var out []string
+		for _, m := range ph.FindAllStringSubmatch(s, -1) {
+			if !slices.Contains(out, m[1]) {
+				out = append(out, m[1])
+			}
+		}
+		slices.Sort(out)
+		return strings.Join(out, ",")
+	}
+	for _, l := range Languages {
+		c := catalogJSON(t, l.Code)
+		for k, v := range c {
+			if _, ok := en[k]; !ok {
+				t.Errorf("%s.json: %q is not in en.json", l.Code, k)
+			} else if set(v) != set(en[k]) {
+				t.Errorf("%s.json: %q has placeholders {%s}, English {%s}", l.Code, k, set(v), set(en[k]))
+			}
+		}
+	}
+}
+
+// catalogJSON reads school/i18n/<locale>.json without its "@" metadata.
+func catalogJSON(t *testing.T, locale string) map[string]string {
+	t.Helper()
+	b, err := os.ReadFile("../../i18n/" + locale + ".json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var raw map[string]any
+	if err := json.Unmarshal(b, &raw); err != nil {
+		t.Fatalf("%s.json: %v", locale, err)
+	}
+	out := map[string]string{}
+	for k, v := range raw {
+		if strings.HasPrefix(k, "@") {
 			continue
 		}
-		if m[0] == "" || m[1] == "" {
-			t.Errorf("%q: empty English or Hindi", k)
+		s, ok := v.(string)
+		if !ok {
+			t.Fatalf("%s.json: %q is not a string", locale, k)
 		}
-		if a, b := len(verb.FindAllString(m[0], -1)), len(verb.FindAllString(m[1], -1)); a != b {
-			t.Errorf("%q: %d arguments in English, %d in Hindi", k, a, b)
-		}
+		out[k] = s
 	}
-	for k, m := range messages {
-		if strings.Contains(m[1], "%") && !verb.MatchString(m[1]) {
-			t.Errorf("%q: stray %% in Hindi", k)
-		}
-	}
+	return out
 }
