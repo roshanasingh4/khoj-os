@@ -5,7 +5,9 @@
 [Unit]
 Description=Khoj real-life digital skills (practice missions and My Documents)
 Requires=khoj-lifeskills.socket
-After=network.target systemd-tmpfiles-setup.service khoj-lifeskills.socket
+# ~/Documents/My Documents again before every start (gone after a lab reset of the home).
+Wants=khoj-lifeskills-dirs.service
+After=network.target systemd-tmpfiles-setup.service khoj-lifeskills.socket khoj-lifeskills-dirs.service
 # A unit that cannot start stops trying after 5 starts in a minute (it used to restart 57 to 240 times a boot).
 # Then the socket fails too; systemctl restart khoj-lifeskills.socket tries again.
 StartLimitIntervalSec=60
@@ -16,9 +18,7 @@ Type=exec
 User=student
 Group=student
 # In lab mode (LAB_MODE=on in /var/lib/khoj-lab/lab.conf) the home is cleared on every start, Documents included, so
-# My Documents is kept in "My work/My Documents" instead, which khoj-lab keeps (docs/contracts.md). The "+" runs
-# tmpfiles as root, outside the sandbox, so ~/Documents is there again after a lab reset before it is bound in.
-ExecStartPre=+-/usr/bin/systemd-tmpfiles --create /usr/lib/tmpfiles.d/khoj-lifeskills.conf
+# My Documents is kept in "My work/My Documents" instead, which khoj-lab keeps (docs/contracts.md).
 ExecStart=/usr/lib/khoj-os/life-skills/khoj-lifeskills -addr 127.0.0.1:8739 -root /usr/share/khoj-os/apps/life-skills -shared /usr/share/khoj-os/www/shared -docs "/var/home/student/Documents/My Documents" -lab-conf /var/lib/khoj-lab/lab.conf -my-work "/var/home/student/My work"
 Restart=on-failure
 RestartSec=5

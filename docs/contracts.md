@@ -602,7 +602,7 @@ Pages are in `/usr/share/khoj-os/apps/life-skills/`. It works with no network.
 - The service runs as `student` (the image's kiosk user), not a dynamic user, because My Documents is in the
   student's home. It sees only `/var/home/student/Documents` and, when it is there, `/var/home/student/My work`
   (`TemporaryFileSystem=/var/home:ro` plus optional `BindPaths`), and its own tmpfiles.d entry creates
-  `~/Documents/My Documents` (at boot, and as root before every start, so it is back after a lab reset).
+  `~/Documents/My Documents` (at boot, and before every start through `khoj-lifeskills-dirs.service`, so it is back after a lab reset).
   Loopback-only IP access, no capabilities.
 - **Lab mode.** At every start it reads `/var/lib/khoj-lab/lab.conf` (`-lab-conf`) as khoj-lab does. With
   `LAB_MODE=on` the home is cleared on every restart, so My Documents is kept in

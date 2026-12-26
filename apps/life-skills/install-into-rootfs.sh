@@ -6,6 +6,7 @@
 #   /usr/lib/tmpfiles.d/khoj-lifeskills.conf          creates ~/Documents/My Documents for the student
 #   /usr/lib/systemd/system/khoj-lifeskills.socket    enabled for sockets.target: starts the server on the first request
 #   /usr/lib/systemd/system/khoj-lifeskills.service   started by the socket, not at boot
+#   /usr/lib/systemd/system/khoj-lifeskills-dirs.service  makes ~/Documents/My Documents before each start
 set -eu
 : "${ROOTDIR:?set ROOTDIR to the image root}"
 # Prebuild output missing: skip, so the image still builds. KHOJ_STRICT=1 makes it fatal.
@@ -20,6 +21,7 @@ install -d -m 0755 "$ROOTDIR/usr/lib/khoj-os/life-skills" "$ROOTDIR/usr/lib/syst
 install -m 0755 "$HERE/bin/khoj-lifeskills" "$ROOTDIR/usr/lib/khoj-os/life-skills/khoj-lifeskills"
 install -m 0644 "$HERE/systemd/khoj-lifeskills.service" "$ROOTDIR/usr/lib/systemd/system/khoj-lifeskills.service"
 install -m 0644 "$HERE/systemd/khoj-lifeskills.socket" "$ROOTDIR/usr/lib/systemd/system/khoj-lifeskills.socket"
+install -m 0644 "$HERE/systemd/khoj-lifeskills-dirs.service" "$ROOTDIR/usr/lib/systemd/system/khoj-lifeskills-dirs.service"
 install -m 0644 "$HERE/systemd/khoj-lifeskills.tmpfiles" "$ROOTDIR/usr/lib/tmpfiles.d/khoj-lifeskills.conf"
 install -m 0644 "$HERE/launcher/khoj-lifeskills.json" "$ROOTDIR/usr/share/khoj-os/apps.d/khoj-lifeskills.json"
 rm -rf "$SHARE"

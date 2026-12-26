@@ -1,0 +1,15 @@
+# Makes ~/Documents/My Documents for khoj-lifeskills.service, which pulls this in before every start. At boot
+# tmpfiles.d does it, but in lab mode khoj-lab replaces the student home after that, Documents included; the
+# sandboxed service cannot make it itself (it sees only the folders bound into an empty read-only /var/home).
+[Unit]
+Description=Khoj life skills: make the My Documents folder in the student home
+After=systemd-tmpfiles-setup.service khoj-lab-boot.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemd-tmpfiles --create /usr/lib/tmpfiles.d/khoj-lifeskills.conf
+ProtectSystem=strict
+ReadWritePaths=-/var/home/student
+PrivateNetwork=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
