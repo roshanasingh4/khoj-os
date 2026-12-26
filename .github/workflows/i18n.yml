@@ -81,7 +81,7 @@ jobs:
           d['photos.notice'] = d['photos.notice'].replace(' या कानूनी संरक्षक', '')
           json.dump(d, open(sys.argv[1], 'w', encoding='utf-8'), ensure_ascii=False)
           PY
-          if python3 -I school/ci/consent-terms.py "$t"; then echo "::error::self-test: bare माता-पिता not caught"; exit 1; fi
+          if python3 -I school/ci/consent-terms.py "$t" > /dev/null; then echo "::error::self-test: bare माता-पिता not caught"; exit 1; fi
           python3 -I school/ci/consent-terms.py .
       - name: Catalogs match the code they were extracted from
         run: node i18n/tools/extract.mjs --check --all
