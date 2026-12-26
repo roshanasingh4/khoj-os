@@ -512,6 +512,7 @@ static void activate(GtkApplication *app, gpointer d) {
   focus_init();
   profile_init();
   flatpak_init();
+  sysnotice_init();
   screenreader_init();
   labwc_theme();
   watch_screen();

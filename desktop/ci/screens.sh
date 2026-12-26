@@ -36,6 +36,8 @@ export KHOJ_PROFILE_FILE=/tmp/khoj-profile.json KHOJ_PROFILES_PORT=8731 KHOJ_PRO
 export KHOJ_FLATPAK_EXPORTS=/tmp/khoj-flatpak KHOJ_STORE_CATALOG=/tmp/khoj-store-catalog.json   # Khoj Apps' installs
 mkdir -p /tmp/khoj-flatpak/applications /tmp/khoj-flatpak/icons/hicolor/scalable/apps
 echo '{"apps": [{"id": "org.geogebra.GeoGebra"}]}' > /tmp/khoj-store-catalog.json
+export KHOJ_NOTIFY_DIR=/tmp/khoj-notify   # lab/'s system notices (/run/khoj-notify)
+mkdir -p /tmp/khoj-notify
 export KHOJ_START_FEED=8731/mock/start   # Start's and the Today panel's feed from the mock instead of khoj-web
 export KHOJ_FOCUS_HEARTBEAT=2   # the foreground app reports every 2 s instead of 15 for the focus test
 # PipeWire for the browser's screen sharing (systemd --user starts it on the computer; lang/ enables it)
@@ -162,6 +164,29 @@ sleep 2
 for want in "lockwarn: shown, 60 s" "lockwarn: gone" "lock: locked by the guardian" "lock: the guardian's lock lifted"; do
   grep -q "$want" "$OUT/session.log" || { echo "remote commands: no \"$want\" in the log"; fails=$((fails + 1)); }
 done
+# System notices from lab/ ("System notices for the shell"): a file in /run/khoj-notify is a normal notification in the
+# student's language until its file is removed; a half-written file is skipped.
+notice() { # file json
+  printf '%s\n' "$2" > "/tmp/khoj-notify/.$1.tmp" && mv "/tmp/khoj-notify/.$1.tmp" "/tmp/khoj-notify/$1.json"
+}
+cmd activate:ask
+printf '{"id": "broken"' > /tmp/khoj-notify/broken.json
+notice lab-reset '{"id": "lab-reset", "kind": "info", "title": {"en": "This computer was reset", "hi": "यह कंप्यूटर नए जैसा कर दिया गया"}, "body": {"en": "Lab mode gives every student a clean start. Keep your work in My work.", "hi": "लैब मोड में हर विद्यार्थी को साफ़ शुरुआत मिलती है। अपना काम My work में रखें।"}, "created": "2026-12-26T09:00:00+05:30", "timeout_ms": 0}'
+shot notice-light 3
+rm -f /tmp/khoj-notify/lab-reset.json
+sleep 3
+cmd lang:hi
+notice ups-low '{"id": "ups-low", "kind": "warn", "title": {"en": "The battery backup is low", "hi": "बैटरी बैकअप कम है"}, "body": {"en": "Save your work now.", "hi": "अपना काम अभी सहेज लें।"}, "created": "2026-12-26T09:05:00+05:30", "timeout_ms": 0}'
+shot notice-hi-light 3
+cmd notify; shot notice-panel-hi-light; cmd close
+rm -f /tmp/khoj-notify/*.json
+sleep 3
+cmd lang:en
+for want in "sysnotice: lab-reset (info)" "sysnotice: lab-reset.json over" "sysnotice: ups-low (warn)" "sysnotice: ups-low.json over" \
+            "notification: Khoj OS: बैटरी बैकअप कम है"; do
+  grep -qF "$want" "$OUT/session.log" || { echo "system notices: no \"$want\" in the log"; fails=$((fails + 1)); }
+done
+if grep -q "sysnotice: broken" "$OUT/session.log"; then echo "system notices: a half-written file was shown"; fails=$((fails + 1)); fi
 # Khoj Apps ("Khoj Apps"): a Flatpak app the store installs shows in Start at once with its own name and icon; one that
 # is not in the store's catalog does not.
 cat > /tmp/khoj-flatpak/icons/hicolor/scalable/apps/org.geogebra.GeoGebra.svg <<'SVG'
@@ -283,7 +308,7 @@ grep "labwc: app windows" "$OUT/session.log" | tail -3
 wlr-randr --output "$out" --custom-mode 1366x768 || echo "wlr-randr failed"
 sleep 1
 alive
-grep -E 'window: |panel: |labwc: |policyd: |focus: |khoj-url: |lock: |lockwarn: |profile: |flatpak: |portal: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
+grep -E 'window: |panel: |labwc: |sysnotice: |policyd: |focus: |khoj-url: |lock: |lockwarn: |profile: |flatpak: |portal: |command: |CRITICAL|WARNING|error' "$OUT/session.log" | head -80
 ls /usr/share/applications/khoj-desktop-*.desktop
 kill $session 2>/dev/null
 sleep 1

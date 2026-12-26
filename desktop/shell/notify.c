@@ -239,6 +239,27 @@ void notify_full(const char *icon, const char *from, const char *title, const ch
   bar_update();
 }
 
+/* A notification that stays up for `seconds` (-1: until notify_remove), for the system notices (sysnotice.c). */
+void notify_show(const char *icon, const char *from, const char *title, const char *body, gboolean urgent, int seconds) {
+  next_secs = seconds < 0 ? 24 * 3600 : seconds;
+  notify_full(icon, from, title, body, urgent);
+}
+
+/* Takes a notification away (its notice is over): from the list, and the popup if it is the one up. */
+void notify_remove(const char *title, const char *body) {
+  for (guint i = 0; notes && i < notes->len; i++) {
+    Note *o = notes->pdata[i];
+    if (!g_strcmp0(o->title, title) && !g_strcmp0(o->body, body)) {
+      gboolean top = i == 0;
+      g_ptr_array_remove_index(notes, i);
+      if (top && gtk_widget_get_visible(GTK_WIDGET(pop))) pop_hide(NULL);
+      if (notify_visible()) build_list();
+      bar_update();
+      return;
+    }
+  }
+}
+
 void toast_for(const char *icon, const char *title, const char *body, int seconds) {
   next_secs = seconds;
   toast(icon, title, body);

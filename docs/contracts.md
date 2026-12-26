@@ -2798,7 +2798,11 @@ seconds and shows each notice once per `id` and `created`, with `toast()` in the
 disappears. **Asked of `web/`** (the endpoint and the kiosk shell) **and `desktop/`** (khoj-shell's notifications, which
 can read the directory directly). On `saving-work` (a UPS with an empty battery; the computer shuts down a few seconds later) the shell also
 asks open apps to save (`postMessage({ "type": "khoj:save" })` to its frames). Ids used now: `ups-power`, `ups-low`,
-`saving-work`, `usb-sync`, `disk-check`.
+`saving-work`, `usb-sync`, `disk-check`. **Done in `desktop/`** (`desktop/shell/sysnotice.c`): khoj-shell reads the directory
+itself (watched, and every 2 seconds), shows each notice once per `id` and `created` as a normal notification (the
+popup and the Today panel, Khoj OS as the sender, an alert icon for `warn` and `error`), in the student's language from
+the file (Hindi for Marathi and Gujarati when the file has no text in them, else English), keeps it up until the file
+goes when `timeout_ms` is 0, and takes it away then. `desktop.yml` checks it (`notice-light.png`, `notice-hi-light.png`).
 
 **Boot menu and recovery.** `lab/` appends a block between `### BEGIN khoj-lab ###` and `### END khoj-lab ###` after the
 entries in `/boot/grub/grub.cfg`: "Khoj recovery" (`systemd.unit=khoj-recovery.target`), "Khoj recovery: previous version"

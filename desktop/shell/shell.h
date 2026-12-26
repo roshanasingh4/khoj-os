@@ -257,6 +257,9 @@ int profile_time_left(void);               /* minutes, or -1 */
 void profile_switch(void);
 void lockwarn_update(int seconds);   /* the "Save your work" countdown above everything; < 0 hides it */
 void toast_for(const char *icon, const char *title, const char *body, int seconds);   /* shown for longer */
+void notify_show(const char *icon, const char *from, const char *title, const char *body, gboolean urgent, int seconds);
+void notify_remove(const char *title, const char *body);
+void sysnotice_init(void);                  /* /run/khoj-notify/ (lab/) as notifications */
 void notify_full(const char *from_icon, const char *from, const char *title, const char *body, gboolean urgent);
 
 /* close every flyout (Start, quick settings, notifications, power menu) */
