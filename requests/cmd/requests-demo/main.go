@@ -261,10 +261,15 @@ func seedDemo(svc *requests.Service, accounts map[string]account, devices map[st
 	_, _ = svc.Decide(ctx, parent, r.Key, false, "")
 	add(lab, requests.Ask{ID: "seed00000006", Kind: requests.AppInstall, App: "org.geogebra.GeoGebra", AppName: "GeoGebra", AppTags: []string{"maths", "learning"}, Context: labc})
 	add(lab, requests.Ask{ID: "seed00000007", Kind: requests.MoreTime, Minutes: 15, Context: labc})
+	// The seeded rules never answer the e2e's own asks (30 more minutes on
+	// the time-over screen) on any day, so the walk-through does not depend
+	// on the weekday or the date it runs: the weekend rule stops at 15
+	// minutes, and the exam week is always two months ahead.
+	examFrom := time.Now().In(svc.Location()).AddDate(0, 2, 0)
 	_, _ = svc.SaveRules(ctx, parent, "family:home", []requests.Rule{
-		{Effect: requests.EffectApprove, Kinds: []requests.Kind{requests.MoreTime, requests.ExtraHours}, MaxMinutes: 30, Days: []string{"sat", "sun"}, Label: "Weekends"},
+		{Effect: requests.EffectApprove, Kinds: []requests.Kind{requests.MoreTime, requests.ExtraHours}, MaxMinutes: 15, Days: []string{"sat", "sun"}, Label: "Weekends"},
 		{Effect: requests.EffectApprove, Kinds: []requests.Kind{requests.AppInstall}, AppTags: []string{"learning"}, Label: "Learning apps"},
-		{Effect: requests.EffectDeny, From: "2027-03-01", To: "2027-03-07", Label: "Exam week"},
+		{Effect: requests.EffectDeny, From: examFrom.Format(time.DateOnly), To: examFrom.AddDate(0, 0, 6).Format(time.DateOnly), Label: "Exam week"},
 	})
 	_ = admin
 }
