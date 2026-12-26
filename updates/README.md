@@ -129,7 +129,9 @@ update with the new `update.conf`, so publish to Pages and the new host side by 
 
 ### 3. Publishing
 
-`.github/workflows/updates.yml`, job `publish`. After each successful integration run it signs the image onto **canary**.
+`.github/workflows/updates.yml`, job `publish`. After each successful integration run it signs the image onto **canary**, but only once the owner sets the
+repository variable `KHOJ_AUTO_PUBLISH` to `1` (Settings, Secrets and variables, Actions, Variables); until then
+every publish is started by hand (Actions, Updates, Run workflow, publish).
 By hand (Actions, Updates, Run workflow, tick **publish**):
 
 | mode | channel | does |

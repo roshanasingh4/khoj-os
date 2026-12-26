@@ -2,7 +2,8 @@ name: Updates (USB stick, LAN mirror, rollback, publish)
 # test: builds image v1 (base OS + updates/ only) and signed v2, v3 and a broken v4 with a throwaway key, boots v1
 # under KVM and checks: paused and metered computers do not update; v2 over HTTP (static delta) from a local server;
 # v3 from a virtual USB stick; v4 from a LAN mirror, rolled back automatically. See updates/README.md.
-# publish: signs the image the integration workflow released onto the canary channel (automatically), promotes canary
+# publish: signs the image the integration workflow released onto the canary channel (automatically only when the
+#          repository variable KHOJ_AUTO_PUBLISH is 1, which the owner sets; by hand otherwise), promotes canary
 # to beta and beta to stable (by hand: the ref moves to the same signed commit), and sets the staged rollout or the
 # kill switch. It needs the KHOJ_SIGNING_KEY secret (docs/contracts.md, "Signing").
 on:
@@ -222,6 +223,7 @@ jobs:
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.publish) ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       vars.KHOJ_AUTO_PUBLISH == '1' &&
        (github.event.workflow_run.name != 'store (Khoj Apps)' || github.event.workflow_run.event == 'workflow_dispatch'))
     runs-on: ubuntu-24.04
     timeout-minutes: 120
