@@ -124,6 +124,16 @@ GRUB
   fi
   cat <<'GRUB'
 fi
+GRUB
+  # Test builds only (GRUB_DEBUG=1 in update.conf): what GRUB read and wrote, on the console and the serial line.
+  if [ "${KHOJ_GRUB_DEBUG:-0}" = 1 ]; then
+    cat <<'GRUB'
+set khoj_trial_set="${khoj_trial}"
+if [ -f /boot/grub/grubenv ]; then load_env --file /boot/grub/grubenv khoj_trial; fi
+echo "khoj-grub: khoj_trial set ${khoj_trial_set}, read back ${khoj_trial}, default ${default}"
+GRUB
+  fi
+  cat <<'GRUB'
 # A 1-second window in which Esc (or F4, F8) opens the menu: many UEFI firmwares never report Shift.
 if [ "${timeout}" = "0" ]; then
   set timeout_style=hidden

@@ -29,6 +29,7 @@ PAUSED=1
 IDLE_MINUTES=1
 BOOT_CONFIRM_SECONDS=150
 SERIAL_LOG_ALL=1
+GRUB_DEBUG=1
 CONF
 cat > "$U/khoj-update.timer.d/50-ci-test.conf" <<'UNIT'
 # updates.yml test build only.

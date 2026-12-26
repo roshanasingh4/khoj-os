@@ -55,6 +55,7 @@ load_config() {
   BOOT_CONFIRM_SECONDS=300
   KEYS_DIR=/usr/share/khoj-os/updates/keys
   SERIAL_LOG_ALL=0
+  GRUB_DEBUG=0
   local f
   for f in "$LIB/update.conf" "$LIB"/update.conf.d/*.conf /etc/khoj-update/update.conf; do
     # shellcheck disable=SC1090  # settings files, owned by root
@@ -205,7 +206,7 @@ grubenv_unset() {
 
 grub_refresh() {
   if [ -d /boot/loader/entries ]; then
-    in_rw "$LIB/khoj-grub-cfg" --boot /boot >&2 || say "warning: could not rewrite grub.cfg"
+    KHOJ_GRUB_DEBUG=${GRUB_DEBUG:-0} in_rw "$LIB/khoj-grub-cfg" --boot /boot >&2 || say "warning: could not rewrite grub.cfg"
   fi
 }
 
@@ -802,6 +803,23 @@ rollback() { # BAD_CHECKSUM: GRUB started the previous version because BAD did n
   flock -u 9
 }
 
+# GRUB counts each trial boot down in grubenv, but a firmware that cannot write the disk, or a power cut at the wrong
+# moment, can leave the count where it was: the same version would then be tried for ever. So khoj-update notes the
+# count it saw on each trial boot ($STATE/trial-seen, "<boot id> <commit> <count>", synced at once); when a later
+# boot of the same version sees the same count, GRUB did not count that boot and khoj-update counts it here.
+trial_counted() { # COUNT -> prints the count after this boot
+  local n=$1 bid seen_bid seen_c seen_n f=$STATE/trial-seen
+  bid=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo unknown)
+  if { read -r seen_bid seen_c seen_n < "$f"; } 2>/dev/null && [ "$seen_c" = "$BOOTED" ] && [ "$seen_n" = "$n" ] &&
+      [ "$seen_bid" != "$bid" ] && [ "$n" -gt 0 ] 2>/dev/null; then
+    n=$((n - 1))
+    say "GRUB did not count the last boot of $BOOTED; counted here (tries left: $n)"
+    grubenv_set "khoj_trial=$n" || say "warning: could not write the boot count"
+  fi
+  printf '%s %s %s\n' "$bid" "$BOOTED" "$n" > "$f.new" && sync "$f.new" 2>/dev/null; mv -f "$f.new" "$f"; sync "$f" 2>/dev/null
+  echo "$n"
+}
+
 cmd_boot() {
   mkdir -p "$RUN" "$STATE"
   read_deployments || { log "not an OSTree boot"; exit 0; }
@@ -814,7 +832,10 @@ cmd_boot() {
     fi
   fi
   grub_refresh   # also adds boot counting to the grub.cfg the image was built with
-  if [ -n "$trial" ] && [ "$BOOTED" = "$DEFAULT" ]; then say "trial boot of $BOOTED (tries left: $trial)"; fi
+  if [ -n "$trial" ] && [ "$BOOTED" = "$DEFAULT" ]; then
+    trial=$(trial_counted "$trial")
+    say "trial boot of $BOOTED (tries left: $trial)"
+  fi
   if [ -n "$trial" ] && [ "$BOOTED" = "$DEFAULT" ]; then boot_log trial "$BOOTED"; else boot_log boot "$BOOTED"; fi
   set_status booting ""
   if [ "$BOOTED" != "$DEFAULT" ]; then staged_wait; fi
@@ -850,6 +871,7 @@ boot_good() { # the session runs: this boot is good
     grubenv_unset khoj_trial
     rm -f "$STATE/staged-source"
   fi
+  rm -f "$STATE/trial-seen"
   : > "$RUN/boot-ok"
   boot_log good "$BOOTED"
   say "boot ok $BOOTED version=$(commit_version "$BOOTED")"

@@ -2654,6 +2654,11 @@ See `updates/README.md`. What other components can rely on, and what they are as
   rewritten to 10. With two or more versions it sets `fallback` to the other entry, so a version that cannot be loaded
   starts the other one. Only a key pressed at the menu stops the countdown (GRUB's own rule). `khoj_trial` counts
   down from any value 1 to 9.
+- **A boot GRUB did not count:** khoj-update notes the `khoj_trial` it saw on each trial boot in
+  `/var/lib/khoj-update/trial-seen` (`<boot id> <commit> <count>`, synced at once). When a later boot of the same
+  version sees the same count, GRUB could not write grubenv (seen on BIOS after a power cut in the middle of a trial
+  boot), and khoj-update counts that boot itself, so a version that never confirms still falls back to the previous
+  one. Test builds set `GRUB_DEBUG=1`, which makes grub.cfg echo what GRUB read and wrote.
 - **One grub.cfg writer at a time:** every writer of `/boot/grub/grub.cfg` (khoj-update's `khoj-grub-cfg`, and
   khoj-lab's recovery block) takes `flock /run/khoj-grub.lock` and writes its own temporary file in `/boot/grub`
   (`khoj-grub-cfg` uses `mktemp .grub.cfg.XXXXXX`), then renames it. Two writers sharing `grub.cfg.khoj-new` made
