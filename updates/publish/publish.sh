@@ -318,7 +318,10 @@ cmd_release() {
     tar -C "$repo" -cf - . | split -b 1900M -d -a 3 - "$rel/khoj-os-repo.tar.part-"
     cp "$HERE"/../keys/*.asc "$rel/" 2>/dev/null || true
     (cd "$rel" && sha256sum khoj-os-repo.tar.part-* > SHA256SUMS && cat SHA256SUMS)
-    gh release create "$tag" -R "$GITHUB_REPOSITORY" --latest=false --title "Khoj OS update $version ($channel)" \
+    # canary and beta are test channels: their releases are pre-releases, never shown as the repo's latest.
+    local pre=()
+    if [ "$channel" != stable ]; then pre=(--prerelease); fi
+    gh release create "$tag" -R "$GITHUB_REPOSITORY" --latest=false "${pre[@]}" --title "Khoj OS update $version ($channel)" \
       --notes "Signed Khoj OS update $version on the $channel channel (commit $head). The full OSTree repo with every \
 channel, for update sticks (updates/stick/khoj-update-stick) and LAN mirrors. Computers on the internet get static \
 deltas from $PAGES_URL/repo instead." "$rel"/*
